@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import type { Prisma } from "@prisma/client";
 import { NextRequest } from "next/server";
 import {
   afterAll,
@@ -44,7 +45,19 @@ describe.skipIf(databaseUrl === "")("Follow-up mail on Postgres", () => {
   const finished = new Date("2001-03-01T12:00:00.123Z");
   const due = new Date(finished.getTime() + 48 * 60 * 60 * 1000);
   let owner: { id: string; email: string };
+  let accountIds: string[];
   let ruleIds: string[];
+
+  async function account(name: string) {
+    const suffix = randomUUID().slice(0, 8);
+    const user = {
+      id: `${name}-${suffix}`,
+      email: `${name}-${suffix}@example.org`,
+    };
+    accountIds.push(user.id);
+    await prisma.user.create({ data: user });
+    return user;
+  }
 
   async function storedRule(data: {
     userId?: string | null;
@@ -94,10 +107,9 @@ describe.skipIf(databaseUrl === "")("Follow-up mail on Postgres", () => {
     }
     vi.stubEnv("CLOUDRON_POSTGRESQL_URL", databaseUrl);
     vi.stubEnv("SESSION_SECRET", "test-pepper-16chars");
-    const suffix = randomUUID().slice(0, 8);
-    owner = { id: `owner-${suffix}`, email: `owner-${suffix}@example.org` };
+    accountIds = [];
     ruleIds = [];
-    await prisma.user.create({ data: owner });
+    owner = await account("owner");
     sendFollowUpMock.mockReset();
     sendFollowUpMock.mockResolvedValue(undefined);
   });
@@ -105,7 +117,7 @@ describe.skipIf(databaseUrl === "")("Follow-up mail on Postgres", () => {
   afterEach(async () => {
     vi.useRealTimers();
     await prisma.publishedRule.deleteMany({ where: { id: { in: ruleIds } } });
-    await prisma.user.deleteMany({ where: { id: owner.id } });
+    await prisma.user.deleteMany({ where: { id: { in: accountIds } } });
     vi.unstubAllEnvs();
   });
 
@@ -199,6 +211,154 @@ describe.skipIf(databaseUrl === "")("Follow-up mail on Postgres", () => {
     expect(await stored()).toMatchObject({
       followUpEmailSentAt: due,
       updatedAt: finished,
+    });
+  });
+
+  describe("while an earlier owner is being mailed", () => {
+    type Later = { ruleId: string; ownerId: string; email: string };
+
+    /** Two owners are due. `change` gets the one whose turn has not come yet. */
+    async function runWith(change: (_later: Later) => Promise<unknown>) {
+      const other = await account("other");
+      const both: Later[] = [];
+      for (const { id, email } of [owner, other]) {
+        const rule = await storedRule({ userId: id });
+        both.push({ ruleId: rule.id, ownerId: id, email });
+      }
+      let later!: Later;
+      sendFollowUpMock.mockImplementationOnce(async ({ to }) => {
+        later = both.find(({ email }) => email !== to)!;
+        await change(later);
+      });
+      const result = await sendDueRuleFollowUpEmails(prisma, due);
+      return {
+        later,
+        result,
+        mails: sendFollowUpMock.mock.calls.slice(1).map(([mail]) => mail),
+      };
+    }
+
+    const invite = (db: Prisma.TransactionClient, ruleId: string) =>
+      db.ruleStakeholder.create({
+        data: {
+          ruleId,
+          email: "rosa@example.org",
+          invitedByUserId: owner.id,
+          invitedAt: finished,
+        },
+      });
+
+    it("writes to the address the next one has now", async () => {
+      const email = `new-${randomUUID().slice(0, 8)}@example.org`;
+      const { result, mails, later } = await runWith(({ ownerId }) =>
+        prisma.user.update({ where: { id: ownerId }, data: { email } }),
+      );
+
+      expect(result).toEqual({ sent: 2, failed: 0, skipped: 0 });
+      expect(mails.map((mail) => mail.to)).toEqual([email]);
+      expect(
+        await prisma.publishedRule.findUniqueOrThrow({
+          where: { id: later.ruleId },
+        }),
+      ).toMatchObject({ followUpEmailSentAt: due, updatedAt: finished });
+    });
+
+    it("counts the people the next one has invited by now", async () => {
+      const { mails } = await runWith(({ ruleId }) => invite(prisma, ruleId));
+      expect(mails.map((mail) => mail.invited)).toEqual([true]);
+    });
+
+    it("reads the link and its version again", async () => {
+      const { mails } = await runWith(({ ruleId }) =>
+        prisma.publishedRule.update({
+          where: { id: ruleId },
+          data: {
+            visibility: "shared_by_link",
+            exportTokenVersion: { increment: 1 },
+            updatedAt: finished,
+          },
+        }),
+      );
+
+      expect(mails.map((mail) => mail.linkOn)).toEqual([true]);
+      expect((await open(mails[0].pdfUrl)).status).toBe(200);
+    });
+
+    it.each<[string, (_later: Later) => Promise<unknown>]>([
+      [
+        "whose account is deleted",
+        ({ ownerId }) => prisma.user.delete({ where: { id: ownerId } }),
+      ],
+      [
+        "whose Rule is deleted",
+        ({ ruleId }) => prisma.publishedRule.delete({ where: { id: ruleId } }),
+      ],
+      ...(
+        [
+          ["whose Rule has no owner any more", { userId: null }],
+          ["whose Rule is marked as an unedited copy", { uneditedCopy: true }],
+          ["who has the mail already", { followUpEmailSentAt: finished }],
+        ] as const
+      ).map(
+        ([name, data]): [string, (_later: Later) => Promise<unknown>] => [
+          name,
+          ({ ruleId }) =>
+            prisma.publishedRule.update({
+              where: { id: ruleId },
+              data: { ...data, updatedAt: finished },
+            }),
+        ],
+      ),
+    ])("writes nothing to someone %s", async (_, change) => {
+      const { result, mails } = await runWith(change);
+      expect(result).toEqual({ sent: 1, failed: 0, skipped: 1 });
+      expect(mails).toEqual([]);
+    });
+
+    it("leaves a Rule that was saved for the next run, with what it says then", async () => {
+      const { result, mails, later } = await runWith(({ ruleId }) =>
+        prisma.publishedRule.update({
+          where: { id: ruleId },
+          data: { title: "Fern Hall" },
+        }),
+      );
+      expect(result).toEqual({ sent: 1, failed: 0, skipped: 1 });
+      expect(mails).toEqual([]);
+
+      sendFollowUpMock.mockClear();
+      await sendDueRuleFollowUpEmails(prisma, due);
+      expect(
+        sendFollowUpMock.mock.calls.map(([mail]) => [
+          mail.to,
+          mail.communityName,
+        ]),
+      ).toEqual([[later.email, "Fern Hall"]]);
+    });
+
+    it("waits for a change to the Rule that is under way", async () => {
+      let changing!: Promise<unknown>;
+      const { mails } = await runWith(
+        ({ ruleId }) =>
+          new Promise<void>((isUnderWay, isBroken) => {
+            changing = prisma
+              .$transaction(async (tx) => {
+                const [own] = await tx.$queryRaw<{ pid: number }[]>`
+                  SELECT pg_backend_pid() AS pid FROM "PublishedRule"
+                  WHERE "id" = ${ruleId} FOR UPDATE`;
+                await invite(tx, ruleId);
+                isUnderWay();
+                await vi.waitFor(async () => {
+                  const [row] = await prisma.$queryRaw<{ blocked: bigint }[]>`
+                    SELECT count(*) AS blocked FROM pg_stat_activity
+                    WHERE ${own!.pid} = ANY(pg_blocking_pids(pid))`;
+                  expect(Number(row!.blocked)).toBe(1);
+                }, 4_000);
+              })
+              .catch(isBroken);
+          }),
+      );
+      await changing;
+      expect(mails.map((mail) => mail.invited)).toEqual([true]);
     });
   });
 

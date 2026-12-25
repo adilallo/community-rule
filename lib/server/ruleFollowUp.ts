@@ -1,4 +1,4 @@
-import type { PrismaClient } from "@prisma/client";
+import type { Prisma, PrismaClient } from "@prisma/client";
 import { logger } from "../logger";
 import { originFromHost } from "../siteMetadata";
 import { ruleExportMarkdownUrl, ruleExportPdfUrl } from "../sharePaths";
@@ -8,12 +8,52 @@ import { ruleExportToken } from "./ruleExportToken";
 
 export const RULE_FOLLOW_UP_AFTER_MS = 48 * 60 * 60 * 1000;
 const RULE_FOLLOW_UP_LATE_MS = 72 * 60 * 60 * 1000;
+/** Prisma ends a transaction after 5 seconds unless told otherwise. */
+const CLAIM_TRANSACTION = { timeout: 30_000, maxWait: 10_000 } as const;
 
 export type RuleFollowUpResult = {
   sent: number;
   failed: number;
   skipped: number;
 };
+
+/**
+ * Marks the Rule as mailed and gives what its mail says, or `null` when there is
+ * nothing to send. Reads all of it again: the mails ahead of this one take time,
+ * and the owner, their address or the Rule can change meanwhile. A Rule saved
+ * since `updatedAt` waits for the next run.
+ */
+async function claimFollowUp(
+  db: PrismaClient,
+  { id, updatedAt }: { id: string; updatedAt: Date },
+  due: Prisma.PublishedRuleWhereInput,
+  now: Date,
+) {
+  return db.$transaction(async (tx) => {
+    // Waits for a change that is under way, so the read below sees its result.
+    await tx.$queryRaw`SELECT "id" FROM "PublishedRule" WHERE "id" = ${id} FOR UPDATE`;
+    const rule = await tx.publishedRule.findFirst({
+      where: { ...due, id, updatedAt },
+      select: {
+        title: true,
+        exportTokenVersion: true,
+        visibility: true,
+        createdAt: true,
+        _count: { select: { stakeholders: { where: { sendingAt: null } } } },
+        user: { select: { email: true } },
+      },
+    });
+    const to = rule?.user?.email?.trim().toLowerCase() ?? "";
+    if (!rule || !to.includes("@")) return null;
+    // Prisma moves updatedAt on every write, and Profile and the reader's page
+    // show it as the last change.
+    await tx.publishedRule.update({
+      where: { id },
+      data: { followUpEmailSentAt: now, updatedAt },
+    });
+    return { ...rule, to };
+  }, CLAIM_TRANSACTION);
+}
 
 export async function sendDueRuleFollowUpEmails(
   db: PrismaClient,
@@ -38,56 +78,35 @@ export async function sendDueRuleFollowUpEmails(
   // Rules finished more than seven days before this mail existed are stamped
   // in the migration. Anything still unsent stays eligible until claimed, so
   // a long scheduler outage does not drop the follow-up.
+  const due = {
+    followUpEmailSentAt: null,
+    userId: { not: null },
+    createdAt: { lte: dueBy },
+    uneditedCopy: false,
+  };
   const rows = await db.publishedRule.findMany({
-    where: {
-      followUpEmailSentAt: null,
-      userId: { not: null },
-      createdAt: { lte: dueBy },
-      uneditedCopy: false,
-    },
-    select: {
-      id: true,
-      title: true,
-      exportTokenVersion: true,
-      visibility: true,
-      createdAt: true,
-      updatedAt: true,
-      _count: { select: { stakeholders: { where: { sendingAt: null } } } },
-      user: { select: { email: true } },
-    },
+    where: due,
+    select: { id: true, updatedAt: true },
   });
 
   for (const row of rows) {
-    const email = row.user?.email?.trim().toLowerCase() ?? "";
-    if (!email.includes("@")) {
-      result.skipped += 1;
-      continue;
-    }
-
-    // Prisma moves updatedAt on every write, and Profile and the reader's page
-    // show it as the last change. A Rule saved since it was read does not
-    // match and waits for the next run.
-    const { updatedAt } = row;
-    const claimed = await db.publishedRule.updateMany({
-      where: { id: row.id, followUpEmailSentAt: null, updatedAt },
-      data: { followUpEmailSentAt: now, updatedAt },
-    });
-    if (claimed.count !== 1) {
-      result.skipped += 1;
-      continue;
-    }
-
-    const token = ruleExportToken(row.id, pepper, row.exportTokenVersion);
+    const { id, updatedAt } = row;
     try {
+      const rule = await claimFollowUp(db, row, due, now);
+      if (!rule) {
+        result.skipped += 1;
+        continue;
+      }
+      const token = ruleExportToken(id, pepper, rule.exportTokenVersion);
       await sendRuleFollowUpEmail({
-        to: email,
+        to: rule.to,
         origin,
-        communityName: row.title,
-        pdfUrl: ruleExportPdfUrl(origin, row.id, token),
-        markdownUrl: ruleExportMarkdownUrl(origin, row.id, token),
-        invited: row._count.stakeholders > 0,
-        linkOn: row.visibility !== "private",
-        late: now.getTime() - row.createdAt.getTime() > RULE_FOLLOW_UP_LATE_MS,
+        communityName: rule.title,
+        pdfUrl: ruleExportPdfUrl(origin, id, token),
+        markdownUrl: ruleExportMarkdownUrl(origin, id, token),
+        invited: rule._count.stakeholders > 0,
+        linkOn: rule.visibility !== "private",
+        late: now.getTime() - rule.createdAt.getTime() > RULE_FOLLOW_UP_LATE_MS,
       });
       result.sent += 1;
     } catch (err) {
@@ -97,7 +116,7 @@ export async function sendDueRuleFollowUpEmails(
         message: err instanceof Error ? err.message : "send failed",
       });
       try {
-        const claim = { id: row.id, followUpEmailSentAt: now };
+        const claim = { id, followUpEmailSentAt: now };
         const released = await db.publishedRule.updateMany({
           where: { ...claim, updatedAt },
           data: { followUpEmailSentAt: null, updatedAt },
