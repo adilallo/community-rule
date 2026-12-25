@@ -222,6 +222,54 @@ for (const viewport of windows) {
       await expect(dialogOf(page)).toBeHidden();
     });
 
+    test("the circle, tick or plus is first in a row and only the arrow is at the right", async ({
+      page,
+    }) => {
+      /** Where the pictures and the words sit, from the row's outer edges. */
+      const places = (row: Locator) =>
+        row.evaluate((el) => {
+          const edge = el.getBoundingClientRect();
+          const middle = edge.top + edge.height / 2;
+          const words = [...el.children].find((c) => c.children.length === 2)!;
+          return {
+            pictures: [...el.querySelectorAll("svg")].map((svg) => {
+              const r = svg.getBoundingClientRect();
+              const x = r.left + r.width / 2;
+              return {
+                fromLeft: Math.round(x - edge.left),
+                fromRight: Math.round(edge.right - x),
+                offMiddle: Math.round(r.top + r.height / 2 - middle),
+              };
+            }),
+            words: Math.round(words.getBoundingClientRect().left - edge.left),
+          };
+        });
+
+      await openDeck(page, byMouse);
+      await cardOnDeck(page).click();
+      const rows = async () => {
+        const part = await places(button(page, "How it works"));
+        expect(part.pictures).toHaveLength(2);
+        expect(part.pictures[0]).toMatchObject({ fromLeft: 20, offMiddle: 0 });
+        expect(part.pictures[1]).toMatchObject({ fromRight: 20, offMiddle: 0 });
+        expect(part.words).toBe(40);
+      };
+      await expect(button(page, "How it works")).toBeVisible();
+      await rows();
+      await button(page, "How it works").click();
+      await box(page).fill("Two people hold every key.");
+      await button(page, "Done").click();
+      await expect(button(page, "How it works")).toHaveAccessibleDescription(
+        "Finished. Two people hold every key.",
+      );
+      await rows();
+
+      const add = await places(button(page, "Add your own section"));
+      expect(add.pictures).toHaveLength(1);
+      expect(add.pictures[0]).toMatchObject({ fromLeft: 20, offMiddle: 0 });
+      expect(add.words).toBe(40);
+    });
+
     test("Close, Back, Edit and Add your own section are easy to press", async ({
       page,
     }) => {
