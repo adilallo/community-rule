@@ -48,7 +48,15 @@ describe("site map", () => {
     expect(links.filter(({ href }) => !pageExists(href))).toEqual([]);
   });
 
-  it("leaves out pages that are kept out of search", () => {
+  it("lists Press right after About", () => {
+    const about = groups.find(({ id }) => id === "about");
+    expect(about?.links.slice(0, 2)).toEqual([
+      { href: "/about", label: "About" },
+      { href: "/press", label: "Press" },
+    ]);
+  });
+
+  it("leaves out every page that is kept out of search, except Press", () => {
     const held = links.filter(({ href }) => {
       const file = join("app", `(marketing)${href.split("#")[0]}/page.tsx`);
       return (
@@ -56,8 +64,7 @@ describe("site map", () => {
         readFileSync(file, "utf8").includes("NO_INDEX_ROBOTS")
       );
     });
-    expect(held).toEqual([]);
-    expect(links.map(({ href }) => href)).not.toContain("/press");
+    expect(held.map(({ href }) => href)).toEqual(["/press"]);
   });
 
   it("lists the privacy policy only while it is on", () => {

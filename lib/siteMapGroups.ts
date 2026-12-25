@@ -13,8 +13,8 @@ export type SiteMapGroup = {
 };
 
 /**
- * Everything `/site-map` lists. Leave out a page that is kept out of search:
- * this list is public.
+ * Everything `/site-map` lists. This list is public, so leave out a page that
+ * is kept out of search. Press is the exception: the footer links to it too.
  */
 export function buildSiteMapGroups(options: {
   privacyEnabled: boolean;
@@ -77,6 +77,7 @@ export function buildSiteMapGroups(options: {
       title: groups.about,
       links: [
         { href: "/about", label: links.about },
+        { href: "/press", label: links.press },
         ...(options.privacyEnabled
           ? [{ href: "/privacy", label: links.privacy }]
           : []),

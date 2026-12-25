@@ -1,5 +1,5 @@
 {
-  "_comment": "Site map. Names of templates, articles and stories come from their own pages. Press stays off this list while it is kept out of search.",
+  "_comment": "Site map. Names of templates, articles and stories come from their own pages.",
   "title": "Site map",
   "description": "Every page on CommunityRule in one list.",
   "groups": {
@@ -20,6 +20,7 @@
     "kit": "The kit",
     "allGuides": "All guides",
     "about": "About",
+    "press": "Press",
     "askOrganizer": "Ask an organizer",
     "privacy": "Privacy policy",
     "terms": "Terms of service",
