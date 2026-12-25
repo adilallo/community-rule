@@ -95,6 +95,12 @@ describe("/login after someone else's invitation was opened", () => {
     ).searchParams,
   );
   const general = /open the invite link again/i;
+  const HOUR = 60 * 60 * 1000;
+  const openInvitation = {
+    email: "ana@example.com",
+    acceptedAt: null as Date | null,
+    inviteExpiresAt: new Date(Date.now() + HOUR) as Date | null,
+  };
 
   beforeEach(() => {
     redirect.mockClear();
@@ -104,7 +110,7 @@ describe("/login after someone else's invitation was opened", () => {
     findStakeholder.mockReset();
     findStakeholder.mockImplementation(async ({ where }) =>
       where.inviteTokenHash === hashSessionToken(TOKEN, "pepper")
-        ? { email: "ana@example.com" }
+        ? openInvitation
         : null,
     );
   });
@@ -115,13 +121,26 @@ describe("/login after someone else's invitation was opened", () => {
     expect(container).not.toHaveTextContent("@example.com");
   }
 
-  it("names both people", async () => {
+  it("names both people while the invitation is open", async () => {
     renderWithProviders(await open(wrongAccount));
     expect(
       screen.getByText(
         /sent to ana@example\.com\. You are logged in as dani@example\.com/,
       ),
     ).toBeInTheDocument();
+  });
+
+  it.each([
+    ["has expired", { inviteExpiresAt: new Date(Date.now() - HOUR) }],
+    ["has no end date", { inviteExpiresAt: null }],
+    ["was already used", { acceptedAt: new Date(Date.now() - HOUR) }],
+  ])("names nobody once the invitation %s", async (_name, state) => {
+    findStakeholder.mockResolvedValue({ ...openInvitation, ...state });
+    await expectNobodyNamed(wrongAccount);
+    expect(findStakeholder).toHaveBeenCalled();
+    expect(
+      screen.getByRole("button", { name: "Log out and continue" }),
+    ).toBeEnabled();
   });
 
   it("names nobody to a visitor who is not logged in", async () => {
@@ -141,7 +160,10 @@ describe("/login after someone else's invitation was opened", () => {
   });
 
   it("names nobody when the invitation is their own or cannot be read", async () => {
-    findStakeholder.mockResolvedValueOnce({ email: "dani@example.com" });
+    findStakeholder.mockResolvedValueOnce({
+      ...openInvitation,
+      email: "dani@example.com",
+    });
     const { unmount } = renderWithProviders(await open(wrongAccount));
     expect(screen.getByText(general)).toBeInTheDocument();
     unmount();

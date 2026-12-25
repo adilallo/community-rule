@@ -45,11 +45,14 @@ type BrandedVerifyMailCopy = {
   previewText: string;
   heading: string;
   intro: string;
+  /** The login frame draws its introduction smaller than the others. */
+  introFontSize?: number;
   buttonLabel: string;
   /** Small print under the button. */
   buttonNote?: string;
   closing: string;
   why: string;
+  privacyLabel?: string;
   /** The save-progress frame shows `why` in the footer; the others keep it to plain text. */
   hasVisibleWhy?: boolean;
 };
@@ -82,7 +85,7 @@ function buildBrandedVerifyMail(
     copy.closing,
     "",
     MADE_BY,
-    ...(privacyUrl ? [`Privacy ${privacyUrl}`] : []),
+    ...(privacyUrl ? [`${copy.privacyLabel ?? "Privacy"} ${privacyUrl}`] : []),
     `About CommunityRule ${aboutUrl}`,
     "",
     copy.why,
@@ -118,7 +121,7 @@ function buildBrandedVerifyMail(
         <tr>
           <td style="padding:40px 32px 56px;">
             <h1 style="margin:0 0 16px;font-family:'Bricolage Grotesque',Arial,sans-serif;font-size:36px;line-height:44px;font-weight:700;color:#000000;">${escapeHtml(copy.heading)}</h1>
-            <p style="margin:0 0 32px;font-family:Inter,Arial,sans-serif;font-size:18px;line-height:24px;color:#303030;">${escapeHtml(copy.intro)}</p>
+            <p style="margin:0 0 32px;font-family:Inter,Arial,sans-serif;font-size:${copy.introFontSize ?? 18}px;line-height:24px;color:#303030;">${escapeHtml(copy.intro)}</p>
             <p style="margin:0 0 ${copy.buttonNote ? "16px" : "32px"};">
               <a href="${href}" style="display:inline-block;background:#141414;color:#ffffff;font-family:Inter,Arial,sans-serif;font-size:16px;line-height:20px;font-weight:500;text-decoration:none;border-radius:9999px;padding:12px 16px;">${escapeHtml(copy.buttonLabel)}</a>
             </p>${buttonNoteHtml}
@@ -128,7 +131,7 @@ function buildBrandedVerifyMail(
               <img src="${escapeHtml(medlabLogoUrl)}" width="98" height="24" alt="MEDLab" style="display:block;border:0;width:98px;height:24px;margin:0 0 12px;" />
               <p style="margin:0 0 12px;font-family:Inter,Arial,sans-serif;font-size:14px;line-height:20px;color:#464646;">${escapeHtml(MADE_BY)}</p>
               <p style="margin:0;font-family:Inter,Arial,sans-serif;font-size:14px;line-height:20px;color:#464646;">
-                ${mailLegalFooterHtml(origin)}
+                ${mailLegalFooterHtml(origin, copy.privacyLabel)}
               </p>
             </div>
           </td>
@@ -159,10 +162,12 @@ export function buildMagicLinkMail(
     subject: "Your login link for CommunityRule",
     previewText: `It works once, within ${minutes} minutes.`,
     heading: "Log in to CommunityRule",
-    intro: `Use the button to log in. It works once, within ${minutes} minutes. Do not forward it. The link logs in whoever opens it.`,
+    intro: `Use the button to log in. It works once, within ${minutes} minutes.`,
+    introFontSize: 16,
     buttonLabel: "Log in",
     closing:
-      "If you did not ask to log in, ignore this email. Nobody can log in without the link.",
+      "If you did not ask to log in, ignore this email. Do not forward it. The link logs in whoever opens it.",
+    privacyLabel: "Privacy policy",
     why: `Sent because you asked to log in at ${originHost(origin)}.`,
   });
 }
@@ -222,7 +227,8 @@ export function buildSaveProgressMail(
     intro: `You can pick up ${possessive ?? "your"} Rule where you left off. The button logs you in and opens your draft.`,
     buttonLabel: "Open your draft",
     buttonNote: `The link works once, within ${MAGIC_LINK_TTL_MINUTES} minutes. After that, log in at ${host} with this email address.`,
-    closing: "Only you can see your draft until you invite your members.",
+    closing:
+      "Only you can see your draft until you invite people or turn on a link.",
     why: `Sent because you saved a draft at ${host}.`,
     hasVisibleWhy: true,
   });
