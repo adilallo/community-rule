@@ -20,7 +20,8 @@ const H2 = `text-[length:calc(66.3*var(--px))] leading-[0.92] lg:text-[length:ca
 const H3 = `text-[26px] leading-8 font-bold tracking-[-0.01em] lg:text-[30px] lg:leading-9 ${SANS}`;
 const TEST = `text-[23px] leading-[29px] font-bold tracking-[-0.01em] lg:text-[26px] lg:leading-8 ${SANS}`;
 const CAPTION = `mt-5 text-[15px] leading-[21px] font-medium ${SANS}`;
-const COST = "text-[17px] leading-[27px] lg:text-[18px] lg:leading-7";
+const COST =
+  "relative pl-[calc(58*var(--u)-20px)] text-[17px] leading-[27px] lg:col-span-4 lg:pl-0 lg:text-[18px] lg:leading-7";
 const BAND = "bg-[#121212] text-[#deded8]";
 const ON_BAND = "absolute whitespace-nowrap";
 const SCALED = "relative [--u:calc(100cqw/390)] lg:[--u:calc(100cqw/1280)]";
@@ -33,6 +34,10 @@ const LINK =
 const LEAD = "pointer-events-none absolute top-full hidden";
 const RED_LEAD = `${LEAD} bg-[#c94355] after:absolute after:-bottom-[6.5px] after:left-1/2 after:-translate-x-1/2 after:bg-[#c94355]`;
 const BLACK_LEAD = `${LEAD} bg-[#121212] lg:block`;
+
+/** On a phone the three lines out of M2 run down beside the costs instead. */
+const COST_LINE = "absolute top-0 -bottom-10 bg-[#121212] lg:hidden";
+const COST_TURN = "absolute h-auto fill-none stroke-[#121212] lg:hidden";
 
 const PRINCIPLES = [
   {
@@ -169,6 +174,17 @@ export default function HowChaosConcentratesControl() {
           <br className="max-lg:hidden" />
           bosses, and nobody can check them.
         </p>
+        <svg
+          viewBox="0 0 47 42"
+          aria-hidden="true"
+          className="absolute top-full left-[calc(64.1*var(--u)-45.5*var(--px))] h-auto w-[calc(47*var(--px))] lg:hidden"
+        >
+          <path
+            d="M45.5 0v10l-8 8h-25l-8 8v10"
+            className="fill-none stroke-[#c94355] stroke-3"
+          />
+          <path d="M0 32.5h9v9H0z" className="fill-[#c94355]" />
+        </svg>
         <span
           className={`left-[calc(265.8*var(--u))] h-[70px] w-[4.5px] after:size-[13px] lg:block ${RED_LEAD}`}
         />
@@ -236,7 +252,7 @@ export default function HowChaosConcentratesControl() {
       </ZineGrid>
       <ZineGrid className="mt-11 lg:mt-20">
         <p
-          className={`-ml-[3px] text-[length:calc(66.3*var(--px))] leading-[0.92] lg:col-span-full lg:-ml-[7px] lg:text-[length:calc(133.1*var(--px))] ${TITLE}`}
+          className={`-mt-1 -ml-[3px] text-[length:calc(66.3*var(--px))] leading-[0.92] lg:col-span-full lg:-ml-[7px] lg:text-[length:calc(133.1*var(--px))] ${TITLE}`}
         >
           The door <br className="lg:hidden" />
           is open. <br />
@@ -244,7 +260,7 @@ export default function HowChaosConcentratesControl() {
           is not.
         </p>
         <p
-          className={`mt-11! font-medium lg:col-span-full lg:mt-20! lg:text-[17px] lg:leading-[25px] ${SANS}`}
+          className={`mt-10! font-medium lg:col-span-full lg:mt-20! lg:text-[17px] lg:leading-[25px] ${SANS}`}
         >
           Tap two people to join them. Tap the same two again to take the line
           away. Drag to move.
@@ -312,7 +328,7 @@ export default function HowChaosConcentratesControl() {
           standing in the room first when a job needed doing.
         </p>
         <span
-          className={`left-[calc(68*var(--u))] h-[253px] w-2 after:size-[18px] lg2:block ${RED_LEAD}`}
+          className={`left-[calc(21.5*var(--u))] h-8 w-[calc(5*var(--u))] after:size-3 max-lg:block lg:left-[calc(68*var(--u))] lg:h-[253px] lg:w-2 lg:after:size-[18px] lg2:block ${RED_LEAD}`}
         />
       </div>
       <ZineGrid className={ROW}>
@@ -341,7 +357,7 @@ export default function HowChaosConcentratesControl() {
         </figure>
       </ZineGrid>
       <ZineGrid className="mt-11 lg:mt-20">
-        <div className="relative pl-[26px] lg:col-span-7 lg:col-start-3 lg:pl-11 [&>p]:relative lg:[&>p]:after:absolute lg:[&>p]:after:top-2 lg:[&>p]:after:-left-[18.5px] lg:[&>p]:after:size-[13px] lg:[&>p]:after:bg-[#c94355] [&>p+p]:mt-7 lg:[&>p+p]:mt-12 lg:[&>p+p]:before:absolute lg:[&>p+p]:before:top-[12.5px] lg:[&>p+p]:before:-left-9.5 lg:[&>p+p]:before:h-[4.5px] lg:[&>p+p]:before:w-7 lg:[&>p+p]:before:bg-[#c94355]">
+        <div className="relative pl-[26px] lg:col-span-7 lg:col-start-3 lg:pl-11 [&>p]:relative [&>p]:after:absolute [&>p]:after:top-[8.5px] [&>p]:after:-left-[12.5px] [&>p]:after:size-[9px] [&>p]:after:bg-[#c94355] lg:[&>p]:after:top-2 lg:[&>p]:after:-left-[18.5px] lg:[&>p]:after:size-[13px] [&>p+p]:mt-7 lg:[&>p+p]:mt-12 [&>p+p]:before:absolute [&>p+p]:before:top-[11.5px] [&>p+p]:before:-left-[22px] [&>p+p]:before:h-[3px] [&>p+p]:before:w-3.5 [&>p+p]:before:bg-[#c94355] lg:[&>p+p]:before:top-[12.5px] lg:[&>p+p]:before:-left-9.5 lg:[&>p+p]:before:h-[4.5px] lg:[&>p+p]:before:w-7">
           <svg
             viewBox="0 0 30 14"
             aria-hidden="true"
@@ -349,7 +365,14 @@ export default function HowChaosConcentratesControl() {
           >
             <path d="M30 2.25H12.25L2.25 12.25V14" />
           </svg>
-          <span className="absolute top-[26px] -bottom-24 left-[3.75px] hidden w-[4.5px] bg-[#c94355] lg:block" />
+          <svg
+            viewBox="0 0 16 9"
+            aria-hidden="true"
+            className="absolute top-[11.5px] left-[2.5px] h-[9px] w-4 fill-none stroke-[#c94355] stroke-3 lg:hidden"
+          >
+            <path d="M15.5 1.5h-7l-7 7V9" />
+          </svg>
+          <span className="absolute top-5 -bottom-24 left-[2.5px] w-[3px] bg-[#c94355] lg:top-[26px] lg:left-[3.75px] lg:w-[4.5px]" />
           <p>
             Friends will always talk about the group. A clump of friends that
             settles the group’s business between meetings has become a
@@ -371,12 +394,12 @@ export default function HowChaosConcentratesControl() {
             like you, count your keys.
           </p>
         </div>
-        <figure className="mt-8 lg:col-span-full lg:mt-20">
+        <figure className="mt-[95px] lg:col-span-full lg:mt-20">
           <ZineArt
             name="007-keyring"
             alt="A chip labeled M2 with seven pins along its lower edge. A red key hangs from every pin."
             size={[1152, 656]}
-            phone={[350, 564]}
+            phone={[350, 507]}
           />
           <ul aria-label="Keys on the ring" className="sr-only">
             <li>Bank login</li>
@@ -387,7 +410,7 @@ export default function HowChaosConcentratesControl() {
             <li>Lawyer’s number</li>
             <li>Biggest customer</li>
           </ul>
-          <figcaption className={CAPTION}>
+          <figcaption className={`max-lg:mt-[15px]! ${CAPTION}`}>
             fig. 4. The keyring. Seven keys and one holder.
           </figcaption>
         </figure>
@@ -461,15 +484,15 @@ export default function HowChaosConcentratesControl() {
           </p>
         </div>
       </div>
-      <div className={`mt-7 lg:mt-0 ${SCALED}`}>
+      <div className={`mt-[58px] lg:mt-0 ${SCALED}`}>
         <ZineArt
           name="007-the-loop"
           alt="Red and black lines run round and round the whole frame, tighter each time, and end on two chips. The red ones end on M2 and the black ones on M9. The other seven members are small chips among the lines."
           size={[1280, 900]}
-          phone={[390, 540]}
+          phone={[390, 516]}
         />
         <p
-          className={`mt-7 px-5 text-[22px] leading-[29px] font-bold tracking-[-0.007em] lg:absolute lg:bottom-[calc(64*var(--u))] lg:left-[calc(64*var(--u))] lg:mt-0 lg:px-0 lg:text-[length:calc(30*var(--u))] lg:leading-[1.3] lg:whitespace-nowrap ${SANS}`}
+          className={`mt-[26px] px-5 text-[22px] leading-[29px] font-bold tracking-[-0.007em] lg:absolute lg:bottom-[calc(64*var(--u))] lg:left-[calc(64*var(--u))] lg:mt-0 lg:px-0 lg:text-[length:calc(30*var(--u))] lg:leading-[1.3] lg:whitespace-nowrap ${SANS}`}
         >
           The member with the most time <br className="max-lg:hidden" />
           ends up remembering what was <br className="max-lg:hidden" />
@@ -510,8 +533,21 @@ export default function HowChaosConcentratesControl() {
           className={`left-[calc(848*var(--u))] h-[246px] w-[calc(44*var(--u))] ${BLACK_LEAD}`}
         />
       </div>
-      <ZineGrid className="gap-y-10">
-        <div className={`pl-[38px] lg:col-span-4 lg:mt-10 lg:pl-0 ${COST}`}>
+      <ZineGrid className={`gap-y-10 ${SCALED}`}>
+        <div className={`lg:mt-10 ${COST}`}>
+          <span
+            className={`left-[calc(7*var(--u)-20px)] w-[calc(14*var(--u))] ${COST_LINE}`}
+          />
+          <span
+            className={`left-[calc(24*var(--u)-20px)] w-[calc(6*var(--u))] ${COST_LINE}`}
+          />
+          <svg
+            viewBox="0 0 16.2 16.2"
+            aria-hidden="true"
+            className={`top-0 left-[calc(33.8*var(--u)-20px)] w-[calc(16.2*var(--u))] stroke-[2.4] ${COST_TURN}`}
+          >
+            <path d="M1.2 0v7.5l7.5 7.5h7.5" />
+          </svg>
           <h3
             className={`mb-3 text-[24px] leading-7 font-bold tracking-[-0.015em] lg:text-[28px] lg:leading-8 ${SANS}`}
           >
@@ -532,9 +568,17 @@ export default function HowChaosConcentratesControl() {
             members cannot learn jobs that live in one person’s head.
           </p>
         </div>
-        <div
-          className={`pl-[38px] lg:col-span-4 lg:mt-[150px] lg:pl-0 ${COST}`}
-        >
+        <div className={`lg:mt-[150px] ${COST}`}>
+          <span
+            className={`left-[calc(7*var(--u)-20px)] w-[calc(14*var(--u))] ${COST_LINE}`}
+          />
+          <svg
+            viewBox="0 0 26 18"
+            aria-hidden="true"
+            className={`top-[calc(15px-15*var(--u))] left-[calc(24*var(--u)-20px)] w-[calc(26*var(--u))] stroke-6 ${COST_TURN}`}
+          >
+            <path d="M3 0v7l8 8h15" />
+          </svg>
           <h3
             className={`mb-3 text-[29px] leading-[33px] font-bold tracking-[-0.015em] lg:text-[36px] lg:leading-10 ${SANS}`}
           >
@@ -548,11 +592,16 @@ export default function HowChaosConcentratesControl() {
             them their power, which leaves them no agreed way to give it back.
           </p>
         </div>
-        <div
-          className={`pl-[38px] lg:col-span-4 lg:mt-[260px] lg:pl-0 ${COST}`}
-        >
+        <div className={`lg:mt-[260px] ${COST}`}>
+          <svg
+            viewBox="0 0 43 22"
+            aria-hidden="true"
+            className={`top-[calc(15px-15*var(--u))] left-[calc(7*var(--u)-20px)] w-[calc(43*var(--u))] stroke-14 ${COST_TURN}`}
+          >
+            <path d="M7 0v7l8 8h28" />
+          </svg>
           <h3
-            className={`mb-3 text-[37px] leading-[39px] font-extrabold tracking-[-0.024em] lg:text-[46px] lg:leading-12 ${SANS}`}
+            className={`mb-3 text-[length:calc(37*var(--px))] leading-[1.054] font-extrabold tracking-[-0.024em] lg:text-[46px] lg:leading-12 ${SANS}`}
           >
             Neighbors and <br />
             customers pay <br />
@@ -627,11 +676,11 @@ export default function HowChaosConcentratesControl() {
             >
               <span
                 aria-hidden="true"
-                className={`relative flex h-11 items-center pl-[38px] text-[18.5px] font-bold lg:-mt-1.5 lg:pl-[47px] lg:text-[22.9px] ${SANS}`}
+                className={`relative flex h-[46px] items-center pt-[9px] pl-[38px] text-[18.5px] font-bold lg:-mt-1.5 lg:h-11 lg:pt-0 lg:pl-[47px] lg:text-[22.9px] ${SANS}`}
               >
                 <svg
                   viewBox="-2 -2 188.6 50.8"
-                  className="absolute left-0 h-[41px] w-[152.4px] fill-none stroke-current stroke-[3.1] lg:left-px lg:h-[50.8px] lg:w-[188.6px]"
+                  className="absolute left-0 h-[41px] w-[152.4px] fill-none max-lg:top-[8.6px] stroke-current stroke-[3.1] lg:left-px lg:h-[50.8px] lg:w-[188.6px]"
                 >
                   <path d="M0 23.4 20.8 0h163.8v46.8H20.8z" />
                   <circle cx="26" cy="23.4" r="5.2" strokeWidth="2.6" />
@@ -643,7 +692,7 @@ export default function HowChaosConcentratesControl() {
           ))}
         </ol>
       </ZineGrid>
-      <ZineGrid className={ROW}>
+      <ZineGrid className={`max-lg:mt-17! ${ROW}`}>
         <p className="lg:order-last lg:col-span-5 lg:col-start-8">
           For sorting decisions and ways to make them, see{" "}
           <ZineLink number="001">001 Roles, Yes. Bosses, No</ZineLink>. A
@@ -665,7 +714,7 @@ export default function HowChaosConcentratesControl() {
 
       <div
         id="draw-it"
-        className={`mt-11 py-11 font-medium lg:mt-20 lg:py-18 ${BAND}`}
+        className={`mt-11 pt-11 font-medium lg:mt-20 lg:py-18 ${BAND}`}
       >
         <ZineGrid className="relative gap-y-7 lg:min-h-[616px]">
           <div className="lg:col-span-5">
@@ -689,12 +738,23 @@ export default function HowChaosConcentratesControl() {
             alt="A line joins the nine members one by one into a ring. The last stretch, from M9 back to M1, is still dashed."
             size={[564, 616]}
             phone={[350, 400]}
-            className="lg:col-span-6 lg:col-start-7"
+            className="mt-[46px] lg:col-span-6 lg:col-start-7 lg:mt-0"
           />
           <span className="absolute top-full left-[calc(50%+215.7px)] hidden h-18 w-[5px] bg-[#deded8] lg2:block" />
         </ZineGrid>
       </div>
       <ZineGrid className="relative mt-11 gap-y-[26px] lg:mt-20 lg:gap-y-11 lg:[&>div]:col-span-6 lg:[&>div]:max-w-[520px] [&_h3]:mb-0.5 lg:[&_h3]:mb-1.5">
+        <svg
+          viewBox="0 0 123.4 40"
+          aria-hidden="true"
+          className="absolute -top-11 left-[calc(20px+(100%-40px)*0.3463-121.7*var(--px))] h-auto w-[calc(123.4*var(--px))] lg:hidden"
+        >
+          <path
+            d="M121.7 0v10l-8 8H12.5l-8 8v8"
+            className="fill-none stroke-[#c94355] stroke-[3.4]"
+          />
+          <path d="M0 30.5h9v9H0z" className="fill-[#c94355]" />
+        </svg>
         <svg
           viewBox="0 0 215.7 77.5"
           aria-hidden="true"
