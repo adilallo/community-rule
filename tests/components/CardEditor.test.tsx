@@ -422,10 +422,10 @@ describe("a card in the Rule", () => {
     );
   });
 
-  it("goes back to the library agreement and can undo that", async () => {
+  it("goes back to the library version and can undo that", async () => {
     openDeck(CommunicationMethodsScreen, SAVED_SIGNAL);
     await openCard("signal");
-    await press("Go back to the library agreement");
+    await press("Go back to the library version");
     expect(button("How it works")).not.toHaveAccessibleDescription(
       /Saved logistics/,
     );

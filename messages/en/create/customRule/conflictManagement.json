@@ -12,7 +12,7 @@
     "restorationFallbacks": "Protections and fallbacks"
   },
   "scopeAddButtonLabel": "Add a scope",
-  "applicableScopePlaceholder": "Describe when and where this card applies",
+  "applicableScopePlaceholder": "Describe when and where this agreement applies",
   "methods": [
     {
       "id": "conflict-ladder",
