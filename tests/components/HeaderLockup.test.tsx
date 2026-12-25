@@ -38,6 +38,16 @@ componentTestSuite<HeaderLockupProps>(config);
 
 // Pure presentational; no provider context needed.
 describe("HeaderLockup (behavioral tests)", () => {
+  it("keeps words joined by a non-breaking space on one line", () => {
+    render(<HeaderLockup title={"When your community\u00a0disagrees?"} />);
+    const title = screen.getByRole("heading", {
+      name: "When your community disagrees?",
+    });
+    expect(title.querySelector(".inline-block")).toHaveTextContent(
+      /^community disagrees\?$/,
+    );
+  });
+
   it("renders title", () => {
     render(<HeaderLockup title="Test Title" />);
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(

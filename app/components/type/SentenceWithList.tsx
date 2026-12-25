@@ -1,6 +1,6 @@
 /**
- * A sentence whose list, held by non-breaking spaces, moves to the next line
- * in one piece. Those spaces alone would break inside a word once the list is
+ * A sentence whose list, or a title whose last words, held by non-breaking
+ * spaces, moves to the next line in one piece. Those spaces alone would break inside a word once the list is
  * wider than its row, as at 200 percent text, so the list is a box instead.
  */
 export function SentenceWithList({ text }: { text: string }) {

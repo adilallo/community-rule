@@ -18,6 +18,14 @@ type Press = (_page: Page, _target: Locator) => Promise<void>;
 
 const byMouse: Press = (_page, target) => target.click();
 
+/** On a Mac, Safari's Tab skips buttons unless Option is held. */
+const pressTab = (page: Page) =>
+  page.keyboard.press(
+    page.context().browser()!.browserType().name() === "webkit"
+      ? "Alt+Tab"
+      : "Tab",
+  );
+
 /** Tabs on until the control has focus, so one that Tab never reaches fails. */
 const byKeyboard: Press = async (page, target) => {
   await expect(target).toBeVisible();
@@ -26,7 +34,7 @@ const byKeyboard: Press = async (page, target) => {
       await page.keyboard.press("Enter");
       return;
     }
-    await page.keyboard.press("Tab");
+    await pressTab(page);
   }
   throw new Error(`Tab never reached ${target}`);
 };
@@ -70,7 +78,7 @@ for (const viewport of windows) {
           while (
             !(await box(page).evaluate((el) => el === document.activeElement))
           )
-            await page.keyboard.press("Tab");
+            await pressTab(page);
         }
         await page.keyboard.type("Ask Ana first. ");
         const written = await box(page).inputValue();
