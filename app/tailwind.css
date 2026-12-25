@@ -1653,9 +1653,7 @@
 @utility rule-m {
   --rule-gap: var(--space-300);
   --rule-mark: 62px;
-  --rule-mark-pad: 0 var(--space-200) 0 var(--space-100);
-  --rule-header: 88px;
-  --rule-title-pad: var(--space-300) var(--space-400);
+  --rule-mark-space: var(--space-400);
   --rule-tag-gap: 0px;
   --rule-title: var(--text-heading-s);
   --rule-title-line: var(--text-heading-s--line-height);
@@ -1667,38 +1665,29 @@
   --link-text: var(--text-label-xs);
   --link-line: var(--text-label-xs--line-height);
   --link-weight: 500;
-  --rule-inset: var(--space-200);
   --rule-edge-space: var(--space-300);
   gap: var(--rule-gap);
   padding: var(--space-400);
   border-radius: var(--radius-300);
   &:where([data-expanded]) {
     --rule-gap: var(--space-200);
-    --rule-header: 80px;
-    --rule-title-pad: var(--space-200) var(--space-400);
     --rule-title: var(--text-heading-xs);
     --rule-title-line: var(--text-heading-xs--line-height);
     --rule-text: var(--text-paragraph-m);
     --rule-text-line: var(--text-paragraph-m--line-height);
     --rule-text-weight: 400;
-    --rule-section-gap: var(--space-500);
+    --rule-section-gap: var(--space-800);
     --rule-section: var(--text-label-m);
     --rule-section-line: var(--text-label-m--line-height);
     --rule-section-weight: 500;
     --rule-section-font: var(--font-inter);
-    /* Without this "Governance" breaks in the middle of the word. */
-    @media (width < 360px) {
-      --rule-title-pad: var(--space-200) 0 var(--space-200) var(--space-400);
-    }
   }
 }
 
 @utility rule-l {
   --rule-gap: var(--space-250);
   --rule-mark: 106px;
-  --rule-mark-pad: 0 var(--space-400) 0 var(--space-200);
-  --rule-header: 136px;
-  --rule-title-pad: var(--space-600) 0 var(--space-600) var(--space-400);
+  --rule-mark-space: var(--space-600);
   --rule-tag-gap: var(--space-100);
   --rule-title: var(--text-heading-xl);
   --rule-title-line: var(--text-heading-xl--line-height);
@@ -1710,21 +1699,18 @@
   --link-text: var(--text-label-s);
   --link-line: var(--text-label-s--line-height);
   --link-weight: 500;
-  --rule-inset: var(--space-300);
   --rule-edge-space: var(--space-300);
   gap: var(--rule-gap);
   padding: var(--space-600);
   border-radius: var(--radius-500);
   &:where([data-expanded]) {
     --rule-gap: var(--space-300);
-    --rule-header: 122px;
-    --rule-title-pad: var(--space-400) 0 var(--space-400) var(--space-400);
     --rule-title: var(--text-heading-m);
     --rule-title-line: var(--text-heading-m--line-height);
     --rule-text: var(--text-paragraph-m);
     --rule-text-line: var(--text-paragraph-m--line-height);
     --rule-text-weight: 400;
-    --rule-section-gap: var(--space-600);
+    --rule-section-gap: var(--space-800);
     --rule-section: var(--text-heading-xs);
     --rule-section-line: var(--text-heading-xs--line-height);
     --rule-section-weight: 700;

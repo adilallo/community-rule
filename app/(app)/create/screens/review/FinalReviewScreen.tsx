@@ -152,7 +152,6 @@ export function FinalReviewScreen({
               effectiveGroupKey,
               row.entries.map((entry) => entry.overrideKey ?? entry.label),
               m.create.customRule.recommendations.missingParts,
-              { short: !mdUp },
             )
           : "";
       const addButtonText =
@@ -234,7 +233,6 @@ export function FinalReviewScreen({
   }, [
     m.create.reviewAndComplete.finalReview,
     m.create.customRule.recommendations.missingParts,
-    mdUp,
     state,
     markCreateFlowInteraction,
     openCard,

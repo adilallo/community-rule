@@ -72,11 +72,10 @@ export function TemplateReviewSkeleton() {
         className="rule-m w-full bg-[var(--color-surface-default-secondary)] outline-1 -outline-offset-1 outline-[var(--color-border-default-secondary)] outline-solid md:rule-l"
       >
         <div className={`flex flex-col gap-[var(--rule-gap)] ${FADE_CLASS}`}>
-          <div className="flex min-h-[var(--rule-header)] items-stretch border-b border-transparent">
-            <div className="flex shrink-0 items-center p-[var(--rule-mark-pad)]">
-              <div className="size-[var(--rule-mark)] rounded-full bg-[var(--color-border-default-tertiary)]" />
-            </div>
-            <div className="flex min-w-0 flex-1 flex-col justify-center gap-[var(--rule-tag-gap)] border-l border-transparent p-[var(--rule-title-pad)]">
+          <div className="flex items-center gap-[var(--rule-mark-space)] border-b border-transparent pb-[var(--rule-mark-space)]">
+            <div className="size-[var(--rule-mark)] shrink-0 rounded-full bg-[var(--color-border-default-tertiary)]" />
+            <div className="border-l border-transparent" />
+            <div className="flex min-w-0 flex-1 flex-col justify-center gap-[var(--rule-tag-gap)]">
               <div className="flex h-[var(--rule-title-line)] items-center">
                 <div className={`h-5 w-[220px] md:h-7 ${BAR_CLASS}`} />
               </div>
@@ -85,7 +84,7 @@ export function TemplateReviewSkeleton() {
               </div>
             </div>
           </div>
-          <div className="flex flex-col gap-[var(--rule-section-gap)] px-[var(--rule-inset)]">
+          <div className="flex flex-col gap-[var(--rule-section-gap)]">
             {SECTIONS.map(({ name, chips }) => (
               <div key={name} className="flex flex-col gap-[var(--space-200)]">
                 <div className="flex h-[var(--rule-section-line)] items-center">

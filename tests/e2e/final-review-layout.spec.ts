@@ -157,11 +157,11 @@ test.describe("Final review layout", () => {
       width: 1280,
       title: "28px/36px",
       section: "20px/28px",
-      between: 24,
+      mark: 24,
     },
-    { width: 390, title: "20px/28px", section: "16px/20px", between: 20 },
+    { width: 390, title: "20px/28px", section: "16px/20px", mark: 16 },
   ];
-  for (const { width, title, section, between } of CARD_SIZES) {
+  for (const { width, title, section, mark } of CARD_SIZES) {
     test(`the card's words and spaces are as drawn at ${width}`, async ({
       page,
     }) => {
@@ -185,7 +185,30 @@ test.describe("Final review layout", () => {
             "Conflict management",
           ].includes(p.textContent ?? ""),
         );
+        const box = (element: Element) => element.getBoundingClientRect();
+        const header = root.firstElementChild!;
+        const [logo, line, name] = [...header.children].map(box);
+        const inner =
+          box(root).left + parseFloat(getComputedStyle(root).paddingLeft);
         return {
+          spaces: [
+            logo.top - box(root).top,
+            box(header).bottom - 1 - logo.bottom,
+            line.left - logo.right,
+            name.left - line.right,
+          ],
+          lineTaller: line.height - logo.height,
+          nameOff: (name.top + name.bottom - logo.top - logo.bottom) / 2,
+          leftEdges: [
+            logo,
+            box(header),
+            box(find("rule-description-edit")),
+            ...names.map(box),
+            ...names.map((row) =>
+              box(row.parentElement!.querySelector("button")!),
+            ),
+          ].map(({ left }) => left - inner),
+          descriptionWidth: box(find("rule-description-edit")).width,
           title: type(find("rule-title-edit")),
           description: type(find("rule-description-edit")),
           sections: names.map((name) => {
@@ -213,6 +236,15 @@ test.describe("Final review layout", () => {
         };
       });
 
+      for (const space of card.spaces) {
+        expect(Math.abs(space - mark)).toBeLessThanOrEqual(1);
+      }
+      expect(Math.abs(card.lineTaller)).toBeLessThanOrEqual(1);
+      expect(Math.abs(card.nameOff)).toBeLessThanOrEqual(1);
+      for (const edge of card.leftEdges) {
+        expect(Math.abs(edge)).toBeLessThanOrEqual(1);
+      }
+      expect(card.descriptionWidth).toBeLessThanOrEqual(640);
       expect(card.title).toBe(title);
       expect(card.description).toBe("16px/24px");
       expect(card.sections).toHaveLength(5);
@@ -222,7 +254,7 @@ test.describe("Final review layout", () => {
         expect(Math.abs(row.nameToChips - 8)).toBeLessThanOrEqual(1);
         expect(Math.abs(row.addAt)).toBeLessThanOrEqual(1);
         if (index < 4) {
-          expect(Math.abs(row.toNext! - between)).toBeLessThanOrEqual(1);
+          expect(Math.abs(row.toNext! - 32)).toBeLessThanOrEqual(1);
         }
       }
     });

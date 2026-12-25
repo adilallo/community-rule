@@ -965,17 +965,17 @@ for (const { ownRow, ...viewport } of [
       });
     }
 
-    test("takes two lines at most under the chips on final review", async ({
+    test("names every missing part under the chips on final review", async ({
       page,
     }) => {
       for (const ownCard of [0, 1]) {
         const cases = LONGEST.filter((_one, index) => index % 2 === ownCard);
         await openWithDraft(page, "final-review", draftFor(cases));
-        for (const { short } of cases) {
+        for (const { full } of cases) {
           const note = page
             .getByRole("article")
-            .getByText(asRead(short), { exact: true });
-          const { lines, right, gap, type } = await note.evaluate((element) => {
+            .getByText(full, { exact: true });
+          const { right, gap, type } = await note.evaluate((element) => {
             const range = document.createRange();
             const text = document.createTreeWalker(
               element,
@@ -989,7 +989,6 @@ for (const { ownRow, ...viewport } of [
             const { fontSize, lineHeight, color } = getComputedStyle(element);
             const chips = element.previousElementSibling!;
             return {
-              lines: new Set(rects.map(({ top }) => Math.round(top))).size,
               right: Math.max(...rects.map((rect) => rect.right)),
               gap:
                 element.getBoundingClientRect().top -
@@ -997,9 +996,8 @@ for (const { ownRow, ...viewport } of [
               type: [fontSize, lineHeight, color],
             };
           });
-          expect(lines).toBeLessThanOrEqual(2);
-          expect(gap).toBeCloseTo(8, 0);
-          expect(type).toEqual(["14px", "20px", "rgba(0, 0, 0, 0.698)"]);
+          expect(gap).toBeCloseTo(6, 0);
+          expect(type).toEqual(["12px", "14px", "rgba(0, 0, 0, 0.698)"]);
           const rule = (await page.getByRole("article").boundingBox())!;
           expect(right).toBeLessThanOrEqual(rule.x + rule.width);
         }
@@ -1017,6 +1015,7 @@ test.describe("the whole sentence at 640", () => {
         deck: "decisionApproaches",
         cardIds: [OWN_CARD],
         missing: [],
+        full: "",
         short: "",
       },
     ]);
