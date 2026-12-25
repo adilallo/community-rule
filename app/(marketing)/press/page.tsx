@@ -6,7 +6,9 @@
  * and `lib/publicSitemap.ts`, until the last of its facts is settled.
  */
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import messages from "../../../messages/en/index";
+import { isPageEnabled } from "../../../lib/pageSwitches";
 import { getRequestSiteOrigin } from "../../../lib/requestSiteOrigin";
 import {
   absoluteSiteUrl,
@@ -43,6 +45,7 @@ const SECTIONS = [
 ];
 
 export function generateMetadata(): Metadata {
+  if (!isPageEnabled("press")) notFound();
   const meta = messages.metadata.press;
   return routeMetadata(PATH, {
     title: meta.title,
@@ -59,6 +62,7 @@ export function generateMetadata(): Metadata {
 }
 
 export default async function PressPage() {
+  if (!isPageEnabled("press")) notFound();
   const origin = await getRequestSiteOrigin();
   const page = messages.pages.press;
 

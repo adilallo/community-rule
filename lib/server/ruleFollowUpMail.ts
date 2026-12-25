@@ -1,5 +1,6 @@
 import { ASSETS, getAssetPath } from "../assetUtils";
 import { communityPossessive } from "../create/ruleInviteCardMeta";
+import { isPageEnabled } from "../pageSwitches";
 import { mailLegalFooterHtml, mailLegalFooterUrls } from "./mailLegalFooter";
 import {
   MAIL_MADE_BY,
@@ -91,11 +92,16 @@ function invitedVersion(
       [
         "A Rule works when people can find it. Put it in the doc new members read, pin it in the group chat or print it for the wall where you meet.",
       ],
-      [
-        "Bring it to office hours if you want someone to read it with you. You do not need to sign up. The next one is listed at ",
-        { label: `${host}/kit`, url: `${origin}/kit` },
-        ".",
-      ],
+      // The kit page is the only place that lists office hours.
+      ...(isPageEnabled("kit")
+        ? [
+            [
+              "Bring it to office hours if you want someone to read it with you. You do not need to sign up. The next one is listed at ",
+              { label: `${host}/kit`, url: `${origin}/kit` },
+              ".",
+            ],
+          ]
+        : []),
       [
         `Which two communities should hear about CommunityRule next? Send them to ${host} or tell us through Ask an organizer.`,
       ],
@@ -107,6 +113,7 @@ function notInvitedVersion(
   { communityName, late, linkOn }: RuleFollowUpMailInput,
   { origin, pdfUrl, markdownUrl }: FollowUpLinks,
 ): FollowUpVersion {
+  const hasKit = isPageEnabled("kit");
   return {
     subject: `Has anyone else read ${communityPossessive(communityName)} Rule?`,
     previewText: linkOn ? SEVEN_DAYS_PREVIEW : "Right now only you can see it.",
@@ -116,9 +123,9 @@ function notInvitedVersion(
     // Profile does, so the button cannot open that page directly.
     button: { label: "Invite your members", url: `${origin}/profile` },
     linkNote: [
-      "Or ",
-      { label: "get the kit", url: `${origin}/kit` },
-      ", ",
+      ...(hasKit
+        ? ["Or ", { label: "get the kit", url: `${origin}/kit` }, ", "]
+        : ["You can also "]),
       { label: "download the PDF", url: pdfUrl },
       " or ",
       { label: "download Markdown", url: markdownUrl },
@@ -129,7 +136,7 @@ function notInvitedVersion(
         `A Rule one person wrote is a draft. Invite your members to read it and give them at least seven days to object before you call it agreed. Each person gets a private link.${linkOn ? "" : " Nobody else can read it unless you turn on a link."}`,
       ],
       [
-        "Not ready to send it? Bring it to a meeting first. The kit is free for volunteer-run groups. Any member can run it.",
+        `Not ready to send it? Bring it to a meeting first.${hasKit ? " The kit is free for volunteer-run groups. Any member can run it." : ""}`,
       ],
     ],
   };

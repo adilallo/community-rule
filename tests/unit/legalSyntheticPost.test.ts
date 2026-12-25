@@ -13,17 +13,17 @@ describe("legalSyntheticPost", () => {
   });
 
   it("builds a guide-shaped post from page messages", () => {
-    const post = buildLegalSyntheticPost("privacy", {
+    const page = {
       banner: {
         title: "Privacy Policy",
         description: "How we handle information.",
         author: "Media Economies Design Lab",
-        date: "2026-08-15",
       },
-      updated: "Last updated August 15, 2026.",
+      updated: "Last updated {date}.",
       intro: ["Hello."],
       sections: [{ heading: "What we collect", paragraphs: ["Email."] }],
-    });
+    };
+    const post = buildLegalSyntheticPost("privacy", page, "2027-02-18");
 
     expect(post.slug).toBe("__legal__:privacy");
     expect(post.frontmatter.title).toBe("Privacy Policy");

@@ -171,6 +171,7 @@
   "yourTurn": {
     "heading": "Every group has rules. Write yours down together",
     "body": "Writing it down is practice too. Each time a community settles something together it gets better at running itself. The tool is free for every community and the kit is free for volunteer-run groups. Try it together. Then tell us how your community really works so the next version fits it better.",
+    "bodyWithoutKit": "Writing it down is practice too. Each time a community settles something together it gets better at running itself. The tool is free for every community. Try it together. Then tell us how your community really works so the next version fits it better.",
     "createRule": "Create rule",
     "facilitator": "Talk to a facilitator",
     "facilitatorHref": "/workshops",

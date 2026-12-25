@@ -3,10 +3,9 @@
   "banner": {
     "title": "Privacy policy",
     "description": "What we collect, where it is stored, and how template recommendations work.",
-    "author": "Media Economies Design Lab",
-    "date": "2026-08-15"
+    "author": "Media Economies Design Lab"
   },
-  "updated": "Last updated August 15, 2026.",
+  "updated": "Last updated {date}.",
   "intro": [
     "This page is about CommunityRule. The campus [Privacy Statement](https://www.colorado.edu/compliance/policies/privacy-statement) also applies. CommunityRule is a project of the [Media Economies Design Lab](https://www.colorado.edu/lab/medlab/) at the University of Colorado Boulder."
   ],

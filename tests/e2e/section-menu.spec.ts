@@ -32,6 +32,7 @@ const rule = (names: string[]) => ({
 
 const PAGES = [
   { path: "/create/completed", first: NAMES[0], last: NAMES.at(-1)! },
+  // These two need ENABLE_PRESS=true and ENABLE_KIT=true on the server.
   {
     path: "/press",
     first: "The release",
@@ -52,7 +53,11 @@ async function openPage(page: Page, path: string, names = NAMES) {
       ),
     rule(names),
   );
-  await page.goto(path);
+  const response = await page.goto(path);
+  test.skip(
+    path !== "/create/completed" && response?.status() === 404,
+    `${path} is switched off on this server`,
+  );
   await page.locator("h1:visible").first().waitFor();
 }
 

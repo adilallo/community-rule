@@ -51,6 +51,7 @@ function WorkshopSignupView({
   status,
   refusal,
   largeOrganization,
+  hasKit,
   fieldErrors,
   sentTitleRef,
   sentValues,
@@ -119,18 +120,20 @@ function WorkshopSignupView({
                     </Button>
                   </div>
                 ) : null}
-                <div className="flex flex-col items-start gap-3">
-                  <p className="text-medium-paragraph text-[var(--color-content-default-tertiary)]">
-                    {copy.sent.kitBody}
-                  </p>
-                  <Button
-                    href={copy.side.kitHref}
-                    buttonType="outline"
-                    size="medium"
-                  >
-                    {copy.sent.kitButton}
-                  </Button>
-                </div>
+                {hasKit ? (
+                  <div className="flex flex-col items-start gap-3">
+                    <p className="text-medium-paragraph text-[var(--color-content-default-tertiary)]">
+                      {copy.sent.kitBody}
+                    </p>
+                    <Button
+                      href={copy.side.kitHref}
+                      buttonType="outline"
+                      size="medium"
+                    >
+                      {copy.sent.kitButton}
+                    </Button>
+                  </div>
+                ) : null}
               </div>
             ) : (
               <form
@@ -307,7 +310,9 @@ function WorkshopSignupView({
                     required
                     placeholder={copy.organizationKind.placeholder}
                     options={copy.organizationKind.options}
-                    volunteerNote={copy.organizationKind.volunteerNote}
+                    volunteerNote={
+                      hasKit ? copy.organizationKind.volunteerNote : undefined
+                    }
                     invalid={Boolean(fieldErrors.organizationKind)}
                     message={errorText(
                       fieldErrors,
@@ -409,32 +414,34 @@ function WorkshopSignupView({
                   {item.q}
                 </p>
                 <p className="text-small-paragraph text-[var(--color-content-default-tertiary)]">
-                  {item.a}
+                  {(!hasKit && item.aWithoutKit) || item.a}
                 </p>
               </div>
             ))}
-            <div className="flex flex-col gap-3 rounded-[12px] bg-[var(--color-surface-default-secondary)] p-4 md:px-8 lg:px-4">
-              <p className="text-[14px] font-bold leading-5 text-[var(--color-content-default-primary)]">
-                {copy.side.volunteerTitle}
-              </p>
-              <p className="text-small-paragraph text-[var(--color-content-default-tertiary)]">
-                {copy.side.volunteerBodyBefore}
-                {copy.side.volunteerLink ? (
-                  <a href={copy.side.kitHref} className="underline">
-                    {copy.side.volunteerLink}
-                  </a>
-                ) : null}
-                {copy.side.volunteerBodyAfter}
-              </p>
-              <Button
-                href={copy.side.kitHref}
-                buttonType="outline"
-                size="medium"
-                className="w-full"
-              >
-                {copy.side.volunteerButton}
-              </Button>
-            </div>
+            {hasKit ? (
+              <div className="flex flex-col gap-3 rounded-[12px] bg-[var(--color-surface-default-secondary)] p-4 md:px-8 lg:px-4">
+                <p className="text-[14px] font-bold leading-5 text-[var(--color-content-default-primary)]">
+                  {copy.side.volunteerTitle}
+                </p>
+                <p className="text-small-paragraph text-[var(--color-content-default-tertiary)]">
+                  {copy.side.volunteerBodyBefore}
+                  {copy.side.volunteerLink ? (
+                    <a href={copy.side.kitHref} className="underline">
+                      {copy.side.volunteerLink}
+                    </a>
+                  ) : null}
+                  {copy.side.volunteerBodyAfter}
+                </p>
+                <Button
+                  href={copy.side.kitHref}
+                  buttonType="outline"
+                  size="medium"
+                  className="w-full"
+                >
+                  {copy.side.volunteerButton}
+                </Button>
+              </div>
+            ) : null}
           </div>
           <div className="flex flex-col gap-6 rounded-[12px] bg-[var(--color-surface-default-secondary)] px-8 py-6 lg:px-6">
             <p className="x-small-label-caps text-[var(--color-content-default-primary)]">

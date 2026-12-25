@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   buildWorkshopConfirmationMail,
   buildWorkshopInboxMail,
@@ -91,6 +91,8 @@ describe("workshop signup mail", () => {
 });
 
 describe("buildWorkshopConfirmationMail", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
   const bookingUrl = "https://calendar.example/workshop?a=1&b=2";
   const build = (
     input: Partial<Parameters<typeof buildWorkshopConfirmationMail>[0]> = {},
@@ -138,6 +140,18 @@ describe("buildWorkshopConfirmationMail", () => {
       );
     },
   );
+
+  it("does not name the kit while that page is off", () => {
+    vi.stubEnv("ENABLE_KIT", "");
+    const mail = build();
+    const doc = read(mail.html);
+    for (const body of [mail.text, doc.body.textContent ?? ""]) {
+      expect(body).not.toMatch(/\bkit\b/i);
+      expect(body).toContain("Dani Shipley will read it closely");
+    }
+    expect(mail.html).not.toContain("/kit");
+    expect(doc.querySelectorAll("p:empty")).toHaveLength(0);
+  });
 
   it("offers no booking to a large organization until there is an address", () => {
     expect(build({ largeOrganization: true, schedulingUrl: " " })).toEqual(

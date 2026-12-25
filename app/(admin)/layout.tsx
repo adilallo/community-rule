@@ -6,7 +6,6 @@ import { MessagesProvider } from "../contexts/MessagesContext";
 import { AuthModalProvider } from "../contexts/AuthModalContext";
 import messages from "../../messages/en/index";
 import { MAIN_CONTENT_ID } from "../../lib/mainContent";
-import { isPrivacyPolicyEnabled } from "../../lib/privacyPolicyEnabled";
 import { NO_INDEX_ROBOTS } from "../../lib/siteMetadata";
 
 export const metadata: Metadata = {
@@ -23,7 +22,7 @@ export const dynamic = "force-dynamic";
 export default function AdminLayout({ children }: { children: ReactNode }) {
   return (
     <MessagesProvider messages={messages}>
-      <AuthModalProvider privacyEnabled={isPrivacyPolicyEnabled()}>
+      <AuthModalProvider>
         <SkipToContent />
         <Suspense fallback={null}>
           <ConditionalNavigation />
