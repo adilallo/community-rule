@@ -768,8 +768,8 @@ test.describe("Emailed links to Profile", () => {
         await goHomeByLogo(guest);
         const login = await openLoginFromHeader(guest);
         await login.locator('input[type="email"]').fill(email);
-        // One address waits half a minute for its next link.
-        await guest.waitForTimeout(Math.max(0, sentAt + 31_000 - Date.now()));
+        // Only a save link may follow after half a minute. A login waits a whole one.
+        await guest.waitForTimeout(Math.max(0, sentAt + 61_000 - Date.now()));
         await login
           .getByRole("button", { name: loginCopy.sendMagicLink })
           .click();
