@@ -25,9 +25,9 @@ const AVATAR_SOURCES = [
 ] as const;
 
 const NAV_LINKS = [
-  { href: "/workshops", labelKey: "navigation.workshops" },
-  { href: "/learn", labelKey: "navigation.learn" },
-  { href: "/about", labelKey: "navigation.about" },
+  { href: "/workshops", word: "workshops" },
+  { href: "/learn", word: "learn" },
+  { href: "/about", word: "about" },
 ] as const;
 
 const TopContainer = memo<TopProps>(
@@ -71,11 +71,12 @@ const TopContainer = memo<TopProps>(
       if (isPlainClick(event)) setPressed({ href, from: pathname });
     };
 
-    const links: TopLink[] = NAV_LINKS.map(({ href, labelKey }) => {
-      const label = t(labelKey);
+    const links: TopLink[] = NAV_LINKS.map(({ href, word }) => {
+      const label = t(`navigation.${word}`);
       return {
         href,
         label,
+        labelWidth: t(`wordWidths.${word}`),
         ariaLabel: t("ariaLabels.navigateToPage").replace("{text}", label),
         selected: selectedHref === href,
         onClick: markPressed(href),
@@ -87,6 +88,7 @@ const TopContainer = memo<TopProps>(
       authLink = {
         href: "/profile",
         label: t("buttons.profile"),
+        labelWidth: t("wordWidths.profile"),
         ariaLabel: t("ariaLabels.goToProfile"),
         selected: selectedHref === "/profile",
         placeholder: pathname === "/profile",
@@ -96,6 +98,7 @@ const TopContainer = memo<TopProps>(
       authLink = {
         href: "/login",
         label: t("buttons.logIn"),
+        labelWidth: t("wordWidths.logIn"),
         ariaLabel: t("ariaLabels.logInToAccount"),
         selected: selectedHref === "/login",
         onClick: handleLogInClick,
@@ -116,6 +119,7 @@ const TopContainer = memo<TopProps>(
           authLink={authLink}
           createRule={{
             label: t("buttons.createRule"),
+            labelWidth: t("wordWidths.createRule"),
             ariaLabel: t("ariaLabels.createNewRule"),
             ...createRuleLink,
           }}

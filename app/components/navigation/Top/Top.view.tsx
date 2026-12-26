@@ -10,6 +10,22 @@ import type { TopLink, TopViewProps } from "./Top.types";
 
 const TAB_FILL = "bg-[var(--color-surface-invert-brand-primary)]";
 
+/**
+ * Keeps a word's room at its width in the site's font while a stand-in font
+ * shows. The 0.2em lets the stand-in be a little wider; a longer word, as in a
+ * translated page, still gets the room it needs.
+ */
+function SteadyWord({ children, width }: { children: string; width: string }) {
+  return (
+    <span
+      className="-me-[0.2em] inline-block whitespace-nowrap"
+      style={{ minWidth: `calc(${width}em + 0.2em)` }}
+    >
+      {children}
+    </span>
+  );
+}
+
 function TopMenuItem({
   link,
   inverse,
@@ -29,7 +45,7 @@ function TopMenuItem({
       onClick={link.onClick}
       className={`lg:menu-item-l ${className}`}
     >
-      {link.label}
+      <SteadyWord width={link.labelWidth}>{link.label}</SteadyWord>
     </MenuItem>
   );
 }
@@ -62,7 +78,7 @@ function CreateRuleLink({
           />
         ))}
       </AvatarContainer>
-      <span>{createRule.label}</span>
+      <SteadyWord width={createRule.labelWidth}>{createRule.label}</SteadyWord>
     </Button>
   );
 }
@@ -86,6 +102,7 @@ function TabEnd({ className }: { className: string }) {
   return (
     <div
       aria-hidden
+      data-tab-end=""
       className={`pointer-events-none absolute bottom-0 top-[var(--space-200)] -z-10 rounded-tr-[var(--radius-400)] sm:rounded-tr-[var(--radius-500)] lg:top-[var(--space-400)] ${TAB_FILL} ${className}`}
     >
       {/* eslint-disable-next-line @next/next/no-img-element -- decorative SVG, not content */}

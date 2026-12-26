@@ -1,4 +1,5 @@
 {
+  "_comment": "wordWidths: how wide each word is in the site's own font, in em. The header keeps that room, so nothing moves while the font loads. Change a word and its number together; tests/e2e/steady-header.spec.ts measures them.",
   "navigation": {
     "workshops": "Workshops",
     "learn": "Learn",
@@ -9,6 +10,14 @@
     "logIn": "Log in",
     "profile": "Profile",
     "createRule": "Create rule"
+  },
+  "wordWidths": {
+    "workshops": "5.42",
+    "learn": "2.73",
+    "about": "2.87",
+    "logIn": "2.91",
+    "profile": "3.09",
+    "createRule": "5.28"
   },
   "ariaLabels": {
     "mainNavigationHeader": "Main navigation header",

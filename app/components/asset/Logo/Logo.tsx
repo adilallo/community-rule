@@ -69,7 +69,11 @@ const Logo = memo<LogoProps>(
         containerHeight:
           "h-[14.2px] sm:h-[21.22px] md:h-[max(var(--space-800),1.25em)] md:flex-wrap-reverse md:content-end md:overflow-y-clip md:text-[17.76px] lg:h-[max(40.69px,1.25em)] lg:text-[22.2px] xl:h-[max(50.35px,1.25em)] xl:text-[27.47px]",
         gap: "gap-0 md:gap-[4.85px] lg:gap-[6.06px] xl:gap-[7.5px]",
-        textSize: "md:text-[17.76px] lg:text-[22.2px] xl:text-[27.47px]",
+        // The wordmark is 7.5em wide in its own font. The room is kept, and a
+        // little for a wider stand-in, so the mark beside it does not move
+        // while the font loads.
+        textSize:
+          "md:-me-[0.2em] md:min-w-[7.7em] md:text-[17.76px] lg:text-[22.2px] xl:text-[27.47px]",
         lineHeight:
           "md:leading-[21.86px] lg:leading-[27.32px] xl:leading-[33.81px]",
         iconSize:

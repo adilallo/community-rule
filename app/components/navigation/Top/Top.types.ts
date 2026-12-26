@@ -22,6 +22,8 @@ export interface TopProps {
 export interface TopLink {
   href: string;
   label: string;
+  /** The label's width in the site's font, in em. */
+  labelWidth: string;
   ariaLabel: string;
   selected: boolean;
   /** Keeps the link's room without the link, so the others stay in place. */
@@ -39,6 +41,7 @@ export interface TopViewProps {
   createRule: {
     href: string;
     label: string;
+    labelWidth: string;
     ariaLabel: string;
     onClick: (
       _event: React.MouseEvent<HTMLButtonElement | HTMLAnchorElement>,
