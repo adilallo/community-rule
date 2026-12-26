@@ -1,4 +1,7 @@
+import { randomInt } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
+import { PrismaClient } from "@prisma/client";
+import { onThrowawayDatabase } from "../utils/throwawayDatabase";
 
 const place = (
   id: number,
@@ -146,3 +149,79 @@ for (const [width, height] of [
     ).toBe(true);
   });
 }
+
+/**
+ * With the real search and a place of its own in the list. Skipped unless
+ * TEST_DATABASE_URL is the one the app under test runs with
+ * (docs/testing-guide.md).
+ */
+test.describe("with the server's list", () => {
+  const databaseUrl = process.env.TEST_DATABASE_URL?.trim() ?? "";
+  test.skip(!databaseUrl, "Needs the app's own test database");
+  const prisma = new PrismaClient({
+    datasourceUrl: databaseUrl || undefined,
+    log: [],
+  });
+  const mark = Array.from({ length: 8 }, () =>
+    String.fromCharCode(97 + randomInt(26)),
+  ).join("");
+  // Above every number GeoNames has given out.
+  const listed = place(
+    randomInt(2_000_000_000, 2_100_000_000),
+    `Fern${mark}`,
+    "Oak County",
+    "Colorado",
+  );
+  test.beforeAll(() =>
+    onThrowawayDatabase(prisma, databaseUrl, (tx) =>
+      tx.place.create({
+        data: { ...listed, population: 900, search: `fern${mark}` },
+      }),
+    ),
+  );
+  test.afterAll(async () => {
+    await onThrowawayDatabase(prisma, databaseUrl, (tx) =>
+      tx.place.deleteMany({ where: { id: listed.id } }),
+    );
+    await prisma.$disconnect();
+  });
+
+  test("a picked place is saved beside the finished Rule, not in it", async ({
+    page,
+  }) => {
+    await page.setExtraHTTPHeaders({ "x-forwarded-for": `e2e-${mark}` });
+    await page.addInitScript(
+      (draft) => {
+        if (sessionStorage.getItem("seeded")) return;
+        sessionStorage.setItem("seeded", "1");
+        localStorage.setItem("create-flow-anonymous", draft);
+      },
+      JSON.stringify({
+        ...DRAFT,
+        title: `Garden ${mark}`,
+        selectedCoreValueIds: ["ecology"],
+        coreValuesChipsSnapshot: [
+          { id: "ecology", label: "Ecology", state: "selected" },
+        ],
+      }),
+    );
+    await page.goto("/create/community-place", { waitUntil: "networkidle" });
+    await field(page).fill(`Fern${mark}, co`);
+    await button(page, listed.label).click();
+    await button(page, "Confirm place").click();
+    await expect(page).toHaveURL(/\/create\/community-size$/);
+
+    await page.goto("/create/confirm-stakeholders", {
+      waitUntil: "networkidle",
+    });
+    await button(page, "Finish without inviting").click();
+    await page.waitForURL(/\/create\/completed/);
+    const rule = await prisma.publishedRule.findFirstOrThrow({
+      where: { title: `Garden ${mark}` },
+    });
+    expect(rule.communityPlace).toEqual(listed);
+    expect(rule.communityLocation).toBe(listed.label);
+    expect(rule.document).toMatchObject({ communityLocation: listed.label });
+    expect(rule.document).not.toHaveProperty("communityPlace");
+  });
+});
