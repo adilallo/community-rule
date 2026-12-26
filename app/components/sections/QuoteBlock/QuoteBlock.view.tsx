@@ -77,15 +77,6 @@ function QuoteBlockView({
       <div
         className={`${config.card} ${config.surface} relative overflow-hidden`}
       >
-        {/* Background with noise texture */}
-        <div
-          className={`absolute inset-0 ${config.surface}`}
-          style={{
-            filter:
-              'url(\'data:image/svg+xml;charset=utf-8,<svg xmlns="http://www.w3.org/2000/svg"><defs><filter id="grain" filterUnits="objectBoundingBox" x="0" y="0" width="1" height="1" colorInterpolationFilters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.4" numOctaves="3" seed="7" stitchTiles="stitch" result="noise"/><feColorMatrix in="noise" result="softNoise" type="matrix" values="0.8 0 0 0 0.3 0 0.6 0 0 0.2 0 0 1.0 0 0.4 0 0 0 0.25 0"/><feComposite in="softNoise" in2="SourceAlpha" operator="in" result="maskedNoise"/><feBlend in="SourceGraphic" in2="maskedNoise" mode="multiply"/></filter></defs></svg>#grain\')',
-          }}
-        />
-
         {/* DECORATIONS (behind content) */}
         {config.shapes === "citation" ? (
           <QuoteCitationDecor
@@ -108,7 +99,7 @@ function QuoteBlockView({
                     alt=""
                     width={64}
                     height={64}
-                    className={`filter sepia ${config.avatar}`}
+                    className={config.avatar}
                     loading="eager"
                     priority
                     onError={onImageError}
@@ -137,18 +128,7 @@ function QuoteBlockView({
               <p
                 data-qopen="&ldquo;"
                 data-qclose="&rdquo;"
-                className={[
-                  "font-bricolage-grotesque font-medium",
-                  config.quote,
-                  "text-[var(--color-content-invert-primary)]",
-                  // give space for the hanging open-quote so it's not clipped:
-                  config.quoteIndent,
-                  // inject quotes
-                  "relative before:content-[attr(data-qopen)] after:content-[attr(data-qclose)]",
-                  // lock quote glyphs to your display face
-                  "before:[font-family:var(--font-bricolage-grotesque)]",
-                  "after:[font-family:var(--font-bricolage-grotesque)]",
-                ].join(" ")}
+                className={`relative font-bricolage-grotesque font-medium ${config.quote} text-[var(--color-content-invert-primary)] before:absolute before:top-0 before:right-full before:content-[attr(data-qopen)] after:content-[attr(data-qclose)]`}
               >
                 {quote}
               </p>
@@ -157,14 +137,12 @@ function QuoteBlockView({
           <footer className="flex flex-col gap-[var(--space-200)] md:gap-[var(--space-300)] xl:gap-[var(--space-500)]">
             <cite
               id={authorId}
-              className={`font-medium ${config.author} text-[var(--color-content-invert-primary)] ${config.isCaps ? "uppercase" : ""} not-italic`}
+              className="text-medium-label text-[var(--color-content-invert-primary)] not-italic"
             >
               {author}
             </cite>
             {source && (
-              <p
-                className={`font-medium ${config.source} text-[var(--color-content-invert-primary)] ${config.isCaps ? "uppercase" : ""}`}
-              >
+              <p className="text-medium-label text-[var(--color-content-invert-primary)]">
                 {source}
               </p>
             )}

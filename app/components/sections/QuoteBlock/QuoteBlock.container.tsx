@@ -21,14 +21,8 @@ const PORTRAIT: VariantConfig = {
   avatar: "size-[64px] md:size-[120px] lg:size-[150px] xl:size-[200px]",
   quote:
     "text-xx-small-display md:text-small-display lg:text-large-display xl:text-x-large-display",
-  author:
-    "text-x-small-uppercase md:text-large-uppercase lg:text-x-large-uppercase xl:text-xx-large-uppercase",
-  source:
-    "text-x-small-uppercase md:text-large-uppercase lg:text-x-large-uppercase xl:text-xx-large-uppercase",
   shapes: "portrait",
   hasAvatar: true,
-  quoteIndent: "pl-[0.6em] -indent-[0.6em]",
-  isCaps: false,
 };
 
 const VARIANTS: Record<QuoteBlockVariantValue, VariantConfig> = {
@@ -44,8 +38,6 @@ const VARIANTS: Record<QuoteBlockVariantValue, VariantConfig> = {
     decor: "text-[color:var(--color-surface-invert-brand-lavender)]",
     shapes: "citation",
     hasAvatar: false,
-    quoteIndent: "-indent-[0.45em]",
-    isCaps: true,
   },
   statement: {
     figmaNode: "21967-24638",
@@ -58,12 +50,8 @@ const VARIANTS: Record<QuoteBlockVariantValue, VariantConfig> = {
     avatarGap: "",
     avatar: "",
     quote: "",
-    author: "",
-    source: "",
     shapes: "none",
     hasAvatar: false,
-    quoteIndent: "",
-    isCaps: false,
     statementLayout: true,
   },
 };

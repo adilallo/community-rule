@@ -38,7 +38,7 @@ function StepSection({
           </span>{" "}
           <span>{step.title}</span>
         </h2>
-        <p className="text-large-paragraph md:max-w-[620px] md:text-x-large-paragraph lg:max-w-[743px] lg2:max-w-[760px]">
+        <p className="text-medium-paragraph text-[var(--color-content-default-secondary)] md:max-w-[620px] lg:max-w-[743px] lg2:max-w-[760px]">
           {step.lead}
         </p>
       </div>
@@ -75,7 +75,10 @@ export function SketchStep() {
         <CreateRuleButton href={links.createRule.href} size="large">
           {links.createRule.text}
         </CreateRuleButton>
-        <a href={`#${HOW_IT_WORKS_SIX_THINGS_ID}`} className={TEXT_LINK_CLASS}>
+        <a
+          href={`#${HOW_IT_WORKS_SIX_THINGS_ID}`}
+          className={`md:shrink-0 ${TEXT_LINK_CLASS}`}
+        >
           {sketch.settleFirst}
         </a>
         <p>{sketch.privacy}</p>
@@ -98,10 +101,10 @@ export function TalkStep() {
         {talk.meetings.map(({ time, title, body }) => (
           <li
             key={title}
-            className="page-cols items-start gap-y-[var(--space-200)] border-t border-[var(--color-border-default-tertiary)] py-[var(--space-500)] md:items-baseline md:py-[var(--space-800)] lg:max-lg2:grid-cols-[270px_270px_1fr]"
+            className="page-cols items-start gap-y-[var(--space-200)] border-t border-[var(--color-border-default-tertiary)] py-[var(--space-500)] last:border-b md:items-baseline md:py-[var(--space-800)] lg:max-lg2:grid-cols-[270px_270px_1fr]"
           >
             <div className="col-span-full flex flex-col gap-[var(--space-200)] md:col-span-3 md:gap-[var(--space-100)] lg:contents">
-              <p className="text-medium-label text-[var(--color-content-default-brand-primary)] md:font-bricolage-grotesque md:text-x-small-display lg2:col-span-3 lg2:text-small-display">
+              <p className="text-medium-label text-[var(--color-content-default-brand-primary)] lg2:col-span-3">
                 {time}
               </p>
               <h3 className="font-bricolage-grotesque text-x-small-heading md:text-small-heading lg2:col-span-3">
