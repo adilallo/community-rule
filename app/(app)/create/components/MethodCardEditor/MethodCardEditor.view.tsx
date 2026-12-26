@@ -16,7 +16,6 @@ import {
   CUSTOM_METHOD_CARD_WIZARD_MAX_FIELD_CHARS,
 } from "../../../../../lib/create/customMethodCardWizardConstants";
 import { MethodCardAddedPart } from "./MethodCardAddedPart";
-import { MethodCardDraftRow } from "./MethodCardDraftRow";
 import type { MethodCardEditorViewProps } from "./MethodCardEditor.types";
 import { MethodCardLineField } from "./MethodCardLineField";
 import { MethodCardOwnPart } from "./MethodCardOwnPart";
@@ -189,17 +188,8 @@ function OneTextForm(props: BodyProps) {
 
 function CardList(props: BodyProps) {
   const { words, libraryNote, reason, alternative } = props;
-  const draftHintId = useId();
   return (
     <>
-      {props.offersDraft ? (
-        <MethodCardDraftRow
-          label={words.draftList}
-          hint={words.draftListHint}
-          hintId={draftHintId}
-          onDraft={() => props.onDraft()}
-        />
-      ) : null}
       <Rows {...props} />
       {libraryNote ? (
         <p className={NOTE_CLASS}>
@@ -287,10 +277,8 @@ function PartFields({ partId, ...props }: BodyProps & { partId: string }) {
       copy={copy}
       opened={props.opened}
       partId={partId}
-      isDrafted={props.draftedPartIds.includes(partId)}
       onChange={props.onChange}
       onConsensusLevel={props.onConsensusLevel}
-      onDraft={props.onDraft}
     />
   );
 }

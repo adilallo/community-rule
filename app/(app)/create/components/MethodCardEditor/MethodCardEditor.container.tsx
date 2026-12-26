@@ -27,7 +27,6 @@ import {
   addMethodCardPart,
   decisionStepsWithShare,
   differsFromLibraryCard,
-  draftMethodCardParts,
   hasMethodCardChanged,
   isBlankMethodCardPart,
   isMethodCardOneText,
@@ -116,7 +115,6 @@ function MethodCardEditorContainer({
   const tUpload = useTranslation("create.upload");
   const { runningPartIds, uploadFile } = useRunningUploads();
   const [place, setPlace] = useState(LIST);
-  const [draftedPartIds, setDraftedPartIds] = useState<readonly string[]>([]);
   const [spoken, setSpoken] = useState("");
   const [asksSummary, setAsksSummary] = useState(false);
   const [library, setLibrary] = useState<{
@@ -221,22 +219,6 @@ function MethodCardEditorContainer({
     go({ view: "part", partId: part.id });
   };
 
-  const draft = (partId?: string) => {
-    const drafted = draftMethodCardParts(copy, partId);
-    const filled = methodCardPartIds(drafted).filter(
-      (id) =>
-        !methodCardPartHasWords(copy, id) &&
-        methodCardPartHasWords(drafted, id),
-    );
-    setDraftedPartIds((ids) => [...ids, ...filled]);
-    onChange((current) => draftMethodCardParts(current, partId));
-    if (partId) return;
-    setSpoken(words.draftedHint);
-    // The button goes away once nothing is left to draft.
-    const first = rowIds[0];
-    if (first) document.getElementById(partRowId(first))?.focus();
-  };
-
   const setConsensusLevel = (level: number) => {
     if (!("stepByStepInstructions" in copy.details)) return;
     const steps = copy.details.stepByStepInstructions;
@@ -303,14 +285,12 @@ function MethodCardEditorContainer({
         ),
       )}
       canAddPart={copy.addedParts.length < MAX_ADDED_PARTS}
-      offersDraft={hasMethodCardChanged(copy, draftMethodCardParts(copy))}
-      draftedPartIds={draftedPartIds}
       runningPartIds={runningPartIds}
       spoken={spoken}
       libraryNote={
         isRestored
           ? "restored"
-          : inRule && differsFromLibraryCard(copy)
+          : differsFromLibraryCard(copy)
             ? "changed"
             : null
       }
@@ -340,7 +320,6 @@ function MethodCardEditorContainer({
         up: addedIndex > firstAdded,
         down: addedIndex >= 0 && addedIndex < copy.addedParts.length - 1,
       }}
-      onDraft={draft}
       onGoBackToLibrary={() => {
         const restored = resetMethodCard(copy);
         setLibrary({ before: copy, restored });

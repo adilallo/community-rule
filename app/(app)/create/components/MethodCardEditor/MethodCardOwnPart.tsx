@@ -14,10 +14,7 @@ import {
 } from "../../../../../lib/create/finalReviewChipPresets";
 import { silenceCountsAsYes } from "../../../../../lib/create/methodCardPartRows";
 import {
-  draftMethodCardParts,
-  hasMethodCardChanged,
   methodCardConsensusLevel,
-  methodCardPartHasWords,
   type MethodCardDetails,
   type MethodCardWorkingCopy,
 } from "../../../../../lib/create/methodCardWorkingCopy";
@@ -30,10 +27,8 @@ type OwnPartProps = {
   copy: MethodCardWorkingCopy;
   opened: MethodCardWorkingCopy;
   partId: string;
-  isDrafted: boolean;
   onChange: ChangeMethodCard;
   onConsensusLevel: (_level: number) => void;
-  onDraft: (_partId: string) => void;
 };
 
 type ScopeDetails = Extract<
@@ -144,10 +139,8 @@ export function MethodCardOwnPart({
   copy,
   opened,
   partId,
-  isDrafted,
   onChange,
   onConsensusLevel,
-  onDraft,
 }: OwnPartProps) {
   const m = useMessages().create.customRule;
   const words = m.cardDialog;
@@ -184,10 +177,6 @@ export function MethodCardOwnPart({
   }
 
   const value = (details as unknown as Record<string, string>)[partId] ?? "";
-  const hasDraft = hasMethodCardChanged(
-    copy,
-    draftMethodCardParts(copy, partId),
-  );
   return (
     <MethodCardTextField
       {...field}
@@ -198,20 +187,6 @@ export function MethodCardOwnPart({
           ...current,
           details: { ...current.details, [partId]: next } as MethodCardDetails,
         }))
-      }
-      draft={
-        hasDraft
-          ? {
-              label: words.draftSection,
-              hint: words.draftSectionHint,
-              onDraft: () => onDraft(partId),
-            }
-          : undefined
-      }
-      note={
-        isDrafted && methodCardPartHasWords(copy, partId)
-          ? words.draftedHint
-          : undefined
       }
       writerNote={writerNotesFor(group, cardId)?.[partId]}
     />

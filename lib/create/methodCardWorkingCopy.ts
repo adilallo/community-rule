@@ -216,19 +216,15 @@ export function visitMethodCardPart(
     : { ...copy, visitedPartIds: [...copy.visitedPartIds, partId] };
 }
 
-/**
- * Opens a card that is in the Rule with its saved words, a library card that
- * is not with empty text, and an unknown id as a new card of the community's own.
- */
-export function openMethodCardWorkingCopy(
+function openCopy(
   state: CreateFlowState,
   group: MethodFacetGroupKey,
   cardId: string,
+  unsaved: MethodCardDetails,
 ): MethodCardWorkingCopy {
   const { details, addedParts } = foldCopiedOwnParts(
     OWN_PART_LABELS[group],
-    detailsRecord(state, group)[cardId] ??
-      withoutText(PRESET_BY_GROUP[group](cardId)),
+    detailsRecord(state, group)[cardId] ?? unsaved,
     state.customMethodCardFieldBlocksById?.[cardId],
   );
   const meta = state.customMethodCardMetaById?.[cardId];
@@ -249,6 +245,38 @@ export function openMethodCardWorkingCopy(
         ),
       }
     : copy;
+}
+
+/**
+ * A card as the Rule holds it. An old draft can name a card without its words,
+ * and those print nothing, so they stay empty here.
+ */
+export function savedMethodCard(
+  state: CreateFlowState,
+  group: MethodFacetGroupKey,
+  cardId: string,
+): MethodCardWorkingCopy {
+  return openCopy(
+    state,
+    group,
+    cardId,
+    withoutText(PRESET_BY_GROUP[group](cardId)),
+  );
+}
+
+/**
+ * Opens a card that is in the Rule with its saved words, a library card that
+ * is not with the library's words, and an unknown id as a new card of the
+ * community's own.
+ */
+export function openMethodCardWorkingCopy(
+  state: CreateFlowState,
+  group: MethodFacetGroupKey,
+  cardId: string,
+): MethodCardWorkingCopy {
+  return facetRow(group).selectionIds(state).includes(cardId)
+    ? savedMethodCard(state, group, cardId)
+    : openCopy(state, group, cardId, PRESET_BY_GROUP[group](cardId));
 }
 
 /** A card that is not in the library has no sentence known to be its share. */
@@ -274,40 +302,6 @@ export function decisionStepsWithShare(
       ),
     ],
   });
-}
-
-/** Puts the library's stored text into the empty parts, or into one of them. */
-export function draftMethodCardParts(
-  copy: MethodCardWorkingCopy,
-  partId?: string,
-): MethodCardWorkingCopy {
-  const library = {
-    cardId: copy.cardId,
-    details: libraryDetails(copy.group, copy.cardId),
-  };
-  const libraryText = (id: string) => {
-    const text = partValue(library, id) as string;
-    // The first draft names the library's share, and the card may have another.
-    return id === "stepByStepInstructions"
-      ? decisionStepsWithShare(
-          copy.cardId,
-          text,
-          methodCardConsensusLevel(library) ?? 0,
-          methodCardConsensusLevel(copy) ?? 0,
-        )
-      : text;
-  };
-  const drafted = Object.fromEntries(
-    EDITOR_PART_ORDER[copy.group]
-      .filter((id) => partId === undefined || id === partId)
-      .filter(
-        (id) =>
-          typeof partValue(library, id) === "string" &&
-          !methodCardPartHasWords(copy, id),
-      )
-      .map((id) => [id, libraryText(id)]),
-  );
-  return { ...copy, details: { ...copy.details, ...drafted } };
 }
 
 /** Leaves the card as it is once it holds as many parts as the server saves. */
@@ -453,11 +447,10 @@ export function resetMethodCard(
   };
 }
 
-/** Parts left empty are not changes: nothing in them differs from the library. */
+/** An empty part is a change: the library's words can come back into it. */
 export function differsFromLibraryCard(copy: MethodCardWorkingCopy): boolean {
   if (!isCatalogMethodCardId(copy.cardId)) return false;
   const library = resetMethodCard(copy);
-  const drafted = draftMethodCardParts(copy);
   // Untouched text the library has changed since is not the community's change.
   const untouched = Object.entries(library.details).filter(([field]) =>
     isEarlierAgreementText(
@@ -468,11 +461,11 @@ export function differsFromLibraryCard(copy: MethodCardWorkingCopy): boolean {
     ),
   );
   return hasMethodCardChanged(library, {
-    ...drafted,
+    ...copy,
     summary: isLibrarySummary(copy.group, copy.cardId, copy.summary)
       ? library.summary
       : copy.summary,
-    details: { ...drafted.details, ...Object.fromEntries(untouched) },
+    details: { ...copy.details, ...Object.fromEntries(untouched) },
   });
 }
 

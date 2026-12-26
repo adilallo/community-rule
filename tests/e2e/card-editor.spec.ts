@@ -75,19 +75,19 @@ for (const viewport of windows) {
       ["a mouse", byMouse],
       ["the keyboard alone", byKeyboard],
     ] as const) {
-      test(`a card is drafted, changed, saved, taken out and put back with ${name}`, async ({
+      test(`a card is changed, saved, taken out and put back with ${name}`, async ({
         page,
       }) => {
         await openDeck(page, press);
         await press(page, cardOnDeck(page));
 
-        await press(page, button(page, "Generate draft"));
+        await expect(button(page, "Generate draft")).toHaveCount(0);
         await press(page, button(page, "Norms"));
         await expect(
           dialogOf(page).getByRole("heading", { name: "Norms", exact: true }),
         ).toBeFocused();
-        const drafted = await box(page).inputValue();
-        expect(drafted.length).toBeGreaterThan(100);
+        const library = await box(page).inputValue();
+        expect(library.length).toBeGreaterThan(100);
 
         if (press === byMouse) await box(page).click();
         else {
@@ -99,7 +99,7 @@ for (const viewport of windows) {
         await page.keyboard.type("Ask Ana first. ");
         const written = await box(page).inputValue();
         expect(written).toContain("Ask Ana first. ");
-        expect(written.length).toBeGreaterThan(drafted.length);
+        expect(written.length).toBeGreaterThan(library.length);
         await press(page, button(page, "Done"));
         await expect(button(page, "Norms")).toBeFocused();
         await press(page, button(page, "Add to Rule"));

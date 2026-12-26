@@ -191,22 +191,27 @@ describe("a library card", () => {
     },
   );
 
-  it("starts empty, takes a first draft and saves the changed words", async () => {
+  it("opens with the library's words in every section and saves a change", async () => {
+    const library = communicationPresetFor("signal");
     openDeck(CommunicationMethodsScreen);
     await openCard("signal");
-    const row = "Core principle and scope";
-    expect(button(row)).toHaveAccessibleDescription(
-      "Nothing written yet. What does this cover and why?",
-    );
+    noButton("Generate draft");
+    noButton("Go back to the library version");
+    for (const [name, words] of [
+      ["Core principle and scope", library.corePrinciple],
+      ["How it works", library.logisticsAdmin],
+      ["Norms", library.codeOfConduct],
+    ]) {
+      expect(button(name)).toHaveAccessibleDescription(
+        `Has words you have not opened yet. ${words}`,
+      );
+    }
 
+    const row = "Core principle and scope";
     await press(row);
     expect(within(dialog()).getByRole("heading", { name: row })).toHaveFocus();
-    expect(box()).toHaveValue("");
-    await press("Generate draft");
-    expect(box()).toHaveValue(communicationPresetFor("signal").corePrinciple);
-    expect(box()).toHaveFocus();
+    expect(box()).toHaveValue(library.corePrinciple);
     noButton("Generate draft");
-
     await replaceWords("Custom principle");
     await press("Done");
     expect(button(row)).toHaveFocus();
@@ -217,39 +222,62 @@ describe("a library card", () => {
     await press("Add to Rule");
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(state.selectedCommunicationMethodIds).toEqual(["signal"]);
-    expect(state.communicationMethodDetailsById?.signal).toMatchObject({
+    expect(state.communicationMethodDetailsById?.signal).toEqual({
+      ...library,
       corePrinciple: "Custom principle",
-      logisticsAdmin: "",
     });
     expect(state.customMethodCardMetaById?.signal).toBeUndefined();
   });
 
-  it("joins the Rule with no words at all", async () => {
+  it("joins the Rule untouched with the library's words, and is not called changed", async () => {
     openDeck(CommunicationMethodsScreen);
     await openCard("signal");
     await press("Add to Rule");
     expect(state.selectedCommunicationMethodIds).toEqual(["signal"]);
+    expect(state.communicationMethodDetailsById?.signal).toEqual(
+      communicationPresetFor("signal"),
+    );
+    await openCard("signal");
+    expect(button("Norms")).toHaveAccessibleDescription(
+      `Finished. ${communicationPresetFor("signal").codeOfConduct}`,
+    );
+    expect(button("Cancel")).toBeInTheDocument();
+    noButton("Go back to the library version");
+    noButton("Generate draft");
   });
 
-  it("drafts every empty section from the list and keeps written ones", async () => {
+  it("offers the library's words back for a section that was emptied", async () => {
+    const { codeOfConduct } = communicationPresetFor("signal");
     openDeck(CommunicationMethodsScreen);
     await openCard("signal");
     await press("Norms");
-    await user.type(box(), "No pile-ons.");
+    await user.clear(box());
     await press("Done");
-    await press("Generate draft");
     expect(button("Norms")).toHaveAccessibleDescription(
-      "Finished. No pile-ons.",
+      "Nothing written yet. What do we always do or never do?",
     );
-    expect(button("How it works")).toHaveAccessibleDescription(
-      /^Has words you have not opened yet\. /,
+    await press("Go back to the library version");
+    expect(button("Norms")).toHaveAccessibleDescription(
+      `Finished. ${codeOfConduct}`,
     );
-    noButton("Generate draft");
-    await press("Add to Rule");
-    expect(state.communicationMethodDetailsById?.signal).toEqual({
-      ...communicationPresetFor("signal"),
-      codeOfConduct: "No pile-ons.",
+  });
+
+  it("leaves empty sections of a saved Rule empty, with the way back at hand", async () => {
+    const empty = { corePrinciple: "", logisticsAdmin: "", codeOfConduct: "" };
+    openDeck(CommunicationMethodsScreen, {
+      selectedCommunicationMethodIds: ["signal"],
+      communicationMethodDetailsById: { signal: empty },
     });
+    await openCard("signal");
+    expect(button("Norms")).toHaveAccessibleDescription(
+      "Nothing written yet. What do we always do or never do?",
+    );
+    expect(button("Cancel")).toBeInTheDocument();
+    await press("Go back to the library version");
+    await press("Save");
+    expect(state.communicationMethodDetailsById?.signal).toEqual(
+      communicationPresetFor("signal"),
+    );
   });
 
   it("walks through its sections with Next section", async () => {
@@ -386,21 +414,21 @@ describe("a card in the Rule", () => {
     await openCard("signal");
     await press("Deselect");
 
-    const opensEmpty = async () => {
+    const opensWithLibraryWords = async () => {
       await openCard("signal");
       expect(button("Add to Rule")).toBeInTheDocument();
-      expect(
-        button("Core principle and scope"),
-      ).not.toHaveAccessibleDescription(/principle$/);
+      expect(button("Core principle and scope")).toHaveAccessibleDescription(
+        `Has words you have not opened yet. ${communicationPresetFor("signal").corePrinciple}`,
+      );
       await press("Close");
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     };
-    await opensEmpty();
+    await opensWithLibraryWords();
     // It stays until someone leaves the step.
     expect(screen.getByRole("button", { name: "Undo" })).toBeInTheDocument();
     unmount();
     openDeck(CommunicationMethodsScreen);
-    await opensEmpty();
+    await opensWithLibraryWords();
   });
 
   it("keeps the newer words when it was opened again before Undo", async () => {
@@ -552,7 +580,7 @@ describe("closing a card", () => {
     openDeck(CommunicationMethodsScreen);
     await openCard("signal");
     await press("Core principle and scope");
-    await user.type(box(), "New principle");
+    await replaceWords("New principle");
     expect(dispatchBeforeUnload()).toBe(true);
     await user.keyboard("{Escape}");
     expect(button("Core principle and scope")).toHaveFocus();
@@ -584,7 +612,7 @@ describe("closing a card", () => {
     const { unmount } = openDeck(CommunicationMethodsScreen);
     await openCard("signal");
     await press("Core principle and scope");
-    await user.type(box(), "New principle");
+    await replaceWords("New principle");
     await press("Done");
     await press("Close");
     await answer(CHANGED, "Keep");
@@ -638,7 +666,7 @@ describe("closing a card", () => {
     openDeck(CommunicationMethodsScreen);
     await openCard("signal");
     await press("Core principle and scope");
-    await user.type(box(), "New principle");
+    await replaceWords("New principle");
     await press("Done");
     await press("Close");
     await answer(CHANGED, "Keep");
@@ -729,7 +757,7 @@ describe("closing a card", () => {
     const { unmount } = openDeck(CommunicationMethodsScreen);
     await openCard("signal");
     await press("Core principle and scope");
-    await user.type(box(), "New principle");
+    await replaceWords("New principle");
     expect(within(dialog()).getByText("Draft saved")).toBeInTheDocument();
     unmount();
 

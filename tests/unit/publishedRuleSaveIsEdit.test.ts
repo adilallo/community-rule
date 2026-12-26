@@ -10,10 +10,17 @@ import {
   putBackCoreValueInDraft,
 } from "../../lib/create/coreValueChipFacet";
 import {
+  commitMethodCard,
   deselectMethodCard,
+  differsFromLibraryCard,
+  openMethodCardWorkingCopy,
   putBackMethodCard,
 } from "../../lib/create/methodCardWorkingCopy";
-import { decisionApproachPresetFor } from "../../lib/create/finalReviewChipPresets";
+import { CUSTOM_RULE_FACET_BY_GROUP } from "../../lib/create/customRuleFacets";
+import {
+  conflictManagementPresetFor,
+  decisionApproachPresetFor,
+} from "../../lib/create/finalReviewChipPresets";
 import { stripCopiedRuleDocument } from "../../lib/create/copiedRuleDocument";
 import { normalizePublishedDocumentForEdit } from "../../lib/create/normalizePublishedDocumentForEdit";
 import { keepStoredTypeAndPlace } from "../../lib/create/publishedRuleAnalytics";
@@ -155,7 +162,7 @@ const earlierDraft = {
   selectedDecisionApproachIds: [supermajority.id],
   decisionApproachDetailsById: {
     [supermajority.id]: {
-      ...supermajority.sections,
+      ...decisionApproachPresetFor(supermajority.id),
       corePrinciple: earlier.supermajorityCorePrinciple,
     },
   },
@@ -205,13 +212,13 @@ const earlierAgreementsDraft = (fairPayMeaning: string) =>
         selectedApplicableScope: earlier.emergencyScopes,
       },
       "petition-and-referendum": {
-        ...sectionsOf(decisionApproaches.methods, "petition-and-referendum"),
+        ...decisionApproachPresetFor("petition-and-referendum"),
         stepByStepInstructions: earlier.petitionSteps,
       },
     },
     conflictManagementDetailsById: {
       "safety-lead": {
-        ...sectionsOf(conflictManagement.methods, "safety-lead"),
+        ...conflictManagementPresetFor("safety-lead"),
         corePrinciple: earlier.safetyLeadCorePrinciple,
       },
     },
@@ -268,6 +275,22 @@ const copies: Array<[string, Rule]> = [
     }),
   ]),
 ];
+
+/** Opens every agreement in the dialog and presses Save with nothing changed. */
+function openAndSaveEach(state: CreateFlowState): CreateFlowState {
+  for (const group of [
+    "communication",
+    "membership",
+    "decisionApproaches",
+    "conflictManagement",
+  ] as const)
+    for (const id of CUSTOM_RULE_FACET_BY_GROUP.get(group)!.selectionIds(state))
+      state = {
+        ...state,
+        ...commitMethodCard(state, openMethodCardWorkingCopy(state, group, id)),
+      };
+  return state;
+}
 
 describe.each(copies)("saving a copy made with %s", (_name, copy) => {
   it("is not an edit when nothing changed, on the first save or the next", () => {
@@ -349,6 +372,59 @@ describe.each(copies)("saving a copy made with %s", (_name, copy) => {
 });
 
 describe("publishedRuleSaveIsEdit", () => {
+  it("is not an edit when library agreements added untouched are opened and saved", () => {
+    const added = (
+      [
+        ["communication", "signal"],
+        ["membership", "ending-a-membership"],
+        ["decisionApproaches", "supermajority-rule"],
+        ["conflictManagement", "safety-lead"],
+      ] as const
+    ).reduce<CreateFlowState>(
+      (state, [group, id]) => ({
+        ...state,
+        ...commitMethodCard(state, openMethodCardWorkingCopy(state, group, id)),
+      }),
+      {
+        title: "Fern Street Pantry",
+        selectedCoreValueIds: ownState.selectedCoreValueIds,
+        coreValuesChipsSnapshot: ownState.coreValuesChipsSnapshot,
+      },
+    );
+    const rule = finished(added);
+    expect(JSON.stringify(rule.document)).toContain(
+      JSON.stringify(supermajority.sections.corePrinciple),
+    );
+    const saved = save(rule, openAndSaveEach);
+    expect(publishedRuleSaveIsEdit(rule, saved)).toBe(false);
+    expect(publishedRuleSaveIsEdit(saved, save(saved, openAndSaveEach))).toBe(
+      false,
+    );
+  });
+
+  it("opens an agreement with the library's earlier words, not today's, and calls it unchanged", () => {
+    const state = createFlowStateForEditingPublishedRule({
+      id: "r1",
+      ...earlierAgreementsRules[0],
+    });
+    for (const [group, id, words] of [
+      [
+        "decisionApproaches",
+        "petition-and-referendum",
+        { stepByStepInstructions: earlier.petitionSteps },
+      ],
+      [
+        "conflictManagement",
+        "safety-lead",
+        { corePrinciple: earlier.safetyLeadCorePrinciple },
+      ],
+    ] as const) {
+      const card = openMethodCardWorkingCopy(state, group, id);
+      expect(card.details).toMatchObject(words);
+      expect(differsFromLibraryCard(card)).toBe(false);
+    }
+  });
+
   it("brings how to suggest changes back, and clears another draft's words", () => {
     const open = (document: Record<string, unknown>) => ({
       howToSuggestChanges: "From another draft",

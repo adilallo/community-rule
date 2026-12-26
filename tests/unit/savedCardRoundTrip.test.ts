@@ -8,7 +8,6 @@ import { printedConsensusLevel } from "../../lib/create/ruleSectionsFromMethodSe
 import {
   commitMethodCard,
   decisionStepsWithShare,
-  draftMethodCardParts,
   methodCardConsensusLevel,
   openMethodCardWorkingCopy,
   type MethodCardDetails,
@@ -543,7 +542,7 @@ describe("the share in the steps of a finished Rule opened again", () => {
     cardId: string,
     change: (_steps: string) => string = (steps) => steps,
   ) => {
-    const card = draftMethodCardParts(open(base, cardId));
+    const card = open(base, cardId);
     const document = finish({
       ...base,
       ...commitMethodCard(base, {
@@ -637,7 +636,7 @@ describe("the share in the steps of a finished Rule opened again", () => {
     const picked = ["majority-rule", "changing-this-rule"].reduce(
       (state, cardId): CreateFlowState => ({
         ...state,
-        ...commitMethodCard(state, draftMethodCardParts(open(state, cardId))),
+        ...commitMethodCard(state, open(state, cardId)),
       }),
       base,
     );
@@ -666,7 +665,7 @@ describe("the summary of a library card", () => {
       finish({
         ...state,
         ...commitMethodCard(state, {
-          ...draftMethodCardParts(openMethodCardWorkingCopy(state, group, id)),
+          ...openMethodCardWorkingCopy(state, group, id),
           ...change,
         }),
       });

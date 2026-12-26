@@ -64,8 +64,6 @@ export interface MethodCardEditorViewProps {
   draftSaved: boolean;
   rows: MethodCardRow[];
   canAddPart: boolean;
-  offersDraft: boolean;
-  draftedPartIds: readonly string[];
   /** Sections whose file is still on its way. */
   runningPartIds: readonly string[];
   /** Said out loud after a button that changes the page around it. */
@@ -88,7 +86,6 @@ export interface MethodCardEditorViewProps {
   onRemovePart?: () => void;
   onMovePart: (_by: -1 | 1) => void;
   canMove: { up: boolean; down: boolean };
-  onDraft: (_partId?: string) => void;
   onGoBackToLibrary: () => void;
   onUndoLibrary: () => void;
   onClose: () => void | Promise<void>;
