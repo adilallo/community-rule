@@ -39,6 +39,8 @@ import CreateFlowTopNav from "../../components/navigation/CreateFlowTopNav";
 import {
   CREATE_FLOW_MANAGE_STAKEHOLDERS_QUERY,
   CREATE_FLOW_MANAGE_STAKEHOLDERS_VALUE,
+  FIRST_STEP,
+  draftStepToContinue,
   getNextStep,
   parseReviewReturnSearchParam,
   templatePathSkippedCommunityRedirect,
@@ -76,6 +78,8 @@ import {
   CREATE_FLOW_DRAFT_TAB_CONFLICT_EVENT,
   clearAnonymousCreateFlowStorage,
   hasTransferPendingFlag,
+  readAnonymousCreateFlowStateUntracked,
+  setInvitesPending,
   setTransferPendingFlag,
   writeAnonymousCreateFlowState,
 } from "./utils/anonymousDraftStorage";
@@ -148,6 +152,10 @@ import {
   CreateFlowContinueAttemptProvider,
   useCreateFlowContinueAttempt,
 } from "./context/CreateFlowContinueAttemptContext";
+import {
+  CreateFlowInviteBoxProvider,
+  useCreateFlowInviteBox,
+} from "./context/CreateFlowInviteBoxContext";
 import { CommunitySaveErrorProvider } from "./context/CommunitySaveErrorContext";
 import {
   CreateFlowToast,
@@ -195,6 +203,7 @@ function CreateFlowSessionShell({ children }: { children: ReactNode }) {
     <CreateFlowProvider enableLocalDraftMirroring={enableLocalDraftMirroring}>
       <CreateFlowDraftSaveBannerProvider>
         <CreateFlowContinueAttemptProvider>
+        <CreateFlowInviteBoxProvider>
         <CreateFlowUploadBusyProvider>
         <TemplateShownProvider>
         <CreateFlowToastProvider>
@@ -218,6 +227,7 @@ function CreateFlowSessionShell({ children }: { children: ReactNode }) {
         </CreateFlowToastProvider>
         </TemplateShownProvider>
         </CreateFlowUploadBusyProvider>
+        </CreateFlowInviteBoxProvider>
         </CreateFlowContinueAttemptProvider>
       </CreateFlowDraftSaveBannerProvider>
     </CreateFlowProvider>
@@ -263,7 +273,13 @@ function CreateFlowLayoutContent({
     replaceState,
     markCreateFlowInteraction,
     draftRead,
+    draftSource,
   } = useCreateFlow();
+  const onFirstStep = currentStep === FIRST_STEP;
+  const hasDraft = createFlowStateHasAnswers(state);
+  const draftStep = onFirstStep && hasDraft ? draftStepToContinue(state) : null;
+  /** Going on would start a second draft over one nobody could read. */
+  const isDraftUnread = onFirstStep && !hasDraft && draftSource === "unread";
   const returnToCard = useCommunityCardStep(currentStep, reviewReturnTarget);
   const manageStakeholdersIntent =
     searchParams?.get(CREATE_FLOW_MANAGE_STAKEHOLDERS_QUERY) ===
@@ -361,6 +377,42 @@ function CreateFlowLayoutContent({
     },
   });
   const [skippingInvites, setSkippingInvites] = useState(false);
+  const { takeTypedAddress } = useCreateFlowInviteBox();
+  /** Sent one render later: the finish works from the list as it then is. */
+  const [mustSendInvites, setMustSendInvites] = useState(false);
+  useEffect(() => {
+    if (!mustSendInvites || !draftRead) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- once per press
+    setMustSendInvites(false);
+    const canSend = currentStep === "confirm-stakeholders" && sessionUser;
+    if (!canSend || isPublishing) return;
+    setSkippingInvites(false);
+    void handleFinalize({ skipInvites: false });
+  }, [
+    mustSendInvites,
+    draftRead,
+    currentStep,
+    sessionUser,
+    isPublishing,
+    handleFinalize,
+  ]);
+
+  const sendInvitations = () => {
+    if (!sessionResolved) return;
+    const stakeholderEmails = takeTypedAddress();
+    if (!stakeholderEmails) return;
+    if (sessionUser === null) {
+      // Another tab can change the draft while the login is open.
+      const pressed = { ...state, stakeholderEmails };
+      openLogin({
+        variant: "invite",
+        nextPath: createFlowStepPathWithSyncDraft("confirm-stakeholders"),
+        onSent: (_email, sent) => sent && setInvitesPending(pressed, sent),
+      });
+      return;
+    }
+    setMustSendInvites(true);
+  };
   const publishAlertRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (publishBannerMessage) publishAlertRef.current?.focus();
@@ -961,7 +1013,7 @@ function CreateFlowLayoutContent({
     currentStep !== "edit-rule" &&
     reviewReturnTarget !== "edit-rule";
   const proportionBarProgress = getProportionBarProgressForCreateFlowStep(
-    currentStep,
+    draftStep ?? currentStep,
   );
   const hasCommunityLogo =
     (typeof state.communityAvatarUrl === "string" &&
@@ -1231,7 +1283,10 @@ function CreateFlowLayoutContent({
         >
           {guestClaims}
           <Suspense fallback={null}>
-            <PostLoginDraftTransfer sessionUser={sessionUser} />
+            <PostLoginDraftTransfer
+              sessionUser={sessionUser}
+              onSendInvites={() => setMustSendInvites(true)}
+            />
           </Suspense>
           <Suspense fallback={null}>
             <SignedInDraftHydration
@@ -1516,21 +1571,7 @@ function CreateFlowLayoutContent({
                     (isPublishing && skippingInvites)
                   }
                   loading={isPublishing && !skippingInvites}
-                  onClick={() => {
-                    if (!sessionResolved) return;
-                    if (sessionUser === null) {
-                      openLogin({
-                        variant: "invite",
-                        nextPath:
-                          createFlowStepPathWithSyncDraft(
-                            "confirm-stakeholders",
-                          ),
-                      });
-                      return;
-                    }
-                    setSkippingInvites(false);
-                    void handleFinalize({ skipInvites: false });
-                  }}
+                  onClick={sendInvitations}
                 >
                   {isPublishing && !skippingInvites
                     ? create.reviewAndComplete.publish.publishButtonPublishing
@@ -1546,6 +1587,7 @@ function CreateFlowLayoutContent({
                 aria-describedby={footerMessageId}
                 disabled={
                   isPublishing ||
+                  isDraftUnread ||
                   (isEditRuleStep && !sessionResolved) ||
                   (currentStep === "final-review" &&
                     isFinalReviewContinueBlocked(state)) ||
@@ -1597,7 +1639,16 @@ function CreateFlowLayoutContent({
                     );
                     return;
                   }
-                  goToNextStep();
+                  // Pressed before the stored draft is on the page.
+                  const early = readAnonymousCreateFlowStateUntracked();
+                  const savedStep =
+                    onFirstStep &&
+                    !draftRead &&
+                    createFlowStateHasAnswers(early)
+                      ? draftStepToContinue(early)
+                      : draftStep;
+                  if (savedStep) router.push(createFlowStepPath(savedStep));
+                  else goToNextStep();
                 }}
               >
                 {currentStep === "final-review"

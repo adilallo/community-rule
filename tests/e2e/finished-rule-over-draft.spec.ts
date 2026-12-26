@@ -1,21 +1,8 @@
-import { expect, test as base, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import upload from "../../messages/en/create/community/communityUpload.json";
 import completed from "../../messages/en/create/reviewAndComplete/completed.json";
 import question from "../../messages/en/components/draftQuestion.json";
-
-const test = base.extend({
-  // A private WebKit window cannot keep a file in IndexedDB, and that is the
-  // only kind the usual `context` opens.
-  context: async ({ context, browserName, playwright }, provide, testInfo) => {
-    if (browserName !== "webkit") return provide(context);
-    const lasting = await playwright.webkit.launchPersistentContext(
-      "",
-      testInfo.project.use,
-    );
-    await provide(lasting);
-    await lasting.close();
-  },
-});
+import { stageLogo, testWithStoredFiles as test } from "./helpers";
 
 /**
  * Opening a finished Rule while this browser holds another draft, with what
@@ -23,8 +10,6 @@ const test = base.extend({
  */
 const DRAFT_KEY = "create-flow-anonymous";
 const OLD_LOGO = "/api/uploads/11111111-1111-4111-8111-111111111111";
-const ONE_PIXEL_PNG =
-  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
 
 const RULE = {
   id: "r0",
@@ -156,37 +141,6 @@ const stagedLogo = (page: Page): Promise<string | null> =>
           };
         };
       }),
-  );
-
-/** A picture waiting for its upload, picked for the draft now in this browser. */
-const stageLogo = (page: Page) =>
-  page.evaluate(
-    (base64) =>
-      new Promise<void>((resolve, reject) => {
-        const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
-        const file = new File([bytes], "mill.png", { type: "image/png" });
-        const request = indexedDB.open("community-rule-pending-uploads", 1);
-        request.onupgradeneeded = () =>
-          request.result.createObjectStore("communityAvatar");
-        request.onerror = () => reject(request.error);
-        request.onsuccess = () => {
-          const db = request.result;
-          const write = db.transaction("communityAvatar", "readwrite");
-          write.objectStore("communityAvatar").put(
-            {
-              file,
-              draft: localStorage.getItem("create-flow-logo-draft") ?? "",
-            },
-            "pending",
-          );
-          write.onerror = () => reject(write.error);
-          write.oncomplete = () => {
-            db.close();
-            resolve();
-          };
-        };
-      }),
-    ONE_PIXEL_PNG,
   );
 
 /** Saves the edit on `edit-rule` and returns the Rule the database now holds. */

@@ -100,7 +100,7 @@ export default function ProfilePageClient() {
   const router = useRouter();
   const { openLogin } = useAuthModal();
   const { requestConfirm, confirmDialog } = useAsyncConfirm();
-  const { openCreateRule, draftQuestion } = useCreateRuleLink();
+  const { openCreateRule } = useCreateRuleLink();
   const [sessionLoaded, setSessionLoaded] = useState(false);
   const [sessionFailed, setSessionFailed] = useState(false);
   const [loggedOut, setLoggedOut] = useState(false);
@@ -854,7 +854,6 @@ export default function ProfilePageClient() {
         onStartNewCustomRule={openCreateRule}
       />
       {confirmDialog}
-      {draftQuestion}
     </>
   );
 }
