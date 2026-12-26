@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { CustomMethodCardFieldBlock } from "../../lib/create/customMethodCardFieldBlocks";
 import {
   methodCardFirstSentence,
   methodCardPartLine,
@@ -88,10 +89,17 @@ describe("the consensus row", () => {
 });
 
 describe("the start of an agreement nobody summed up", () => {
-  const text = (id: string, placeholderText: string) =>
-    ({ kind: "text", id, blockTitle: "", placeholderText }) as const;
+  const text = (
+    id: string,
+    placeholderText: string,
+  ): CustomMethodCardFieldBlock => ({
+    kind: "text",
+    id,
+    blockTitle: "",
+    placeholderText,
+  });
 
-  it.each([
+  it.each<[CustomMethodCardFieldBlock[], string]>([
     [[], ""],
     [[text("a", "")], ""],
     [
@@ -107,7 +115,7 @@ describe("the start of an agreement nobody summed up", () => {
           id: "a",
           blockTitle: "",
           options: ["Tea", "Soup"],
-        } as const,
+        },
       ],
       "Tea, Soup",
     ],

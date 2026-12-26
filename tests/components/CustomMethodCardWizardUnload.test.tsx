@@ -19,6 +19,9 @@ describe("CustomMethodCardWizard — tab close guard", () => {
         onFinalize={() => {
           /* noop */
         }}
+        onKeep={() => {
+          /* noop */
+        }}
       />,
     );
     await screen.findByRole("textbox");
@@ -33,6 +36,9 @@ describe("CustomMethodCardWizard — tab close guard", () => {
           /* noop */
         }}
         onFinalize={() => {
+          /* noop */
+        }}
+        onKeep={() => {
           /* noop */
         }}
       />,
