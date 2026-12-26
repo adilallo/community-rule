@@ -126,17 +126,6 @@ export const communityPlaceSchema = z.object({
   country: placeNameSchema,
 }) as z.ZodType<CommunityPlace>;
 
-const placeNameSchema = z.string().min(1).max(200);
-
-export const communityPlaceSchema = z.object({
-  id: z.number().int().positive(),
-  label: placeNameSchema,
-  name: placeNameSchema,
-  county: placeNameSchema.nullable(),
-  state: placeNameSchema.nullable(),
-  country: placeNameSchema,
-}) as z.ZodType<CommunityPlace>;
-
 /**
  * Create-flow draft payload: known optional fields plus passthrough for future steps.
  * Full tree must satisfy {@link assertPlainJsonValue}.
