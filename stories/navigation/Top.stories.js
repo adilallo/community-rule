@@ -15,8 +15,7 @@ export default {
   argTypes: {
     folderTop: {
       control: "boolean",
-      description:
-        "Home's colors and yellow tab. The layout stays the same.",
+      description: "Home's colors and yellow tab. The layout stays the same.",
     },
     loggedIn: {
       control: "boolean",
