@@ -10,6 +10,8 @@ import {
   originFromHost,
   resolveRequestHost,
 } from "../lib/siteMetadata";
+import LiveRegions from "./_components/LiveRegions";
+import PageFocus from "./_components/PageFocus";
 import VisitCounter from "./_components/VisitCounter";
 import { EnabledPagesProvider } from "./contexts/EnabledPagesContext";
 import "./globals.css";
@@ -133,6 +135,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html lang="en" className="font-sans">
       <body className={`${inter.variable} ${bricolageGrotesque.variable}`}>
         <VisitCounter />
+        <LiveRegions />
+        <PageFocus />
         <div className="mx-auto flex min-h-screen w-full max-w-[1920px] flex-col">
           <EnabledPagesProvider pages={enabledPages()}>
             {children}
