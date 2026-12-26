@@ -140,7 +140,11 @@ test.describe("inviting with a login by email", () => {
         .first()
         .click();
       const value = page.getByRole("dialog");
-      await value.getByRole("button", { name: /We tend the soil/ }).click();
+      await value
+        .getByRole("button", {
+          name: "What does this value mean to your community?",
+        })
+        .click();
       await value.getByRole("textbox").fill(meaning);
       await button(page, "Save").click();
       await expect(value.getByText(meaning)).toBeVisible();
