@@ -81,6 +81,9 @@
   --motion-change: 150ms;
   --motion-arrive: 200ms;
   --motion-wait: 100ms;
+  /* Not in `lib/motion.ts`. The first is a wait, so reduced motion keeps it. */
+  --motion-late: 200ms;
+  --motion-pulse: 1000ms;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -146,6 +149,20 @@
   animation: motion-rise var(--motion-arrive) var(--ease-arrive) backwards;
 }
 
+/*
+ * Gray shapes in the place of content that is late. In CSS, so the wait also
+ * holds before the page's scripts run. `!important` beats the reset above.
+ */
+@utility motion-late {
+  animation: motion-fade 0s var(--motion-late) backwards;
+  animation-delay: var(--motion-late) !important;
+}
+
+/* Their bars, for five seconds. They end at full strength. */
+@utility motion-loading {
+  animation: motion-loading var(--motion-pulse) var(--ease-change) 5 alternate;
+}
+
 /* A bar that fills by `scaleX`, from its left end. */
 @utility motion-progress {
   transform-origin: left;
@@ -157,6 +174,12 @@
 @keyframes motion-fade {
   from {
     opacity: 0;
+  }
+}
+
+@keyframes motion-loading {
+  from {
+    opacity: 0.5;
   }
 }
 

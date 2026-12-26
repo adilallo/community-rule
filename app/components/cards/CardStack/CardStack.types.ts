@@ -82,6 +82,8 @@ export interface CardStackViewProps {
   compactCardIds: string[] | undefined;
   className: string;
   loadingLabel: string;
+  /** The deck was first drawn as gray shapes, so its cards fade in. */
+  cameLate: boolean;
   ownCard?: CardStackOwnCardCopy;
   onWriteOwnCard?: (name: string) => void;
   deckName: string;

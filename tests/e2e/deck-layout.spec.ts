@@ -1508,7 +1508,7 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
     await page.emulateMedia({ reducedMotion });
     await openLoadingDeck(page, DECKS[0], null);
     const strengths = await page
-      .locator(".animate-pulse")
+      .locator(".motion-loading")
       .first()
       .evaluate(async (bars) => {
         const seen = new Set<string>();
@@ -1520,5 +1520,31 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
       });
     if (reducedMotion === "reduce") expect(strengths).toEqual(["1"]);
     else expect(strengths.length).toBeGreaterThan(1);
+
+    const readTimes = (selector: string) =>
+      page
+        .locator(selector)
+        .first()
+        .evaluate((shape) => {
+          const { animationDelay, animationDuration, animationIterationCount } =
+            getComputedStyle(shape);
+          return [animationDelay, animationDuration, animationIterationCount];
+        });
+    expect((await readTimes(".motion-late"))[0]).toBe("0.2s");
+    expect(await readTimes(".motion-loading")).toEqual(
+      reducedMotion === "reduce" ? ["0s", "0s", "1"] : ["0s", "1s", "5"],
+    );
   });
 }
+
+test("the next card step is fetched while the step before it is open", async ({
+  page,
+}) => {
+  const ahead = page.waitForRequest(
+    (request) =>
+      new URL(request.url()).pathname === `/create/${DECKS[0].step}` &&
+      "rsc" in request.headers(),
+  );
+  await page.goto("/create/core-values");
+  await ahead;
+});

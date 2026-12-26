@@ -1,11 +1,13 @@
 "use client";
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useLayoutEffect, useMemo } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo } from "react";
+import { CUSTOM_RULE_FACETS } from "../../../../lib/create/customRuleFacets";
 import { createFlowStateHasProgress } from "../../../../lib/create/draftHydrationUtils";
 import { useCreateFlow } from "../context/CreateFlowContext";
 import type { CreateFlowStep } from "../types";
 import { isCommunityCardStep } from "../utils/communityCardVisit";
+import { createFlowStepPath } from "../utils/createFlowPaths";
 import {
   type CreateFlowNavigationOptions,
   type CreateFlowReviewReturnTarget,
@@ -20,6 +22,18 @@ import {
   TEMPLATE_REVIEW_FROM_CREATE_FLOW_QUERY,
   TEMPLATE_REVIEW_FROM_CREATE_FLOW_VALUE,
 } from "../utils/flowSteps";
+
+type PrefetchKind = NonNullable<
+  Parameters<ReturnType<typeof useRouter>["prefetch"]>[1]
+>["kind"];
+
+/** Without it Next.js asks only for the route, not for the page. */
+const WHOLE_PAGE = { kind: "full" as PrefetchKind };
+
+const isCardStep = (step: CreateFlowStep | null) =>
+  CUSTOM_RULE_FACETS.some(
+    (facet) => facet.kind === "method" && facet.createFlowStep === step,
+  );
 
 /**
  * Options passed to navigation handlers (e.g. for blur before navigate)
@@ -120,6 +134,12 @@ export function useCreateFlowNavigation(
 
   const nextStep = getNextStep(validStep, navigationOptions);
   const previousStep = getPreviousStep(validStep, navigationOptions);
+
+  useEffect(() => {
+    if (nextStep && isCardStep(nextStep)) {
+      router.prefetch(createFlowStepPath(nextStep), WHOLE_PAGE);
+    }
+  }, [router, nextStep]);
 
   const backTarget = useMemo(
     () =>
