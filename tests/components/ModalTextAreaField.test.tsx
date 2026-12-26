@@ -83,7 +83,12 @@ describe("ModalTextAreaField behavior", () => {
 
   it("disables the textarea when disabled is true", () => {
     renderWithProviders(
-      <ModalTextAreaField label="Notes" value="" onChange={() => {}} disabled />,
+      <ModalTextAreaField
+        label="Notes"
+        value=""
+        onChange={() => {}}
+        disabled
+      />,
     );
 
     expect(screen.getByRole("textbox", { name: /Notes/i })).toBeDisabled();
@@ -148,14 +153,45 @@ describe("ModalTextAreaField behavior", () => {
       />,
     );
 
-    expect(screen.getByRole("textbox", { name: /Core principle/i })).toHaveValue(
-      "",
-    );
+    expect(
+      screen.getByRole("textbox", { name: /Core principle/i }),
+    ).toHaveValue("");
     expect(
       screen.getByText("Get a first draft for this section"),
     ).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Generate draft" }));
     expect(onChange).toHaveBeenCalledWith("Catalog first draft");
+  });
+
+  it("inserts the draft the way typing does, over what the box held", async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    const replaced: string[] = [];
+    // jsdom has no execCommand; the browser's own Undo is tested in Playwright.
+    document.execCommand = vi.fn((_command, _ui, text) => {
+      const field = document.activeElement as HTMLTextAreaElement;
+      replaced.push(
+        field.value.slice(field.selectionStart, field.selectionEnd),
+      );
+      fireEvent.change(field, { target: { value: text } });
+      return true;
+    });
+    try {
+      renderWithProviders(
+        <ModalTextAreaField
+          label="Core principle"
+          value="  "
+          onChange={onChange}
+          generateDraftText="Catalog first draft"
+          generateDraftLabel="Generate draft"
+        />,
+      );
+      await user.click(screen.getByRole("button", { name: "Generate draft" }));
+    } finally {
+      Reflect.deleteProperty(document, "execCommand");
+    }
+    expect(replaced).toEqual(["  "]);
+    expect(onChange).toHaveBeenCalledExactlyOnceWith("Catalog first draft");
   });
 
   it("hides Generate draft on a filled field and shows the filled hint", () => {

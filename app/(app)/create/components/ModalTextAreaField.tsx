@@ -17,6 +17,7 @@ import {
   clampCreateFlowField,
 } from "../../../../lib/create/createFlowFieldLimits";
 import { useTranslation } from "../../../contexts/MessagesContext";
+import { replaceTextAsTyped } from "../utils/replaceTextAsTyped";
 
 export interface ModalTextAreaFieldProps {
   /** Label rendered above the text area. */
@@ -156,11 +157,7 @@ function ModalTextAreaFieldComponent({
             buttonType="ghost"
             size="small"
             className="-ml-[var(--space-250)]"
-            onClick={() => {
-              onChange(draftSource);
-              // This button goes away once the field has words.
-              document.getElementById(fieldId)?.focus();
-            }}
+            onClick={() => replaceTextAsTyped(fieldId, draftSource, onChange)}
             leadingIcon={
               <Icon
                 name="add"

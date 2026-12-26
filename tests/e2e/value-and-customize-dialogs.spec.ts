@@ -157,6 +157,52 @@ test("Generate draft in a value section says the words are a first draft", async
   );
 });
 
+for (const before of ["", "  ", "Bare beds."]) {
+  test(`keyboard Undo after Generate draft goes back to ${JSON.stringify(before)}`, async ({
+    page,
+  }) => {
+    await openValue(page, "Accessibility", "accessibility");
+    await rows(page).nth(1).click();
+    const dialog = page.getByRole("dialog");
+    const field = dialog.getByRole("textbox");
+    const generate = dialog.getByRole("button", { name: "Generate draft" });
+    const save = dialog.getByRole("button", { name: "Save", exact: true });
+    await field.pressSequentially(before);
+    // The button is only there while the box holds no words.
+    const typed = before.trim() !== "";
+    if (typed) {
+      await field.press("ControlOrMeta+a");
+      await field.press("Backspace");
+    }
+    const left = typed ? "" : before;
+    await expect(field).toHaveValue(left);
+
+    await generate.click();
+    await expect(field).toBeFocused();
+    await expect(field).toHaveValue(/\w/);
+    const drafted = await field.inputValue();
+    await expect(save).toBeVisible();
+
+    await page.keyboard.press("ControlOrMeta+z");
+    await expect(field).toHaveValue(left);
+    await expect(generate).toBeVisible();
+    await expect(save).toBeVisible({ visible: left !== "" });
+
+    await page.keyboard.press("ControlOrMeta+Shift+z");
+    await expect(field).toHaveValue(drafted);
+    await expect(save).toBeVisible();
+
+    if (typed) {
+      for (let i = 0; i < 3; i++) {
+        if ((await field.inputValue()) === before) break;
+        await page.keyboard.press("ControlOrMeta+z");
+      }
+      await expect(field).toHaveValue(before);
+      await expect(save).toBeVisible();
+    }
+  });
+}
+
 test("a value step returns to its row and asks about changed words", async ({
   page,
   isMobile,
