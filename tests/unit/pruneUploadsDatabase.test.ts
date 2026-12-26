@@ -6,6 +6,7 @@ import { PrismaClient } from "@prisma/client";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { pruneExpiredRecords } from "../../lib/server/pruneExpiredRecords";
 import { deleteDiskFilesForUploadIds } from "../../lib/server/uploads/deleteUploadedFiles";
+import { onThrowawayDatabase } from "../utils/throwawayDatabase";
 
 const databaseUrl = process.env.TEST_DATABASE_URL?.trim() ?? "";
 
@@ -21,24 +22,29 @@ describe.skipIf(databaseUrl === "")("Uploaded files in the cleanup", () => {
   const rules: string[] = [];
   const files: string[] = [];
 
-  beforeAll(() => {
-    if (!["127.0.0.1", "localhost"].includes(new URL(databaseUrl).hostname)) {
-      throw new Error("TEST_DATABASE_URL must be a local database");
-    }
+  beforeAll(async () => {
     db = new PrismaClient({ datasourceUrl: databaseUrl, log: [] });
     uploads = mkdtempSync(path.join(tmpdir(), "prune-uploads-"));
     vi.stubEnv("UPLOAD_ROOT", uploads);
+    // Refuses before a test writes anything.
+    await onThrowawayDatabase(db, databaseUrl, async () => {});
   });
 
   afterAll(async () => {
     vi.unstubAllEnvs();
-    await db.publishedRule.deleteMany({ where: { id: { in: rules } } });
-    await db.upload.deleteMany({ where: { id: { in: files } } });
-    await db.magicLinkToken.deleteMany({
-      where: { email: "wren@example.org" },
-    });
-    await db.$disconnect();
     rmSync(uploads, { recursive: true, force: true });
+    try {
+      // Runs after a refused start too, so it checks again.
+      await onThrowawayDatabase(db, databaseUrl, async (tx) => {
+        await tx.publishedRule.deleteMany({ where: { id: { in: rules } } });
+        await tx.upload.deleteMany({ where: { id: { in: files } } });
+        await tx.magicLinkToken.deleteMany({
+          where: { email: "wren@example.org" },
+        });
+      });
+    } finally {
+      await db.$disconnect();
+    }
   });
 
   const filePath = (id: string) => path.join(uploads, `${id}.png`);
@@ -78,9 +84,11 @@ describe.skipIf(databaseUrl === "")("Uploaded files in the cleanup", () => {
   }
 
   const clean = () =>
-    pruneExpiredRecords(db, new Date(), {
-      deleteUploadFiles: deleteDiskFilesForUploadIds,
-    });
+    onThrowawayDatabase(db, databaseUrl, (tx) =>
+      pruneExpiredRecords(tx, new Date(), {
+        deleteUploadFiles: deleteDiskFilesForUploadIds,
+      }),
+    );
 
   const isKept = async (id: string) => {
     const row = await db.upload.findUnique({ where: { id } });

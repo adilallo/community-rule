@@ -112,6 +112,7 @@ import { POST as INVITE } from "../../app/api/rules/[id]/stakeholders/route";
 import { GET as PICTURE } from "../../app/api/uploads/[id]/route";
 import { POST as CHANGE_EMAIL } from "../../app/api/user/email-change/verify/route";
 import { DELETE as DELETE_ACCOUNT } from "../../app/api/user/me/route";
+import { onThrowawayDatabase } from "../utils/throwawayDatabase";
 
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
@@ -404,12 +405,11 @@ describe.skipIf(databaseUrl === "")("Deleting a Rule on Postgres", () => {
     });
   }
 
-  beforeAll(() => {
-    if (!["127.0.0.1", "localhost"].includes(new URL(databaseUrl).hostname)) {
-      throw new Error("TEST_DATABASE_URL must be a local database");
-    }
+  beforeAll(async () => {
     elsewhere = new PrismaClient({ datasourceUrl: databaseUrl, log: [] });
     uploads = mkdtempSync(path.join(tmpdir(), "rule-deletion-"));
+    // Refuses before a test writes or deletes anything.
+    await onThrowawayDatabase(prisma, databaseUrl, async () => {});
   });
 
   beforeEach(async () => {
