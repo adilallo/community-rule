@@ -187,7 +187,7 @@ export async function requestEmailChange(
 
 export type LoadServerDraftResult =
   | { ok: true; draft: CreateFlowState | null }
-  | { ok: false };
+  | { ok: false; loggedOut?: true };
 
 /** Review stays blank until the draft is in, so a silent server needs a limit. */
 const DRAFT_LOAD_TIMEOUT_MS = 20_000;
@@ -219,7 +219,7 @@ export async function loadServerDraft(): Promise<LoadServerDraftResult> {
       credentials: "include",
       signal: limit.signal,
     });
-    if (res.status === 401) return { ok: true, draft: null };
+    if (res.status === 401) return { ok: false, loggedOut: true };
     if (!res.ok) return { ok: false };
     const data = await parseJson<{
       draft: { payload: unknown; updatedAt?: unknown } | null;
