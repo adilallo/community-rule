@@ -262,7 +262,7 @@ for (const late of [false, true]) {
       const heading = dialog.getByRole("heading", { name: "Tool care" });
       const name = dialog.getByRole("textbox").first();
       const customize = async () => {
-        await dialog.getByRole("button", { name: "More options" }).click();
+        await dialog.getByRole("button", { name: "Value options" }).click();
         await page.getByRole("menuitem", { name: "Customize" }).click();
         await expect(name).toHaveValue("Tool care");
       };
@@ -307,7 +307,7 @@ test("Back still leaves no step behind when the browser never answers", async ({
   await page.keyboard.press("Enter");
   const dialog = page.getByRole("dialog");
   const field = page.getByRole("textbox", { name: "Name the value" });
-  await dialog.getByRole("button", { name: "More options" }).click();
+  await dialog.getByRole("button", { name: "Value options" }).click();
   await page.getByRole("menuitem", { name: "Customize" }).click();
   // Next writes the history state again after a step back; the mark must stay.
   await goBackInDialog(page);
@@ -348,7 +348,7 @@ for (const width of [1280, 390]) {
     await page.keyboard.type("Tool care");
     await page.keyboard.press("Enter");
     const dialog = page.getByRole("dialog");
-    await dialog.getByRole("button", { name: "More options" }).click();
+    await dialog.getByRole("button", { name: "Value options" }).click();
     await page.getByRole("menuitem", { name: "Customize" }).click();
     const name = page.getByRole("dialog").getByRole("textbox").first();
     await name.fill("Tool sharing");

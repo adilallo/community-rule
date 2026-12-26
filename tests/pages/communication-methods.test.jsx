@@ -70,7 +70,7 @@ describe("Create flow communication-methods page", () => {
     ).not.toBeInTheDocument();
 
     expect(
-      within(dialogAgain).queryByRole("button", { name: "More options" }),
+      within(dialogAgain).queryByRole("button", { name: /options/i }),
     ).not.toBeInTheDocument();
   });
 

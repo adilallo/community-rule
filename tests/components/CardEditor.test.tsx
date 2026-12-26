@@ -85,7 +85,7 @@ const cardOnDeck = (id: string) =>
 
 const dialog = () => screen.getByRole("dialog");
 const button = (name: string) => within(dialog()).getByRole("button", { name });
-const noButton = (name: string) =>
+const noButton = (name: string | RegExp) =>
   expect(
     within(dialog()).queryByRole("button", { name }),
   ).not.toBeInTheDocument();
@@ -188,7 +188,7 @@ describe("a library card", () => {
       expect(button("Add to Rule")).toBeEnabled();
       noButton("Deselect");
       noButton("Cancel");
-      noButton("More options");
+      noButton(/options/i);
     },
   );
 

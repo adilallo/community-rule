@@ -381,9 +381,9 @@ describe("After the dialog", () => {
     openValues({ selectedCoreValueIds: ["accountability"] });
     const dialog = await openValue("Accountability");
     await userEvent.click(
-      within(dialog).getByRole("button", { name: "More options" }),
+      within(dialog).getByRole("button", { name: "Value options" }),
     );
-    await userEvent.click(screen.getByRole("menuitem", { name: "Duplicate" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Make a copy" }));
     expect(savedPicks()).toEqual(["accountability"]);
     await userEvent.click(
       await screen.findByRole("button", { name: "Add to Rule" }),

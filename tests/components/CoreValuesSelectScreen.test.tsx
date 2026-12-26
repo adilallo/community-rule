@@ -98,12 +98,12 @@ describe("CoreValuesSelectScreen", () => {
     expect(
       within(dialog).queryByRole("button", { name: "Remove" }),
     ).not.toBeInTheDocument();
-    fireEvent.click(within(dialog).getByRole("button", { name: "More options" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Value options" }));
     expect(
       screen.getByRole("menuitem", { name: "Customize" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("menuitem", { name: "Duplicate" }),
+      screen.getByRole("menuitem", { name: "Make a copy" }),
     ).toBeInTheDocument();
     expect(
       screen.queryByRole("menuitem", { name: "Remove" }),
@@ -335,7 +335,7 @@ describe("CoreValuesSelectScreen", () => {
       within(editing).queryByRole("button", { name: "Remove" }),
     ).not.toBeInTheDocument();
     fireEvent.click(
-      within(editing).getByRole("button", { name: "More options" }),
+      within(editing).getByRole("button", { name: "Value options" }),
     );
     expect(
       screen.queryByRole("menuitem", { name: "Remove" }),
@@ -344,7 +344,7 @@ describe("CoreValuesSelectScreen", () => {
       screen.getByRole("menuitem", { name: "Customize" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("menuitem", { name: "Duplicate" }),
+      screen.getByRole("menuitem", { name: "Make a copy" }),
     ).toBeInTheDocument();
   });
 
@@ -368,7 +368,7 @@ describe("CoreValuesSelectScreen", () => {
     renderWithProviders(<CoreValuesSelectScreen />);
     const dialog = await openValueDialog();
     fireEvent.click(
-      within(dialog).getByRole("button", { name: "More options" }),
+      within(dialog).getByRole("button", { name: "Value options" }),
     );
     fireEvent.click(screen.getByRole("menuitem", { name: "Customize" }));
 
@@ -398,7 +398,7 @@ describe("CoreValuesSelectScreen", () => {
     fireEvent.click(screen.getByText("Accessibility"));
     const editing = await screen.findByRole("dialog");
     fireEvent.click(
-      within(editing).getByRole("button", { name: "More options" }),
+      within(editing).getByRole("button", { name: "Value options" }),
     );
     fireEvent.click(screen.getByRole("menuitem", { name: "Customize" }));
     expect(await screen.findByRole("textbox", { name: CUSTOMIZE_NAME })).toBeInTheDocument();
@@ -419,7 +419,7 @@ describe("CoreValuesSelectScreen", () => {
     renderWithProviders(<CoreValuesSelectScreen />);
     const dialog = await openValueDialog();
     fireEvent.click(
-      within(dialog).getByRole("button", { name: "More options" }),
+      within(dialog).getByRole("button", { name: "Value options" }),
     );
     fireEvent.click(screen.getByRole("menuitem", { name: "Customize" }));
     expect(
@@ -441,7 +441,7 @@ describe("CoreValuesSelectScreen", () => {
     renderWithProviders(<CoreValuesSelectScreen />);
     const dialog = await openValueDialog();
     fireEvent.click(
-      within(dialog).getByRole("button", { name: "More options" }),
+      within(dialog).getByRole("button", { name: "Value options" }),
     );
     fireEvent.click(screen.getByRole("menuitem", { name: "Customize" }));
 
@@ -477,7 +477,7 @@ describe("CoreValuesSelectScreen", () => {
     renderWithProviders(<CoreValuesSelectScreen />);
     const dialog = await openValueDialog();
     fireEvent.click(
-      within(dialog).getByRole("button", { name: "More options" }),
+      within(dialog).getByRole("button", { name: "Value options" }),
     );
     fireEvent.click(screen.getByRole("menuitem", { name: "Customize" }));
     fireEvent.click(await screen.findByRole("button", { name: "Next" }));

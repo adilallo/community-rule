@@ -445,7 +445,7 @@ describe("FinalReviewScreen — chip detail modal", () => {
     ).toBeInTheDocument();
   });
 
-  it("gives an agreement no More options", async () => {
+  it("gives an agreement no options menu", async () => {
     render(<FinalReviewWithCustomizeSelections />);
     fireEvent.click(await screen.findByRole("button", { name: catalogChipName("Signal") }));
     const dialog = await screen.findByRole("dialog");
@@ -453,11 +453,11 @@ describe("FinalReviewScreen — chip detail modal", () => {
       within(dialog).getByRole("button", { name: "Edit name and summary" }),
     ).toBeInTheDocument();
     expect(
-      within(dialog).queryByRole("button", { name: /more options/i }),
+      within(dialog).queryByRole("button", { name: /options/i }),
     ).not.toBeInTheDocument();
   });
 
-  it("values chip modal kebab offers Customize and Duplicate under the cap", async () => {
+  it("values chip modal kebab offers Customize and Make a copy under the cap", async () => {
     function CoreValuesHarness() {
       const { replaceState } = useCreateFlow();
       useLayoutEffect(() => {
@@ -476,11 +476,11 @@ describe("FinalReviewScreen — chip detail modal", () => {
     );
     const dialog = await screen.findByRole("dialog");
     fireEvent.click(
-      within(dialog).getByRole("button", { name: /more options/i }),
+      within(dialog).getByRole("button", { name: /options/i }),
     );
     await waitFor(() => {
       expect(
-        screen.getByRole("menuitem", { name: /^duplicate$/i }),
+        screen.getByRole("menuitem", { name: /^make a copy$/i }),
       ).toBeInTheDocument();
     });
     expect(
@@ -491,7 +491,7 @@ describe("FinalReviewScreen — chip detail modal", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("offers Duplicate with five values picked and hides it at six", async () => {
+  it("offers Make a copy with five values picked and hides it at six", async () => {
     function CoreValuesHarness({ count }: { count: number }) {
       const { replaceState } = useCreateFlow();
       useLayoutEffect(() => {
@@ -514,11 +514,11 @@ describe("FinalReviewScreen — chip detail modal", () => {
     );
     fireEvent.click(
       within(await screen.findByRole("dialog")).getByRole("button", {
-        name: /more options/i,
+        name: /options/i,
       }),
     );
     expect(
-      await screen.findByRole("menuitem", { name: /^duplicate$/i }),
+      await screen.findByRole("menuitem", { name: /^make a copy$/i }),
     ).toBeInTheDocument();
     unmount();
 
@@ -528,7 +528,7 @@ describe("FinalReviewScreen — chip detail modal", () => {
     );
     fireEvent.click(
       within(await screen.findByRole("dialog")).getByRole("button", {
-        name: /more options/i,
+        name: /options/i,
       }),
     );
     await waitFor(() => {
@@ -537,7 +537,7 @@ describe("FinalReviewScreen — chip detail modal", () => {
       ).toBeInTheDocument();
     });
     expect(
-      screen.queryByRole("menuitem", { name: /^duplicate$/i }),
+      screen.queryByRole("menuitem", { name: /^make a copy$/i }),
     ).not.toBeInTheDocument();
   });
 
@@ -563,11 +563,11 @@ describe("FinalReviewScreen — chip detail modal", () => {
     );
     fireEvent.click(
       within(await screen.findByRole("dialog")).getByRole("button", {
-        name: /more options/i,
+        name: /options/i,
       }),
     );
     fireEvent.click(
-      await screen.findByRole("menuitem", { name: /^duplicate$/i }),
+      await screen.findByRole("menuitem", { name: /^make a copy$/i }),
     );
     await waitFor(() => {
       expect(latest.selectedCoreValueIds).toHaveLength(6);
@@ -723,7 +723,7 @@ describe("FinalReviewScreen — chip detail modal", () => {
     );
     const dialog = await screen.findByRole("dialog");
     fireEvent.click(
-      within(dialog).getByRole("button", { name: /more options/i }),
+      within(dialog).getByRole("button", { name: /options/i }),
     );
     fireEvent.click(
       await screen.findByRole("menuitem", { name: /^customize$/i }),
