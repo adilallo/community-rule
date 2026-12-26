@@ -23,8 +23,8 @@ export default {
   tags: ["autodocs"],
 };
 
-export const Lavender = {
-  args: { surface: "lavender", imageAlt: "Mutual Aid Colorado logo" },
+export const Blue = {
+  args: { surface: "blue", imageAlt: "Mutual Aid Colorado logo" },
 };
 export const Neutral = {
   args: { surface: "neutral", imageAlt: "Food Not Bombs logo" },

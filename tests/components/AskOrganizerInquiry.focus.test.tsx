@@ -5,10 +5,15 @@ import AskOrganizerInquiryModal from "../../app/components/modals/AskOrganizerIn
 import { MessagesProvider } from "../../app/contexts/MessagesContext";
 // The words public pages get. The full set would hide a missing file.
 import messages from "../../messages/en/marketing";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 
 const copy = messages.modals.askOrganizerInquiry;
-const discard = messages.create.customRule.modalKebabMenu;
 const send = vi.fn();
 const onClose = vi.fn();
 beforeEach(() => {
@@ -179,23 +184,44 @@ describe("Closing Ask an organizer", () => {
       const user = userEvent.setup();
       fireEvent.change(question(), { target: { value: "How do we" } });
       leave();
-      await user.click(
-        await screen.findByRole("button", {
-          name: discard.discardUnsavedCustomizeChangesCancel,
-        }),
-      );
+      const ask = await screen.findByRole("dialog", {
+        name: "Leave without sending?",
+      });
+      expect(ask).toHaveTextContent("Your question will be lost.");
+      await user.click(screen.getByRole("button", { name: "Keep writing" }));
       expect(onClose).not.toHaveBeenCalled();
       expect(question()).toHaveValue("How do we");
 
       leave();
-      await user.click(
-        await screen.findByRole("button", {
-          name: discard.discardUnsavedCustomizeChangesProceed,
-        }),
-      );
+      await user.click(await screen.findByRole("button", { name: "Leave" }));
       expect(onClose).toHaveBeenCalledTimes(1);
     },
   );
+
+  it("asks with Leave before Keep writing, and Escape goes on writing", async () => {
+    const user = userEvent.setup();
+    fireEvent.change(question(), { target: { value: "How do we" } });
+    fireEvent.click(closeButton());
+    const ask = within(
+      await screen.findByRole("dialog", { name: "Leave without sending?" }),
+    );
+    await waitFor(() =>
+      expect(ask.getByRole("button", { name: "Close" })).toHaveFocus(),
+    );
+    await user.tab();
+    expect(ask.getByRole("button", { name: "Leave" })).toHaveFocus();
+    await user.tab();
+    expect(ask.getByRole("button", { name: "Keep writing" })).toHaveFocus();
+
+    await user.keyboard("{Escape}");
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("dialog", { name: "Leave without sending?" }),
+      ).not.toBeInTheDocument(),
+    );
+    expect(onClose).not.toHaveBeenCalled();
+    expect(question()).toHaveValue("How do we");
+  });
 
   it("closes at once when the question is emptied again", async () => {
     fireEvent.change(email(), { target: { value: "person@example.org" } });

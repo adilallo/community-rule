@@ -114,7 +114,7 @@ export default function GuideHero() {
       className="page-container flex flex-col gap-[var(--space-800)] text-[var(--color-content-default-primary)] pt-[var(--space-800)] pb-[var(--space-1000)] md:gap-[var(--space-1200)] md:pt-[var(--space-1200)] md:pb-[var(--space-1800)] lg:gap-[var(--space-1400)] lg:pt-[var(--space-1400)] lg:pb-[80px]"
     >
       <div className="flex flex-col items-start gap-[var(--space-500)] md:gap-[var(--space-600)]">
-        <h1 className="max-w-[760px] font-bricolage-grotesque text-medium-display md:text-x-large-display">
+        <h1 className="max-w-[760px] wrap-anywhere font-bricolage-grotesque text-medium-display md:text-x-large-display">
           {hero.title}
         </h1>
         <p className="max-w-[760px] text-large-paragraph md:text-x-large-paragraph">

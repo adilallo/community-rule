@@ -60,6 +60,15 @@ describe("flowSteps", () => {
     expect(resumeCreateFlowStep(null)).toBe("informational");
   });
 
+  it("resumeCreateFlowStep opens an edit on the finished Rule", () => {
+    expect(
+      resumeCreateFlowStep({
+        currentStep: "core-values",
+        editingPublishedRuleId: "rule-1",
+      }),
+    ).toBe("edit-rule");
+  });
+
   it("isValidStep allows branch-only edit-rule URL segment", () => {
     expect(isValidStep("edit-rule")).toBe(true);
   });

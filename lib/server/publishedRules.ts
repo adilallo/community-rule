@@ -12,6 +12,7 @@ import {
 } from "../create/publishedRuleAnalytics";
 import { withoutLibraryWordingRecord } from "../create/finishedCardWording";
 import { withoutHowToSuggestChanges } from "../create/howToSuggestChanges";
+import { withoutExtraSections } from "../create/withoutExtraSections";
 import { readableSurfaceColor } from "../create/previewSurfaceColor";
 import { prisma } from "./db";
 import { isDatabaseConfigured } from "./env";
@@ -102,7 +103,7 @@ function toPublicRule(row: {
     id: row.id,
     title: row.title,
     summary: row.summary,
-    document: withoutPickedPlace(row.document),
+    document: withoutExtraSections(withoutPickedPlace(row.document)),
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
     isListed: isListedPublishedRule({ visibility: row.visibility }),
@@ -112,7 +113,9 @@ function toPublicRule(row: {
 /** The document as anyone but its owner may receive it. */
 function documentForReader<T>(document: T): T {
   return withoutTypeAndPlace(
-    withoutPickedPlace(withoutLibraryWordingRecord(document)),
+    withoutExtraSections(
+      withoutPickedPlace(withoutLibraryWordingRecord(document)),
+    ),
   );
 }
 
@@ -181,8 +184,10 @@ async function resolveAccessForRow(opts: {
  * count as readers (file URLs on a shared Rule). Shared-by-link strangers
  * opening the Rule itself must use the rotating slug so turning the link off
  * invalidates it. Returns `null` for missing rows, denied readers, and failed
- * lookups — callers render the same 404 as a missing Rule. Throws when a named
- * admin's visit cannot be logged, so callers show an error instead of the Rule.
+ * lookups — callers render the same 404 as a missing Rule. With
+ * `throwOnFailedLookup` a failed lookup throws instead, for callers that act on
+ * a Rule being gone. Throws when a named admin's visit cannot be logged, so
+ * callers show an error instead of the Rule.
  */
 export const SHARE_LOOKUP_MISS_INTERVAL_MS = 1_000;
 
@@ -192,6 +197,7 @@ export async function getReadablePublishedRule(opts: {
   viaShareSlug: boolean;
   requestPath: string;
   lookup?: "id" | "shareSlug";
+  throwOnFailedLookup?: boolean;
   /** Client IP (or similar) used to slow failed `/r/{slug}` guesses. */
   failedLookupKey?: string;
 }): Promise<ReadablePublishedRule | null> {
@@ -221,7 +227,8 @@ export async function getReadablePublishedRule(opts: {
             where: { id: idOrSlug },
             select: RULE_ACCESS_SELECT,
           });
-  } catch {
+  } catch (error) {
+    if (opts.throwOnFailedLookup) throw error;
     return null;
   }
   if (!row) {

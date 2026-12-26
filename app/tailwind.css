@@ -607,6 +607,8 @@
   --color-surface-default-brand-red: var(--color-red-red700);
   --color-surface-default-brand-kiwi: var(--color-kiwi-kiwi800);
   --color-surface-default-brand-lavender: var(--color-lavender-lavender700);
+  /* Mutual Aid Colorado's own blue. Black on it is only 2.2 to 1. */
+  --color-surface-default-brand-mutual-aid: #2a2cc2;
   --color-surface-default-brand-lime: var(--color-lime-lime800);
   --color-surface-default-brand-primary: var(--color-yellow-yellow1000);
   --color-surface-default-brand-secondary: var(--color-yellow-yellow800);
@@ -2114,8 +2116,49 @@
 /* The band behind a Rule page's header. Needs `--section-surface`: without it the band is plain gray. */
 @utility section-header-band {
   background-color: var(--section-surface);
-  background-image: linear-gradient(#d7d7d7 73%, #fff);
+  background-image: var(
+    --section-header-shade,
+    linear-gradient(#d7d7d7 73%, #fff)
+  );
   background-blend-mode: color-burn;
+}
+/*
+ * On a dark `--section-surface`, what is drawn dark for `section-tint` turns
+ * white. Keep Alerts outside it: they stay light and need their dark text. On
+ * paper there is no color behind the text, so it stays dark.
+ */
+@utility section-white-text {
+  @media screen {
+    --color-content-invert-primary: var(--color-content-default-primary);
+    --color-content-invert-secondary: var(--color-content-default-primary);
+    --color-content-invert-tertiary: var(--color-content-default-primary);
+    --color-content-invert-brand-navy: var(--color-content-default-primary);
+    --color-content-invert-brand-primary: var(
+      --color-content-default-brand-primary
+    );
+    --color-border-default-primary: var(--color-border-invert-primary);
+    --color-border-default-tertiary: var(--color-border-invert-primary);
+    --color-border-invert-brand-primary: var(
+      --color-border-default-brand-primary
+    );
+    --shadow-focus-invert:
+      0 0 0 2px var(--section-surface),
+      0 0 0 4px var(--color-border-invert-primary);
+    --section-header-shade: none;
+    & .forced-mark {
+      filter: brightness(0) invert(1);
+    }
+  }
+}
+/* On a filled `inverse` Button inside `section-white-text`: white, with the section's color as its label. */
+@utility button-white {
+  --color-surface-default-secondary: var(--color-surface-invert-primary);
+  --color-surface-default-brand-primary: var(
+    --color-surface-invert-brand-primary
+  );
+  --color-content-default-primary: var(--section-surface);
+  --button-inverse-label: var(--section-surface);
+  --button-inverse-label-hover: var(--section-surface);
 }
 
 /*

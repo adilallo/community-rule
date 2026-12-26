@@ -5,10 +5,11 @@
   "emergencyHint": "Nobody checks this inbox for emergencies. If someone is in danger, call your local emergency number.",
   "emailLabel": "Email address",
   "emailPlaceholder": "name@example.org",
+  "emailMissing": "Enter your email address.",
   "emailInvalid": "Enter an email address like name@example.org.",
   "emailMissingAt": "That address has no @ in it. Enter one like name@example.org.",
   "questionLabel": "Your question",
-  "questionTooShort": "Please enter at least 10 characters.",
+  "questionTooShort": "Write your question in a sentence or two.",
   "questionTooLong": "A question can be up to {max} characters. Yours is over by {over}.",
   "questionPlaceholder": "What would you like to know?",
   "submitButton": "Send question",
@@ -18,6 +19,10 @@
   "sendFailed": "We could not send that. Try again in a moment.",
   "genericError": "Something went wrong. Please try again.",
   "rateLimitedError": "Too many attempts. Please wait a bit and try again.",
+  "leaveTitle": "Leave without sending?",
+  "leaveDescription": "Your question will be lost.",
+  "leaveProceed": "Leave",
+  "leaveCancel": "Keep writing",
   "ariaDialog": "Ask an organizer",
   "honeypotLabel": "Company"
 }
