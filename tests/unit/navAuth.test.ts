@@ -5,9 +5,18 @@ import {
 } from "../../lib/server/navAuth";
 
 const getSessionUser = vi.hoisted(() => vi.fn());
+const cookie = vi.hoisted(() => vi.fn());
+const findSession = vi.hoisted(() => vi.fn());
 
 vi.mock("next/cache", () => ({ unstable_noStore: () => {} }));
-vi.mock("../../lib/server/env", () => ({ isDatabaseConfigured: () => true }));
+vi.mock("next/headers", () => ({ cookies: async () => ({ get: cookie }) }));
+vi.mock("../../lib/server/db", () => ({
+  prisma: { session: { findUnique: findSession } },
+}));
+vi.mock("../../lib/server/env", () => ({
+  isDatabaseConfigured: () => true,
+  getSessionPepper: () => "a pepper for this test",
+}));
 vi.mock("../../lib/server/session", () => ({ getSessionUser }));
 
 describe("getNavAuthSignedIn", () => {
@@ -53,5 +62,21 @@ describe("getNavAuthSignedIn", () => {
     await expect(answer).resolves.toBe(false);
     fail(new Error("connection lost"));
     await vi.advanceTimersByTimeAsync(0);
+  });
+
+  it("asks the database only for a visitor who has a session cookie", async () => {
+    const real = await vi.importActual<
+      typeof import("../../lib/server/session")
+    >("../../lib/server/session");
+    getSessionUser.mockImplementation(real.getSessionUser);
+    findSession.mockResolvedValue(null);
+
+    cookie.mockReturnValue(undefined);
+    await expect(getNavAuthSignedIn()).resolves.toBe(false);
+    expect(findSession).not.toHaveBeenCalled();
+
+    cookie.mockReturnValue({ value: "a token" });
+    await expect(getNavAuthSignedIn()).resolves.toBe(false);
+    expect(findSession).toHaveBeenCalledTimes(1);
   });
 });
