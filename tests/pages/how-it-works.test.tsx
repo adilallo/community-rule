@@ -117,41 +117,92 @@ describe("HowItWorksPage", () => {
     ].forEach((color, index) => expect(colors[index]).toContain(color));
   });
 
-  it("fills one sheet of paper over the four steps, each with one sentence of alt text", async () => {
+  it("shows the first three sheets of paper as pictures with one sentence each", async () => {
     await renderPage();
-    const sheets = within(sectionOf("1 Sketch it"))
+    const { stops } = messages.pages.howItWorks.sketch;
+    const pictures = within(sectionOf("1 Sketch it"))
       .getAllByRole("img")
       .filter((img) => img.getAttribute("aria-label"));
-    expect(sheets).toHaveLength(4);
-    for (const sheet of sheets) {
-      expect(sheet.getAttribute("aria-label")).toMatch(/^[^.?!]+\.$/);
-      expect(sheet.closest("a, button")).toBeNull();
-      expect(sheet.querySelector("a, button, [tabindex]")).toBeNull();
+    expect(pictures.map((img) => img.getAttribute("aria-label"))).toEqual(
+      stops.slice(0, 3).map(({ alt }) => alt),
+    );
+    for (const picture of pictures) {
+      expect(picture).toHaveAccessibleName(/^[^.?!]+\.$/);
+      expect(within(picture).queryAllByRole("paragraph")).toHaveLength(0);
+      expect(within(picture).queryAllByRole("listitem")).toHaveLength(0);
+      expect(within(picture).queryAllByRole("term")).toHaveLength(0);
     }
-    const { values, questions } = messages.pages.howItWorks.sketch.sheet;
+  });
+
+  it("fills the same sheet of paper over the four steps", async () => {
+    await renderPage();
+    const { stops, sheet } = messages.pages.howItWorks.sketch;
+    const sheets = stops.map(({ alt }) =>
+      within(sectionOf("1 Sketch it")).getByLabelText(alt),
+    );
     const holds = (words: string[]) =>
-      sheets.map((sheet) =>
-        words.every((word) => sheet.textContent?.includes(word)),
+      sheets.map((paper) =>
+        words.every((word) => paper.textContent?.includes(word)),
       );
-    expect(holds(["CommunityRule", "Creative Team"])).toEqual([
-      true,
-      true,
-      true,
-      true,
-    ]);
-    expect(holds(values)).toEqual([false, true, true, true]);
-    expect(holds(questions.map(({ question }) => question))).toEqual([
+    expect(holds(sheet.name)).toEqual([true, true, true, true]);
+    expect(holds(sheet.values)).toEqual([false, true, true, true]);
+    expect(holds(sheet.questions.map(({ question }) => question))).toEqual([
       false,
       false,
       true,
       true,
     ]);
-    expect(holds(questions.map(({ answer }) => answer))).toEqual([
+    expect(holds(sheet.questions.map(({ answer }) => answer))).toEqual([
       false,
       false,
       false,
       true,
     ]);
+    for (const paper of sheets) {
+      expect(paper.closest("a, button")).toBeNull();
+      expect(paper.querySelector("a, button, [tabindex]")).toBeNull();
+    }
+  });
+
+  it("lets a screen reader read the values and each answer once, on the last sheet", async () => {
+    await renderPage();
+    const { stops, sheet } = messages.pages.howItWorks.sketch;
+    const full = within(sectionOf("1 Sketch it")).getByRole("group", {
+      name: stops[3].alt,
+    });
+    expect(full.closest("[role=img], [aria-hidden=true]")).toBeNull();
+
+    const values = within(within(full).getByRole("list")).getAllByRole(
+      "listitem",
+    );
+    expect(values.map((value) => value.textContent)).toEqual(sheet.values);
+    for (const value of sheet.values) {
+      expect(
+        screen
+          .getAllByRole("listitem")
+          .filter((item) => item.textContent === value),
+      ).toHaveLength(1);
+    }
+
+    const pairs = within(full)
+      .getAllByRole("term")
+      .map((term) => ({
+        question: term.textContent,
+        answer: within(term.parentElement!).getByRole("definition").textContent,
+      }));
+    expect(pairs).toEqual(sheet.questions);
+    for (const { question, answer } of sheet.questions) {
+      expect(
+        screen
+          .getAllByRole("term")
+          .filter((term) => term.textContent === question),
+      ).toHaveLength(1);
+      expect(
+        screen
+          .getAllByRole("definition")
+          .filter((definition) => definition.textContent === answer),
+      ).toHaveLength(1);
+    }
   });
 
   it("writes the team's own name and values on the sheet", () => {

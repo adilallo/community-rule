@@ -31,8 +31,10 @@ const BANDS = [
 
 /**
  * Figma: "Sheet / Name", "Sheet / Values", "Sheet / Questions" and
- * "Sheet / Answers" (29115:553655). A picture of the paper, so screen readers
- * get the one sentence in `alt` instead of the same words four times.
+ * "Sheet / Answers" (29115:553655). The first three are pictures with the one
+ * sentence in `alt`, or screen readers would hear the same words four times.
+ * Only the last one is real content, so its words can be reached there.
+ * Chrome still exposes text inside `role="img"`, hence `aria-hidden`.
  */
 export default function SketchSheet({
   step,
@@ -42,16 +44,25 @@ export default function SketchSheet({
   alt: string;
 }) {
   const { pin, paper } = STEPS[step];
+  const isFull = step === STEPS.length - 1;
+  const hidden = isFull ? undefined : true;
+  const Values = isFull ? "ul" : "div";
+  const Value = isFull ? "li" : "p";
+  const Questions = isFull ? "dl" : "div";
+  const Question = isFull ? "dt" : "p";
   return (
     <div
-      role="img"
+      role={isFull ? "group" : "img"}
       aria-label={alt}
       className={`relative flex flex-col bg-[var(--color-surface-invert-brand-primary)] text-[var(--color-content-invert-primary)] lg2:min-h-[528px] ${paper}`}
     >
       <span
         className={`absolute top-[10px] left-1/2 size-3 -translate-x-1/2 rounded-full border border-[var(--color-content-invert-primary)] ${pin}`}
       />
-      <div className="flex flex-col gap-[var(--space-400)] px-[var(--space-500)] pt-[var(--space-800)] pb-[var(--space-400)]">
+      <div
+        aria-hidden={hidden}
+        className="flex flex-col gap-[var(--space-400)] px-[var(--space-500)] pt-[var(--space-800)] pb-[var(--space-400)]"
+      >
         <p className="font-bricolage-grotesque text-medium-heading">
           {name.map((line) => (
             <span key={line} className="block">
@@ -60,28 +71,30 @@ export default function SketchSheet({
           ))}
         </p>
         {step > 0 ? (
-          <div className="text-medium-label">
+          <Values className="text-medium-label">
             {values.map((value) => (
-              <p key={value}>{value}</p>
+              <Value key={value}>{value}</Value>
             ))}
-          </div>
+          </Values>
         ) : null}
       </div>
-      {step > 1
-        ? questions.map(({ question, answer }, index) => (
+      {step > 1 ? (
+        <Questions aria-hidden={hidden} className="flex grow flex-col">
+          {questions.map(({ question, answer }, index) => (
             <div
               key={question}
               className={`flex min-h-[68px] flex-col gap-[var(--space-100)] px-[var(--space-500)] py-[var(--space-300)] last:grow ${BANDS[index]}`}
             >
-              <p className="text-medium-label">{question}</p>
-              {step > 2 ? (
-                <p className="text-small-paragraph text-[var(--color-content-invert-primary)]">
+              <Question className="text-medium-label">{question}</Question>
+              {isFull ? (
+                <dd className="text-small-paragraph text-[var(--color-content-invert-primary)]">
                   {answer}
-                </p>
+                </dd>
               ) : null}
             </div>
-          ))
-        : null}
+          ))}
+        </Questions>
+      ) : null}
     </div>
   );
 }
