@@ -79,6 +79,10 @@ E2E_SERVER_LOG=/tmp/dev.log BASE_URL=http://127.0.0.1:3140 \
 **A guest's logo on the save link** (`tests/e2e/save-link-logo.spec.ts`): the
 same server and `E2E_SERVER_LOG`, with `UPLOAD_ROOT` set to a throwaway folder.
 
+**A login that ended** (`tests/e2e/ended-login.spec.ts`): the same server and
+`E2E_SERVER_LOG`, with `TEST_DATABASE_URL` and `SESSION_SECRET` of that server.
+The tests end sessions and add Rules, so the database must be a throwaway one.
+
 **An invitation in the browser** (`tests/e2e/opened-invitation.spec.ts`): what
 someone can do with an opened invitation and no login. The tests add their own
 Rules, invitations and login links, so they need the server's throwaway
