@@ -82,6 +82,7 @@ describe("useCreateFlowExit", () => {
 
     const state: CreateFlowState = {
       editingPublishedRuleId: "rule-1",
+      cardsKeepingStoredWords: {},
     };
 
     const { result } = renderHook(() =>
@@ -166,9 +167,8 @@ describe("useCreateFlowExit", () => {
     }
 
     it("forgets the answers from before once the new ones are saved, and not when that fails", async () => {
-      const visit = await import(
-        "../../../app/(app)/create/utils/communityCardVisit"
-      );
+      const visit =
+        await import("../../../app/(app)/create/utils/communityCardVisit");
       visit.startCommunityCardVisit("community-name", { title: "Oak Court" });
       saveDraftToServer.mockResolvedValue({ ok: false as const });
       await exitWith(draft);
@@ -238,9 +238,8 @@ describe("useCreateFlowExit", () => {
           });
           saveDraftToServer.mockResolvedValue({ ok: true as const });
           const { useCreateFlowExit } = await loadExitHook();
-          const { clearAccountDraftUnread } = await import(
-            "../../../app/(app)/create/utils/unreadAccountDraft"
-          );
+          const { clearAccountDraftUnread } =
+            await import("../../../app/(app)/create/utils/unreadAccountDraft");
           const { result, rerender } = renderHook(
             ({ state }) =>
               useCreateFlowExit({
@@ -434,7 +433,11 @@ describe("useCreateFlowExit", () => {
     it("still saves changes to a finished Rule when account drafts are switched off", async () => {
       vi.stubEnv("NEXT_PUBLIC_ENABLE_BACKEND_SYNC", "false");
       updatePublishedRule.mockResolvedValue({ ok: true as const });
-      await exitWith({ ...draft, editingPublishedRuleId: "rule-1" });
+      await exitWith({
+        ...draft,
+        editingPublishedRuleId: "rule-1",
+        cardsKeepingStoredWords: {},
+      });
 
       expect(updatePublishedRule).toHaveBeenCalledTimes(1);
       expect(clearState).toHaveBeenCalledTimes(1);
@@ -466,6 +469,7 @@ describe("useCreateFlowExit", () => {
       const banner = await exitWith({
         ...draft,
         editingPublishedRuleId: "rule-1",
+        cardsKeepingStoredWords: {},
       });
 
       expect(banner).toHaveBeenCalledWith(saveFailed);
@@ -476,7 +480,11 @@ describe("useCreateFlowExit", () => {
 
   describe("what the header is told", () => {
     const draft: CreateFlowState = { title: "Maple Court" };
-    const edited = { ...draft, editingPublishedRuleId: "rule-1" };
+    const edited: CreateFlowState = {
+      ...draft,
+      editingPublishedRuleId: "rule-1",
+      cardsKeepingStoredWords: {},
+    };
 
     async function outcomeOf(
       state: CreateFlowState,
@@ -519,7 +527,11 @@ describe("useCreateFlowExit", () => {
     ])(
       "a Rule that %o may not save (%s) is %s, and the answers stay",
       async (who, status, expected) => {
-        updatePublishedRule.mockResolvedValue({ ok: false, error: "x", status });
+        updatePublishedRule.mockResolvedValue({
+          ok: false,
+          error: "x",
+          status,
+        });
         const { outcome, setDraftSaveBannerMessage } = await outcomeOf(
           edited,
           who,

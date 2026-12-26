@@ -191,6 +191,7 @@ describe("useCreateFlowFinalize", () => {
         state: {
           ...emptyState,
           editingPublishedRuleId: "existing-id",
+          cardsKeepingStoredWords: {},
         },
         router,
         openLogin,
@@ -772,6 +773,7 @@ describe("useCreateFlowFinalize", () => {
         state: {
           ...emptyState,
           editingPublishedRuleId: "  existing-id  ",
+          cardsKeepingStoredWords: {},
         },
         router,
         openLogin,
@@ -835,6 +837,7 @@ describe("useCreateFlowFinalize", () => {
         state: {
           ...emptyState,
           editingPublishedRuleId: "existing-id",
+          cardsKeepingStoredWords: {},
         },
         router,
         openLogin,
@@ -871,6 +874,7 @@ describe("useCreateFlowFinalize", () => {
         state: {
           ...emptyState,
           editingPublishedRuleId: "guest-rule-1",
+          cardsKeepingStoredWords: {},
         },
         router,
         openLogin,
@@ -933,6 +937,7 @@ describe("useCreateFlowFinalize", () => {
         state: {
           ...emptyState,
           editingPublishedRuleId: "stale-rule",
+          cardsKeepingStoredWords: {},
         },
         router,
         openLogin,
@@ -976,6 +981,7 @@ describe("useCreateFlowFinalize", () => {
         state: {
           ...emptyState,
           editingPublishedRuleId: "guest-rule-1",
+          cardsKeepingStoredWords: {},
         },
         router,
         openLogin,

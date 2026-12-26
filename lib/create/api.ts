@@ -561,12 +561,25 @@ export type FetchPublishedRuleDetailResult = {
 export async function fetchPublishedRuleDetail(
   id: string,
 ): Promise<FetchPublishedRuleDetailResult | null> {
+  const read = await readPublishedRuleDetail(id);
+  return read.ok ? read.detail : null;
+}
+
+/** The same, for a caller that has to know why there is no Rule. */
+export async function readPublishedRuleDetail(
+  id: string,
+): Promise<
+  | { ok: true; detail: FetchPublishedRuleDetailResult }
+  | { ok: false; status?: number }
+> {
+  const limit = timeLimit(REQUEST_TIMEOUT_MS);
   try {
     const res = await fetch(`/api/rules/${encodeURIComponent(id)}`, {
       credentials: "include",
       cache: "no-store",
+      signal: limit.signal,
     });
-    if (!res.ok) return null;
+    if (!res.ok) return { ok: false, status: res.status };
     const data = (await safeParseJsonResponse(res)) as {
       rule?: PublishedRuleDetailForClient;
       viewerIsOwner?: unknown;
@@ -578,7 +591,7 @@ export async function fetchPublishedRuleDetail(
       typeof data.rule.title !== "string" ||
       typeof data.viewerIsOwner !== "boolean"
     ) {
-      return null;
+      return { ok: false };
     }
     const ownerEmailRaw = data.rule.ownerEmail;
     const ownerEmail =
@@ -605,15 +618,20 @@ export async function fetchPublishedRuleDetail(
           }
         : undefined;
     return {
-      rule: {
-        ...data.rule,
-        ...(ownerEmail !== undefined ? { ownerEmail } : {}),
-        ...(agreement ? { agreement } : {}),
+      ok: true,
+      detail: {
+        rule: {
+          ...data.rule,
+          ...(ownerEmail !== undefined ? { ownerEmail } : {}),
+          ...(agreement ? { agreement } : {}),
+        },
+        viewerIsOwner: data.viewerIsOwner,
       },
-      viewerIsOwner: data.viewerIsOwner,
     };
   } catch {
-    return null;
+    return { ok: false };
+  } finally {
+    limit.clear();
   }
 }
 

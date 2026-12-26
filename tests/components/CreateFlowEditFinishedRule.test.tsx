@@ -27,7 +27,7 @@ import {
   screen,
 } from "../utils/test-utils";
 
-const fetchPublishedRuleDetail = vi.hoisted(() => vi.fn());
+const readPublishedRuleDetail = vi.hoisted(() => vi.fn());
 
 const nav = vi.hoisted(() => ({
   pathname: "/create/edit-rule",
@@ -48,7 +48,7 @@ vi.mock("next/navigation", () => ({
 vi.mock("../../lib/create/api", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../lib/create/api")>()),
   fetchAuthSession: vi.fn(async () => ({ user: null })),
-  fetchPublishedRuleDetail,
+  readPublishedRuleDetail,
 }));
 
 const OWN_CARD = "b7c0a9f3-0000-4000-8000-000000000001";
@@ -242,22 +242,22 @@ describe("a draft opened before that, in a tab that has no copy of the Rule", ()
 
   afterEach(() => {
     cleanup();
-    fetchPublishedRuleDetail.mockReset();
+    readPublishedRuleDetail.mockReset();
     window.localStorage.clear();
   });
 
   it("gets the Rule's own words from the server", async () => {
-    fetchPublishedRuleDetail.mockResolvedValue({
-      rule: older,
-      viewerIsOwner: true,
+    readPublishedRuleDetail.mockResolvedValue({
+      ok: true,
+      detail: { rule: older, viewerIsOwner: true },
     });
     await renderFlow();
-    expect(fetchPublishedRuleDetail).toHaveBeenCalledWith(older.id);
+    expect(readPublishedRuleDetail).toHaveBeenCalledWith(older.id);
     expect(changingSteps(finishedRuleFrom(onScreen()))).toContain(OLDER_SHARE);
   });
 
   it("stays as it is while the Rule cannot be read", async () => {
-    fetchPublishedRuleDetail.mockResolvedValue(null);
+    readPublishedRuleDetail.mockResolvedValue({ ok: false });
     await renderFlow();
     expect(onScreen().editingPublishedRuleId).toBe(older.id);
     expect(onScreen()).not.toHaveProperty("cardsKeepingStoredWords");

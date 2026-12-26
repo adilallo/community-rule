@@ -25,6 +25,10 @@ import {
 } from "../../../../lib/create/draftHydrationUtils";
 import { draftSavedMessage } from "../../../../lib/create/exitMessages";
 import { mergeIntoAccountDraft } from "../../../../lib/create/mergeIntoAccountDraft";
+import {
+  isEarlierEditDraft,
+  readStoredWords,
+} from "../../../../lib/create/readStoredWords";
 import messages from "../../../../messages/en/index";
 import { forgetCommunityCardVisit } from "../utils/communityCardVisit";
 import { CREATE_ROUTES } from "../utils/createFlowPaths";
@@ -115,7 +119,17 @@ export function useCreateFlowExit({
       // The account's draft can arrive while a press waits for the session,
       // after this function was made. Answers from before it and a flag from
       // after it would save the page's answers over the account's.
-      const { state, currentStep } = latestRef.current;
+      let { state, currentStep } = latestRef.current;
+      let storedWords: Partial<CreateFlowState> = {};
+      if (isEarlierEditDraft(state)) {
+        const read = await readStoredWords(() => latestRef.current.state);
+        if (read.ok === false) {
+          if (!user && read.isNotTheirs) return "refused";
+          return stay("failed", saveFailed);
+        }
+        ({ draft: state, words: storedWords } = read);
+        currentStep = latestRef.current.currentStep;
+      }
       const editingId = state.editingPublishedRuleId?.trim() ?? "";
       if (!user && editingId === "") return "refused";
       const accountDraftUnread = user !== null && isAccountDraftUnread(user.id);
@@ -126,7 +140,10 @@ export function useCreateFlowExit({
         return "left";
       }
 
-      const prepared = await stateWithPendingCommunityAvatar(state);
+      const prepared = await stateWithPendingCommunityAvatar({
+        ...state,
+        ...storedWords,
+      });
       if (prepared.ok === false) {
         return stay("failed", messages.create.upload.errors.generic);
       }

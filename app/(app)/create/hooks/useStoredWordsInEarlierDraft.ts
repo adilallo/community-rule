@@ -1,12 +1,15 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { fetchPublishedRuleDetail } from "../../../../lib/create/api";
 import { keepStoredWordsInEarlierDraft } from "../../../../lib/create/keepStoredWordsInEarlierDraft";
 import {
   readLastPublishedRule,
   type StoredLastPublishedRule,
 } from "../../../../lib/create/lastPublishedRule";
+import {
+  isEarlierEditDraft,
+  readRuleBeingEdited,
+} from "../../../../lib/create/readStoredWords";
 import type { CreateFlowState } from "../types";
 
 /**
@@ -22,23 +25,14 @@ export function useStoredWordsInEarlierDraft(
 ): void {
   const [fetched, setFetched] = useState<StoredLastPublishedRule | null>(null);
   const editingId = state.editingPublishedRuleId?.trim() ?? "";
-  const isEarlierDraft =
-    editingId.length > 0 && state.cardsKeepingStoredWords === undefined;
+  const isEarlierDraft = isEarlierEditDraft(state);
 
   // The step is listed so that a failed read is tried again on the next one.
   useEffect(() => {
     if (!isEarlierDraft || readLastPublishedRule()?.id === editingId) return;
     let isCurrent = true;
-    void fetchPublishedRuleDetail(editingId).then((detail) => {
-      const document = detail?.rule.document;
-      if (!isCurrent || !detail?.viewerIsOwner) return;
-      if (!document || typeof document !== "object") return;
-      setFetched({
-        id: detail.rule.id,
-        title: detail.rule.title,
-        summary: detail.rule.summary,
-        document: document as Record<string, unknown>,
-      });
+    void readRuleBeingEdited(editingId).then((read) => {
+      if (isCurrent && read.ok) setFetched(read.rule);
     });
     return () => {
       isCurrent = false;
