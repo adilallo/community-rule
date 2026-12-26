@@ -6,6 +6,7 @@ import CustomMethodCardWizard, {
 } from "../../app/(app)/create/components/CustomMethodCardWizard";
 import type { CustomMethodCardFieldBlock } from "../../lib/create/customMethodCardFieldBlocks";
 import uploadWords from "../../messages/en/create/upload.json";
+import { mockReducedMotion } from "../utils/reducedMotion";
 import {
   cleanup,
   renderWithProviders as render,
@@ -137,6 +138,24 @@ describe("the sections of an own value", () => {
       options: ["Tools"],
     });
     expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it("shows the tick of a section a moment after it got words", async () => {
+    mockReducedMotion(false);
+    const mark = (name: string) =>
+      button(name).querySelector("[data-mark]")?.getAttribute("data-mark");
+    await openSections();
+    expect(mark(MEANING)).toBe("finished");
+    await press(SIGNALS);
+    await user.type(
+      within(dialog()).getAllByRole("textbox").at(-1)!,
+      "Tools stay broken.",
+    );
+    await press("Done");
+    expect(mark(MEANING)).toBe("finished");
+    expect(mark(SIGNALS)).toBe("open");
+    await waitFor(() => expect(mark(SIGNALS)).toBe("finished"));
+    mockReducedMotion(true);
   });
 
   it("leaves out a section nobody wrote in", async () => {

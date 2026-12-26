@@ -21,6 +21,7 @@ import { MAIN_CONTENT_ID } from "../../lib/mainContent";
 import wizard from "../../messages/en/create/customRule/customMethodCardWizard.json";
 import draftField from "../../messages/en/create/draftField.json";
 import { textOnlyRule } from "../fixtures/textOnlyRule";
+import { mockReducedMotion } from "../utils/reducedMotion";
 import useCases from "../../messages/en/pages/useCasesCompletedRules.json";
 import {
   act,
@@ -141,6 +142,44 @@ beforeEach(() => {
 afterEach(() => {
   forgetStoredDraft();
   sessionStorage.clear();
+});
+
+describe("the tick of a section", () => {
+  afterEach(() => mockReducedMotion(true));
+  const mark = (name: string) =>
+    button(name).querySelector("[data-mark]")?.getAttribute("data-mark");
+
+  it("comes a moment after Done, and is there at once the next time", async () => {
+    mockReducedMotion(false);
+    openDeck(CommunicationMethodsScreen);
+    await openCard("signal");
+    await press("How it works");
+    await press("Done");
+    expect(button("How it works")).toHaveAccessibleDescription(/^Finished/);
+    expect(mark("How it works")).toBe("open");
+    await waitFor(() => expect(mark("How it works")).toBe("finished"));
+
+    await press("Norms");
+    await press("Done");
+    expect(mark("How it works")).toBe("finished");
+    expect(mark("Norms")).toBe("open");
+    await waitFor(() => expect(mark("Norms")).toBe("finished"));
+  });
+
+  it("is there when the list returns with reduced motion", async () => {
+    openDeck(CommunicationMethodsScreen);
+    await openCard("signal");
+    await press("How it works");
+    await press("Done");
+    expect(mark("How it works")).toBe("finished");
+  });
+
+  it("stands from the start on a card that is in the Rule", async () => {
+    mockReducedMotion(false);
+    openDeck(CommunicationMethodsScreen, SAVED_SIGNAL);
+    await openCard("signal");
+    expect(mark("How it works")).toBe("finished");
+  });
 });
 
 describe("a library card", () => {

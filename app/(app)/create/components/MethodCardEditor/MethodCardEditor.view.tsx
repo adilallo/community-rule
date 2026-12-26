@@ -89,14 +89,11 @@ function Rows({
 >) {
   return (
     <div className="flex shrink-0 flex-col gap-[var(--space-200)]">
-      {rows.map(({ partId, title, line, finished, stateText }) => (
+      {rows.map(({ partId, ...row }) => (
         <CardPartRow
           key={partId}
           id={partRowId(partId)}
-          title={title}
-          line={line}
-          finished={finished}
-          stateText={stateText}
+          {...row}
           onClick={() => onOpenPart(partId)}
         />
       ))}

@@ -80,6 +80,7 @@ function rowFor(
   partId: string,
   words: CardDialogCopy,
   uploadingLine: string,
+  finishedBefore: readonly string[] | null,
 ): MethodCardRow {
   const finished = isMethodCardPartFinished(copy, partId);
   return {
@@ -90,6 +91,8 @@ function rowFor(
       methodCardPartLine(copy, partId, words) ||
       emptyQuestion(copy, partId, words),
     finished,
+    hasNewTick:
+      finished && finishedBefore !== null && !finishedBefore.includes(partId),
     stateText: finished
       ? words.rowState.finished
       : methodCardPartHasWords(copy, partId)
@@ -117,6 +120,8 @@ function MethodCardEditorContainer({
   const { runningPartIds, uploadFile } = useRunningUploads();
   const [place, setPlace] = useState(LIST);
   const [spoken, setSpoken] = useState("");
+  /** The sections that had a tick when the list last showed. */
+  const [finishedBefore, setFinishedBefore] = useState<string[] | null>(null);
   const [asksSummary, setAsksSummary] = useState(false);
   const [library, setLibrary] = useState<{
     before: MethodCardWorkingCopy;
@@ -157,6 +162,9 @@ function MethodCardEditorContainer({
   const go = (next: MethodCardEditorPlace, focusId = "") => {
     if (place.view === "list") {
       listPlace.keep(next.view === "part" ? partRowId(next.partId) : "");
+      setFinishedBefore(
+        rowIds.filter((id) => isMethodCardPartFinished(copy, id)),
+      );
     }
     focusIdRef.current = focusId;
     cameByNextRef.current = false;
@@ -296,6 +304,7 @@ function MethodCardEditorContainer({
           partId,
           words,
           runningPartIds.includes(partId) ? tUpload("uploading") : "",
+          finishedBefore,
         ),
       )}
       canAddPart={copy.addedParts.length < MAX_ADDED_PARTS}

@@ -49,6 +49,7 @@ function rowFor(
   words: CardDialogCopy,
   textQuestion: string,
   uploadingLine: string,
+  finishedBefore: readonly string[] | null,
 ): MethodCardRow {
   const { addSection, rowState } = words;
   const finished = facetBlockHasContent(block);
@@ -63,6 +64,8 @@ function rowFor(
     title: addedPartTitle(block, addSection),
     line: uploadingLine || addedPartLine(block, words) || question,
     finished,
+    hasNewTick:
+      finished && finishedBefore !== null && !finishedBefore.includes(block.id),
     stateText: finished ? rowState.finished : rowState.empty,
   };
 }
@@ -92,6 +95,8 @@ function WizardSession({
   const [description, setDescription] = useState(opened.description);
   const [blocks, setBlocks] = useState(opened.blocks);
   const [spoken, setSpoken] = useState("");
+  /** The sections that had a tick when the list last showed. */
+  const [finishedBefore, setFinishedBefore] = useState<string[] | null>(null);
   const { runningPartIds, uploadFile } = useRunningUploads(
     onPersistCustomUploadFile,
   );
@@ -138,6 +143,11 @@ function WizardSession({
     );
 
   const goTo = (next: CustomMethodCardWizardPlace) => {
+    if (place.view === "steps") {
+      setFinishedBefore(
+        blocks.filter(facetBlockHasContent).map(({ id }) => id),
+      );
+    }
     setPlace(next);
     setSpoken("");
   };
@@ -217,6 +227,7 @@ function WizardSession({
             words,
             copy.fieldModals.text.contentLabel,
             runningPartIds.includes(block.id) ? tUpload("uploading") : "",
+            finishedBefore,
           ),
         )}
         canAddPart={blocks.length < MAX_ADDED_PARTS}
@@ -256,7 +267,10 @@ function WizardSession({
         }
         onHeaderBack={goBack}
         onDismiss={() => void requestClose()}
-        onStepBack={() => setWizardStep(wizardStep === 3 ? 2 : 1)}
+        onStepBack={() => {
+          setFinishedBefore(null);
+          setWizardStep(wizardStep === 3 ? 2 : 1);
+        }}
         onNext={goOn}
       />
       {confirmDialog}
