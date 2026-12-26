@@ -1,4 +1,4 @@
-import { Suspense, type ComponentProps } from "react";
+import { startTransition, Suspense, type ComponentProps } from "react";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { renderToString } from "react-dom/server";
 import { act, render, screen, waitFor } from "@testing-library/react";
@@ -586,6 +586,31 @@ describe("LoginForm", () => {
     expect(
       screen.getByRole("button", { name: /log out and continue/i }),
     ).toBeEnabled();
+  });
+
+  it("says Opening after a log out until the page is there", async () => {
+    let arrive = () => {};
+    navMock.push.mockImplementation(() =>
+      startTransition(() => new Promise<void>((resolve) => (arrive = resolve))),
+    );
+    navMock.searchParams = new URLSearchParams({
+      error: "stakeholder_wrong_account",
+      next: "/invite/confirm?token=abcdefghijkl",
+    });
+    renderLoginForm({ wrongAccount: WRONG_ACCOUNT });
+    await userEvent.click(
+      screen.getByRole("button", { name: /log out and continue/i }),
+    );
+    const opening = await screen.findByRole("button", { name: "Opening" });
+    expect(opening).toHaveAttribute("aria-busy", "true");
+    expect(opening).toHaveFocus();
+    await userEvent.click(opening);
+    expect(logout).toHaveBeenCalledTimes(1);
+
+    await act(async () => arrive());
+    expect(
+      screen.getByRole("button", { name: /log out and continue/i }),
+    ).not.toHaveAttribute("aria-busy");
   });
 
   it("does not name anyone from the address", () => {

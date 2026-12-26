@@ -11,6 +11,7 @@ import TextInput from "../../controls/TextInput";
 import CreateModalBody from "../Create/CreateModalBody.container";
 import ModalFooter from "../ModalFooter";
 import { useResendWait } from "../../../hooks/useResendWait";
+import { useWorking } from "../../../hooks/useWorking";
 import { LoginBackLink } from "./LoginBackLink";
 import { MailHeading } from "./MailHeading";
 import { SendAgainButton } from "./SendAgainButton";
@@ -36,6 +37,8 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const LOGIN_FORM_ID = "login-magic-link-form";
 /** Hangs the button's own side space outside, so its words start on the margin. */
 const LEFT_LINK_CLASS = "-ml-[var(--space-300)]";
+const LEGAL_LINK_CLASS =
+  "rounded-[var(--radius-100)] text-[var(--color-content-default-tertiary)] underline decoration-solid underline-offset-2 outline-none focus-visible:shadow-[var(--shadow-focus-default)]";
 export const LAST_LOGIN_EMAIL_KEY = "communityrule.last-login-email";
 
 function readLastLoginEmail(): string {
@@ -146,6 +149,7 @@ export default function LoginForm({
 }: LoginFormProps) {
   const t = useTranslation("pages.login");
   const tFooter = useTranslation("footer");
+  const tCommon = useTranslation("common");
   const { privacy, terms } = useEnabledPages();
   const router = useRouter();
   const pathname = usePathname();
@@ -161,7 +165,7 @@ export default function LoginForm({
   const [sending, setSending] = useState(false);
   /** The button stays on while a link is sent, so focus stays on it. */
   const sendingRef = useRef(false);
-  const [loggingOut, setLoggingOut] = useState(false);
+  const [loggingOut, runLogout, openPage] = useWorking();
   const [emailError, setEmailError] = useState("");
   const [formError, setFormError] = useState("");
   const [sent, setSent] = useState(false);
@@ -322,29 +326,23 @@ export default function LoginForm({
   const urlErrorMessage =
     errorParam === "server" ? t("errors.serverError") : "";
 
-  const handleLogoutAndContinue = useCallback(async () => {
-    setFormError("");
-    setLoggingOut(true);
-    try {
-      const result = await logout();
-      if (!result.ok) {
-        setFormError(t("errors.generic"));
-        return;
+  const handleLogoutAndContinue = () =>
+    runLogout(async () => {
+      setFormError("");
+      try {
+        const result = await logout();
+        if (!result.ok) {
+          setFormError(t("errors.generic"));
+          return;
+        }
+        openPage(() => {
+          router.push(safeInternalPath(nextParam));
+          router.refresh();
+        });
+      } catch {
+        setFormError(t("errors.network"));
       }
-      router.push(safeInternalPath(nextParam));
-      router.refresh();
-    } catch {
-      setFormError(t("errors.network"));
-    } finally {
-      setLoggingOut(false);
-    }
-  }, [nextParam, router, t]);
-
-  const submitLabel = sending
-    ? t("sending")
-    : linkExpired
-      ? t("sendNewLink")
-      : t("sendMagicLink");
+    });
 
   const fieldError = emailError || formError || urlErrorMessage;
 
@@ -415,7 +413,7 @@ export default function LoginForm({
                 {terms ? (
                   <Link
                     href={tFooter("legal.termsOfServiceHref")}
-                    className="text-[var(--color-content-default-tertiary)] underline decoration-solid underline-offset-2"
+                    className={LEGAL_LINK_CLASS}
                   >
                     {tFooter("legal.termsOfService")}
                   </Link>
@@ -424,7 +422,7 @@ export default function LoginForm({
                 {privacy ? (
                   <Link
                     href={tFooter("legal.privacyPolicyHref")}
-                    className="text-[var(--color-content-default-tertiary)] underline decoration-solid underline-offset-2"
+                    className={LEGAL_LINK_CLASS}
                   >
                     {tFooter("legal.privacyPolicy")}
                   </Link>
@@ -467,7 +465,8 @@ export default function LoginForm({
         <ModalFooter
           showNextButton
           nextButtonText={t("logoutAndContinue")}
-          nextButtonDisabled={loggingOut}
+          nextButtonLoading={loggingOut}
+          nextButtonLoadingText={tCommon("buttons.opening")}
           onNext={() => void handleLogoutAndContinue()}
           error={formError || null}
         />
@@ -487,7 +486,9 @@ export default function LoginForm({
       ) : (
         <ModalFooter
           showNextButton
-          nextButtonText={submitLabel}
+          nextButtonText={t(linkExpired ? "sendNewLink" : "sendMagicLink")}
+          nextButtonLoading={sending}
+          nextButtonLoadingText={t("sending")}
           nextButtonForm={LOGIN_FORM_ID}
           startContent={
             onDismiss && !leavesWithoutEmail ? (
