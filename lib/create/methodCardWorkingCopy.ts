@@ -20,7 +20,6 @@ import {
   conflictManagementPresetFor,
   decisionApproachPresetFor,
   membershipPresetFor,
-  isLibrarySummary,
   methodLabelFor,
   methodSupportTextFor,
 } from "./finalReviewChipPresets";
@@ -31,6 +30,7 @@ import {
   isEarlierAgreementText,
 } from "./earlierLibraryWords";
 import { finishedDecisionSteps } from "./finishedCardWording";
+import { isLibrarySummary } from "./isLibrarySummary";
 import { foldCopiedOwnParts } from "./methodCardOwnParts";
 import {
   removeMethodCardFromFacetSelection,
@@ -121,7 +121,10 @@ export function methodCardConsensusLevel({
     "consensusLevel" in details ? details.consensusLevel : undefined;
   return (
     saved ??
-    (isCardAtThreeQuarters(cardId) ? CONSENSUS_DEFAULT_LEVEL : undefined)
+    ("stepByStepInstructions" in details &&
+    isCardAtThreeQuarters(cardId, details.stepByStepInstructions)
+      ? CONSENSUS_DEFAULT_LEVEL
+      : undefined)
   );
 }
 

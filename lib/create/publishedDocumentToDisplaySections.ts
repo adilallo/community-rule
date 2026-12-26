@@ -8,8 +8,8 @@ import type { CustomMethodCardFieldBlock } from "./customMethodCardFieldBlocks";
 import {
   PUBLISH_FALLBACK_OVERVIEW_CATEGORY,
   parseDocumentSectionsForDisplay,
-} from "./buildPublishPayload";
-import { resolveMethodPresetIdFromLabel } from "./buildFinalReviewCategories";
+} from "./documentSections";
+import { resolveMethodPresetIdFromLabel } from "./methodPresetFromLabel";
 import {
   communicationPresetFor,
   conflictManagementPresetFor,
@@ -241,7 +241,7 @@ function parseCustomFieldBlocksByIdLoose(
  * Full `CommunityRule` sections for a published `document` JSON blob: validated
  * `document.sections` plus synthesized categories from `document.coreValues` and
  * `document.methodSelections` when those categories are not already present.
- * **Overview** sections (see `PUBLISH_FALLBACK_OVERVIEW_CATEGORY` in `buildPublishPayload`) from the publish fallback are dropped so the lockup
+ * **Overview** sections (see `PUBLISH_FALLBACK_OVERVIEW_CATEGORY` in `documentSections`) from the publish fallback are dropped so the lockup
  * header is the only intro; a core value's meaning is its **body** and its signals are a
  * labeled block under it.
  */

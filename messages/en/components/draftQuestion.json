@@ -22,6 +22,12 @@
     "proceed": "Use the draft from the link",
     "gone": "Your account no longer has another draft. Press Continue to log in and save the draft from this link to your account."
   },
+  "saveAndExit": {
+    "title": "Replace the draft on your account?",
+    "description": "Your account already has another draft. If you save this one, the other will be deleted and cannot be brought back.",
+    "keep": "Keep the saved draft",
+    "proceed": "Save this draft"
+  },
   "template": {
     "title": "Replace the agreements in your draft?",
     "description": "The agreements you picked will be deleted and cannot be brought back. Your community’s name and answers are kept.",
