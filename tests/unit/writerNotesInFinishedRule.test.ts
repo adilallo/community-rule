@@ -21,8 +21,6 @@ const CHANGING = "changing-this-rule";
 
 const NOTES_THAT_MUST_NOT_PRINT = [
   "is a choice this card allows",
-  "is a choice this agreement allows",
-  "A group that makes it writes",
   "A levels card can narrow this",
   "If our Rule names no method for big decisions",
   "if it lists none",
@@ -147,17 +145,25 @@ describe("notes for the person writing a Rule", () => {
   });
 
   it("are kept as help text and never sit inside the text a draft inserts", () => {
-    const noted = [
-      ["communication", "records-about-people", communicationPresetFor],
-      ["membership", "ending-a-membership", membershipPresetFor],
-      ["decisionApproaches", "spending-limits", decisionApproachPresetFor],
-    ] as const;
-    for (const [group, id, presetFor] of noted) {
-      const notes = Object.values(writerNotesFor(group, id) ?? {});
-      expect(notes, id).toHaveLength(1);
-      expect(JSON.stringify(presetFor(id))).not.toContain(notes[0]);
+    const notes = Object.values(
+      writerNotesFor("decisionApproaches", "spending-limits") ?? {},
+    );
+    expect(notes).toHaveLength(1);
+    expect(
+      JSON.stringify(decisionApproachPresetFor("spending-limits")),
+    ).not.toContain(notes[0]);
+    expect(writerNotesFor("membership", "ending-a-membership")).toBeUndefined();
+    expect(
+      writerNotesFor("communication", "records-about-people"),
+    ).toBeUndefined();
+  });
+
+  it("leave the choice to keep no records in the agreement, where every reader sees it", () => {
+    for (const [name, text] of Object.entries(finishedOutputs(coop([])))) {
+      expect(text, name).toContain(
+        "Keeping no records about the people we serve is a choice this agreement allows.",
+      );
     }
-    expect(writerNotesFor("membership", "open-admission")).toBeUndefined();
   });
 
   it("leave Ending a membership with its share and its turnout in numbers", () => {
