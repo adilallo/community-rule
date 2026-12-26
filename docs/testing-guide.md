@@ -60,6 +60,12 @@ shared database.** Use the pre-release command to give them a fresh one.
 - `invitationDatabase` counts stored invitations against daily limits.
   `ruleFollowUpDatabase` checks which due messages a worker claims.
   `ruleCountsDatabase` checks which finished Rules count toward launch totals.
+- `weeklyCountsDatabase` checks that Postgres picks the week and that counts
+  arriving at once all add up. It deletes rows for weeks from 2030 on.
+  `visitCountsDatabase` checks the visit totals. It empties both the
+  `PageVisitCount` and `OutsideSiteCount` tables. Both tests require a
+  loopback host, an explicit port and a matching database name, and refuse
+  port 5432.
 - `inviteSessionDatabase` calls every route under `app/api` with an opened
   invitation and expects a signed-out visitor's answer everywhere except for
   the invited Rule.
