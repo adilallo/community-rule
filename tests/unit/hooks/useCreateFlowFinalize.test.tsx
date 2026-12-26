@@ -1129,6 +1129,7 @@ describe("useCreateFlowFinalize", () => {
           updateState,
           loginReturnPath: "/create/edit-rule?syncDraft=1",
           sessionUser,
+          checkBeforeSave: ruleIsUnchanged,
           onGuestPublished,
           onPublished,
         }),
