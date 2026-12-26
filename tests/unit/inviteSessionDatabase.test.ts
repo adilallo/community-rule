@@ -73,6 +73,7 @@ import { GET as FILE } from "../../app/api/uploads/[id]/route";
 import { POST as OPEN_EMAIL_CHANGE_LINK } from "../../app/api/user/email-change/verify/route";
 import { prisma } from "../../lib/server/db";
 import { hashSessionToken } from "../../lib/server/hash";
+import { onThrowawayDatabase } from "../utils/throwawayDatabase";
 
 const API_DIR = path.join(process.cwd(), "app/api");
 const METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE"] as const;
@@ -204,6 +205,8 @@ describe.skipIf(databaseUrl === "")("An invitation session on Postgres", () => {
     });
 
   beforeAll(async () => {
+    // Refuses before a test writes or deletes anything.
+    await onThrowawayDatabase(prisma, databaseUrl, async () => {});
     uploadRoot = await mkdtemp(path.join(tmpdir(), "invite-session-"));
   });
 
@@ -245,7 +248,7 @@ describe.skipIf(databaseUrl === "")("An invitation session on Postgres", () => {
   });
 
   afterAll(async () => {
-    await rm(uploadRoot, { recursive: true, force: true });
+    if (uploadRoot) await rm(uploadRoot, { recursive: true, force: true });
     await prisma.$disconnect();
   });
 

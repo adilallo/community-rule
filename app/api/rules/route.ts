@@ -49,6 +49,7 @@ import {
 import { readLimitedJson } from "../../../lib/server/validation/requestBody";
 import { jsonFromZodError } from "../../../lib/server/validation/zodHttp";
 import { publishedRuleAnalyticsColumns } from "../../../lib/server/publishedRulePersist";
+import { rulePlaceColumn } from "../../../lib/server/rulePlace";
 import {
   deleteRuleDraftForUser,
   type DraftVersion,
@@ -64,6 +65,7 @@ import {
   overReaderCap,
   readerCapReached,
 } from "../../../lib/server/accountCaps";
+import { countFinishedRule } from "../../../lib/server/weeklyCounts";
 
 /** One anonymous publish per browser per minute. */
 const ANONYMOUS_PUBLISH_BROWSER_MIN_INTERVAL_MS = 60_000;
@@ -108,7 +110,8 @@ type GuestFinish = {
     title: string;
     summary: string | null;
     document: Prisma.InputJsonValue;
-  } & ReturnType<typeof publishedRuleAnalyticsColumns>;
+  } & ReturnType<typeof publishedRuleAnalyticsColumns> &
+    Awaited<ReturnType<typeof rulePlaceColumn>>;
   browserId: string;
   ip: string;
 };
@@ -135,8 +138,9 @@ async function saveGuestFinish(
     await db.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${id}, 0))`;
     const earlier = await db.publishedRule.findUnique({ where: { id } });
     if (earlier) {
-      // Every other write moves `updatedAt`, so a Rule where it still equals
-      // `createdAt` holds what Finish saved. Writing it back keeps that true.
+      // Every change someone makes moves `updatedAt`, so a Rule where it still
+      // equals `createdAt` holds what Finish saved. Writing it back keeps that
+      // true. Counting and place matching leave it alone for the same reason.
       const { count } = await db.publishedRule.updateMany({
         where: {
           id,
@@ -255,8 +259,15 @@ export const POST = apiRoute(
       return jsonFromZodError(validated.error);
     }
 
-    const { title, summary, document, stakeholderEmails, draft, finishId } =
-      validated.data;
+    const {
+      title,
+      summary,
+      document,
+      communityPlace,
+      stakeholderEmails,
+      draft,
+      finishId,
+    } = validated.data;
     if (overReaderCap(stakeholderEmails, user?.email)) {
       return readerCapReached();
     }
@@ -284,6 +295,7 @@ export const POST = apiRoute(
           summary,
           document: document as Prisma.InputJsonValue,
           ...publishedRuleAnalyticsColumns(document),
+          ...(await rulePlaceColumn(document, communityPlace)),
         },
         browserId: await anonymousPublishBrowserId(),
         ip: clientIp(request),
@@ -296,6 +308,7 @@ export const POST = apiRoute(
         return conflict("This Rule is saved in an account");
       }
       const { rule } = saved;
+      await countFinishedRule(rule.id);
 
       try {
         await issueGuestRuleClaimCookie(claimToken);
@@ -396,6 +409,7 @@ export const POST = apiRoute(
       }
     }
 
+    const placeColumn = await rulePlaceColumn(document, communityPlace);
     const expiresAt = new Date(Date.now() + STAKEHOLDER_INVITE_TTL_MS);
     const stored = await prisma.$transaction(
       async (tx) => {
@@ -415,6 +429,7 @@ export const POST = apiRoute(
             summary,
             document: document as Prisma.InputJsonValue,
             ...publishedRuleAnalyticsColumns(document),
+            ...placeColumn,
           },
         });
         const toSend: { id: string; email: string; token: string }[] = [];
@@ -438,6 +453,7 @@ export const POST = apiRoute(
     );
     if ("twin" in stored) return alreadySavedResponse(stored.twin);
     const { rule, invites } = stored;
+    await countFinishedRule(rule.id);
 
     // Before the mails, which can take minutes: a server that stops halfway
     // must not leave the files without their Rule.

@@ -6,7 +6,10 @@ import communityStructure from "../../../messages/en/create/community/communityS
 import { routeMetadata } from "../../../lib/siteMetadata";
 import { getRuleAdminEmails, isDatabaseConfigured } from "../../../lib/server/env";
 import { isRuleAdmin } from "../../../lib/server/ruleAdmins";
-import { loadRuleLaunchCounts } from "../../../lib/server/ruleLaunchCounts";
+import {
+  loadRuleLaunchCounts,
+  type RuleCountPlace,
+} from "../../../lib/server/ruleLaunchCounts";
 import { getSessionUser } from "../../../lib/server/session";
 
 export const metadata: Metadata = routeMetadata("/rule-counts", {
@@ -24,10 +27,10 @@ function typeLabel(orgType: string | null, folded: boolean, copy: typeof message
   return ORG_LABELS[orgType] ?? orgType;
 }
 
-function placeLabel(place: string | null, folded: boolean, copy: typeof messages.pages.ruleCounts): string {
+function placeLabel(place: RuleCountPlace, folded: boolean, copy: typeof messages.pages.ruleCounts): string {
   if (folded) return copy.folded;
   if (!place) return copy.notGiven;
-  return place;
+  return place === "notListed" ? copy.notListed : place.label;
 }
 
 export default async function RuleCountsPage() {
@@ -84,10 +87,8 @@ export default async function RuleCountsPage() {
             </tr>
           </thead>
           <tbody>
-            {counts.cells.map((cell) => (
-              <tr
-                key={`${cell.folded ? "folded" : "open"}:${cell.orgType ?? ""}:${cell.place ?? ""}`}
-              >
+            {counts.cells.map((cell, index) => (
+              <tr key={index}>
                 <td className="small-paragraph py-2">
                   {typeLabel(cell.orgType, cell.folded, copy)}
                 </td>
