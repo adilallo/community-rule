@@ -91,9 +91,7 @@ export function ConsensusLevelPickerView({
       className={`flex w-full min-w-0 flex-col ${className}`}
       data-figma-node="26791:392326"
     >
-      {/* On the narrowest phones the longest title takes a second line at the
-          full size, and the arc would move. */}
-      <p className="font-bricolage-grotesque text-small-heading max-[380px]:text-x-small-heading text-[color:var(--color-content-default-brand-primary)]">
+      <p className="font-bricolage-grotesque text-x-small-heading text-[color:var(--color-content-default-brand-primary)]">
         {title}
       </p>
       {/* The other lines hold the room of the tallest, so the arc stays put
@@ -196,7 +194,7 @@ export function ConsensusLevelPickerView({
             aria-hidden="true"
             className="pointer-events-none absolute inset-x-0 bottom-0 text-center whitespace-nowrap"
           >
-            <span className="absolute inset-x-0 bottom-0 font-bricolage-grotesque text-[length:calc(var(--arc)*0.093)] leading-none font-bold text-[color:var(--color-content-default-primary)]">
+            <span className="absolute inset-x-0 bottom-0 font-bricolage-grotesque text-medium-heading text-[color:var(--color-content-default-primary)]">
               {count}
             </span>
             <span className="absolute inset-x-0 top-0 text-x-small-label text-[color:var(--color-content-default-tertiary)]">

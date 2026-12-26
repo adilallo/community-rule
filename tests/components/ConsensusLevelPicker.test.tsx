@@ -240,7 +240,39 @@ describe("ConsensusLevelPicker", () => {
     it("can be emptied when the library card has no number, though this one has", async () => {
       const { onChange } = setup({ level: 80, canBeEmpty: true });
       await userEvent.clear(field());
-      expect(onChange).toHaveBeenLastCalledWith(0);
+      expect(slider()).toHaveAttribute("aria-valuenow", "80");
+      await userEvent.tab();
+      expect(onChange.mock.calls).toEqual([[0]]);
+    });
+
+    it("keeps the arc, title and sentence through an empty field and one digit", async () => {
+      const { onChange } = setup({ level: 80, canBeEmpty: true });
+      const showsEighty = () => {
+        expect(slider()).toHaveAttribute(
+          "aria-valuetext",
+          "80 percent agree, 10 of 12 say yes",
+        );
+        expect(screen.getByText("80 percent agree")).toBeInTheDocument();
+        expect(screen.getByText("10 of 12")).toBeInTheDocument();
+        expect(field()).toHaveAccessibleDescription(copy.field.rangeOrEmpty);
+        expect(field()).not.toHaveAttribute("aria-invalid", "true");
+      };
+      await userEvent.clear(field());
+      showsEighty();
+      await userEvent.type(field(), "6");
+      showsEighty();
+      await userEvent.tab();
+      expect(field()).toHaveValue("80");
+      expect(onChange).not.toHaveBeenCalled();
+    });
+
+    it("keeps the number when the handle is taken hold of from an empty field", async () => {
+      const { onChange } = setup({ level: 80, canBeEmpty: true });
+      await userEvent.clear(field());
+      pointer(slider(), "pointerdown", 80);
+      expect(slider()).toHaveFocus();
+      expect(field()).toHaveValue("80");
+      expect(onChange).not.toHaveBeenCalled();
     });
 
     it("asks for a number keyboard and reads the words beside the field", () => {

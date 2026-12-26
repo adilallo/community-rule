@@ -50,6 +50,11 @@ const ConsensusLevelPickerContainer = memo<ConsensusLevelPickerProps>(
     const drag = useRef<Drag | null>(null);
     /** What the person is typing. Out of the field it is the level again. */
     const [typed, setTyped] = useState<string | null>(null);
+    /**
+     * An emptied field can be the start of another number, so the arc waits
+     * until the person leaves it.
+     */
+    const isEmptied = useRef(false);
 
     // An older card can hold half or less, which is no longer a level.
     const level = storedLevel > 50 ? Math.min(storedLevel, 100) : 0;
@@ -99,8 +104,13 @@ const ConsensusLevelPickerContainer = memo<ConsensusLevelPickerProps>(
           ? copy.count.yesOrSilent
           : copy.count.yes;
 
-    const moveTo = (next: number) => {
+    const forgetTyped = () => {
+      isEmptied.current = false;
       setTyped(null);
+    };
+
+    const moveTo = (next: number) => {
+      forgetTyped();
       if (next !== level) onChange(next);
     };
 
@@ -139,6 +149,8 @@ const ConsensusLevelPickerContainer = memo<ConsensusLevelPickerProps>(
       if (event.button !== 0) return;
       event.preventDefault();
       event.currentTarget.setPointerCapture?.(event.pointerId);
+      // The focus leaves the field here, which must not empty the card first.
+      forgetTyped();
       handleRef.current?.focus({ preventScroll: true });
       const { x, y, scale } = placeOf(event);
       const handle = pointOnArc(arcPosition(level), ARC_RADIUS);
@@ -175,11 +187,14 @@ const ConsensusLevelPickerContainer = memo<ConsensusLevelPickerProps>(
       setTyped(value);
       const text = value.trim();
       const next = Number(text);
-      const isLevel =
-        text === ""
-          ? mayBeEmpty
-          : /^\d+$/.test(text) && next > 50 && next <= 100;
+      isEmptied.current = text === "" && mayBeEmpty;
+      const isLevel = /^\d+$/.test(text) && next > 50 && next <= 100;
       if (isLevel && next !== level) onChange(next);
+    };
+
+    const handleNumberBlur = () => {
+      if (isEmptied.current && level !== 0) onChange(0);
+      forgetTyped();
     };
 
     const dotCount = people <= MAX_DOTS ? people : 0;
@@ -238,7 +253,7 @@ const ConsensusLevelPickerContainer = memo<ConsensusLevelPickerProps>(
           handleRef.current?.focus({ preventScroll: true });
         }}
         onNumberChange={handleNumber}
-        onNumberBlur={() => setTyped(null)}
+        onNumberBlur={handleNumberBlur}
       />
     );
   },
