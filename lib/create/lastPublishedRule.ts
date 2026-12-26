@@ -1,5 +1,6 @@
 import type { RuleAgreement } from "../ruleAgreement";
-import { parseRuleAgreement } from "../ruleAgreement";
+import { emptyRuleAgreement, parseRuleAgreement } from "../ruleAgreement";
+import type { PublishedRuleDetailForClient } from "./api";
 import type { CopiedNameHit } from "./copiedRuleDocument";
 import type { RuleExportSource } from "./ruleExportModel";
 
@@ -65,6 +66,33 @@ export function finishedAtIso(value: unknown): string | undefined {
     return value.toISOString();
   }
   return undefined;
+}
+
+/** Null when the Rule holds no document, so there is nothing to show or edit. */
+export function storedRuleFromDetail(
+  rule: PublishedRuleDetailForClient,
+): StoredLastPublishedRule | null {
+  const { document } = rule;
+  if (
+    document === null ||
+    typeof document !== "object" ||
+    Array.isArray(document)
+  ) {
+    return null;
+  }
+  const finishedAt = finishedAtIso(rule.createdAt);
+  const { ownerEmail } = rule;
+  return {
+    id: rule.id,
+    title: rule.title,
+    summary: rule.summary,
+    document: document as Record<string, unknown>,
+    ...(finishedAt ? { finishedAt } : {}),
+    ...(typeof ownerEmail === "string" || ownerEmail === null
+      ? { ownerEmail }
+      : {}),
+    agreement: rule.agreement ?? emptyRuleAgreement(),
+  };
 }
 
 export function writeLastPublishedRule(data: StoredLastPublishedRule): void {

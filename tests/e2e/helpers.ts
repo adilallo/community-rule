@@ -59,6 +59,40 @@ export async function goBackInDialog(page: Page) {
   await page.goBack();
 }
 
+/**
+ * Notes where an element starts in each frame the browser paints. A plain read,
+ * also one just after the paint, can fall between a change and its correction
+ * in the same frame, which nobody sees. An intersection observer measures as
+ * the last step before the paint.
+ *
+ * @returns A function that waits half a second more and gives every top.
+ */
+export async function recordPaintedTops(
+  page: Page,
+  selector: string,
+): Promise<() => Promise<number[]>> {
+  const recorder = await page.evaluateHandle((target) => {
+    const tops: number[] = [];
+    let frame = 0;
+    const onFrame = () => {
+      const beforePaint = new IntersectionObserver(([entry]) => {
+        tops.push(entry!.boundingClientRect.top);
+        beforePaint.disconnect();
+      });
+      beforePaint.observe(document.querySelector(target)!);
+      frame = requestAnimationFrame(onFrame);
+    };
+    onFrame();
+    return { tops, stop: () => cancelAnimationFrame(frame) };
+  }, selector);
+  return () =>
+    recorder.evaluate(async ({ tops, stop }) => {
+      await new Promise((done) => setTimeout(done, 500));
+      stop();
+      return tops;
+    });
+}
+
 /** The server log of a local run with no mail server, where the links are written. */
 export const serverLog = process.env.E2E_SERVER_LOG?.trim() ?? "";
 

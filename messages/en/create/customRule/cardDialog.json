@@ -79,7 +79,7 @@
     "undo": "Undo"
   },
   "removed": {
-    "title": "{card} is not in your Rule now.",
+    "title": "{card} is out of your Rule.",
     "undo": "Undo"
   },
   "questions": {

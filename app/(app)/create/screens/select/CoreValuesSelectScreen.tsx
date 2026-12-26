@@ -1,6 +1,13 @@
 "use client";
 
-import { useState, useEffect, useCallback, useMemo, useRef } from "react";
+import {
+  useState,
+  useEffect,
+  useCallback,
+  useMemo,
+  useRef,
+  type CSSProperties,
+} from "react";
 import { useSearchParams } from "next/navigation";
 import Button from "../../../../components/buttons/Button";
 import Chip from "../../../../components/controls/Chip";
@@ -24,9 +31,9 @@ import { usesWizardFieldBlocksModalBody } from "../../../../../lib/create/usesWi
 import { buildCustomRuleModalKebabMenu } from "../../components/customRuleModalKebabMenu";
 import {
   addCoreValueToDraft,
+  deselectCoreValueInDraft,
   MAX_SELECTED_CORE_VALUES,
-  removeCoreValueChipFromDraft,
-  unpickCoreValueInDraft,
+  putBackCoreValueInDraft,
 } from "../../../../../lib/create/coreValueChipFacet";
 import { duplicateMethodCardTitle } from "../../../../../lib/create/duplicateMethodCardModalDraft";
 import { earlierValueMeanings } from "../../../../../lib/create/earlierLibraryWords";
@@ -39,6 +46,12 @@ import {
 import type { CustomMethodCardFieldBlock } from "../../../../../lib/create/customMethodCardFieldBlocks";
 import { uploadCreateFlowFile } from "../../../../../lib/create/uploadToServer";
 import { isTemplateCreatePath } from "../../../../../lib/create/templatePath";
+import { useRemovedNotice } from "../../hooks/useRemovedNotice";
+import {
+  forgetKeptValue,
+  keepValue,
+  readKeptValue,
+} from "../../utils/openCardStorage";
 import { CoreValuesTools, type CoreValuesField } from "./CoreValuesTools";
 
 /** `pending` is a value the Rule does not hold yet: closing it writes nothing. */
@@ -76,6 +89,10 @@ function coreValueItemId(id: string): string {
   return `core-value-${id}`;
 }
 
+function findChip(id: string): HTMLElement | null | undefined {
+  return document.getElementById(coreValueItemId(id))?.querySelector("button");
+}
+
 /**
  * Create Custom, core values. Figma: "Flow - Values" (20264:68378), and
  * "A4e Values, search and write" (26763:467393) for the row above the values.
@@ -91,6 +108,8 @@ export function CoreValuesSelectScreen() {
 
   const { requestConfirm, confirmDialog } = useAsyncConfirm();
   const { markCreateFlowInteraction, replaceState, state } = useCreateFlow();
+  const { showRemoved, notice } = useRemovedNotice();
+  const ruleId = state.editingPublishedRuleId;
   const opensFromReview =
     parseReviewReturnSearchParam(useSearchParams()) !== null;
   // Values the Rule or its template already holds would be lost among the rest.
@@ -146,19 +165,20 @@ export function CoreValuesSelectScreen() {
   const [customizedPending, setCustomizedPending] = useState(false);
   const [field, setField] = useState<CoreValuesField | null>(null);
   const [fieldText, setFieldText] = useState("");
+  const closeField = () => {
+    setField(null);
+    setFieldText("");
+  };
   const optionsRef = useRef<HTMLDivElement>(null);
   // Fewer results would center lower and take the field away from the typist.
-  const [optionsTop, setOptionsTop] = useState<number | null>(null);
+  const [heldHeight, setHeldHeight] = useState(0);
   const typedNameRef = useRef(false);
   const focusAfterRef = useRef<string | null>(null);
 
   // No dependencies: the new chip is there only once the draft has it.
   useEffect(() => {
     if (!focusAfterRef.current || activeModalChipId) return;
-    document
-      .getElementById(coreValueItemId(focusAfterRef.current))
-      ?.querySelector("button")
-      ?.focus();
+    findChip(focusAfterRef.current)?.focus();
     focusAfterRef.current = null;
   });
 
@@ -203,9 +223,11 @@ export function CoreValuesSelectScreen() {
         Array.isArray(persisted) && persisted.length > 0
           ? structuredClone(persisted)
           : null;
+      const kept =
+        session === "editing" ? readKeptValue(ruleId, chipId) : undefined;
       setInitialDraft({ details: initial, blocks });
-      setDraftFieldBlocks(blocks);
-      setDraft(initial);
+      setDraftFieldBlocks(kept ? kept.blocks : blocks);
+      setDraft(kept?.details ?? initial);
       setActiveModalChipId(chipId);
       setModalChipLabel(valueLabel);
       setModalSession(session);
@@ -215,6 +237,7 @@ export function CoreValuesSelectScreen() {
     [
       getInitialTexts,
       markCreateFlowInteraction,
+      ruleId,
       state.customMethodCardFieldBlocksById,
     ],
   );
@@ -228,12 +251,13 @@ export function CoreValuesSelectScreen() {
   );
 
   const finalizeModalDismiss = useCallback(() => {
+    if (activeModalChipId) forgetKeptValue(ruleId, activeModalChipId);
     typedNameRef.current = false;
     setInitialDraft(null);
     setActiveModalChipId(null);
     setModalSession(null);
     setDraftFieldBlocks(null);
-  }, []);
+  }, [activeModalChipId, ruleId]);
 
   const draftChanged =
     activeModalChipId != null &&
@@ -289,14 +313,28 @@ export function CoreValuesSelectScreen() {
   const handleDeselect = () => {
     if (!activeModalChipId) return;
     markCreateFlowInteraction();
-    const isPreset = presets.some((preset) => preset.id === activeModalChipId);
-    replaceState((prev) => ({
-      ...prev,
-      ...(isPreset
-        ? removeCoreValueChipFromDraft(prev, activeModalChipId)
-        : unpickCoreValueInDraft(prev, activeModalChipId)),
-    }));
+    const { patch, removed } = deselectCoreValueInDraft(
+      state,
+      activeModalChipId,
+      !presets.some((preset) => preset.id === activeModalChipId),
+    );
+    replaceState((prev) => ({ ...prev, ...patch }));
     finalizeModalDismiss();
+    showRemoved({
+      name: modalChipLabel,
+      putBack: (now) => putBackCoreValueInDraft(now, removed),
+      find: () => findChip(removed.id),
+      onUndo: () => {
+        if (draftChanged) {
+          keepValue(ruleId, removed.id, {
+            details: draft,
+            blocks: draftFieldBlocks,
+          });
+        }
+        // A search may hide the chip.
+        if (!findChip(removed.id)) closeField();
+      },
+    });
   };
 
   const handleModalDismiss = useCallback(async () => {
@@ -339,8 +377,7 @@ export function CoreValuesSelectScreen() {
     });
     if (typedNameRef.current) {
       focusAfterRef.current = activeModalChipId;
-      setField(null);
-      setFieldText("");
+      closeField();
     }
     finalizeModalDismiss();
   };
@@ -433,6 +470,7 @@ export function CoreValuesSelectScreen() {
             [existingId]: structuredClone(fieldBlocks),
           },
         }));
+        forgetKeptValue(ruleId, existingId);
         setInitialDraft({ details: nextDetails, blocks: fieldBlocks });
       }
       setModalChipLabel(trimmedTitle);
@@ -447,6 +485,7 @@ export function CoreValuesSelectScreen() {
       markCreateFlowInteraction,
       modalSession,
       replaceState,
+      ruleId,
       wizardCustomizeChipId,
     ],
   );
@@ -505,18 +544,24 @@ export function CoreValuesSelectScreen() {
     <>
     <CreateFlowTwoColumnSelectShell
       lgVerticalAlign="center-heading"
-      centerUnderHeading
-      optionsTop={field ? optionsTop : null}
+      centeredBelowLg
+      titleSpace="values"
       header={
         <CreateFlowHeaderLockup
           title={cv.header.title}
           justification="left"
+          className="pt-0 pb-0"
         />
       }
     >
       <div
         ref={optionsRef}
-        className="flex w-full min-w-0 flex-col gap-[var(--space-200)] md:gap-[var(--space-300)]"
+        style={
+          field
+            ? ({ "--held-height": `${heldHeight}px` } as CSSProperties)
+            : undefined
+        }
+        className="flex w-full min-w-0 flex-col gap-[var(--space-200)] max-lg:min-h-[var(--held-height,0px)] md:gap-[var(--space-300)]"
       >
         <CoreValuesTools
           copy={cv.tools}
@@ -528,18 +573,12 @@ export function CoreValuesSelectScreen() {
           text={fieldText}
           onTextChange={setFieldText}
           onOpen={(next) => {
-            const options = optionsRef.current;
-            if (options?.parentElement)
-              setOptionsTop(
-                options.getBoundingClientRect().top -
-                  options.parentElement.getBoundingClientRect().top,
-              );
+            setHeldHeight(
+              optionsRef.current?.getBoundingClientRect().height ?? 0,
+            );
             setField(next);
           }}
-          onClose={() => {
-            setField(null);
-            setFieldText("");
-          }}
+          onClose={closeField}
           onWrite={openTypedName}
         />
         {field === "search" ? (
@@ -556,7 +595,7 @@ export function CoreValuesSelectScreen() {
               : cv.tools.noMatch}
           </p>
         ) : null}
-        <ul className="flex flex-wrap gap-x-[var(--space-200)] gap-y-[14px] md:gap-y-[var(--space-200)]">
+        <ul className="flex flex-wrap gap-x-[var(--space-200)] gap-y-[14px] md:gap-y-[var(--space-200)] [&_button]:scroll-mt-[var(--space-200)]">
           {visibleOptions.map((option) => {
             const picked = option.state === "selected";
             return (
@@ -643,6 +682,7 @@ export function CoreValuesSelectScreen() {
       }
     />
     {confirmDialog}
+    {notice}
     </>
   );
 }
