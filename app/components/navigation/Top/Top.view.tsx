@@ -188,7 +188,7 @@ function TopView({
         {/* Enlarged links that no longer fit on a phone go to a row above, so
             the tab always meets the hero. */}
         <nav
-          className="isolate mx-auto flex min-h-11 max-w-[1440px] flex-wrap-reverse justify-end overflow-x-clip pl-[var(--space-500)] max-md:mr-[var(--space-200)] max-md:pr-[var(--space-300)] md:grid md:min-h-12 md:grid-cols-[auto_max-content_auto] md:px-[var(--space-800)] lg:min-h-[88px] lg:grid-cols-[minmax(32px,1fr)_auto_minmax(max-content,1fr)] lg:px-[var(--space-1800)] xl:min-h-24"
+          className="isolate mx-auto flex min-h-11 max-w-[1440px] flex-wrap-reverse justify-end overflow-x-clip pl-[var(--space-500)] max-md:mr-[var(--space-200)] max-md:pr-[var(--space-300)] md:grid md:min-h-12 md:grid-cols-[auto_max-content_auto] md:justify-normal md:px-[var(--space-800)] lg:min-h-[88px] lg:grid-cols-[minmax(32px,1fr)_auto_minmax(max-content,1fr)] lg:px-[var(--space-1800)] xl:min-h-24"
           aria-label={navLabel}
         >
           <div

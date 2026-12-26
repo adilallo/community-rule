@@ -131,6 +131,31 @@ for (const { width, height, tabTop, tabEnd, signedInEnd } of HEADER) {
       }
     });
 
+    // The other tests compare the pages with each other, so they stay green
+    // when all of them are wrong in the same way.
+    test("has the logo at the left and the menu in the middle", async ({
+      page,
+    }) => {
+      const linkOf = (label: string) =>
+        boxOf(page.getByRole("banner").getByRole("link", { name: label }));
+      const side = width < 640 ? 20 : width < 1024 ? 32 : 64;
+      const logoAt = (width - Math.min(width, WIDEST)) / 2 + side;
+      for (const path of ["/", "/learn"]) {
+        await open(page, path);
+        const mark = await boxOf(page.getByRole("banner").locator("a").first());
+        expect(Math.abs(mark.x - logoAt)).toBeLessThanOrEqual(0.5);
+        if (width < 640) continue;
+
+        const first = await linkOf(WORDS.workshops);
+        const last = await linkOf(WORDS.about);
+        const logIn = await linkOf(header.ariaLabels.logInToAccount);
+        const before = width < 1024 ? first.x - mark.x - mark.width : first.x;
+        const after = (width < 1024 ? logIn.x : width) - last.x - last.width;
+        expect(before).toBeGreaterThan(0);
+        expect(Math.abs(before - after)).toBeLessThanOrEqual(1);
+      }
+    });
+
     test("stands still between Home and Profile", async ({ page }) => {
       await signIn(page);
       await open(page, "/");
