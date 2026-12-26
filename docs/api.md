@@ -27,6 +27,7 @@ grants only the access described below.
 | POST | `/api/uploads` | Multipart `file` and `purpose`. Guests can send `communityAvatar` with Content-Length. A session also allows `customMethodAttachment`. | JSON file metadata. The server attempts to set a guest grant cookie. |
 | GET | `/api/uploads/[id]` | Depends on the linked Rule, draft or upload grant. See below. | File bytes with the stored content type. PDFs download as attachments. |
 | GET | `/api/create-flow/methods` | Public. Supply `section` for methods or core values. | JSON catalog. |
+| POST | `/api/places/search` | Public. Send the typed `text`, 2 to 200 characters. It is in the body and not logged. | JSON with up to four `places`. An empty list means no match. A 503 means the search failed or no list was loaded. |
 | POST | `/api/create-flow/started` | Anyone. The browser sends it, empty and without cookies, when a new Rule gets its first answer. Adds one to that week's total. Limited per network and for the whole site. | 204. |
 | POST | `/api/visits` | Anyone. The browser sends `path`, and as `from` the name of the website the person came from, without cookies. Adds one to the page's total for the day and the website's for the week. The server decides which names it keeps. Nothing is counted with `DNT: 1`, for a page that shows a Rule, or over the limits. | 204, counted or not. |
 | GET | `/api/templates` | Public. Repeat `facet.<group>=<value>` to rank templates. | JSON templates and optional scores. |

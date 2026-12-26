@@ -7,6 +7,7 @@ const IDENTITY_KEYS = [
   "surfaceColor",
   "communityContext",
   "communityLocation",
+  "communityPlace",
   "orgType",
   "communitySaveEmail",
   "howToSuggestChanges",

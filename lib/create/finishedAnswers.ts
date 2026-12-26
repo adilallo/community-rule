@@ -7,6 +7,8 @@ import { migrateLegacyCreateFlowState } from "./migrateLegacyCreateFlowState";
 const NOT_ANSWERS = new Set([
   ...EPHEMERAL_CREATE_FLOW_DRAFT_KEYS,
   "communityAvatarFileName",
+  // Its text is in `communityLocation`, which is the answer.
+  "communityPlace",
   "editingPublishedRuleId",
   "failedInviteEmails",
   "inviteAttempt",
