@@ -43,7 +43,7 @@ const TopContainer = memo<TopProps>(
     const t = useTranslation("header");
     const tHome = useTranslation("homeHeader");
 
-    const { createRuleLink, draftQuestion } = useCreateRuleLink();
+    const { createRuleLink } = useCreateRuleLink();
 
     // Log in is a link so it works before the page's scripts run.
     const handleLogInClick = useCallback(
@@ -111,30 +111,27 @@ const TopContainer = memo<TopProps>(
         : null;
 
     return (
-      <>
-        <TopView
-          folderTop={folderTop}
-          headerLabel={
-            folderTop
-              ? tHome("ariaLabels.homePageNavigationHeader")
-              : t("ariaLabels.mainNavigationHeader")
-          }
-          navLabel={t("ariaLabels.mainNavigation")}
-          links={links}
-          logIn={logIn}
-          profile={profile}
-          authWidths={authWidths}
-          createRule={{
-            label: t("buttons.createRule"),
-            labelWidth: t("wordWidths.createRule"),
-            ariaLabel: t("ariaLabels.createNewRule"),
-            ...createRuleLink,
-          }}
-          avatarSources={AVATAR_SOURCES}
-          schemaData={websiteJsonLd(siteOrigin)}
-        />
-        {draftQuestion}
-      </>
+      <TopView
+        folderTop={folderTop}
+        headerLabel={
+          folderTop
+            ? tHome("ariaLabels.homePageNavigationHeader")
+            : t("ariaLabels.mainNavigationHeader")
+        }
+        navLabel={t("ariaLabels.mainNavigation")}
+        links={links}
+        logIn={logIn}
+        profile={profile}
+        authWidths={authWidths}
+        createRule={{
+          label: t("buttons.createRule"),
+          labelWidth: t("wordWidths.createRule"),
+          ariaLabel: t("ariaLabels.createNewRule"),
+          ...createRuleLink,
+        }}
+        avatarSources={AVATAR_SOURCES}
+        schemaData={websiteJsonLd(siteOrigin)}
+      />
     );
   },
 );
