@@ -22,6 +22,7 @@ import {
   withComparableLevelLines,
   withoutConsensusLevelLine,
 } from "./ruleSectionsFromMethodSelections";
+import { withoutExtraSections } from "./withoutExtraSections";
 
 function sortedIds(value: unknown): string {
   if (!Array.isArray(value)) return "";
@@ -112,7 +113,7 @@ function comparableDetails(id: string, details: unknown): unknown {
 function comparableDocument(
   document: Record<string, unknown>,
 ): Record<string, unknown> {
-  const withLines = withComparableLevelLines(document);
+  const withLines = withComparableLevelLines(withoutExtraSections(document));
   const selections = withLines.methodSelections as
     | Record<string, unknown>
     | null

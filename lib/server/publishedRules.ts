@@ -12,6 +12,7 @@ import {
 } from "../create/publishedRuleAnalytics";
 import { withoutLibraryWordingRecord } from "../create/finishedCardWording";
 import { withoutHowToSuggestChanges } from "../create/howToSuggestChanges";
+import { withoutExtraSections } from "../create/withoutExtraSections";
 import { readableSurfaceColor } from "../create/previewSurfaceColor";
 import { prisma } from "./db";
 import { isDatabaseConfigured } from "./env";
@@ -102,7 +103,7 @@ function toPublicRule(row: {
     id: row.id,
     title: row.title,
     summary: row.summary,
-    document: withoutPickedPlace(row.document),
+    document: withoutExtraSections(withoutPickedPlace(row.document)),
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
     isListed: isListedPublishedRule({ visibility: row.visibility }),
@@ -112,7 +113,9 @@ function toPublicRule(row: {
 /** The document as anyone but its owner may receive it. */
 function documentForReader<T>(document: T): T {
   return withoutTypeAndPlace(
-    withoutPickedPlace(withoutLibraryWordingRecord(document)),
+    withoutExtraSections(
+      withoutPickedPlace(withoutLibraryWordingRecord(document)),
+    ),
   );
 }
 

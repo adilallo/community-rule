@@ -81,18 +81,12 @@ describe("Logo (behavioral tests)", () => {
     expect(row?.className).toContain("h-[var(--space-1000)]");
   });
 
-  it("hides the folder-top wordmark below md", () => {
-    render(<Logo size="topNavFolderTop" wordmark />);
+  it("shows the header's arrow alone below md", () => {
+    render(<Logo size="topNav" wordmark />);
     const wordmark = screen.getByText("CommunityRule");
     expect(wordmark.className).toMatch(/\bhidden\b/);
     expect(wordmark.className).toContain("md:block");
-  });
-
-  it("hides the standard header wordmark below sm", () => {
-    render(<Logo size="topNavHeader" wordmark />);
-    const wordmark = screen.getByText("CommunityRule");
-    expect(wordmark.className).toContain("hidden");
-    expect(wordmark.className).toContain("sm:block");
+    expect(wordmark.className).not.toContain("sm:block");
   });
 
   it("renders with different size variants", () => {
@@ -105,10 +99,7 @@ describe("Logo (behavioral tests)", () => {
     rerender(<Logo size="createFlow" />);
     expect(screen.getByRole("link")).toBeInTheDocument();
 
-    rerender(<Logo size="topNavFolderTop" />);
-    expect(screen.getByRole("link")).toBeInTheDocument();
-
-    rerender(<Logo size="topNavHeader" />);
+    rerender(<Logo size="topNav" />);
     expect(screen.getByRole("link")).toBeInTheDocument();
   });
 });

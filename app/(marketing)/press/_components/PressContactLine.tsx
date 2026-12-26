@@ -12,7 +12,7 @@ export default function PressContactLine({ line }: { line: string }) {
       {before}
       <a
         href={PRESS_MAILTO}
-        className="rounded-[var(--radius-100)] underline underline-offset-2 outline-none focus-visible:shadow-[var(--shadow-focus-default)]"
+        className="wrap-anywhere rounded-[var(--radius-100)] underline underline-offset-2 outline-none focus-visible:shadow-[var(--shadow-focus-default)]"
       >
         {contact.email}
       </a>
