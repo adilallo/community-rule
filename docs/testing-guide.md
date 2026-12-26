@@ -76,6 +76,10 @@ shared database.** Use the pre-release command to give them a fresh one.
   a pilot’s name or the team Rule’s name. Each uses two connections to
   verify that the seed leaves a Rule alone if someone claims it between
   the read and the write.
+- `placesDatabase` checks that a load that fails leaves the old place list
+  in use. It empties the `Place` table and matches the typed place of every
+  Rule. It requires a loopback host, an explicit port and a matching
+  database name, and refuses port 5432.
 
 ### Browser sign-in fixtures
 

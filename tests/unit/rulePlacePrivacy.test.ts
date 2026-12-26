@@ -9,6 +9,14 @@ import { RULE_VISIBILITY, type RuleVisibility } from "../../lib/ruleVisibility";
 const PEPPER = "test-pepper-16chars";
 const PLACE = "Quillhaven";
 const KIND = "workersCoop";
+const PICKED = {
+  id: 4711,
+  label: PLACE,
+  name: PLACE,
+  county: "Thistle County",
+  state: "Oregon",
+  country: "United States",
+};
 const NAME = "Mutual Aid Mondays";
 
 const owner = { id: "owner-1", email: "owner@example.org" };
@@ -19,6 +27,8 @@ const admin = { id: "admin-1", email: "ops@example.org", sessionKind: "login" };
 const getSessionUserMock = vi.fn();
 const holdsClaimMock = vi.fn();
 const updateMock = vi.fn();
+const createMock = vi.fn();
+const copyUploadsMock = vi.fn();
 let stored: Record<string, unknown>;
 
 const invitation = () => ({
@@ -58,10 +68,10 @@ vi.mock("../../lib/server/db", () => ({
     publishedRule: {
       findUnique: async (args: Query) => project(stored, args.select),
       findMany: async (args: Query) => project([stored], args.select),
-      create: async (args: { data: Record<string, unknown> }) => ({
-        ...args.data,
-        id: "copy-1",
-      }),
+      create: async (args: { data: Record<string, unknown> }) => {
+        createMock(args);
+        return { ...args.data, id: "copy-1" };
+      },
       update: (...args: unknown[]) => updateMock(...args),
     },
     ruleStakeholder: {
@@ -69,6 +79,9 @@ vi.mock("../../lib/server/db", () => ({
       findMany: async (args: Query) => project([invitation()], args.select),
     },
     adminRuleReadLog: { create: async () => ({}) },
+    $executeRaw: async () => 1,
+    $transaction: async (run: (_tx: unknown) => unknown) =>
+      run((await import("../../lib/server/db")).prisma),
   },
 }));
 
@@ -85,7 +98,10 @@ vi.mock("../../lib/server/guestRuleClaim", () => ({
 }));
 
 vi.mock("../../lib/server/uploads/copyNamedUploads", () => ({
-  copyNamedUploadsForRule: async (args: { document: unknown }) => args.document,
+  copyNamedUploadsForRule: async (args: { document: unknown }) => {
+    copyUploadsMock(args.document);
+    return args.document;
+  },
 }));
 
 vi.mock("../../lib/server/uploads/linkUploads", () => ({
@@ -106,6 +122,7 @@ import { GET as LIST } from "../../app/api/rules/route";
 import { GET as LIST_MINE } from "../../app/api/rules/me/route";
 import { GET, PATCH } from "../../app/api/rules/[id]/route";
 import { GET as EXPORT } from "../../app/api/rules/[id]/export/[format]/route";
+import { POST as DUPLICATE } from "../../app/api/rules/[id]/duplicate/route";
 import { POST as MAKE_COPY } from "../../app/api/rules/[id]/make-copy/route";
 import InviteRulePage, {
   generateMetadata as inviteMetadata,
@@ -149,12 +166,16 @@ function expectNeither(output: string) {
   expect(output).not.toContain(KIND);
   expect(output).not.toContain("communityLocation");
   expect(output).not.toContain("orgType");
+  expect(output).not.toContain("communityPlace");
+  expect(output).not.toContain(PICKED.county);
 }
 
 beforeEach(() => {
   getSessionUserMock.mockReset().mockResolvedValue(null);
   holdsClaimMock.mockReset().mockResolvedValue(false);
   updateMock.mockReset().mockResolvedValue({});
+  createMock.mockReset();
+  copyUploadsMock.mockReset();
   stored = {
     id: "rule-1",
     title: NAME,
@@ -172,6 +193,7 @@ beforeEach(() => {
     },
     orgType: KIND,
     communityLocation: PLACE,
+    communityPlace: PICKED,
     createdAt: new Date("2026-01-01T00:00:00Z"),
     updatedAt: new Date("2026-01-02T00:00:00Z"),
     userId: owner.id,
@@ -246,6 +268,9 @@ describe("the place and the kind of community of a finished Rule", () => {
     );
     expect(res.status).toBe(200);
     expectNeither(await res.text());
+    const copy = createMock.mock.calls[0][0].data;
+    expect(copy).not.toHaveProperty("communityPlace");
+    expect(JSON.stringify(copy)).not.toContain(PLACE);
   });
 
   it.each(["md", "pdf"])("change nothing in a %s export", async (format) => {
@@ -329,6 +354,7 @@ describe("the owner's own place and kind of community", () => {
         orgType: KIND,
         communityLocation: PLACE,
         document: { orgType: KIND, communityLocation: PLACE },
+        communityPlace: PICKED,
       });
     },
   );
@@ -339,3 +365,106 @@ describe("the owner's own place and kind of community", () => {
     expectNeither(await (await GET(request(), byId)).text());
   });
 });
+
+describe.each([
+  ["alone", {}],
+  [
+    "beside the kind and the typed place",
+    { orgType: KIND, communityLocation: PLACE },
+  ],
+])(
+  "a picked place that a request put inside the document, %s",
+  (where, rest) => {
+    const expectNoPick = (value: unknown) => {
+      const text = typeof value === "string" ? value : JSON.stringify(value);
+      expect(text).not.toContain("communityPlace");
+      expect(text).not.toContain(PICKED.county);
+    };
+
+    beforeEach(() => {
+      const document = { ...(stored.document as Record<string, unknown>) };
+      delete document.orgType;
+      delete document.communityLocation;
+      stored.document = { ...document, ...rest, communityPlace: PICKED };
+    });
+
+    it.each([
+      ["logged out", null],
+      ["logged in as someone else", stranger],
+      ["invited", invited],
+      ["a named admin", admin],
+    ])("is left out for a reader who is %s", async (_reader, user) => {
+      getSessionUserMock.mockResolvedValue(user);
+      expectNeither(await (await GET(request(), byId)).text());
+      expectNeither(await sent(SharedRulePage(bySlug)));
+      // This page sends an invited person to the invitation page.
+      if (user !== invited) expectNeither(await sent(RulePage(byId)));
+    });
+
+    it("is left out of the invitation page", async () => {
+      getSessionUserMock.mockResolvedValue(invited);
+      const page = (await InviteRulePage(invitePage)) as ReactElement;
+      expectNeither(JSON.stringify(page.props));
+    });
+
+    it.each([
+      ["with an account", owner],
+      ["without one", null],
+    ])("is left out for an owner %s, who keeps the rest", async (_o, user) => {
+      if (user === null) {
+        Object.assign(stored, {
+          userId: null,
+          claimTokenHash: "claim-hash",
+          user: null,
+        });
+      }
+      getSessionUserMock.mockResolvedValue(user);
+      holdsClaimMock.mockResolvedValue(user === null);
+      const body = await (await GET(request(), byId)).json();
+      expect(body.viewerIsOwner).toBe(true);
+      const kept = { ...(stored.document as Record<string, unknown>) };
+      delete kept.communityPlace;
+      expect(body.rule.document).toEqual(kept);
+      expect(kept).toMatchObject(rest);
+    });
+
+    it("is left out of a text export", async () => {
+      const token = `?t=${ruleExportToken("rule-1", PEPPER, 0)}`;
+      expectNeither(await (await exportRule("md", token)).text());
+    });
+
+    it("is left out of a copy made by an invited person", async () => {
+      // An account may copy the same Rule once a minute.
+      getSessionUserMock.mockResolvedValue({
+        ...invited,
+        id: `reader-${where}`,
+      });
+      const res = await MAKE_COPY(
+        request("/make-copy", {
+          method: "POST",
+          body: JSON.stringify({ title: "Tuesday Kitchen" }),
+        }),
+        byId,
+      );
+      expect(res.status).toBe(200);
+      expectNeither(await res.text());
+      expectNoPick(createMock.mock.calls[0][0]);
+      expectNoPick(copyUploadsMock.mock.calls[0][0]);
+    });
+
+    it("is left out of the document of the owner's own copy", async () => {
+      getSessionUserMock.mockResolvedValue(owner);
+      const res = await DUPLICATE(
+        request("/duplicate", { method: "POST" }),
+        byId,
+      );
+      expect(res.status).toBe(200);
+      expectNoPick(await res.text());
+      const { document } = createMock.mock.calls[0][0].data;
+      expectNoPick(document);
+      expect(document).toMatchObject(rest);
+      // What this is given replaces the copy's document when it holds a photo.
+      expect(copyUploadsMock).toHaveBeenCalledWith(document);
+    });
+  },
+);
