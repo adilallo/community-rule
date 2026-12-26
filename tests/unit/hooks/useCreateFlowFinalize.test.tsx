@@ -1284,6 +1284,32 @@ describe("useCreateFlowFinalize", () => {
       expect(router.push).toHaveBeenCalledWith(celebrate);
     });
 
+    it.each([
+      ["the kind", { orgType: "Collective" }],
+      ["the place", { communityLocation: "Boulder" }],
+    ])("saves %s when it changed before the second send", async (_what, document) => {
+      vi.mocked(fetchRuleStakeholders).mockResolvedValue([]);
+      vi.mocked(buildPublishPayload).mockReturnValueOnce({
+        ok: true,
+        title: "Published title",
+        summary: "Published summary",
+        document,
+      });
+      const result = renderFinalize(
+        partlySent(["rosa@example.org"], [], ["rosa@exmaple.org"]),
+      );
+      await act(async () => {
+        await result.current.finalize({ skipInvites: false });
+      });
+
+      expect(updatePublishedRule).toHaveBeenCalledTimes(1);
+      expect(updatePublishedRule).toHaveBeenCalledWith(
+        "new-rule-id",
+        expect.objectContaining({ document }),
+      );
+      expect(router.push).toHaveBeenCalledWith(celebrate);
+    });
+
     it("sends to a corrected address, a new one and the one still failed, and to nobody twice", async () => {
       vi.mocked(fetchRuleStakeholders).mockResolvedValue([
         row("sent@example.org"),
