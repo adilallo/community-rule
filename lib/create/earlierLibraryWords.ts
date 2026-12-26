@@ -491,6 +491,9 @@ const EARLIER_AGREEMENT_TEXTS: Partial<
       stepByStepInstructions: [
         "Our Rule says what earns weight, such as shares owned, tokens held or hours of recorded work, and how often the record is updated. Every member can see the record. A proposal is shared where every member will see it at least a week before the vote. It passes with more than half of the weight cast, if holders of half of all weight take part, or a tenth when over a hundred members hold weight. Changing this Rule, changing how weight is earned or closing the group needs at least three quarters of the weight cast. It also needs at least three quarters of the members who vote, counted one each. Results go into our records with the weight behind each side.",
       ],
+      objectionsDeadlocks: [
+        "Any member can question the weight record before a vote, and the vote waits until two members who are not part of the dispute have checked it. A passed proposal waits two days before it takes effect, so members who strongly disagree can ask for it to be reconsidered, or leave with what our Rule says they are owed. Members with little weight can still bring proposals. If our Rule caps the weight one member can hold, weight above the cap does not count.",
+      ],
     },
     "general-meeting": {
       corePrinciple: [
