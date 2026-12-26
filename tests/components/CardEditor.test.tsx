@@ -1185,6 +1185,38 @@ describe("adding a section", () => {
     ]);
   });
 
+  it("stays out of the Rule while its agreement is only kept", async () => {
+    const inRule = () => {
+      const made = buildPublishPayload({ ...state, title: "Tern Street" });
+      return made.ok ? made.document.customMethodCardFieldBlocksById : null;
+    };
+    openDeck(CommunicationMethodsScreen);
+    const tile = () =>
+      screen.getByRole("button", { name: /^Write your own agreement/ });
+    await user.click(tile());
+    await user.type(
+      within(dialog()).getByRole("textbox", { name: "Name this agreement" }),
+      "Radio net",
+    );
+    await addSection("Text", "Channel");
+    await user.type(
+      within(dialog()).getByRole("textbox", {
+        name: "What does your community do?",
+      }),
+      "Channel nine.",
+    );
+    await press("Done");
+    await user.keyboard("{Escape}");
+    await answer(WRITTEN, "Keep");
+    expect(inRule()).toBeUndefined();
+
+    await user.click(tile());
+    await press("Add to Rule");
+    expect(Object.values(inRule() ?? {}).flat()).toContainEqual(
+      expect.objectContaining({ placeholderText: "Channel nine." }),
+    );
+  });
+
   it("moves and removes a section and drops one left blank", async () => {
     openDeck(CommunicationMethodsScreen, {
       ...SAVED_SIGNAL,
