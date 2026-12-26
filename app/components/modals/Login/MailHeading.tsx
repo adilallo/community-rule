@@ -16,7 +16,7 @@ export function MailHeading({
   return (
     <div className="flex flex-col gap-4">
       <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[var(--color-surface-invert-brand-primary)]">
-        <Icon name="mail" size={22} aria-hidden />
+        <Icon name="mail_round" size={22} aria-hidden />
       </div>
       <HeaderLockup
         titleId={titleId}
