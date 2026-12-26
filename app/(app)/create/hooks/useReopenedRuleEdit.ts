@@ -26,7 +26,8 @@ export type ReopenedRuleEditStatus =
   | "ready"
   | "loading"
   | "failed"
-  | "loggedOut";
+  | "loggedOut"
+  | "closed";
 
 /**
  * Makes sure the finished Rule being edited is in this browser before the page
@@ -34,11 +35,14 @@ export type ReopenedRuleEditStatus =
  * Rule itself is kept per tab. A tab whose changes another one saved has only
  * its old copy of the Rule, which must not go back over the newer one.
  *
+ * `closed` changes nothing: the Rule may belong to another account of the same
+ * person, who can still log in there and save. Only `startNewRule` lets go of it.
+ *
  * @param isEditing The page edits a finished Rule.
  * @param isLeavingRef Set while the edit was saved or cancelled and the next
  * page has not opened yet.
- * @returns the status, a function that tries again, and whether the changes
- * were just made into a draft for a new Rule.
+ * @returns the status, a function that tries again, and one that makes the
+ * changes to a closed Rule a draft for a new one and opens its last step.
  *
  * @example
  * const { status, retry } = useReopenedRuleEdit({ isEditing, router, isLeavingRef });
@@ -54,8 +58,7 @@ export function useReopenedRuleEdit({
 }): {
   status: ReopenedRuleEditStatus;
   retry: () => void;
-  becameNewDraft: boolean;
-  closeNewDraftNotice: () => void;
+  startNewRule: () => void;
 } {
   const { state, replaceState, draftRead, draftSource } = useCreateFlow();
   const editingId = state.editingPublishedRuleId?.trim() ?? "";
@@ -64,7 +67,6 @@ export function useReopenedRuleEdit({
     status: ReopenedRuleEditStatus;
   } | null>(null);
   const [attempt, setAttempt] = useState(0);
-  const [becameNewDraft, setBecameNewDraft] = useState(false);
 
   const latestRef = useRef({ state, router });
   useLayoutEffect(() => {
@@ -72,8 +74,9 @@ export function useReopenedRuleEdit({
   });
   /** The Rule this visit has loaded, so filling the page does not ask twice. */
   const openedRef = useRef<string | null>(null);
-  /** The changes are a new draft, and its page has not opened yet. */
-  const closedRef = useRef(false);
+  const closedRuleRef = useRef<{ id: string; document?: unknown } | null>(null);
+  /** The changes are becoming a new draft, and its page has not opened yet. */
+  const isNewDraftRef = useRef(false);
 
   /** A failed load of the account's draft leaves a page that looks unedited. */
   const isUnread = draftSource === "unread" && !editingId;
@@ -82,13 +85,13 @@ export function useReopenedRuleEdit({
   useEffect(() => {
     if (!isEditing) {
       openedRef.current = null;
-      closedRef.current = false;
+      isNewDraftRef.current = false;
       // eslint-disable-next-line react-hooks/set-state-in-effect -- the next edit is another one
       setSettled(null);
       return;
     }
     if (!draftRead || isUnread) return;
-    if (isLeavingRef.current || closedRef.current) return;
+    if (isLeavingRef.current || isNewDraftRef.current) return;
 
     const kept = readLastPublishedRule();
     const ruleId = editingId || kept?.id;
@@ -107,22 +110,15 @@ export function useReopenedRuleEdit({
 
     void (async () => {
       const result = await openRuleForEdit(ruleId);
-      const isOver = () => !isCurrent || isLeavingRef.current;
-      if (isOver()) return;
+      if (!isCurrent || isLeavingRef.current) return;
       if (result.outcome === "closed") {
-        const lostFiles = editingId
-          ? await findLostFiles(latestRef.current.state)
-          : new Set<string>();
-        if (isOver()) return;
-        if (kept?.id === ruleId) clearLastPublishedRule();
         if (!editingId) {
+          clearLastPublishedRule();
           latestRef.current.router.replace(CREATE_ROUTES.completed);
           return;
         }
-        closedRef.current = true;
-        replaceState((prev) => draftFromClosedRule(prev, lostFiles));
-        setBecameNewDraft(true);
-        latestRef.current.router.replace(createFlowStepPath("final-review"));
+        closedRuleRef.current = { id: ruleId, document: result.document };
+        settle("closed");
         return;
       }
       if (hasRule) return;
@@ -144,18 +140,33 @@ export function useReopenedRuleEdit({
     return () => {
       isCurrent = false;
     };
-  }, [
-    isEditing,
-    draftRead,
-    isUnread,
-    editingId,
-    key,
-    replaceState,
-    isLeavingRef,
-  ]);
+  }, [isEditing, draftRead, isUnread, editingId, key, isLeavingRef]);
 
   const retry = useCallback(() => setAttempt((n) => n + 1), []);
-  const closeNewDraftNotice = useCallback(() => setBecameNewDraft(false), []);
+
+  const startNewRule = useCallback(() => {
+    const closed = closedRuleRef.current;
+    if (!closed || isNewDraftRef.current) return;
+    isNewDraftRef.current = true;
+    void (async () => {
+      const lostFiles = await findLostFiles(
+        latestRef.current.state,
+        closed.document,
+      );
+      const { state: now, router: page } = latestRef.current;
+      // Cancelled, or another tab put a different draft here meanwhile.
+      if (
+        isLeavingRef.current ||
+        now.editingPublishedRuleId?.trim() !== closed.id
+      ) {
+        isNewDraftRef.current = false;
+        return;
+      }
+      if (readLastPublishedRule()?.id === closed.id) clearLastPublishedRule();
+      replaceState((prev) => draftFromClosedRule(prev, lostFiles));
+      page.replace(createFlowStepPath("final-review"));
+    })();
+  }, [replaceState, isLeavingRef]);
 
   return {
     status: !isEditing
@@ -164,7 +175,6 @@ export function useReopenedRuleEdit({
         ? settled.status
         : "loading",
     retry,
-    becameNewDraft,
-    closeNewDraftNotice,
+    startNewRule,
   };
 }

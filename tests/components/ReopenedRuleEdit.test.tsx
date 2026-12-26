@@ -164,17 +164,69 @@ describe("a saved edit opened in a tab that does not hold its Rule", () => {
     ["was deleted", GONE],
     ["belongs to someone else", answersWith("Fern Street Garden", false)],
   ])(
-    "makes the changes a new draft when the Rule %s",
+    "changes nothing when the Rule %s, until the changes are taken for a new Rule",
     async (_name, answer) => {
       vi.mocked(loadPublishedRuleDetail).mockResolvedValue(answer);
       openPage();
-      await waitFor(() => expect(wentTo()).toContain("/create/final-review"));
+      expect(await screen.findByText(copy.ruleClosedTitle)).toBeVisible();
+      expect(screen.getByText(copy.ruleClosedDescription)).toBeVisible();
+      expect(save()).toBeDisabled();
+      expect(stored()).toMatchObject({
+        title: "Fern Street Farm",
+        editingPublishedRuleId: "rule-1",
+      });
+      expect(router.replace).not.toHaveBeenCalled();
+      expect(deleteServerDraft).not.toHaveBeenCalled();
+
+      await userEvent.click(
+        screen.getByRole("button", { name: copy.ruleClosedUseForNewRule }),
+      );
+      await waitFor(() => expect(wentTo()).toEqual(["/create/final-review"]));
       expect(stored().title).toBe("Fern Street Farm");
       expect(stored()).not.toHaveProperty("editingPublishedRuleId");
       expect(updatePublishedRule).not.toHaveBeenCalled();
-      expect(wentTo()).not.toContain("/create/completed");
     },
   );
+
+  it("takes no logo along that belongs to someone else's Rule, but one added since", async () => {
+    const oldLogo = "/api/uploads/11111111-1111-4111-8111-111111111111";
+    const newLogo = "/api/uploads/22222222-2222-4222-8222-222222222222";
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response("{}", { status: 200 })),
+    );
+    vi.mocked(loadPublishedRuleDetail).mockResolvedValue({
+      ok: true,
+      detail: {
+        viewerIsOwner: false,
+        rule: {
+          ...RULE,
+          document: { ...RULE.document, communityAvatarUrl: oldLogo },
+        },
+      },
+    } as unknown as Loaded);
+    for (const [logo, isKept] of [
+      [oldLogo, false],
+      [newLogo, true],
+    ] as const) {
+      localStorage.clear();
+      router.replace.mockReset();
+      vi.mocked(loadServerDraft).mockResolvedValue({
+        ok: true,
+        draft: { ...EDIT, communityAvatarUrl: logo },
+      });
+      openPage();
+      await userEvent.click(
+        await screen.findByRole("button", {
+          name: copy.ruleClosedUseForNewRule,
+        }),
+      );
+      await waitFor(() => expect(wentTo()).toEqual(["/create/final-review"]));
+      expect(stored().communityAvatarUrl).toBe(isKept ? logo : undefined);
+      cleanup();
+    }
+    vi.unstubAllGlobals();
+  });
 
   it("does nothing to the page when the account's draft did not load", async () => {
     vi.mocked(loadServerDraft).mockResolvedValue({ ok: false });
@@ -214,6 +266,25 @@ describe("the tab the edit was started in", () => {
     expect(stored().title).toBe("Fern Street Farm");
   });
 
+  it.each([
+    ["was deleted", GONE],
+    ["belongs to someone else", answersWith("Fern Street Garden", false)],
+  ])(
+    "turns Save changes off and keeps everything when the Rule %s",
+    async (_name, answer) => {
+      vi.mocked(loadPublishedRuleDetail).mockResolvedValue(answer);
+      openPage();
+      expect(await screen.findByText(copy.ruleClosedTitle)).toBeVisible();
+      expect(save()).toBeDisabled();
+      expect(stored()).toMatchObject({
+        title: "Fern Street Farm",
+        editingPublishedRuleId: "rule-1",
+      });
+      expect(readLastPublishedRule()?.id).toBe("rule-1");
+      expect(router.replace).not.toHaveBeenCalled();
+    },
+  );
+
   it("shows the newer Rule, not its old copy, when another tab saved the changes", async () => {
     localStorage.clear();
     vi.mocked(loadServerDraft).mockResolvedValue({ ok: true, draft: null });
@@ -227,12 +298,19 @@ describe("the tab the edit was started in", () => {
   });
 });
 
-it("tells on the last step that the changes are a new draft now", async () => {
+it("says the same on the last step, where the press goes on without the old Rule", async () => {
   vi.mocked(loadPublishedRuleDetail).mockResolvedValue(GONE);
   nav.path = "/create/final-review";
   localStorage.setItem(CREATE_FLOW_ANONYMOUS_KEY, JSON.stringify(EDIT));
   openPage();
   expect(await screen.findByText(copy.ruleClosedTitle)).toBeVisible();
-  expect(screen.getByText(copy.ruleClosedDescription)).toBeVisible();
+  expect(stored().editingPublishedRuleId).toBe("rule-1");
+  await userEvent.click(
+    screen.getByRole("button", { name: copy.ruleClosedUseForNewRule }),
+  );
+  await waitFor(() =>
+    expect(screen.queryByText(copy.ruleClosedTitle)).toBeNull(),
+  );
   expect(stored()).not.toHaveProperty("editingPublishedRuleId");
+  expect(stored().title).toBe("Fern Street Farm");
 });

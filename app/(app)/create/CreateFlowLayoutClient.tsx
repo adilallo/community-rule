@@ -389,8 +389,7 @@ function CreateFlowLayoutContent({
   const {
     status: reopenedStatus,
     retry: retryReopening,
-    becameNewDraft,
-    closeNewDraftNotice,
+    startNewRule: startNewRuleFromEdit,
   } = useReopenedRuleEdit({
     isEditing: isEditingFinishedRule,
     router,
@@ -1086,13 +1085,14 @@ function CreateFlowLayoutContent({
               }),
         }
       : null,
-    becameNewDraft && currentStep === "final-review"
+    isEditingFinishedRule && reopenedStatus === "closed"
       ? {
-          key: "becameNewDraft",
-          status: "warning" as const,
+          key: "reopenRule-closed",
+          status: "danger" as const,
           title: create.draftHydration.ruleClosedTitle,
           description: create.draftHydration.ruleClosedDescription,
-          onClose: closeNewDraftNotice,
+          actionLabel: create.draftHydration.ruleClosedUseForNewRule,
+          onAction: startNewRuleFromEdit,
         }
       : null,
     draftSaveBannerMessage

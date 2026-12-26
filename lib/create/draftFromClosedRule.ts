@@ -1,6 +1,7 @@
 import type { CreateFlowState } from "../../app/(app)/create/types";
 
 const UPLOAD_PATH = /^\/api\/uploads\/[0-9a-f-]{36}$/i;
+const UPLOAD_PATHS_IN_TEXT = /\/api\/uploads\/[0-9a-f-]{36}/gi;
 
 /** Only a clear 404 counts: a file nobody could look up may still be there. */
 async function isFileGone(path: string): Promise<boolean> {
@@ -20,11 +21,19 @@ async function isFileGone(path: string): Promise<boolean> {
 /**
  * The files of a deleted Rule go with it. Finds those a draft still names.
  *
- * @returns the addresses that no longer open.
+ * @param ruleDocument The Rule, when it can still be read. Its files open now,
+ * but they stay tied to it and close with it, so they count as lost too.
+ * @returns the addresses a new Rule cannot keep.
  */
 export async function findLostFiles(
   state: CreateFlowState,
+  ruleDocument?: unknown,
 ): Promise<ReadonlySet<string>> {
+  const filesOfRule = new Set(
+    (
+      JSON.stringify(ruleDocument ?? null).match(UPLOAD_PATHS_IN_TEXT) ?? []
+    ).map((path) => path.toLowerCase()),
+  );
   const paths = new Set<string>();
   const add = (path: string | undefined) => {
     if (path && UPLOAD_PATH.test(path.trim())) paths.add(path);
@@ -40,7 +49,12 @@ export async function findLostFiles(
   const lost = new Set<string>();
   await Promise.all(
     [...paths].map(async (path) => {
-      if (await isFileGone(path)) lost.add(path);
+      if (
+        filesOfRule.has(path.trim().toLowerCase()) ||
+        (await isFileGone(path))
+      ) {
+        lost.add(path);
+      }
     }),
   );
   return lost;

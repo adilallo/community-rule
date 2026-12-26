@@ -62,7 +62,8 @@ redirects with 303. Keep links, tokens and cookies out of logs and reports.
 
 - A private Rule allows the owner, a matching invited email or linked user,
   the guest claimant and named admins. Privileged reads of nonpublic Rules
-  are logged. An inaccessible Rule can return 404.
+  are logged. An inaccessible Rule can return 404. A lookup that fails
+  returns 500, so a 404 always means deleted or not readable.
 - Sharing a private Rule by link requires `communityAgreed: true`. Anyone
   with the current `/r/[shareSlug]` link can read it there. The Rule API
   lookup by ID grants no extra access for link sharing. Only

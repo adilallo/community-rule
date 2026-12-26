@@ -54,6 +54,23 @@ describe("changes to a Rule that is gone", () => {
     expect(asked.sort()).toEqual([LOGO, FILE, KEPT_FILE].sort());
   });
 
+  it("counts the files of a Rule that can still be read as lost, but not those added since", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(null, { status: 200 })),
+    );
+    const ruleDocument = {
+      communityAvatarUrl: LOGO,
+      sections: [
+        { entries: [{ blocks: [{ kind: "upload", assetUrl: FILE }] }] },
+      ],
+    };
+    expect([...(await findLostFiles(edit, ruleDocument))].sort()).toEqual(
+      [LOGO, FILE].sort(),
+    );
+    expect([...(await findLostFiles(edit))]).toEqual([]);
+  });
+
   it("asks for nothing outside the site's own uploads", async () => {
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);

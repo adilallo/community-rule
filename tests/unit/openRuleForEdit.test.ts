@@ -53,7 +53,7 @@ describe("openRuleForEdit", () => {
     ["someone else's public Rule", found(false)],
   ])("closes %s only after asking twice", async (_name, answer) => {
     vi.mocked(loadPublishedRuleDetail).mockResolvedValue(answer);
-    expect(await openRuleForEdit("rule-1")).toEqual({ outcome: "closed" });
+    expect((await openRuleForEdit("rule-1")).outcome).toBe("closed");
     expect(loadPublishedRuleDetail).toHaveBeenCalledTimes(2);
   });
 
