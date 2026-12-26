@@ -26,8 +26,6 @@ export interface TopLink {
   labelWidth: string;
   ariaLabel: string;
   selected: boolean;
-  /** Keeps the link's room without the link, so the others stay in place. */
-  placeholder?: boolean;
   onClick?: (_event: React.MouseEvent<HTMLAnchorElement>) => void;
 }
 
@@ -36,8 +34,10 @@ export interface TopViewProps {
   headerLabel: string;
   navLabel: string;
   links: TopLink[];
-  /** Log in or Profile, or null when neither shows. */
-  authLink: TopLink | null;
+  logIn: TopLink | null;
+  profile: TopLink | null;
+  /** Both words' widths in em; the header keeps room for either. */
+  authWidths: { logIn: string; profile: string };
   createRule: {
     href: string;
     label: string;

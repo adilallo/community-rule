@@ -281,13 +281,16 @@ describe("Top header chrome", () => {
     });
   });
 
-  it("leaves Profile out on Profile and keeps its room", () => {
+  it("puts Profile right after About, and leaves it out on Profile", () => {
+    const words = () =>
+      screen.getAllByRole("link").map((link) => link.textContent);
+    const { unmount } = renderWithProviders(<Top folderTop={false} loggedIn />);
+    expect(words().slice(-3)).toEqual(["About", "Profile", "Create rule"]);
+    unmount();
     pathname.current = "/profile";
     try {
       renderWithProviders(<Top folderTop={false} loggedIn />);
-      const auth = document.querySelector("[data-top='auth'] a");
-      expect(auth).toHaveTextContent("Profile");
-      expect(auth).toHaveClass("invisible");
+      expect(words().slice(-2)).toEqual(["About", "Create rule"]);
     } finally {
       pathname.current = "/";
     }

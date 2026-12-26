@@ -2,16 +2,19 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import sharp from "sharp";
 import header from "../../messages/en/components/header.json";
 
-/** Header height, and where Home's tab ends, counted from the header's right edge. */
+/**
+ * Header height, and where Home's tab ends without and with a login, counted
+ * from the header's right edge.
+ */
 const HEADER = [
-  { width: 320, height: 44, tabTop: 8, tabEnd: 95 },
-  { width: 390, height: 44, tabTop: 8, tabEnd: 95 },
-  { width: 430, height: 44, tabTop: 8, tabEnd: 129 },
-  { width: 768, height: 48, tabTop: 8, tabEnd: 194 },
-  { width: 1024, height: 88, tabTop: 16, tabEnd: 358 },
-  { width: 1280, height: 88, tabTop: 16, tabEnd: 358 },
-  { width: 1440, height: 96, tabTop: 16, tabEnd: 376 },
-  { width: 1920, height: 96, tabTop: 16, tabEnd: 376 },
+  { width: 320, height: 44, tabTop: 8, tabEnd: 95, signedInEnd: 95 },
+  { width: 390, height: 44, tabTop: 8, tabEnd: 95, signedInEnd: 95 },
+  { width: 430, height: 44, tabTop: 8, tabEnd: 129, signedInEnd: 129 },
+  { width: 768, height: 48, tabTop: 8, tabEnd: 194, signedInEnd: 151 },
+  { width: 1024, height: 88, tabTop: 16, tabEnd: 358, signedInEnd: 281 },
+  { width: 1280, height: 88, tabTop: 16, tabEnd: 358, signedInEnd: 281 },
+  { width: 1440, height: 96, tabTop: 16, tabEnd: 376, signedInEnd: 285 },
+  { width: 1920, height: 96, tabTop: 16, tabEnd: 376, signedInEnd: 285 },
 ];
 const WIDEST = 1440;
 const PAGES = ["/", "/learn", "/workshops", "/about", "/templates"];
@@ -31,6 +34,9 @@ const SIGNED_OUT: Word[] = [
   "logIn",
   "createRule",
 ];
+
+/** The words that stand there with and without a login. */
+const ALWAYS: Word[] = ["workshops", "learn", "about", "createRule"];
 
 const word = (page: Page, name: Word) =>
   page.getByRole("banner").getByText(WORDS[name], { exact: true });
@@ -79,18 +85,27 @@ async function open(page: Page, path: string) {
   await page.evaluate(() => document.fonts.ready);
 }
 
-async function signIn(page: Page) {
+async function signIn(page: Page, held?: Promise<void>) {
   const replies = {
     "auth/session": { user: { id: "u1", email: "ana@example.org" } },
     "rules/me": { rules: [] },
     "drafts/me": { draft: null },
   };
   for (const [path, json] of Object.entries(replies)) {
-    await page.route(`**/api/${path}`, (route) => route.fulfill({ json }));
+    await page.route(`**/api/${path}`, async (route) => {
+      await held;
+      await route.fulfill({ json });
+    });
   }
 }
 
-for (const { width, height, tabTop, tabEnd } of HEADER) {
+/** Home's tab end, counted from the header's right edge. */
+async function tabEndOf(page: Page, width: number) {
+  const end = await boxOf(page.locator("header [data-tab-end]:visible"));
+  return (width + Math.min(width, WIDEST)) / 2 - end.x - end.width;
+}
+
+for (const { width, height, tabTop, tabEnd, signedInEnd } of HEADER) {
   test.describe(`header at ${width}`, () => {
     test.use({ viewport: { width, height: 900 } });
 
@@ -102,10 +117,9 @@ for (const { width, height, tabTop, tabEnd } of HEADER) {
       expect(home["page start"]).toBe(height);
 
       const end = await boxOf(page.locator("header [data-tab-end]:visible"));
-      const rightEdge = (width + Math.min(width, WIDEST)) / 2;
       expect(end.y).toBe(tabTop);
       expect(
-        Math.abs(rightEdge - end.x - end.width - tabEnd),
+        Math.abs((await tabEndOf(page, width)) - tabEnd),
       ).toBeLessThanOrEqual(0.5);
 
       for (const path of PAGES.slice(1)) {
@@ -118,14 +132,40 @@ for (const { width, height, tabTop, tabEnd } of HEADER) {
     });
 
     test("stands still between Home and Profile", async ({ page }) => {
-      const both: Word[] = ["workshops", "learn", "about", "createRule"];
       await signIn(page);
       await open(page, "/");
-      await expect(word(page, "profile")).toBeVisible();
-      const home = await places(page, both);
+      const profile = await boxOf(word(page, "profile"));
+      const about = await boxOf(word(page, "about"));
+      const createRule = await boxOf(word(page, "createRule"));
+      expect(profile.x).toBeGreaterThan(about.x + about.width);
+      expect(profile.x + profile.width).toBeLessThan(createRule.x);
+      expect(
+        Math.abs((await tabEndOf(page, width)) - signedInEnd),
+      ).toBeLessThanOrEqual(0.5);
+      const home = await places(page, ALWAYS);
       await open(page, "/profile");
       await expect(word(page, "logIn")).toBeHidden();
-      expectSamePlaces(await places(page, both), home, "/profile");
+      await expect(word(page, "profile")).toBeHidden();
+      expectSamePlaces(await places(page, ALWAYS), home, "/profile");
+    });
+
+    // The server answers without the login when its lookup takes too long; the
+    // page then asks again.
+    test("only the tab's end moves when the login arrives late", async ({
+      page,
+    }) => {
+      let answer = () => {};
+      const held = new Promise<void>((resolve) => (answer = resolve));
+      await signIn(page, held);
+      await open(page, "/");
+      await expect(word(page, "logIn")).toBeVisible();
+      const before = await places(page, ALWAYS);
+      const endBefore = await tabEndOf(page, width);
+      answer();
+      await expect(word(page, "profile")).toBeVisible();
+      expectSamePlaces(await places(page, ALWAYS), before, "Home, signed in");
+      const moved = endBefore - (await tabEndOf(page, width));
+      expect(Math.abs(moved - (tabEnd - signedInEnd))).toBeLessThanOrEqual(0.5);
     });
 
     test("is in place in the first paint", async ({ page, browser }) => {
@@ -240,8 +280,14 @@ for (const width of [320, 390]) {
     page,
   }) => {
     await page.setViewportSize({ width, height: 900 });
-    for (const path of ["/", "/learn"]) {
-      await open(page, path);
+    for (const path of ["/", "/learn", "signed in"]) {
+      if (path === "signed in") {
+        await signIn(page);
+        await page.reload();
+        await expect(word(page, "profile")).toBeVisible();
+      } else {
+        await open(page, path);
+      }
       const links = page.getByRole("banner").getByRole("link");
       expect(await links.count()).toBe(6);
       for (const link of await links.all()) {

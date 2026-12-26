@@ -83,27 +83,32 @@ const TopContainer = memo<TopProps>(
       };
     });
 
-    let authLink: TopLink | null = null;
-    if (loggedIn && hasProfile) {
-      authLink = {
-        href: "/profile",
-        label: t("buttons.profile"),
-        labelWidth: t("wordWidths.profile"),
-        ariaLabel: t("ariaLabels.goToProfile"),
-        selected: selectedHref === "/profile",
-        placeholder: pathname === "/profile",
-        onClick: markPressed("/profile"),
-      };
-    } else if (!loggedIn && hasLogIn) {
-      authLink = {
-        href: "/login",
-        label: t("buttons.logIn"),
-        labelWidth: t("wordWidths.logIn"),
-        ariaLabel: t("ariaLabels.logInToAccount"),
-        selected: selectedHref === "/login",
-        onClick: handleLogInClick,
-      };
-    }
+    const authWidths = {
+      logIn: t("wordWidths.logIn"),
+      profile: t("wordWidths.profile"),
+    };
+    const logIn: TopLink | null =
+      !loggedIn && hasLogIn
+        ? {
+            href: "/login",
+            label: t("buttons.logIn"),
+            labelWidth: authWidths.logIn,
+            ariaLabel: t("ariaLabels.logInToAccount"),
+            selected: selectedHref === "/login",
+            onClick: handleLogInClick,
+          }
+        : null;
+    const profile: TopLink | null =
+      loggedIn && hasProfile && pathname !== "/profile"
+        ? {
+            href: "/profile",
+            label: t("buttons.profile"),
+            labelWidth: authWidths.profile,
+            ariaLabel: t("ariaLabels.goToProfile"),
+            selected: selectedHref === "/profile",
+            onClick: markPressed("/profile"),
+          }
+        : null;
 
     return (
       <>
@@ -116,7 +121,9 @@ const TopContainer = memo<TopProps>(
           }
           navLabel={t("ariaLabels.mainNavigation")}
           links={links}
-          authLink={authLink}
+          logIn={logIn}
+          profile={profile}
+          authWidths={authWidths}
           createRule={{
             label: t("buttons.createRule"),
             labelWidth: t("wordWidths.createRule"),
