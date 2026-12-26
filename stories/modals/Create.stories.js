@@ -1,4 +1,6 @@
+import { useState } from "react";
 import Create from "../../app/components/modals/Create";
+import TextArea from "../../app/components/controls/TextArea";
 import TextInput from "../../app/components/controls/TextInput";
 import coreValues from "../../messages/en/create/customRule/coreValues.json";
 import decisionApproaches from "../../messages/en/create/customRule/decisionApproaches.json";
@@ -263,4 +265,34 @@ export const NextButtonDisabled = {
     totalSteps: 3,
   },
   render: Template,
+};
+
+const lazyConsensusParts = [
+  "corePrinciple",
+  "stepByStepInstructions",
+  "objectionsDeadlocks",
+].map((section) => ({
+  section,
+  title: decisionApproaches.sectionHeadings[section],
+  description: lazyConsensus.label,
+  children: <TextArea defaultValue={lazyConsensus.sections[section]} />,
+}));
+
+/** It opens as tall as its tallest section. Next section fades in the words and nothing else moves. */
+export const Sections = {
+  args: { nextButtonText: "Next section", showBackButton: false },
+  render: function Sections(args) {
+    const [index, setIndex] = useState(0);
+    const shown = lazyConsensusParts[index];
+    return (
+      <Create
+        {...args}
+        {...shown}
+        isOpen
+        otherSections={lazyConsensusParts.filter((part) => part !== shown)}
+        onClose={() => {}}
+        onNext={() => setIndex((index + 1) % lazyConsensusParts.length)}
+      />
+    );
+  },
 };

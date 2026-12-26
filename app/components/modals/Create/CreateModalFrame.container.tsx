@@ -10,10 +10,13 @@
 import { memo } from "react";
 import { useVisualViewportHeight } from "../../../hooks";
 import { CreateModalFrameView } from "./CreateModalFrame.view";
+import { useHeldHeight } from "./dialogHeight";
 import type { CreateModalFrameProps } from "./CreateModalFrame.types";
 
 const CreateModalFrameContainer = memo<CreateModalFrameProps>((props) => {
   const viewport = useVisualViewportHeight(props.isOpen);
+
+  useHeldHeight(props.isOpen, props.dialogRef);
 
   return (
     <CreateModalFrameView

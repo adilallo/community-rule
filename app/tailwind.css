@@ -146,6 +146,25 @@
   animation: motion-rise var(--motion-arrive) var(--ease-arrive) backwards;
 }
 
+/* A dialog and the dark layer behind it. */
+@utility motion-dialog {
+  &::before {
+    animation: motion-fade var(--motion-arrive) var(--ease-arrive) backwards;
+  }
+  & > * {
+    animation: motion-rise var(--motion-arrive) var(--ease-arrive) backwards;
+  }
+}
+
+/* The copy of a closed dialog. What moved in it holds still. */
+@utility motion-leave {
+  animation: motion-leave var(--motion-change) var(--ease-arrive) forwards;
+  &::before,
+  & * {
+    animation: none;
+  }
+}
+
 /* A bar that fills by `scaleX`, from its left end. */
 @utility motion-progress {
   transform-origin: left;
@@ -156,6 +175,12 @@
 
 @keyframes motion-fade {
   from {
+    opacity: 0;
+  }
+}
+
+@keyframes motion-leave {
+  to {
     opacity: 0;
   }
 }
