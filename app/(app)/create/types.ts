@@ -5,6 +5,7 @@
  * including step types, state management, and context interfaces.
  */
 
+import type { CommunityPlace } from "../../../lib/create/communityPlace";
 import type { CustomMethodCardFieldBlock } from "../../../lib/create/customMethodCardFieldBlocks";
 import type { MethodFacetApiSectionId } from "../../../lib/create/customRuleFacets";
 
@@ -115,6 +116,8 @@ export interface CreateFlowState {
   communityContext?: string;
   /** Optional city or region from the description step. */
   communityLocation?: string;
+  /** The place picked for that text. Read it with `placeOf`. */
+  communityPlace?: CommunityPlace;
   /** Email collected on the “Save your progress” step (Figma Flow — Text `20097:14948`). */
   communitySaveEmail?: string;
   /**
@@ -278,6 +281,12 @@ export interface CreateFlowState {
 }
 
 /**
+ * Where the draft on the page was read. `unread`: the account may hold one that
+ * could not be loaded.
+ */
+export type CreateFlowDraftSource = "browser" | "account" | "unread";
+
+/**
  * Context value interface for CreateFlowContext
  * Provides state management and navigation capabilities
  */
@@ -340,4 +349,10 @@ export interface CreateFlowContextValue {
    * releases only its own wait: two loads can overlap when the address changes.
    */
   waitForAccountDraft: () => () => void;
+  draftSource: CreateFlowDraftSource;
+  setDraftSource: (_source: CreateFlowDraftSource) => void;
+  /** Goes up with each {@link loadAccountDraft}. */
+  accountDraftAttempt: number;
+  /** Reads the account's draft again, after a load that failed. */
+  loadAccountDraft: () => void;
 }
