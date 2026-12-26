@@ -66,7 +66,11 @@ function keepNewestRule(
   kept: StoredLastPublishedRule | null,
   rule: StoredLastPublishedRule,
 ): boolean {
-  if (kept && publishedRuleVersion(kept) === publishedRuleVersion(rule)) {
+  if (
+    kept &&
+    publishedRuleVersion(kept) === publishedRuleVersion(rule) &&
+    kept.ownerEmail === rule.ownerEmail
+  ) {
     return true;
   }
   try {
