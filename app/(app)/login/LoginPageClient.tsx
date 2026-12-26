@@ -25,9 +25,14 @@ function LoginLoadingFallback() {
 type LoginPageClientProps = {
   /** Set when an invitation for someone else was opened while logged in. */
   wrongAccount: WrongInviteAccount | null;
+  /** The address of an invitation opened in this browser. */
+  invitedEmail?: string;
 };
 
-function LoginWithSearchParams({ wrongAccount }: LoginPageClientProps) {
+function LoginWithSearchParams({
+  wrongAccount,
+  invitedEmail,
+}: LoginPageClientProps) {
   const router = useRouter();
   const t = useTranslation("pages.login");
   const headingId = useId();
@@ -51,6 +56,7 @@ function LoginWithSearchParams({ wrongAccount }: LoginPageClientProps) {
       >
         <LoginForm
           wrongAccount={wrongAccount}
+          initialEmail={invitedEmail}
           onClose={closeToHome}
           headingId={headingId}
         />
@@ -65,10 +71,14 @@ function LoginWithSearchParams({ wrongAccount }: LoginPageClientProps) {
  */
 export default function LoginPageClient({
   wrongAccount,
+  invitedEmail,
 }: LoginPageClientProps) {
   return (
     <Suspense fallback={<LoginLoadingFallback />}>
-      <LoginWithSearchParams wrongAccount={wrongAccount} />
+      <LoginWithSearchParams
+        wrongAccount={wrongAccount}
+        invitedEmail={invitedEmail}
+      />
     </Suspense>
   );
 }
