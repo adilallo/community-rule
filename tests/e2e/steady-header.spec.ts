@@ -1,0 +1,293 @@
+import { expect, test, type Locator, type Page } from "@playwright/test";
+import sharp from "sharp";
+import header from "../../messages/en/components/header.json";
+
+/** Header height, and where Home's tab ends, counted from the header's right edge. */
+const HEADER = [
+  { width: 320, height: 44, tabTop: 8, tabEnd: 95 },
+  { width: 390, height: 44, tabTop: 8, tabEnd: 95 },
+  { width: 430, height: 44, tabTop: 8, tabEnd: 129 },
+  { width: 768, height: 48, tabTop: 8, tabEnd: 194 },
+  { width: 1024, height: 88, tabTop: 16, tabEnd: 358 },
+  { width: 1280, height: 88, tabTop: 16, tabEnd: 358 },
+  { width: 1440, height: 96, tabTop: 16, tabEnd: 376 },
+  { width: 1920, height: 96, tabTop: 16, tabEnd: 376 },
+];
+const WIDEST = 1440;
+const PAGES = ["/", "/learn", "/workshops", "/about", "/templates"];
+const WORDS = {
+  workshops: header.navigation.workshops,
+  learn: header.navigation.learn,
+  about: header.navigation.about,
+  logIn: header.buttons.logIn,
+  profile: header.buttons.profile,
+  createRule: header.buttons.createRule,
+};
+type Word = keyof typeof WORDS;
+const SIGNED_OUT: Word[] = [
+  "workshops",
+  "learn",
+  "about",
+  "logIn",
+  "createRule",
+];
+
+const word = (page: Page, name: Word) =>
+  page.getByRole("banner").getByText(WORDS[name], { exact: true });
+
+async function boxOf(locator: Locator) {
+  await expect(locator).toBeVisible();
+  const box = await locator.boundingBox();
+  if (!box) throw new Error("Not on the page");
+  return box;
+}
+
+/** Where every part of the header stands, and where the page below starts. */
+async function places(page: Page, words: Word[]) {
+  const banner = await boxOf(page.getByRole("banner"));
+  const logo = await boxOf(page.getByRole("banner").locator("img").first());
+  const found: Record<string, number> = {
+    "header top": banner.y,
+    "header height": banner.height,
+    "page start": (await boxOf(page.getByRole("main"))).y,
+    "logo x": logo.x,
+    "logo y": logo.y,
+    "logo width": logo.width,
+  };
+  for (const name of words) {
+    const box = await boxOf(word(page, name));
+    found[`${name} x`] = box.x;
+    found[`${name} y`] = box.y;
+  }
+  return found;
+}
+
+function expectSamePlaces(
+  found: Record<string, number>,
+  wanted: Record<string, number>,
+  where: string,
+) {
+  for (const [part, at] of Object.entries(wanted)) {
+    expect
+      .soft(Math.abs(found[part] - at), `${part} on ${where}`)
+      .toBeLessThanOrEqual(0.5);
+  }
+}
+
+async function open(page: Page, path: string) {
+  await page.goto(path);
+  await page.evaluate(() => document.fonts.ready);
+}
+
+async function signIn(page: Page) {
+  const replies = {
+    "auth/session": { user: { id: "u1", email: "ana@example.org" } },
+    "rules/me": { rules: [] },
+    "drafts/me": { draft: null },
+  };
+  for (const [path, json] of Object.entries(replies)) {
+    await page.route(`**/api/${path}`, (route) => route.fulfill({ json }));
+  }
+}
+
+for (const { width, height, tabTop, tabEnd } of HEADER) {
+  test.describe(`header at ${width}`, () => {
+    test.use({ viewport: { width, height: 900 } });
+
+    test("stands still between Home and the other pages", async ({ page }) => {
+      await open(page, PAGES[0]);
+      const home = await places(page, SIGNED_OUT);
+      expect(home["header top"]).toBe(0);
+      expect(home["header height"]).toBe(height);
+      expect(home["page start"]).toBe(height);
+
+      const end = await boxOf(page.locator("header [data-tab-end]:visible"));
+      const rightEdge = (width + Math.min(width, WIDEST)) / 2;
+      expect(end.y).toBe(tabTop);
+      expect(
+        Math.abs(rightEdge - end.x - end.width - tabEnd),
+      ).toBeLessThanOrEqual(0.5);
+
+      for (const path of PAGES.slice(1)) {
+        await open(page, path);
+        expectSamePlaces(await places(page, SIGNED_OUT), home, path);
+        expect(
+          await page.evaluate(() => document.documentElement.scrollWidth),
+        ).toBeLessThanOrEqual(width);
+      }
+    });
+
+    test("stands still between Home and Profile", async ({ page }) => {
+      const both: Word[] = ["workshops", "learn", "about", "createRule"];
+      await signIn(page);
+      await open(page, "/");
+      await expect(word(page, "profile")).toBeVisible();
+      const home = await places(page, both);
+      await open(page, "/profile");
+      await expect(word(page, "logIn")).toBeHidden();
+      expectSamePlaces(await places(page, both), home, "/profile");
+    });
+
+    test("is in place in the first paint", async ({ page, browser }) => {
+      await open(page, "/");
+      const loaded = await places(page, SIGNED_OUT);
+      // Without scripts nothing can move a late header into the page.
+      const noScripts = await browser.newContext({
+        javaScriptEnabled: false,
+        viewport: { width, height: 900 },
+      });
+      try {
+        const first = await noScripts.newPage();
+        await first.goto("/");
+        expectSamePlaces(
+          await places(first, SIGNED_OUT),
+          loaded,
+          "first paint",
+        );
+      } finally {
+        await noScripts.close();
+      }
+    });
+
+    test("does not move when the fonts arrive", async ({ page, browser }) => {
+      await open(page, "/");
+      const loaded = await places(page, SIGNED_OUT);
+      const context = await browser.newContext({
+        viewport: { width, height: 900 },
+      });
+      try {
+        const early = await context.newPage();
+        await early.route("**/*.woff2", (route) => route.abort());
+        await open(early, "/");
+        expectSamePlaces(await places(early, SIGNED_OUT), loaded, "no fonts");
+      } finally {
+        await context.close();
+      }
+    });
+
+    test("keeps the pressed Create rule clear of the yellow", async ({
+      page,
+    }) => {
+      await open(page, "/");
+      const link = page
+        .getByRole("banner")
+        .getByRole("link", { name: header.ariaLabels.createNewRule });
+      const box = await boxOf(link);
+      const left = Math.max(0, Math.floor(box.x) - 40);
+      const clip = {
+        x: left,
+        y: 0,
+        width: Math.min(width - left, Math.ceil(box.width) + 80),
+        height: height + 40,
+      };
+      const pixels = async () => {
+        const picture = sharp(await page.screenshot({ clip, scale: "css" }));
+        const { data, info } = await picture
+          .removeAlpha()
+          .raw()
+          .toBuffer({ resolveWithObject: true });
+        return { data, columns: info.width };
+      };
+
+      const settled = () =>
+        link.evaluate((node) =>
+          Promise.all(
+            node
+              .getAnimations({ subtree: true })
+              .map((change) => change.finished),
+          ).then(() => undefined),
+        );
+
+      const atRest = await pixels();
+      await link.evaluate((node) => (node.style.opacity = "0"));
+      await settled();
+      const without = await pixels();
+      await link.evaluate((node) => (node.style.opacity = ""));
+      await link.hover();
+      await page.mouse.down();
+      await settled();
+      const pressed = await pixels();
+
+      const { columns } = without;
+      const yellow: number[][] = [];
+      const outline: number[][] = [];
+      for (let at = 0; at < without.data.length; at += 3) {
+        const spot = [(at / 3) % columns, Math.floor(at / 3 / columns)];
+        const [red, green, blue] = without.data.subarray(at, at + 3);
+        if (red > 200 && green > 200 && blue < 230) yellow.push(spot);
+        // Less than this is the edge of a round corner, drawn anew.
+        const changed = [0, 1, 2].some(
+          (part) =>
+            Math.abs(atRest.data[at + part] - pressed.data[at + part]) > 60,
+        );
+        if (changed) outline.push(spot);
+      }
+      let nearest = Infinity;
+      for (const [x, y] of outline) {
+        for (const [toX, toY] of yellow) {
+          nearest = Math.min(nearest, Math.hypot(x - toX, y - toY));
+        }
+      }
+      expect(outline.length).toBeGreaterThan(0);
+      expect(yellow.length).toBeGreaterThan(0);
+      expect(nearest).toBeGreaterThanOrEqual(5);
+    });
+  });
+}
+
+for (const width of [320, 390]) {
+  test(`every header link is 24 by 24 to a finger at ${width}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    for (const path of ["/", "/learn"]) {
+      await open(page, path);
+      const links = page.getByRole("banner").getByRole("link");
+      expect(await links.count()).toBe(6);
+      for (const link of await links.all()) {
+        const missed = await link.evaluate((node) => {
+          const box = node.getBoundingClientRect();
+          const x = box.x + box.width / 2;
+          const y = box.y + box.height / 2;
+          return [
+            [-11.5, 0],
+            [11.5, 0],
+            [0, -11.5],
+            [0, 11.5],
+          ].filter(
+            ([right, down]) =>
+              !node.contains(document.elementFromPoint(x + right, y + down)),
+          );
+        });
+        expect(missed).toEqual([]);
+      }
+    }
+  });
+}
+
+test("each word is as wide as the number kept for it", async ({ page }) => {
+  const widthInEm = (name: Word) =>
+    word(page, name).evaluate((node) => {
+      const text = document.createRange();
+      text.selectNodeContents(node);
+      return (
+        text.getBoundingClientRect().width /
+        parseFloat(getComputedStyle(node).fontSize)
+      );
+    });
+  const check = async (names: Word[]) => {
+    for (const name of names) {
+      expect
+        .soft(
+          Math.abs((await widthInEm(name)) - Number(header.wordWidths[name])),
+          `"${WORDS[name]}" against wordWidths.${name} in header.json`,
+        )
+        .toBeLessThanOrEqual(0.03);
+    }
+  };
+  await open(page, "/learn");
+  await check(SIGNED_OUT);
+  await signIn(page);
+  await open(page, "/learn");
+  await check(["profile"]);
+});
