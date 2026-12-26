@@ -602,20 +602,25 @@ export function ConfirmStakeholdersScreen() {
     });
   };
 
+  const shownLine =
+    ruleId && readerCount > 0 ? "descriptionInvited" : "description";
   const header = (
     <div className="flex w-full min-w-0 flex-col gap-[var(--space-300)]">
       <CreateFlowHeaderLockup
         title={t("title")}
         description={
           <span className="grid measure-medium text-medium-paragraph *:[grid-area:1/1]">
-            {/* Keeps the height, so nothing moves when the words change. */}
-            <span className={isOnTheirWay ? "invisible" : ""}>
-              {t(
-                ruleId && readerCount > 0
-                  ? "descriptionInvited"
-                  : "description",
-              )}
-            </span>
+            {/* Both lines keep their height, so nothing moves when the words change. */}
+            {(["description", "descriptionInvited"] as const).map((line) => (
+              <span
+                key={line}
+                className={
+                  isOnTheirWay || line !== shownLine ? "invisible" : ""
+                }
+              >
+                {t(line)}
+              </span>
+            ))}
             {isOnTheirWay ? (
               <span className="motion-fade">{t("onTheirWay")}</span>
             ) : null}

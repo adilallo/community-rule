@@ -925,12 +925,16 @@ describe("Invite your members footer", () => {
         "People you already invited can still read the Rule. Only new people get an email.";
       isOnRule(row("rosa@example.org"));
       await openFromProfile();
-      expect(await screen.findByText(again)).toBeInTheDocument();
-      expect(screen.queryByText(first)).toBeNull();
+      await waitFor(() =>
+        expect(screen.getByText(again)).not.toHaveClass("invisible"),
+      );
+      expect(screen.getByText(first)).toHaveClass("invisible");
 
       await pressWhenReady("Remove rosa@example.org");
-      expect(await screen.findByText(first)).toBeInTheDocument();
-      expect(screen.queryByText(again)).toBeNull();
+      await waitFor(() =>
+        expect(screen.getByText(first)).not.toHaveClass("invisible"),
+      );
+      expect(screen.getByText(again)).toHaveClass("invisible");
     });
 
     it.each([
