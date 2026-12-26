@@ -73,8 +73,8 @@ export function ProfileRuleShapes() {
           <div className="flex h-[var(--rule-text-line)] items-center">
             <div className={`h-3 w-[320px] ${BAR_CLASS}`} />
           </div>
-          <div className="flex h-6 items-center justify-between">
-            <div className={`h-5 w-[70px] ${BAR_CLASS}`} />
+          <div className="flex h-[17px] items-center justify-between md:h-[18px]">
+            <div className={`h-4 w-[60px] ${BAR_CLASS}`} />
             <div className={`h-3 w-[140px] ${BAR_CLASS}`} />
           </div>
         </div>
@@ -90,14 +90,14 @@ export function ProfileOptionShapes() {
     <div
       aria-hidden="true"
       data-testid="profile-shapes"
-      className={`border-t border-[var(--color-border-default-tertiary)] ${WAIT_CLASS}`}
+      className={`border-t border-[var(--color-border-default-secondary)] ${WAIT_CLASS}`}
     >
       {OPTION_WIDTHS.map((width) => (
         <div
           key={width}
-          className="flex min-h-16 items-center gap-[var(--space-300)] border-b border-[var(--color-border-default-tertiary)]"
+          className="flex min-h-[65px] items-center gap-[var(--space-300)] border-b border-[var(--color-border-default-secondary)]"
         >
-          <div className={`size-6 ${BAR_CLASS} ${BREATH_CLASS}`} />
+          <div className={`ml-1 size-6 ${BAR_CLASS} ${BREATH_CLASS}`} />
           <div
             className={`h-3.5 ${BAR_CLASS} ${BREATH_CLASS}`}
             style={{ width }}
