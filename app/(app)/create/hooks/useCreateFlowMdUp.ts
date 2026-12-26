@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useMediaQuery } from "../../../hooks/useMediaQuery";
 
-/** `--breakpoint-md` (640px); same SSR/first-paint pattern as `useCreateFlowLgUp`. */
+/** `--breakpoint-md` (640px). */
 const CREATE_FLOW_MIN_WIDTH_MD = "(min-width: 640px)";
 
 /** True at viewport ≥640px (pairs with Tailwind `md:` on create-flow screens). */
