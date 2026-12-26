@@ -652,3 +652,47 @@ describe("Profile: exports before the account is deleted", () => {
     expect(screen.getAllByText(copy.actionError)).toHaveLength(1);
   });
 });
+
+describe("Profile: nobody logged in", () => {
+  const LOGIN = messages.pages.login.title;
+
+  it("opens the login with the invited address, and keeps it nowhere", async () => {
+    replies["GET /api/auth/session"] = () => ({
+      body: { user: null, invitedEmail: "ro@example.org" },
+    });
+    renderWithProviders(<ProfilePageClient />);
+    const dialog = await screen.findByRole("dialog", { name: LOGIN });
+    expect(within(dialog).getByRole("textbox")).toHaveValue("ro@example.org");
+    expect(calls.map((call) => call.key)).not.toContain("GET /api/rules/me");
+    expect(calls.map((call) => call.key)).not.toContain("GET /api/drafts/me");
+    expect(JSON.stringify([{ ...localStorage }, { ...sessionStorage }])).not
+      .toContain("ro@example.org");
+
+    await userEvent.click(
+      within(dialog).getByRole("button", {
+        name: messages.pages.login.sendMagicLink,
+      }),
+    );
+    await waitFor(() =>
+      expect(sent("POST /api/auth/magic-link/request")[0]?.body).toMatchObject({
+        email: "ro@example.org",
+        next: expect.stringMatching(/^\/profile/),
+      }),
+    );
+  });
+
+  it("waits for a press when no invitation was opened here", async () => {
+    replies["GET /api/auth/session"] = () => ({ body: { user: null } });
+    renderWithProviders(<ProfilePageClient />);
+    const logIn = await screen.findByRole("button", {
+      name: copy.signInCta,
+    });
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    await userEvent.click(logIn);
+    expect(
+      within(await screen.findByRole("dialog", { name: LOGIN })).getByRole(
+        "textbox",
+      ),
+    ).toHaveValue("");
+  });
+});

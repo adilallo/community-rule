@@ -7,6 +7,7 @@ import { getReadablePublishedRule } from "../../lib/server/publishedRules";
 vi.mock("next/navigation", () => ({ notFound: vi.fn(), redirect: vi.fn() }));
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
 vi.mock("../../lib/server/session", () => ({
+  getRuleReader: async () => ({ user: null, isInviteSession: false }),
   getSessionUser: async () => null,
 }));
 vi.mock("../../lib/server/publishedRules", () => ({

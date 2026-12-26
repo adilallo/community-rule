@@ -4,7 +4,7 @@ import { cache, type CSSProperties } from "react";
 import messages from "../../../../messages/en/index";
 import { invitedRulePath } from "../../../../lib/create/invitePaths";
 import { getReadablePublishedRule } from "../../../../lib/server/publishedRules";
-import { getSessionUser } from "../../../../lib/server/session";
+import { getRuleReader } from "../../../../lib/server/session";
 import { communityLogoUrl } from "../../../../lib/create/communityLogoUrl";
 import { ruleSurfaceColor } from "../../../../lib/create/previewSurfaceColor";
 import { parsePublishedDocumentForCommunityRuleDisplay } from "../../../../lib/create/publishedDocumentToDisplaySections";
@@ -23,20 +23,21 @@ interface PageProps {
 
 /** The metadata and the page both load the Rule. Without `cache`, one admin visit is logged twice. */
 const loadReadableRule = cache(async (id: string) => {
-  const user = await getSessionUser();
-  return getReadablePublishedRule({
+  const { user, isInviteSession } = await getRuleReader(id);
+  const resolved = await getReadablePublishedRule({
     idOrSlug: id,
     user,
     viaShareSlug: false,
     requestPath: `/rules/${id}`,
   });
+  return { resolved, isInviteSession };
 });
 
 export async function generateMetadata({
   params,
 }: PageProps): Promise<Metadata> {
   const { id } = await params;
-  const resolved = await loadReadableRule(id);
+  const { resolved } = await loadReadableRule(id);
   if (!resolved) {
     return {
       title: messages.pages.ruleDetail.notFoundTitle,
@@ -70,8 +71,11 @@ export async function generateMetadata({
 
 export default async function PublicRuleDetailPage({ params }: PageProps) {
   const { id } = await params;
-  const resolved = await loadReadableRule(id);
+  const { resolved, isInviteSession } = await loadReadableRule(id);
   if (!resolved) {
+    if (isInviteSession) {
+      redirect(`/login?next=${encodeURIComponent(`/rules/${id}`)}`);
+    }
     notFound();
   }
   const { rule, viewerIsOwner, viewerIsInvited } = resolved;

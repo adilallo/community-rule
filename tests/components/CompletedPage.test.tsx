@@ -36,6 +36,9 @@ vi.mock("../../lib/create/api", () => ({
     fetchPublishedRuleDetail(...args),
   patchRuleAgreement: (...args: unknown[]) => patchRuleAgreement(...args),
   loadServerDraft: () => loadServerDraft(),
+  fetchAuthSession: async () => ({
+    user: { id: "u1", email: "maker@example.org" },
+  }),
 }));
 
 const storedRuleFixture = {
