@@ -56,7 +56,7 @@ import { EMAIL_CHANGE_FORM_ID } from "./_components/EmailChangeDialog";
 import {
   PROFILE_TITLE_ID,
   ProfilePageSignedOutView,
-  ProfilePageStatusView,
+  ProfilePageFailedView,
   ProfilePageView,
   profileRuleCardId,
   type ProfileMessage,
@@ -743,13 +743,8 @@ export default function ProfilePageClient() {
   /** `List` L + Bricolage section titles — Figma `22143:900247`; matches `--breakpoint-xl` (1440px). */
   const isProfileXlUp = useMediaQuery("(min-width: 1440px)");
 
-  if (!sessionLoaded || (sessionFailed && !user)) {
-    return (
-      <ProfilePageStatusView
-        loadFailed={sessionLoaded}
-        onRetry={handleRetryLoad}
-      />
-    );
+  if (sessionFailed && !user) {
+    return <ProfilePageFailedView onRetry={handleRetryLoad} />;
   }
 
   /**
@@ -762,7 +757,7 @@ export default function ProfilePageClient() {
     </p>
   );
 
-  if (!user) {
+  if (sessionLoaded && !user) {
     return (
       <>
         {logoutStatus}
@@ -777,11 +772,17 @@ export default function ProfilePageClient() {
   }
 
   const showDraftCard = Boolean(draft && draft.hasDraft);
+  // A later load keeps what is already on the page.
+  const waitingForLists =
+    listStatus === "loading" && !rulesLoaded && !rulesError && draft === null;
 
   return (
     <>
       {logoutStatus}
       <ProfilePageView
+        waitingFor={
+          !sessionLoaded ? "session" : waitingForLists ? "lists" : null
+        }
         guestClaims={
           <PendingGuestClaimsPrompt
             rules={pendingGuestRules}

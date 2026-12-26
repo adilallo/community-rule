@@ -23,6 +23,13 @@ import { communityLogoUrl } from "../../../../lib/create/communityLogoUrl";
 import { readableSurfaceColor } from "../../../../lib/create/previewSurfaceColor";
 import type { ProfileGreeting } from "../utils/profileGreeting";
 import { EmailChangeDialog } from "./EmailChangeDialog";
+import {
+  PROFILE_CONTENT_FADE_CLASS,
+  ProfileHeadingShapes,
+  ProfileOptionShapes,
+  ProfileRuleShapes,
+  ProfileSectionHeadingShape,
+} from "./ProfileShapes";
 
 function draftBodyTextFromState(
   state: CreateFlowState,
@@ -57,6 +64,11 @@ const profileMessageRowClass =
 export type ProfileMessage = { title: string; description?: string };
 
 export type ProfilePageViewProps = {
+  /**
+   * What the page still waits for. Gray shapes stand in its place: for all of
+   * it before the session is known, then only for the lists.
+   */
+  waitingFor?: "session" | "lists" | null;
   greeting: ProfileGreeting;
   /** A person who deleted their last Rule is not asked to write a first one. */
   hadRule: boolean;
@@ -139,14 +151,8 @@ export type ProfilePageSignedOutViewProps = {
   profileLgUp: boolean;
 };
 
-/** Profile before the session is known, and when it could not be read. */
-export function ProfilePageStatusView({
-  loadFailed,
-  onRetry,
-}: {
-  loadFailed: boolean;
-  onRetry: () => void;
-}) {
+/** Profile when the session could not be read. */
+export function ProfilePageFailedView({ onRetry }: { onRetry: () => void }) {
   const t = useTranslation("pages.profile");
 
   return (
@@ -158,24 +164,17 @@ export function ProfilePageStatusView({
         >
           {t("pageTitle")}
         </h1>
-        {loadFailed ? null : (
-          <p className="text-small-paragraph text-[var(--color-content-default-secondary)]">
-            {t("loading")}
-          </p>
-        )}
       </div>
-      {loadFailed ? (
-        <div className={profileMessageRowClass}>
-          <Alert
-            type="toast"
-            status="danger"
-            title={t("profileLoadFailedTitle")}
-            description={t("profileLoadFailedDescription")}
-            actionLabel={t("profileLoadFailedRetry")}
-            onAction={onRetry}
-          />
-        </div>
-      ) : null}
+      <div className={profileMessageRowClass}>
+        <Alert
+          type="toast"
+          status="danger"
+          title={t("profileLoadFailedTitle")}
+          description={t("profileLoadFailedDescription")}
+          actionLabel={t("profileLoadFailedRetry")}
+          onAction={onRetry}
+        />
+      </div>
     </div>
   );
 }
@@ -192,7 +191,9 @@ export function ProfilePageSignedOutView({
 
   return (
     <div className="w-full bg-[var(--color-surface-default-primary)] text-[var(--color-content-default-primary)]">
-      <div className="page-container flex flex-col gap-8 pt-8 pb-8 md:pt-2 lg:gap-10 lg:pt-6">
+      <div
+        className={`page-container flex flex-col gap-8 pt-8 pb-8 md:pt-2 lg:gap-10 lg:pt-6 ${PROFILE_CONTENT_FADE_CLASS}`}
+      >
         <header
           className={
             profileLgUp
@@ -237,6 +238,7 @@ export function ProfilePageSignedOutView({
  * desktop empty `25032:88574`; `xl` list + section type `22143:900247` (`List` L `21844:4405`).
  */
 export function ProfilePageView({
+  waitingFor = null,
   greeting,
   hadRule,
   hasKit,
@@ -312,11 +314,12 @@ export function ProfilePageView({
     !showDraftCard &&
     !rulesError;
   const justFinished = greeting === "finished" && ownedRules.length > 0;
-  const welcomeBody = justFinished
-    ? t("welcomeBodyFirstRule")
-    : showDraftCard || ownedRules.length > 0
-      ? t("welcomeBodyReturn")
-      : undefined;
+  const welcomeBody =
+    justFinished && !ownedRules.some((rule) => rule.hasInvitedPeople)
+      ? t("welcomeBodyFirstRule")
+      : showDraftCard || ownedRules.length > 0
+        ? t("welcomeBodyReturn")
+        : undefined;
   const welcomeTitle =
     showEmptyYourRules && hadRule
       ? t("welcomeTitleReturn")
@@ -416,20 +419,30 @@ export function ProfilePageView({
             className={
               profileLgUp
                 ? "lg:sticky lg:top-0 lg:z-10 lg:bg-[var(--color-surface-default-primary)]"
-                : "flex flex-col gap-1 py-3 md:sticky md:top-0 md:z-10 md:bg-[var(--color-surface-default-primary)]"
+                : "py-3 md:sticky md:top-0 md:z-10 md:bg-[var(--color-surface-default-primary)]"
             }
           >
-            {profileLgUp ? (
+            {waitingFor ? (
+              <div className={profileLgUp ? "py-3" : undefined}>
+                <h1 id={PROFILE_TITLE_ID} className="sr-only">
+                  {t("pageTitle")}
+                </h1>
+                <p role="status" className="sr-only">
+                  {t("loadingStatus")}
+                </p>
+                <ProfileHeadingShapes />
+              </div>
+            ) : profileLgUp ? (
               <HeaderLockup
                 titleId={PROFILE_TITLE_ID}
                 title={welcomeTitle}
                 description={welcomeBody}
                 size="L"
                 justification="left"
-                className={welcomeBody ? "min-h-[122px] justify-center" : ""}
+                className={`${PROFILE_CONTENT_FADE_CLASS} ${welcomeBody ? "min-h-[122px] justify-center" : ""}`.trimEnd()}
               />
             ) : (
-              <>
+              <div className={`flex flex-col gap-1 ${PROFILE_CONTENT_FADE_CLASS}`}>
                 <h1
                   id={PROFILE_TITLE_ID}
                   className="font-bricolage-grotesque text-x-small-heading text-[var(--color-content-default-primary)] md:text-medium-heading"
@@ -441,7 +454,7 @@ export function ProfilePageView({
                     {welcomeBody}
                   </p>
                 ) : null}
-              </>
+              </div>
             )}
           </header>
 
@@ -449,15 +462,23 @@ export function ProfilePageView({
             <div className="flex min-w-0 w-full flex-col gap-10 lg:min-w-0 lg:flex-1">
               <section
                 className="flex min-w-0 w-full flex-col gap-4 lg:gap-6"
-                aria-labelledby="profile-rules-heading"
+                aria-labelledby={
+                  waitingFor === "session" ? undefined : "profile-rules-heading"
+                }
               >
-                <h2
-                  id="profile-rules-heading"
-                  className={profileSectionHeadingClass}
-                >
-                  {t("yourRulesHeading")}
-                </h2>
-                {showEmptyYourRules ? (
+                {waitingFor === "session" ? (
+                  <ProfileSectionHeadingShape />
+                ) : (
+                  <h2
+                    id="profile-rules-heading"
+                    className={profileSectionHeadingClass}
+                  >
+                    {t("yourRulesHeading")}
+                  </h2>
+                )}
+                {waitingFor ? (
+                  <ProfileRuleShapes />
+                ) : showEmptyYourRules ? (
                   <NoRules
                     title={t(
                       hadRule ? "emptyCardTitleReturn" : "emptyCardTitle",
@@ -471,9 +492,12 @@ export function ProfilePageView({
                     browseHref="/templates"
                     kitLabel={hasKit ? t("emptyCardKit") : undefined}
                     kitHref={hasKit ? "/kit" : undefined}
+                    className={PROFILE_CONTENT_FADE_CLASS}
                   />
                 ) : (
-                  <div className="flex flex-col gap-4 md:gap-6">
+                  <div
+                    className={`flex flex-col gap-4 md:gap-6 ${PROFILE_CONTENT_FADE_CLASS}`}
+                  >
                     {showDraftCard && draft?.hasDraft ? (
                       <Rule
                         title={draftTitle || t("draftHeading")}
@@ -565,7 +589,7 @@ export function ProfilePageView({
 
               {belongToRules.length > 0 ? (
                 <section
-                  className="flex min-w-0 w-full flex-col gap-4 lg:gap-6"
+                  className={`flex min-w-0 w-full flex-col gap-4 lg:gap-6 ${PROFILE_CONTENT_FADE_CLASS}`}
                   aria-labelledby="profile-belong-to-heading"
                 >
                   <h2
@@ -597,22 +621,36 @@ export function ProfilePageView({
 
             <section
               className="flex min-w-0 w-full flex-col gap-4 lg:min-w-0 lg:flex-1 lg:gap-6"
-              aria-labelledby="profile-options-heading"
+              aria-labelledby={
+                waitingFor === "session" ? undefined : "profile-options-heading"
+              }
             >
-              <h2
-                id="profile-options-heading"
-                className={profileSectionHeadingClass}
-              >
-                {t("yourOptionsHeading")}
-              </h2>
-              <nav aria-label={t("yourOptionsHeading")}>
-                <List
-                  items={profileOptionsItems}
-                  size={profileListSize}
-                  topDivider
-                  leadingIcon="edit"
-                />
-              </nav>
+              {waitingFor === "session" ? (
+                <>
+                  <ProfileSectionHeadingShape />
+                  <ProfileOptionShapes />
+                </>
+              ) : (
+                <>
+                  <h2
+                    id="profile-options-heading"
+                    className={profileSectionHeadingClass}
+                  >
+                    {t("yourOptionsHeading")}
+                  </h2>
+                  <nav
+                    aria-label={t("yourOptionsHeading")}
+                    className={PROFILE_CONTENT_FADE_CLASS}
+                  >
+                    <List
+                      items={profileOptionsItems}
+                      size={profileListSize}
+                      topDivider
+                      leadingIcon="edit"
+                    />
+                  </nav>
+                </>
+              )}
             </section>
           </div>
         </div>

@@ -154,7 +154,13 @@ describe.skipIf(databaseUrl === "")("Rule access writes on Postgres", () => {
       new NextRequest("https://x.test/api/rules/me"),
       undefined,
     );
-    expect((await res.json()).rules).toHaveLength(121);
+    const { rules } = (await res.json()) as {
+      rules: Array<{ id: string; hasInvitedPeople?: boolean }>;
+    };
+    expect(rules).toHaveLength(121);
+    expect(
+      rules.filter((rule) => rule.hasInvitedPeople).map((rule) => rule.id),
+    ).toEqual([ruleId]);
   });
 
   it("removes the reader and stops the mailed export link", async () => {

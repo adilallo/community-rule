@@ -547,6 +547,8 @@ export type MyPublishedRule = {
   /** `owner` = authored rule; `stakeholder` = accepted invite (view only). */
   role: "owner" | "stakeholder";
   logoUrl: string | null;
+  /** On the person's own Rules only. */
+  hasInvitedPeople?: boolean;
   surfaceColor: string | null;
 };
 

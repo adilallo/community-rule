@@ -339,9 +339,21 @@ describe("Profile: New email", () => {
     return { user, field };
   }
 
-  it("starts empty", async () => {
-    const { field } = await openChangeEmail();
+  it("starts empty, with no hint and a way back to Profile", async () => {
+    const { user, field } = await openChangeEmail();
     expect(field).toHaveValue("");
+    expect(field).not.toHaveAccessibleDescription();
+    const dialog = screen.getByRole("dialog", {
+      name: copy.emailChangeModalTitle,
+    });
+    expect(dialog).toHaveTextContent(copy.emailChangeModalDescription);
+
+    await user.click(
+      within(dialog).getByRole("button", { name: copy.emailChangeSentBack }),
+    );
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
   });
 
   it("sends the link when Enter is pressed in the field", async () => {
