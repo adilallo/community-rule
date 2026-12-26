@@ -400,7 +400,7 @@
       "label": "Supermajority rule",
       "supportText": "A proposal passes only when at least three quarters of the active members who vote say yes.",
       "sections": {
-        "corePrinciple": "Some decisions are too big to pass on a bare majority. A larger share protects members on the losing side and keeps big changes stable, because the next narrow vote cannot undo them. We ask for at least three quarters of the active members who vote, so every high bar in this Rule uses the same number. It pulls against speed, and it breaks when a small minority uses the high bar to block every change.",
+        "corePrinciple": "Some decisions are too big to pass on a bare majority. A larger share protects members on the losing side and keeps big changes stable, because the next narrow vote cannot undo them. We ask for at least three quarters of the active members who vote, unless another agreement sets its own share. It pulls against speed, and it breaks when a small minority uses the high bar to block every change.",
         "applicableScope": [
           "Changing this Rule",
           "Who can be a member",

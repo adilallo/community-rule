@@ -9,6 +9,8 @@ import { stripCopiedRuleDocument } from "../../lib/create/copiedRuleDocument";
 import { normalizePublishedDocumentForEdit } from "../../lib/create/normalizePublishedDocumentForEdit";
 import { keepStoredTypeAndPlace } from "../../lib/create/publishedRuleAnalytics";
 import useCases from "../../messages/en/pages/useCasesCompletedRules.json";
+import decisionApproaches from "../../messages/en/create/customRule/decisionApproaches.json";
+import earlier from "../fixtures/earlierLibraryWords.json";
 
 type Rule = {
   title: string;
@@ -79,8 +81,43 @@ const own = finished({
   },
 } as CreateFlowState);
 
+const supermajority = decisionApproaches.methods.find(
+  ({ id }) => id === "supermajority-rule",
+)!;
+
+/** A draft saved with library words that have changed since, all untouched. */
+const earlierDraft = {
+  title: "Fern Street Pantry",
+  communityContext: "We share food.",
+  selectedCoreValueIds: ["accessibility", "accountability"],
+  coreValuesChipsSnapshot: [
+    { id: "accessibility", label: "Accessibility", state: "selected" },
+    { id: "accountability", label: "Accountability", state: "selected" },
+  ],
+  coreValueDetailsByChipId: {
+    accessibility: {
+      meaning: earlier.valueMeanings.accessibility,
+      signals: "",
+    },
+    accountability: {
+      meaning: earlier.valueMeanings.accountability,
+      signals: "",
+    },
+  },
+  selectedCommunicationMethodIds: ["signal"],
+  selectedDecisionApproachIds: [supermajority.id],
+  decisionApproachDetailsById: {
+    [supermajority.id]: {
+      ...supermajority.sections,
+      corePrinciple: earlier.supermajorityCorePrinciple,
+    },
+  },
+} as unknown as CreateFlowState;
+const earlierRule = finished(earlierDraft);
+
 const copies: Array<[string, Rule]> = [
   ["A Profile copy", { ...own, title: `${own.title} 2` }],
+  ["the library's earlier words", earlierRule],
   ["An older Profile copy", { ...own, title: `${own.title} (Copy)` }],
   [
     "Make a copy",
@@ -154,6 +191,34 @@ describe("publishedRuleSaveIsEdit", () => {
     );
     expect(open({ sections: [] }).howToSuggestChanges).toBeUndefined();
     expect(publishedRuleSaveIsEdit(own, save(own))).toBe(false);
+  });
+
+  it("finishes and saves the library's earlier words as the draft holds them", () => {
+    for (const { document } of [earlierRule, save(earlierRule)]) {
+      const { coreValues, methodSelections } = document as {
+        coreValues: Array<{ chipId: string; meaning: string }>;
+        methodSelections: {
+          decisionApproaches: Array<{ sections: { corePrinciple: string } }>;
+        };
+      };
+      expect(coreValues.map(({ meaning }) => meaning)).toEqual([
+        earlier.valueMeanings.accessibility,
+        earlier.valueMeanings.accountability,
+      ]);
+      expect(
+        methodSelections.decisionApproaches[0].sections.corePrinciple,
+      ).toBe(earlier.supermajorityCorePrinciple);
+      expect(JSON.stringify(document)).not.toContain(
+        supermajority.sections.corePrinciple,
+      );
+    }
+    expect(save(earlierRule)).toEqual({
+      ...earlierRule,
+      document: {
+        ...earlierRule.document,
+        surfaceColor: expect.any(String),
+      },
+    });
   });
 
   it("is not an edit when the stored Rule is sent back as it is", () => {
