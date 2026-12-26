@@ -56,6 +56,14 @@ function useOverflowsY(): [
 }
 
 /**
+ * Two spaces and not `justify-center`, which would cut off the top of a tall
+ * title. The step gives up height to a message above the footer, and the space
+ * above the title starts with that height, or the title would move up.
+ */
+const CENTERED_HEADING_CLASS =
+  "tall:lg:before:flex-[1_1_var(--create-flow-notices-height,0px)] tall:lg:after:flex-[1_1_0px]";
+
+/**
  * Question beside its options: two halves from `lg`, stacked in the reading
  * measure below it. From `lg` only the options scroll, unless the window is
  * too short to pin the footer.
@@ -108,25 +116,12 @@ export function CreateFlowTwoColumnSelectShell({
               : ""
           } ${
             centerHeading
-              ? `tall:lg:min-h-0 tall:lg:overflow-y-auto tall:lg:pb-[28px] ${CREATE_FLOW_SCROLL_REGION_CLASS}`
+              ? `tall:lg:min-h-0 tall:lg:overflow-y-auto tall:lg:pb-[28px] ${CENTERED_HEADING_CLASS} ${CREATE_FLOW_SCROLL_REGION_CLASS}`
               : ""
           }`}
         >
-          {/* Auto margins, not `justify-center`, which would cut off the top of a tall heading. */}
-          <div
-            className={`title-column flex w-full flex-col items-start gap-[var(--space-200)] ${
-              centerHeading ? "tall:lg:my-auto" : ""
-            }`}
-          >
-            {centerHeading ? (
-              // The step gives up height to a message above the footer. The
-              // title gives up the same, or it would center higher.
-              <div className="w-full min-w-0 tall:lg:-mb-[var(--create-flow-notices-height,0px)]">
-                {header}
-              </div>
-            ) : (
-              header
-            )}
+          <div className="title-column flex w-full flex-col items-start gap-[var(--space-200)]">
+            {header}
           </div>
         </div>
         <div

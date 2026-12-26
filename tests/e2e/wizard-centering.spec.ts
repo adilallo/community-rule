@@ -315,7 +315,13 @@ test("a new value moves the title once and never while someone types", async ({
     expect(Math.abs(now.above - place.above)).toBeLessThan(0.1);
     expect(Math.abs(now.gap - place.gap)).toBeLessThan(0.1);
   };
-  const name = "Looking after the tools we share with each other";
+  const rows = () =>
+    values(page).evaluate((list) => {
+      const tops = [...list.querySelectorAll("button")].map(
+        (chip) => chip.getBoundingClientRect().top,
+      );
+      return new Set(tops.map(Math.round)).size;
+    });
 
   await button(page, "Search").click();
   await page.keyboard.type("rest");
@@ -323,15 +329,27 @@ test("a new value moves the title once and never while someone types", async ({
   await page.keyboard.press("Escape");
   await expectAt(before);
 
-  await button(page, "Write a value").click();
-  await expectAt(before);
-  await page.keyboard.type(name);
-  await expectAt(before);
-  await page.keyboard.press("Enter");
-  await button(page, "Add to Rule").click();
-  await expect(page.getByRole("dialog")).toHaveCount(0);
-  await expect(button(page, name)).toBeVisible();
-  const after = await valuesPlaces(page);
+  // The last row may have room for the first name, so names are added until one
+  // needs a row of its own.
+  const rowsBefore = await rows();
+  let after = before;
+  for (const name of [
+    "Looking after the tools we share with each other",
+    "Looking after the rooms we share with each other",
+  ]) {
+    await button(page, "Write a value").click();
+    await expectAt(before);
+    await page.keyboard.type(name);
+    await expectAt(before);
+    await page.keyboard.press("Enter");
+    await button(page, "Add to Rule").click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(button(page, name)).toBeVisible();
+    after = await valuesPlaces(page);
+    if ((await rows()) > rowsBefore) break;
+    await expectAt(before);
+  }
+  expect(await rows()).toBe(rowsBefore + 1);
   // One row is 30 with 8 above it, and half of that goes above the title.
   expect(before.above - after.above).toBeCloseTo(19, 0);
   expect(Math.abs(after.above - after.below)).toBeLessThanOrEqual(1);

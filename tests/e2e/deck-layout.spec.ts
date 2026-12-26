@@ -36,6 +36,32 @@ const PATHS = [
 
 const templateChips = templateChipsForSlug("consensus")!;
 
+/** Five agreements and the tile to write one. Without answers a deck shows seven. */
+const SIX_TILES = {
+  ...PATHS[1]!.draft,
+  selectedCommunicationMethodIds: [
+    "how-we-run-meetings",
+    "in-person-meetings",
+    "loomio",
+    "signal",
+    "code-of-conduct",
+  ],
+  selectedMembershipMethodIds: [
+    "members-approve-new-members",
+    "vouching",
+    "open-admission",
+    "companions",
+    "leave-and-return",
+  ],
+  selectedConflictManagementIds: [
+    "conflict-ladder",
+    "mediation",
+    "precautionary-suspension",
+    "graduated-responses",
+    "regular-debriefs",
+  ],
+};
+
 /**
  * Opens a step on a draft of its own. The draft is written from a page with no
  * scripts, since an open step can store the one it read back over it.
@@ -315,7 +341,13 @@ for (const { fits, decks, ...viewport } of [
       test(`${deck.step} ${fits ? "sits in the middle" : "scrolls from the top"}, and See all starts at the top`, async ({
         page,
       }) => {
-        await openDeck(page, deck, null);
+        await openDeck(
+          page,
+          deck,
+          fits && THREE_DECKS.some(({ step }) => step === deck.step)
+            ? SIX_TILES
+            : null,
+        );
         const place = await readPlace(page);
         expect(place.gap).toBeCloseTo(gap, 0);
         expect(place.scrolls).toBe(!fits);
@@ -344,18 +376,18 @@ const TEMPLATE_CONFLICT = {
   selectedConflictManagementIds: templateChips.conflictManagement,
 };
 
-for (const { width, height, step, title, draft = null } of [
-  { width: 1280, height: 800, step: 0, title: 183 },
-  { width: 1280, height: 800, step: 1, title: 183 },
-  { width: 1280, height: 800, step: 3, title: 183 },
+for (const { width, height, step, title, draft } of [
+  { width: 1280, height: 800, step: 0, title: 183, draft: SIX_TILES },
+  { width: 1280, height: 800, step: 1, title: 183, draft: SIX_TILES },
+  { width: 1280, height: 800, step: 3, title: 183, draft: SIX_TILES },
   { width: 1280, height: 800, step: 3, title: 248, draft: TEMPLATE_CONFLICT },
-  { width: 1024, height: 800, step: 1, title: 123 },
-  { width: 768, height: 1024, step: 0, title: 238 },
-  { width: 768, height: 1024, step: 1, title: 208 },
-  { width: 768, height: 1024, step: 3, title: 208 },
-  { width: 390, height: 844, step: 0, title: 93 },
-  { width: 390, height: 844, step: 1, title: 93 },
-  { width: 390, height: 844, step: 3, title: 93 },
+  { width: 1024, height: 800, step: 1, title: 123, draft: SIX_TILES },
+  { width: 768, height: 1024, step: 0, title: 238, draft: SIX_TILES },
+  { width: 768, height: 1024, step: 1, title: 208, draft: SIX_TILES },
+  { width: 768, height: 1024, step: 3, title: 208, draft: SIX_TILES },
+  { width: 390, height: 844, step: 0, title: 93, draft: SIX_TILES },
+  { width: 390, height: 844, step: 1, title: 93, draft: SIX_TILES },
+  { width: 390, height: 844, step: 3, title: 93, draft: SIX_TILES },
   { width: 390, height: 844, step: 3, title: 102, draft: TEMPLATE_CONFLICT },
 ]) {
   test.describe(`${width} by ${height}`, () => {
@@ -364,7 +396,9 @@ for (const { width, height, step, title, draft = null } of [
     const deck = DECKS[step]!;
     test(`${deck.step} starts its title at ${title}`, async ({ page }) => {
       await openDeck(page, deck, draft);
-      if (draft) await expect(page.locator("[data-card-id]")).toHaveCount(2);
+      await expect(page.locator("[data-card-id]")).toHaveCount(
+        draft === SIX_TILES ? 5 : 2,
+      );
       expect(
         Math.abs((await readPlace(page)).title - title),
       ).toBeLessThanOrEqual(1);
@@ -770,12 +804,19 @@ for (const { step, names } of [
           const text = document.createTreeWalker(button, NodeFilter.SHOW_TEXT);
           const words = document.createRange();
           words.selectNodeContents(text.nextNode()!);
-          const line = getComputedStyle(icon.querySelector("path, line")!);
+          // The icons are filled shapes, so the first line crossed at this
+          // height is measured, in the 24 the icon is drawn on.
+          const shape = icon.querySelector("path")!;
+          const point = icon.createSVGPoint();
+          point.y = 9.5;
+          let line = 0;
+          for (point.x = 0; point.x < 24; point.x += 0.05) {
+            if (shape.isPointInFill(point)) line += 0.05;
+            else if (line) break;
+          }
           return {
             size: [box.width, box.height],
-            line:
-              (parseFloat(line.strokeWidth) * box.width) /
-              icon.viewBox.baseVal.width,
+            line: Math.round(line * 10) / 10,
             gap:
               Math.round(
                 (words.getBoundingClientRect().left - box.right) * 10,
@@ -785,8 +826,8 @@ for (const { step, names } of [
       ),
     );
     expect(parts).toEqual([
-      { size: [14, 14], line: 0.875, gap: 6 },
-      { size: [14, 14], line: 0.875, gap: 5 },
+      { size: [14, 14], line: 1.5, gap: 6 },
+      { size: [14, 14], line: 1.5, gap: 5 },
     ]);
   });
 }
@@ -868,7 +909,8 @@ for (const viewport of [
         await undo();
         expect(Math.abs((await top()) - before)).toBeLessThan(1);
 
-        for (const away of [30, 0]) {
+        const last = (await page.locator("[data-card-id]").count()) - 1;
+        for (const away of [last, 0]) {
           await card.click();
           await press("Deselect");
           await scrollToCard(page, away);
