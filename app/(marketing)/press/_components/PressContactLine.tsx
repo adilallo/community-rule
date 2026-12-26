@@ -4,9 +4,9 @@ const { contact } = messages.pages.press;
 
 export const PRESS_MAILTO = `mailto:${contact.email}`;
 
-/** A line that names the one press contact, with the address as a link. */
+/** A line with the one press address as a link. */
 export default function PressContactLine({ line }: { line: string }) {
-  const [before, after] = line.replace("{name}", contact.name).split("{email}");
+  const [before, after] = line.split("{email}");
   return (
     <>
       {before}
