@@ -5,6 +5,7 @@ import { PostLoginDraftTransfer } from "../../app/(app)/create/PostLoginDraftTra
 import {
   CREATE_FLOW_ANONYMOUS_KEY,
   CREATE_FLOW_TRANSFER_PENDING_KEY,
+  clearAnonymousCreateFlowStorage,
 } from "../../app/(app)/create/utils/anonymousDraftStorage";
 import {
   keepCopy,
@@ -32,9 +33,11 @@ vi.mock("../../lib/create/api", () => ({
   saveDraftToServer: vi.fn().mockResolvedValue({ ok: true }),
 }));
 
-vi.mock("../../lib/create/flushPendingCommunityAvatar", () => ({
+vi.mock("../../lib/create/flushPendingCommunityAvatar", async (original) => ({
+  ...(await original<
+    typeof import("../../lib/create/flushPendingCommunityAvatar")
+  >()),
   flushPendingCommunityAvatar: vi.fn(),
-  forgetFlushedCommunityAvatarUrl: vi.fn(),
 }));
 
 vi.mock("../../lib/create/pendingCommunityAvatarUpload", () => ({
@@ -55,7 +58,8 @@ const replace = testRouter.replace;
 const sessionUser = { id: "user-1", email: "maya@example.com" };
 
 function StateProbe() {
-  const { state, updateState, markCreateFlowInteraction } = useCreateFlow();
+  const { state, updateState, clearState, markCreateFlowInteraction } =
+    useCreateFlow();
   return (
     <div>
       <button
@@ -66,6 +70,15 @@ function StateProbe() {
         }}
       >
         type
+      </button>
+      <button
+        type="button"
+        onClick={() => {
+          clearState();
+          clearAnonymousCreateFlowStorage();
+        }}
+      >
+        start over
       </button>
       <span data-testid="summary">{state.summary ?? ""}</span>
       <span data-testid="title">{state.title ?? ""}</span>
@@ -171,9 +184,8 @@ describe("PostLoginDraftTransfer", () => {
     await waitFor(() =>
       expect(replace).toHaveBeenCalledWith("/create/community-save"),
     );
-    expect(saveDraftToServer).toHaveBeenCalledWith(
-      expect.objectContaining({ title: "Garden Club" }),
-    );
+    // Saved now, a draft deleted by Start a new Rule would come back.
+    expect(saveDraftToServer).not.toHaveBeenCalled();
     expect(localStorage.getItem(CREATE_FLOW_ANONYMOUS_KEY)).toBe(opened);
     expect(clearPendingCommunityAvatarFile).not.toHaveBeenCalled();
     expect(screen.getByTestId("title")).not.toHaveTextContent("Garden Club");
@@ -304,6 +316,61 @@ describe("PostLoginDraftTransfer", () => {
       expect(screen.getByTestId("summary")).toHaveTextContent(
         "Typed meanwhile",
       );
+    });
+
+    it.each([
+      ["and starts typing", true, true],
+      ["and types nothing", false, true],
+      ["and starts typing, after a link without a stored flag", true, false],
+    ])(
+      "does not bring back a draft someone deletes during the save %s",
+      async (_name, types, hasStoredFlag) => {
+        if (!hasStoredFlag) {
+          localStorage.removeItem(CREATE_FLOW_TRANSFER_PENDING_KEY);
+        }
+        let finish: (_result: { ok: true }) => void = () => {};
+        vi.mocked(saveDraftToServer).mockReturnValue(
+          new Promise((resolve) => {
+            finish = resolve;
+          }),
+        );
+        renderTransfer();
+        await waitFor(() => expect(saveDraftToServer).toHaveBeenCalled());
+
+        fireEvent.click(screen.getByRole("button", { name: "start over" }));
+        if (types)
+          fireEvent.click(screen.getByRole("button", { name: "type" }));
+        finish({ ok: true });
+
+        // The link's marker would keep the account's draft from ever loading.
+        await waitFor(() =>
+          expect(replace).toHaveBeenCalledWith("/create/community-save"),
+        );
+        expect(screen.getByTestId("title")).toHaveTextContent("");
+        expect(screen.getByTestId("summary")).toHaveTextContent(
+          types ? "Typed meanwhile" : "",
+        );
+      },
+    );
+
+    it("does not save a draft someone deletes while its logo uploads", async () => {
+      let finish: (_result: { status: "none" }) => void = () => {};
+      vi.mocked(flushPendingCommunityAvatar).mockReturnValue(
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+      );
+      renderTransfer();
+      await waitFor(() =>
+        expect(flushPendingCommunityAvatar).toHaveBeenCalled(),
+      );
+
+      fireEvent.click(screen.getByRole("button", { name: "start over" }));
+      finish({ status: "none" });
+
+      await waitFor(() => expect(replace).toHaveBeenCalled());
+      expect(saveDraftToServer).not.toHaveBeenCalled();
+      expect(screen.getByTestId("title")).toHaveTextContent("");
     });
 
     it("finishes the transfer when the person moves to the next step during the save", async () => {

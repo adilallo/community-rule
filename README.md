@@ -79,3 +79,8 @@ Copyright (C) 2020 Media Enterprise Design Lab.
 User-facing content (guides, template copy, marketing text) is licensed
 under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/),
 as stated on [communityrule.info/about](https://communityrule.info/about/).
+
+The list of places is made from [GeoNames](https://www.geonames.org/) data,
+licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). It
+is not in this repository. We leave out some entries, shorten the labels and
+add search forms of the names.

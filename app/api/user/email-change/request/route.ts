@@ -21,7 +21,6 @@ import { logRouteError } from "../../../../../lib/server/requestId";
 import {
   dbUnavailable,
   errorJson,
-  forbidden,
   rateLimited,
   serverMisconfigured,
   unauthorized,
@@ -45,11 +44,6 @@ export const POST = apiRoute(SCOPE, async (request: NextRequest, _ctx, { request
   const session = await getSession();
   if (!session) {
     return unauthorized();
-  }
-  if (session.kind === "invite") {
-    return forbidden(
-      "Use a login link sent to your current email to change this account.",
-    );
   }
   const user = session.user;
 

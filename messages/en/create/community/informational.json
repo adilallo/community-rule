@@ -15,6 +15,10 @@
       "description": "Look over your Rule. Then invite members to read it and finish."
     }
   },
+  "draftInBrowser": "Your draft is saved in this browser. Continue to open the last question you reached.",
+  "draftInAccount": "Your draft is saved in your account. Continue to open the last question you reached.",
+  "startNewLine": "Want to write a different Rule?",
+  "startNew": "Start a new Rule",
   "kitLine": "Rather write it together at a meeting? The workshop kit takes your community through the same questions over five short meetings.",
   "kitLink": "Get the kit",
   "kitLinkAriaLabel": "Get the kit, opens in a new tab"

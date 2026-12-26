@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import messages from "../../../messages/en/index";
 import { routeMetadata } from "../../../lib/siteMetadata";
@@ -9,6 +10,7 @@ import {
   isWorkshopInquiryAdmin,
   workshopInquiryAdminToken,
 } from "../../../lib/server/workshopInquiryAdmin";
+import TeamPasswordForm from "../_components/TeamPasswordForm";
 
 export const metadata: Metadata = routeMetadata("/workshop-inquiries", {
   title: messages.metadata.workshopInquiries.title,
@@ -34,32 +36,13 @@ export default async function WorkshopInquiriesPage({
 
   if (!allowed) {
     return (
-      <section className="page-container section-space flex flex-col gap-4 text-[var(--color-content-default-primary)]">
-        <h1 className="x-large-heading text-[var(--color-content-default-primary)]">{copy.title}</h1>
-        <form action={unlock} className="flex max-w-md flex-col gap-3">
-          <label className="medium-label" htmlFor="workshop-inquiry-token">
-            {copy.unlockLabel}
-          </label>
-          <input
-            id="workshop-inquiry-token"
-            name="password"
-            type="password"
-            autoComplete="current-password"
-            className="h-12 rounded-[12px] border border-[var(--color-border-default-tertiary)] bg-black px-4"
-          />
-          {params.denied ? (
-            <p className="small-paragraph text-[var(--color-content-default-utility-negative)]">
-              {copy.unlockError}
-            </p>
-          ) : null}
-          <button
-            type="submit"
-            className="h-12 rounded-full bg-white px-4 font-medium text-black"
-          >
-            {copy.unlockButton}
-          </button>
-        </form>
-      </section>
+      <TeamPasswordForm
+        title={copy.title}
+        label={copy.unlockLabel}
+        button={copy.unlockButton}
+        error={params.denied ? copy.unlockError : undefined}
+        action={unlock}
+      />
     );
   }
 
@@ -69,11 +52,16 @@ export default async function WorkshopInquiriesPage({
 
   return (
     <section className="page-container section-space flex flex-col gap-6 text-[var(--color-content-default-primary)]">
-      <div className="flex items-center justify-between gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="x-large-heading text-[var(--color-content-default-primary)]">{copy.title}</h1>
-        <a href="/api/workshop-inquiries/export" className="medium-label underline">
-          {copy.export}
-        </a>
+        <div className="flex flex-wrap gap-4">
+          <Link href="/weekly-counts" className="medium-label underline">
+            {copy.weeklyCounts}
+          </Link>
+          <a href="/api/workshop-inquiries/export" className="medium-label underline">
+            {copy.export}
+          </a>
+        </div>
       </div>
       {rows.length === 0 ? (
         <p className="medium-paragraph">{copy.empty}</p>

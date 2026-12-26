@@ -1,9 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import "@testing-library/jest-dom/vitest";
 import { renderWithProviders } from "../utils/test-utils";
 
 const getSessionUser = vi.hoisted(() => vi.fn());
+const getInviteSession = vi.hoisted(() => vi.fn());
 const isDatabaseConfigured = vi.hoisted(() => vi.fn());
 const findStakeholder = vi.hoisted(() => vi.fn());
 const query = vi.hoisted(() => ({ current: "" }));
@@ -19,7 +21,10 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
   usePathname: () => "/login",
 }));
-vi.mock("../../lib/server/session", () => ({ getSessionUser }));
+vi.mock("../../lib/server/session", () => ({
+  getInviteSession,
+  getSessionUser,
+}));
 vi.mock("../../lib/server/env", () => ({
   isDatabaseConfigured,
   getSessionPepper: () => "pepper",
@@ -46,6 +51,8 @@ describe("/login", () => {
     isDatabaseConfigured.mockReturnValue(true);
     getSessionUser.mockReset();
     getSessionUser.mockResolvedValue({ id: "u1", email: "dani@example.com" });
+    getInviteSession.mockReset();
+    getInviteSession.mockResolvedValue(null);
   });
 
   it.each([
@@ -75,6 +82,24 @@ describe("/login", () => {
     renderWithProviders(await open({}));
     expect(redirect).not.toHaveBeenCalled();
     expect(screen.getByRole("textbox")).toBeInTheDocument();
+  });
+
+  it("fills in the address of an invitation opened in this browser", async () => {
+    getSessionUser.mockResolvedValue(null);
+    getInviteSession.mockResolvedValue({ user: { email: "ro@example.com" } });
+    renderWithProviders(await open({ next: "/rules/r1" }));
+    const field = screen.getByRole("textbox");
+    expect(field).toHaveValue("ro@example.com");
+    await userEvent.clear(field);
+    await userEvent.type(field, "other@example.com");
+    expect(field).toHaveValue("other@example.com");
+  });
+
+  it("shows an empty form when the invitation cannot be read", async () => {
+    getSessionUser.mockResolvedValue(null);
+    getInviteSession.mockRejectedValue(new Error("no database"));
+    renderWithProviders(await open({}));
+    expect(screen.getByRole("textbox")).toHaveValue("");
   });
 
   it("shows the form when the session cannot be read", async () => {
