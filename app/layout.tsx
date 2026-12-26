@@ -12,6 +12,8 @@ import {
   resolveRequestHost,
 } from "../lib/siteMetadata";
 import { umamiPublicPaths, umamiTracker } from "../lib/umami";
+import LiveRegions from "./_components/LiveRegions";
+import PageFocus from "./_components/PageFocus";
 import UmamiScript from "./_components/UmamiScript";
 import { EnabledPagesProvider } from "./contexts/EnabledPagesContext";
 import "./globals.css";
@@ -150,6 +152,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <Suspense fallback={null}>
           <Umami />
         </Suspense>
+        <LiveRegions />
+        <PageFocus />
         <div className="mx-auto flex min-h-screen w-full max-w-[1920px] flex-col">
           <EnabledPagesProvider pages={enabledPages()}>
             {children}
