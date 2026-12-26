@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { CreateFlowState } from "../../app/(app)/create/types";
+import { publishedRuleSaveIsEdit } from "../../lib/create/beginEditingPublishedRule";
 import { buildPublishPayload } from "../../lib/create/buildPublishPayload";
+import { stripCopiedRuleDocument } from "../../lib/create/copiedRuleDocument";
 import { withoutLibraryWordingRecord } from "../../lib/create/finishedCardWording";
 import { methodSupportTextFor } from "../../lib/create/finalReviewChipPresets";
 import { customMethodCardFieldBlocksByIdSchema } from "../../lib/create/customMethodCardFieldBlocks";
@@ -378,6 +380,34 @@ describe("a finished Rule stored only as text", () => {
     expect(printedLevels(finish(lazy), "Lazy consensus")).toEqual([older]);
     const other = edit(decisionInText("Majority rule", older));
     expect(printedLevels(finish(other), "Majority rule")).toEqual([older]);
+  });
+
+  it.each([
+    "Every active member. Silence counts as consent.",
+    "All of the members we ask. Saying nothing counts as a yes.",
+    "Every active member. Saying nothing counts as consent.",
+  ])("keeps this line of Lazy consensus in saves and copies: %s", (line) => {
+    const summary = "We lend tools to our neighbors.";
+    const original = decisionInText("Lazy consensus", line);
+    for (const stored of [
+      original,
+      stripCopiedRuleDocument(original),
+      normalizePublishedDocumentForEdit(original),
+    ]) {
+      let document: Record<string, unknown> = stored;
+      expect(printedLevels(document, "Lazy consensus")).toEqual([line]);
+      for (let save = 0; save < 2; save++) {
+        const saved = finish(edit(document));
+        expect(printedLevels(saved, "Lazy consensus")).toEqual([line]);
+        expect(
+          publishedRuleSaveIsEdit(
+            { summary, document },
+            { title: "Tern Street Tool Library", summary, document: saved },
+          ),
+        ).toBe(false);
+        document = saved;
+      }
+    }
   });
 
   const LINES_WITHOUT_A_LEVEL = [
