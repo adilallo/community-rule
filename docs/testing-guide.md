@@ -60,6 +60,9 @@ shared database.** Use the pre-release command to give them a fresh one.
 - `invitationDatabase` counts stored invitations against daily limits.
   `ruleFollowUpDatabase` checks which due messages a worker claims.
   `ruleCountsDatabase` checks which finished Rules count toward launch totals.
+- `inviteSessionDatabase` calls every route under `app/api` with an opened
+  invitation and expects a signed-out visitor's answer everywhere except for
+  the invited Rule.
 - `tests/unit/seedPilotRulesDatabase.test.ts` and
   `tests/unit/seedTeamRuleDatabase.test.ts` rewrite and delete Rules with
   a pilot’s name or the team Rule’s name. Each uses two connections to
@@ -67,10 +70,6 @@ shared database.** Use the pre-release command to give them a fresh one.
   the read and the write.
 
 ### Browser sign-in fixtures
-
-**Opened invitations** (`tests/unit/inviteSessionDatabase.test.ts`): the same
-setup. It calls every route under `app/api` with an invitation session and
-expects a signed-out visitor's answer everywhere except the invited Rule.
 
 **Save your progress to Profile** (`tests/e2e/save-progress-to-profile.spec.ts`):
 the tests that open a real login link need a local server with a throwaway
