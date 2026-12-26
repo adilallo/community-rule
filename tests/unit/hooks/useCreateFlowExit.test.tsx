@@ -4,6 +4,7 @@ import type { CreateFlowState } from "../../../app/(app)/create/types";
 import { publishedRuleVersion } from "../../../lib/create/publishedRuleVersion";
 import messages from "../../../messages/en/index";
 import { BOULDER_COLORADO } from "../../fixtures/places";
+import { ruleIsUnchanged } from "../../utils/ruleSaveCheck";
 
 const deleteServerDraft = vi.fn();
 const loadServerDraft = vi.fn();
@@ -88,6 +89,7 @@ describe("useCreateFlowExit", () => {
 
     const { result } = renderHook(() =>
       useCreateFlowExit({
+        checkBeforeSave: ruleIsUnchanged,
         state,
         currentStep: "edit-rule",
         clearState,
@@ -124,6 +126,7 @@ describe("useCreateFlowExit", () => {
     const { useCreateFlowExit } = await loadExitHook();
     const { result } = renderHook(() =>
       useCreateFlowExit({
+        checkBeforeSave: ruleIsUnchanged,
         state: { editingPublishedRuleId: "rule-1" },
         currentStep: "edit-rule",
         clearState,
@@ -158,6 +161,7 @@ describe("useCreateFlowExit", () => {
     const { useCreateFlowExit } = await loadExitHook();
     const { result } = renderHook(() =>
       useCreateFlowExit({
+        checkBeforeSave: ruleIsUnchanged,
         state: {
           editingPublishedRuleId: "rule-1",
           serverDraftRevision: savedAt,
@@ -185,6 +189,7 @@ describe("useCreateFlowExit", () => {
 
     const { result } = renderHook(() =>
       useCreateFlowExit({
+        checkBeforeSave: ruleIsUnchanged,
         state: {
           currentStep: "final-review",
           previewSurfaceColor: "hsl(12, 50%, 80%)",
@@ -219,6 +224,7 @@ describe("useCreateFlowExit", () => {
       const { useCreateFlowExit } = await loadExitHook();
       const { result } = renderHook(() =>
         useCreateFlowExit({
+          checkBeforeSave: ruleIsUnchanged,
           state,
           currentStep: "community-structure",
           clearState,
@@ -314,6 +320,7 @@ describe("useCreateFlowExit", () => {
           const { result, rerender } = renderHook(
             ({ state }) =>
               useCreateFlowExit({
+                checkBeforeSave: ruleIsUnchanged,
                 state,
                 currentStep: "community-structure",
                 clearState,
@@ -383,6 +390,7 @@ describe("useCreateFlowExit", () => {
         const { useCreateFlowExit } = await loadExitHook();
         const { result } = renderHook(() =>
           useCreateFlowExit({
+            checkBeforeSave: ruleIsUnchanged,
             state: draft,
             currentStep: "community-structure",
             clearState,
@@ -416,6 +424,7 @@ describe("useCreateFlowExit", () => {
           const { result, rerender } = renderHook(
             ({ state }: { state: CreateFlowState }) =>
               useCreateFlowExit({
+                checkBeforeSave: ruleIsUnchanged,
                 state,
                 currentStep: "community-structure",
                 clearState,
@@ -473,6 +482,7 @@ describe("useCreateFlowExit", () => {
       const { result, rerender } = renderHook(
         ({ state }: { state: CreateFlowState }) =>
           useCreateFlowExit({
+            checkBeforeSave: ruleIsUnchanged,
             state,
             currentStep: "community-name",
             clearState,
@@ -556,6 +566,7 @@ describe("useCreateFlowExit", () => {
       const { useCreateFlowExit } = await loadExitHook();
       const { result } = renderHook(() =>
         useCreateFlowExit({
+          checkBeforeSave: ruleIsUnchanged,
           state,
           currentStep: "edit-rule",
           clearState,

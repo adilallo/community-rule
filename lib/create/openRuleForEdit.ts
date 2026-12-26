@@ -3,6 +3,9 @@ import {
   storedRuleFromDetail,
   type StoredLastPublishedRule,
 } from "./lastPublishedRule";
+import { timeLimit } from "./timeLimit";
+
+const ANSWER_TIMEOUT_MS = 30_000;
 
 /**
  * `closed`: the server says this person cannot save to the Rule. It was
@@ -29,10 +32,7 @@ async function askForRule(
   return stored ? { outcome: "open", rule: stored } : { outcome: "failed" };
 }
 
-/** Loads a finished Rule for its owner, or says why it cannot be edited. */
-export async function openRuleForEdit(
-  id: string,
-): Promise<OpenRuleForEditResult> {
+async function askForRuleAndLogin(id: string): Promise<OpenRuleForEditResult> {
   const answer = await askForRule(id);
   if (answer.outcome !== "closed") return answer;
   const session = await fetchAuthSession();
@@ -40,4 +40,26 @@ export async function openRuleForEdit(
   if (!session.user) return { outcome: "loggedOut" };
   // They may have logged in between the two requests.
   return askForRule(id);
+}
+
+/**
+ * Loads a finished Rule for its owner, or says why it cannot be edited. A save
+ * waits for this, so no answer counts as `failed` after half a minute.
+ */
+export async function openRuleForEdit(
+  id: string,
+): Promise<OpenRuleForEditResult> {
+  const limit = timeLimit(ANSWER_TIMEOUT_MS);
+  try {
+    return await Promise.race([
+      askForRuleAndLogin(id),
+      new Promise<OpenRuleForEditResult>((resolve) => {
+        limit.signal.addEventListener("abort", () =>
+          resolve({ outcome: "failed" }),
+        );
+      }),
+    ]);
+  } finally {
+    limit.clear();
+  }
 }
