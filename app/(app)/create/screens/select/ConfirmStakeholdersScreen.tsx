@@ -433,7 +433,7 @@ export function ConfirmStakeholdersScreen() {
   // The draft on its way brings its own list and would replace this one.
   const addWaits = finishing || !draftRead;
 
-  const addFrom = (raw: string, forSending = false): boolean => {
+  const addFrom = (raw: string, forSending = false): string[] | null => {
     markCreateFlowInteraction();
     const { added, invalid, overLimit, skippedDuplicate } = parseInvitePaste(
       raw,
@@ -441,8 +441,9 @@ export function ConfirmStakeholdersScreen() {
       MAX_STAKEHOLDER_EMAILS,
       ownerEmail,
     );
+    const everyone = [...added, ...invitees];
     if (added.length > 0) {
-      persistInvitees([...added, ...invitees]);
+      persistInvitees(everyone);
       setJustAdded(added);
     }
     const isTaken = invalid.length === 0 && overLimit.length === 0;
@@ -451,7 +452,7 @@ export function ConfirmStakeholdersScreen() {
       setDraftEmail("");
       setFieldError(null);
       setPasteResult(null);
-      return true;
+      return everyone;
     }
 
     const entryCount =
@@ -461,13 +462,13 @@ export function ConfirmStakeholdersScreen() {
       if (added.length === 1) {
         setDraftEmail("");
         setFieldError(null);
-        return true;
+        return everyone;
       }
       setDraftEmail(raw.trim());
       if (overLimit.length > 0) setFieldError(t("maxStakeholders"));
       else if (skippedDuplicate > 0) setFieldError(t("duplicateEmail"));
       else setFieldError(t("invalidEmail"));
-      return isTaken;
+      return isTaken ? everyone : null;
     }
 
     setDraftEmail([...invalid, ...overLimit].join(", "));
@@ -506,22 +507,24 @@ export function ConfirmStakeholdersScreen() {
       );
     }
     setPasteResult(parts.length > 0 ? parts.join(" ") : null);
-    return isTaken;
+    return isTaken ? everyone : null;
   };
 
   useEffect(() => {
     setTakeTypedAddress(() => {
-      if (draftEmail.trim() !== "" && !addFrom(draftEmail, true)) {
+      const everyone =
+        draftEmail.trim() === "" ? invitees : addFrom(draftEmail, true);
+      if (!everyone) {
         fieldRef.current?.focus();
-        return false;
+        return null;
       }
       if (inviteMessageIsTooLong(state.inviteMessage)) {
         document
           .getElementById(twoColumns ? WIDE_MESSAGE_FIELD_ID : MESSAGE_FIELD_ID)
           ?.focus();
-        return false;
+        return null;
       }
-      return true;
+      return everyone;
     });
     return () => setTakeTypedAddress(null);
   });

@@ -10,8 +10,11 @@ import {
   type ReactNode,
 } from "react";
 
-/** Adds what is in the invite box. False when something in it cannot be sent to. */
-type TakeTypedAddress = () => boolean;
+/**
+ * Adds what is in the invite box and gives everyone who is then on the list.
+ * Null when something in the box cannot be sent to.
+ */
+type TakeTypedAddress = () => string[] | null;
 
 /** The last send in which every invitation went out. */
 export type SentInvites = { ruleId: string; emails: string[] };
@@ -35,7 +38,7 @@ type CreateFlowInviteBox = {
 
 const CreateFlowInviteBoxContext = createContext<CreateFlowInviteBox>({
   setTakeTypedAddress: () => {},
-  takeTypedAddress: () => true,
+  takeTypedAddress: () => [],
   hasTypedAddress: false,
   setHasTypedAddress: () => {},
   unsentOnRule: [],
@@ -57,7 +60,10 @@ export function CreateFlowInviteBoxProvider({
   const setTakeTypedAddress = useCallback((take: TakeTypedAddress | null) => {
     takeRef.current = take;
   }, []);
-  const takeTypedAddress = useCallback(() => takeRef.current?.() ?? true, []);
+  const takeTypedAddress = useCallback(
+    () => (takeRef.current ? takeRef.current() : []),
+    [],
+  );
   const [hasTypedAddress, setHasTypedAddress] = useState(false);
   const [unsentOnRule, setUnsentOnRule] = useState<string[]>([]);
   const [sentInvites, setSentInvites] = useState<SentInvites | null>(null);
