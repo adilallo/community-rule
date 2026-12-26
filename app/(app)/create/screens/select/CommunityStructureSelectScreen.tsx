@@ -362,11 +362,6 @@ export function CommunityStructureSelectScreen() {
   const showMaturityError =
     attempted && firstSelectedId(maturityOptions) == null;
 
-  const errorCount = Number(showMainError) + Number(showMaturityError);
-  const errorHeight = errorCount
-    ? `calc(${errorCount} * (var(--space-200) + var(--text-x-small-label--line-height)))`
-    : undefined;
-
   useShowMissingAnswer([
     ...(showMainError ? [MAIN_KIND_ID] : []),
     ...(showMaturityError ? [MATURITY_ID] : []),
@@ -393,6 +388,7 @@ export function CommunityStructureSelectScreen() {
           hasCompactAddButton
           addButtonAriaLabel={`${cs.mainKindMultiSelect.addButtonText}: ${cs.mainKindMultiSelect.label}`}
           errorMessage={showMainError ? cs.pickOneError : undefined}
+          errorLine="kept"
         />
       </div>
       <MultiSelect
@@ -439,7 +435,6 @@ export function CommunityStructureSelectScreen() {
 
   return (
     <CreateFlowTwoColumnSelectShell
-      errorHeight={errorHeight}
       header={
         <CreateFlowHeaderLockup
           title={cs.header.title}

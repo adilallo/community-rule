@@ -129,6 +129,117 @@ for (const [width, height] of [
   });
 }
 
+/**
+ * Per frame until read: how far the heading is from the top, and each question
+ * from the heading, which stays the same while the page glides.
+ */
+async function recordQuestions(page: Page) {
+  const frames = await page.evaluateHandle(() => {
+    const seen: number[][] = [];
+    const read = () => {
+      const topOf = (box: Element) => box.getBoundingClientRect().top;
+      const title = topOf(document.querySelector("main h1")!);
+      seen.push([
+        title,
+        ...[...document.querySelectorAll("main fieldset")].map(
+          (box) => topOf(box) - title,
+        ),
+      ]);
+      requestAnimationFrame(read);
+    };
+    requestAnimationFrame(read);
+    return seen;
+  });
+  return () => frames.jsonValue();
+}
+
+const ANSWERED = {
+  selectedOrganizationTypeIds: ["mutualAid"],
+  selectedMaturityIds: ["growthStage"],
+};
+const KIND = "What kind of community are you, mainly?";
+const HOW_LONG = "How long your community has existed";
+
+for (const reducedMotion of ["no-preference", "reduce"] as const) {
+  for (const [width, height] of [
+    [390, 844],
+    [1280, 800],
+  ]) {
+    for (const [question, answers] of [
+      [KIND, { ...ANSWERED, selectedOrganizationTypeIds: [] }],
+      [HOW_LONG, { ...ANSWERED, selectedMaturityIds: [] }],
+    ] as const) {
+      test(`the red words move no question at ${width}, ${reducedMotion}: ${question}`, async ({
+        page,
+      }) => {
+        await page.emulateMedia({ reducedMotion });
+        await open(page, "community-structure", width, height, answers);
+        const frames = await recordQuestions(page);
+        await expect
+          .poll(async () => (await frames()).length)
+          .toBeGreaterThan(2);
+        await button(page, "Next").click();
+        const error = page.getByText("Pick one to continue.");
+        await expect(error).toHaveCount(1);
+        await expect(error).toBeVisible();
+        await expect(
+          page.getByRole("radiogroup", { name: question }).getByRole("alert"),
+        ).toHaveCount(1);
+        await standsStill(page);
+        const [first, ...rest] = await frames();
+        expect(first).toHaveLength(5);
+        expect(rest.length).toBeGreaterThan(5);
+        // From 640 the whole step fits, so the heading stays as well.
+        const from = width < 640 ? 1 : 0;
+        for (const frame of rest)
+          for (let i = from; i < frame.length; i++)
+            expect(Math.abs(frame[i] - first[i])).toBeLessThan(1);
+      });
+    }
+  }
+}
+
+for (const step of ["community-structure", "community-size"]) {
+  test(`${step} fits at 1280 with and without the red words`, async ({
+    page,
+  }) => {
+    await open(page, step, 1280, 800);
+    const scrolls = () =>
+      page.evaluate(() =>
+        ["[data-create-flow-main]", "[data-create-flow-keep-place-scroll]"].map(
+          (selector) => {
+            const box = document.querySelector(selector)!;
+            return box.scrollHeight - box.clientHeight;
+          },
+        ),
+      );
+    expect(Math.max(...(await scrolls()))).toBeLessThanOrEqual(0);
+    await page.locator("footer").last().getByRole("button").last().click();
+    await expect(page.getByText("Pick one to continue.").first()).toBeVisible();
+    expect(Math.max(...(await scrolls()))).toBeLessThanOrEqual(0);
+  });
+}
+
+for (const [width, height] of [
+  [390, 844],
+  [320, 568],
+]) {
+  test(`the size step has no room for its red words before the press at ${width}`, async ({
+    page,
+  }) => {
+    await open(page, "community-size", width, height);
+    const last = (await page.getByRole("radio").last().boundingBox())!;
+    const step = await page.evaluate(() => {
+      const main = document.querySelector("[data-create-flow-main]")!;
+      return main.getBoundingClientRect().top + main.scrollHeight;
+    });
+    const footer = (await page.locator("footer").last().boundingBox())!;
+    const end = last.y + last.height;
+    // Either it fits, or only the 24 under every step come after the last answer.
+    expect(step <= footer.y + 1 || step - end <= 25).toBe(true);
+  });
+}
+
 test("Next moves nothing when the open question already shows", async ({
   page,
 }) => {

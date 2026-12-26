@@ -32,6 +32,16 @@ export default {
       options: ["default", "inverse"],
       description: "Color palette applied to the chips",
     },
+    errorMessage: {
+      control: "text",
+      description: "Red words for a question left unanswered",
+    },
+    errorLine: {
+      control: "select",
+      options: ["kept", "below"],
+      description:
+        "A line that is always free, or over what is under the chips",
+    },
     hasAddButton: {
       control: "boolean",
       description: "Whether to show the add button",

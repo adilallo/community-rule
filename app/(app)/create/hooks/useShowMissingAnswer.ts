@@ -9,7 +9,12 @@ const RED_WORDS = '[role="alert"], [data-missing-answer]';
 
 /** The page and the step each scroll on some screens, so both cut it off. */
 function isInView(question: HTMLElement): boolean {
-  const { top, bottom } = question.getBoundingClientRect();
+  const { top, bottom: answersEnd } = question.getBoundingClientRect();
+  // Under the last question the red words stand outside its box.
+  const wordsEnd = question
+    .querySelector(RED_WORDS)
+    ?.getBoundingClientRect().bottom;
+  const bottom = Math.max(answersEnd, wordsEnd ?? answersEnd);
   const step = question.closest("main")?.getBoundingClientRect();
   return (
     top >= Math.max(0, step?.top ?? 0) &&
@@ -20,8 +25,7 @@ function isInView(question: HTMLElement): boolean {
 /**
  * After a press on the main button with a required question left open: moves to
  * that question, unless it can be read already, and fades in its red words once
- * it stands still. Their line takes its room at the press. Focus goes to the
- * first answer of the question.
+ * it stands still. Focus goes to the first answer of the question.
  *
  * @param missingIds - Element ids of the open questions, top to bottom. Each
  * element holds its question, answers and red words.

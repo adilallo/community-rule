@@ -2,7 +2,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import "@testing-library/jest-dom/vitest";
 import { CreateFlowStepShell } from "../../app/(app)/create/components/CreateFlowStepShell";
 import {
-  CREATE_FLOW_ERROR_HEIGHT,
   CREATE_FLOW_NOTICES_HEIGHT,
   CREATE_FLOW_NOTICES_ID,
 } from "../../app/(app)/create/components/createFlowLayoutTokens";
@@ -72,21 +71,6 @@ describe("CreateFlowStepShell", () => {
     expect(heightKept(container)).toBe("0px");
     unmount();
     expect(notices.disconnect).toHaveBeenCalledOnce();
-  });
-
-  it("takes the height of an error from the space under the step", () => {
-    const step = (errorHeight?: string) => (
-      <CreateFlowStepShell centered errorHeight={errorHeight}>
-        <h1>Heading</h1>
-      </CreateFlowStepShell>
-    );
-    const { container, rerender } = render(step());
-    const root = container.firstElementChild as HTMLElement;
-    expect(root.style.getPropertyValue(CREATE_FLOW_ERROR_HEIGHT)).toBe("");
-    rerender(step("26px"));
-    expect(root.style.getPropertyValue(CREATE_FLOW_ERROR_HEIGHT)).toBe("26px");
-    rerender(step());
-    expect(root.style.getPropertyValue(CREATE_FLOW_ERROR_HEIGHT)).toBe("");
   });
 
   it("leaves other steps as they were", () => {

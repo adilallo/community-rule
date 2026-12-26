@@ -102,6 +102,21 @@ describe("useShowMissingAnswer", () => {
     expect(screen.getByText("Pick kind")).toHaveClass("motion-fade");
   });
 
+  it("moves when only the red words under the question are out of view", () => {
+    layOut(100);
+    const measure = Element.prototype.getBoundingClientRect;
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(
+      function (this: Element) {
+        return this.textContent === "Pick kind"
+          ? ({ top: 490, bottom: 510 } as DOMRect)
+          : measure.call(this);
+      },
+    );
+    next();
+    expect(main().scrollTop).toBe(700 + 100 - 24);
+    expect(screen.getByText("Pick kind")).toHaveClass("motion-fade-after-move");
+  });
+
   it("takes about 200 ms for the move", () => {
     mockReducedMotion(false);
     vi.useFakeTimers();
