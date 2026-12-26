@@ -205,7 +205,12 @@ export function useCreateFlowFinalize({
         );
         return;
       }
-      const { title, summary, document: ruleDocument } = payloadResult;
+      const {
+        title,
+        summary,
+        document: ruleDocument,
+        communityPlace,
+      } = payloadResult;
       const finished = answersVersion(prepared.state);
       const pressed = answersVersion(state);
       const sourceRevision = draftUnread
@@ -377,6 +382,7 @@ export function useCreateFlowFinalize({
               title,
               summary: summary ?? null,
               document: ruleDocument,
+              ...(communityPlace ? { communityPlace } : {}),
             });
         if (updateResult.ok === true) {
           if (!alreadyStored) {
@@ -440,6 +446,7 @@ export function useCreateFlowFinalize({
         title,
         summary,
         document: ruleDocument,
+        ...(communityPlace ? { communityPlace } : {}),
         ...(stakeholderEmails.length > 0 ? { stakeholderEmails } : {}),
         ...(isGuest || draftUnread
           ? {}
