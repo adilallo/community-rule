@@ -28,7 +28,7 @@ describe("resolveBlogPageBackgroundColor", () => {
   it("uses the section SVG fill when the banner file exists", () => {
     expect(
       resolveBlogPageBackgroundColor({
-        slug: "digital-mediation-and-the-death-of-nuance",
+        slug: "sample-article",
         frontmatterColor: "#F3F3F1",
       }),
     ).toBe("#FDEFD2");

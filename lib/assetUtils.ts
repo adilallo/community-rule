@@ -174,12 +174,11 @@ export function contentBlogOrnamentPath(
 }
 
 /**
- * Articles with banner, card and tag art, which also stands in for an article
- * that has none. An Anthology zine has a cover instead (`ZineCard`).
+ * Articles with banner, card and tag art. `sample-article` is no article: its
+ * art stands in for one that has none. An Anthology zine has a cover instead
+ * (`ZineCard`).
  */
-export const CONTENT_CATALOG_SLUG_ORDER = [
-  "digital-mediation-and-the-death-of-nuance",
-] as const;
+export const CONTENT_CATALOG_SLUG_ORDER = ["sample-article"] as const;
 
 export function resolveArticleOrnamentPath(
   slug: string | undefined,

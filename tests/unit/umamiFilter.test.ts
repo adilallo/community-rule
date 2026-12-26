@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { getAllBlogPosts } from "../../lib/content";
 import { umamiPublicPaths } from "../../lib/umami";
 import { filterUmamiPayload } from "../../lib/umamiFilter";
-import { ZINE_NUMBERS, isZineSlug, zineHref, zineSlug } from "../../lib/zines";
+import { ZINE_NUMBERS, zineHref } from "../../lib/zines";
 
 const SITE = "https://staging.example.org";
 const PUBLIC = new Set(umamiPublicPaths());
@@ -45,13 +45,14 @@ const DECISIONS: Record<string, [address: string, reported: string]> = {
   "/about": ["/about", "/about"],
   "/blog": ["/blog", "/blog"],
   "/blog/[slug]": [
-    "/blog/digital-mediation-and-the-death-of-nuance",
-    "/blog/digital-mediation-and-the-death-of-nuance",
+    "/blog/resolving-active-conflicts",
+    "/blog/resolving-active-conflicts",
   ],
   ...Object.fromEntries(
-    ZINE_NUMBERS.filter((number) => isZineSlug(zineSlug(number))).map(
-      (number) => [zineHref(number), [zineHref(number), zineHref(number)]],
-    ),
+    ZINE_NUMBERS.map((number) => [
+      zineHref(number),
+      [zineHref(number), zineHref(number)],
+    ]),
   ),
   "/components-preview": ["/components-preview", "/other/"],
   "/cookies": ["/cookies", "/cookies"],
