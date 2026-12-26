@@ -78,6 +78,8 @@ new assets are staged. Raster → SVG conversion is tracked in
 | `marketing/community-rules-cover.png` | About / Book | **Done** — Community Rules (2021) cover (`ASSETS.COMMUNITY_RULES_COVER`; gitignore exception) |
 | `marketing/governance-booklet.pdf` | About / Book | **Done** — Community Rules (2021) PDF (`governanceBookletPath()`) |
 | `marketing/structure-before-crisis.pdf` | About / Book | **Done** — Structure Before Crisis (2025) PDF (`structureBeforeCrisisPath()`) |
+| `marketing/press/*.webp` (×18) and `communityrule-images.zip` | Press | Six screenshots and three share images in two small sizes (`pressImagePath()`) and the full-size PNGs (`pressImagesZipPath()`) |
+| `marketing/press/andy-dilallo.webp` | Press | Photo under Who we are |
 | `logos/community-rule.svg` | Logo + favicon (`ASSETS.LOGO`) | **Done** — SVG |
 | `share/*.svg` (×8) | Share modal | **Done** — SVG (`shareIconPath()`) |
 | `logos/gitea.svg` | Footer / social | **Done** — SVG |

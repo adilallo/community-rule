@@ -101,6 +101,16 @@ export function structureBeforeCrisisPath(): string {
   return "assets/marketing/structure-before-crisis.pdf";
 }
 
+/** Small copies of the pictures on `/press`. */
+export function pressImagePath(slug: string): string {
+  return `assets/marketing/press/${slug}.webp`;
+}
+
+/** The same pictures at full size, for `/press`. */
+export function pressImagesZipPath(): string {
+  return "assets/marketing/press/communityrule-images.zip";
+}
+
 /** Home feature grid panel art in `public/assets/marketing/`. */
 export type FeaturePanelKey = "support" | "exercises" | "guidance" | "tools";
 

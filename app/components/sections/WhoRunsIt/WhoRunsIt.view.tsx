@@ -10,6 +10,7 @@ function WhoRunsItView({
   className = "",
   title,
   buttonHref = `#${WORKSHOP_SIGNUP_ANCHOR_ID}`,
+  people,
 }: WhoRunsItProps) {
   const copy = useMessages().pages.workshops.whoRunsIt;
 
@@ -43,7 +44,7 @@ function WhoRunsItView({
             {title ?? copy.title}
           </h2>
           <ul className="grid gap-16 md:grid-cols-2 lg:grid-cols-1 lg:gap-6 lg2:grid-cols-2">
-            {copy.people.map((person) => (
+            {(people ?? copy.people).map((person) => (
               <li key={person.id} className="group flex min-w-0 gap-4">
                 <div className="min-w-0 flex-1">
                   <p className="mb-1 text-medium-paragraph font-bold text-[var(--color-content-default-primary)]">

@@ -75,21 +75,73 @@
     "note": "Groups from the winter beta join this page as each one agrees in writing."
   },
   "people": {
-    "title": "Who we are"
+    "title": "Who we are",
+    "andy": {
+      "id": "andy",
+      "name": "Andy DiLallo",
+      "bio": "Andy DiLallo built the new version of CommunityRule in the open and helped design it.",
+      "image": "/assets/marketing/press/andy-dilallo.webp",
+      "imageAlt": ""
+    }
   },
   "images": {
     "title": "Images",
     "body": "Free to use under CC BY-SA 4.0. Credit CommunityRule and the Media Economies Design Lab.",
-    "label": "Share images",
-    "finding": {
-      "text": "Build the structure before you need it.",
-      "mark": "CommunityRule",
-      "caption": "The finding"
+    "download": "Download all images",
+    "shareImages": {
+      "label": "Share images",
+      "items": [
+        {
+          "slug": "share-1-the-finding",
+          "caption": "The finding, 1200 by 630",
+          "alt": "Build the structure before you need it. CommunityRule."
+        },
+        {
+          "slug": "share-2-a-template",
+          "caption": "A template card",
+          "alt": "Consensus, with its mark of eight dots in a ring."
+        },
+        {
+          "slug": "share-3-a-signal",
+          "caption": "A signals card",
+          "alt": "Documentation pulls against speed. Signal. A term ends and nobody can say why a decision was made."
+        }
+      ]
     },
-    "template": {
-      "slug": "consensus",
-      "text": "Consensus",
-      "caption": "A template card"
+    "screenshots": {
+      "label": "Screenshots",
+      "items": [
+        {
+          "slug": "start-from-a-template",
+          "caption": "Start from a template",
+          "alt": "The Templates page shows cards for Consensus, Do-ocracy, Devolution and Quadratic Governance."
+        },
+        {
+          "slug": "choose-your-values",
+          "caption": "Choose your values",
+          "alt": "Accountability, Solidarity and Sustainability are picked from a long list of values."
+        },
+        {
+          "slug": "agreements-from-the-library",
+          "caption": "Agreements from the library",
+          "alt": "Agreements about decisions fill two columns and Lazy consensus is marked Recommended."
+        },
+        {
+          "slug": "recommended-agreements",
+          "caption": "Recommended agreements for your community",
+          "alt": "Four of five agreements about how a community talks and meets are marked Recommended."
+        },
+        {
+          "slug": "final-review",
+          "caption": "Final review",
+          "alt": "The draft Rule of Boulder Food Not Bombs lists its values and agreements on one card."
+        },
+        {
+          "slug": "a-finished-rule",
+          "caption": "A finished Rule",
+          "alt": "The finished Rule of Boulder Food Not Bombs opens with its values, starting with Solidarity Forever."
+        }
+      ]
     }
   },
   "questions": {
