@@ -28,6 +28,12 @@
     "keep": "Keep the saved draft",
     "proceed": "Save this draft"
   },
+  "unsentInvites": {
+    "title": "Leave without sending?",
+    "description": "What you added here has not been sent. It will be deleted and cannot be brought back.",
+    "keep": "Stay here",
+    "proceed": "Leave without sending"
+  },
   "template": {
     "title": "Replace the agreements in your draft?",
     "description": "The agreements you picked will be deleted and cannot be brought back. Your community’s name and answers are kept.",

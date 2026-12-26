@@ -481,15 +481,30 @@ function CreateFlowLayoutContent({
     setMustSendInvites(true);
   };
 
-  /** A message nobody was sent keeps the copy, as a name does. */
-  const isRuleCopyUsed =
-    isInvitingDone && !(state.inviteMessage ?? "").trim();
-  const dropRuleCopy = () => {
+  /** People whose mail failed are on the Rule, so leaving does not lose them. */
+  const hasUnsentWords =
+    inviteList.waiting.length > 0 ||
+    hasTypedAddress ||
+    (state.inviteMessage ?? "").trim() !== "";
+  /** Leaves a finished Rule's invitations. Its copy goes, so ask first. */
+  const leaveInviting = async (path: string) => {
+    if (hasUnsentWords && !isPublishing) {
+      const { unsentInvites } = messages.draftQuestion;
+      const isLeavingThem = await requestConfirm({
+        title: unsentInvites.title,
+        description: unsentInvites.description,
+        proceedText: unsentInvites.proceed,
+        cancelText: unsentInvites.keep,
+        keepFirst: true,
+      });
+      if (!isLeavingThem) return;
+    }
     invitesDoneRef.current = true;
     clearState();
+    router.push(path);
   };
-  const leaveInviting = () =>
-    router.push(
+  const backToFinishedRule = () =>
+    void leaveInviting(
       createFlowStepPathAfterStrippingReviewReturn(
         reviewReturnTarget ?? "completed",
         searchParams,
@@ -734,8 +749,11 @@ function CreateFlowLayoutContent({
       });
       return;
     }
+    if (isInvitingToRule) {
+      await leaveInviting(CREATE_ROUTES.root);
+      return;
+    }
     if (!hasSomethingToSave) {
-      if (isInvitingToRule) dropRuleCopy();
       leaveToHome();
       return;
     }
@@ -1653,8 +1671,7 @@ function CreateFlowLayoutContent({
                       sendInvitations();
                       return;
                     }
-                    dropRuleCopy();
-                    leaveInviting();
+                    backToFinishedRule();
                   }}
                 >
                   <SendInvitesLabel list={inviteList} isDone={isInvitingDone} />
@@ -1765,10 +1782,7 @@ function CreateFlowLayoutContent({
               : returnToCard
                 ? () => returnToCard({ keep: false })
               : isInvitingToRule
-                ? () => {
-                    if (isRuleCopyUsed) dropRuleCopy();
-                    leaveInviting();
-                  }
+                ? backToFinishedRule
               : reviewReturnTarget
                 ? () => {
                     router.push(

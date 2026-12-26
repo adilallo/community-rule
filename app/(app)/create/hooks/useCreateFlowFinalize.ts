@@ -193,6 +193,12 @@ export function useCreateFlowFinalize({
       const isGuest = sessionUser === null;
       const ownerEmail = sessionUser?.email.trim().toLowerCase();
       const skipInvites = opts?.skipInvites === true;
+      const editingId =
+        typeof state.editingPublishedRuleId === "string"
+          ? state.editingPublishedRuleId.trim()
+          : "";
+      // Going on would make a new Rule out of this copy.
+      if (opts?.invitesOnly && editingId === "") return;
 
       setPublishBannerTitle(null);
       setPublishBannerMessage(null);
@@ -200,32 +206,8 @@ export function useCreateFlowFinalize({
       // An account draft that never reached this page is not what the Rule is
       // made from. Read with the answers: it can arrive during any wait below.
       const draftUnread = !isGuest && isAccountDraftUnread(sessionUser.id);
-      const prepared = await stateWithPendingCommunityAvatar(state);
-      if (prepared.ok === false) {
-        setIsPublishing(false);
-        showBanner(
-          publishCopy.publishBannerTitle,
-          messages.create.upload.errors.generic,
-        );
-        return;
-      }
-      if (prepared.state.communityAvatarUrl !== state.communityAvatarUrl) {
-        updateState({ communityAvatarUrl: prepared.state.communityAvatarUrl });
-      }
-      const payloadResult = buildPublishPayload(prepared.state);
-      if (payloadResult.ok === false) {
-        setIsPublishing(false);
-        showBanner(
-          publishCopy.publishBannerTitle,
-          payloadResult.error === "missingCommunityName"
-            ? publishCopy.missingCommunityName
-            : payloadResult.error,
-        );
-        return;
-      }
-      const { title, summary, document: ruleDocument } = payloadResult;
-      const finished = answersVersion(prepared.state);
       const pressed = answersVersion(state);
+      let finished = pressed;
       const sourceRevision = draftUnread
         ? undefined
         : state.serverDraftRevision;
@@ -244,10 +226,6 @@ export function useCreateFlowFinalize({
         );
       };
 
-      const editingId =
-        typeof state.editingPublishedRuleId === "string"
-          ? state.editingPublishedRuleId.trim()
-          : "";
       const listedEmails = uniqueInviteEmails(state.stakeholderEmails).filter(
         (email) => email !== ownerEmail,
       );
@@ -388,10 +366,36 @@ export function useCreateFlowFinalize({
         await finish({ ...saved, invited: saved.send ? listedEmails : [] });
       };
 
-      if (opts?.invitesOnly && editingId.length > 0) {
+      if (opts?.invitesOnly) {
         await settleInvites({ ruleId: editingId, newRule: false, send: true });
         return;
       }
+
+      const prepared = await stateWithPendingCommunityAvatar(state);
+      if (prepared.ok === false) {
+        setIsPublishing(false);
+        showBanner(
+          publishCopy.publishBannerTitle,
+          messages.create.upload.errors.generic,
+        );
+        return;
+      }
+      if (prepared.state.communityAvatarUrl !== state.communityAvatarUrl) {
+        updateState({ communityAvatarUrl: prepared.state.communityAvatarUrl });
+      }
+      const payloadResult = buildPublishPayload(prepared.state);
+      if (payloadResult.ok === false) {
+        setIsPublishing(false);
+        showBanner(
+          publishCopy.publishBannerTitle,
+          payloadResult.error === "missingCommunityName"
+            ? publishCopy.missingCommunityName
+            : payloadResult.error,
+        );
+        return;
+      }
+      const { title, summary, document: ruleDocument } = payloadResult;
+      finished = answersVersion(prepared.state);
 
       if (editingId.length > 0) {
         const previous = readLastPublishedRule();

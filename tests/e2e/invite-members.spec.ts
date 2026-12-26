@@ -1,6 +1,8 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import copy from "../../messages/en/create/reviewAndComplete/confirmStakeholders.json";
+import questions from "../../messages/en/components/draftQuestion.json";
 
+const leave = questions.unsentInvites;
 const MEANING = "We tend the soil before we take from it, in every season.";
 const DRAFT = {
   title: "Fern Street Garden",
@@ -168,5 +170,58 @@ for (const view of [
     await expect(page.getByText(copy.canRead, { exact: true })).toHaveCount(2);
     expect(await places()).toEqual(before);
     await expect(page).toHaveURL(/confirm-stakeholders/);
+  });
+}
+
+for (const view of [
+  { width: 320, height: 568 },
+  { width: 1280, height: 800 },
+]) {
+  test(`the question before leaving names is whole at ${view.width}`, async ({
+    page,
+  }) => {
+    await openInvite(page, view, 0);
+    await page.route("**/api/rules/r1/stakeholders", (route) =>
+      route.fulfill({ json: { stakeholders: [] } }),
+    );
+    await page.evaluate(() => {
+      sessionStorage.setItem(
+        "createFlow.lastPublished",
+        JSON.stringify({
+          id: "r1",
+          title: "Fern Street Garden",
+          document: { sections: [] },
+        }),
+      );
+      localStorage.removeItem("create-flow-anonymous");
+    });
+    await page.goto(
+      "/create/confirm-stakeholders?manageStakeholders=1&reviewReturn=completed",
+      { waitUntil: "networkidle" },
+    );
+    await address(page).fill("member1@example.org");
+    await button(page, copy.add).click();
+    await button(page, "Exit").click();
+
+    const question = page.getByRole("dialog");
+    for (const item of [
+      question.getByText(leave.description),
+      question.getByRole("button", { name: leave.keep }),
+      question.getByRole("button", { name: leave.proceed }),
+    ]) {
+      await expect(item).toBeInViewport({ ratio: 1 });
+    }
+    await question.getByRole("button", { name: leave.keep }).press("Enter");
+    await expect(page.getByText("member1@example.org")).toBeVisible();
+    await expect(button(page, "Exit")).toBeFocused();
+
+    await button(page, "Exit").click();
+    await question.getByRole("button", { name: leave.proceed }).press("Enter");
+    await expect(page).toHaveURL(/\/$/);
+    expect(
+      await page.evaluate(
+        () => localStorage.getItem("create-flow-anonymous") ?? "",
+      ),
+    ).not.toContain("member1@example.org");
   });
 }

@@ -807,6 +807,39 @@ describe("Invite your members footer", () => {
       expect(storedDraft()).toEqual({});
     });
 
+    it.each([
+      ["Exit", "a name", () => userEvent.type(box(), "sam@example.org{Enter}")],
+      ["Exit", "a typed address", () => userEvent.type(box(), "sam@")],
+      ["Exit", "a message", () => userEvent.type(messageBox(), "Welcome!")],
+      ["Back", "a name", () => userEvent.type(box(), "sam@example.org{Enter}")],
+      ["Back", "a typed address", () => userEvent.type(box(), "sam@")],
+      ["Done", "a message", () => userEvent.type(messageBox(), "Welcome!")],
+    ])("asks before %s deletes %s", async (name, _what, add) => {
+      await openFromProfile();
+      await add();
+      const path = name === "Exit" ? "/" : "/create/completed";
+      await pressWhenReady(name);
+      await pressWhenReady("Stay here");
+      expect(nav.router.push).not.toHaveBeenCalled();
+      expect(storedDraft().editingPublishedRuleId).toBe("rule-1");
+
+      await pressWhenReady(name);
+      await pressWhenReady("Leave without sending");
+      await waitFor(() =>
+        expect(nav.router.push).toHaveBeenCalledExactlyOnceWith(path),
+      );
+      expect(storedDraft()).toEqual({});
+      expect(addRuleStakeholder).not.toHaveBeenCalled();
+    });
+
+    it("asks nothing about people whose mail failed, who are on the Rule", async () => {
+      isOnRule(row("sam@example.org", "unsent"));
+      await openFromProfile();
+      await screen.findByText("Not sent");
+      await pressWhenReady("Exit");
+      expect(nav.router.push).toHaveBeenCalledExactlyOnceWith("/");
+    });
+
     it("keeps the page and the message when some mails fail", async () => {
       vi.mocked(publishRule).mockResolvedValue({
         ok: true,

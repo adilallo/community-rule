@@ -702,6 +702,45 @@ describe("useCreateFlowFinalize", () => {
       });
     });
 
+    it("mails them also when the Rule could not be saved", async () => {
+      const state = {
+        ...emptyState,
+        editingPublishedRuleId: "rule-1",
+        stakeholderEmails: ["a@example.com"],
+      };
+      vi.mocked(stateWithPendingCommunityAvatar).mockResolvedValue({
+        ok: false,
+        reason: "upload_failed",
+      });
+      const withLogo = await send(state, { invitesOnly: true });
+      vi.mocked(stateWithPendingCommunityAvatar).mockImplementation(
+        async (state) => ({ ok: true as const, state }),
+      );
+      vi.mocked(buildPublishPayload).mockReturnValueOnce({
+        ok: false,
+        error: "missingCommunityName",
+      });
+      const withoutName = await send(state, { invitesOnly: true });
+
+      expect(addRuleStakeholder).toHaveBeenCalledTimes(2);
+      expect(onInvitesSent).toHaveBeenCalledTimes(2);
+      for (const { current } of [withLogo, withoutName]) {
+        expect(current.publishBannerMessage).toBeNull();
+      }
+      vi.mocked(buildPublishPayload).mockReset();
+    });
+
+    it("does nothing for a finished Rule that is not here yet", async () => {
+      const result = await send(
+        { ...emptyState, stakeholderEmails: ["a@example.com"] },
+        { invitesOnly: true },
+      );
+      expect(publishRule).not.toHaveBeenCalled();
+      expect(addRuleStakeholder).not.toHaveBeenCalled();
+      expect(onInvitesSent).not.toHaveBeenCalled();
+      expect(result.current.isPublishing).toBe(false);
+    });
+
     it("remembers who has their mail when one of two fails", async () => {
       vi.mocked(addRuleStakeholder)
         .mockResolvedValueOnce({ ok: true })
