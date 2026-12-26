@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { methodCardPartLine } from "../../lib/create/methodCardPartRows";
+import {
+  methodCardFirstSentence,
+  methodCardPartLine,
+} from "../../lib/create/methodCardPartRows";
 import {
   openMethodCardWorkingCopy,
   type MethodCardWorkingCopy,
@@ -81,5 +84,44 @@ describe("the consensus row", () => {
     expect(level("lazy-consensus", 80)).toBe(
       "At least 80 percent of the members we ask. Saying nothing counts as a yes.",
     );
+  });
+});
+
+describe("the start of an agreement nobody summed up", () => {
+  const text = (id: string, placeholderText: string) =>
+    ({ kind: "text", id, blockTitle: "", placeholderText }) as const;
+
+  it.each([
+    [[], ""],
+    [[text("a", "")], ""],
+    [
+      [text("a", "Food costs $1.50 a head. We share it.")],
+      "Food costs $1.50 a head.",
+    ],
+    [[text("a", "Who locks up\nThe last to leave.")], "Who locks up"],
+    [[text("a", " "), text("b", "Ask first! Then act.")], "Ask first!"],
+    [
+      [
+        {
+          kind: "badges",
+          id: "a",
+          blockTitle: "",
+          options: ["Tea", "Soup"],
+        } as const,
+      ],
+      "Tea, Soup",
+    ],
+  ])("of %j is %j", (addedParts, sentence) => {
+    for (const group of ["communication", "decisionApproaches"] as const) {
+      expect(
+        methodCardFirstSentence(
+          {
+            ...openMethodCardWorkingCopy({}, group, "own-agreement"),
+            addedParts,
+          },
+          words,
+        ),
+      ).toBe(sentence);
+    }
   });
 });

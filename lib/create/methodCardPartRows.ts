@@ -1,8 +1,11 @@
 import conflictManagement from "../../messages/en/create/customRule/conflictManagement.json";
 import decisionApproaches from "../../messages/en/create/customRule/decisionApproaches.json";
+import { SENTENCE } from "./consensusShare";
 import { joinNames } from "./missingParts";
 import {
   methodCardConsensusLevel,
+  methodCardPartHasWords,
+  methodCardPartIds,
   type MethodCardWorkingCopy,
 } from "./methodCardWorkingCopy";
 import type { CustomMethodCardFieldBlock } from "./customMethodCardFieldBlocks";
@@ -108,4 +111,21 @@ export function methodCardPartLine(
   if (partId === "consensusLevel") return consensusLine(copy, words);
   const value = (details as unknown as Record<string, unknown>)[partId];
   return typeof value === "string" ? value.replace(/\s+/g, " ").trim() : "";
+}
+
+/** What stands under the name of an agreement nobody summed up. Empty when nothing is written. */
+export function methodCardFirstSentence(
+  copy: MethodCardWorkingCopy,
+  words: MethodCardPartRowCopy,
+): string {
+  const partId = methodCardPartIds(copy).find((id) =>
+    methodCardPartHasWords(copy, id),
+  );
+  if (!partId) return "";
+  const added = copy.addedParts.find((part) => part.id === partId);
+  const own = (copy.details as unknown as Record<string, unknown>)[partId];
+  const text = added?.kind === "text" ? added.placeholderText : own;
+  return typeof text === "string"
+    ? (text.match(SENTENCE)?.[0] ?? "")
+    : methodCardPartLine(copy, partId, words);
 }

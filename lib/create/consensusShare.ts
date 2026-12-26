@@ -357,7 +357,7 @@ function wordsWithShare(words: string, from: number, to: number): string {
 }
 
 /** Ends at a stop before a space, so not inside "$1.50", or with the line. */
-const SENTENCE = /\S.*?(?:[.!?]+(?=\s|$)|(?!.))/g;
+export const SENTENCE = /\S.*?(?:[.!?]+(?=\s|$)|(?!.))/g;
 
 const sameSpaces = (words: string) => words.trim().replace(/\s+/g, " ");
 
