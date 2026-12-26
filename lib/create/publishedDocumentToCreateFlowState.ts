@@ -8,7 +8,7 @@ import {
 } from "./customRuleFacets";
 import type { PublishedMethodSelections } from "./buildPublishPayload";
 import {
-  cardsWithUnrecordedLibraryWords,
+  cardsKeepingPrintedWords,
   withLibraryDecisionSteps,
   withLibraryMembershipSentences,
 } from "./finishedCardWording";
@@ -18,49 +18,50 @@ import { normalizePublishedDocumentForEdit } from "./normalizePublishedDocumentF
 import { methodLabelFor, methodSupportTextFor } from "./finalReviewChipPresets";
 import { migrateSavedDeckIds, resolveMethodId } from "./idAliases";
 import { PREVIEW_SURFACE_TINTS, readableSurfaceColor } from "./previewSurfaceColor";
-import type { DeckId } from "./deckTypes";
+import { DECK_IDS } from "./deckTypes";
+import {
+  withKeptLevelLine,
+  withoutConsensusLevelLine,
+} from "./ruleSectionsFromMethodSelections";
+
+type StoredCardRow = { id: string; label: string; supportText?: string };
 
 function customMethodCardMetaFromPublishedSelections(
   ms: PublishedMethodSelections,
+  keepsWords: boolean,
 ): CreateFlowState["customMethodCardMetaById"] | undefined {
-  const meta: NonNullable<CreateFlowState["customMethodCardMetaById"]> = {};
-  const absorb = (
-    deck: DeckId,
-    rows:
-      | Array<{
-          id: string;
-          label: string;
-          supportText?: string;
-        }>
-      | undefined,
-  ) => {
-    if (!rows) return;
-    for (const row of rows) {
+  const rows = DECK_IDS.flatMap((deck) =>
+    ((ms[deck] ?? []) as StoredCardRow[]).flatMap((row) => {
       const id = typeof row.id === "string" ? row.id.trim() : "";
-      if (!id) continue;
-      // The library's old name for a card would pass for one the community gave it.
-      const card = resolveMethodId(deck, id);
-      if (!card) continue;
-      const libraryLabel = methodLabelFor(card.deck, card.id);
-      if (libraryLabel && card.id !== id) continue;
-      const label = typeof row.label === "string" ? row.label.trim() : "";
-      if (!label) continue;
-      const summary =
-        typeof row.supportText === "string" ? row.supportText : "";
-      // Rules published before the library changed its capitals.
-      const keepsLibraryName =
-        label.toLowerCase() === libraryLabel.toLowerCase();
-      if (keepsLibraryName && !summary) continue;
-      meta[id] = {
-        label: keepsLibraryName ? libraryLabel : label,
-        supportText: summary || methodSupportTextFor(deck, id),
-      };
+      const card = id ? resolveMethodId(deck, id) : null;
+      return card ? [{ row, id, card }] : [];
+    }),
+  );
+  // Several old cards can have become one. It takes the name of the card whose
+  // words it takes, see `migrateSavedDeckIds`.
+  const namedBy = new Map<string, (typeof rows)[number]>();
+  for (const entry of rows) {
+    const key = `${entry.card.deck}:${entry.card.id}`;
+    const isOwnId = entry.card.id === entry.id;
+    if (!namedBy.has(key) || (isOwnId && namedBy.get(key)!.id !== entry.id)) {
+      namedBy.set(key, entry);
     }
-  };
-  absorb("communication", ms.communication);
-  absorb("membership", ms.membership);
-  absorb("decisionApproaches", ms.decisionApproaches);
-  absorb("conflictManagement", ms.conflictManagement);
+  }
+  const meta: NonNullable<CreateFlowState["customMethodCardMetaById"]> = {};
+  for (const { row, id, card } of namedBy.values()) {
+    const libraryLabel = methodLabelFor(card.deck, card.id);
+    if (!keepsWords && libraryLabel && card.id !== id) continue;
+    const label = typeof row.label === "string" ? row.label.trim() : "";
+    if (!label) continue;
+    const summary = typeof row.supportText === "string" ? row.supportText : "";
+    // Rules published before the library changed its capitals.
+    const keepsLibraryName = label.toLowerCase() === libraryLabel.toLowerCase();
+    if (keepsLibraryName && !summary) continue;
+    meta[id] = {
+      label: keepsLibraryName ? libraryLabel : label,
+      supportText: summary || methodSupportTextFor(card.deck, card.id),
+    };
+  }
   return Object.keys(meta).length > 0 ? meta : undefined;
 }
 
@@ -147,12 +148,31 @@ export function methodSectionsPinsFromPublishedHydratePatch(
 export function createFlowStateFromPublishedRule(
   rule: StoredLastPublishedRule,
 ): Partial<CreateFlowState> {
+  return openPublishedRule(rule, true);
+}
+
+/**
+ * What Edit gave before a finished Rule kept its printed words. Only for
+ * telling what a person changed in a draft opened then.
+ */
+export function createFlowStateOpenedWithTodaysWords(
+  rule: StoredLastPublishedRule,
+): Partial<CreateFlowState> {
+  return openPublishedRule(rule, false);
+}
+
+function openPublishedRule(
+  rule: StoredLastPublishedRule,
+  keepsWords: boolean,
+): Partial<CreateFlowState> {
   const doc = normalizePublishedDocumentForEdit(
     rule.document,
   ) as StoredLastPublishedRule["document"];
   const out: Partial<CreateFlowState> = {
     title: rule.title,
     editingPublishedRuleId: rule.id,
+    // Written even when empty: without it a draft counts as opened earlier.
+    ...(keepsWords ? { cardsKeepingStoredWords: {} } : {}),
   };
   const sum = typeof rule.summary === "string" ? rule.summary.trim() : "";
   if (sum.length > 0) {
@@ -248,7 +268,22 @@ export function createFlowStateFromPublishedRule(
     out.decisionApproachDetailsById = Object.fromEntries(
       ms.decisionApproaches.map((x) => [
         x.id,
-        withLibraryDecisionSteps(x.id, x.sections, doc),
+        withLibraryDecisionSteps(
+          x.id,
+          keepsWords
+            ? withKeptLevelLine(
+                {
+                  storedId: x.id,
+                  methodId:
+                    resolveMethodId("decisionApproaches", x.id)?.id ?? x.id,
+                },
+                x.sections,
+                out.customMethodCardFieldBlocksById?.[x.id],
+              )
+            : withoutConsensusLevelLine(x.sections),
+          doc,
+          !keepsWords,
+        ),
       ]),
     );
   }
@@ -264,7 +299,7 @@ export function createFlowStateFromPublishedRule(
     );
   }
 
-  const customMeta = customMethodCardMetaFromPublishedSelections(ms);
+  const customMeta = customMethodCardMetaFromPublishedSelections(ms, keepsWords);
   if (customMeta) {
     out.customMethodCardMetaById = customMeta;
   }
@@ -277,7 +312,8 @@ export function createFlowStateFromPublishedRule(
     storedCardIds: CUSTOM_RULE_FACETS.flatMap(({ kind, selectionIds }) =>
       kind === "method" ? selectionIds(opened) : [],
     ),
-    // Written even when empty, like the line on suggesting changes.
-    cardsKeepingStoredWords: cardsWithUnrecordedLibraryWords(opened, doc),
+    ...(keepsWords
+      ? { cardsKeepingStoredWords: cardsKeepingPrintedWords(opened, doc) }
+      : {}),
   };
 }

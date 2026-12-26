@@ -95,6 +95,17 @@ export function finishedDecisionSteps(cardId: string): string[] {
     : [];
 }
 
+/** True for a branch as Rules printed it before {@link earlierWording}'s change. */
+export function hasEarlierPrintedSteps(
+  cardId: string,
+  sections: DecisionApproachDetailEntry | undefined,
+): boolean {
+  return finishedDecisionSteps(cardId).some((text) => {
+    const earlier = earlierWording(text);
+    return earlier !== text && earlier === sections?.stepByStepInstructions;
+  });
+}
+
 /** Prints the branch of a card's library text that the picked cards settle. */
 export function withFinishedDecisionWording(
   cardId: string,
@@ -233,23 +244,28 @@ export function libraryWordingRecord(cardIds: {
 /**
  * Gives a published card its whole library text back for editing, so the next
  * publish prints the branch for the methods picked by then. A card with no
- * record keeps its published words.
+ * record, or with a branch in earlier words, keeps its published words.
  */
 export function withLibraryDecisionSteps(
   cardId: string,
   sections: DecisionApproachDetailEntry,
   document: Record<string, unknown>,
+  replacesEarlierWords = false,
 ): DecisionApproachDetailEntry {
   const recorded = document[LIBRARY_WORDING_KEY];
   const card = cardWithFinishedSteps(cardId);
   if (!card || !Array.isArray(recorded) || !recorded.includes(cardId)) {
     return sections;
   }
-  const printed = finishedDecisionSteps(cardId).flatMap((text) => [
-    text,
-    earlierWording(text),
-  ]);
-  if (!printed.includes(sections.stepByStepInstructions)) return sections;
+  const isToday = finishedDecisionSteps(cardId).includes(
+    sections.stepByStepInstructions,
+  );
+  if (
+    !isToday &&
+    !(replacesEarlierWords && hasEarlierPrintedSteps(cardId, sections))
+  ) {
+    return sections;
+  }
   return {
     ...sections,
     stepByStepInstructions: card.sections.stepByStepInstructions,
@@ -277,38 +293,34 @@ export function withLibraryMembershipSentences(
 }
 
 /**
- * Cards of an opened Rule that hold a whole library text no record names, so
- * the Rule printed its open sentences as they stand. Settling them on the next
- * save would put other words under the day people agreed.
+ * Cards of an opened Rule that printed words the next save would replace: a
+ * whole library text no record names, or a recorded branch in earlier words.
+ * Replacing them would put other words under the day people agreed.
  */
-export function cardsWithUnrecordedLibraryWords(
+export function cardsKeepingPrintedWords(
   opened: CreateFlowState,
   document: Record<string, unknown>,
-): Record<string, boolean> | undefined {
-  const without = (key: string, ids: readonly string[] = []) => {
+): Record<string, boolean> {
+  const isRecorded = (key: string, id: string) => {
     const recorded = document[key];
-    return Array.isArray(recorded)
-      ? ids.filter((id) => !recorded.includes(id))
-      : ids;
+    return Array.isArray(recorded) && recorded.includes(id);
   };
-  const ids = [
-    ...without(LIBRARY_WORDING_KEY, opened.selectedDecisionApproachIds).filter(
-      (id) =>
-        hasLibraryDecisionSteps(id, opened.decisionApproachDetailsById?.[id]),
-    ),
-    ...without(
-      LIBRARY_SENTENCES_KEY,
-      opened.selectedMembershipMethodIds,
-    ).filter((id) =>
+  const decisions = (opened.selectedDecisionApproachIds ?? []).filter((id) =>
+    (isRecorded(LIBRARY_WORDING_KEY, id)
+      ? hasEarlierPrintedSteps
+      : hasLibraryDecisionSteps)(id, opened.decisionApproachDetailsById?.[id]),
+  );
+  const memberships = (opened.selectedMembershipMethodIds ?? []).filter(
+    (id) =>
+      !isRecorded(LIBRARY_SENTENCES_KEY, id) &&
       hasLibraryMembershipSentences(
         id,
         opened.membershipMethodDetailsById?.[id],
       ),
-    ),
-  ];
-  return ids.length > 0
-    ? Object.fromEntries(ids.map((id) => [id, true]))
-    : undefined;
+  );
+  return Object.fromEntries(
+    [...decisions, ...memberships].map((id) => [id, true]),
+  );
 }
 
 /** Only the owner's editor needs the record. */

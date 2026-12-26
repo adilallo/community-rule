@@ -14,7 +14,10 @@ import {
   methodSectionsPinsFromPublishedHydratePatch,
 } from "./publishedDocumentToCreateFlowState";
 import { keepStoredTypeAndPlace } from "./publishedRuleAnalytics";
-import { withComparableLevelLines } from "./ruleSectionsFromMethodSelections";
+import {
+  withComparableLevelLines,
+  withoutConsensusLevelLine,
+} from "./ruleSectionsFromMethodSelections";
 
 function sortedIds(value: unknown): string {
   if (!Array.isArray(value)) return "";
@@ -104,6 +107,13 @@ function comparable(key: string, value: unknown): unknown {
   if (key === "customMethodCardMetaById") {
     return ownNamesAndSummaries(
       value as CreateFlowState["customMethodCardMetaById"],
+    );
+  }
+  if (key === "decisionApproachDetailsById" && value) {
+    return Object.fromEntries(
+      Object.entries(
+        value as NonNullable<CreateFlowState["decisionApproachDetailsById"]>,
+      ).map(([id, details]) => [id, withoutConsensusLevelLine(details)]),
     );
   }
   if (key === "howToSuggestChanges") return tidyHowToSuggestChanges(value);

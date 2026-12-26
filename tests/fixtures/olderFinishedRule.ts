@@ -119,3 +119,63 @@ export function olderFinishedRule(): FinishedRule {
     ),
   ) as FinishedRule;
 }
+
+export const LAZY = "lazy-consensus";
+export const WEIGHTED = "weighted-voting";
+export const SPEEDS = "when-to-ask-the-group";
+
+/** What printed under "Consensus level" before the lines were reworded. */
+export const OLDER_LEVEL_LINES = {
+  "Lazy consensus": "Every active member. Silence counts as consent.",
+  "Weighted voting": "More than half of the active members who vote",
+};
+export const OLDER_SHARE =
+  "The vote needs at least our supermajority share of the active members who vote.";
+
+export function decisionsDraft(): CreateFlowState {
+  const ids = [LAZY, WEIGHTED, SPEEDS, CHANGING];
+  return {
+    ...pantryDraft(),
+    selectedDecisionApproachIds: ids,
+    decisionApproachDetailsById: Object.fromEntries(
+      ids.map((id) => {
+        const preset = decisionApproachPresetFor(id);
+        // As the step stores an agreement that was added.
+        return [
+          id,
+          { ...preset, selectedApplicableScope: preset.applicableScope },
+        ];
+      }),
+    ),
+  };
+}
+
+/**
+ * The same Rule finished before the level lines, a card's name and the share
+ * in Changing this Rule were reworded. It has the record of library steps.
+ */
+export function olderDecisionsRule(): FinishedRule {
+  const rule = finishedRule(decisionsDraft());
+  const selections = rule.document.methodSelections as {
+    decisionApproaches: {
+      id: string;
+      label: string;
+      sections: DecisionApproachDetailEntry;
+    }[];
+  };
+  for (const row of selections.decisionApproaches) {
+    delete row.sections.consensusLevelLine;
+    if (row.id === SPEEDS) {
+      row.id = "decision-speeds";
+      row.label = "Decision speeds";
+    }
+    if (row.id === CHANGING) {
+      row.sections.stepByStepInstructions =
+        row.sections.stepByStepInstructions.replace(
+          /(Where that method ends in a vote, the|The) vote needs at least three quarters.*?keeps it\./,
+          OLDER_SHARE,
+        );
+    }
+  }
+  return rule;
+}

@@ -214,7 +214,7 @@ describe("a Rule that has the record", () => {
   it("still settles again on every save", () => {
     const rule = finishedRule(pantryDraft());
     const opened = openForEditing(rule);
-    expect(opened.cardsKeepingStoredWords).toBeUndefined();
+    expect(opened.cardsKeepingStoredWords).toEqual({});
     expect(finishedRule(opened)).toEqual(rule);
 
     const alone = finishedRule(takeOut(opened, "membership", LEVELS).state);

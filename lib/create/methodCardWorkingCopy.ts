@@ -40,6 +40,7 @@ import { reorderCustomMethodCardFieldBlocks } from "./reorderCustomMethodCardFie
 import {
   isCardAtThreeQuarters,
   OWN_PART_LABELS,
+  withoutConsensusLevelLine,
 } from "./ruleSectionsFromMethodSelections";
 
 export type MethodCardDetails =
@@ -240,7 +241,7 @@ export function openMethodCardWorkingCopy(
     cardId,
     name: meta?.label ?? methodLabelFor(group, cardId),
     summary: meta?.supportText ?? methodSupportTextFor(group, cardId),
-    details: withOwnScopeTicked(details),
+    details: withoutConsensusLevelLine(withOwnScopeTicked(details)),
     addedParts,
     visitedPartIds: [],
   };
@@ -533,22 +534,29 @@ function withoutUntickedScopes(copy: MethodCardWorkingCopy): MethodCardDetails {
 }
 
 /** A card that is changed, or added again, no longer keeps the words it was stored with. */
-function storedWordsPatch(
+function keepsStoredWords(
   state: CreateFlowState,
   copy: MethodCardWorkingCopy,
-): Partial<CreateFlowState> {
+): boolean {
   const { group, cardId } = copy;
-  const keeping = state.cardsKeepingStoredWords;
-  if (!keeping?.[cardId]) return {};
-  const untouched =
+  return (
     facetRow(group).selectionIds(state).includes(cardId) &&
-    !hasMethodCardChanged(
-      openMethodCardWorkingCopy(state, group, cardId),
-      copy,
-    );
-  return untouched
-    ? {}
-    : { cardsKeepingStoredWords: { ...keeping, [cardId]: false } };
+    !hasMethodCardChanged(openMethodCardWorkingCopy(state, group, cardId), copy)
+  );
+}
+
+/** The copy leaves the line out, so it comes from the stored card. */
+function withStoredLevelLine(
+  state: CreateFlowState,
+  { group, cardId }: MethodCardWorkingCopy,
+  details: MethodCardDetails,
+): MethodCardDetails {
+  const stored = detailsRecord(state, group)[cardId];
+  return stored &&
+    "consensusLevelLine" in stored &&
+    stored.consensusLevelLine !== undefined
+    ? { ...details, consensusLevelLine: stored.consensusLevelLine }
+    : details;
 }
 
 /** Saves the copy into the Rule. A card not picked yet joins at the end. */
@@ -564,13 +572,16 @@ export function commitMethodCard(
     isCatalogMethodCardId(cardId) &&
     name === methodLabelFor(group, cardId) &&
     summary === methodSupportTextFor(group, cardId);
+  const isKept = keepsStoredWords(state, copy);
+  const details = withoutUntickedScopes(copy);
+  const keeping = state.cardsKeepingStoredWords;
   return {
     ...cardPatch(
       state,
       {
         group,
         cardId,
-        details: withoutUntickedScopes(copy),
+        details: isKept ? withStoredLevelLine(state, copy, details) : details,
         meta: keepsLibraryName
           ? undefined
           : { label: name, supportText: summary },
@@ -578,7 +589,9 @@ export function commitMethodCard(
       },
       selectedIds.includes(cardId) ? selectedIds : [...selectedIds, cardId],
     ),
-    ...storedWordsPatch(state, copy),
+    ...(keeping?.[cardId] && !isKept
+      ? { cardsKeepingStoredWords: { ...keeping, [cardId]: false } }
+      : {}),
   };
 }
 

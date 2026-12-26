@@ -5,6 +5,7 @@ import {
   communityRuleEntryFromMethodChip,
   sectionFromDecision,
   withoutUnpublishedDecisionConsensus,
+  withPrintedLevelLine,
 } from "../../lib/create/ruleSectionsFromMethodSelections";
 
 const emptyDecisionSections = {
@@ -190,14 +191,14 @@ describe("sectionFromDecision", () => {
       {
         id,
         label: "Our way to decide",
-        sections: {
+        sections: withPrintedLevelLine(id, {
           corePrinciple: "We decide together.",
           applicableScope: [],
           selectedApplicableScope: [],
           stepByStepInstructions: "Post a deadline.",
           consensusLevel,
           objectionsDeadlocks: "Any member can block.",
-        },
+        }),
       },
     ]);
     expect(section?.entries[0]?.blocks ?? []).toContainEqual({
@@ -241,13 +242,13 @@ describe("sectionFromDecision", () => {
         {
           id,
           label: id,
-          sections: {
+          sections: withPrintedLevelLine(id, {
             corePrinciple: "We agree first.",
             applicableScope: [],
             selectedApplicableScope: [],
             stepByStepInstructions,
             objectionsDeadlocks: "",
-          },
+          }),
         },
       ])?.entries[0]?.blocks?.find((b) => b.label === "Consensus level")?.body;
     const LINE = "Three quarters of the active members who vote";

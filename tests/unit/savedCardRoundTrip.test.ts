@@ -332,21 +332,15 @@ describe("a finished Rule stored only as text", () => {
   });
 
   it.each([
-    ["67%", 67, "At least two thirds of the active members who vote"],
-    ["67", 67, "At least two thirds of the active members who vote"],
-    [
-      "No set share",
-      0,
-      "No number set. It depends on how each decision is made.",
-    ],
-  ])("still reads the older line %s", (line, level, sentence) => {
+    ["67%", 67],
+    ["67", 67],
+    ["No set share", 0],
+  ])("reads the older line %s and keeps it", (line, level) => {
     const reopened = edit(decisionInText("Majority rule", line));
     expect(
       reopened.decisionApproachDetailsById?.["majority-rule"].consensusLevel,
     ).toBe(level);
-    expect(printedLevels(finish(reopened), "Majority rule")).toEqual([
-      sentence,
-    ]);
+    expect(printedLevels(finish(reopened), "Majority rule")).toEqual([line]);
   });
 
   it.each([
@@ -367,7 +361,7 @@ describe("a finished Rule stored only as text", () => {
             reopened.decisionApproachDetailsById?.[id].consensusLevel,
             line,
           ).toBe(level);
-          expect(printedLevels(finish(reopened), title)).toEqual([own]);
+          expect(printedLevels(finish(reopened), title)).toEqual([line]);
         }
       }
     },
@@ -379,9 +373,7 @@ describe("a finished Rule stored only as text", () => {
     expect(
       lazy.decisionApproachDetailsById?.["lazy-consensus"].consensusLevel,
     ).toBe(0);
-    expect(printedLevels(finish(lazy), "Lazy consensus")).toEqual([
-      "Every active member. Saying nothing counts as consent.",
-    ]);
+    expect(printedLevels(finish(lazy), "Lazy consensus")).toEqual([older]);
     const other = edit(decisionInText("Majority rule", older));
     expect(printedLevels(finish(other), "Majority rule")).toEqual([older]);
   });
@@ -407,7 +399,7 @@ describe("a finished Rule stored only as text", () => {
       ).not.toHaveProperty("consensusLevel");
       expect(reopened.customMethodCardFieldBlocksById).toBeUndefined();
       expect(printedLevels(finish(reopened), "Supermajority rule")).toEqual([
-        "Three quarters of the active members who vote",
+        line,
       ]);
     },
   );

@@ -7,6 +7,12 @@ import {
   membershipPresetFor,
   writerNotesFor,
 } from "../../lib/create/finalReviewChipPresets";
+import {
+  commitMethodCard,
+  deselectMethodCard,
+  draftMethodCardParts,
+  openMethodCardWorkingCopy,
+} from "../../lib/create/methodCardWorkingCopy";
 import { createFlowStateFromPublishedRule } from "../../lib/create/publishedDocumentToCreateFlowState";
 import { parsePublishedDocumentForCommunityRuleDisplay } from "../../lib/create/publishedDocumentToDisplaySections";
 import {
@@ -287,7 +293,7 @@ describe("Changing this Rule saved before its share was spelled out", () => {
       `${START} Where that method ends in a vote, the ${SHARE} ${END}`,
     ],
   ])(
-    "keeps a finished Rule's words and picks the branch again on editing (%s)",
+    "keeps a finished Rule's words until the agreement is added again (%s)",
     (_branch, stored) => {
       const rule = published(coop(["majority-rule"]));
       const document = JSON.parse(
@@ -305,7 +311,21 @@ describe("Changing this Rule saved before its share was spelled out", () => {
         "consensus-decision-making",
         CHANGING,
       ];
-      expect(changeSteps(opened)).toBe(finished.noVote);
+      expect(changeSteps(opened)).toBe(stored);
+      expect(changeSteps(openForEditing(opened))).toBe(stored);
+
+      const { patch } = deselectMethodCard(
+        opened,
+        "decisionApproaches",
+        CHANGING,
+      );
+      const without = { ...opened, ...patch };
+      const again = draftMethodCardParts(
+        openMethodCardWorkingCopy(without, "decisionApproaches", CHANGING),
+      );
+      expect(
+        changeSteps({ ...without, ...commitMethodCard(without, again) }),
+      ).toBe(finished.noVote);
     },
   );
 });

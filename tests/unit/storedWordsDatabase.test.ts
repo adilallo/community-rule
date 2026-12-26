@@ -44,17 +44,24 @@ import {
   commitMethodCard,
   openMethodCardWorkingCopy,
 } from "../../lib/create/methodCardWorkingCopy";
-import { createFlowStateFromPublishedRule } from "../../lib/create/publishedDocumentToCreateFlowState";
+import { keepStoredWordsInEarlierDraft } from "../../lib/create/keepStoredWordsInEarlierDraft";
+import {
+  createFlowStateFromPublishedRule,
+  createFlowStateOpenedWithTodaysWords,
+} from "../../lib/create/publishedDocumentToCreateFlowState";
 import { parsePublishedDocumentForCommunityRuleDisplay } from "../../lib/create/publishedDocumentToDisplaySections";
 import { prisma } from "../../lib/server/db";
 import { getReadablePublishedRule } from "../../lib/server/publishedRules";
 import {
+  OLDER_LEVEL_LINES,
+  OLDER_SHARE,
   OPEN,
   RECORDS,
   SENTENCES_RECORD,
   STEPS_RECORD,
   changingSteps,
   finishedRule,
+  olderDecisionsRule,
   olderFinishedRule,
   pantryDraft,
   whoCanJoin,
@@ -93,6 +100,23 @@ function ruleRow(
   };
 }
 
+/** Read by link, and by one person who was invited. */
+function sharedWithReader(
+  slug: string,
+): Partial<Prisma.PublishedRuleUncheckedCreateInput> {
+  return {
+    visibility: "shared_by_link",
+    shareSlug: slug,
+    stakeholders: {
+      create: {
+        email: reader.email,
+        userId: reader.id,
+        acceptedAt: new Date(),
+      },
+    },
+  };
+}
+
 /** False after a refusal, so the cleanup leaves that database alone too. */
 let peopleStored = false;
 
@@ -100,17 +124,7 @@ async function storePeopleAndRule(client: PrismaClient, url: string) {
   await onThrowawayDatabase(client, url, async (tx) => {
     await tx.user.createMany({ data: [owner, reader] });
     await tx.publishedRule.create({
-      data: ruleRow(older, ruleId, {
-        visibility: "shared_by_link",
-        shareSlug,
-        stakeholders: {
-          create: {
-            email: reader.email,
-            userId: reader.id,
-            acceptedAt: new Date(),
-          },
-        },
-      }),
+      data: ruleRow(older, ruleId, sharedWithReader(shareSlug)),
     });
   });
   peopleStored = true;
@@ -205,6 +219,20 @@ describe.skipIf(databaseUrl === "")("Saving a Rule people agreed to", () => {
     expect(res.status).toBe(200);
   }
 
+  async function copyAsReader(id: string): Promise<string> {
+    getSessionUserMock.mockResolvedValue(reader);
+    const res = await MAKE_COPY(
+      new NextRequest(`https://x.test/api/rules/${id}/make-copy`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ title: "Elm Street Pantry" }),
+      }),
+      params(id),
+    );
+    expect(res.status).toBe(200);
+    return ((await res.json()).rule as { id: string }).id;
+  }
+
   async function download(id: string, format: "md" | "pdf") {
     getSessionUserMock.mockResolvedValue(owner);
     const res = await EXPORT(
@@ -237,13 +265,13 @@ describe.skipIf(databaseUrl === "")("Saving a Rule people agreed to", () => {
   }
 
   /** Every way a Rule can be read. */
-  async function readEverywhere() {
+  async function readEverywhere(id = ruleId, slug = shareSlug) {
     return {
-      owner: await pageFor(owner as typeof reader, ruleId, false),
-      invited: await pageFor(reader, ruleId, false),
-      sharedLink: await pageFor(null, shareSlug, true),
-      markdown: await download(ruleId, "md"),
-      pdf: await download(ruleId, "pdf"),
+      owner: await pageFor(owner as typeof reader, id, false),
+      invited: await pageFor(reader, id, false),
+      sharedLink: await pageFor(null, slug, true),
+      markdown: await download(id, "md"),
+      pdf: await download(id, "pdf"),
     };
   }
 
@@ -276,6 +304,84 @@ describe.skipIf(databaseUrl === "")("Saving a Rule people agreed to", () => {
     }
     expect(await readEverywhere()).toEqual(readBefore);
   });
+
+  describe("with older level lines, steps and a name of an agreement", () => {
+    const id = `decisions-${suffix}`;
+    const slug = `decisions-slug-${suffix}`;
+    const rule = olderDecisionsRule();
+
+    beforeEach(() => storeRule(rule, id, sharedWithReader(slug)));
+
+    it("changes none of them when nothing was changed", async () => {
+      const before = await readEverywhere(id, slug);
+      for (const words of [
+        ...Object.values(OLDER_LEVEL_LINES),
+        OLDER_SHARE,
+        "Decision speeds",
+      ]) {
+        expect(before.markdown).toContain(words);
+      }
+
+      await save(id, await openAsOwner(id));
+      const row = await storedRow(id);
+      expect(row).toMatchObject(agreement);
+      expect(await readEverywhere(id, slug)).toEqual(before);
+
+      // The next save starts from the agreement's new id.
+      await save(id, await openAsOwner(id));
+      expect((await storedRow(id)).document).toEqual(row.document);
+    });
+
+    it("changes none of them in a copy its owner made", async () => {
+      const copyId = `decisions-copy-${suffix}`;
+      const document = stripCopiedRuleDocument(rule.document);
+      await storeRule({ ...rule, document }, copyId, { uneditedCopy: true });
+      const before = await download(copyId, "md");
+      expect(before).toContain("Decision speeds");
+
+      await save(copyId, await openAsOwner(copyId));
+      expect(await download(copyId, "md")).toBe(before);
+      expect((await storedRow(copyId)).uneditedCopy).toBe(true);
+    });
+
+    it("changes none of them in a copy a reader made", async () => {
+      const copyId = await copyAsReader(id);
+      const before = await pageFor(reader, copyId, false);
+      const words = JSON.stringify(before.sections);
+      expect(words).toContain("Decision speeds");
+      expect(words).toContain(OLDER_SHARE);
+
+      await save(copyId, await openAsOwner(copyId, reader), reader);
+      expect((await pageFor(reader, copyId, false)).sections).toEqual(
+        before.sections,
+      );
+      expect((await storedRow(copyId)).uneditedCopy).toBe(true);
+    });
+  });
+
+  it.each([
+    ["open sentences", older],
+    ["older decision words", olderDecisionsRule()],
+  ])(
+    "keeps the words when a draft opened before this is saved: %s",
+    async (_name, rule) => {
+      const draftId = `draft-${suffix}`;
+      await storeRule(rule, draftId);
+      const before = await pageFor(owner as typeof reader, draftId, false);
+      const stored = { ...rule, id: draftId };
+      const draft = createFlowStateOpenedWithTodaysWords(
+        stored,
+      ) as CreateFlowState;
+      await save(draftId, {
+        ...draft,
+        ...keepStoredWordsInEarlierDraft(draft, stored),
+      });
+      expect(await pageFor(owner as typeof reader, draftId, false)).toEqual(
+        before,
+      );
+      expect(await storedRow(draftId)).toMatchObject(agreement);
+    },
+  );
 
   it("changes only the agreement that was edited", async () => {
     const readBefore = await readEverywhere();
@@ -328,17 +434,7 @@ describe.skipIf(databaseUrl === "")("Saving a Rule people agreed to", () => {
   });
 
   it("keeps the words of a copy a reader made", async () => {
-    getSessionUserMock.mockResolvedValue(reader);
-    const res = await MAKE_COPY(
-      new NextRequest(`https://x.test/api/rules/${ruleId}/make-copy`, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ title: "Elm Street Pantry" }),
-      }),
-      params(ruleId),
-    );
-    expect(res.status).toBe(200);
-    const { id } = (await res.json()).rule as { id: string };
+    const id = await copyAsReader(ruleId);
     const before = await storedRow(id);
     await save(id, await openAsOwner(id, reader), reader);
 
