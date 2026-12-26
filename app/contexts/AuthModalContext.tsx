@@ -89,7 +89,7 @@ export function AuthModalProvider({ children }: { children: ReactNode }) {
             <button
               type="button"
               onClick={closeLogin}
-              className="cursor-pointer hover:opacity-90"
+              className="cursor-pointer rounded-[var(--radius-100)] outline-none hover:opacity-90 focus-visible:shadow-[var(--shadow-focus-default)]"
             >
               {tLogin(
                 opts.variant === "invite" ? "backToYourRule" : "keepWriting",

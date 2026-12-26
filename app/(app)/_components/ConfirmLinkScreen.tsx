@@ -95,7 +95,10 @@ export function ConfirmLinkScreen({
         }}
         ariaLabelledBy={titleId}
         belowCard={
-          <Link href={backHref} className="hover:opacity-90">
+          <Link
+            href={backHref}
+            className="rounded-[var(--radius-100)] outline-none hover:opacity-90 focus-visible:shadow-[var(--shadow-focus-default)] md:focus-visible:shadow-[var(--shadow-focus-invert)]"
+          >
             {backLabel}
           </Link>
         }
