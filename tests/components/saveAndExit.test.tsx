@@ -228,7 +228,7 @@ describe("Save and exit for a guest without an email", () => {
     expect(document.activeElement).toBe(button);
   });
 
-  it("leaves when it is closed after the link is sent, but not with Keep writing", async () => {
+  it("leaves when it is closed after the link is sent, and asks for the address only once", async () => {
     const { user, dialog, button } = await openDialog();
     await user.type(within(dialog).getByRole("textbox"), EMAIL);
     await user.click(
@@ -240,14 +240,14 @@ describe("Save and exit for a guest without an email", () => {
       draft: { ...DRAFT, communitySaveEmail: EMAIL },
     });
     await waitFor(() => expect(storedDraft().communitySaveEmail).toBe(EMAIL));
-    // One is below the card and one inside it. The styles show one at a time.
-    const [keepWriting] = screen.getAllByRole("button", {
-      name: login.keepWriting,
+    await screen.findByRole("dialog", { name: login.successTitle });
+    const [closeX] = screen.getAllByRole("button", {
+      name: messages.controlsChrome.closeDialog,
     });
-    await user.click(keepWriting);
-    expect(router.push).not.toHaveBeenCalled();
+    await user.click(closeX);
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith("/"));
 
-    // The address is known now, so the next press asks for nothing.
+    router.push.mockClear();
     await user.click(button);
     await waitFor(() => expect(router.push).toHaveBeenCalledWith("/"));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
