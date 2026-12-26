@@ -2,6 +2,7 @@ import { ASSETS, getAssetPath } from "../assetUtils";
 import { communityPossessive } from "../create/ruleInviteCardMeta";
 import { MAGIC_LINK_TTL_MINUTES } from "../privacyRetention";
 import { mailLegalFooterHtml, mailLegalFooterUrls } from "./mailLegalFooter";
+import { MAIL_PHONE_STYLE } from "./mailPhoneStyle";
 
 export const MAGIC_LINK_LOGO_PATH = getAssetPath(ASSETS.LOGO_MARK);
 /** 2x PNG: Gmail and Outlook drop SVG. */
@@ -97,6 +98,7 @@ function buildBrandedVerifyMail(
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
 <title>${escapeHtml(copy.subject)}</title>
+${MAIL_PHONE_STYLE}
 </head>
 <body style="margin:0;padding:0;background:#e4e4e4;">
 <div style="display:none;max-height:0;overflow:hidden;mso-hide:all;">${escapeHtml(
@@ -107,7 +109,7 @@ function buildBrandedVerifyMail(
     <td align="center">
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;background:#ffffff;word-break:break-word;">
         <tr>
-          <td style="background:#000000;padding:24px 32px;">
+          <td class="mail-side" style="background:#000000;padding:24px 32px;">
             <table role="presentation" cellpadding="0" cellspacing="0">
               <tr>
                 <td style="font-family:'Bricolage Grotesque',Arial,sans-serif;font-size:22px;line-height:27px;color:#ffffff;padding-right:6px;">CommunityRule</td>
@@ -119,11 +121,11 @@ function buildBrandedVerifyMail(
           </td>
         </tr>
         <tr>
-          <td style="padding:40px 32px 56px;">
-            <h1 style="margin:0 0 16px;font-family:'Bricolage Grotesque',Arial,sans-serif;font-size:36px;line-height:44px;font-weight:700;color:#000000;">${escapeHtml(copy.heading)}</h1>
+          <td class="mail-side" style="padding:40px 32px 56px;">
+            <h1 class="mail-heading" style="margin:0 0 16px;font-family:'Bricolage Grotesque',Arial,sans-serif;font-size:36px;line-height:44px;font-weight:700;color:#000000;">${escapeHtml(copy.heading)}</h1>
             <p style="margin:0 0 32px;font-family:Inter,Arial,sans-serif;font-size:${copy.introFontSize ?? 18}px;line-height:24px;color:#303030;">${escapeHtml(copy.intro)}</p>
             <p style="margin:0 0 ${copy.buttonNote ? "16px" : "32px"};">
-              <a href="${href}" style="display:inline-block;background:#141414;color:#ffffff;font-family:Inter,Arial,sans-serif;font-size:16px;line-height:20px;font-weight:500;text-decoration:none;border-radius:9999px;padding:12px 16px;">${escapeHtml(copy.buttonLabel)}</a>
+              <a href="${href}" class="mail-button" style="display:inline-block;background:#141414;color:#ffffff;font-family:Inter,Arial,sans-serif;font-size:16px;line-height:20px;font-weight:500;text-decoration:none;border-radius:9999px;padding:12px 16px;">${escapeHtml(copy.buttonLabel)}</a>
             </p>${buttonNoteHtml}
             <div style="height:1px;background:#e4e4e4;margin:0 0 32px;"></div>
             <p style="margin:0 0 32px;font-family:Inter,Arial,sans-serif;font-size:16px;line-height:24px;color:#303030;">${escapeHtml(copy.closing)}</p>

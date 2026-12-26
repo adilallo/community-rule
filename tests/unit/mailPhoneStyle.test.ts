@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { buildMagicLinkMail } from "../../lib/server/magicLinkMail";
 import { buildRuleFollowUpMail } from "../../lib/server/ruleFollowUpMail";
 import { buildRuleStakeholderInviteMail } from "../../lib/server/ruleStakeholderInviteMail";
 import { buildWorkshopConfirmationMail } from "../../lib/workshopSignupMail";
@@ -39,6 +40,14 @@ const MAILS: [string, () => { html: string }][] = [
         largeOrganization: true,
         schedulingUrl: "https://calendar.example/workshop",
         organizationName: "Northside Credit Union",
+        origin: ORIGIN,
+      }),
+  ],
+  [
+    "login link",
+    () =>
+      buildMagicLinkMail({
+        verifyUrl: `${ORIGIN}/login/confirm?token=abc`,
         origin: ORIGIN,
       }),
   ],
