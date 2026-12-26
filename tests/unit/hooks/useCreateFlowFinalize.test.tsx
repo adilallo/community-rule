@@ -1088,12 +1088,17 @@ describe("useCreateFlowFinalize", () => {
     );
   });
 
-  describe("when a guest's edit of an account's copy is refused", () => {
+  describe("when a guest's edit of an account's Rule is refused", () => {
     const savedCopy = {
       id: "copy-1",
       title: "Cedar Tenants",
       document: {},
       copiedFromTitle: "Elm Street Garden",
+    };
+    const savedRule = {
+      ...savedCopy,
+      copiedFromTitle: undefined,
+      ownerEmail: "owner@example.com",
     };
     const edit: CreateFlowState = {
       editingPublishedRuleId: "copy-1",
@@ -1142,10 +1147,17 @@ describe("useCreateFlowFinalize", () => {
       return result;
     }
 
-    it.each([401, 403, 404])(
-      "asks for a login on every press after a %i, and loses nothing",
-      async (status) => {
-        const result = await saveTwice(status, savedCopy);
+    it.each([
+      [401, "copy", savedCopy],
+      [403, "copy", savedCopy],
+      [404, "copy", savedCopy],
+      [401, "own Rule", savedRule],
+      [403, "own Rule", savedRule],
+      [404, "own Rule", savedRule],
+    ])(
+      "asks for a login on every press after a %i for an account's %s, and loses nothing",
+      async (status, _what, stored) => {
+        const result = await saveTwice(status, stored);
 
         expect(openLogin.mock.calls).toEqual(
           Array(2).fill([
@@ -1164,7 +1176,9 @@ describe("useCreateFlowFinalize", () => {
     it.each([
       ["nothing about it", null],
       ["another copy", { ...savedCopy, id: "copy-2" }],
-      ["that it is no copy", { ...savedCopy, copiedFromTitle: undefined }],
+      ["a guest's own Rule", { ...savedRule, ownerEmail: null }],
+      ["no owner", { ...savedRule, ownerEmail: undefined }],
+      ["another Rule of an account", { ...savedRule, id: "rule-2" }],
     ])("publishes a new rule when this tab stored %s", async (_what, stored) => {
       await saveTwice(403, stored);
 
