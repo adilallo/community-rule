@@ -78,6 +78,25 @@ describe("saveDraftToServer", () => {
     });
   });
 
+  it("passes on which other draft was in the way", async () => {
+    const anotherDraft = "2026-01-02T00:00:00.000Z";
+    globalThis.fetch = vi.fn().mockResolvedValue(
+      Response.json(
+        {
+          error: { code: "conflict", message: "Another draft" },
+          details: { anotherDraft },
+        },
+        { status: 409 },
+      ),
+    );
+    expect(await saveDraftToServer(minimalState)).toEqual({
+      ok: false,
+      message: "Another draft",
+      status: 409,
+      anotherDraft,
+    });
+  });
+
   it("falls back when error body is not JSON", async () => {
     globalThis.fetch = vi.fn().mockResolvedValue(
       new Response("not json", {
