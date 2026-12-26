@@ -658,7 +658,7 @@ for (const [width, height] of [
       await press("Add to Rule");
       await card.click();
       await press("Deselect");
-      const message = page.getByText("is not in your Rule now.");
+      const message = page.getByText("is out of your Rule.");
       await expect(message).toBeVisible();
       await expectSame();
       await press("Undo");
@@ -675,7 +675,7 @@ test("the Undo message has only Undo and goes away when the person moves on", as
   const press = (name: string) =>
     page.getByRole("button", { name, exact: true }).click();
   const cards = page.locator("[data-card-id]");
-  const message = page.getByText("is not in your Rule now.");
+  const message = page.getByText("is out of your Rule.");
   for (const card of [cards.nth(0), cards.nth(1)]) {
     await card.click();
     await press("Add to Rule");

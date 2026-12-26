@@ -1061,7 +1061,7 @@ describe("FinalReviewScreen — chip detail modal", () => {
     openSection("Deselect");
     expect(latest.selectedCommunicationMethodIds).toEqual(["video-meetings"]);
     expect(
-      screen.getByText("Signal is not in your Rule now."),
+      screen.getByText("Signal is out of your Rule."),
     ).toBeInTheDocument();
     const undo = screen.getByRole("button", { name: "Undo" });
     expect(undo).toHaveFocus();
@@ -1157,7 +1157,7 @@ describe("FinalReviewScreen — chip detail modal", () => {
         expect(latest.state.selectedCoreValueIds).toHaveLength(2);
         expect(chip(name)).not.toBeInTheDocument();
         expect(
-          screen.getByText(`${name} is not in your Rule now.`),
+          screen.getByText(`${name} is out of your Rule.`),
         ).toBeInTheDocument();
         await waitFor(() => expect(undo()).toHaveFocus());
 
@@ -1231,7 +1231,7 @@ describe("FinalReviewScreen — chip detail modal", () => {
       fireEvent.click(chip("Trust")!);
       openSection("Deselect");
       expect(
-        screen.queryByText("Signal is not in your Rule now."),
+        screen.queryByText("Signal is out of your Rule."),
       ).not.toBeInTheDocument();
       fireEvent.click(undo()!);
       expect(latest.state.selectedCoreValueIds).toEqual(

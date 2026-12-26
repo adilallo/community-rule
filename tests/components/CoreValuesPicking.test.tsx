@@ -466,7 +466,7 @@ describe("Undo after Deselect", () => {
       await deselect(name);
       expect(screen.getByText("2 of 6 picked")).toBeInTheDocument();
       expect(
-        screen.getByText(`${name} is not in your Rule now.`),
+        screen.getByText(`${name} is out of your Rule.`),
       ).toBeInTheDocument();
 
       await press("Undo");
@@ -550,10 +550,10 @@ describe("Undo after Deselect", () => {
     await deselect("Trust");
     await deselect("Agency");
     expect(
-      screen.queryByText("Trust is not in your Rule now."),
+      screen.queryByText("Trust is out of your Rule."),
     ).not.toBeInTheDocument();
     expect(
-      screen.getByText("Agency is not in your Rule now."),
+      screen.getByText("Agency is out of your Rule."),
     ).toBeInTheDocument();
     await press("Undo");
     await waitFor(() => expect(savedPicks()).toEqual(["own", "agency"]));

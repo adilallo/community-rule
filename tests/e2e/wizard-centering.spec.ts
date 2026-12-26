@@ -244,7 +244,7 @@ for (const [width, height] of [
     await button(page, "Deselect").click();
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(
-      page.getByText("Accessibility is not in your Rule now."),
+      page.getByText("Accessibility is out of your Rule."),
     ).toBeVisible();
     await expect(page.getByText("0 of 6 picked")).toBeVisible();
     const message = (await page.locator("#create-flow-notices").boundingBox())!;
