@@ -12,10 +12,13 @@ describe("security headers", () => {
       (globalHeaders ?? []).map((header) => [header.key, header.value]),
     );
     expect(byKey["Content-Security-Policy"]).toContain("default-src 'self'");
-    expect(byKey["Content-Security-Policy"]).toContain("script-src 'self'");
     expect(byKey["Content-Security-Policy"]).toContain(
-      "https://analytics.communityrule.info",
+      "; script-src 'self' 'unsafe-inline'; ",
     );
+    expect(byKey["Content-Security-Policy"]).toContain(
+      "; connect-src 'self'; ",
+    );
+    expect(byKey["Content-Security-Policy"]).not.toMatch(/https?:/);
     expect(byKey["Content-Security-Policy"]).toContain("style-src 'self'");
     expect(byKey["Content-Security-Policy"]).toContain("font-src 'self'");
     expect(byKey["Content-Security-Policy"]).toContain("img-src 'self'");

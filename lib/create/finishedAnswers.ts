@@ -7,11 +7,14 @@ import { migrateLegacyCreateFlowState } from "./migrateLegacyCreateFlowState";
 const NOT_ANSWERS = new Set([
   ...EPHEMERAL_CREATE_FLOW_DRAFT_KEYS,
   "communityAvatarFileName",
+  // Its text is in `communityLocation`, which is the answer.
+  "communityPlace",
   "editingPublishedRuleId",
   "failedInviteEmails",
   "inviteAttempt",
   "methodSectionsPinCommitted",
   "pendingTemplateAction",
+  "storedCardIds",
   "templateReviewBackSlug",
   "templateReviewEntryFromCreateFlow",
 ]);
@@ -60,6 +63,13 @@ export function givenAnswers(state: CreateFlowState): Record<string, unknown> {
     if (!isBlank(saved) && !isUntouched(key, saved)) answers[key] = saved;
   }
   return answers;
+}
+
+/** The address says where a login link went. It is no answer about a community. */
+export function withoutAddress(
+  answers: CreateFlowState | null,
+): CreateFlowState {
+  return { ...answers, communitySaveEmail: undefined };
 }
 
 /** True once a person has given an answer: only then is there a draft to lose. */

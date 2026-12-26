@@ -26,6 +26,8 @@ export { useBeforeUnloadGuard } from "./useBeforeUnloadGuard";
 export { useCurrentSection } from "./useCurrentSection";
 export { useStayOnBackspace } from "./useStayOnBackspace";
 export { useVisualViewportHeight } from "./useVisualViewportHeight";
+export { useAfterMotion } from "./useAfterMotion";
+export { useWorking } from "./useWorking";
 export type {
   SchemaOrganization,
   SchemaWebSite,

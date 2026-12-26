@@ -226,7 +226,6 @@ async function handleMagicLinkVerify(
     const { token: sessionToken, expiresAt } = await createSessionForUser(
       user.id,
       {
-        kind: "login",
         pendingGuestClaimHashes: parseClaimHashList(row.guestClaimHashes),
       },
     );

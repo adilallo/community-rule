@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const isDatabaseConfiguredMock = vi.fn();
 const getSessionMock = vi.fn();
+const getInviteSessionMock = vi.fn();
 const listGuestRulesMock = vi.fn();
 
 vi.mock("../../lib/server/env", () => ({
@@ -11,6 +12,7 @@ vi.mock("../../lib/server/env", () => ({
 
 vi.mock("../../lib/server/session", () => ({
   getSession: () => getSessionMock(),
+  getInviteSession: () => getInviteSessionMock(),
 }));
 
 vi.mock("../../lib/server/guestRuleClaim", () => ({
@@ -23,6 +25,7 @@ import { GET } from "../../app/api/auth/session/route";
 beforeEach(() => {
   isDatabaseConfiguredMock.mockReset();
   getSessionMock.mockReset();
+  getInviteSessionMock.mockReset().mockResolvedValue(null);
   listGuestRulesMock.mockReset();
   listGuestRulesMock.mockResolvedValue([]);
 });
@@ -49,11 +52,29 @@ describe("GET /api/auth/session", () => {
     expect(await res.json()).toEqual({ user: null });
   });
 
-  it("returns the signed-in user, session kind, and pending guest Rules", async () => {
+  it("gives an invitation session its address, no user, and is never stored", async () => {
+    isDatabaseConfiguredMock.mockReturnValue(true);
+    getSessionMock.mockResolvedValueOnce(null);
+    getInviteSessionMock.mockResolvedValueOnce({
+      user: { id: "u1", email: "invited@example.com" },
+      ruleIds: ["rule-1"],
+    });
+    const res = await GET(
+      new NextRequest("https://x.test/api/auth/session"),
+      undefined,
+    );
+    expect(await res.json()).toEqual({
+      user: null,
+      invitedEmail: "invited@example.com",
+    });
+    expect(res.headers.get("cache-control")).toBe("private, no-store");
+    expect(listGuestRulesMock).not.toHaveBeenCalled();
+  });
+
+  it("returns the signed-in user and pending guest Rules", async () => {
     isDatabaseConfiguredMock.mockReturnValue(true);
     getSessionMock.mockResolvedValueOnce({
       user: { id: "u1", email: "member@example.com" },
-      kind: "login",
       tokenHash: "th",
       pendingGuestClaimHashes: ["abc"],
     });
@@ -67,7 +88,6 @@ describe("GET /api/auth/session", () => {
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({
       user: { id: "u1", email: "member@example.com" },
-      sessionKind: "login",
       pendingGuestRules: [{ id: "r1", title: "Garden norms" }],
     });
   });

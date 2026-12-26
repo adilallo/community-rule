@@ -92,7 +92,7 @@ export function AskOrganizerInquiryModalView({
             />
             <p
               id={EMERGENCY_HINT_ID}
-              className="text-x-small-paragraph text-[color:var(--color-content-default-tertiary)]"
+              className="text-small-paragraph text-[color:var(--color-content-default-tertiary)]"
             >
               {copy.emergencyHint}
             </p>
