@@ -242,11 +242,6 @@ export async function loadServerDraft(): Promise<LoadServerDraftResult> {
   }
 }
 
-export async function fetchDraftFromServer(): Promise<CreateFlowState | null> {
-  const result = await loadServerDraft();
-  return result.ok ? result.draft : null;
-}
-
 const PUBLISH_FAILED_FALLBACK =
   "Something went wrong. Check your connection or try again.";
 
