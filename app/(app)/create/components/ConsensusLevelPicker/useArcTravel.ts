@@ -28,9 +28,10 @@ export function useArcTravel(position: number) {
     stopTravel();
     if (way === 0 || prefersReducedMotion()) return;
     setLeft(way);
-    const start = performance.now();
+    let start: number | undefined;
     const step = (now: number) => {
-      const progress = Math.min(1, Math.max(0, now - start) / MOTION_MS.arrive);
+      start ??= now;
+      const progress = Math.min(1, (now - start) / MOTION_MS.arrive);
       setLeft(way * (1 - easeArrive(progress)));
       if (progress < 1) frameRef.current = requestAnimationFrame(step);
     };
