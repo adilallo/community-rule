@@ -74,6 +74,7 @@ for (const [width, height] of [
     const paintedTops = await recordPaintedTops(
       page,
       `[data-card-id="${cardId}"]`,
+      { mayBeMissing: true },
     );
     await button(page, "Back").click();
     await expect(page).toHaveURL(/membership-methods/);

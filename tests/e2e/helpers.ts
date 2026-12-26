@@ -63,29 +63,34 @@ export async function goBackInDialog(page: Page) {
  * Notes where an element starts in each frame the browser paints. A plain read,
  * also one just after the paint, can fall between a change and its correction
  * in the same frame, which nobody sees. An intersection observer measures as
- * the last step before the paint. A frame without the element is left out.
+ * the last step before the paint.
  *
+ * @param mayBeMissing Leaves out frames without the element. Otherwise the first one throws in the page and ends the recording.
  * @returns A function that waits half a second more and gives every top.
  */
 export async function recordPaintedTops(
   page: Page,
   selector: string,
+  { mayBeMissing = false } = {},
 ): Promise<() => Promise<number[]>> {
-  const recorder = await page.evaluateHandle((target) => {
-    const tops: number[] = [];
-    let frame = 0;
-    const onFrame = () => {
-      const element = document.querySelector(target);
-      const beforePaint = new IntersectionObserver(([entry]) => {
-        tops.push(entry!.boundingClientRect.top);
-        beforePaint.disconnect();
-      });
-      if (element) beforePaint.observe(element);
-      frame = requestAnimationFrame(onFrame);
-    };
-    onFrame();
-    return { tops, stop: () => cancelAnimationFrame(frame) };
-  }, selector);
+  const recorder = await page.evaluateHandle(
+    ([target, mayBeMissing]) => {
+      const tops: number[] = [];
+      let frame = 0;
+      const onFrame = () => {
+        const element = document.querySelector(target);
+        const beforePaint = new IntersectionObserver(([entry]) => {
+          tops.push(entry!.boundingClientRect.top);
+          beforePaint.disconnect();
+        });
+        if (element || !mayBeMissing) beforePaint.observe(element!);
+        frame = requestAnimationFrame(onFrame);
+      };
+      onFrame();
+      return { tops, stop: () => cancelAnimationFrame(frame) };
+    },
+    [selector, mayBeMissing] as const,
+  );
   return () =>
     recorder.evaluate(async ({ tops, stop }) => {
       await new Promise((done) => setTimeout(done, 500));
