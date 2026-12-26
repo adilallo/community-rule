@@ -29,6 +29,7 @@ import {
   unpickCoreValueInDraft,
 } from "../../../../../lib/create/coreValueChipFacet";
 import { duplicateMethodCardTitle } from "../../../../../lib/create/duplicateMethodCardModalDraft";
+import { isRetiredCoreValue } from "../../../../../lib/create/savedCoreValues";
 import { earlierValueMeanings } from "../../../../../lib/create/earlierLibraryWords";
 import {
   buildMethodCardWizardInitialValues,
@@ -85,8 +86,12 @@ export function CoreValuesSelectScreen() {
   const cv = m.create.customRule.coreValues;
   const modalKebabMenu = m.create.customRule.modalKebabMenu;
   const presets = useMemo(
-    () => normalizeCoreValuePresets(cv.values as CoreValuePresetJson[]),
-    [cv.values],
+    () =>
+      normalizeCoreValuePresets([
+        ...cv.values,
+        ...cv.retiredValues,
+      ] as CoreValuePresetJson[]),
+    [cv.values, cv.retiredValues],
   );
 
   const { requestConfirm, confirmDialog } = useAsyncConfirm();
@@ -106,7 +111,11 @@ export function CoreValuesSelectScreen() {
       presets,
       state.coreValuesChipsSnapshot,
       state.selectedCoreValueIds,
-    ).filter((option) => option.state !== "custom");
+    ).filter(
+      (option) =>
+        option.state !== "custom" &&
+        (option.state === "selected" || !isRetiredCoreValue(option.id)),
+    );
     const presetIds = new Set(presets.map((preset) => preset.id));
     const ordered = [
       ...options.filter((option) => !presetIds.has(option.id)),

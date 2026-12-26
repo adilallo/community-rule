@@ -9,6 +9,7 @@ import conflictManagement from "../../messages/en/create/customRule/conflictMana
 import coreValues from "../../messages/en/create/customRule/coreValues.json";
 import decisionApproaches from "../../messages/en/create/customRule/decisionApproaches.json";
 import membership from "../../messages/en/create/customRule/membership.json";
+import { SAVED_CORE_VALUES } from "../../lib/create/savedCoreValues";
 import earlier from "../fixtures/earlierLibraryWords.json";
 
 describe("the library's value texts", () => {
@@ -24,7 +25,7 @@ describe("the library's value texts", () => {
 
 describe("the library's earlier value texts", () => {
   it("are known word for word, each under its own value", () => {
-    const known = coreValues.values.filter(({ id, meaning }) => {
+    const known = SAVED_CORE_VALUES.filter(({ id, meaning }) => {
       const earlierMeanings = earlierValueMeanings(id);
       expect(earlierMeanings ?? [], id).not.toContain(meaning);
       return earlierMeanings;

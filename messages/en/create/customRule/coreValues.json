@@ -416,13 +416,6 @@
       "signals": "Members discouraged from comparing pay or conditions, anyone who raises a workplace concern losing shifts or standing, or the group crossing a picket line to save time or money."
     },
     {
-      "id": "leadership",
-      "label": "Leadership",
-      "family": "share-power",
-      "meaning": "Anyone can step up to lead, and every lead is a job the group hands out for a time. To us, this means whoever leads a task does it with a mandate from the group, shares the work as they go and trains someone to take over when their term ends.",
-      "signals": "Waiting for someone else to fix an obvious problem, the same person leading for years with nobody ready to take over, or a lead who decides beyond what the group asked of them."
-    },
-    {
       "id": "localism",
       "label": "Localism",
       "family": "stand-together",
@@ -603,6 +596,15 @@
       "family": "stay-free",
       "meaning": "Everyone takes part by choice, and every contribution counts on its own terms. To us, this means members choose what they take on, nobody is pushed or guilted into a task, and anyone can step back without explaining or losing their place.",
       "signals": "Guilt or pressure used to fill shifts, members shamed for saying no to more work, or people who step back treated as if they had quit."
+    }
+  ],
+  "retiredValues": [
+    {
+      "id": "leadership",
+      "label": "Leadership",
+      "family": "share-power",
+      "meaning": "Anyone can step up to lead, and every lead is a job the group hands out for a time. To us, this means whoever leads a task does it with a mandate from the group, shares the work as they go and trains someone to take over when their term ends.",
+      "signals": "Waiting for someone else to fix an obvious problem, the same person leading for years with nobody ready to take over, or a lead who decides beyond what the group asked of them."
     }
   ]
 }
