@@ -22,6 +22,7 @@ import { withoutHowToSuggestChanges } from "../../../../../lib/create/howToSugge
 import { copyNamedUploadsForRule } from "../../../../../lib/server/uploads/copyNamedUploads";
 import { nextCopyTitle } from "../../../../../lib/create/nextCopyTitle";
 import { withoutPickedPlace } from "../../../../../lib/create/publishedRuleAnalytics";
+import { withoutExtraSections } from "../../../../../lib/create/withoutExtraSections";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
@@ -66,7 +67,7 @@ export const POST = apiRoute<RouteContext>(
     }
 
     const document = withoutHowToSuggestChanges(
-      withoutPickedPlace(source.document),
+      withoutExtraSections(withoutPickedPlace(source.document)),
     );
     const newRule = await prisma.$transaction(async (tx) => {
       // Two presses close together would both read the same free name.
