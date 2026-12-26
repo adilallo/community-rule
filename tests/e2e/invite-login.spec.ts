@@ -148,7 +148,7 @@ test.describe("inviting with a login by email", () => {
       await value.getByRole("textbox").fill(meaning);
       await button(page, "Save").click();
       await expect(value.getByText(meaning)).toBeVisible();
-      await page.keyboard.press("Escape");
+      await button(page, "Save").click();
       await expect(value).toHaveCount(0);
 
       await stageLogo(page);
