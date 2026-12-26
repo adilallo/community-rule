@@ -18,7 +18,7 @@ const type = (locator: Locator) =>
     return `${parseFloat(fontSize)}/${parseFloat(lineHeight)} ${fontWeight}`;
   });
 
-for (const width of [390, 768, 1024, 1280]) {
+for (const width of [390, 768, 1024, 1280, 1440]) {
   const title = width < 640 ? "28/36 700" : "36/44 700";
 
   test(`the stories share one set of text sizes at ${width}`, async ({
@@ -57,7 +57,7 @@ for (const width of [390, 768, 1024, 1280]) {
         .soft(await type(ask.locator("xpath=following::p[1]")), slug)
         .toBe("16/24 400");
 
-      if (width === 1280) {
+      if (width >= 1280) {
         const button = await page
           .locator(`main a[href="/use-cases/${slug}/rule"]`)
           .last()
@@ -67,16 +67,26 @@ for (const width of [390, 768, 1024, 1280]) {
     }
   });
 
-  test(`the document pages share one title size at ${width}`, async ({
+  test(`the document pages share one set of text sizes at ${width}`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height: 900 });
     for (const path of DOCUMENTS) {
       const response = await page.goto(path);
       if (response?.status() === 404) continue;
+      const main = page.getByRole("main");
+      const heading = main.getByRole("heading", { level: 1 });
+      expect.soft(await type(heading), path).toBe(title);
       expect
-        .soft(await type(page.getByRole("heading", { level: 1 })), path)
-        .toBe(title);
+        .soft(await type(heading.locator("xpath=following::p[1]")), path)
+        .toBe("16/24 400");
+      expect
+        .soft(await type(main.locator("h2").first()), path)
+        .toBe("20/28 700");
+      // The site map has links where the others have paragraphs.
+      expect
+        .soft(await type(main.locator("article p, li a").first()), path)
+        .toBe("16/24 400");
     }
   });
 }
