@@ -85,6 +85,7 @@ import {
   countStartedRule,
   loadWeeklyCounts,
 } from "../../lib/server/weeklyCounts";
+import { onThrowawayDatabase } from "../utils/throwawayDatabase";
 
 /** Monday 3 February 2031. Far ahead, so other tests' Rules stay out of it. */
 const WEEK = "2031-02-03";
@@ -98,6 +99,8 @@ const SUNDAY_EVENING = "2031-02-09T20:00:00-07:00";
 describe.skipIf(databaseUrl === "")("Weekly counts on Postgres", () => {
   let owner: { id: string; email: string };
   let network: string;
+  /** Only then is there something to clear away, and a database to do it in. */
+  let started = false;
 
   const document = { apple: "A sketch." };
 
@@ -157,27 +160,48 @@ describe.skipIf(databaseUrl === "")("Weekly counts on Postgres", () => {
     return row ?? { started: 0, saveLinks: 0, finished: 0, firstInvited: 0 };
   }
 
-  const emptyTable = () =>
-    prisma.weeklyCount.deleteMany({
-      where: { weekStart: { gte: new Date("2030-01-01") } },
+  const FAR_WEEKS = { weekStart: { gte: new Date("2030-01-01") } };
+
+  /** On the client the routes write with, so their database is the one checked. */
+  async function begin(url: string) {
+    started = false;
+    const suffix = randomUUID().slice(0, 8);
+    const next = {
+      id: `weekly-owner-${suffix}`,
+      email: `weekly-owner-${suffix}@example.org`,
+    };
+    await onThrowawayDatabase(prisma, url, async (tx) => {
+      await tx.user.create({ data: next });
+      await tx.weeklyCount.deleteMany({ where: FAR_WEEKS });
     });
+    owner = next;
+    network = `network-${suffix}`;
+    started = true;
+  }
+
+  async function clearAway(url: string) {
+    if (!started) return;
+    await onThrowawayDatabase(prisma, url, async (tx) => {
+      await tx.publishedRule.deleteMany({
+        where: { OR: [{ userId: owner.id }, { title: network }] },
+      });
+      await tx.magicLinkToken.deleteMany({
+        where: { email: { endsWith: owner.email } },
+      });
+      await tx.user.delete({ where: { id: owner.id } });
+      await tx.weeklyCount.deleteMany({ where: FAR_WEEKS });
+    });
+    started = false;
+  }
 
   beforeEach(async () => {
-    const { hostname } = new URL(databaseUrl);
-    if (hostname !== "127.0.0.1" && hostname !== "localhost") {
-      throw new Error("TEST_DATABASE_URL must point at this machine.");
-    }
+    await begin(databaseUrl);
     vi.useFakeTimers({
       toFake: ["Date"],
       now: new Date("2031-02-05T12:00:00Z"),
     });
     vi.stubEnv("CLOUDRON_POSTGRESQL_URL", databaseUrl);
     vi.stubEnv("SESSION_SECRET", "test-pepper-16chars");
-    const suffix = randomUUID().slice(0, 8);
-    owner = { id: `owner-${suffix}`, email: `owner-${suffix}@example.org` };
-    network = `network-${suffix}`;
-    await prisma.user.create({ data: owner });
-    await emptyTable();
     getSessionUserMock.mockResolvedValue(owner);
     sendInviteMock.mockReset().mockResolvedValue(undefined);
     sendSaveLinkMock.mockReset().mockResolvedValue(undefined);
@@ -187,18 +211,44 @@ describe.skipIf(databaseUrl === "")("Weekly counts on Postgres", () => {
   afterEach(async () => {
     vi.useRealTimers();
     vi.restoreAllMocks();
-    await prisma.publishedRule.deleteMany({
-      where: { OR: [{ userId: owner.id }, { title: network }] },
-    });
-    await prisma.magicLinkToken.deleteMany({
-      where: { email: { endsWith: owner.email } },
-    });
-    await prisma.user.delete({ where: { id: owner.id } });
-    await emptyTable();
     vi.unstubAllEnvs();
+    await clearAway(databaseUrl);
   });
 
   afterAll(() => prisma.$disconnect());
+
+  it.each([
+    ["the development port", { port: "5432" }],
+    ["no port", { port: "" }],
+    ["another database", { pathname: "/something_else" }],
+  ])("writes and deletes nothing when the address has %s", async (_, part) => {
+    const wrong = Object.assign(new URL(databaseUrl), part).href;
+    const refused = "throwaway database";
+    const stored = () =>
+      Promise.all([
+        prisma.user.findMany({
+          where: { email: { startsWith: "weekly-owner-" } },
+        }),
+        prisma.publishedRule.findMany({ where: { userId: owner.id } }),
+        prisma.magicLinkToken.findMany({
+          where: { email: { endsWith: owner.email } },
+        }),
+        prisma.weeklyCount.findMany({ where: FAR_WEEKS }),
+      ]);
+    await finishedRuleId();
+    await requestSaveLink(`save-${owner.email}`);
+    const before = await stored();
+    expect(before.map((rows) => rows.length > 0)).not.toContain(false);
+
+    await expect(clearAway(wrong)).rejects.toThrow(refused);
+    expect(await stored()).toEqual(before);
+    await expect(begin(wrong)).rejects.toThrow(refused);
+    // What afterEach does after a refused start, here with the right address.
+    await clearAway(databaseUrl);
+    const after = await stored();
+    started = true;
+    expect(after).toEqual(before);
+  });
 
   describe("the week", () => {
     it.each([
@@ -223,7 +273,7 @@ describe.skipIf(databaseUrl === "")("Weekly counts on Postgres", () => {
       await countStartedRule();
       expect(
         await prisma.weeklyCount.findMany({
-          where: { weekStart: { gte: new Date("2030-01-01") } },
+          where: FAR_WEEKS,
         }),
       ).toEqual([
         expect.objectContaining({ weekStart: new Date(week), started: 1 }),
@@ -341,18 +391,20 @@ describe.skipIf(databaseUrl === "")("Weekly counts on Postgres", () => {
 
     it("keeps the Rule, sends the invitation and names nobody in the log when counting fails", async () => {
       const logged = vi.spyOn(logger, "error").mockImplementation(() => {});
-      await prisma.$executeRawUnsafe(`CREATE FUNCTION refuse_weekly_count()
-        RETURNS trigger AS $$ BEGIN RAISE EXCEPTION 'refused'; END $$ LANGUAGE plpgsql`);
-      await prisma.$executeRawUnsafe(`CREATE TRIGGER refuse_weekly_count
-        BEFORE INSERT ON "WeeklyCount" FOR EACH ROW
-        WHEN (NEW."weekStart" > '2030-01-01')
-        EXECUTE FUNCTION refuse_weekly_count()`);
+      await onThrowawayDatabase(prisma, databaseUrl, async (tx) => {
+        await tx.$executeRawUnsafe(`CREATE FUNCTION refuse_weekly_count()
+          RETURNS trigger AS $$ BEGIN RAISE EXCEPTION 'refused'; END $$ LANGUAGE plpgsql`);
+        await tx.$executeRawUnsafe(`CREATE TRIGGER refuse_weekly_count
+          BEFORE INSERT ON "WeeklyCount" FOR EACH ROW
+          WHEN (NEW."weekStart" > '2030-01-01')
+          EXECUTE FUNCTION refuse_weekly_count()`);
+      });
       let ruleId: string;
       try {
         ruleId = await finishedRuleId(["rosa@example.org"]);
       } finally {
-        await prisma.$executeRawUnsafe(
-          `DROP FUNCTION refuse_weekly_count CASCADE`,
+        await onThrowawayDatabase(prisma, databaseUrl, (tx) =>
+          tx.$executeRawUnsafe(`DROP FUNCTION refuse_weekly_count CASCADE`),
         );
       }
 

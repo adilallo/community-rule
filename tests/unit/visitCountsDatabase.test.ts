@@ -127,6 +127,73 @@ describe.skipIf(databaseUrl === "")("Visit totals on Postgres", () => {
     ]);
   });
 
+  it("keeps no name too many when new sites arrive at the same moment", async () => {
+    for (let week = 0; week < 5; week += 1) {
+      const monday = `2031-0${week + 3}-03`;
+      clock(`${monday}T12:00:00-07:00`);
+      const { weekStart } = await loadVisitCounts();
+      await prisma.outsideSiteCount.createMany({
+        data: Array.from({ length: NAMED_SITES_PER_WEEK - 1 }, (_, i) => ({
+          weekStart: new Date(weekStart),
+          site: `made-up-${i}.example`,
+          visits: 1,
+        })),
+      });
+      await Promise.all(
+        Array.from({ length: 30 }, (_, i) =>
+          countVisit("/", `new-${i}.example`),
+        ),
+      );
+      const { sites } = await loadVisitCounts();
+      expect(sites.filter(({ site }) => site !== "other")).toHaveLength(
+        NAMED_SITES_PER_WEEK,
+      );
+      expect(sites.at(-1)).toEqual({ site: "other", visits: 29 });
+      expect(sites.reduce((sum, { visits }) => sum + visits, 0)).toBe(
+        NAMED_SITES_PER_WEEK - 1 + 30,
+      );
+    }
+  });
+
+  it("makes only a new name wait for its turn, and the page not for long", async () => {
+    await countVisit("/", "news.example.com");
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let locked!: () => void;
+    const isLocked = new Promise<void>((resolve) => {
+      locked = resolve;
+    });
+    const holder = prisma.$transaction(
+      async (tx) => {
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended('2031-02-10', 2))`;
+        locked();
+        await held;
+      },
+      { timeout: 10_000 },
+    );
+    await isLocked;
+
+    await countVisit("/", "news.example.com");
+    const began = performance.now();
+    await countVisit("/", "new.example");
+    const waited = performance.now() - began;
+    expect((await loadVisitCounts()).sites).toEqual([
+      { site: "news.example.com", visits: 2 },
+    ]);
+    release();
+    await holder;
+
+    expect(waited).toBeLessThan(2_000);
+    await vi.waitFor(async () =>
+      expect((await loadVisitCounts()).sites).toContainEqual({
+        site: "new.example",
+        visits: 1,
+      }),
+    );
+  });
+
   it("has no column for anything but the name, the day and the total", async () => {
     const columns = await prisma.$queryRaw<{ column_name: string }[]>`
       SELECT column_name FROM information_schema.columns

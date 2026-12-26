@@ -62,13 +62,48 @@ function mondayOf(day: string): string {
   return daysAfter(day, -((new Date(day).getUTCDay() + 6) % 7));
 }
 
+/**
+ * Adds 1 to a site's total, or to {@link OTHER_SITES} once the week is full.
+ * Adds nothing for a new name in a week with room, unless `admitNew`.
+ */
+function addSite(week: string, site: string, admitNew: boolean): Prisma.Sql {
+  return Prisma.sql`
+    WITH named AS (
+      SELECT "site" FROM "OutsideSiteCount"
+      WHERE "weekStart" = ${week}::date AND "site" <> ${OTHER_SITES}
+    ), counted AS (
+      SELECT CASE
+        WHEN ${site} = ${OTHER_SITES} OR ${site} IN (SELECT "site" FROM named)
+          THEN ${site}
+        WHEN (SELECT count(*) FROM named) >= ${NAMED_SITES_PER_WEEK}
+          THEN ${OTHER_SITES}
+        WHEN ${admitNew} THEN ${site}
+      END AS "site"
+    )
+    INSERT INTO "OutsideSiteCount" ("weekStart", "site", "visits")
+    SELECT ${week}::date, "site", 1 FROM counted WHERE "site" IS NOT NULL
+    ON CONFLICT ("weekStart", "site")
+    DO UPDATE SET "visits" = "OutsideSiteCount"."visits" + 1`;
+}
+
+async function countSite(week: string, site: string): Promise<void> {
+  if (await prisma.$executeRaw(addSite(week, site, false))) return;
+  // New names take turns, or several could take the week's last place. The lock
+  // must be a statement of its own: one that waits for it halfway still sees
+  // the table as it was before the wait.
+  await prisma.$transaction([
+    prisma.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${week}, 2))`,
+    prisma.$executeRaw(addSite(week, site, true)),
+  ]);
+}
+
 export async function countVisit(
   page: string,
   site: string | null,
 ): Promise<void> {
   const day = denverDay(new Date());
-  // Each in one statement, so that visits at the same moment all count.
   await Promise.all([
+    // In one statement, so that visits at the same moment all count.
     quietCount(SCOPE, "pages", () =>
       prisma.$executeRaw(Prisma.sql`
         INSERT INTO "PageVisitCount" ("day", "page", "visits")
@@ -76,23 +111,7 @@ export async function countVisit(
         ON CONFLICT ("day", "page")
         DO UPDATE SET "visits" = "PageVisitCount"."visits" + 1`),
     ),
-    site &&
-      quietCount(SCOPE, "sites", () =>
-        prisma.$executeRaw(Prisma.sql`
-          WITH named AS (
-            SELECT "site" FROM "OutsideSiteCount"
-            WHERE "weekStart" = ${mondayOf(day)}::date
-              AND "site" <> ${OTHER_SITES}
-          )
-          INSERT INTO "OutsideSiteCount" ("weekStart", "site", "visits")
-          SELECT ${mondayOf(day)}::date,
-            CASE WHEN ${site} IN (SELECT "site" FROM named)
-              OR (SELECT count(*) FROM named) < ${NAMED_SITES_PER_WEEK}
-            THEN ${site} ELSE ${OTHER_SITES} END,
-            1
-          ON CONFLICT ("weekStart", "site")
-          DO UPDATE SET "visits" = "OutsideSiteCount"."visits" + 1`),
-      ),
+    site && quietCount(SCOPE, "sites", () => countSite(mondayOf(day), site)),
   ]);
 }
 
