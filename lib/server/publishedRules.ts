@@ -74,7 +74,7 @@ const RULE_ACCESS_SELECT = {
   user: { select: { email: true } },
 } as const;
 
-function toAgreement(row: {
+export function toAgreement(row: {
   agreementRecordedAt: Date | null;
   agreementDate: string | null;
   agreementHow: string | null;

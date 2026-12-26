@@ -9,6 +9,7 @@ const publishedRuleFindManyMock = vi.fn();
 const publishedRuleCountMock = vi.fn();
 const publishedRuleUpdateManyMock = vi.fn();
 const publishedRuleFindUniqueMock = vi.fn();
+const publishedRuleFindUniqueOrThrowMock = vi.fn();
 const stakeholderCountMock = vi.fn();
 const stakeholderCreateMock = vi.fn();
 const stakeholderUpdateManyMock = vi.fn();
@@ -67,6 +68,7 @@ vi.mock("../../lib/server/hash", () => ({
   hashSessionToken: (t: string) => `hashed-${t}`,
   hashRuleClaimToken: (t: string) => `claim-${t}`,
   ruleClaimTokenForFinish: (id: string) => `finish-${id}`,
+  ruleIdForFinish: (id: string) => `rule-of-${id}`,
 }));
 
 vi.mock("../../lib/server/guestRuleClaim", () => ({
@@ -92,8 +94,6 @@ vi.mock("../../lib/server/db", () => ({
       delete: (...args: unknown[]) => publishedRuleDeleteMock(...args),
       findMany: (...args: unknown[]) => publishedRuleFindManyMock(...args),
       count: (...args: unknown[]) => publishedRuleCountMock(...args),
-      updateMany: (...args: unknown[]) => publishedRuleUpdateManyMock(...args),
-      findUnique: (...args: unknown[]) => publishedRuleFindUniqueMock(...args),
     },
     ruleStakeholder: {
       count: (...args: unknown[]) => stakeholderCountMock(...args),
@@ -112,6 +112,9 @@ const tx = {
   publishedRule: {
     create: publishedRuleCreateMock,
     findMany: publishedRuleFindManyMock,
+    updateMany: publishedRuleUpdateManyMock,
+    findUnique: publishedRuleFindUniqueMock,
+    findUniqueOrThrow: publishedRuleFindUniqueOrThrowMock,
   },
   ruleStakeholder: { create: stakeholderCreateMock },
 };
@@ -132,6 +135,8 @@ beforeEach(() => {
   publishedRuleUpdateManyMock.mockReset();
   publishedRuleUpdateManyMock.mockResolvedValue({ count: 0 });
   publishedRuleFindUniqueMock.mockReset();
+  publishedRuleFindUniqueMock.mockResolvedValue(null);
+  publishedRuleFindUniqueOrThrowMock.mockReset();
   stakeholderCountMock.mockReset();
   stakeholderCountMock.mockResolvedValue(0);
   stakeholderCreateMock.mockReset();
@@ -756,12 +761,15 @@ describe("POST /api/rules", () => {
   });
 
   describe("a guest's Finish that is sent again", () => {
-    const finishId = "3f0e8f6a-52a5-4c0e-9a57-0f3a1f1f6b11";
+    const finishId = "5e".repeat(32);
+    const id = `rule-of-${finishId}`;
     const claimTokenHash = `claim-finish-${finishId}`;
     const saved = {
-      id: "rule-guest",
+      id,
+      claimTokenHash,
       title: "Changed name",
       summary: null,
+      document: {},
       createdAt: new Date("2026-01-03T00:00:00.000Z"),
     };
     const finish = () =>
@@ -787,6 +795,7 @@ describe("POST /api/rules", () => {
     it("answers with the Rule the first press saved, before any limit", async () => {
       publishedRuleUpdateManyMock.mockResolvedValue({ count: 1 });
       publishedRuleFindUniqueMock.mockResolvedValue(saved);
+      publishedRuleFindUniqueOrThrowMock.mockResolvedValue(saved);
       rateLimitKeyMock.mockClear();
       rateLimitHitsMock.mockClear();
 
@@ -794,10 +803,20 @@ describe("POST /api/rules", () => {
 
       expect(res.status).toBe(200);
       const body = (await res.json()) as { rule: { id: string } };
-      expect(body.rule.id).toBe("rule-guest");
+      expect(body.rule.id).toBe(id);
+      expect(body).not.toHaveProperty("kept");
       expect(publishedRuleUpdateManyMock).toHaveBeenCalledWith({
-        where: { claimTokenHash },
-        data: expect.objectContaining({ title: "Changed name" }),
+        where: {
+          id,
+          claimTokenHash,
+          userId: null,
+          agreementRecordedAt: null,
+          updatedAt: saved.createdAt,
+        },
+        data: expect.objectContaining({
+          title: "Changed name",
+          updatedAt: saved.createdAt,
+        }),
       });
       expect(publishedRuleCreateMock).not.toHaveBeenCalled();
       expect(rateLimitKeyMock).not.toHaveBeenCalled();
@@ -814,7 +833,7 @@ describe("POST /api/rules", () => {
       expect((await finish()).status).toBe(200);
 
       expect(publishedRuleCreateMock).toHaveBeenCalledWith({
-        data: expect.objectContaining({ userId: null, claimTokenHash }),
+        data: expect.objectContaining({ id, userId: null, claimTokenHash }),
       });
       expect(rateLimitKeyMock).toHaveBeenCalledTimes(1);
     });

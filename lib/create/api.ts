@@ -3,6 +3,11 @@ import type {
   GuestRuleShareSettings,
   RuleShareSettings,
 } from "../ruleShareTypes";
+import {
+  emptyRuleAgreement,
+  parseRuleAgreement,
+  type RuleAgreement,
+} from "../ruleAgreement";
 import { isRuleVisibility } from "../ruleVisibility";
 import { noteCopiedRuleId } from "./copiedRuleIds";
 import { migrateLegacyCreateFlowState } from "./migrateLegacyCreateFlowState";
@@ -377,6 +382,15 @@ export async function publishRule(input: {
       failedEmails?: string[];
       /** An earlier press saved this Rule; the server did not mail anyone now. */
       alreadySaved?: boolean;
+      /**
+       * An earlier press saved this Rule and it was changed or agreed since.
+       * The answers sent now did not replace it.
+       */
+      kept?: {
+        summary: string | null;
+        document: Record<string, unknown>;
+        agreement: RuleAgreement;
+      };
     }
   | {
       ok: false;
@@ -415,9 +429,17 @@ export async function publishRule(input: {
     });
     const data = (await safeParseJsonResponse(res)) as {
       error?: string | { message?: string };
-      rule?: { id: string; title: string; createdAt?: string };
+      rule?: {
+        id: string;
+        title: string;
+        createdAt?: string;
+        summary?: string | null;
+        document?: Record<string, unknown>;
+        agreement?: unknown;
+      };
       failedEmails?: unknown;
       alreadySaved?: unknown;
+      kept?: unknown;
     } | null;
     const rule = data && typeof data === "object" ? data.rule : undefined;
     if (!res.ok || !rule) {
@@ -449,6 +471,16 @@ export async function publishRule(input: {
         : {}),
       ...(failedEmails.length > 0 ? { failedEmails } : {}),
       ...(data?.alreadySaved === true ? { alreadySaved: true } : {}),
+      ...(data?.kept === true && rule.document
+        ? {
+            kept: {
+              summary: rule.summary ?? null,
+              document: rule.document,
+              agreement:
+                parseRuleAgreement(rule.agreement) ?? emptyRuleAgreement(),
+            },
+          }
+        : {}),
     };
   } catch {
     return {

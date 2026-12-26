@@ -9,6 +9,15 @@ afterEach(() => {
 });
 
 describe("guestFinishId", () => {
+  it("is 256 random bits, kept apart from the draft a login link carries", () => {
+    const id = guestFinishId();
+    expect(id).toMatch(/^[0-9a-f]{64}$/);
+    const holding = Object.keys(localStorage).filter((key) =>
+      localStorage.getItem(key)?.includes(id),
+    );
+    expect(holding).toEqual(["create-flow-guest-finish"]);
+  });
+
   it("stays while the draft does", () => {
     expect(guestFinishId()).toBe(guestFinishId());
   });

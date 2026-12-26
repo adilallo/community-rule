@@ -21,16 +21,25 @@ function readFinish(): GuestFinish | null {
   }
 }
 
+/** 256 bits: whoever knows an id can replace the Rule it saved. */
+function newFinishId(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(32));
+  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join(
+    "",
+  );
+}
+
 /**
  * The same id for every Finish of one draft. With it the server finds the Rule
  * an earlier press saved, when the answer to that press never arrived.
- * Another draft gets another id, or it would replace that Rule.
+ * Another draft gets another id, or it would replace that Rule. It is a secret:
+ * send it only in the body of Finish, never in an address, a log or a draft.
  */
 export function guestFinishId(): string {
   const draft = readLogoDraft();
   const last = readFinish();
   if (last?.draft === draft) return last.id;
-  const next = { draft, id: crypto.randomUUID() };
+  const next = { draft, id: newFinishId() };
   try {
     window.localStorage.setItem(GUEST_FINISH_KEY, JSON.stringify(next));
     unstored = null;

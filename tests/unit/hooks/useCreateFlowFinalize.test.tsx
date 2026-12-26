@@ -1050,10 +1050,68 @@ describe("useCreateFlowFinalize", () => {
 
     await press();
     const first = sentId();
-    expect(first).toMatch(/^[0-9a-f-]{36}$/);
+    expect(first).toMatch(/^[0-9a-f]{64}$/);
     rerender({ summary: "Changed since" });
     await press();
     expect(sentId()).toBe(first);
+  });
+
+  it("shows the saved Rule when it was changed after a guest's first Finish", async () => {
+    const kept = {
+      summary: "Edited summary",
+      document: { answer: "edited" },
+      agreement: { recorded: true, date: "25 April 2027", how: null },
+    };
+    vi.mocked(publishRule).mockResolvedValue({
+      ok: true,
+      id: "rule-1",
+      title: "Edited title",
+      kept,
+    });
+    const { result } = renderHook(() =>
+      useCreateFlowFinalize({
+        state: emptyState,
+        router,
+        openLogin,
+        updateState,
+        loginReturnPath: "/create/final-review",
+        sessionUser: null,
+        onGuestPublished,
+      }),
+    );
+    await act(() => result.current.finalize());
+    expect(writeLastPublishedRule).toHaveBeenCalledWith(
+      expect.objectContaining({ id: "rule-1", title: "Edited title", ...kept }),
+    );
+    expect(router.push).toHaveBeenCalled();
+  });
+
+  it("tells a guest that an account already holds the Rule", async () => {
+    vi.mocked(publishRule).mockResolvedValue({
+      ok: false,
+      error: "This Rule is saved in an account",
+      status: 409,
+    });
+    const { result } = renderHook(() =>
+      useCreateFlowFinalize({
+        state: emptyState,
+        router,
+        openLogin,
+        updateState,
+        loginReturnPath: "/create/final-review",
+        sessionUser: null,
+        onGuestPublished,
+      }),
+    );
+    await act(() => result.current.finalize());
+    expect(result.current.publishBannerTitle).toBe(
+      "This Rule is already saved in your account",
+    );
+    expect(result.current.publishBannerMessage).toBe(
+      "Log in to see it. Your answers are still here.",
+    );
+    expect(writeLastPublishedRule).not.toHaveBeenCalled();
+    expect(router.push).not.toHaveBeenCalled();
   });
 
   it("sends no such id for an account, whose Rules the server knows", async () => {

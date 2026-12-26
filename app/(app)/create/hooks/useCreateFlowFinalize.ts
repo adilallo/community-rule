@@ -74,6 +74,9 @@ function saveRefusalCopy(refusal: SaveRefusal): {
       message: retryAfterMs === undefined ? error : copy.rateLimited,
     };
   }
+  if (status === 409) {
+    return { title: copy.savedOnAccountTitle, message: copy.savedOnAccount };
+  }
   const title = copy.publishBannerTitle;
   if (saveOutcomeUnknown(refusal)) {
     return { title, message: copy.saveUnanswered };
@@ -445,6 +448,7 @@ export function useCreateFlowFinalize({
       });
       if (publishResult.ok === true) {
         const failedEmails = publishResult.failedEmails ?? [];
+        const { kept } = publishResult;
         const guestBanner: GuestCompletedBanner | undefined = isGuest
           ? skippedGuestInvites
             ? GUEST_COMPLETED_BANNER.invitesSkipped
@@ -452,13 +456,13 @@ export function useCreateFlowFinalize({
           : undefined;
         writeLastPublishedRule({
           id: publishResult.id,
-          title,
-          summary: summary ?? null,
-          document: ruleDocument,
+          title: kept ? publishResult.title : title,
+          summary: kept ? kept.summary : (summary ?? null),
+          document: kept ? kept.document : ruleDocument,
           ...(publishResult.createdAt
             ? { finishedAt: publishResult.createdAt }
             : {}),
-          agreement: emptyRuleAgreement(),
+          agreement: kept?.agreement ?? emptyRuleAgreement(),
           ...(ownerEmail ? { ownerEmail } : {}),
           ...(guestBanner ? { guestBanner } : {}),
         });
