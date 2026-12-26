@@ -66,7 +66,7 @@ function CenteredHeaderView({
           <SegmentView key={index} segment={segment} />
         ))}
       </div>
-      <p className="page-measure text-center font-inter text-paragraph-m text-[var(--color-content-default-secondary)] md:text-paragraph-xl lg:font-bricolage-grotesque lg:text-display-s">
+      <p className="page-measure text-center font-inter text-paragraph-m text-[var(--color-content-default-secondary)] md:text-paragraph-xl lg:text-display-s">
         {subhead}
       </p>
       <div
