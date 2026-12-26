@@ -8,7 +8,6 @@ import messages from "../../messages/en/marketing";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 
 const copy = messages.modals.askOrganizerInquiry;
-const discard = messages.create.customRule.modalKebabMenu;
 const send = vi.fn();
 const onClose = vi.fn();
 beforeEach(() => {
@@ -179,20 +178,16 @@ describe("Closing Ask an organizer", () => {
       const user = userEvent.setup();
       fireEvent.change(question(), { target: { value: "How do we" } });
       leave();
-      await user.click(
-        await screen.findByRole("button", {
-          name: discard.discardUnsavedCustomizeChangesCancel,
-        }),
-      );
+      const ask = await screen.findByRole("dialog", {
+        name: "Leave without sending?",
+      });
+      expect(ask).toHaveTextContent("Your question will be lost.");
+      await user.click(screen.getByRole("button", { name: "Keep writing" }));
       expect(onClose).not.toHaveBeenCalled();
       expect(question()).toHaveValue("How do we");
 
       leave();
-      await user.click(
-        await screen.findByRole("button", {
-          name: discard.discardUnsavedCustomizeChangesProceed,
-        }),
-      );
+      await user.click(await screen.findByRole("button", { name: "Leave" }));
       expect(onClose).toHaveBeenCalledTimes(1);
     },
   );

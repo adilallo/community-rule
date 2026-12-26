@@ -12,18 +12,18 @@ function ParticipantArt() {
     >
       {/* eslint-disable @next/next/no-img-element -- decorative Figma shapes */}
       <img
-        src={getAssetPath("assets/shapes/about-participant-circles.svg")}
-        alt=""
-        width={282}
-        height={282}
-        className="absolute top-0 left-0 h-auto w-[52.2%]"
-      />
-      <img
         src={getAssetPath("assets/shapes/about-participant-rings.svg")}
         alt=""
         width={334}
         height={334}
         className="absolute top-[6.3%] left-[38.15%] h-auto w-[61.85%]"
+      />
+      <img
+        src={getAssetPath("assets/shapes/about-participant-circles.svg")}
+        alt=""
+        width={282}
+        height={282}
+        className="absolute top-0 left-0 h-auto w-[52.2%]"
       />
       <img
         src={getAssetPath("assets/shapes/about-participant-clover.svg")}
