@@ -31,7 +31,7 @@ export function communityCardOpenerId(part: CommunityCardPart): string {
 const INK = "text-[color:var(--color-content-invert-primary)]";
 const LINE = "border-[var(--color-content-invert-primary)]";
 const PRESS =
-  "cursor-pointer touch-manipulation [-webkit-tap-highlight-color:transparent] transition-colors duration-150 hover:bg-black/5 active:bg-black/10 focus-visible:shadow-[var(--shadow-focus-invert)] focus-visible:outline-none";
+  "cursor-pointer touch-manipulation [-webkit-tap-highlight-color:transparent] motion-control hover:bg-black/5 active:bg-black/10 focus-visible:shadow-[var(--shadow-focus-invert)] focus-visible:outline-none";
 /** Reaches 44 high around a 30 or 36 high chip without moving anything. */
 const PRESS_AREA =
   "relative before:absolute before:inset-x-0 before:-inset-y-[7px] md:before:-inset-y-1";

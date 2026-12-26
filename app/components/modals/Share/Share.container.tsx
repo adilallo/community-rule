@@ -38,6 +38,7 @@ import {
   type SharePerson,
 } from "../../../../lib/ruleShareTypes";
 import { RULE_VISIBILITY } from "../../../../lib/ruleVisibility";
+import { COPIED_MS } from "../../../../lib/motion";
 import {
   useCreateModalA11y,
   useHeaderBackFocus,
@@ -50,8 +51,6 @@ import type {
   SharePhase,
   ShareProps,
 } from "./Share.types";
-
-const COPIED_MS = 3000;
 
 /** An email field drops line breaks, which would run pasted addresses together. */
 const LINE_BREAKS = /\s*[\r\n\t]+\s*/g;
