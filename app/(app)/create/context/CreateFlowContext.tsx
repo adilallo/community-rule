@@ -260,14 +260,17 @@ export function CreateFlowProvider({
   useEffect(() => {
     if (!enableLocalDraftMirroring) return;
 
-    const applyStoredDraft = () => {
+    const applyStoredDraft = (isFromOtherTab = false) => {
       const typed = typedBeforeReadRef.current;
       typedBeforeReadRef.current = {};
       const hasTyped = Object.keys(typed).length > 0;
       const from = readAnonymousCreateFlowState();
       const storedDetails = readCoreValueDetailsFromLocalStorage();
       const detailsEmpty = Object.keys(storedDetails).length === 0;
-      if (!createFlowStateHasProgress(from) && detailsEmpty) {
+      // The details of the values have a key of their own, which can outlast the
+      // draft another tab just took away. Alone they would empty this page.
+      const isTakenAway = isFromOtherTab && !createFlowStateHasProgress(from);
+      if (isTakenAway || (!createFlowStateHasProgress(from) && detailsEmpty)) {
         // A new object, so the typed words are written now, not at the next change.
         if (hasTyped) setState((prev) => ({ ...prev }));
         return;
@@ -286,21 +289,19 @@ export function CreateFlowProvider({
       ) {
         return;
       }
-      applyStoredDraft();
+      applyStoredDraft(true);
     };
+    const onSeeded = () => applyStoredDraft();
 
     applyStoredDraft();
     storedDraftReadRef.current = true;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- must land in the same paint as the draft
     setDraftRead(true);
-    window.addEventListener(CREATE_FLOW_DRAFT_SEEDED_EVENT, applyStoredDraft);
+    window.addEventListener(CREATE_FLOW_DRAFT_SEEDED_EVENT, onSeeded);
     window.addEventListener("storage", onStorage);
     return () => {
       storedDraftReadRef.current = false;
-      window.removeEventListener(
-        CREATE_FLOW_DRAFT_SEEDED_EVENT,
-        applyStoredDraft,
-      );
+      window.removeEventListener(CREATE_FLOW_DRAFT_SEEDED_EVENT, onSeeded);
       window.removeEventListener("storage", onStorage);
     };
   }, [enableLocalDraftMirroring]);
