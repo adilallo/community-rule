@@ -23,14 +23,14 @@ const SectionHeader = memo<SectionHeaderProps>(
       className={`grid w-full gap-[var(--space-100)] lg:grid-cols-2 lg:items-baseline lg:gap-x-[var(--space-600)] ${className}`.trim()}
     >
       <h2
-        className={`font-bricolage-grotesque text-medium-heading text-[color:var(--color-content-default-primary)] lg:max-w-[571px] xl:text-xx-large-heading ${
+        className={`font-bricolage-grotesque text-medium-heading text-[color:var(--color-content-default-primary)] lg:max-w-[571px] ${
           hasSmallPhoneText ? "md:text-large-heading" : "sm:text-large-heading"
         }`}
       >
         {title}
       </h2>
       <p
-        className={`text-[color:var(--color-content-default-tertiary)] xl:text-x-large-paragraph ${
+        className={`text-[color:var(--color-content-default-tertiary)] ${
           hasSmallPhoneText
             ? "text-small-paragraph md:text-large-paragraph"
             : "text-large-paragraph"
