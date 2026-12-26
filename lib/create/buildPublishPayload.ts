@@ -6,18 +6,21 @@ import type {
   MembershipMethodDetailEntry,
 } from "../../app/(app)/create/types";
 import type { CommunityRuleSection } from "../../app/components/type/CommunityRule/CommunityRule.types";
-import { resolveMethodPresetIdFromLabel } from "./buildFinalReviewCategories";
+import { resolveMethodPresetIdFromLabel } from "./methodPresetFromLabel";
 import { isCatalogMethodCardId } from "./customRuleFacets";
 import {
   emptyCommunicationDetails,
   emptyConflictManagementDetails,
   emptyDecisionApproachDetails,
   emptyMembershipDetails,
-  isLibrarySummary,
   publishedMethodDisplayLabel,
 } from "./finalReviewChipPresets";
-import { isDocumentEntry } from "./documentEntryGuards";
+import {
+  isDocumentSection,
+  PUBLISH_FALLBACK_OVERVIEW_CATEGORY,
+} from "./documentSections";
 import { tidyHowToSuggestChanges } from "./howToSuggestChanges";
+import { isLibrarySummary } from "./isLibrarySummary";
 import {
   hasLibraryDecisionSteps,
   libraryWordingRecord,
@@ -35,14 +38,6 @@ import { LAUNCH_SUPERMAJORITY_SHARE } from "./sharedTermsSection";
 import { templateCategoryToGroupKey } from "./templateReviewMapping";
 
 export { isDocumentEntry } from "./documentEntryGuards";
-
-function isDocumentSection(x: unknown): x is CommunityRuleSection {
-  if (!x || typeof x !== "object") return false;
-  const o = x as Record<string, unknown>;
-  if (typeof o.categoryName !== "string") return false;
-  if (!Array.isArray(o.entries)) return false;
-  return o.entries.every(isDocumentEntry);
-}
 
 /** Narrow `CreateFlowState.sections` into Community Rule document sections. */
 export function parseSectionsFromCreateFlowState(
@@ -123,8 +118,6 @@ export type BuildPublishPayloadResult =
       document: Record<string, unknown>;
     }
   | { ok: false; error: string };
-
-export const PUBLISH_FALLBACK_OVERVIEW_CATEGORY = "Overview";
 
 const FALLBACK_CATEGORY = PUBLISH_FALLBACK_OVERVIEW_CATEGORY;
 
@@ -435,22 +428,4 @@ export function buildMethodSelectionsForDocument(
   }
 
   return out;
-}
-
-/** Read `document.sections` from a stored published payload for display. */
-export function parseDocumentSectionsForDisplay(
-  document: unknown,
-): CommunityRuleSection[] {
-  if (!document || typeof document !== "object") return [];
-  const sections = (document as Record<string, unknown>).sections;
-  if (!Array.isArray(sections)) return [];
-  return sections
-    .filter(isDocumentSection)
-    .map((section) => ({
-      ...section,
-      entries: section.entries.map((entry) => ({
-        ...entry,
-        body: typeof entry.body === "string" ? entry.body : "",
-      })),
-    }));
 }

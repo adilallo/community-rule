@@ -7,7 +7,11 @@ import type { PublishedMethodSelections } from "./buildPublishPayload";
 import type { CustomMethodCardFieldBlock } from "./customMethodCardFieldBlocks";
 import decisionApproachesMessages from "../../messages/en/create/customRule/decisionApproaches.json";
 import { decisionApproachScopeForPublish } from "./decisionApproachKeyResources";
-import { CONSENSUS_STOPS, consensusSentence } from "./consensusShare";
+import {
+  CONSENSUS_STOPS,
+  consensusSentence,
+  namesThreeQuarters,
+} from "./consensusShare";
 import { isCatalogMethodCardId } from "./customRuleFacets";
 import {
   COPIED_CONSENSUS_LEVEL_ID,
@@ -463,22 +467,27 @@ const CARDS_AT_THREE_QUARTERS: ReadonlySet<string> = new Set(
     .map((method) => method.id),
 );
 
-export function isCardAtThreeQuarters(methodId: string): boolean {
-  return CARDS_AT_THREE_QUARTERS.has(methodId);
+/**
+ * True while such a card's steps still say so. A finished Rule can hold steps
+ * without a vote, and a community can write its own.
+ */
+export function isCardAtThreeQuarters(
+  methodId: string,
+  steps: unknown,
+): boolean {
+  return (
+    CARDS_AT_THREE_QUARTERS.has(methodId) &&
+    typeof steps === "string" &&
+    namesThreeQuarters(steps)
+  );
 }
 
 /** The line this card prints under "Consensus level", or `null` for none. */
 export function printedConsensusLevel(
-  level: number | undefined,
+  level: number,
   methodId: string,
 ): string | null {
-  return consensusLevelBody(
-    level,
-    isCardAtThreeQuarters(methodId)
-      ? decisionApproachesMessages.consensusLevelDisplay.supermajorityShare
-      : null,
-    methodId,
-  );
+  return consensusLevelBody(level, null, methodId);
 }
 
 export function sectionFromDecision(
@@ -529,7 +538,9 @@ export function sectionFromDecision(
       {
         consensusLevelKey: isLevelInWords ? undefined : "consensusLevel",
         missingConsensusBody:
-          CARDS_AT_THREE_QUARTERS.has(m.id) && !hasNumber ? undefined : null,
+          !hasNumber && isCardAtThreeQuarters(m.id, sec.stepByStepInstructions)
+            ? undefined
+            : null,
         customFieldBlocks: addedParts,
         supportText: m.supportText,
         methodId: m.id,
