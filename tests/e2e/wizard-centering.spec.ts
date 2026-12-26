@@ -164,6 +164,10 @@ async function valuesPlaces(page: Page) {
   };
 }
 
+/** The space above the title's words that is centered with them is 4. */
+const offCenter = ({ above, below }: { above: number; below: number }) =>
+  Math.abs(above - 4 - below);
+
 for (const [width, height, gap, tooLongAt] of [
   [390, 844, 24, 93],
   [639, 1000, 24, null],
@@ -179,7 +183,7 @@ for (const [width, height, gap, tooLongAt] of [
     const before = await valuesPlaces(page);
     expect(Math.round(before.gap)).toBe(gap);
     if (tooLongAt) expect(before.title).toBe(tooLongAt);
-    else expect(Math.abs(before.above - before.below)).toBeLessThanOrEqual(1);
+    else expect(offCenter(before)).toBeLessThanOrEqual(1);
 
     const expectStill = async () => {
       const now = await valuesPlaces(page);
@@ -352,7 +356,7 @@ test("a new value moves the title once and never while someone types", async ({
   expect(await rows()).toBe(rowsBefore + 1);
   // One row is 30 with 8 above it, and half of that goes above the title.
   expect(before.above - after.above).toBeCloseTo(19, 0);
-  expect(Math.abs(after.above - after.below)).toBeLessThanOrEqual(1);
+  expect(offCenter(after)).toBeLessThanOrEqual(1);
 
   await button(page, "Search").click();
   await page.keyboard.type("looking");

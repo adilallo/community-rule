@@ -21,6 +21,7 @@ export function CreateFlowDeckShell({
   return (
     <CreateFlowStepShell
       centered
+      titleSpace="deck"
       className={startsAtTop ? CREATE_FLOW_STARTS_AT_TOP_CLASS : ""}
     >
       <div className="flex w-full min-w-0 flex-col gap-[var(--space-600)] md:gap-[var(--space-800)] lg:gap-[var(--space-1200)]">

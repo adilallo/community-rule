@@ -4,6 +4,7 @@ import { useCallback, useState, type ReactNode } from "react";
 import {
   CreateFlowStepShell,
   type CreateFlowContentTopBelowMd,
+  type CreateFlowTitleSpace,
 } from "./CreateFlowStepShell";
 import {
   CREATE_FLOW_SCROLL_END_PAD_CLASS,
@@ -23,6 +24,8 @@ interface CreateFlowTwoColumnSelectShellProps {
   lgVerticalAlign?: "center" | "center-heading" | "start";
   /** Centers the heading and the options together while they are stacked, below `lg`. */
   centeredBelowLg?: boolean;
+  /** With `centeredBelowLg`: the space above the title that counts as content. */
+  titleSpace?: CreateFlowTitleSpace;
   /** With `centeredBelowLg`, for options that change height as someone searches them. */
   startsAtTop?: boolean;
   /**
@@ -74,6 +77,7 @@ export function CreateFlowTwoColumnSelectShell({
   contentTopBelowMd = "space-1400",
   lgVerticalAlign = "center",
   centeredBelowLg = false,
+  titleSpace,
   startsAtTop = false,
   lgScrollHeaderLabel,
 }: CreateFlowTwoColumnSelectShellProps) {
@@ -85,6 +89,7 @@ export function CreateFlowTwoColumnSelectShell({
   return (
     <CreateFlowStepShell
       centered={centeredBelowLg}
+      titleSpace={titleSpace}
       contentTopBelowMd={contentTopBelowMd}
       className={`${
         centeredBelowLg

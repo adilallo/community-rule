@@ -65,6 +65,7 @@ export function DecisionApproachesScreen() {
       <CreateFlowTwoColumnSelectShell
         lgVerticalAlign="center-heading"
         centeredBelowLg
+        titleSpace="deck"
         startsAtTop={expanded}
         header={
           <HeaderLockup

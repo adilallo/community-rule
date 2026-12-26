@@ -306,6 +306,8 @@ const scrollStep = (page: Page, top: number) =>
 
 /** Where the title of a step that does not fit starts. */
 const titleTop = (width: number) => (width < 640 ? 93 : 115);
+/** The space above the title's words that is centered with them. */
+const titleSpace = (width: number) => (width < 640 ? 8 : 12);
 const titleGap = (width: number) => (width < 640 ? 24 : width < 1024 ? 32 : 48);
 
 /** Where every agreement and the title are. */
@@ -352,7 +354,9 @@ for (const { fits, decks, ...viewport } of [
         expect(place.gap).toBeCloseTo(gap, 0);
         expect(place.scrolls).toBe(!fits);
         if (fits) {
-          expect(Math.abs(place.above - place.below)).toBeLessThanOrEqual(1);
+          expect(
+            Math.abs(place.above - titleSpace(viewport.width) - place.below),
+          ).toBeLessThanOrEqual(1);
         } else {
           expect(place.title).toBeCloseTo(titleTop(viewport.width), 0);
           await scrollStep(page, 9999);
@@ -376,28 +380,60 @@ const TEMPLATE_CONFLICT = {
   selectedConflictManagementIds: templateChips.conflictManagement,
 };
 
+/** The five membership agreements in the design. */
+const DRAWN_MEMBERSHIP = {
+  ...PATHS[1]!.draft,
+  selectedMembershipMethodIds: [
+    "open-admission",
+    "equal-membership",
+    "companions",
+    "leave-and-return",
+    "ending-a-membership",
+  ],
+};
+
+/**
+ * Sentences that are longer or shorter in the design than in the library. They
+ * set the height of the tiles, and so where the title starts.
+ */
+const DRAWN_SENTENCES = {
+  "conflict-ladder":
+    "We talk one-on-one first. Then each of us brings a friend to negotiate. The people we name step in last, or right away if someone is unsafe.",
+  "ending-a-membership":
+    "We end a membership against someone’s will only as the last step of our conflict process, by at least three quarters of the active members who vote.",
+};
+
+const showDrawnSentences = (page: Page) =>
+  page.evaluate((sentences) => {
+    for (const [id, words] of Object.entries(sentences)) {
+      const card = document.querySelector(`[data-card-id="${id}"]`);
+      if (card) card.children[1]!.textContent = words;
+    }
+  }, DRAWN_SENTENCES);
+
 for (const { width, height, step, title, draft } of [
   { width: 1280, height: 800, step: 0, title: 183, draft: SIX_TILES },
-  { width: 1280, height: 800, step: 1, title: 183, draft: SIX_TILES },
+  { width: 1280, height: 800, step: 1, title: 183, draft: DRAWN_MEMBERSHIP },
   { width: 1280, height: 800, step: 3, title: 183, draft: SIX_TILES },
   { width: 1280, height: 800, step: 3, title: 248, draft: TEMPLATE_CONFLICT },
-  { width: 1024, height: 800, step: 1, title: 123, draft: SIX_TILES },
+  { width: 1024, height: 800, step: 1, title: 123, draft: DRAWN_MEMBERSHIP },
   { width: 768, height: 1024, step: 0, title: 238, draft: SIX_TILES },
-  { width: 768, height: 1024, step: 1, title: 208, draft: SIX_TILES },
+  { width: 768, height: 1024, step: 1, title: 208, draft: DRAWN_MEMBERSHIP },
   { width: 768, height: 1024, step: 3, title: 208, draft: SIX_TILES },
   { width: 390, height: 844, step: 0, title: 93, draft: SIX_TILES },
-  { width: 390, height: 844, step: 1, title: 93, draft: SIX_TILES },
+  { width: 390, height: 844, step: 1, title: 93, draft: DRAWN_MEMBERSHIP },
   { width: 390, height: 844, step: 3, title: 93, draft: SIX_TILES },
-  { width: 390, height: 844, step: 3, title: 132, draft: TEMPLATE_CONFLICT },
+  { width: 390, height: 844, step: 3, title: 102, draft: TEMPLATE_CONFLICT },
 ]) {
-  test.describe(`${width} by ${height}`, () => {
+  test.describe(`${width} by ${height}, with the design's sentences`, () => {
     test.use({ viewport: { width, height } });
 
     const deck = DECKS[step]!;
     test(`${deck.step} starts its title at ${title}`, async ({ page }) => {
       await openDeck(page, deck, draft);
+      await showDrawnSentences(page);
       await expect(page.locator("[data-card-id]")).toHaveCount(
-        draft === SIX_TILES ? 5 : 2,
+        draft === TEMPLATE_CONFLICT ? 2 : 5,
       );
       expect(
         Math.abs((await readPlace(page)).title - title),
@@ -406,24 +442,14 @@ for (const { width, height, step, title, draft } of [
   });
 }
 
-/** The design draws Conflict ladder with a longer sentence than the library has. */
-const DRAWN_CONFLICT_LADDER =
-  "We talk one-on-one first. Then each of us brings a friend to negotiate. The people we name step in last, or right away if someone is unsafe.";
-
-test.describe("390 by 844, with the design's words", () => {
+test.describe("390 by 844, with the library's sentences", () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
-  test("a template's conflict deck starts its title at 102", async ({
+  test("a template's conflict deck starts its title at 132", async ({
     page,
   }) => {
     await openDeck(page, DECKS[3]!, TEMPLATE_CONFLICT);
-    await page
-      .locator('[data-card-id="conflict-ladder"]')
-      .getByText(/^We talk/)
-      .evaluate((line, words) => {
-        line.textContent = words;
-      }, DRAWN_CONFLICT_LADDER);
-    expect(Math.abs((await readPlace(page)).title - 102)).toBeLessThanOrEqual(
+    expect(Math.abs((await readPlace(page)).title - 132)).toBeLessThanOrEqual(
       1,
     );
   });
@@ -440,7 +466,9 @@ test.describe("before the scripts have run, 768 by 1400", () => {
       await page.goto(`/create/${deck.step}`);
       const place = await readPlace(page);
       expect(place.gap).toBeCloseTo(titleGap(768), 0);
-      expect(Math.abs(place.above - place.below)).toBeLessThanOrEqual(1);
+      expect(
+        Math.abs(place.above - titleSpace(768) - place.below),
+      ).toBeLessThanOrEqual(1);
     });
   }
 });
@@ -464,7 +492,11 @@ for (const viewport of [
         const { title, above, gap, below, scrolls } = await readPlace(page);
         expect(gap).toBeCloseTo(titleGap(viewport.width), 0);
         if (scrolls) expect(title).toBeCloseTo(titleTop(viewport.width), 0);
-        else expect(Math.abs(above - below)).toBeLessThanOrEqual(1);
+        else {
+          expect(
+            Math.abs(above - titleSpace(viewport.width) - below),
+          ).toBeLessThanOrEqual(1);
+        }
       });
     }
   });
@@ -696,7 +728,8 @@ for (const [width, height] of [
       await openDeck(page, DECKS[2], null);
       const before = await readCorners(page);
       const expectSame = async () => {
-        expect(await readCorners(page)).toEqual(before);
+        // The step gets its height back a moment after the message goes.
+        await expect.poll(() => readCorners(page)).toEqual(before);
         expect(
           await page.evaluate(() =>
             [
