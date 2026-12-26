@@ -64,7 +64,9 @@ export function CoreValuesTools({
         aria-live="polite"
         className="shrink-0 whitespace-nowrap text-x-small-label text-[color:var(--color-content-default-tertiary)]"
       >
-        {countText}
+        <span key={countText} className="motion-fade">
+          {countText}
+        </span>
       </p>
       {field ? (
         <form

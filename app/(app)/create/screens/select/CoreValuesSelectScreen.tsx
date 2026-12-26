@@ -11,6 +11,7 @@ import {
   matchCoreValues,
 } from "../../../../../lib/create/coreValueSearch";
 import { useCreateFlow } from "../../context/CreateFlowContext";
+import { useShownAfterDialog } from "../../hooks/useShownAfterDialog";
 import { useAsyncConfirm } from "../../../../hooks/useAsyncConfirm";
 import { useBeforeUnloadGuard } from "../../../../hooks/useBeforeUnloadGuard";
 import type { CoreValueDetailEntry } from "../../types";
@@ -146,6 +147,10 @@ export function CoreValuesSelectScreen() {
   const [customizedPending, setCustomizedPending] = useState(false);
   const [field, setField] = useState<CoreValuesField | null>(null);
   const [fieldText, setFieldText] = useState("");
+  const shownOptions = useShownAfterDialog(
+    coreValueOptions,
+    activeModalChipId !== null,
+  );
   const optionsRef = useRef<HTMLDivElement>(null);
   // Fewer results would center lower and take the field away from the typist.
   const [optionsTop, setOptionsTop] = useState<number | null>(null);
@@ -154,7 +159,7 @@ export function CoreValuesSelectScreen() {
 
   // No dependencies: the new chip is there only once the draft has it.
   useEffect(() => {
-    if (!focusAfterRef.current || activeModalChipId) return;
+    if (!focusAfterRef.current || shownOptions !== coreValueOptions) return;
     document
       .getElementById(coreValueItemId(focusAfterRef.current))
       ?.querySelector("button")
@@ -451,19 +456,19 @@ export function CoreValuesSelectScreen() {
     ],
   );
 
-  const pickedCount = coreValueOptions.filter(
+  const pickedCount = shownOptions.filter(
     (option) => option.state === "selected",
   ).length;
   const atSelectionLimit = pickedCount >= MAX_SELECTED_CORE_VALUES;
   const visibleOptions =
     field === "search"
-      ? matchCoreValues(coreValueOptions, fieldText)
-      : coreValueOptions;
+      ? matchCoreValues(shownOptions, fieldText)
+      : shownOptions;
   const typedName = fieldText.trim().replace(/\s+/g, " ");
   const canAddTyped =
     field === "search" &&
     typedName !== "" &&
-    !findCoreValueByName(coreValueOptions, typedName);
+    !findCoreValueByName(shownOptions, typedName);
 
   const kebabMenuItems = useMemo(() => {
     if (!modalSession || !activeModalChipId) return [];
