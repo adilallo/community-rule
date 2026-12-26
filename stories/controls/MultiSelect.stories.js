@@ -22,6 +22,11 @@ export default {
       options: ["s", "m"],
       description: "Size variant of the chips",
     },
+    gapSize: {
+      control: "select",
+      options: ["s", "m"],
+      description: "Space around the chips when it differs from their size",
+    },
     palette: {
       control: "select",
       options: ["default", "inverse"],

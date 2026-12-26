@@ -205,6 +205,7 @@ for (const [step, width, height, top] of [
   ["community-upload", 390, 844, 266],
   ["community-upload", 768, 1024, 372],
   ["community-upload", 1280, 800, 260],
+  ["community-size", 390, 844, 270],
   ["community-structure", 390, 844, 93],
   ["final-review", 390, 844, 93],
   ["community-name", 390, 300, 93],
