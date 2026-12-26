@@ -4,6 +4,7 @@ import {
 } from "../../../../lib/create/api";
 import { isBackendSyncEnabled } from "../../../../lib/create/backendSyncEnabled";
 import { createFlowStateHasAnswers } from "../../../../lib/create/finishedAnswers";
+import { draftTransferSettled } from "./draftTransferRun";
 
 /** A slow server must not make a button look broken. */
 const ACCOUNT_DRAFT_WAIT_MS = 3_000;
@@ -16,7 +17,8 @@ const ACCOUNT_DRAFT_WAIT_MS = 3_000;
 export async function readAccountDraft(): Promise<LoadServerDraftResult> {
   if (!isBackendSyncEnabled()) return { ok: true, draft: null };
   const loaded = await Promise.race([
-    loadServerDraft(),
+    // Read before a transfer has saved, the version to delete is the wrong one.
+    draftTransferSettled().then(loadServerDraft),
     new Promise<LoadServerDraftResult>((resolve) => {
       window.setTimeout(() => resolve({ ok: false }), ACCOUNT_DRAFT_WAIT_MS);
     }),

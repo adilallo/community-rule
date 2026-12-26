@@ -23,6 +23,8 @@ export function ModalFooterView({
   changed,
   changedMessage,
   nextButtonDisabled = false,
+  nextButtonLoading = false,
+  nextButtonLoadingText,
   cancelButtonDisabled = false,
   nextButtonForm,
   nextButtonAutoFocus = false,
@@ -62,7 +64,7 @@ export function ModalFooterView({
           {error ? (
             <p
               id={errorId}
-              className="measure-x-small text-x-small-paragraph text-[var(--color-content-default-negative-primary)]"
+              className="motion-fade measure-x-small text-x-small-paragraph text-[var(--color-content-default-negative-primary)]"
             >
               {error}
             </p>
@@ -106,6 +108,8 @@ export function ModalFooterView({
                   !changed ? onCancel : nextButtonForm ? undefined : onNext
                 }
                 disabled={changed ? nextButtonDisabled : cancelButtonDisabled}
+                loading={changed && nextButtonLoading}
+                loadingText={nextButtonLoadingText}
                 className={OFF_LABEL}
               >
                 {/* Both labels stay, so the button is as wide as the longer one. */}
@@ -151,6 +155,8 @@ export function ModalFooterView({
               size="medium"
               onClick={nextButtonForm ? undefined : onNext}
               disabled={nextButtonDisabled}
+              loading={nextButtonLoading}
+              loadingText={nextButtonLoadingText}
               autoFocus={nextButtonAutoFocus}
               className={OFF_LABEL}
             >

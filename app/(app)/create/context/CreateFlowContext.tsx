@@ -13,6 +13,7 @@ import type {
   CreateFlowMethodCardFacetSection,
   CreateFlowState,
   CreateFlowContextValue,
+  CreateFlowDraftSource,
   CreateFlowStep,
 } from "../types";
 import {
@@ -88,6 +89,9 @@ export function CreateFlowProvider({
   const [interactionTouched, setInteractionTouched] = useState(false);
   const [draftRead, setDraftRead] = useState(false);
   const [accountDraftWaits, setAccountDraftWaits] = useState(0);
+  const [draftSource, setDraftSource] =
+    useState<CreateFlowDraftSource>("browser");
+  const [accountDraftAttempt, setAccountDraftAttempt] = useState(0);
   const [currentStep] = useState<CreateFlowStep | null>(initialStep);
   const prevPersistRef = useRef(enableLocalDraftMirroring);
   const persistWriteSkipRef = useRef(true);
@@ -271,6 +275,7 @@ export function CreateFlowProvider({
       appliedFromStorageRef.current = !hasTyped;
       persistWriteSkipRef.current = !hasTyped;
       setState(() => mergeStoredDraftIntoState(from, typed, storedDetails));
+      setDraftSource("browser");
     };
 
     const onStorage = (event: StorageEvent) => {
@@ -302,6 +307,8 @@ export function CreateFlowProvider({
 
   const markCreateFlowInteraction = useCallback(() => {
     setInteractionTouched(true);
+    // The new answer is only in this browser until Save and exit.
+    setDraftSource((from) => (from === "account" ? "browser" : from));
   }, []);
 
   const setMethodSectionsPinCommitted = useCallback(
@@ -358,6 +365,7 @@ export function CreateFlowProvider({
       typedBeforeReadRef.current = {};
       setState({});
       setInteractionTouched(false);
+      setDraftSource("browser");
       clearAnonymousCreateFlowStorage(options);
       clearCoreValueDetailsLocalStorage();
     },
@@ -383,6 +391,10 @@ export function CreateFlowProvider({
     };
   }, []);
 
+  const loadAccountDraft = useCallback(() => {
+    setAccountDraftAttempt((n) => n + 1);
+  }, []);
+
   const contextValue: CreateFlowContextValue = {
     state,
     currentStep,
@@ -395,6 +407,10 @@ export function CreateFlowProvider({
     markCreateFlowInteraction,
     draftRead: draftRead && accountDraftWaits === 0,
     waitForAccountDraft,
+    draftSource,
+    setDraftSource,
+    accountDraftAttempt,
+    loadAccountDraft,
   };
 
   return (

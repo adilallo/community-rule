@@ -1,6 +1,6 @@
 import React from "react";
 import { describe, it, expect, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import "@testing-library/jest-dom/vitest";
 import Button from "../../app/components/buttons/Button";
@@ -53,16 +53,12 @@ describe("Button (behavioral tests)", () => {
     expect(handleClick).toHaveBeenCalledTimes(1);
   });
 
-  it("uses fast transitions and touch-friendly press feedback", () => {
+  it("changes color but never size when pressed", () => {
     render(<Button buttonType="filled">Press me</Button>);
 
     const button = screen.getByRole("button", { name: "Press me" });
-    expect(button.className).toContain("touch-manipulation");
-    expect(button.className).toContain("duration-150");
-    expect(button.className).not.toContain("duration-500");
-    expect(button.className).toContain("active:scale-[0.98]");
-    expect(button.className).not.toContain("hover:scale-");
-    expect(button.className).not.toContain("focus-visible:scale-");
+    expect(button).toHaveClass("touch-manipulation", "motion-control");
+    expect(button.className).not.toContain("scale-");
     // The edge is drawn inside, so showing one on hover moves nothing.
     expect(button.className).toContain("outline-offset-[calc(var(--edge)*-1)]");
   });
@@ -78,10 +74,36 @@ describe("Button (behavioral tests)", () => {
 
     const button = screen.getByRole("button", { name: "Send" });
     expect(button).toHaveAttribute("aria-busy", "true");
+    expect(button).toBeEnabled();
     await user.tab();
     expect(button).toHaveFocus();
     await user.click(button);
     expect(handleClick).not.toHaveBeenCalled();
+  });
+
+  it("changes its word after 300 ms of work, and back at once", () => {
+    vi.useFakeTimers();
+    const button = (loading: boolean) => (
+      <Button loading={loading} loadingText="Sending">
+        Send
+      </Button>
+    );
+    const { rerender } = render(button(false));
+    const element = screen.getByRole("button");
+    expect(element).toHaveAccessibleName("Send");
+
+    rerender(button(true));
+    act(() => vi.advanceTimersByTime(299));
+    expect(element).toHaveAccessibleName("Send");
+    act(() => vi.advanceTimersByTime(1));
+    expect(element).toHaveAccessibleName("Sending");
+
+    rerender(button(false));
+    expect(element).toHaveAccessibleName("Send");
+
+    rerender(button(true));
+    expect(element).toHaveAccessibleName("Send");
+    vi.useRealTimers();
   });
 
   it("does not submit its form while loading", async () => {

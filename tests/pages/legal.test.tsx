@@ -38,11 +38,12 @@ async function renderLegalPage(
 describe("legal document pages", () => {
   afterEach(() => vi.unstubAllEnvs());
 
-  test("privacy copy names Umami and cookieless counts", () => {
+  test("privacy copy says visits are counted as totals, without cookies", () => {
     const collect = messages.pages.privacy.sections.find(
       (section) => section.heading === "What we collect",
     );
-    expect(collect?.paragraphs.join(" ")).toMatch(/Umami/);
+    expect(collect?.paragraphs.join(" ")).toMatch(/We keep only these totals/);
+    expect(JSON.stringify(messages.pages.privacy)).not.toMatch(/Umami/);
     expect(collect?.paragraphs.join(" ")).toMatch(/sets no cookies/);
   });
 
