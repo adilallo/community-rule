@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { buildAppliedTemplateCreateFlowState } from "../../lib/create/applyTemplatePrefill";
 import { stubDestructiveApis } from "./helpers";
 
 const DRAFT = {
@@ -150,6 +151,31 @@ test.describe("Final review layout", () => {
     expect(end.scrolled).toBeGreaterThan(200);
     expect(Math.abs(end.moved)).toBeLessThanOrEqual(1);
     expect(Math.abs(end.spaceUnderCard - 24)).toBeLessThanOrEqual(1);
+  });
+
+  test("a long Rule with no notice above it starts right under the header", async ({
+    page,
+  }) => {
+    await openWith(
+      page,
+      buildAppliedTemplateCreateFlowState({
+        slug: "consensus",
+        body: null,
+        mode: "customize",
+        identity: {
+          title: DRAFT.title,
+          communityContext: DRAFT.communityContext,
+        },
+      }),
+    );
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/create/final-review");
+    await page.getByRole("button", { name: "Mediation" }).waitFor();
+
+    const at = await middles(page);
+    expect(at.region).toBe(72);
+    expect(Math.abs(at.cardTop - 72)).toBeLessThanOrEqual(1);
+    expect(Math.abs(at.heading - 400)).toBeLessThanOrEqual(1);
   });
 
   const CARD_SIZES = [

@@ -5,7 +5,10 @@ import Create from "../../modals/Create";
 import { useMessages, useTranslation } from "../../../contexts/MessagesContext";
 import type { TemplateChipDetail } from "../../../../lib/create/templateReviewMapping";
 import { methodFromTemplateTitle } from "../../../../lib/create/methodSlugFromTitle";
-import { formatConflictApplicableScopeForTextarea } from "../../../../lib/create/ruleSectionsFromMethodSelections";
+import {
+  consensusLevelBody,
+  formatConflictApplicableScopeForTextarea,
+} from "../../../../lib/create/ruleSectionsFromMethodSelections";
 
 export interface TemplateChipDetailModalProps {
   isOpen: boolean;
@@ -88,7 +91,7 @@ function resolveChipContent(
     if (!preset) return noPreset;
     return {
       title,
-      subtitle: detailModal.subtitle,
+      subtitle: "",
       parts: [
         { label: detailModal.meaningLabel, text: preset.meaning },
         { label: detailModal.signalsLabel, text: preset.signals },
@@ -147,6 +150,15 @@ function resolveChipContent(
       const preset = find(methods);
       if (!preset) return noPreset;
       const s = preset.sections;
+      const { noSetShare, supermajorityShare } = consensusLevelDisplay;
+      const level =
+        s.consensusLevel === 0 && preset.id !== "lazy-consensus"
+          ? noSetShare
+          : (consensusLevelBody(
+              s.consensusLevel,
+              supermajorityShare,
+              preset.id,
+            ) ?? "");
       return {
         title,
         subtitle: preset.supportText,
@@ -156,16 +168,8 @@ function resolveChipContent(
             label: h.applicableScope,
             text: (detail.decisionScopes ?? s.applicableScope).join(", "),
           },
+          { label: h.consensusLevel, text: level },
           { label: h.stepByStepInstructions, text: s.stepByStepInstructions },
-          {
-            label: h.consensusLevel,
-            text:
-              s.consensusLevel === undefined
-                ? consensusLevelDisplay.supermajorityShare
-                : s.consensusLevel === 0
-                  ? consensusLevelDisplay.noSetShare
-                  : `${s.consensusLevel}%`,
-          },
           { label: h.objectionsDeadlocks, text: s.objectionsDeadlocks },
         ],
       };

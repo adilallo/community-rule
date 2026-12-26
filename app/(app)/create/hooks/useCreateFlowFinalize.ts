@@ -27,6 +27,8 @@ import type { CreateFlowState } from "../types";
 import {
   CREATE_FLOW_COMPLETED_CELEBRATE_QUERY,
   CREATE_FLOW_COMPLETED_CELEBRATE_VALUE,
+  CREATE_FLOW_COMPLETED_SAVED_QUERY,
+  CREATE_FLOW_COMPLETED_SAVED_VALUE,
 } from "../utils/flowSteps";
 import { createFlowStepPath } from "../utils/createFlowPaths";
 import {
@@ -252,7 +254,11 @@ export function useCreateFlowFinalize({
       const sendUnfinished =
         state.inviteAttempt !== undefined || failedBefore.length > 0;
 
-      const finish = async (landing: { newRule: boolean; ruleId: string }) => {
+      const finish = async (landing: {
+        newRule: boolean;
+        ruleId: string;
+        send?: boolean;
+      }) => {
         // Saving an edit leaves /api/drafts/me alone: it is not a publish of
         // the account's in-progress draft.
         if (landing.newRule && !isGuest && sourceRevision) {
@@ -285,7 +291,15 @@ export function useCreateFlowFinalize({
                   [CREATE_FLOW_COMPLETED_CELEBRATE_QUERY]:
                     CREATE_FLOW_COMPLETED_CELEBRATE_VALUE,
                 }
-              : { ruleId: landing.ruleId },
+              : {
+                  ruleId: landing.ruleId,
+                  ...(landing.send
+                    ? {}
+                    : {
+                        [CREATE_FLOW_COMPLETED_SAVED_QUERY]:
+                          CREATE_FLOW_COMPLETED_SAVED_VALUE,
+                      }),
+                },
           ),
         );
       };

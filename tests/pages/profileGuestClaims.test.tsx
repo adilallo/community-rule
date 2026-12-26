@@ -82,6 +82,7 @@ describe("Profile pending guest claims", () => {
         expect(overlay).toBeTruthy();
         fireEvent.pointerDown(overlay!);
         fireEvent.pointerUp(overlay!);
+        fireEvent.click(overlay!);
       },
     },
   ] as const)("$name dismisses without declining", async ({ close }) => {

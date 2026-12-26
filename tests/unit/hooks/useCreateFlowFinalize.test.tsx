@@ -792,7 +792,7 @@ describe("useCreateFlowFinalize", () => {
     });
 
     expect(router.push).toHaveBeenCalledWith(
-      "/create/completed?ruleId=existing-id",
+      "/create/completed?ruleId=existing-id&saved=1",
     );
     expect(publishRule).not.toHaveBeenCalled();
     expect(updatePublishedRule).toHaveBeenCalledWith(
@@ -925,7 +925,7 @@ describe("useCreateFlowFinalize", () => {
       sessionStorage.getItem(CREATE_FLOW_PENDING_KEEP_RULE_LOGIN_KEY),
     ).toBeNull();
     expect(router.push).toHaveBeenCalledWith(
-      "/create/completed?ruleId=guest-rule-1",
+      "/create/completed?ruleId=guest-rule-1&saved=1",
     );
   });
 
@@ -1544,7 +1544,7 @@ describe("useCreateFlowFinalize", () => {
       expect(fetchRuleStakeholders).not.toHaveBeenCalled();
       expect(addRuleStakeholder).not.toHaveBeenCalled();
       expect(router.push).toHaveBeenCalledWith(
-        "/create/completed?ruleId=new-rule-id",
+        "/create/completed?ruleId=new-rule-id&saved=1",
       );
     });
 

@@ -80,6 +80,7 @@ describe("TemplateCustomizeDialog", () => {
     expect(overlay).not.toBeNull();
     fireEvent.pointerDown(overlay!);
     fireEvent.pointerUp(overlay!);
+    fireEvent.click(overlay!);
 
     expect(
       await screen.findByRole("heading", {

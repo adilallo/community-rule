@@ -24,7 +24,7 @@ const PALETTE_CLASS = {
     unselected:
       "text-[color:var(--color-content-invert-primary)] outline-[var(--color-border-default-primary)] hover:outline-[var(--color-border-invert-brand-primary)] hover:[--edge:1.5px]",
     selected:
-      "bg-[var(--color-surface-default-semi-opaque)] text-[color:var(--color-content-invert-primary)] outline-[var(--color-border-default-primary)] hover:outline-[var(--color-border-invert-brand-primary)] hover:[--edge:1.5px]",
+      "text-[color:var(--color-content-invert-primary)] outline-[var(--color-border-default-primary)] hover:outline-[var(--color-border-invert-brand-primary)] hover:[--edge:1.5px]",
     disabled:
       "bg-[var(--color-surface-invert-tertiary)] text-[color:var(--color-content-default-tertiary)] outline-transparent",
     focus: "focus-visible:shadow-[var(--shadow-focus-invert)]",

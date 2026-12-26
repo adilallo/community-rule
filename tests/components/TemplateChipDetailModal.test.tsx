@@ -63,6 +63,30 @@ describe("TemplateChipDetailModal", () => {
     ).toBeInTheDocument();
   });
 
+  it("puts the consensus level after what a decision card covers, in words", () => {
+    const h = decisions.sectionHeadings;
+    const dialog = open("decisionApproaches", "Consensus decision-making");
+    expect(dialog.getAllByRole("term").map((el) => el.textContent)).toEqual([
+      h.corePrinciple,
+      h.applicableScope,
+      h.consensusLevel,
+      h.stepByStepInstructions,
+      h.objectionsDeadlocks,
+    ]);
+    expect(dialog.getAllByRole("definition")[2]).toHaveTextContent(
+      "All of the active members who vote",
+    );
+  });
+
+  it.each([
+    ["Rotating roles", "No number set"],
+    ["Lazy consensus", decisions.consensusLevelDisplay.lazyConsensus],
+    ["Supermajority rule", decisions.consensusLevelDisplay.supermajorityShare],
+  ])("reads the consensus level of %s", (label, words) => {
+    const dialog = open("decisionApproaches", label);
+    expect(dialog.getAllByRole("definition")[2].textContent).toBe(words);
+  });
+
   it("shows a value's meaning and signals", () => {
     const value = coreValues.values[0] as {
       label: string;
@@ -72,6 +96,7 @@ describe("TemplateChipDetailModal", () => {
     const dialog = open("coreValues", value.label);
     expect(dialog.getByText(value.meaning)).toBeInTheDocument();
     expect(dialog.getByText(value.signals)).toBeInTheDocument();
+    expect(dialog.queryByText(/^Edit or add/)).not.toBeInTheDocument();
   });
 
   it("finds a card by the title and deck it had before", () => {

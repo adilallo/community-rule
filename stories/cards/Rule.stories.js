@@ -38,7 +38,7 @@ export default {
         "bg-[var(--color-surface-default-brand-rust)]",
         "bg-[var(--color-surface-default-brand-red)]",
         "bg-[var(--color-surface-default-brand-teal)]",
-        "bg-[var(--color-community-teal-100)]",
+        "bg-[var(--color-teal-teal100)]",
       ],
       description: "The background color variant for the card",
     },
@@ -353,7 +353,7 @@ export const InteractiveStates = {
     title: "Interactive Demo",
     description:
       "Hover over this card to see its edge. Use Tab to focus and Enter/Space to activate. Click pills and + buttons to see event handlers.",
-    backgroundColor: "bg-[var(--color-community-teal-100)]",
+    backgroundColor: "bg-[var(--color-teal-teal100)]",
     expanded: true,
     size: "L",
     icon: (

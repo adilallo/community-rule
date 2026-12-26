@@ -342,6 +342,10 @@ export function isDirectTemplateReviewEntry(
 export const CREATE_FLOW_COMPLETED_CELEBRATE_QUERY = "celebrate" as const;
 export const CREATE_FLOW_COMPLETED_CELEBRATE_VALUE = "1" as const;
 
+/** `/create/completed?saved=1`: an edit was saved without sending invitations. */
+export const CREATE_FLOW_COMPLETED_SAVED_QUERY = "saved" as const;
+export const CREATE_FLOW_COMPLETED_SAVED_VALUE = "1" as const;
+
 /** `/create/{step}?reviewReturn=…` — set when opening a custom-rule step from final-review or edit-rule via + */
 export const CREATE_FLOW_REVIEW_RETURN_QUERY_KEY = "reviewReturn" as const;
 

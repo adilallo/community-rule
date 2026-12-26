@@ -2,6 +2,8 @@
   "loading": "Loading your Rule",
   "toastTitle": "Your sketch is ready",
   "toastDescription": "This is what your community will see. Talk it through together to make it your Rule.",
+  "savedToastTitle": "Your changes are saved",
+  "savedToastDescription": "Everyone who can read your Rule sees them. Downloads show them too.",
   "copyReadyToastTitle": "Your copy is ready",
   "copyReadyToastDescription": "It started from {possessive} Rule. Read it through and change what does not fit before you invite your members.",
   "copyNameHitTitle": "One line names {name}",

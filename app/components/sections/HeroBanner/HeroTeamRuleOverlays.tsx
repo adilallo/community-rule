@@ -91,7 +91,7 @@ export function TeamRuleFullOverlay({
   const titleId = useId();
   const [copyUnavailable, setCopyUnavailable] = useState(false);
   const onUnavailable = useCallback(() => setCopyUnavailable(true), []);
-  const { openCopy, copyEmail, copyFailed, closeCopy, confirmCopy } =
+  const { openCopy, copyEmail, copyFailure, closeCopy, confirmCopy } =
     useExampleRuleCopy({ copyRule: copyTeamRule, onUnavailable });
   useCreateModalA11y(open, onClose, dialogRef);
   if (!open) return null;
@@ -164,7 +164,7 @@ export function TeamRuleFullOverlay({
         originalName={title}
         document={{ sections }}
         viewerEmail={copyEmail ?? ""}
-        failed={copyFailed}
+        failure={copyFailure}
         onConfirm={(communityName) => void confirmCopy(communityName)}
       />
     </>

@@ -146,12 +146,15 @@ describe("Login", () => {
     expect(onClose).not.toHaveBeenCalled();
     fireEvent.pointerDown(screen.getByRole("dialog"));
     fireEvent.pointerUp(backdrop!);
+    fireEvent.click(backdrop!);
     expect(onClose).not.toHaveBeenCalled();
     fireEvent.pointerDown(backdrop!);
     fireEvent.pointerUp(screen.getByRole("dialog"));
+    fireEvent.click(backdrop!);
     expect(onClose).not.toHaveBeenCalled();
     fireEvent.pointerDown(backdrop!);
     fireEvent.pointerUp(backdrop!);
+    fireEvent.click(backdrop!);
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 

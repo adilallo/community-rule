@@ -52,6 +52,8 @@ import {
 import {
   CREATE_FLOW_COMPLETED_CELEBRATE_QUERY,
   CREATE_FLOW_COMPLETED_CELEBRATE_VALUE,
+  CREATE_FLOW_COMPLETED_SAVED_QUERY,
+  CREATE_FLOW_COMPLETED_SAVED_VALUE,
   CREATE_FLOW_MANAGE_STAKEHOLDERS_QUERY,
   CREATE_FLOW_MANAGE_STAKEHOLDERS_VALUE,
   CREATE_FLOW_REVIEW_RETURN_QUERY_KEY,
@@ -78,6 +80,9 @@ export function CompletedScreen() {
   const celebrateInUrl =
     searchParams.get(CREATE_FLOW_COMPLETED_CELEBRATE_QUERY) ===
     CREATE_FLOW_COMPLETED_CELEBRATE_VALUE;
+  const savedInUrl =
+    searchParams.get(CREATE_FLOW_COMPLETED_SAVED_QUERY) ===
+    CREATE_FLOW_COMPLETED_SAVED_VALUE;
   const copiedInUrl =
     searchParams.get(CREATE_FLOW_COPIED_QUERY) === CREATE_FLOW_COPIED_VALUE;
   const m = useMessages();
@@ -96,6 +101,7 @@ export function CompletedScreen() {
   /** Latch: toast copy should survive `router.replace` after we strip `?celebrate=1`. */
   const [showCelebrateToast] = useState(celebrateInUrl);
   const [showCopiedReady] = useState(copiedInUrl);
+  const [showSavedToast] = useState(savedInUrl);
   const { showNotice } = useCompletedNotice();
 
   const headerTitle = rule?.title ?? "";
@@ -225,8 +231,13 @@ export function CompletedScreen() {
     completed,
   ]);
 
-  const handleEdit = async () => {
-    if (await editFinishedRule()) router.push(createFlowStepPath("edit-rule"));
+  const handleAddDescription = async () => {
+    if (!(await editFinishedRule())) return;
+    router.push(
+      createFlowStepPath("community-context", {
+        [CREATE_FLOW_REVIEW_RETURN_QUERY_KEY]: "completed",
+      }),
+    );
   };
 
   const handleInviteMembers = async () => {
@@ -246,8 +257,25 @@ export function CompletedScreen() {
     writeLastPublishedRule(rest);
   };
 
+  const toastCopy = showCopiedReady
+    ? {
+        title: completed.copyReadyToastTitle,
+        description: completed.copyReadyToastDescription.replace(
+          "{possessive}",
+          communityPossessive(copiedFromTitle ?? ""),
+        ),
+      }
+    : showCelebrateToast
+      ? { title: completed.toastTitle, description: completed.toastDescription }
+      : showSavedToast
+        ? {
+            title: completed.savedToastTitle,
+            description: completed.savedToastDescription,
+          }
+        : null;
+
   const toast =
-    rule && !toastDismissed && (showCopiedReady || showCelebrateToast) ? (
+    rule && !toastDismissed && toastCopy ? (
       <div
         className="z-10 shrink-0 tall:sticky tall:bottom-0"
         role="status"
@@ -255,19 +283,8 @@ export function CompletedScreen() {
       >
         <CreateFlowToast
           status="positive"
-          title={
-            showCopiedReady
-              ? completed.copyReadyToastTitle
-              : completed.toastTitle
-          }
-          description={
-            showCopiedReady
-              ? completed.copyReadyToastDescription.replace(
-                  "{possessive}",
-                  communityPossessive(copiedFromTitle ?? ""),
-                )
-              : completed.toastDescription
-          }
+          title={toastCopy.title}
+          description={toastCopy.description}
           hasLeadingIcon
           hasBodyText
           onClose={() => setToastDismissed(true)}
@@ -344,7 +361,7 @@ export function CompletedScreen() {
                   size="large"
                   leadingIcon={<Icon name="add" size={20} />}
                   className="max-w-full self-start"
-                  onClick={() => void handleEdit()}
+                  onClick={() => void handleAddDescription()}
                 >
                   <span className="whitespace-normal text-left">
                     {completed.addDescription}
@@ -442,7 +459,7 @@ export function CompletedScreen() {
                       {completed.askOrganizerLead}{" "}
                       <Link
                         href={`/#${ASK_ORGANIZER_HASH}`}
-                        className="text-[var(--color-content-invert-primary)] underline"
+                        className="text-[var(--color-content-invert-primary)] underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
                       >
                         {completed.askOrganizerLink}
                       </Link>

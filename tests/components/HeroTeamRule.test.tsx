@@ -153,6 +153,29 @@ describe("Make a copy of the team's Rule", () => {
     expect(push).toHaveBeenCalledWith("/create/completed?copied=1");
   });
 
+  it.each([
+    [
+      { status: 429, retryAfterMs: 42_000 },
+      "You just made a copy. Wait a minute and try again.",
+    ],
+    [{ status: 404 }, "This Rule is gone. Reload the page."],
+    [{ status: 500 }, "Could not make a copy. Try again."],
+  ])("says why there is no copy after %j", async (failure, words) => {
+    const { user } = await openRuleAndCopy(LOGGED_IN);
+    api.copyTeamRule.mockResolvedValue({
+      ok: false,
+      error: "Words of the server",
+      ...failure,
+    });
+    await user.type(
+      screen.getByLabelText("What is your community called?"),
+      "Cedar Tenants{Enter}",
+    );
+    expect(await screen.findByText(words)).toBeInTheDocument();
+    expect(screen.queryByText("Words of the server")).not.toBeInTheDocument();
+    expect(push).not.toHaveBeenCalled();
+  });
+
   it("goes back to the Rule with Escape", async () => {
     const { user, rule, button } = await openRuleAndCopy(LOGGED_IN);
     expect(screen.getAllByRole("dialog")).toHaveLength(2);

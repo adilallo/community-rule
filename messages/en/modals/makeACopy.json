@@ -13,5 +13,6 @@
   "cancel": "Cancel",
   "confirm": "Make a copy",
   "copyFailed": "Could not make a copy. Try again.",
+  "copiedMomentAgo": "You just made a copy. Wait a minute and try again.",
   "nameRequired": "Add your community’s name to continue."
 }

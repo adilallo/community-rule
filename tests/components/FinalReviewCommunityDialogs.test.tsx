@@ -16,8 +16,8 @@ function tabCloseIsBlocked(): boolean {
 }
 
 describe.each([
-  ["Community name", FinalReviewTitleEditModal],
-  ["Community description", FinalReviewCommunityContextEditModal],
+  ["Name", FinalReviewTitleEditModal],
+  ["Description", FinalReviewCommunityContextEditModal],
 ])("%s dialog", (_name, Dialog) => {
   function open() {
     const onClose = vi.fn();

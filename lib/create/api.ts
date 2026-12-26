@@ -848,7 +848,15 @@ export type MakeCopyRuleResult =
       copiedFromTitle: string;
       copiedNameHit: CopiedNameHit | null;
     }
-  | { ok: false; error: string; status: number };
+  | {
+      ok: false;
+      error: string;
+      status: number;
+      /** Set when this account made a copy of the same Rule a moment ago. */
+      retryAfterMs?: number;
+    };
+
+export type MakeCopyRuleFailure = Extract<MakeCopyRuleResult, { ok: false }>;
 
 export function makeCopyPublishedRule(
   id: string,
@@ -913,6 +921,7 @@ async function requestCopy(
         ok: false as const,
         error: msg,
         status: res.status,
+        retryAfterMs: retryAfterFromResponse(res, data),
       };
     }
     noteCopiedRuleId(rule.id);

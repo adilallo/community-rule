@@ -289,6 +289,32 @@ describe("CompletedScreen", () => {
     ).toBe(true);
   });
 
+  it.each([
+    [{ ruleId: "rule-owned", saved: "1" }, 1],
+    [{ ruleId: "rule-owned" }, 0],
+  ])("says that changes are saved only after a save: %j", async (query, n) => {
+    fetchPublishedRuleDetail.mockResolvedValue({
+      viewerIsOwner: true,
+      rule: {
+        id: "rule-owned",
+        title: "QA Tenants Union",
+        summary: "How we share the building.",
+        document: storedRuleFixture.document,
+        createdAt: "2026-11-01T00:00:00.000Z",
+      },
+    });
+    mockSearchParams(query);
+    render(<CompletedScreen />);
+
+    await screen.findByRole("heading", { name: "QA Tenants Union" });
+    expect(screen.queryAllByText("Your changes are saved")).toHaveLength(n);
+    expect(
+      screen.queryAllByText(
+        "Everyone who can read your Rule sees them. Downloads show them too.",
+      ),
+    ).toHaveLength(n);
+  });
+
   it("loads an owned Rule from ?ruleId= and stores it", async () => {
     fetchPublishedRuleDetail.mockResolvedValue({
       viewerIsOwner: true,
@@ -420,7 +446,9 @@ describe("CompletedScreen", () => {
         }),
       );
       await waitFor(() => {
-        expect(testRouter.push).toHaveBeenCalledWith("/create/edit-rule");
+        expect(testRouter.push).toHaveBeenCalledWith(
+          "/create/community-context?reviewReturn=completed",
+        );
       });
       unmount();
 

@@ -335,8 +335,13 @@ function CreateFlowLayoutContent({
     setShareModalOpen(true);
   };
 
+  /** "Add a description of your community" on a finished Rule (27044:227002). */
+  const isDescribingFinishedRule =
+    currentStep === "community-context" && reviewReturnTarget === "completed";
+  const hasDescription = Boolean(state.communityContext?.trim());
+
   const loginReturnPath =
-    currentStep === "edit-rule"
+    currentStep === "edit-rule" || isDescribingFinishedRule
       ? createFlowStepPathWithSyncDraft("edit-rule")
       : createFlowStepPathWithSyncDraft("final-review");
 
@@ -370,6 +375,12 @@ function CreateFlowLayoutContent({
     finishedRef.current = true;
     clearState();
     router.push(createFlowStepPath("completed"));
+  };
+
+  const confirmDescription = () => {
+    // Without an id this would publish a second Rule.
+    if (hasDescription && editingPublishedRuleIdTrimmed) void handleFinalize();
+    else cancelEdit();
   };
 
   const fromCreateWizard =
@@ -506,6 +517,7 @@ function CreateFlowLayoutContent({
   // A template opened on its own shows nothing of a draft this browser holds.
   const hasSomethingToSave =
     !isDirectTemplateReviewEntry(pathname, searchParams) &&
+    (!isDescribingFinishedRule || hasDescription) &&
     (uploadBusy ||
       shouldOfferCreateFlowSaveAndExit(
         currentStep,
@@ -600,6 +612,7 @@ function CreateFlowLayoutContent({
       return;
     }
     if (!hasSomethingToSave) {
+      if (isDescribingFinishedRule) clearState();
       leaveToHome();
       return;
     }
@@ -959,7 +972,8 @@ function CreateFlowLayoutContent({
     !isTemplateReviewRoute &&
     !isCreateTemplatesPickerRoute &&
     currentStep !== "edit-rule" &&
-    reviewReturnTarget !== "edit-rule";
+    reviewReturnTarget !== "edit-rule" &&
+    !isDescribingFinishedRule;
   const proportionBarProgress = getProportionBarProgressForCreateFlowStep(
     currentStep,
   );
@@ -1200,7 +1214,8 @@ function CreateFlowLayoutContent({
             ) {
               return;
             }
-            if (returnToCard) returnToCard({ keep: true });
+            if (isDescribingFinishedRule) confirmDescription();
+            else if (returnToCard) returnToCard({ keep: true });
             else goToNextStep();
           }}
         />
@@ -1546,7 +1561,8 @@ function CreateFlowLayoutContent({
                 aria-describedby={footerMessageId}
                 disabled={
                   isPublishing ||
-                  (isEditRuleStep && !sessionResolved) ||
+                  ((isEditRuleStep || isDescribingFinishedRule) &&
+                    !sessionResolved) ||
                   (currentStep === "final-review" &&
                     isFinalReviewContinueBlocked(state)) ||
                   isCommunityContextStepBlocked(
@@ -1584,6 +1600,10 @@ function CreateFlowLayoutContent({
                   ) {
                     return;
                   }
+                  if (isDescribingFinishedRule) {
+                    confirmDescription();
+                    return;
+                  }
                   if (returnToCard) {
                     returnToCard({ keep: true });
                     return;
@@ -1602,7 +1622,7 @@ function CreateFlowLayoutContent({
               >
                 {currentStep === "final-review"
                   ? footer.continue
-                  : isFinalReviewLike
+                  : isFinalReviewLike || (isDescribingFinishedRule && isPublishing)
                     ? isPublishing
                       ? messages.create.reviewAndComplete.publish
                           .publishButtonPublishing
@@ -1616,7 +1636,7 @@ function CreateFlowLayoutContent({
           backLabel={isEditRuleStep ? footer.cancelEdit : undefined}
           backDisabled={isPublishing}
           onBackClick={
-            isEditRuleStep
+            isEditRuleStep || isDescribingFinishedRule
               ? cancelEdit
               : isCreateTemplatesPickerRoute
               ? () => {

@@ -45,7 +45,7 @@ describe("Rule Component", () => {
     render(<Rule {...defaultProps} />);
 
     const card = screen.getByRole("article");
-    expect(card).toHaveClass("bg-[var(--color-community-teal-100)]");
+    expect(card).toHaveClass("bg-[var(--color-teal-teal100)]");
   });
 
   it("applies custom background color", () => {

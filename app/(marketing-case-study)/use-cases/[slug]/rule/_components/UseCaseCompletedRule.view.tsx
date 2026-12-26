@@ -21,7 +21,7 @@ export function UseCaseCompletedRuleView({
   actionBanner,
   onActionBannerClose,
   copyEmail,
-  copyFailed,
+  copyFailure,
   onCopyClose,
   onCopyConfirm,
 }: UseCaseCompletedRuleViewProps) {
@@ -70,7 +70,7 @@ export function UseCaseCompletedRuleView({
         originalName={fixture.title}
         document={fixture.document}
         viewerEmail={copyEmail ?? ""}
-        failed={copyFailed}
+        failure={copyFailure}
         onConfirm={onCopyConfirm}
       />
     </>

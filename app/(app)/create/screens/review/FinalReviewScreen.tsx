@@ -152,6 +152,7 @@ export function FinalReviewScreen({
               effectiveGroupKey,
               row.entries.map((entry) => entry.overrideKey ?? entry.label),
               m.create.customRule.recommendations.missingParts,
+              { decisionDetailsById: state.decisionApproachDetailsById },
             )
           : "";
       const addButtonText =

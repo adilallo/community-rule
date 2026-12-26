@@ -108,6 +108,13 @@ describe("InvitedRuleView", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("leads to the reader's Profile from the header", () => {
+    render(<InvitedRuleView {...baseProps} />);
+    expect(
+      within(screen.getByRole("banner")).getByRole("link", { name: "Profile" }),
+    ).toHaveAttribute("href", "/profile");
+  });
+
   it("shows the owner's words on how to suggest a change", () => {
     render(
       <InvitedRuleView
@@ -306,7 +313,11 @@ describe("InvitedRuleView", () => {
       expect(name).toHaveFocus();
       expect(api.makeCopy).not.toHaveBeenCalled();
 
-      api.makeCopy.mockResolvedValue({ ok: false, error: "no" });
+      api.makeCopy.mockResolvedValue({
+        ok: false,
+        error: "no",
+        status: 500,
+      });
       await user.type(name, " Cedar Tenants {Enter}");
       expect(api.makeCopy).toHaveBeenCalledWith("rule-1", "Cedar Tenants");
       expect(dialog.getByRole("alert")).toHaveTextContent(
@@ -314,9 +325,29 @@ describe("InvitedRuleView", () => {
       );
     });
 
+    it("asks to log in again when the login has ended", async () => {
+      const { user, dialog } = await openDialog();
+      api.makeCopy.mockResolvedValue({ ok: false, error: "no", status: 401 });
+      await user.type(
+        dialog.getByLabelText("What is your community called?"),
+        "Cedar Tenants{Enter}",
+      );
+      const login = within(await screen.findByRole("dialog"));
+      expect(
+        await login.findByRole("textbox", { name: /email/i }),
+      ).toBeInTheDocument();
+      expect(
+        login.queryByLabelText("What is your community called?"),
+      ).not.toBeInTheDocument();
+    });
+
     it("makes one copy on a double press, and can try again after a failure", async () => {
       const { user, dialog } = await openDialog();
-      api.makeCopy.mockResolvedValueOnce({ ok: false, error: "no" });
+      api.makeCopy.mockResolvedValueOnce({
+        ok: false,
+        error: "no",
+        status: 500,
+      });
       await user.type(
         dialog.getByLabelText("What is your community called?"),
         "Cedar Tenants",

@@ -3,6 +3,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useAuthModal } from "../../contexts/AuthModalContext";
 import {
   fetchAuthSession,
+  type MakeCopyRuleFailure,
   type MakeCopyRuleResult,
 } from "../../../lib/create/api";
 import { copyReadyPath } from "../create/utils/copyReadyPath";
@@ -19,7 +20,7 @@ import { copyReadyPath } from "../create/utils/copyReadyPath";
  *
  * @example
  * ```tsx
- * const { openCopy, copyEmail, copyFailed, closeCopy, confirmCopy } =
+ * const { openCopy, copyEmail, copyFailure, closeCopy, confirmCopy } =
  *   useExampleRuleCopy({ copyRule: copyTeamRule, onUnavailable });
  * ```
  */
@@ -35,7 +36,9 @@ export function useExampleRuleCopy({
   const { openLogin } = useAuthModal();
   const copyBusy = useRef(false);
   const [copyEmail, setCopyEmail] = useState<string | null>(null);
-  const [copyFailed, setCopyFailed] = useState(false);
+  const [copyFailure, setCopyFailure] = useState<MakeCopyRuleFailure | null>(
+    null,
+  );
 
   const askToLogIn = useCallback(() => {
     openLogin({ nextPath: pathname || "/" });
@@ -47,7 +50,7 @@ export function useExampleRuleCopy({
     const { user, failed } = await fetchAuthSession();
     copyBusy.current = false;
     if (user) {
-      setCopyFailed(false);
+      setCopyFailure(null);
       setCopyEmail(user.email);
     } else if (failed) {
       onUnavailable();
@@ -64,7 +67,7 @@ export function useExampleRuleCopy({
     async (communityName: string) => {
       if (copyBusy.current) return;
       copyBusy.current = true;
-      setCopyFailed(false);
+      setCopyFailure(null);
       const result = await copyRule(communityName);
       if (result.ok === true) {
         router.push(copyReadyPath(result));
@@ -76,10 +79,10 @@ export function useExampleRuleCopy({
         askToLogIn();
         return;
       }
-      setCopyFailed(true);
+      setCopyFailure(result);
     },
     [askToLogIn, copyRule, router],
   );
 
-  return { openCopy, copyEmail, copyFailed, closeCopy, confirmCopy };
+  return { openCopy, copyEmail, copyFailure, closeCopy, confirmCopy };
 }

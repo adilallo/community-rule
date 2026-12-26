@@ -134,7 +134,8 @@ export const OWN_PART_LABELS = {
   conflictManagement: CM_LABELS,
 } as const;
 
-function consensusLevelBody(
+/** The words for a card's level. `whenMissing` is for a card that stores none. */
+export function consensusLevelBody(
   value: unknown,
   whenMissing: string | null,
   methodId?: string,

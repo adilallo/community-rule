@@ -5,6 +5,7 @@ const findFirstStakeholderMock = vi.fn();
 const createRuleMock = vi.fn();
 const deleteRuleMock = vi.fn();
 const getSessionUserMock = vi.fn();
+const rateLimitReleaseMock = vi.fn();
 const rateLimitKeyMock = vi.fn(
   (
     _key: string,
@@ -23,6 +24,7 @@ vi.mock("../../lib/server/session", () => ({
 vi.mock("../../lib/server/rateLimit", () => ({
   rateLimitKey: (key: string, minIntervalMs: number) =>
     rateLimitKeyMock(key, minIntervalMs),
+  rateLimitRelease: (key: string) => rateLimitReleaseMock(key),
   rateLimitHits: () => ({ ok: true as const }),
   rateLimitHitsConsume: () => ({ ok: true as const }),
 }));
@@ -58,6 +60,7 @@ beforeEach(() => {
   deleteRuleMock.mockReset();
   getSessionUserMock.mockReset();
   deleteRuleMock.mockResolvedValue({});
+  rateLimitReleaseMock.mockReset();
   rateLimitKeyMock.mockReset();
   rateLimitKeyMock.mockReturnValue({ ok: true as const });
   getSessionUserMock.mockResolvedValue(viewer);
@@ -277,5 +280,69 @@ describe("POST /api/rules/[id]/make-copy", () => {
     );
     expect(res.status).toBe(500);
     expect(deleteRuleMock).toHaveBeenCalledWith({ where: { id: "rule-copy" } });
+    expect(rateLimitReleaseMock).toHaveBeenCalledTimes(1);
+  });
+
+  describe("the wait of a minute between two copies", () => {
+    const makeCopy = () =>
+      POST(
+        new NextRequest("https://x.test/api/rules/rule-1/make-copy", {
+          method: "POST",
+          body: JSON.stringify({ title: "New group" }),
+          headers: { "content-type": "application/json" },
+        }),
+        routeCtx,
+      );
+    const invitedRule = (userId: string) => ({
+      id: "st-1",
+      rule: {
+        id: "rule-1",
+        title: "Juniper Street Food Share",
+        userId,
+        document: { sections: [{ categoryName: "Values", entries: [] }] },
+      },
+    });
+
+    it("says how long is left", async () => {
+      rateLimitKeyMock.mockReturnValueOnce({ ok: false, retryAfterMs: 42_000 });
+      const res = await makeCopy();
+      expect(res.status).toBe(429);
+      expect(createRuleMock).not.toHaveBeenCalled();
+      expect(rateLimitReleaseMock).not.toHaveBeenCalled();
+    });
+
+    it("starts with a finished copy", async () => {
+      findFirstStakeholderMock.mockResolvedValueOnce(invitedRule("owner-1"));
+      createRuleMock.mockResolvedValueOnce({
+        id: "rule-copy",
+        title: "New group",
+        summary: null,
+        createdAt: new Date("2026-01-01T00:00:00Z"),
+        updatedAt: new Date("2026-01-01T00:00:00Z"),
+      });
+      expect((await makeCopy()).status).toBe(200);
+      expect(rateLimitReleaseMock).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ["the Rule is gone", 404, () => null, null],
+      ["the Rule is your own", 403, () => invitedRule(viewer.id), null],
+      [
+        "saving fails",
+        500,
+        () => invitedRule("owner-1"),
+        new Error("no database"),
+      ],
+    ] as const)(
+      "does not start when %s",
+      async (_name, status, found, error) => {
+        findFirstStakeholderMock.mockResolvedValueOnce(found());
+        if (error) createRuleMock.mockRejectedValueOnce(error);
+        expect((await makeCopy()).status).toBe(status);
+        expect(rateLimitReleaseMock).toHaveBeenCalledWith(
+          rateLimitKeyMock.mock.calls[0][0],
+        );
+      },
+    );
   });
 });

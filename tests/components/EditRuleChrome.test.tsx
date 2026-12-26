@@ -16,7 +16,12 @@ import {
   waitFor,
 } from "../utils/test-utils";
 
-const nav = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn() }));
+const nav = vi.hoisted(() => ({
+  push: vi.fn(),
+  replace: vi.fn(),
+  pathname: "/create/edit-rule",
+  search: "",
+}));
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({
@@ -25,8 +30,8 @@ vi.mock("next/navigation", () => ({
     prefetch: vi.fn(),
     back: vi.fn(),
   }),
-  usePathname: () => "/create/edit-rule",
-  useSearchParams: () => new URLSearchParams(),
+  usePathname: () => nav.pathname,
+  useSearchParams: () => new URLSearchParams(nav.search),
 }));
 
 vi.mock("../../lib/create/api", async (importOriginal) => {
@@ -76,6 +81,27 @@ async function openTheEdit() {
   );
 }
 
+async function openTheDescription(communityContext?: string) {
+  localStorage.setItem(
+    CREATE_FLOW_ANONYMOUS_KEY,
+    JSON.stringify({
+      ...createFlowStateForEditingPublishedRule(rule),
+      ...(communityContext ? { communityContext } : {}),
+    }),
+  );
+  writeLastPublishedRule(rule);
+  render(
+    <CreateFlowLayoutClient>
+      <div>step</div>
+    </CreateFlowLayoutClient>,
+  );
+  const confirm = await screen.findByRole("button", {
+    name: "Confirm description",
+  });
+  await waitFor(() => expect(confirm).toBeEnabled());
+  return { user: userEvent.setup(), confirm };
+}
+
 describe("header and footer of Edit your Rule", () => {
   beforeEach(() => {
     nav.push.mockReset();
@@ -115,12 +141,66 @@ describe("header and footer of Edit your Rule", () => {
     await openTheEdit();
     await user.click(screen.getByRole("button", { name: "Save changes" }));
     await waitFor(() =>
-      expect(nav.push).toHaveBeenCalledWith("/create/completed?ruleId=rule-1"),
+      expect(nav.push).toHaveBeenCalledWith(
+        "/create/completed?ruleId=rule-1&saved=1",
+      ),
     );
     expect(updatePublishedRule).toHaveBeenCalledWith(
       "rule-1",
       expect.objectContaining({ title: "Juniper Street Kitchen" }),
     );
+    await waitFor(() => expect(storedDraft()).toEqual({}));
+  });
+});
+
+describe("adding a description to a finished Rule", () => {
+  beforeEach(() => {
+    nav.pathname = "/create/community-context";
+    nav.search = "reviewReturn=completed";
+    nav.push.mockReset();
+    vi.mocked(updatePublishedRule).mockClear();
+    localStorage.clear();
+    sessionStorage.clear();
+  });
+
+  afterEach(() => {
+    cleanup();
+    nav.pathname = "/create/edit-rule";
+    nav.search = "";
+    localStorage.clear();
+    sessionStorage.clear();
+  });
+
+  it("has Exit, Back and Confirm description, and no progress bar", async () => {
+    await openTheDescription();
+    expect(
+      screen.getAllByRole("button").map((button) => button.textContent),
+    ).toEqual(["Exit", "Back", "Confirm description"]);
+    expect(screen.queryByRole("progressbar")).toBeNull();
+  });
+
+  it("saves the description to the finished Rule", async () => {
+    const { user, confirm } = await openTheDescription("We cook together.");
+    await user.click(confirm);
+    await waitFor(() =>
+      expect(nav.push).toHaveBeenCalledWith(
+        "/create/completed?ruleId=rule-1&saved=1",
+      ),
+    );
+    expect(updatePublishedRule).toHaveBeenCalledExactlyOnceWith(
+      "rule-1",
+      expect.objectContaining({ summary: "We cook together." }),
+    );
+  });
+
+  it.each([
+    ["Confirm description without words", undefined, "Confirm description"],
+    ["Back", "We cook together.", "Back"],
+  ])("goes back and saves nothing with %s", async (_name, words, button) => {
+    const { user } = await openTheDescription(words);
+    await user.click(screen.getByRole("button", { name: button }));
+    expect(nav.push).toHaveBeenCalledWith("/create/completed");
+    expect(updatePublishedRule).not.toHaveBeenCalled();
     await waitFor(() => expect(storedDraft()).toEqual({}));
   });
 });

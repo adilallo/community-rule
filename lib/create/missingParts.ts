@@ -1,4 +1,5 @@
 import jobsFile from "../../data/create/customRule/_jobs.json";
+import { CHANGING_THIS_RULE_SCOPE } from "./decisionApproachKeyResources";
 import type { DeckId, JobsFile } from "./deckTypes";
 
 /**
@@ -57,10 +58,31 @@ function isLibraryCard(deck: DeckId, cardId: string): boolean {
   return Object.hasOwn(jobs.decks[deck].cards, cardId);
 }
 
+/** A picked decision card's details, by card id. */
+export type DetailsWithScopes = Readonly<
+  Record<string, { selectedApplicableScope?: readonly string[] } | undefined>
+>;
+
+/**
+ * Only what is ticked counts: a finished Rule leaves this scope out of a
+ * card's own unticked list.
+ */
+function isRuleChangeTicked(
+  cardIds: readonly string[],
+  detailsById: DetailsWithScopes,
+): boolean {
+  return cardIds.some((id) =>
+    detailsById[id]?.selectedApplicableScope?.includes(
+      CHANGING_THIS_RULE_SCOPE,
+    ),
+  );
+}
+
 /** Part keys no picked card covers. A community's own card covers none. */
 export function missingPartsFor(
   deck: DeckId,
   cardIds: readonly string[],
+  decisionDetailsById: DetailsWithScopes = {},
 ): string[] {
   const covered = new Set(
     cardIds.flatMap((id) =>
@@ -69,6 +91,12 @@ export function missingPartsFor(
         : [],
     ),
   );
+  if (
+    deck === "decisionApproaches" &&
+    isRuleChangeTicked(cardIds, decisionDetailsById)
+  ) {
+    covered.add("rule-change");
+  }
   return PARTS[deck]
     .filter(([, partJobs]) => !partJobs.some((job) => covered.has(job)))
     .map(([part]) => part);
@@ -110,10 +138,13 @@ export function missingPartsSentence(
   deck: DeckId,
   cardIds: readonly string[],
   copy: MissingPartsCopy,
-  { short = false }: { short?: boolean } = {},
+  {
+    short = false,
+    decisionDetailsById,
+  }: { short?: boolean; decisionDetailsById?: DetailsWithScopes } = {},
 ): string {
   if (cardIds.length === 0) return "";
-  const names = missingPartsFor(deck, cardIds).map(
+  const names = missingPartsFor(deck, cardIds, decisionDetailsById).map(
     (part) => copy.parts[deck][part],
   );
   if (names.length === 0) return "";

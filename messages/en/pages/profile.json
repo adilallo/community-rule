@@ -65,6 +65,7 @@
   "deleteRuleCancel": "Cancel",
   "deleteRuleConfirmCta": "Delete Rule",
   "deleteRuleFailed": "The Rule was not deleted. Try again in a moment.",
+  "ruleGone": "This Rule is gone. Reload the page.",
   "ruleDeletedTitle": "{{title}} is deleted",
   "ruleDeletedDescription": "The people you invited can no longer read it.",
   "deleteDraftConfirm": "Delete this saved draft? This cannot be undone.",
