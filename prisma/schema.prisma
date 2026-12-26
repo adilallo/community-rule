@@ -48,6 +48,10 @@ model Session {
   createdAt DateTime @default(now())
   /// `login` from a magic link; `invite` from a stakeholder invitation.
   kind      String   @default("login")
+  /// For an `invite` session: the only Rules it may read.
+  inviteRuleIds String[] @default([])
+  /// For an `invite` session: files it may read on the copies it made.
+  inviteFileIds String[] @default([])
   /// Hashed guest-publish claims that travelled with the login request.
   pendingGuestClaimHashes Json?
 

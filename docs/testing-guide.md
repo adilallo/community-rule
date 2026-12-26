@@ -66,6 +66,9 @@ shared database.** Use the pre-release command to give them a fresh one.
   `PageVisitCount` and `OutsideSiteCount` tables. Both tests require a
   loopback host, an explicit port and a matching database name, and refuse
   port 5432.
+- `inviteSessionDatabase` calls every route under `app/api` with an opened
+  invitation and expects a signed-out visitor's answer everywhere except for
+  the invited Rule.
 - `tests/unit/seedPilotRulesDatabase.test.ts` and
   `tests/unit/seedTeamRuleDatabase.test.ts` rewrite and delete Rules with
   a pilot’s name or the team Rule’s name. Each uses two connections to
@@ -86,6 +89,16 @@ UPLOAD_ROOT=/tmp/uploads npx next dev -H 127.0.0.1 -p 3140 > /tmp/dev.log 2>&1 &
 E2E_SERVER_LOG=/tmp/dev.log BASE_URL=http://127.0.0.1:3140 \
   npx playwright test tests/e2e/save-progress-to-profile.spec.ts \
   tests/e2e/invite-login.spec.ts --project=chromium
+```
+
+**An invitation in the browser** (`tests/e2e/opened-invitation.spec.ts`): what
+someone can do with an opened invitation and no login. The tests add their own
+Rules, invitations and login links, so they need the server's throwaway
+database and `SESSION_SECRET`, and are skipped without both.
+
+```bash
+TEST_DATABASE_URL=postgresql://… SESSION_SECRET=… BASE_URL=http://127.0.0.1:3140 \
+  npx playwright test tests/e2e/opened-invitation.spec.ts --project=chromium
 ```
 
 Safari's engine turns `http://127.0.0.1` into `https` because of the site's

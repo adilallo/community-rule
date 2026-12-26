@@ -78,6 +78,8 @@ export type PendingGuestRuleForClient = {
 export async function fetchAuthSession(): Promise<{
   user: { id: string; email: string } | null;
   pendingGuestRules?: PendingGuestRuleForClient[];
+  /** Only an opened invitation in this browser. Never store or log it. */
+  invitedEmail?: string;
   /** The session could not be read, so `user: null` does not mean logged out. */
   failed?: true;
 }> {
