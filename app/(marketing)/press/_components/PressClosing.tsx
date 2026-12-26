@@ -17,7 +17,7 @@ export default function PressClosing() {
         headingLevel="h2"
         titleId="press-closing-title"
         title={closing.title}
-        subtitle={closing.body.replace("{name}", contact.name).replace("{email}", contact.email)}
+        subtitle={closing.body.replace("{email}", contact.email)}
       />
       <Button
         href={PRESS_MAILTO}
