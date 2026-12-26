@@ -5,6 +5,7 @@ import { wouldEmptyCreateFlowDraft } from "../create/draftHydrationUtils";
 import {
   answersVersion,
   createFlowStateHasAnswers,
+  withoutAddress,
 } from "../create/finishedAnswers";
 import { migrateLegacyCreateFlowState } from "../create/migrateLegacyCreateFlowState";
 import { prisma } from "./db";
@@ -50,13 +51,6 @@ function isVersion(draft: RuleDraft, version: DraftVersion): boolean {
     version.answers !== undefined &&
     answersVersion(stored) === version.answers
   );
-}
-
-/** The address says where a login link went. It is no answer about a community. */
-export function withoutAddress(
-  answers: CreateFlowState | null,
-): CreateFlowState {
-  return { ...answers, communitySaveEmail: undefined };
 }
 
 /**

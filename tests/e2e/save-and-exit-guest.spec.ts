@@ -176,9 +176,13 @@ test("closing the sent message goes home", async ({ page }) => {
 
 test.describe("a guest who gave an email on Save your progress", () => {
   async function giveEmail(page: Page) {
-    await seedDraft(page);
+    const stored = "maya@example.org";
+    await seedDraft(page, { ...DRAFT, communitySaveEmail: stored });
     await page.goto("/create/community-save");
-    await page.locator('input[type="email"]').fill(EMAIL);
+    const field = page.locator('input[type="email"]');
+    // The step fills this in itself once it runs. Text put in before can be lost.
+    await expect(field).toHaveValue(stored);
+    await field.fill(EMAIL);
     await page
       .getByRole("button", { name: "Send the link", exact: true })
       .click();
