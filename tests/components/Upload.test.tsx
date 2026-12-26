@@ -120,7 +120,7 @@ describe("Upload (behavioral tests)", () => {
     expect(onFiles).toHaveBeenCalled();
   });
 
-  it("uses a 140px error zone", () => {
+  it("keeps the box at 128 with an error", () => {
     render(
       <Upload
         state="error"
@@ -130,7 +130,7 @@ describe("Upload (behavioral tests)", () => {
     const alert = screen.getByRole("alert");
     expect(alert).toHaveTextContent("That file isn't a supported image");
     expect(alert).not.toHaveTextContent("PDF");
-    expect(alert.parentElement?.className).toContain("h-[140px]");
+    expect(alert.parentElement?.className).toContain("min-h-[128px]");
   });
 
   it("does not announce the old file name on a failed replace", () => {

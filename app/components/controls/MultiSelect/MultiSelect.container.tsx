@@ -15,6 +15,7 @@ const MultiSelectContainer = memo<MultiSelectProps>(
     hasHelpIcon = false,
     size: sizeProp = "m",
     labelSize = sizeProp,
+    gapSize = sizeProp,
     palette: paletteProp = "default",
     options,
     onChipClick,
@@ -60,6 +61,7 @@ const MultiSelectContainer = memo<MultiSelectProps>(
         hasHelpIcon={hasHelpIcon}
         size={size}
         labelSize={labelSize}
+        gapSize={gapSize}
         palette={palette}
         options={options}
         onChipClick={onChipClick}

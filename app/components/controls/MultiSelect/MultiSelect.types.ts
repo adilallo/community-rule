@@ -39,6 +39,12 @@ export interface MultiSelectProps {
    */
   labelSize?: MultiSelectSizeValue;
   /**
+   * Space around the chips when it differs from their size. Small chips with
+   * the medium space are 44 high to press.
+   * @default the value of `size`
+   */
+  gapSize?: MultiSelectSizeValue;
+  /**
    * Palette for chips: "default" or "inverse"
    */
   palette?: ChipPaletteValue;
@@ -136,6 +142,7 @@ export interface MultiSelectViewProps {
   hasHelpIcon: boolean;
   size: "s" | "m";
   labelSize: "s" | "m";
+  gapSize: "s" | "m";
   palette: "default" | "inverse";
   options: ChipOption[];
   onChipClick?: (chipId: string) => void;

@@ -185,15 +185,27 @@ export function CreateFlowTextFieldScreen({
       : (sendError ?? "");
 
   const characterCount = value.length;
-  const hint = showFieldError
-    ? errorCopy
-    : isEmail
-      ? t("skipHint")
-      : showCharacterCount === false
-        ? false
-        : t("characterCountTemplate")
-            .replace("{current}", String(characterCount))
-            .replace("{max}", String(maxLength));
+  const restingHint = isEmail
+    ? t("skipHint")
+    : showCharacterCount === false
+      ? false
+      : t("characterCountTemplate")
+          .replace("{current}", String(characterCount))
+          .replace("{max}", String(maxLength));
+  // Without the hint's height the step would move when an error replaces it.
+  const hint =
+    showFieldError && restingHint ? (
+      <span className="grid *:[grid-area:1/1]">
+        <span aria-hidden="true" className="invisible">
+          {restingHint}
+        </span>
+        <span>{errorCopy}</span>
+      </span>
+    ) : showFieldError ? (
+      errorCopy
+    ) : (
+      restingHint
+    );
 
   const mainItems =
     mainAlign === "center" ? "items-center" : "items-start";
@@ -201,7 +213,7 @@ export function CreateFlowTextFieldScreen({
   const fieldLabel = t("inputLabel");
 
   return (
-    <CreateFlowStepShell className="my-auto py-[var(--space-600)]">
+    <CreateFlowStepShell centered>
       <div
         className={`page-measure flex flex-col ${
           isEmail ? "gap-[var(--space-600)]" : "gap-[var(--space-200)]"
