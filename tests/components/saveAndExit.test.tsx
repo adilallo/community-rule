@@ -419,6 +419,20 @@ describe("Save and exit for someone logged in", () => {
     },
   );
 
+  it("says Save and exit for the stored draft before the session answers", async () => {
+    const respond = vi.mocked(fetch).getMockImplementation()!;
+    vi.mocked(fetch).mockImplementation(async (input, init) =>
+      String(input).includes("session")
+        ? new Promise<Response>(() => {})
+        : respond(input, init),
+    );
+    openStep();
+    expect(await saveButton()).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: copy.exit }),
+    ).not.toBeInTheDocument();
+  });
+
   it("waits for the session when it is pressed before that answers", async () => {
     let answer = () => {};
     const respond = vi.mocked(fetch).getMockImplementation()!;
