@@ -135,6 +135,25 @@ describe("Log in dialog", () => {
     expect(live.length === 1 || document.activeElement === heading).toBe(true);
   });
 
+  it("fades in only the words that change, and announces them", async () => {
+    const { user, dialog, field } = await openDialog();
+    const live = dialog.querySelector('[aria-live="polite"]');
+    const mark = dialog.querySelector("[aria-live] svg");
+    expect(dialog.querySelector(".motion-fade")).toBeNull();
+    await user.type(field, "ana@example.org{Enter}");
+
+    const heading = await screen.findByRole("heading", {
+      name: copy.successTitle,
+    });
+    expect(heading.closest(".motion-fade")).not.toBeNull();
+    expect(screen.getByRole("button", { name: copy.sendAgain })).toHaveClass(
+      "motion-fade",
+    );
+    expect(live).toContainElement(heading);
+    expect(live).toContainElement(mark as SVGElement);
+    expect(mark?.closest(".motion-fade")).toBeNull();
+  });
+
   it("says it is sending, on the button and aloud, and keeps focus", async () => {
     let answer = (_res: Response) => {};
     const { user, dialog, field } = await openDialog();

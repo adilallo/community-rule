@@ -9,6 +9,7 @@ import Button from "../../buttons/Button";
 import CreateRuleButton from "../../buttons/CreateRuleButton";
 import TextInput from "../../controls/TextInput";
 import CreateModalBody from "../Create/CreateModalBody.container";
+import { useFadesIn } from "../Create/useFadesIn";
 import ModalFooter from "../ModalFooter";
 import { useResendWait } from "../../../hooks/useResendWait";
 import { useWorking } from "../../../hooks/useWorking";
@@ -196,6 +197,8 @@ export default function LoginForm({
         }
       : loginFormHeading(variant, sent, linkExpired, email, t);
 
+  const fade = useFadesIn(heading.title) ? "motion-fade" : "";
+
   /** Drop `error` from the URL so URL-driven messages don’t linger after a new attempt. */
   const stripErrorQuery = useCallback(() => {
     if (!searchParams.get("error")) return;
@@ -371,6 +374,7 @@ export default function LoginForm({
             <form
               id={LOGIN_FORM_ID}
               aria-live="polite"
+              className={fade}
               onSubmit={(e) => {
                 e.preventDefault();
                 void sendLink();
@@ -408,7 +412,9 @@ export default function LoginForm({
               />
             </form>
             {terms || privacy ? (
-              <p className="text-small-paragraph text-[var(--color-content-default-tertiary)]">
+              <p
+                className={`${fade} text-small-paragraph text-[var(--color-content-default-tertiary)]`}
+              >
                 {t("legalPrefix")}
                 {terms ? (
                   <Link

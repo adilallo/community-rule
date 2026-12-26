@@ -7,25 +7,20 @@
  * dialog's side space, so nothing inside it adds its own.
  */
 
-import { memo, useState } from "react";
+import { memo } from "react";
 import { CreateModalBodyView } from "./CreateModalBody.view";
+import { useFadesIn } from "./useFadesIn";
 import { useMoreBelow } from "./useMoreBelow";
 import type { CreateModalBodyProps } from "./CreateModalBody.types";
 
 const CreateModalBodyContainer = memo<CreateModalBodyProps>((props) => {
   const { endRef, hasMore, scrolls } = useMoreBelow();
-  const [shown, setShown] = useState({
-    section: props.section,
-    fadesIn: false,
-  });
-  if (shown.section !== props.section) {
-    setShown({ section: props.section, fadesIn: true });
-  }
+  const fadesIn = useFadesIn(props.section);
 
   return (
     <CreateModalBodyView
       {...props}
-      fadesIn={shown.fadesIn}
+      fadesIn={fadesIn}
       hasMore={hasMore}
       scrolls={scrolls}
       endRef={endRef}

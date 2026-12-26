@@ -68,11 +68,13 @@ export function EmailChangeDialog({
         titleId={titleId}
         header={
           sent ? (
-            <MailHeading
-              titleId={titleId}
-              title={t("emailChangeSentTitle")}
-              description={sentText}
-            />
+            <div className="motion-fade">
+              <MailHeading
+                titleId={titleId}
+                title={t("emailChangeSentTitle")}
+                description={sentText}
+              />
+            </div>
           ) : undefined
         }
       >
