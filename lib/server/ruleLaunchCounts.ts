@@ -91,6 +91,7 @@ export function aggregateRuleLaunchCounts(
  * A place the list no longer has goes by the label its Rule kept.
  */
 async function currentLabels(ids: number[]): Promise<Map<number, string>> {
+  if (ids.length === 0) return new Map();
   const places = await prisma.place.findMany({
     where: { id: { in: ids } },
     select: { id: true, label: true },
