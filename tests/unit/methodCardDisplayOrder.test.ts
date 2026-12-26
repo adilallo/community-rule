@@ -8,6 +8,7 @@ import {
   orderCardIdsLikeDeck,
   pickedCardIdsInDeckOrder,
 } from "../../lib/create/methodCardDisplayOrder";
+import { createFlowStateFromPublishedRule } from "../../lib/create/publishedDocumentToCreateFlowState";
 import { parsePublishedDocumentForCommunityRuleDisplay } from "../../lib/create/publishedDocumentToDisplaySections";
 import { savedCardsInDeckOrder, savedCardsState } from "../fixtures/savedCards";
 
@@ -146,5 +147,59 @@ describe("a saved draft whose picks are out of deck order", () => {
       "loomio",
       "signal",
     ]);
+  });
+});
+
+describe("a finished Rule opened for editing", () => {
+  const stored = ["in-person-meetings", "own-shed", "signal"];
+  const opened = createFlowStateFromPublishedRule({
+    id: "rule-1",
+    title: "Tern Street Tool Library",
+    summary: null,
+    document: {
+      methodSelections: {
+        communication: stored.map((id) => ({
+          id,
+          label: id,
+          sections: { corePrinciple: `Our words for ${id}.` },
+        })),
+      },
+    },
+  }) as CreateFlowState;
+  const finishedIds = (picked: string[]) =>
+    (
+      publishedDocument({
+        ...opened,
+        selectedCommunicationMethodIds: picked,
+      }).methodSelections as PublishedMethodSelections
+    ).communication?.map((row) => row.id);
+
+  it("keeps the order it has, in whatever order the cards are picked", () => {
+    expect(finishedIds(stored)).toEqual(stored);
+    expect(finishedIds([...stored].reverse())).toEqual(stored);
+    expect(finishedIds(["signal", "in-person-meetings"])).toEqual([
+      "in-person-meetings",
+      "signal",
+    ]);
+  });
+
+  it("puts new cards after them, in library order", () => {
+    expect(finishedIds(["how-we-run-meetings", "loomio", ...stored])).toEqual([
+      ...stored,
+      ...orderCardIdsLikeDeck("communication", [
+        "how-we-run-meetings",
+        "loomio",
+      ]),
+    ]);
+  });
+
+  it("lists them in that order on final review too", () => {
+    const [review] = buildFinalReviewCategoryRowsDetailed(
+      opened,
+      REVIEW_NAMES,
+    ).filter((row) => row.groupKey === "communication");
+    expect(review.entries.map(({ overrideKey }) => overrideKey)).toEqual(
+      stored,
+    );
   });
 });

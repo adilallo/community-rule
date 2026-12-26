@@ -52,15 +52,15 @@ function FourQuestionsView({
             </li>
           ))}
         </ul>
-        <div className="page-measure ms-0 flex flex-col gap-[22px] md:gap-6">
-          <h2 className="font-bricolage-grotesque text-heading-l text-[var(--color-content-default-primary)] md:text-heading-xxl">
+        <div className="flex flex-col gap-[22px] md:gap-6 lg2:page-cols lg2:items-baseline">
+          <h2 className="page-measure ms-0 lg2:col-span-4 font-bricolage-grotesque text-heading-l text-[var(--color-content-default-primary)] md:text-heading-xxl">
             {wishHeading}
           </h2>
-          <div className="flex flex-col gap-[1lh] md:max-lg:max-w-[491px]">
+          <div className="page-measure ms-0 flex flex-col gap-[1lh] md:max-lg:max-w-[491px] lg2:col-span-8 lg2:max-w-[560px]">
             {wishParagraphs.map((paragraph) => (
               <p
                 key={paragraph}
-                className="font-inter text-paragraph-m text-[var(--color-content-default-secondary)] md:text-paragraph-l"
+                className="font-inter text-paragraph-m text-[var(--color-content-default-secondary)] md:max-lg2:text-paragraph-l"
               >
                 {paragraph}
               </p>
