@@ -94,8 +94,10 @@ function refusalWords(
       ? copy.inviteRateLimitedOne
       : copy.inviteRateLimited.replace("{seconds}", String(seconds));
   }
-  // The limit for a Rule and the owner's own address, both written for people.
-  if (res.status === 400) return res.error;
+  // The field takes only what the server takes, so what is left is a full list.
+  if (res.status === 400) {
+    return limitWords(copy, copy.inviteRuleLimit, someSent);
+  }
   return someSent ? copy.inviteRestFailed : copy.inviteFailed;
 }
 
@@ -281,7 +283,8 @@ const ShareContainer = memo<ShareProps>((props) => {
     const res = await patchRuleShare(ruleId, "shared_by_link", true);
     setTurnOnBusy(false);
     if (res.ok === false) {
-      setTurnOnError(copy.turnOnFailed);
+      if (res.status === 401 && onRequestLogin) onRequestLogin();
+      else setTurnOnError(copy.turnOnFailed);
       return;
     }
     turnedOnRef.current = true;
@@ -290,6 +293,7 @@ const ShareContainer = memo<ShareProps>((props) => {
     applySettings,
     communityAgreed,
     copy,
+    onRequestLogin,
     ruleId,
     settings,
     shareGuest,
@@ -317,8 +321,10 @@ const ShareContainer = memo<ShareProps>((props) => {
       applySettings(res.share);
       return;
     }
-    setSaveFailed(true);
-  }, [applySettings, ruleId, settings, turnOffBusy]);
+    if (res.ok === false && res.status === 401 && onRequestLogin) {
+      onRequestLogin();
+    } else setSaveFailed(true);
+  }, [applySettings, onRequestLogin, ruleId, settings, turnOffBusy]);
 
   const handleInvite = useCallback(async () => {
     if (!settings || inviteBusy || inviteValue.trim() === "") return;
@@ -343,6 +349,7 @@ const ShareContainer = memo<ShareProps>((props) => {
     let repeats = skippedDuplicate;
     let refusal: string | null = null;
     let listChanged = false;
+    let loggedOut = false;
     for (const email of added) {
       const res: RuleStakeholderMutationResult = ruleId
         ? await addRuleStakeholder(ruleId, email)
@@ -365,6 +372,9 @@ const ShareContainer = memo<ShareProps>((props) => {
         }
         if (res.status === 409 && !wasUnanswered) repeats += 1;
         else sent.push(email);
+      } else if (res.ok === false && res.status === 401 && onRequestLogin) {
+        loggedOut = true;
+        break;
       } else if (res.ok === false) {
         refusal = refusalWords(copy, res, sent.length > 0);
         break;
@@ -389,6 +399,12 @@ const ShareContainer = memo<ShareProps>((props) => {
       });
     }
     setJustInvited(sent);
+    const left = [...added.slice(tried), ...invalid, ...overLimit];
+    if (loggedOut) {
+      setInviteValue(left.join(", "));
+      onRequestLogin?.();
+      return;
+    }
 
     if (!isList && sent.length === 0) {
       const text =
@@ -402,7 +418,6 @@ const ShareContainer = memo<ShareProps>((props) => {
       return;
     }
 
-    const left = [...added.slice(tried), ...invalid, ...overLimit];
     setInviteValue(left.join(", "));
     // An empty field turns the button off, which drops its focus.
     if (left.length === 0) inviteFieldRef.current?.focus();
@@ -423,7 +438,7 @@ const ShareContainer = memo<ShareProps>((props) => {
       kind: refusal ? "send" : left.length > 0 ? "field" : "sent",
       text: [...sentWords(copy, sent.length), ...reason].join(" "),
     });
-  }, [copy, inviteBusy, inviteValue, ruleId, settings]);
+  }, [copy, inviteBusy, inviteValue, onRequestLogin, ruleId, settings]);
 
   const handleInvitePaste = useCallback(
     (event: ClipboardEvent<HTMLElement>) => {
@@ -475,6 +490,7 @@ const ShareContainer = memo<ShareProps>((props) => {
     setRemoveBusy(true);
     setRemoveFailed(false);
     let stakeholderId = removingReader.id;
+    let loggedOut = false;
     if (!stakeholderId) {
       // Added while the list could not be read again.
       const current = await fetchRuleShare(ruleId);
@@ -482,10 +498,17 @@ const ShareContainer = memo<ShareProps>((props) => {
         ? current.share.readers.find((r) => r.email === removingReader.email)
             ?.id
         : undefined;
+      loggedOut = current.ok === false && current.status === 401;
     }
     const removal = stakeholderId
       ? await deleteRuleStakeholder(ruleId, stakeholderId)
       : null;
+    if (removal?.ok === false && removal.status === 401) loggedOut = true;
+    if (loggedOut && onRequestLogin) {
+      setRemoveBusy(false);
+      onRequestLogin();
+      return;
+    }
     // 404: an earlier try that lost its answer already removed them.
     if (!removal || (removal.ok === false && removal.status !== 404)) {
       setRemoveBusy(false);
@@ -507,7 +530,7 @@ const ShareContainer = memo<ShareProps>((props) => {
     setRemovingReader(null);
     setRemoveFailed(false);
     setPhase("idle");
-  }, [removeBusy, removingReader, ruleId, settings]);
+  }, [onRequestLogin, removeBusy, removingReader, ruleId, settings]);
 
   const handleCopyLink = useCallback(async () => {
     if (!settings) return;

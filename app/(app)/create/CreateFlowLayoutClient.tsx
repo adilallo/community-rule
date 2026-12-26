@@ -1106,7 +1106,10 @@ function CreateFlowLayoutContent({
           ruleId={lastPublishedRuleId}
           onRequestLogin={() =>
             openLogin({
-              nextPath: pathname,
+              // The mail opens a new tab, which does not know the Rule.
+              nextPath: lastPublishedRuleId
+                ? `${pathname}?ruleId=${encodeURIComponent(lastPublishedRuleId)}`
+                : pathname,
             })
           }
         />

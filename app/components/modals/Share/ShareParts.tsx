@@ -10,8 +10,49 @@ import Button from "../../buttons/Button";
 export const FAILURE_WORDS =
   "text-small-paragraph text-[var(--color-content-default-negative-primary)]";
 
+const SHAPE = "block shrink-0 bg-[var(--color-border-default-tertiary)]";
+export const LOADING_FADE = "animate-pulse motion-reduce:animate-none";
+
+/** Stands where words will come, in a line as tall as theirs. */
+export function LoadingWords({
+  line = "h-6",
+  width,
+}: {
+  line?: string;
+  width: string;
+}) {
+  return (
+    <span aria-hidden className={`flex items-center ${line}`}>
+      <span
+        className={`h-3 max-w-full rounded-[var(--radius-200)] ${width} ${SHAPE}`}
+      />
+    </span>
+  );
+}
+
+/** Stands where a label and the row below it will come. */
+export function LoadingRow(props: { label: string; words: string }) {
+  return (
+    <div
+      aria-hidden
+      className={`flex w-full flex-col items-start gap-3 ${LOADING_FADE}`}
+    >
+      <LoadingWords line="h-5" width={props.label} />
+      <div className="flex min-h-8 items-center gap-3">
+        <span className={`size-8 rounded-full ${SHAPE}`} />
+        <LoadingWords width={props.words} />
+      </div>
+    </div>
+  );
+}
+
 /** Who can read the Rule now, with the one button that changes it. */
-export function WhoCanReadRow(props: {
+export function WhoCanReadRow({
+  icon,
+  words,
+  wordsRef,
+  children,
+}: {
   icon: ShareIconName;
   words: string;
   /** Takes focus when the button that was pressed leaves the page. */
@@ -21,7 +62,7 @@ export function WhoCanReadRow(props: {
   return (
     <div className="flex min-h-8 w-full items-center gap-4 pl-1">
       <Image
-        src={getAssetPath(shareIconPath(props.icon))}
+        src={getAssetPath(shareIconPath(icon))}
         alt=""
         width={24}
         height={24}
@@ -30,13 +71,13 @@ export function WhoCanReadRow(props: {
         aria-hidden
       />
       <p
-        ref={props.wordsRef}
+        ref={wordsRef}
         tabIndex={-1}
         className="min-w-0 flex-1 text-medium-paragraph text-[var(--color-content-default-primary)] outline-none"
       >
-        {props.words}
+        {words}
       </p>
-      {props.children}
+      {children}
     </div>
   );
 }

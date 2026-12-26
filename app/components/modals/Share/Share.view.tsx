@@ -14,6 +14,9 @@ import {
   CopyLinkButton,
   FAILURE_WORDS,
   HintOrFailure,
+  LOADING_FADE,
+  LoadingRow,
+  LoadingWords,
   WhoCanReadRow,
 } from "./ShareParts";
 import type { ShareCopy, ShareViewProps } from "./Share.types";
@@ -206,13 +209,19 @@ export const ShareView = memo(function ShareView({
     : showConfirm
       ? copy.shareByLinkCancel
       : copy.shareByLink;
+  const [beforeEmail, afterEmail] = copy.removeTitle.split("{email}");
   const { heading, line } = {
-    share: {
-      heading: copy.title,
-      line: isLoading ? copy.loading : communityName,
-    },
+    share: { heading: copy.title, line: communityName },
     remove: {
-      heading: copy.removeTitle.replace("{email}", removingReader?.email ?? ""),
+      heading: (
+        <>
+          {beforeEmail}
+          <span className="block max-w-full wrap-anywhere md:inline-block">
+            {removingReader?.email}
+            {afterEmail}
+          </span>
+        </>
+      ),
       line: copy.removeBody,
     },
     turnOff: { heading: copy.turnOffTitle, line: copy.turnOffBody },
@@ -242,22 +251,24 @@ export const ShareView = memo(function ShareView({
             <h1
               id={titleId}
               className={`w-full font-bricolage-grotesque text-medium-heading text-[var(--color-content-default-primary)] ${
-                {
-                  remove: "break-all",
-                  share: "truncate",
-                  turnOff: "",
-                }[part]
+                part === "share" ? "truncate" : ""
               }`}
             >
               {heading}
             </h1>
-            <p
-              className={`w-full text-medium-paragraph text-[var(--color-content-default-tertiary)] ${
-                isQuestion ? "" : "truncate"
-              }`}
-            >
-              {line}
-            </p>
+            {isLoading ? (
+              <div className={LOADING_FADE}>
+                <LoadingWords width="w-[200px]" />
+              </div>
+            ) : (
+              <p
+                className={`w-full text-medium-paragraph text-[var(--color-content-default-tertiary)] ${
+                  isQuestion ? "" : "truncate"
+                }`}
+              >
+                {line}
+              </p>
+            )}
           </div>
         }
       >
@@ -364,9 +375,13 @@ export const ShareView = memo(function ShareView({
                 ) : null}
               </div>
             ) : (
-              <p role="status" className="sr-only">
-                {copy.loading}
-              </p>
+              <>
+                <p role="status" className="sr-only">
+                  {copy.loading}
+                </p>
+                <LoadingRow label="w-[130px]" words="w-[180px]" />
+                <LoadingRow label="w-[160px]" words="w-[150px]" />
+              </>
             )}
 
             {!isLoading ? (

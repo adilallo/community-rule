@@ -208,7 +208,9 @@ describe("UseCaseCompletedRulePage", () => {
 
     await user.click(screen.getByRole("button", { name: "Share" }));
     expect(writeText).toHaveBeenCalled();
-    expect(screen.getByText("Link copied")).toBeInTheDocument();
+    expect(
+      screen.getByText("Link copied").closest("[role=status], [role=alert]"),
+    ).toHaveTextContent(/^Link copied$/);
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 

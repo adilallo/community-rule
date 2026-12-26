@@ -418,7 +418,9 @@ describe("Share modal", () => {
     const removeHeading = screen.getByRole("heading", {
       name: "Remove rosa@example.org?",
     });
-    expect(removeHeading).toHaveClass("break-all");
+    expect(removeHeading.lastElementChild).toHaveTextContent(
+      /^rosa@example\.org\?$/,
+    );
     expect(removeHeading).not.toHaveClass("truncate");
     expect(
       screen.getByText(
@@ -601,9 +603,10 @@ describe("Share modal", () => {
     expect(
       screen.getByRole("heading", { level: 1, name: "Share this Rule" }),
     ).toBeInTheDocument();
-    expect(screen.getByRole("status")).toHaveTextContent(
-      "Loading sharing details",
-    );
+    const status = screen.getByRole("status");
+    expect(status).toHaveTextContent("Loading sharing details");
+    expect(status).toHaveClass("sr-only");
+    expect(screen.getAllByText(/Loading/)).toEqual([status]);
     expect(screen.queryByText("Only people you invite")).not.toBeInTheDocument();
     expect(screen.queryByText("You")).not.toBeInTheDocument();
     expect(
@@ -941,6 +944,7 @@ describe("Share modal", () => {
       [502, "Invitations were not sent", true],
       [500, "internal_error", false],
       [429, "Too many invitations today", false],
+      [400, "This Rule has its 300 people", false],
     ])(
       "never shows the server's words for a %i",
       async (status, error, mailFailed) => {
@@ -954,9 +958,11 @@ describe("Share modal", () => {
         openForRule();
         await invite("pat@example.com");
         const words =
-          status === 429
-            ? "You can send up to 300 invitations a day. Ask an organizer for more."
-            : "The invitation did not send. Check your connection and try again.";
+          {
+            400: "You can invite up to 300 people to a Rule. Ask an organizer for more.",
+            429: "You can send up to 300 invitations a day. Ask an organizer for more.",
+          }[status] ??
+          "The invitation did not send. Check your connection and try again.";
         // A 500 may have mailed them, so the list is read first.
         expect(
           await screen.findByText(words, {}, { timeout: 4000 }),
@@ -1048,6 +1054,82 @@ describe("Share modal", () => {
       expect(
         screen.queryByText(/The invitation did not send/),
       ).not.toBeInTheDocument();
+    });
+  });
+
+  describe("when the login has ended", () => {
+    const loggedOut = { ok: false, status: 401, error: "Unauthorized" } as const;
+    const onRequestLogin = vi.fn();
+    const onClose = vi.fn();
+
+    function openLoggedOut(settings: RuleShareSettings) {
+      onRequestLogin.mockClear();
+      onClose.mockClear();
+      render(
+        <Share
+          isOpen
+          onClose={onClose}
+          onRequestLogin={onRequestLogin}
+          ruleId="rule-1"
+          previewSettings={settings}
+        />,
+      );
+      return userEvent.setup();
+    }
+
+    async function expectLoginAndNoFailure() {
+      await waitFor(() => expect(onRequestLogin).toHaveBeenCalledTimes(1));
+      expect(onClose).not.toHaveBeenCalled();
+      expect(screen.queryByText(/try again|Unauthorized/)).toBeNull();
+    }
+
+    it("asks for it on Send invitations and keeps who is left", async () => {
+      vi.mocked(addRuleStakeholder)
+        .mockResolvedValueOnce({ ok: true })
+        .mockResolvedValueOnce(loggedOut);
+      vi.mocked(fetchRuleShare).mockResolvedValue(loggedOut);
+      const user = openLoggedOut(previewSettings);
+      const field = screen.getByRole("textbox", {
+        name: "Add people by email",
+      });
+      fireEvent.change(field, {
+        target: { value: "pat@example.com, sam@example.com, lee@example.com" },
+      });
+      await user.click(screen.getByRole("button", { name: "Send invitations" }));
+      await expectLoginAndNoFailure();
+      expect(field).toHaveValue("sam@example.com, lee@example.com");
+      expect(
+        screen.getByText("pat@example.com").closest("li"),
+      ).toHaveTextContent("Invitation sent");
+    });
+
+    it("asks for it on Remove and keeps the question open", async () => {
+      vi.mocked(deleteRuleStakeholder).mockResolvedValueOnce(loggedOut);
+      const user = openLoggedOut(previewSettings);
+      await user.click(screen.getByRole("button", { name: "Remove" }));
+      const title = screen.getByRole("heading", { level: 1 });
+      await user.click(screen.getByRole("button", { name: "Remove" }));
+      await expectLoginAndNoFailure();
+      expect(title).toHaveTextContent(/^Remove .+@.+\?$/);
+      expect(screen.getByRole("button", { name: "Remove" })).toBeEnabled();
+    });
+
+    it("asks for it on Turn on link and keeps the check", async () => {
+      vi.mocked(patchRuleShare).mockResolvedValueOnce(loggedOut);
+      const user = openLoggedOut(previewSettings);
+      await user.click(screen.getByRole("button", { name: "Share by link" }));
+      await user.click(screen.getByRole("checkbox"));
+      await user.click(screen.getByRole("button", { name: "Turn on link" }));
+      await expectLoginAndNoFailure();
+      expect(screen.getByRole("checkbox")).toBeChecked();
+    });
+
+    it("asks for it on Turn off link", async () => {
+      vi.mocked(patchRuleShare).mockResolvedValueOnce(loggedOut);
+      const user = openLoggedOut(sharedSettings);
+      await user.click(screen.getByRole("button", { name: "Turn off link" }));
+      await user.click(screen.getByRole("button", { name: "Turn off link" }));
+      await expectLoginAndNoFailure();
     });
   });
 

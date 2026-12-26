@@ -6,7 +6,14 @@ import CreateModalBody from "../Create/CreateModalBody.container";
 import CreateModalFrame from "../Create/CreateModalFrame.container";
 import ModalFooter from "../ModalFooter";
 import ModalHeader from "../ModalHeader";
-import { CopyLinkButton, HintOrFailure, WhoCanReadRow } from "./ShareParts";
+import {
+  CopyLinkButton,
+  HintOrFailure,
+  LOADING_FADE,
+  LoadingRow,
+  LoadingWords,
+  WhoCanReadRow,
+} from "./ShareParts";
 import type { ShareGuestViewProps } from "./ShareGuest.types";
 
 export function ShareGuestView({
@@ -37,6 +44,7 @@ export function ShareGuestView({
   onLogInToKeep,
 }: ShareGuestViewProps) {
   const linkErrorId = `${titleId}-link-error`;
+  const isLoading = communityName === null && !loadFailed;
 
   return (
     <CreateModalFrame
@@ -64,9 +72,15 @@ export function ShareGuestView({
             >
               {copy.title}
             </h1>
-            <p className="min-h-6 w-full truncate text-medium-paragraph text-[var(--color-content-default-tertiary)]">
-              {communityName ?? (loadFailed ? null : copy.loading)}
-            </p>
+            {isLoading ? (
+              <div className={LOADING_FADE}>
+                <LoadingWords width="w-[200px]" />
+              </div>
+            ) : (
+              <p className="min-h-6 w-full truncate text-medium-paragraph text-[var(--color-content-default-tertiary)]">
+                {communityName}
+              </p>
+            )}
           </div>
         }
       >
@@ -170,6 +184,19 @@ export function ShareGuestView({
                 {copy.logInToInvite}
               </Button>
             )}
+          </>
+        ) : isLoading ? (
+          <>
+            <p role="status" className="sr-only">
+              {copy.loading}
+            </p>
+            <div className="flex w-full flex-col items-start gap-3">
+              <LoadingRow label="w-[160px]" words="w-[150px]" />
+              <div className={`w-full ${LOADING_FADE}`}>
+                <LoadingWords width="w-full" />
+                <LoadingWords width="w-[320px]" />
+              </div>
+            </div>
           </>
         ) : null}
       </CreateModalBody>
