@@ -13,6 +13,7 @@
   "questionTooLong": "A question can be up to {max} characters. Yours is over by {over}.",
   "questionPlaceholder": "What would you like to know?",
   "submitButton": "Send question",
+  "submitting": "Sending",
   "closeAfterSuccess": "Close",
   "successTitle": "Thanks",
   "successDescription": "A person will write back within two working days.",
