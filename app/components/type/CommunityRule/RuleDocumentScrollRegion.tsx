@@ -80,7 +80,10 @@ export function RuleDocumentScrollRegion({
       if (!region || event.defaultPrevented) return;
       if (event.altKey || event.ctrlKey || event.metaKey) return;
       const focused = document.activeElement ?? document.body;
-      if (region.contains(focused) || focused.closest(OWN_KEYS)) return;
+      if (region.contains(focused)) return;
+      // The team's Rule is itself a dialog, and its keys go to the Rule.
+      const own = focused.closest(OWN_KEYS);
+      if (own && !own.contains(region)) return;
       const pressesFocused = event.key === " " && !focused.contains(region);
       if (pressesFocused || scrollerOf(focused)) return;
       const scroller = scrollerOf(region);

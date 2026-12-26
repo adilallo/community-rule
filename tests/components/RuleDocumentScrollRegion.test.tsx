@@ -40,14 +40,14 @@ describe("RuleDocumentScrollRegion", () => {
   });
 
   describe("keys pressed before anything in the Rule has focus", () => {
-    const setup = () => {
+    const setup = (Around: "main" | "div" = "main") => {
       render(
-        <main tabIndex={-1}>
+        <Around tabIndex={-1} role={Around === "div" ? "dialog" : undefined}>
           <button type="button">Share</button>
           <RuleDocumentScrollRegion label="Garden coop’s Rule">
             <a href="#values">Values</a>
           </RuleDocumentScrollRegion>
-        </main>,
+        </Around>,
       );
       const region = screen.getByRole("region", { name: "Garden coop’s Rule" });
       region.style.overflowY = "auto";
@@ -85,6 +85,14 @@ describe("RuleDocumentScrollRegion", () => {
       share.focus();
       expect(fireEvent.keyDown(share, { key: "PageDown" })).toBe(false);
       expect(region.scrollBy).toHaveBeenCalledWith({ top: 700 });
+    });
+
+    it("scrolls a Rule that is itself a dialog", () => {
+      const region = setup("div");
+      const share = screen.getByRole("button", { name: "Share" });
+      share.focus();
+      expect(fireEvent.keyDown(share, { key: "End" })).toBe(false);
+      expect(region.scrollBy).toHaveBeenCalledWith({ top: 4000 });
     });
 
     it.each(["dialog", "menu", "listbox"])(

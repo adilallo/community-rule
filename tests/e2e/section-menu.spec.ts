@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { TEAM_RULE_SECTIONS, TEAM_RULE_TITLE } from "../../lib/create/teamRule";
 import { USE_CASE_DETAIL_SLUGS } from "../../lib/useCaseSyntheticPost";
 import { stubDestructiveApis } from "./helpers";
 
@@ -39,6 +40,10 @@ const RULE_SECTIONS = [
   "Conflict management",
 ];
 
+const TEAM_SECTIONS = TEAM_RULE_SECTIONS.map(
+  ({ categoryName }) => categoryName,
+);
+
 const PAGES: {
   path: string;
   first: string | null;
@@ -52,6 +57,13 @@ const PAGES: {
     last: RULE_SECTIONS.at(-1)!,
     all: RULE_SECTIONS,
   })),
+  // The team's whole Rule, which opens over Home.
+  {
+    path: "/",
+    first: TEAM_SECTIONS[0],
+    last: TEAM_SECTIONS.at(-1)!,
+    all: TEAM_SECTIONS,
+  },
   // These two need ENABLE_PRESS=true and ENABLE_KIT=true on the server.
   {
     path: "/press",
@@ -79,7 +91,27 @@ async function openPage(page: Page, path: string, names = NAMES) {
     `${path} is switched off on this server`,
   );
   await page.locator("h1:visible").first().waitFor();
+  if (path !== "/") return;
+  const teamRule = page.getByRole("dialog", { name: TEAM_RULE_TITLE });
+  await expect(async () => {
+    await page
+      .getByRole("button", { name: `Open ${TEAM_RULE_TITLE}’s Rule` })
+      .click({ timeout: 1000 });
+    await expect(teamRule).toBeVisible({ timeout: 1000 });
+  }).toPass();
 }
+
+/** Where what scrolls around the bar begins, 0 when that is the page. */
+const scrollTopEdge = (page: Page) =>
+  bar(page).evaluate((element) => {
+    let area = element.parentElement;
+    while (area && !/auto|scroll/.test(getComputedStyle(area).overflowY)) {
+      area = area.parentElement;
+    }
+    return !area || area === document.body || area === document.documentElement
+      ? 0
+      : area.getBoundingClientRect().top;
+  });
 
 /** Scrolls until the heading sits `past` pixels above where the bar sticks. */
 async function scrollPast(page: Page, name: string, past: number) {
@@ -126,6 +158,7 @@ test.describe("Section name menu", () => {
         await expect(button).toHaveText(firstName);
         const strip = (await bar(page).boundingBox())!;
         expect(strip.height).toBe(48);
+        expect(strip.y).toBeCloseTo(await scrollTopEdge(page), 0);
 
         await button.click();
         await expect(button).toHaveAttribute("aria-expanded", "true");

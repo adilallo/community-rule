@@ -1,0 +1,85 @@
+import { useCallback, useRef, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { useAuthModal } from "../../contexts/AuthModalContext";
+import {
+  fetchAuthSession,
+  type MakeCopyRuleResult,
+} from "../../../lib/create/api";
+import { copyReadyPath } from "../create/utils/copyReadyPath";
+
+/**
+ * **Make a copy** for a Rule anyone may copy: an example Rule or the team's.
+ * Asks for a login first, opens the dialog, then goes to the new copy.
+ *
+ * @param copyRule - Sends the copy with its new name
+ * @param onUnavailable - Called when the login could not be checked
+ *
+ * @returns `openCopy` for the button, and the props `MakeACopyDialog` needs.
+ * The dialog is open while `copyEmail`, the address the copy goes to, is set.
+ *
+ * @example
+ * ```tsx
+ * const { openCopy, copyEmail, copyFailed, closeCopy, confirmCopy } =
+ *   useExampleRuleCopy({ copyRule: copyTeamRule, onUnavailable });
+ * ```
+ */
+export function useExampleRuleCopy({
+  copyRule,
+  onUnavailable,
+}: {
+  copyRule: (_communityName: string) => Promise<MakeCopyRuleResult>;
+  onUnavailable: () => void;
+}) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const { openLogin } = useAuthModal();
+  const copyBusy = useRef(false);
+  const [copyEmail, setCopyEmail] = useState<string | null>(null);
+  const [copyFailed, setCopyFailed] = useState(false);
+
+  const askToLogIn = useCallback(() => {
+    openLogin({ nextPath: pathname || "/" });
+  }, [openLogin, pathname]);
+
+  const openCopy = useCallback(async () => {
+    if (copyBusy.current) return;
+    copyBusy.current = true;
+    const { user, failed } = await fetchAuthSession();
+    copyBusy.current = false;
+    if (user) {
+      setCopyFailed(false);
+      setCopyEmail(user.email);
+    } else if (failed) {
+      onUnavailable();
+    } else {
+      askToLogIn();
+    }
+  }, [askToLogIn, onUnavailable]);
+
+  const closeCopy = useCallback(() => {
+    if (!copyBusy.current) setCopyEmail(null);
+  }, []);
+
+  const confirmCopy = useCallback(
+    async (communityName: string) => {
+      if (copyBusy.current) return;
+      copyBusy.current = true;
+      setCopyFailed(false);
+      const result = await copyRule(communityName);
+      if (result.ok === true) {
+        router.push(copyReadyPath(result));
+        return;
+      }
+      copyBusy.current = false;
+      if (result.status === 401) {
+        setCopyEmail(null);
+        askToLogIn();
+        return;
+      }
+      setCopyFailed(true);
+    },
+    [askToLogIn, copyRule, router],
+  );
+
+  return { openCopy, copyEmail, copyFailed, closeCopy, confirmCopy };
+}

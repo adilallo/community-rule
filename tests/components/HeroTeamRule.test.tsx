@@ -1,12 +1,34 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import userEvent from "@testing-library/user-event";
 import {
   act,
   renderWithProviders as render,
   screen,
+  within,
 } from "../utils/test-utils";
 import HeroBanner from "../../app/components/sections/HeroBanner";
 import { TEAM_RULE_SECTIONS, TEAM_RULE_TITLE } from "../../lib/create/teamRule";
+
+const api = vi.hoisted(() => ({
+  copyTeamRule: vi.fn(),
+  fetchAuthSession: vi.fn(),
+}));
+const openLogin = vi.hoisted(() => vi.fn());
+const push = vi.hoisted(() => vi.fn());
+
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/",
+  useRouter: () => ({ push }),
+  useSearchParams: () => new URLSearchParams(),
+}));
+vi.mock("../../lib/create/api", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  ...api,
+}));
+vi.mock("../../app/contexts/AuthModalContext", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  useAuthModal: () => ({ openLogin, closeLogin: vi.fn() }),
+}));
 
 const PARTS = TEAM_RULE_SECTIONS.flatMap((section) => section.entries);
 
@@ -79,11 +101,78 @@ describe("the team's whole Rule on Home", () => {
     expect(name).toHaveFocus();
   });
 
+  it("closes with the logo, whose link is the page behind it", async () => {
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: OPEN_RULE }));
+    const logo = within(screen.getByRole("dialog")).getByRole("link");
+    expect(logo).toHaveAttribute("href", "/");
+    await user.click(logo);
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
   it("closes with the back button", async () => {
     const user = userEvent.setup();
     await user.click(screen.getByRole("button", { name: OPEN_RULE }));
     await user.click(screen.getByRole("button", { name: "Back to Home" }));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+});
+
+describe("Make a copy of the team's Rule", () => {
+  const openRuleAndCopy = async (session: object) => {
+    vi.clearAllMocks();
+    api.fetchAuthSession.mockResolvedValue(session);
+    render(<HeroBanner title="Test" />);
+    const user = userEvent.setup();
+    await user.click(
+      screen.getByRole("button", { name: `Open ${TEAM_RULE_TITLE}’s Rule` }),
+    );
+    const rule = screen.getByRole("dialog", { name: TEAM_RULE_TITLE });
+    const button = within(rule).getByRole("button", { name: /^Make a copy/ });
+    await user.click(button);
+    return { user, rule, button };
+  };
+  const LOGGED_IN = { user: { id: "u1", email: "maker@example.org" } };
+
+  it("asks for a name, then opens Copy ready", async () => {
+    const { user } = await openRuleAndCopy(LOGGED_IN);
+    api.copyTeamRule.mockResolvedValue({
+      ok: true,
+      id: "rule-copy",
+      title: "Cedar Tenants",
+      summary: null,
+      document: { sections: TEAM_RULE_SECTIONS },
+      copiedFromTitle: TEAM_RULE_TITLE,
+      copiedNameHit: null,
+    });
+    await user.type(
+      screen.getByLabelText("What is your community called?"),
+      "Cedar Tenants{Enter}",
+    );
+    expect(api.copyTeamRule).toHaveBeenCalledExactlyOnceWith("Cedar Tenants");
+    expect(push).toHaveBeenCalledWith("/create/completed?copied=1");
+  });
+
+  it("goes back to the Rule with Escape", async () => {
+    const { user, rule, button } = await openRuleAndCopy(LOGGED_IN);
+    expect(screen.getAllByRole("dialog")).toHaveLength(2);
+    await user.keyboard("{Escape}");
+    expect(screen.getAllByRole("dialog")).toEqual([rule]);
+    expect(button).toHaveFocus();
+  });
+
+  it("asks a guest to log in", async () => {
+    await openRuleAndCopy({ user: null });
+    expect(openLogin).toHaveBeenCalledWith({ nextPath: "/" });
+    expect(screen.getAllByRole("dialog")).toHaveLength(1);
+  });
+
+  it("says so when the login could not be checked", async () => {
+    await openRuleAndCopy({ user: null, failed: true });
+    expect(
+      await screen.findByText("Could not make a copy"),
+    ).toBeInTheDocument();
+    expect(openLogin).not.toHaveBeenCalled();
   });
 });
 
