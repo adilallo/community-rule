@@ -31,7 +31,7 @@ describe("clearAnonymousCreateFlowStorage", () => {
     localStorage.clear();
     clearPendingCommunityAvatarFile.mockReset();
     forgetFlushedCommunityAvatarUrl.mockReset();
-    localStorage.setItem(CREATE_FLOW_ANONYMOUS_KEY, "{\"title\":\"Garden\"}");
+    localStorage.setItem(CREATE_FLOW_ANONYMOUS_KEY, '{"title":"Garden"}');
     localStorage.setItem(CREATE_FLOW_TRANSFER_PENDING_KEY, "1");
   });
 
@@ -252,11 +252,11 @@ describe("areInvitesPending", () => {
   };
 
   it("knows only the link Send invitations asked for, while it is the last one", () => {
-    setInvitesPending(sent);
+    setInvitesPending(sent, sent);
     expect(areInvitesPending("save-1", sent)).toBe(false);
     setTransferPendingFlag("save-1");
     expect(areInvitesPending("save-1", sent)).toBe(false);
-    setInvitesPending(sent);
+    setInvitesPending(sent, sent);
     expect(areInvitesPending("save-1", sent)).toBe(true);
     expect(areInvitesPending("save-2", sent)).toBe(false);
     setTransferPendingFlag("save-2");
@@ -266,7 +266,10 @@ describe("areInvitesPending", () => {
 
   it("covers only the Rule and the list the press was for", () => {
     setTransferPendingFlag("save-1");
-    setInvitesPending({ ...sent, communitySaveEmail: "maya@example.org" });
+    setInvitesPending(sent, {
+      ...sent,
+      communitySaveEmail: "maya@example.org",
+    });
     expect(
       areInvitesPending("save-1", { ...sent, currentStep: "final-review" }),
     ).toBe(true);
@@ -280,13 +283,33 @@ describe("areInvitesPending", () => {
     }
   });
 
+  it("needs a link that went out with what was pressed", () => {
+    setTransferPendingFlag("save-1");
+    for (const change of [
+      { stakeholderEmails: ["rosa@example.org", "sam@example.org"] },
+      { stakeholderEmails: ["sam@example.org"] },
+      { selectedMembershipMethodIds: ["invitation-only"] },
+    ]) {
+      const other = { ...sent, ...change };
+      setInvitesPending(sent, other);
+      expect(areInvitesPending("save-1", other)).toBe(false);
+      expect(areInvitesPending("save-1", sent)).toBe(false);
+    }
+    setInvitesPending(sent, {
+      ...sent,
+      stakeholderEmails: [" Rosa@example.org "],
+      currentStep: "confirm-stakeholders",
+    });
+    expect(areInvitesPending("save-1", sent)).toBe(true);
+  });
+
   it("goes with the transfer, so a reload sends nothing again", () => {
     for (const clear of [
       clearTransferPendingFlag,
       () => clearAnonymousCreateFlowStorage(),
     ]) {
       setTransferPendingFlag("save-1");
-      setInvitesPending(sent);
+      setInvitesPending(sent, sent);
       clear();
       setTransferPendingFlag("save-1");
       expect(areInvitesPending("save-1", sent)).toBe(false);
@@ -318,7 +341,7 @@ describe("isPendingTransfer", () => {
 describe("clearTransferPendingFlag", () => {
   beforeEach(() => {
     localStorage.clear();
-    localStorage.setItem(CREATE_FLOW_ANONYMOUS_KEY, "{\"title\":\"Garden\"}");
+    localStorage.setItem(CREATE_FLOW_ANONYMOUS_KEY, '{"title":"Garden"}');
     localStorage.setItem(CREATE_FLOW_TRANSFER_PENDING_KEY, "1");
   });
 
@@ -326,7 +349,7 @@ describe("clearTransferPendingFlag", () => {
     clearTransferPendingFlag();
     expect(localStorage.getItem(CREATE_FLOW_TRANSFER_PENDING_KEY)).toBeNull();
     expect(localStorage.getItem(CREATE_FLOW_ANONYMOUS_KEY)).toBe(
-      "{\"title\":\"Garden\"}",
+      '{"title":"Garden"}',
     );
   });
 });

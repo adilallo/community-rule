@@ -236,17 +236,26 @@ export function isPendingTransfer(saveId: string | null): boolean {
   }
 }
 
+const answersToInviteWith = (answers: CreateFlowState): string =>
+  answersVersion(withoutAddress(answers));
+
 function invitesMark(saveId: string, answers: CreateFlowState): string {
-  return `${saveId} ${answersVersion(withoutAddress(answers))}`;
+  return `${saveId} ${answersToInviteWith(answers)}`;
 }
 
 /**
- * Send invitations was pressed here and the link for it just went out with
- * `sent`. Kept in this browser and not in the link or the draft: those can be
- * made by someone else, and would then finish a Rule and mail people on a click.
+ * Send invitations was pressed here for `pressed`, and a link for it just went
+ * out with `sent`. When those differ, nobody has agreed to send `sent`: it can
+ * hold a person another tab added. Kept in this browser and not in the link or
+ * the draft: those can be made by someone else, and would then finish a Rule
+ * and mail people on a click.
  */
-export function setInvitesPending(sent: CreateFlowState): void {
+export function setInvitesPending(
+  pressed: CreateFlowState,
+  sent: CreateFlowState,
+): void {
   if (typeof window === "undefined") return;
+  if (answersToInviteWith(pressed) !== answersToInviteWith(sent)) return;
   try {
     const saveId = window.localStorage.getItem(
       CREATE_FLOW_TRANSFER_PENDING_KEY,
