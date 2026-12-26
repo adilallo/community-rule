@@ -5,7 +5,7 @@ import type {
 import coreValuesMessages from "../../messages/en/create/customRule/coreValues.json";
 import decisionApproachesMessages from "../../messages/en/create/customRule/decisionApproaches.json";
 import type { PublishedMethodSelections } from "./buildPublishPayload";
-import { parseDocumentSectionsForDisplay } from "./buildPublishPayload";
+import { parseDocumentSectionsForDisplay } from "./documentSections";
 import type { CustomMethodCardFieldBlock } from "./customMethodCardFieldBlocks";
 import { CUSTOM_METHOD_CARD_WIZARD_MAX_DESCRIPTION_CHARS } from "./customMethodCardWizardConstants";
 import {
@@ -13,16 +13,16 @@ import {
   readPrintedConsensusLevel,
   wizardUploadDisplaysAsImage,
 } from "./ruleSectionsFromMethodSelections";
-import { resolveMethodPresetIdFromLabel } from "./buildFinalReviewCategories";
+import { resolveMethodPresetIdFromLabel } from "./methodPresetFromLabel";
 import { withDecisionApproachKeyResourceScopes } from "./decisionApproachKeyResources";
 import {
   emptyCommunicationDetails,
   emptyConflictManagementDetails,
   emptyDecisionApproachDetails,
   emptyMembershipDetails,
-  isLibrarySummary,
   resolveCoreValueChipIdFromLabel,
 } from "./finalReviewChipPresets";
+import { isLibrarySummary } from "./isLibrarySummary";
 import { enrichDisplaySection } from "./publishedDocumentToDisplaySections";
 import { templateCategoryToGroupKey } from "./templateReviewMapping";
 import type { TemplateFacetGroupKey } from "./templateReviewMapping";

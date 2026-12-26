@@ -20,7 +20,6 @@ import {
   conflictManagementPresetFor,
   decisionApproachPresetFor,
   membershipPresetFor,
-  isLibrarySummary,
   methodLabelFor,
   methodSupportTextFor,
 } from "./finalReviewChipPresets";
@@ -31,6 +30,7 @@ import {
   isEarlierAgreementText,
 } from "./earlierLibraryWords";
 import { finishedDecisionSteps } from "./finishedCardWording";
+import { isLibrarySummary } from "./isLibrarySummary";
 import { foldCopiedOwnParts } from "./methodCardOwnParts";
 import {
   removeMethodCardFromFacetSelection,

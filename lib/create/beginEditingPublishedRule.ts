@@ -4,9 +4,10 @@ import {
   METHOD_FACET_API_SECTION_IDS,
   PUBLISHED_CUSTOM_RULE_SELECTION_KEYS,
 } from "./customRuleFacets";
-import { isLibrarySummary, methodLabelFor } from "./finalReviewChipPresets";
+import { methodLabelFor } from "./finalReviewChipPresets";
 import { createFlowStateHasAnswers, givenAnswers } from "./finishedAnswers";
 import { tidyHowToSuggestChanges } from "./howToSuggestChanges";
+import { isLibrarySummary } from "./isLibrarySummary";
 import type { StoredLastPublishedRule } from "./lastPublishedRule";
 import {
   createFlowStateFromPublishedRule,
