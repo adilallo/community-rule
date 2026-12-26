@@ -4,8 +4,7 @@ function rowsOf(value: unknown): unknown[] {
 
 /**
  * A draft keeps the added sections of values and agreements that are not in the
- * Rule, files included. In the document, everyone who can read the Rule would
- * receive them, and Rules finished earlier can still hold some.
+ * Rule. The document must not.
  */
 export function withoutExtraSections<T>(document: T): T {
   if (
