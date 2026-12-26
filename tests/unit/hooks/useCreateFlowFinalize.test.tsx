@@ -858,6 +858,7 @@ describe("useCreateFlowFinalize", () => {
         recorded: true,
         date: "25 April 2027",
         how: "Show of hands",
+        changed: false,
       },
       ownerEmail: "owner@example.com",
     });

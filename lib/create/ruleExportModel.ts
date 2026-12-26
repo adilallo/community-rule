@@ -1,6 +1,6 @@
 import type { CommunityRuleEntry } from "../../app/components/type/CommunityRule/CommunityRule.types";
 import exportCopy from "../../messages/en/create/export.json";
-import type { RuleAgreement } from "../ruleAgreement";
+import { emptyRuleAgreement, type RuleAgreement } from "../ruleAgreement";
 import { communityLogoUrl } from "./communityLogoUrl";
 import { communityMark, type CommunityMarkDrawing } from "./communityMark";
 import { parsePublishedDocumentForCommunityRuleDisplay } from "./publishedDocumentToDisplaySections";
@@ -16,6 +16,7 @@ export type RuleExportSource = {
   agreementRecorded?: boolean;
   agreementDate?: string | null;
   agreementHow?: string | null;
+  agreementChanged?: boolean;
 };
 
 export type RuleExportLine = {
@@ -47,6 +48,18 @@ export type RuleExportDocument = {
   takeawayUrl: string;
   credit: string;
 };
+
+/** When the community agreed, and whether the Rule changed after that. */
+export function agreementWords(agreement: RuleAgreement): string {
+  if (!agreement.recorded) return exportCopy.agreementNotYet;
+  const { date, changed } = agreement;
+  if (!date) {
+    return changed ? exportCopy.agreementChanged : exportCopy.agreementAgreed;
+  }
+  return (
+    changed ? exportCopy.agreementChangedOn : exportCopy.agreementAgreedOn
+  ).replace("{date}", () => date);
+}
 
 /** Text sizes on paper and the width a paragraph stops at, in CSS pixels. */
 export const RULE_TEXT = {
@@ -127,9 +140,10 @@ export function buildRuleExportDocument(
           rule.agreementHow.trim().length > 0
             ? rule.agreementHow.trim()
             : null,
+        changed: rule.agreementChanged === true,
       }
     : rule.agreementRecorded === false
-      ? { recorded: false, date: null, how: null }
+      ? emptyRuleAgreement()
       : undefined;
   return {
     title: title.length > 0 ? title : "Rule",

@@ -53,6 +53,7 @@ export function storedRuleToExportSource(
     agreementRecorded: stored.agreement?.recorded ?? false,
     agreementDate: stored.agreement?.date ?? null,
     agreementHow: stored.agreement?.how ?? null,
+    agreementChanged: stored.agreement?.changed ?? false,
   };
 }
 

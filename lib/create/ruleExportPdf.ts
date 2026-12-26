@@ -7,6 +7,7 @@ import {
 } from "./communityMark";
 import {
   RULE_TEXT,
+  agreementWords,
   type RuleExportCard,
   type RuleExportDocument,
 } from "./ruleExportModel";
@@ -82,11 +83,8 @@ function openingHeight([title, ...paragraphs]: readonly Block[]): number {
 function agreementLines(
   agreement: NonNullable<RuleExportDocument["agreement"]>,
 ): string[] {
-  if (!agreement.recorded) return [exportCopy.agreementNotYet];
-  const agreed = agreement.date
-    ? exportCopy.agreementAgreedOn.replace("{date}", agreement.date)
-    : exportCopy.agreementAgreed;
-  return agreement.how ? [agreed, agreement.how] : [agreed];
+  const words = agreementWords(agreement);
+  return agreement.recorded && agreement.how ? [words, agreement.how] : [words];
 }
 
 async function finishedBytes(doc: PdfDocument): Promise<Uint8Array> {

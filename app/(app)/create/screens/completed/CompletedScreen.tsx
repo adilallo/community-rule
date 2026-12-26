@@ -104,6 +104,7 @@ export function CompletedScreen() {
     [rule?.document],
   );
   const agreement = rule?.agreement ?? emptyRuleAgreement();
+  const asksForDate = !agreement.recorded || agreement.changed;
   const copiedFromTitle = ruleIdParam ? undefined : rule?.copiedFromTitle;
   const copiedNameHit = rule?.copiedNameHit;
   const guestBanner = ruleIdParam ? undefined : rule?.guestBanner;
@@ -185,7 +186,7 @@ export function CompletedScreen() {
 
   const handleSaveAgreement = useCallback(async () => {
     if (!rule || recordBusy) return;
-    if (!agreement.recorded && !recordDate.trim() && !recordHow.trim()) {
+    if (asksForDate && !recordDate.trim() && !recordHow.trim()) {
       setRecordNothing(true);
       return;
     }
@@ -215,7 +216,7 @@ export function CompletedScreen() {
     );
   }, [
     rule,
-    agreement.recorded,
+    asksForDate,
     recordBusy,
     recordDate,
     recordHow,
@@ -399,8 +400,11 @@ export function CompletedScreen() {
                       }
                       canRecord
                       onRecord={() => {
-                        setRecordDate(agreement.date ?? "");
-                        setRecordHow(agreement.how ?? "");
+                        const { date, how } = asksForDate
+                          ? emptyRuleAgreement()
+                          : agreement;
+                        setRecordDate(date ?? "");
+                        setRecordHow(how ?? "");
                         setRecordFailed(false);
                         setRecordNothing(false);
                         setRecordOpen(true);
@@ -412,6 +416,11 @@ export function CompletedScreen() {
                         changeAgreement: completed.changeAgreement,
                         agreed: completed.agreed,
                         agreedOn: completed.agreedOn,
+                        changedSinceAgreed: completed.changedSinceAgreed,
+                        changedSinceAgreedOn: completed.changedSinceAgreedOn,
+                        changedSinceAgreedHelper:
+                          completed.changedSinceAgreedHelper,
+                        recordAgreementAgain: completed.recordAgreementAgain,
                       }}
                     />
                   )}

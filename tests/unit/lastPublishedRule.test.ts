@@ -94,6 +94,7 @@ describe("owner email and agreement", () => {
         recorded: true,
         date: "25 April 2027",
         how: "Show of hands",
+        changed: true,
       },
     });
     expect(readLastPublishedRule()).toMatchObject({
@@ -102,6 +103,7 @@ describe("owner email and agreement", () => {
         recorded: true,
         date: "25 April 2027",
         how: "Show of hands",
+        changed: true,
       },
     });
   });

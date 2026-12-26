@@ -7,6 +7,7 @@ import type { StoredLastPublishedRule } from "./lastPublishedRule";
 import {
   RULE_MD_FILENAME,
   RULE_TEXT,
+  agreementWords,
   buildRuleExportDocument,
   exportPdfFilename,
   yamlQuote,
@@ -45,16 +46,9 @@ export function ruleExportDocumentToMarkdown(doc: RuleExportDocument): string {
     front.push(`finished: ${doc.finishedOn}`);
   }
   if (doc.agreement) {
-    if (doc.agreement.recorded) {
-      const agreedLabel = doc.agreement.date
-        ? exportCopy.agreementAgreedOn.replace("{date}", doc.agreement.date)
-        : exportCopy.agreementAgreed;
-      front.push(`agreement: ${yamlQuote(agreedLabel)}`);
-      if (doc.agreement.how) {
-        front.push(`agreedHow: ${yamlQuote(doc.agreement.how)}`);
-      }
-    } else {
-      front.push(`agreement: ${yamlQuote(exportCopy.agreementNotYet)}`);
+    front.push(`agreement: ${yamlQuote(agreementWords(doc.agreement))}`);
+    if (doc.agreement.recorded && doc.agreement.how) {
+      front.push(`agreedHow: ${yamlQuote(doc.agreement.how)}`);
     }
   }
   front.push("---", "", `# ${doc.title}`, "");
@@ -63,16 +57,9 @@ export function ruleExportDocumentToMarkdown(doc: RuleExportDocument): string {
   }
   if (doc.agreement) {
     front.push(`## ${exportCopy.agreementHeading}`, "");
-    if (doc.agreement.recorded) {
-      const agreedLabel = doc.agreement.date
-        ? exportCopy.agreementAgreedOn.replace("{date}", doc.agreement.date)
-        : exportCopy.agreementAgreed;
-      front.push(agreedLabel, "");
-      if (doc.agreement.how) {
-        front.push(doc.agreement.how, "");
-      }
-    } else {
-      front.push(exportCopy.agreementNotYet, "");
+    front.push(agreementWords(doc.agreement), "");
+    if (doc.agreement.recorded && doc.agreement.how) {
+      front.push(doc.agreement.how, "");
     }
   }
   for (const section of doc.sections) {
@@ -124,16 +111,11 @@ export function ruleExportDocumentToPrintHtml(
       : "";
   let agreementHtml = "";
   if (doc.agreement) {
-    const agreedLabel = doc.agreement.recorded
-      ? doc.agreement.date
-        ? exportCopy.agreementAgreedOn.replace("{date}", doc.agreement.date)
-        : exportCopy.agreementAgreed
-      : exportCopy.agreementNotYet;
     const how =
       doc.agreement.recorded && doc.agreement.how
         ? `<p dir="auto">${escapeHtml(doc.agreement.how)}</p>`
         : "";
-    agreementHtml = `<section class="agreement"><h2>${escapeHtml(exportCopy.agreementHeading)}</h2><p>${escapeHtml(agreedLabel)}</p>${how}</section>`;
+    agreementHtml = `<section class="agreement"><h2>${escapeHtml(exportCopy.agreementHeading)}</h2><p>${escapeHtml(agreementWords(doc.agreement))}</p>${how}</section>`;
   }
   const sections = doc.sections
     .map((section) => {

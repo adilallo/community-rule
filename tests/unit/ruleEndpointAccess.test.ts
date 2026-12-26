@@ -84,6 +84,7 @@ function row(overrides: Record<string, unknown> = {}) {
     agreementRecordedAt: null,
     agreementDate: null,
     agreementHow: null,
+    agreementChanged: false,
     user: { email: owner.email },
     stakeholders: [{ id: "st-1", email: reader.email, userId: reader.id }],
     ...overrides,
@@ -174,6 +175,7 @@ function recordAgreement(stored: ReturnType<typeof row>) {
     agreementRecordedAt: new Date("2026-11-09T00:00:00.000Z"),
     agreementDate: null,
     agreementHow: null,
+    agreementChanged: false,
   });
   return PATCH_AGREEMENT(
     request("PATCH", "/agreement", { date: "", how: "" }),

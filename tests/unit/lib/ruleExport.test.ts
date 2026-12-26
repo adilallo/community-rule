@@ -262,6 +262,25 @@ describe("ruleExport", () => {
     expect(html).toContain("Show of hands at the April meeting.");
   });
 
+  it.each([
+    ["25 April 2027", "Agreed 25 April 2027. Changed since then."],
+    [null, "Agreed. Changed since then."],
+  ])("says the Rule changed after the agreement of %s", (date, words) => {
+    const changed = {
+      ...source,
+      agreementRecorded: true,
+      agreementDate: date,
+      agreementHow: "By vote",
+      agreementChanged: true,
+    };
+    const md = exportStoredRuleAsMarkdown(changed, origin);
+    expect(md).toContain(`agreement: "${words}"`);
+    expect(md).toContain(`## Agreement\n\n${words}\n\nBy vote\n`);
+    expect(buildPrintableRuleHtmlDocument(changed, origin)).toContain(
+      `<p>${words}</p>`,
+    );
+  });
+
   it("exports not-yet-agreed when recorded is false and fields are empty", () => {
     const md = exportStoredRuleAsMarkdown(
       {

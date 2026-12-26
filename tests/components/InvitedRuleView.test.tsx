@@ -147,6 +147,7 @@ describe("InvitedRuleView", () => {
           recorded: true,
           date: "25 April 2027",
           how: "Show of hands at the April meeting.",
+          changed: false,
         }}
       />,
     );
@@ -156,6 +157,27 @@ describe("InvitedRuleView", () => {
     ).toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "Add when you agreed" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("says when the Rule changed after the community agreed", () => {
+    render(
+      <InvitedRuleView
+        {...baseProps}
+        agreement={{
+          recorded: true,
+          date: "25 April 2027",
+          how: "By vote",
+          changed: true,
+        }}
+      />,
+    );
+    expect(
+      screen.getByText("Agreed 25 April 2027. Changed since then."),
+    ).toBeInTheDocument();
+    expect(screen.getByText("By vote")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Add when you agreed again" }),
     ).not.toBeInTheDocument();
   });
 

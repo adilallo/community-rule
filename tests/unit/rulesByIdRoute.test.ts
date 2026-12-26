@@ -59,6 +59,7 @@ function row(overrides: Record<string, unknown> = {}) {
     agreementRecordedAt: null,
     agreementDate: null,
     agreementHow: null,
+    agreementChanged: false,
     user: { email: "owner@example.com" },
     stakeholders: [],
     ...overrides,
@@ -160,7 +161,7 @@ describe("GET /api/rules/[id]", () => {
     expect(body.rule).not.toHaveProperty("ownerEmail");
     expect(
       (body.rule as { agreement?: { recorded: boolean } }).agreement,
-    ).toEqual({ recorded: false, date: null, how: null });
+    ).toEqual({ recorded: false, date: null, how: null, changed: false });
   });
 
   it("returns viewerIsOwner true when the signed-in user owns the rule", async () => {

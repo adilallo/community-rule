@@ -7,5 +7,7 @@
   "agreementHeading": "Agreement",
   "agreementNotYet": "Not yet agreed",
   "agreementAgreed": "Agreed",
-  "agreementAgreedOn": "Agreed {date}"
+  "agreementAgreedOn": "Agreed {date}",
+  "agreementChanged": "Agreed. Changed since then.",
+  "agreementChangedOn": "Agreed {date}. Changed since then."
 }

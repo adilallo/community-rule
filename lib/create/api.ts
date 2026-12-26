@@ -1,4 +1,5 @@
 import type { CreateFlowState } from "../../app/(app)/create/types";
+import { parseRuleAgreement, type RuleAgreement } from "../ruleAgreement";
 import type {
   GuestRuleShareSettings,
   RuleShareSettings,
@@ -543,11 +544,7 @@ export type PublishedRuleDetailForClient = {
   document: unknown;
   createdAt?: string;
   ownerEmail?: string | null;
-  agreement?: {
-    recorded: boolean;
-    date: string | null;
-    how: string | null;
-  };
+  agreement?: RuleAgreement;
 };
 
 export type FetchPublishedRuleDetailResult = {
@@ -588,23 +585,7 @@ export async function fetchPublishedRuleDetail(
         : ownerEmailRaw === null
           ? null
           : undefined;
-    const agreementRaw = data.rule.agreement;
-    const agreement =
-      agreementRaw &&
-      typeof agreementRaw === "object" &&
-      typeof (agreementRaw as { recorded?: unknown }).recorded === "boolean"
-        ? {
-            recorded: (agreementRaw as { recorded: boolean }).recorded,
-            date:
-              typeof (agreementRaw as { date?: unknown }).date === "string"
-                ? (agreementRaw as { date: string }).date
-                : null,
-            how:
-              typeof (agreementRaw as { how?: unknown }).how === "string"
-                ? (agreementRaw as { how: string }).how
-                : null,
-          }
-        : undefined;
+    const agreement = parseRuleAgreement(data.rule.agreement);
     return {
       rule: {
         ...data.rule,
@@ -1134,11 +1115,7 @@ export function patchGuestRuleShare(
 export type PatchRuleAgreementResult =
   | {
       ok: true;
-      agreement: {
-        recorded: boolean;
-        date: string | null;
-        how: string | null;
-      };
+      agreement: RuleAgreement;
     }
   | { ok: false; error: string; status: number };
 
@@ -1167,34 +1144,17 @@ export async function patchRuleAgreement(
         status: res.status,
       };
     }
-    const agreement =
-      data && typeof data === "object" && "agreement" in data
-        ? (data as { agreement: unknown }).agreement
-        : null;
-    if (
-      !agreement ||
-      typeof agreement !== "object" ||
-      typeof (agreement as { recorded?: unknown }).recorded !== "boolean"
-    ) {
+    const agreement = parseRuleAgreement(
+      (data as { agreement?: unknown } | null)?.agreement,
+    );
+    if (!agreement) {
       return {
         ok: false as const,
         error: DRAFT_SAVE_NETWORK_ERROR,
         status: res.status,
       };
     }
-    const a = agreement as {
-      recorded: boolean;
-      date?: unknown;
-      how?: unknown;
-    };
-    return {
-      ok: true as const,
-      agreement: {
-        recorded: a.recorded,
-        date: typeof a.date === "string" ? a.date : null,
-        how: typeof a.how === "string" ? a.how : null,
-      },
-    };
+    return { ok: true as const, agreement };
   } catch {
     return {
       ok: false as const,

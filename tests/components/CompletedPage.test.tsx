@@ -565,6 +565,64 @@ describe("CompletedScreen", () => {
     expect(stored.agreement.recorded).toBe(false);
   });
 
+  it("asks for a new date once the Rule changed, with both fields empty", async () => {
+    storeRule({
+      agreement: {
+        recorded: true,
+        date: "25 April 2027",
+        how: "By vote",
+        changed: true,
+      },
+    });
+    patchRuleAgreement.mockResolvedValue({
+      ok: true,
+      agreement: {
+        recorded: true,
+        date: "2 May 2027",
+        how: null,
+        changed: false,
+      },
+    });
+    render(<CompletedScreen />);
+    expect(
+      screen.getByText("Changed since your community agreed on 25 April 2027"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Talk the changes through, then add the date your community agreed to them.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("By vote")).not.toBeInTheDocument();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Add when you agreed again" }),
+    );
+    expect(agreementField("date")).toHaveValue("");
+    expect(agreementField("how")).toHaveValue("");
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(screen.getByRole("dialog")).toHaveTextContent(
+      "Add the date or how your community agreed.",
+    );
+    expect(patchRuleAgreement).not.toHaveBeenCalled();
+    fireEvent.change(agreementField("date"), {
+      target: { value: "2 May 2027" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(await screen.findByText("Agreed 2 May 2027")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Change when you agreed" }),
+    ).toBeInTheDocument();
+  });
+
+  it("leaves the date out when only words were recorded", () => {
+    storeRule({
+      agreement: { recorded: true, date: null, how: "By vote", changed: true },
+    });
+    render(<CompletedScreen />);
+    expect(
+      screen.getByText("Changed since your community agreed"),
+    ).toBeInTheDocument();
+  });
+
   it("says who sees the date after a save, and nothing after clearing", async () => {
     storeRule();
     const showNotice = vi.fn();

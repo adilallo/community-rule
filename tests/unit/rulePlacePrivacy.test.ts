@@ -1,10 +1,10 @@
 import { NextRequest } from "next/server";
-import { renderToStaticMarkup } from "react-dom/server";
 import type { ReactElement } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ruleExportToken } from "../../lib/server/ruleExportToken";
 import { buildRuleStakeholderInviteMail } from "../../lib/server/ruleStakeholderInviteMail";
 import { RULE_VISIBILITY, type RuleVisibility } from "../../lib/ruleVisibility";
+import { pageMarkup } from "../utils/pageMarkup";
 
 const PEPPER = "test-pepper-16chars";
 const PLACE = "Quillhaven";
@@ -136,7 +136,7 @@ function exportRule(format: string, query = "") {
 /** What the page sends: its HTML, and what it hands to browser components. */
 async function sent(page: Promise<unknown>) {
   const element = (await page) as ReactElement;
-  return `${renderToStaticMarkup(element)}${JSON.stringify(element.props)}`;
+  return `${pageMarkup(element)}${JSON.stringify(element.props)}`;
 }
 
 function expectNeither(output: string) {
@@ -178,6 +178,7 @@ beforeEach(() => {
     agreementRecordedAt: null,
     agreementDate: null,
     agreementHow: null,
+    agreementChanged: false,
     uneditedCopy: null,
     user: owner,
     stakeholders: [{ id: "st-1", email: invited.email, userId: invited.id }],

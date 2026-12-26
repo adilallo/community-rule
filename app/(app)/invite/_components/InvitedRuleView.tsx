@@ -133,6 +133,7 @@ export function InvitedRuleView({
     agreementRecorded: agreement.recorded,
     agreementDate: agreement.date,
     agreementHow: agreement.how,
+    agreementChanged: agreement.changed,
   };
 
   const handlePdf = async () => {
@@ -269,6 +270,9 @@ export function InvitedRuleView({
                 changeAgreement: "",
                 agreed: t("agreed"),
                 agreedOn: t("agreedOn"),
+                changedSinceAgreed: t("changedSinceAgreed"),
+                changedSinceAgreedOn: t("changedSinceAgreedOn"),
+                recordAgreementAgain: "",
               }}
             />
             <div className="flex flex-wrap gap-[var(--space-300)] print:hidden">

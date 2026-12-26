@@ -60,6 +60,10 @@
   "agreementHelper": "Add the date your community agreed to this Rule and how it agreed.",
   "agreed": "Agreed",
   "agreedOn": "Agreed {date}",
+  "changedSinceAgreed": "Changed since your community agreed",
+  "changedSinceAgreedOn": "Changed since your community agreed on {date}",
+  "changedSinceAgreedHelper": "Talk the changes through, then add the date your community agreed to them.",
+  "recordAgreementAgain": "Add when you agreed again",
   "onlyYouCanEdit": "Only you can edit this Rule, logged in as {email}. The people you invite can read it.",
   "onlyThisBrowserCanEdit": "Only you can edit this Rule, in this browser. Log in to edit it from another device."
 }
