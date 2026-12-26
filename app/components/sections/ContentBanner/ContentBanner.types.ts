@@ -9,6 +9,8 @@ export interface ContentBannerRulePreview {
   description: string;
   backgroundColor: string;
   iconPath: string;
+  /** The logo is white, so it prints black. */
+  iconWhite?: boolean;
   /** When set, the rule preview links to the completed community rule screen. */
   href?: string;
 }

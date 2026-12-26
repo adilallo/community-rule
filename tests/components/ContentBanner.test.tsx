@@ -156,6 +156,29 @@ describe("ContentBanner", () => {
     expect(link.querySelector("img")?.className).not.toMatch(/bg-|brightness/);
   });
 
+  it("puts nothing white behind a white story logo", () => {
+    render(
+      <ContentBanner
+        post={mockPost}
+        variant="useCase"
+        rulePreview={{
+          title: "Sample Operating Manual",
+          description: "Governance preview for the case study.",
+          backgroundColor: "bg-[var(--color-surface-default-brand-mutual-aid)]",
+          iconPath: "assets/case-study/case-study-mutual-aid.svg",
+          iconWhite: true,
+          href: "/use-cases/mutual-aid-colorado/rule",
+        }}
+      />,
+    );
+
+    const logo = screen
+      .getByRole("link", { name: /view sample operating manual/i })
+      .querySelector("img");
+    expect(logo?.className).not.toMatch(/bg-|brightness/);
+    expect(logo).toHaveClass("print:invert");
+  });
+
   it("renders useCase variant with ContentContainer copy and rule preview", () => {
     const { container } = render(
       <ContentBanner
