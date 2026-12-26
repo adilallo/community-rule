@@ -23,6 +23,7 @@ function UploadView({
   onDrop,
   statusMessage,
   fullWidth,
+  buttonSize,
   className = "",
 }: UploadViewProps) {
   const isDisabled = state === "disabled";
@@ -73,7 +74,8 @@ function UploadView({
         ) : null}
 
         <Button
-          size="large"
+          size={buttonSize}
+          className={hasPreview ? "" : "self-baseline"}
           onClick={onClick}
           disabled={isDisabled || isUploading}
           aria-describedby={hintId}
@@ -85,7 +87,7 @@ function UploadView({
         <p
           id={hintId}
           className={`min-w-0 ${
-            hasPreview ? "flex-[1_1_80px]" : "flex-[1_1_160px]"
+            hasPreview ? "flex-[1_1_80px]" : "flex-[1_1_160px] self-baseline"
           } whitespace-pre-wrap break-words text-small-paragraph ${
             isDisabled
               ? "text-[color:var(--color-content-default-tertiary)]"

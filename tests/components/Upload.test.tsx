@@ -40,6 +40,17 @@ describe("Upload (behavioral tests)", () => {
     expect(screen.getByRole("button", { name: /upload/i })).toBeDisabled();
   });
 
+  it("draws the button at the size asked for", () => {
+    const { rerender } = render(<Upload label="Upload" />);
+    expect(screen.getByRole("button", { name: /upload/i })).toHaveClass(
+      "button-l",
+    );
+    rerender(<Upload label="Upload" buttonSize="medium" />);
+    expect(screen.getByRole("button", { name: /upload/i })).toHaveClass(
+      "button-m",
+    );
+  });
+
   it("displays label when provided", () => {
     render(<Upload label="Upload files" />);
     expect(screen.getByText("Upload files")).toBeInTheDocument();

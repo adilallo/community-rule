@@ -25,6 +25,7 @@ const UploadContainer = memo<UploadProps>(
     onFiles,
     statusMessage,
     fullWidth,
+    buttonSize = "large",
     className = "",
   }) => {
     const t = useTranslation("controlsChrome");
@@ -101,6 +102,7 @@ const UploadContainer = memo<UploadProps>(
         onDrop={handleDrop}
         statusMessage={statusMessage}
         fullWidth={fullWidth}
+        buttonSize={buttonSize}
         className={className}
       />
     );
