@@ -13,10 +13,13 @@ import {
   writerNotesFor,
 } from "../../../../../lib/create/finalReviewChipPresets";
 import {
+  hasLibraryWords,
   methodCardConsensusLevel,
+  methodCardPartHasWords,
   type MethodCardDetails,
   type MethodCardWorkingCopy,
 } from "../../../../../lib/create/methodCardWorkingCopy";
+import { isCatalogMethodCardId } from "../../../../../lib/create/customRuleFacets";
 import { silenceCountsAsYes } from "../../../../../lib/create/ruleSectionsFromMethodSelections";
 import ApplicableScopeField from "../ApplicableScopeField";
 import ConsensusLevelPicker from "../ConsensusLevelPicker";
@@ -36,7 +39,7 @@ type ScopeDetails = Extract<
   { selectedApplicableScope: string[] }
 >;
 
-type FieldWords = { label: string; tip?: string };
+type FieldWords = { label: string; tip?: string; note?: string };
 
 function changeScope(
   onChange: ChangeMethodCard,
@@ -57,6 +60,7 @@ function DecisionScopePart({
   opened,
   label,
   tip,
+  note,
   onChange,
 }: FieldWords & {
   details: ScopeDetails;
@@ -76,6 +80,7 @@ function DecisionScopePart({
     <ApplicableScopeField
       label={label}
       tip={tip}
+      note={note}
       size="m"
       addLabel={t.scopeAddButtonLabel}
       scopes={withDecisionApproachKeyResourceScopes([
@@ -105,6 +110,7 @@ function ConflictScopePart({
   details,
   label,
   tip,
+  note,
   onChange,
 }: FieldWords & { details: ScopeDetails; onChange: ChangeMethodCard }) {
   const t = useMessages().create.customRule.conflictManagement;
@@ -118,6 +124,7 @@ function ConflictScopePart({
     <MethodCardTextField
       label={label}
       tip={tip}
+      note={note}
       value={text}
       placeholder={t.applicableScopePlaceholder}
       onChange={(next) => {
@@ -142,12 +149,19 @@ export function MethodCardOwnPart({
   onChange,
   onConsensusLevel,
 }: OwnPartProps) {
-  const m = useMessages().create.customRule;
+  const { customRule: m, draftField } = useMessages().create;
   const words = m.cardDialog;
   const { group, cardId, details } = copy;
+  const hasDraft = isCatalogMethodCardId(cardId);
   const field: FieldWords = {
     label: (words.questions[group] as Record<string, string>)[partId] ?? partId,
     tip: (m.partHelp[group] as Record<string, string>)[partId],
+    note:
+      hasDraft && methodCardPartHasWords(copy, partId)
+        ? hasLibraryWords(copy, partId)
+          ? draftField.firstDraft
+          : draftField.communityWords
+        : undefined,
   };
 
   if (partId === "consensusLevel") {

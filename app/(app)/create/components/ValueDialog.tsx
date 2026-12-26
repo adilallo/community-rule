@@ -206,8 +206,8 @@ function ValueDialogComponent({
             earlierDraftTexts={earlierMeanings}
             generateDraftLabel={draftField.generateDraft}
             generateDraftHint={t.generateDraftHint}
-            filledHint={t.filledHint}
-            draftedHint={t.draftedHint}
+            filledHint={draftField.communityWords}
+            draftedHint={draftField.firstDraft}
             showCount={false}
             autoFocus
           />
@@ -221,8 +221,8 @@ function ValueDialogComponent({
             generateDraftText={generateDraft?.signals}
             generateDraftLabel={draftField.generateDraft}
             generateDraftHint={t.generateDraftHint}
-            filledHint={t.filledHint}
-            draftedHint={t.draftedHint}
+            filledHint={draftField.communityWords}
+            draftedHint={draftField.firstDraft}
             showCount={false}
             autoFocus
           />

@@ -475,6 +475,41 @@ export function differsFromLibraryCard(copy: MethodCardWorkingCopy): boolean {
   });
 }
 
+/**
+ * Whether a section still says what the library wrote. Moving the consensus
+ * level changes the number in the steps, not whose words they are.
+ */
+export function hasLibraryWords(
+  copy: MethodCardWorkingCopy,
+  partId: string,
+): boolean {
+  const { group, cardId } = copy;
+  if (!isCatalogMethodCardId(cardId)) return false;
+  const now = partValue(copy, partId);
+  if (isEarlierAgreementText(group, cardId, partId, now)) return true;
+  const library = resetMethodCard(copy);
+  const words = partValue(library, partId);
+  if (Array.isArray(now) && Array.isArray(words)) {
+    return now.length === words.length && now.every((w) => words.includes(w));
+  }
+  if (now === words) return true;
+  return (
+    partId === "stepByStepInstructions" &&
+    typeof now === "string" &&
+    typeof words === "string" &&
+    [words, ...finishedDecisionSteps(cardId)].some(
+      (steps) =>
+        now ===
+        decisionStepsWithShare(
+          cardId,
+          steps,
+          methodCardConsensusLevel(library) ?? 0,
+          methodCardConsensusLevel(copy) ?? 0,
+        ),
+    )
+  );
+}
+
 function withEntry<V>(
   record: Record<string, V> | undefined,
   id: string,

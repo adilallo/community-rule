@@ -19,6 +19,7 @@ import { normalizePublishedDocumentForEdit } from "../../lib/create/normalizePub
 import { createFlowStateFromPublishedRule } from "../../lib/create/publishedDocumentToCreateFlowState";
 import { MAIN_CONTENT_ID } from "../../lib/mainContent";
 import wizard from "../../messages/en/create/customRule/customMethodCardWizard.json";
+import draftField from "../../messages/en/create/draftField.json";
 import { textOnlyRule } from "../fixtures/textOnlyRule";
 import useCases from "../../messages/en/pages/useCasesCompletedRules.json";
 import {
@@ -295,6 +296,37 @@ describe("a library card", () => {
     noButton("Next section");
     await press("Back to Signal");
     expect(button("Norms")).toHaveFocus();
+  });
+
+  it("says under a section whose words it holds", async () => {
+    openDeck(DecisionApproachesScreen);
+    await openCard("weighted-voting");
+    await press("Core principle");
+    expect(box()).toHaveAccessibleDescription(draftField.firstDraft);
+    await user.type(box(), " We agreed on this in May.");
+    expect(box()).toHaveAccessibleDescription(draftField.communityWords);
+    await user.clear(box());
+    expect(dialog()).not.toHaveTextContent(draftField.communityWords);
+    await press("Done");
+
+    const scope = () =>
+      within(dialog()).getByRole("group", { name: "What does this cover?" });
+    await press("Applicable scope");
+    expect(scope()).toHaveAccessibleDescription(draftField.firstDraft);
+    await press("Token votes");
+    expect(scope()).toHaveAccessibleDescription(draftField.communityWords);
+    await press("Token votes");
+    expect(scope()).toHaveAccessibleDescription(draftField.firstDraft);
+  });
+
+  it("calls the steps a first draft after only the consensus level moved", async () => {
+    openDeck(DecisionApproachesScreen);
+    await openCard("consensus-decision-making");
+    await press("Consensus level");
+    await replaceWords("80");
+    await press("Done");
+    await press("Step-by-step instructions");
+    expect(box()).toHaveAccessibleDescription(draftField.firstDraft);
   });
 
   it("shows a note to the writer beside the box, never as its text", async () => {

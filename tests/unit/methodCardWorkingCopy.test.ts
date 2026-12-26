@@ -15,6 +15,7 @@ import {
   decisionStepsWithShare,
   deselectMethodCard,
   differsFromLibraryCard,
+  hasLibraryWords,
   hasMethodCardChanged,
   isMethodCardPartFinished,
   methodCardHasNoWords,
@@ -301,6 +302,78 @@ describe("a card with no words", () => {
         summary: "Neighbors who lend a hand.",
       }),
     ).toBe(false);
+  });
+});
+
+describe("whose words a section holds", () => {
+  it.each(LIBRARY_CARDS)(
+    "are the library's in every section of an untouched %s card: %s",
+    (group, cardId) => {
+      const opened = open(group, cardId, {});
+      for (const partId of methodCardPartIds(opened)) {
+        expect(hasLibraryWords(opened, partId), partId).toBe(true);
+        if (partId === "consensusLevel") continue;
+        const changed =
+          partId === "applicableScope"
+            ? { selectedApplicableScope: ["Tools"] }
+            : { [partId]: "Ours." };
+        expect(hasLibraryWords(write(opened, changed), partId), partId).toBe(
+          false,
+        );
+      }
+    },
+  );
+
+  it("are the library's in an earlier text, with scopes in another order and a moved share", () => {
+    expect(
+      hasLibraryWords(
+        write(open("communication", "signal", {}), {
+          logisticsAdmin: earlier.signalLogistics,
+        }),
+        "logisticsAdmin",
+      ),
+    ).toBe(true);
+
+    const vote = open("decisionApproaches", "weighted-voting", {});
+    const scopes = [
+      "Owner or shareholder decisions",
+      "Token votes",
+      "Big decisions",
+    ];
+    expect(
+      hasLibraryWords(
+        write(vote, { selectedApplicableScope: [...scopes].reverse() }),
+        "applicableScope",
+      ),
+    ).toBe(true);
+    expect(
+      hasLibraryWords(
+        write(vote, { selectedApplicableScope: scopes.slice(1) }),
+        "applicableScope",
+      ),
+    ).toBe(false);
+
+    const id = "consensus-decision-making";
+    const consensus = open("decisionApproaches", id, {});
+    const { stepByStepInstructions: steps, consensusLevel } =
+      decisionApproachPresetFor(id);
+    const moved = write(consensus, {
+      consensusLevel: 80,
+      stepByStepInstructions: decisionStepsWithShare(
+        id,
+        steps,
+        consensusLevel,
+        80,
+      ),
+    });
+    expect(hasLibraryWords(moved, "stepByStepInstructions")).toBe(true);
+  });
+
+  it("are never the library's in a community's own agreement", () => {
+    const own = open("communication", RADIO_NET_CARD);
+    for (const partId of methodCardPartIds(own)) {
+      expect(hasLibraryWords(own, partId)).toBe(false);
+    }
   });
 });
 

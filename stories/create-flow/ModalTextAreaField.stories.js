@@ -72,8 +72,8 @@ export const GenerateDraft = {
           generateDraftText={coreValues.values[0].meaning}
           generateDraftLabel={draftField.generateDraft}
           generateDraftHint={coreValues.detailModal.generateDraftHint}
-          filledHint={coreValues.detailModal.filledHint}
-          draftedHint={coreValues.detailModal.draftedHint}
+          filledHint={draftField.communityWords}
+          draftedHint={draftField.firstDraft}
         />
       </div>
     );
