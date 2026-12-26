@@ -263,7 +263,7 @@ const TOOLS = [
     alt: "Facebook page and Instagram. Small gap: little comes out.",
     name: (
       <>
-        Facebook page <br className="md:hidden" />
+        Facebook page <br className="lg:hidden" />
         and Instagram
       </>
     ),
@@ -296,7 +296,7 @@ const TOOLS = [
     alt: "Google Docs and Forms. Mostly open: nearly everything comes out.",
     name: (
       <>
-        Google Docs <br className="md:hidden" />
+        Google Docs <br className="lg:hidden" />
         and Forms
       </>
     ),
@@ -309,7 +309,7 @@ const TOOLS = [
     alt: "Delivery or cleaning app. Nearly closed: very little comes out.",
     name: (
       <>
-        Delivery or <br className="md:hidden" />
+        Delivery or <br className="lg:hidden" />
         cleaning app
       </>
     ),
@@ -646,7 +646,7 @@ function StairChart({
 }) {
   return (
     <div
-      className={`max-lg:mr-1 max-lg:ml-[calc(20px-var(--m))] lg:-z-10 lg:mt-0 ${PLACED} ${className}`}
+      className={`max-md:mr-1 lg:-z-10 lg:mt-0 ${PLACED} ${className}`}
       style={at(place)}
     >
       <h3
@@ -1275,7 +1275,7 @@ export default function CouldWeLeaveTomorrow() {
         to={9974}
         line={7}
         phone={1318.2}
-        tablet={1699.9}
+        tablet={903.4}
         small={1294}
         className="bg-[#dcebcb] pb-[23px] lg:pb-9"
       >
@@ -1305,25 +1305,27 @@ export default function CouldWeLeaveTomorrow() {
               Make the calls anyway. The food share needs the list too.
             </p>
           </div>
-          <StairChart
-            name="008-stairs-all"
-            title="All go."
-            className="mt-[22px]"
-            alt="Ten steps going up evenly. Each person waits for one more than the person before and all of them go."
-            place={[640, 8934, 580, 400]}
-          />
-          <StairChart
-            name="008-stairs-one"
-            title={
-              <>
-                One goes. <br className="max-lg:hidden" />
-                The rest wait.
-              </>
-            }
-            className="mt-1.5"
-            alt="The same steps with the second one missing. The first person goes and nobody follows."
-            place={[640, 9384, 580, 400]}
-          />
+          <div className="md:max-lg:mt-[22px] md:max-lg:mr-[calc(var(--m)-36px)] md:max-lg:grid md:max-lg:grid-cols-2 md:max-lg:gap-6 lg:contents">
+            <StairChart
+              name="008-stairs-all"
+              title="All go."
+              className="max-md:mt-[22px]"
+              alt="Ten steps going up evenly. Each person waits for one more than the person before and all of them go."
+              place={[640, 8934, 580, 400]}
+            />
+            <StairChart
+              name="008-stairs-one"
+              title={
+                <>
+                  One goes. <br className="max-lg:hidden" />
+                  The rest wait.
+                </>
+              }
+              className="max-md:mt-1.5"
+              alt="The same steps with the second one missing. The first person goes and nobody follows."
+              place={[640, 9384, 580, 400]}
+            />
+          </div>
           <p
             className={`mt-1.5 max-lg:mr-[var(--r)] lg:col-span-6 lg:col-start-1 lg:mt-[calc(249*var(--px))] lg:max-w-[calc(500*var(--px))] ${CAPTION}`}
           >
@@ -1443,17 +1445,17 @@ export default function CouldWeLeaveTomorrow() {
       <Section
         id="take-the-list-back"
         from={11224}
-        to={13744}
+        to={13868}
         line={9}
         phone={3257}
-        tablet={4127.3}
-        small={3469.5}
-        className="bg-[#dcebcb] pb-[23px] lg:bg-[linear-gradient(#dcebcb_65.08%,#fff_65.08%)] lg:pb-14"
+        tablet={3769.1}
+        small={3573.3}
+        className="bg-[#dcebcb] pb-[23px] lg:bg-[linear-gradient(#dcebcb_66.72%,#fff_66.72%)] lg:pb-14"
       >
         <Placed
           name="008-card-wheel"
           alt="Drawing of a rotary card file seen from the side. A wheel holds fans of cards inside a drum and every part has a number."
-          place={[570, 11914, 1560, 1286.7]}
+          place={[570, 12038, 1560, 1286.7]}
           phone={[390, 676.3]}
           under
           className="max-lg:hidden"
@@ -1532,7 +1534,7 @@ export default function CouldWeLeaveTomorrow() {
             </li>
           </ol>
         </Columns>
-        <div className="relative -z-30 mt-[calc(26px-60*var(--px))] lg:hidden">
+        <div className="relative -z-30 mt-[calc(26px-60*var(--px))] md:mt-[26px] lg:hidden">
           <ZineArt
             name="008-card-wheel"
             alt=""
@@ -1572,7 +1574,7 @@ export default function CouldWeLeaveTomorrow() {
             <ZineLink number="002">002 Who Holds the Keys</ZineLink>.
           </p>
         </div>
-        <Columns className="pt-[34px] lg:pt-[calc(21*var(--px))]">
+        <Columns className="pt-[34px] lg:pt-[calc(145*var(--px))]">
           <h2
             id="stay-off"
             className={`text-[length:calc(54*var(--px))] leading-[0.88] max-[375px]:text-[length:calc(50*var(--px))] lg:col-span-7 lg:-ml-2 lg:text-[length:calc(96*var(--px))] ${DOUBLE}`}
@@ -1582,7 +1584,7 @@ export default function CouldWeLeaveTomorrow() {
             stay <br className="max-lg:hidden" />
             off the list
           </h2>
-          <div className="flex aspect-square w-[max(560px,150cqw)] flex-col items-center justify-center rounded-full border-[1.5px] border-current bg-white max-lg:mt-[3cqw] max-lg:ml-[calc(50cqw-var(--m)-max(280px,75cqw))] lg:absolute lg:top-[calc(1862*var(--px))] lg:left-[calc(50%-34*var(--px))] lg:w-[calc(650*var(--px))] lg:text-[length:calc(20.4*var(--px))] lg:leading-[calc(26.4*var(--px))] [&>p]:w-[min(calc(100cqw-48px),420px)] lg:[&>p]:w-[calc(466*var(--px))] [&>p+p]:mt-3 lg:[&>p+p]:mt-[calc(13*var(--px))]">
+          <div className="flex aspect-square w-[150cqw] flex-col items-center justify-center rounded-full border-[1.5px] border-current bg-white max-lg:mt-[3cqw] max-md:-ml-[calc(25cqw+20px)] max-[375px]:-ml-[calc(340px-50cqw+20px)] max-[375px]:w-[680px] md:max-lg:ml-[calc(6cqw-var(--m))] md:max-lg:w-[88cqw] lg:absolute lg:top-[calc(1934*var(--px))] lg:left-[calc(50%-34*var(--px))] lg:w-[calc(650*var(--px))] [&>p]:w-[min(calc(100cqw-48px),420px)] lg:[&>p]:w-[calc(468*var(--px))] lg:[&>p]:pr-[calc(6*var(--px))] [&>p+p]:mt-3 lg:[&>p+p]:mt-[calc(14*var(--px))]">
             <p>
               Some members should not be on the list. A neighbor without papers,
               a tenant whose landlord is watching or someone hiding from an ex
@@ -1613,8 +1615,8 @@ export default function CouldWeLeaveTomorrow() {
       </Section>
 
       <Section
-        from={13744}
-        to={16074}
+        from={13868}
+        to={16198}
         line={10}
         phone={2594.3}
         tablet={3812.4}
@@ -1724,8 +1726,8 @@ export default function CouldWeLeaveTomorrow() {
       </Section>
 
       <Section
-        from={16074}
-        to={18064}
+        from={16198}
+        to={18188}
         line={11}
         phone={1554.8}
         tablet={1731.4}
@@ -1828,11 +1830,11 @@ export default function CouldWeLeaveTomorrow() {
 
       <Section
         id="the-slips"
-        from={18064}
-        to={19404}
+        from={18188}
+        to={19528}
         line={12}
         phone={2204.4}
-        tablet={2140.7}
+        tablet={1117.9}
         small={2591.2}
         className="bg-[#dcebcb] pb-px lg:pb-9"
       >
@@ -1846,7 +1848,7 @@ export default function CouldWeLeaveTomorrow() {
           <p className="mt-[22px] max-lg:mr-[var(--r)] lg:order-1 lg:col-span-full lg:mt-6">
             A tree of forty needs thirteen slips. Print it four times.
           </p>
-          <div className="relative mt-[22px] grid gap-[34px] max-lg:mr-[calc(var(--m)-40px)] lg:order-2 lg:col-span-full lg:mt-[calc(31*var(--px))] lg:grid-cols-2 lg:gap-16 lg:before:absolute lg:before:top-[calc(50%+11px)] lg:before:left-1/2 lg:before:w-[100cqw] lg:before:-translate-x-1/2 lg:before:border-t-[3px] lg:before:border-dashed lg:before:border-[#ff603c] lg:after:absolute lg:after:-top-1 lg:after:-bottom-[calc(76*var(--px))] lg:after:left-[calc(50%-2px)] lg:after:border-l-[3px] lg:after:border-dashed lg:after:border-[#ff603c]">
+          <div className="relative mt-[22px] grid gap-[34px] max-md:-mr-5 md:max-lg:mr-[calc(var(--m)-36px)] md:max-lg:grid-cols-2 md:max-lg:gap-x-5 md:max-lg:gap-y-7 lg:order-2 lg:col-span-full lg:mt-[calc(31*var(--px))] lg:grid-cols-2 lg:gap-16 lg:before:absolute lg:before:top-[calc(50%+11px)] lg:before:left-1/2 lg:before:w-[100cqw] lg:before:-translate-x-1/2 lg:before:border-t-[3px] lg:before:border-dashed lg:before:border-[#ff603c] lg:after:absolute lg:after:-top-1 lg:after:-bottom-[calc(76*var(--px))] lg:after:left-[calc(50%-2px)] lg:after:border-l-[3px] lg:after:border-dashed lg:after:border-[#ff603c]">
             {[1, 2, 3, 4].map((slip) => (
               <Slip key={slip} />
             ))}
@@ -1855,18 +1857,18 @@ export default function CouldWeLeaveTomorrow() {
       </Section>
 
       <Section
-        from={19404}
-        to={21284}
+        from={19528}
+        to={21408}
         line={13}
         phone={2843.3}
-        tablet={2836.5}
+        tablet={2796.3}
         small={3158.3}
         className="bg-[#dcebcb] pb-[23px] lg:pb-6"
       >
         <Placed
           name="008-jupiter"
           alt="The planet Jupiter, drawn very large, half off the page. It stands for the Facebook group."
-          place={[-100, 19764, 830, 1440]}
+          place={[-100, 19888, 830, 1440]}
           phone={[390, 585]}
           under
           className="max-lg:hidden"
@@ -1899,14 +1901,14 @@ export default function CouldWeLeaveTomorrow() {
             <Placed
               name="008-jupiter"
               alt=""
-              place={[-100, 19764, 830, 1440]}
+              place={[-100, 19888, 830, 1440]}
               phone={[390, 585]}
               under
               className="max-lg:h-[calc(560*var(--px)+26px)] lg:hidden!"
             />
             <div
               className={`text-[#dcebcb] max-lg:absolute max-lg:top-[calc(176*var(--px))] max-lg:left-5 max-lg:w-[calc(330*var(--px))] max-[375px]:w-[290px] max-[375px]:text-[17px] max-[375px]:leading-[22px] ${PLACED}`}
-              style={at([64, 20324, 420, 271])}
+              style={at([64, 20448, 420, 271])}
             >
               <h3
                 className={`text-[length:calc(47*var(--px))] leading-[1.02] lg:text-[length:calc(70*var(--px))] ${DOUBLE}`}
@@ -1927,14 +1929,17 @@ export default function CouldWeLeaveTomorrow() {
               </p>
             </div>
           </div>
-          <ol className="mt-px grid gap-[23.5px] min-[700px]:max-lg:mt-[45px] lg:col-span-full lg:mt-[calc(142*var(--px))] lg:gap-0">
+          <ol className="mt-px grid gap-[23.5px] min-[700px]:max-lg:mt-[45px] md:max-lg:mr-[calc(var(--m)-36px)] md:max-lg:grid-cols-2 md:max-lg:gap-x-7 md:max-lg:gap-y-[30px] lg:col-span-full lg:mt-[calc(142*var(--px))] lg:gap-0">
             {TOOLS.map(({ art, alt, name, out, todo, at: place }) => (
-              <li key={art} className={`relative pl-[98px] lg:pl-0 ${place}`}>
+              <li
+                key={art}
+                className={`relative pl-[98px] md:pl-[78px] lg:pl-0 ${place}`}
+              >
                 <ZineArt
                   name={`008-tool-${art}`}
                   alt={alt}
                   size={[150, 150]}
-                  className="absolute top-0 -left-2 max-w-[92px] lg:left-[calc(-168*var(--px))] lg:max-w-[calc(150*var(--px))]"
+                  className="absolute top-0 -left-2 max-w-[92px] md:left-0 md:max-w-16 lg:left-[calc(-168*var(--px))] lg:max-w-[calc(150*var(--px))]"
                 />
                 <div className="lg:-ml-2 lg:w-fit lg:bg-[#dcebcb] lg:pl-2">
                   <h3
@@ -1966,8 +1971,8 @@ export default function CouldWeLeaveTomorrow() {
       </Section>
 
       <Section
-        from={21284}
-        to={22184}
+        from={21408}
+        to={22308}
         line={14}
         phone={1084.7}
         tablet={793.6}
@@ -2032,8 +2037,8 @@ export default function CouldWeLeaveTomorrow() {
       </Section>
 
       <Section
-        from={22184}
-        to={24214}
+        from={22308}
+        to={24338}
         line={15}
         phone={2965.8}
         tablet={3877}
@@ -2073,13 +2078,13 @@ export default function CouldWeLeaveTomorrow() {
             <Placed
               name="008-messenger"
               alt="A boy in a messenger’s cap sits on a bicycle, 1914."
-              place={[20, 23630, 560, 516]}
+              place={[20, 23754, 560, 516]}
               phone={[390, 303.9]}
               className={`max-lg:mt-[22px] ${BLEED}`}
             />
             <p
               className={`mt-2.5 max-lg:mr-[var(--r)] lg:mt-0 ${PLACED} ${CAPTION}`}
-              style={at([64, 24150, 440, 38])}
+              style={at([64, 24274, 440, 38])}
             >
               Western Union messenger, Birmingham, Alabama, October 1914.
               Photograph by Lewis Hine.
@@ -2091,13 +2096,13 @@ export default function CouldWeLeaveTomorrow() {
             <Placed
               name="008-merry-go-round"
               alt="Model of a merry-go-round with a tall tent roof and carved horses."
-              place={[262, 22900, 770, 764.3]}
+              place={[262, 23024, 770, 764.3]}
               phone={[390, 407]}
               className={`max-lg:relative max-lg:-z-30 ${BLEED}`}
             />
             <p
               className={`max-lg:mr-[var(--r)] ${PLACED} ${CAPTION}`}
-              style={at([664, 23680, 216, 38])}
+              style={at([664, 23804, 216, 38])}
             >
               Model of a <Whole>merry-go-round</Whole>, about 1890 to 1900.
               Smithsonian.
@@ -2110,7 +2115,7 @@ export default function CouldWeLeaveTomorrow() {
               customers <br />
               are the list
             </h2>
-            <div className="mt-[17px] lg:mt-8 lg:ml-0.5">
+            <div className="mt-[17px] lg:mt-8 lg:ml-[calc(90*var(--px))]">
               <p>
                 Read the app’s rules before you hand anyone a card. Look for
                 what they say about fees, booking outside the app and keeping
@@ -2127,7 +2132,7 @@ export default function CouldWeLeaveTomorrow() {
                 allow that. A number saved in one member’s phone leaves when
                 that member does.
               </p>
-              <p className="mt-[22px] lg:mt-[calc(19*var(--px))] lg:ml-[calc(88*var(--px))]">
+              <p className="mt-[22px] lg:mt-[calc(23*var(--px))]">
                 Or own the app together. Bike couriers in France, Spain, Germany
                 and Denmark share one through CoopCycle. Customers in New York
                 book house cleaners through Up &amp; Go, which the cleaners’{" "}
@@ -2141,13 +2146,13 @@ export default function CouldWeLeaveTomorrow() {
             <Placed
               name="008-julia-obear"
               alt="Julia Obear in a messenger’s cap leans on the handlebars of a bicycle and laughs."
-              place={[880, 23524, 390, 654.6]}
+              place={[880, 23648, 390, 654.6]}
               phone={[270, 453.2]}
               className="max-lg:mt-[22px] max-lg:ml-[calc(110*var(--px)-var(--m))] max-lg:w-[calc(270*var(--px))]"
             />
             <p
               className={`max-lg:mr-[var(--r)] ${PLACED} ${CAPTION}`}
-              style={at([664, 24150, 240, 57])}
+              style={at([664, 24274, 240, 57])}
             >
               Julia Obear, messenger at the headquarters of the National Woman’s
               Party, 21 October 1922.
@@ -2157,8 +2162,8 @@ export default function CouldWeLeaveTomorrow() {
       </Section>
 
       <Section
-        from={24214}
-        to={25914}
+        from={24338}
+        to={26038}
         line={16}
         phone={964.8}
         tablet={1703}
@@ -2183,7 +2188,7 @@ export default function CouldWeLeaveTomorrow() {
         <Placed
           name="008-lifting-off"
           alt="The crowd from the cover on its wooden wheel, tilted up and lifting off."
-          place={[716, 24220, 560, 325.3]}
+          place={[716, 24344, 560, 325.3]}
           phone={[390, 255.6]}
           className="max-lg:mt-[calc(20px-20*var(--px))]"
         />
@@ -2217,11 +2222,11 @@ export default function CouldWeLeaveTomorrow() {
       </Section>
 
       <Section
-        from={25914}
-        to={28094}
+        from={26038}
+        to={28218}
         line={17}
         phone={3574}
-        tablet={3816.5}
+        tablet={3392.3}
         small={3785.4}
         className="bg-[#fdeb8f] pb-[23px] lg:pb-6"
       >
@@ -2285,11 +2290,11 @@ export default function CouldWeLeaveTomorrow() {
               who comes looking for help should find an empty room.
             </p>
           </div>
-          <ol className="mt-[22px] grid grid-cols-2 border-t border-l border-current max-lg:mr-[calc(var(--m)-36px)] lg:col-span-full lg:mt-[calc(21*var(--px))] lg:grid-cols-6">
+          <ol className="mt-[22px] grid grid-cols-2 border-t border-l border-current md:grid-cols-3 max-lg:mr-[calc(var(--m)-36px)] lg:col-span-full lg:mt-[calc(21*var(--px))] lg:grid-cols-6">
             {Array.from({ length: 12 }, (_, week) => (
               <li
                 key={week}
-                className={`relative h-[215px] border-r border-b border-current px-3 pt-[46px] text-[14px] leading-[18px] lg:h-[calc(271*var(--px))] lg:px-4 lg:pt-3.5 lg:text-[length:max(12px,calc(16*var(--px)))] lg:leading-5 ${SANS}`}
+                className={`relative h-[215px] border-r border-b border-current px-3 pt-[46px] md:h-[211px] md:pt-2.5 text-[14px] leading-[18px] lg:h-[calc(271*var(--px))] lg:px-4 lg:pt-3.5 lg:text-[length:max(12px,calc(16*var(--px)))] lg:leading-5 ${SANS}`}
               >
                 <ZineArt
                   name={`008-week-${(week % 4) + 1}`}
@@ -2306,7 +2311,7 @@ export default function CouldWeLeaveTomorrow() {
                 <Blank className="block! h-[33px]!" />
                 <span
                   aria-hidden="true"
-                  className="absolute inset-x-3 top-[138px] grid gap-[30px] lg:inset-x-4 lg:top-[calc(163*var(--px))] [&>span]:h-px [&>span]:bg-current"
+                  className="absolute inset-x-3 top-[138px] grid gap-[30px] md:top-[134px] lg:inset-x-4 lg:top-[calc(163*var(--px))] [&>span]:h-px [&>span]:bg-current"
                 >
                   <span />
                   <span />
@@ -2328,11 +2333,11 @@ export default function CouldWeLeaveTomorrow() {
       </Section>
 
       <Section
-        from={28094}
-        to={30264}
+        from={28218}
+        to={30388}
         line={18}
         phone={2404.4}
-        tablet={2876}
+        tablet={1847}
         small={2378.9}
         className="bg-[#dcebcb] pb-[23px] lg:pb-8"
       >
@@ -2356,11 +2361,11 @@ export default function CouldWeLeaveTomorrow() {
             Give it an hour or two. One person writes. Use initials for people.
             Do not photograph the page. Keep it with the list.
           </p>
-          <ol className="mt-[22px] grid gap-7 max-lg:mr-[calc(var(--m)-36px)] lg:col-span-full lg:mt-[calc(46*var(--px))] lg:grid-flow-col lg:grid-cols-2 lg:grid-rows-4 lg:gap-x-14 lg:gap-y-0">
+          <ol className="mt-[22px] grid gap-7 max-lg:mr-[calc(var(--m)-36px)] md:max-lg:grid-cols-2 md:max-lg:gap-x-6 lg:col-span-full lg:mt-[calc(46*var(--px))] lg:grid-flow-col lg:grid-cols-2 lg:grid-rows-4 lg:gap-x-14 lg:gap-y-0">
             {QUESTIONS.map((question, index) => (
               <li
                 key={index}
-                className="text-[23px] leading-[25px] lg:min-h-[calc(197*var(--px))] lg:text-[length:calc(31*var(--px))] lg:leading-[calc(33*var(--px))]"
+                className="text-[23px] leading-[25px] md:max-lg:flex md:max-lg:flex-col md:max-lg:justify-between lg:min-h-[calc(197*var(--px))] lg:text-[length:calc(31*var(--px))] lg:leading-[calc(33*var(--px))]"
               >
                 <div className="grid grid-cols-[42px_1fr] lg:min-h-[calc(69*var(--px))] lg:grid-cols-[calc(66*var(--px))_1fr]">
                   <span
@@ -2380,13 +2385,16 @@ export default function CouldWeLeaveTomorrow() {
             ))}
           </ol>
           <p
-            className={`mt-[38px] text-wrap text-[length:calc(52*var(--px))] leading-[1.12] max-lg:mr-[calc(var(--m)-36px)] lg:col-span-full lg:mt-0 lg:-ml-1.5 lg:text-[length:calc(104*var(--px))] lg:leading-[1.1] ${DOUBLE}`}
+            className={`mt-[38px] text-wrap text-[length:calc(52*var(--px))] leading-[1.12] md:max-lg:mt-[35px] md:max-lg:text-[66px] md:max-lg:leading-[1.25] max-lg:mr-[calc(var(--m)-36px)] lg:col-span-full lg:mt-0 lg:-ml-1.5 lg:text-[length:calc(104*var(--px))] lg:leading-[1.1] ${DOUBLE}`}
           >
-            We leave <Blank className="w-full border-b-[3px]! lg:w-[4.52em]" />{" "}
-            on <Blank className="w-full border-b-[3px]! lg:w-[1.92em]" />{" "}
+            We leave{" "}
+            <Blank className="w-full border-b-[3px]! md:w-[2.8em] lg:w-[4.52em]" />{" "}
+            on{" "}
+            <Blank className="w-full border-b-[3px]! md:w-[1.6em] lg:w-[1.92em]" />{" "}
             <br className="max-lg:hidden" />
-            if <Blank className="w-[1.6em] border-b-[3px]! lg:w-[1.92em]" /> of
-            us <Whole>say yes.</Whole>
+            if{" "}
+            <Blank className="w-[1.6em] border-b-[3px]! md:w-[2em] lg:w-[1.92em]" />{" "}
+            of us <Whole>say yes.</Whole>
           </p>
           <p
             className={`mt-6 max-lg:mr-[var(--r)] lg:col-span-full lg:mt-[calc(57*var(--px))] ${CAPTION}`}
@@ -2398,8 +2406,8 @@ export default function CouldWeLeaveTomorrow() {
       </Section>
 
       <Section
-        from={30264}
-        to={32414}
+        from={30388}
+        to={32538}
         line={19}
         phone={2924.6}
         tablet={2716.8}
@@ -2667,12 +2675,9 @@ export default function CouldWeLeaveTomorrow() {
               leave <br className="md:max-lg:hidden" />
               tomorrow?
             </p>
-            <p className="mt-2 flex gap-[34px] font-[family-name:var(--font-double)] text-[34px] leading-10 lg:mt-2.5 lg:text-[length:calc(48*var(--px))] lg:leading-[calc(54*var(--px))]">
+            <p className="mt-2 flex gap-[calc(34px+0.21em)] font-[family-name:var(--font-double)] text-[34px] leading-10 lg:mt-2.5 lg:text-[length:calc(48*var(--px))] lg:leading-[calc(54*var(--px))]">
               {["Yes", "No"].map((answer) => (
-                <span
-                  key={answer}
-                  className="flex items-center gap-[calc(8px+0.21em)]"
-                >
+                <span key={answer} className="flex items-center gap-2">
                   <span aria-hidden="true" className="size-6 bg-white" />
                   {answer}
                 </span>
@@ -2683,7 +2688,7 @@ export default function CouldWeLeaveTomorrow() {
         <Placed
           name="008-goodbye"
           alt="The crowd from the cover on its wheel, on its way off the right side of the page."
-          place={[560, 31694, 960, 559.3]}
+          place={[560, 31818, 960, 559.3]}
           phone={[390, 250.5]}
           className="max-lg:mt-[calc(30px+40*var(--px))] max-lg:pb-[calc(75*var(--px))]"
         />
