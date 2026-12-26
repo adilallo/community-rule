@@ -28,6 +28,7 @@ import { mergeIntoAccountDraft } from "../../../../lib/create/mergeIntoAccountDr
 import messages from "../../../../messages/en/index";
 import { forgetCommunityCardVisit } from "../utils/communityCardVisit";
 import { CREATE_ROUTES } from "../utils/createFlowPaths";
+import { deleteSavedDraft } from "../utils/deleteSavedDraft";
 import { isCreateDialogOpen } from "../utils/isCreateDialogOpen";
 import { isAccountDraftUnread } from "../utils/unreadAccountDraft";
 
@@ -171,6 +172,10 @@ export function useCreateFlowExit({
           summary: summary ?? null,
           document,
         });
+        const { serverDraftRevision } = draftState;
+        if (user && !accountDraftUnread && serverDraftRevision) {
+          await deleteSavedDraft(serverDraftRevision);
+        }
       } else if (createFlowStateHasProgress(draftState)) {
         if (accountDraftUnread) {
           if (!accountDraft) {

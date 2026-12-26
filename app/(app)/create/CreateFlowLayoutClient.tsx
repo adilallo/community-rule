@@ -101,6 +101,7 @@ import {
 } from "../../../lib/create/invitePaths";
 import { useEditFinishedRule } from "./hooks/useEditFinishedRule";
 import { useLastPublishedRule } from "./hooks/useLastPublishedRule";
+import { useReopenedRuleEdit } from "./hooks/useReopenedRuleEdit";
 import { createFlowStateHasAnswers } from "../../../lib/create/finishedAnswers";
 import { saveLinkSentMessage } from "../../../lib/create/exitMessages";
 import { isCreateDialogOpen } from "./utils/isCreateDialogOpen";
@@ -171,7 +172,12 @@ const DRAFT_TOO_LONG = /must contain at most|too_big|String must contain/i;
 function dropLogoOfOtherDraft(): Partial<CreateFlowState> {
   void clearPendingCommunityAvatarFile();
   forgetFlushedCommunityAvatarUrl();
-  return { communityAvatarUrl: undefined, communityAvatarFileName: undefined };
+  return {
+    communityAvatarUrl: undefined,
+    communityAvatarFileName: undefined,
+    // Saving the Rule would otherwise delete that draft from the account.
+    serverDraftRevision: undefined,
+  };
 }
 
 function CreateFlowSessionShell({ children }: { children: ReactNode }) {
@@ -375,6 +381,20 @@ function CreateFlowLayoutContent({
       finishedRef.current = true;
       clearState();
     },
+  });
+  const isEditingFinishedRule =
+    currentStep === "edit-rule" ||
+    (currentStep === "final-review" &&
+      (state.editingPublishedRuleId?.trim() ?? "").length > 0);
+  const {
+    status: reopenedStatus,
+    retry: retryReopening,
+    becameNewDraft,
+    closeNewDraftNotice,
+  } = useReopenedRuleEdit({
+    isEditing: isEditingFinishedRule,
+    router,
+    isLeavingRef: finishedRef,
   });
   const [skippingInvites, setSkippingInvites] = useState(false);
   const { takeTypedAddress } = useCreateFlowInviteBox();
@@ -752,24 +772,14 @@ function CreateFlowLayoutContent({
     createFlowStateHasAnswers({ ...state, coreValueDetailsByChipId: undefined });
 
   useEffect(() => {
-    const editingFromCompleted =
-      currentStep === "final-review" &&
-      (state.editingPublishedRuleId?.trim() ?? "").length > 0;
-    if (currentStep !== "edit-rule" && !editingFromCompleted) {
+    if (!isEditingFinishedRule) {
       finishedRef.current = false;
       return;
     }
-    if (finishedRef.current) return;
+    if (finishedRef.current || reopenedStatus !== "ready") return;
     const last = readLastPublishedRule();
-    if (!last) {
-      router.replace(CREATE_ROUTES.completed);
-      return;
-    }
+    if (!last) return;
     const editingId = state.editingPublishedRuleId?.trim() ?? "";
-    if (editingId.length > 0 && editingId !== last.id) {
-      router.replace(CREATE_ROUTES.completed);
-      return;
-    }
     const titleOk =
       typeof state.title === "string" && state.title.trim().length > 0;
     const sectionsClear = (state.sections?.length ?? 0) === 0;
@@ -792,10 +802,11 @@ function CreateFlowLayoutContent({
      *
      * An empty id with that same content is a finished edit. Writing the id
      * back would make the next Finish update the old Rule.
+     *
+     * With the id, an empty name is one the person has just cleared.
      */
     if (
-      titleOk &&
-      (editingId === last.id || editingId.length === 0) &&
+      (titleOk || editingId === last.id) &&
       sectionsClear &&
       !isPublishedRuleHydratePatchIncomplete(state, patch)
     ) {
@@ -818,9 +829,9 @@ function CreateFlowLayoutContent({
       },
     });
   }, [
-    currentStep,
+    isEditingFinishedRule,
+    reopenedStatus,
     isOtherDraftOnScreen,
-    router,
     updateState,
     state.editingPublishedRuleId,
     state.title,
@@ -1051,8 +1062,39 @@ function CreateFlowLayoutContent({
     status: "default" | "danger" | "positive" | "warning";
     title: string;
     description?: string;
-    onClose: () => void;
+    actionLabel?: string;
+    onAction?: () => void;
+    /** Missing on what stays until it is solved. */
+    onClose?: () => void;
   }> = [
+    isEditingFinishedRule &&
+    (reopenedStatus === "failed" || reopenedStatus === "loggedOut")
+      ? {
+          key: `reopenRule-${reopenedStatus}`,
+          status: "danger" as const,
+          title: create.draftHydration.ruleNotLoadedTitle,
+          description: create.draftHydration.ruleNotLoadedDescription,
+          ...(reopenedStatus === "failed"
+            ? {
+                actionLabel: create.draftHydration.loadFailedRetry,
+                onAction: retryReopening,
+              }
+            : {
+                actionLabel: create.draftHydration.ruleNotLoadedLogIn,
+                onAction: () =>
+                  openLogin({ variant: "default", nextPath: loginReturnPath }),
+              }),
+        }
+      : null,
+    becameNewDraft && currentStep === "final-review"
+      ? {
+          key: "becameNewDraft",
+          status: "warning" as const,
+          title: create.draftHydration.ruleClosedTitle,
+          description: create.draftHydration.ruleClosedDescription,
+          onClose: closeNewDraftNotice,
+        }
+      : null,
     draftSaveBannerMessage
       ? {
           key: "draftSave",
@@ -1307,7 +1349,10 @@ function CreateFlowLayoutContent({
                 status={toast.status}
                 title={toast.title}
                 description={toast.description}
+                actionLabel={toast.actionLabel}
+                onAction={toast.onAction}
                 onClose={toast.onClose}
+                hasTrailingIcon={toast.onClose !== undefined}
               />
             </div>
           ))}
@@ -1586,6 +1631,7 @@ function CreateFlowLayoutContent({
                   isPublishing ||
                   isDraftUnread ||
                   (isEditRuleStep && !sessionResolved) ||
+                  (isEditingFinishedRule && reopenedStatus !== "ready") ||
                   (currentStep === "final-review" &&
                     isFinalReviewContinueBlocked(state)) ||
                   isCommunityContextStepBlocked(

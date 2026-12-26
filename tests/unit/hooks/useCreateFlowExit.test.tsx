@@ -108,6 +108,38 @@ describe("useCreateFlowExit", () => {
     expect(router.push).toHaveBeenCalledWith("/");
   });
 
+  it.each([
+    ["deletes the account's draft an edit came from once the Rule is saved", true],
+    ["keeps that draft when the Rule was not saved", false],
+  ])("%s", async (_name, isSaved) => {
+    updatePublishedRule.mockResolvedValue(
+      isSaved ? { ok: true } : { ok: false, error: "x", status: 503 },
+    );
+    deleteServerDraft.mockResolvedValue(true);
+    const savedAt = "2026-12-20T10:00:00.000Z";
+    const { useCreateFlowExit } = await loadExitHook();
+    const { result } = renderHook(() =>
+      useCreateFlowExit({
+        state: {
+          editingPublishedRuleId: "rule-1",
+          serverDraftRevision: savedAt,
+        },
+        currentStep: "edit-rule",
+        clearState,
+        updateState,
+        requestConfirm,
+        router,
+        user,
+      }),
+    );
+    await act(async () => {
+      await result.current();
+    });
+
+    expect(deleteServerDraft.mock.calls).toEqual(isSaved ? [[savedAt]] : []);
+    expect(router.push).toHaveBeenCalledTimes(isSaved ? 1 : 0);
+  });
+
   it("does not PUT an empty remnant over a saved server draft", async () => {
     saveDraftToServer.mockResolvedValue({ ok: true as const });
 

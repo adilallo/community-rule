@@ -209,6 +209,63 @@ describe("useCreateFlowFinalize", () => {
     expect(onPublished).toHaveBeenCalledTimes(1);
   });
 
+  it("deletes the account's draft a saved edit came from, and only that save", async () => {
+    vi.mocked(updatePublishedRule).mockResolvedValue({ ok: true });
+    const savedAt = "2026-12-20T10:00:00.000Z";
+
+    const { result } = renderHook(() =>
+      useCreateFlowFinalize({
+        state: {
+          ...emptyState,
+          editingPublishedRuleId: "existing-id",
+          serverDraftRevision: savedAt,
+        },
+        router,
+        openLogin,
+        updateState,
+        loginReturnPath: "/create/edit-rule",
+        sessionUser: signedIn,
+        onPublished,
+      }),
+    );
+    await act(async () => {
+      await result.current.finalize();
+    });
+
+    expect(vi.mocked(deleteServerDraft).mock.calls).toEqual([[savedAt]]);
+    expect(onPublished).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the account's draft when the edit was refused", async () => {
+    vi.mocked(updatePublishedRule).mockResolvedValue({
+      ok: false,
+      error: "Rule not found",
+      status: 404,
+    });
+
+    const { result } = renderHook(() =>
+      useCreateFlowFinalize({
+        state: {
+          ...emptyState,
+          editingPublishedRuleId: "existing-id",
+          serverDraftRevision: "2026-12-20T10:00:00.000Z",
+        },
+        router,
+        openLogin,
+        updateState,
+        loginReturnPath: "/create/edit-rule",
+        sessionUser: signedIn,
+        onPublished,
+      }),
+    );
+    await act(async () => {
+      await result.current.finalize();
+    });
+
+    expect(deleteServerDraft).not.toHaveBeenCalled();
+    expect(onPublished).not.toHaveBeenCalled();
+  });
+
   it("leaves a saved draft that was never shown here on the account", async () => {
     markAccountDraftUnread(signedIn.id);
     vi.mocked(publishRule).mockResolvedValue({

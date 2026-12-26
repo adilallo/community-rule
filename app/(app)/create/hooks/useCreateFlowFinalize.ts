@@ -6,7 +6,6 @@ import { canonicalJson } from "../../../../lib/create/canonicalJson";
 import { answersVersion } from "../../../../lib/create/finishedAnswers";
 import { stateWithPendingCommunityAvatar } from "../../../../lib/create/flushPendingCommunityAvatar";
 import {
-  deleteServerDraft,
   publishRule,
   updatePublishedRule,
 } from "../../../../lib/create/api";
@@ -34,16 +33,8 @@ import {
   readAnonymousCreateFlowStateUntracked,
 } from "../utils/anonymousDraftStorage";
 import { clearCoreValueDetailsLocalStorage } from "../utils/coreValueDetailsLocalStorage";
+import { deleteSavedDraft } from "../utils/deleteSavedDraft";
 import { isAccountDraftUnread } from "../utils/unreadAccountDraft";
-
-const DRAFT_DELETE_ATTEMPTS = 3;
-
-/** The rule is saved. Keep trying until the source draft is actually gone. */
-async function deleteServerDraftAfterPublish(revision: string): Promise<void> {
-  for (let attempt = 0; attempt < DRAFT_DELETE_ATTEMPTS; attempt += 1) {
-    if (await deleteServerDraft(revision)) return;
-  }
-}
 
 /** A draft started or changed since then may be here by now, and it stays. */
 function clearFinishedAnswersFromBrowser(finished: string): void {
@@ -253,11 +244,9 @@ export function useCreateFlowFinalize({
         state.inviteAttempt !== undefined || failedBefore.length > 0;
 
       const finish = async (landing: { newRule: boolean; ruleId: string }) => {
-        // Saving an edit leaves /api/drafts/me alone: it is not a publish of
-        // the account's in-progress draft.
-        if (landing.newRule && !isGuest && sourceRevision) {
-          await deleteServerDraftAfterPublish(sourceRevision);
-        }
+        // An edit has this only when it came from the account's draft. Another
+        // draft there is left alone.
+        if (!isGuest && sourceRevision) await deleteSavedDraft(sourceRevision);
         if (!mountedRef.current) {
           clearFinishedAnswersFromBrowser(finished);
           return;
