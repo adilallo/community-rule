@@ -9,7 +9,8 @@
     "cancel": "Cancel",
     "next": "Next",
     "remove": "Remove",
-    "finish": "Finish"
+    "finish": "Finish",
+    "opening": "Opening"
   },
   "dialogs": {
     "changesCanBeSaved": "You can save your changes.",

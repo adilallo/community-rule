@@ -57,7 +57,7 @@ export function ConfirmLinkScreen({
   const router = useRouter();
   const titleId = useId();
   const formId = useId();
-  const [submitting, setSubmitting] = useState(false);
+  const [pressed, setPressed] = useState<number | null>(null);
   const hasToken = isWholeLinkToken(token);
   const heading = hasToken
     ? { title, description }
@@ -75,9 +75,9 @@ export function ConfirmLinkScreen({
   }, [heading.title]);
 
   useEffect(() => {
-    // Back can bring this page out of the browser's cache with the button still off.
+    // Back can bring this page out of the browser's cache as it was when it left.
     const onPageShow = (event: PageTransitionEvent) => {
-      if (event.persisted) setSubmitting(false);
+      if (event.persisted) setPressed(null);
     };
     window.addEventListener("pageshow", onPageShow);
     return () => window.removeEventListener("pageshow", onPageShow);
@@ -119,7 +119,7 @@ export function ConfirmLinkScreen({
                   method="POST"
                   action={action}
                   className="hidden"
-                  onSubmit={() => setSubmitting(true)}
+                  onSubmit={() => setPressed(index)}
                 >
                   <input type="hidden" name="token" value={token} />
                   {Object.entries(fields).map(([name, value]) => (
@@ -132,7 +132,8 @@ export function ConfirmLinkScreen({
               showNextButton={!choices}
               nextButtonText={buttonLabel}
               nextButtonForm={`${formId}-0`}
-              nextButtonDisabled={submitting}
+              nextButtonLoading={pressed !== null}
+              nextButtonLoadingText={messages.common.buttons.opening}
               nextButtonAutoFocus
               startContent={<LoginBackLink />}
               footerContent={choices?.map(({ label }, index) => (
@@ -142,7 +143,9 @@ export function ConfirmLinkScreen({
                   form={`${formId}-${index}`}
                   buttonType={index === 0 ? "filled" : "outline"}
                   size="medium"
-                  disabled={submitting}
+                  disabled={pressed !== null && pressed !== index}
+                  loading={pressed === index}
+                  loadingText={messages.common.buttons.opening}
                 >
                   {label}
                 </Button>
