@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { CreateFlowState } from "../../app/(app)/create/types";
 import { buildPublishPayload } from "../../lib/create/buildPublishPayload";
 import { withoutLibraryWordingRecord } from "../../lib/create/finishedCardWording";
+import { methodSupportTextFor } from "../../lib/create/finalReviewChipPresets";
 import { customMethodCardFieldBlocksByIdSchema } from "../../lib/create/customMethodCardFieldBlocks";
 import { consensusSentence } from "../../lib/create/consensusShare";
 import {
@@ -262,15 +263,12 @@ describe("a finished Rule stored only as text", () => {
         },
       ],
     });
-    expect(
-      printedCard(finish(reopened), "Changing this Rule").blocks,
-    ).toContainEqual({
-      label: "Core principle",
-      body: "We change it at the yearly meeting.",
-    });
+    expect(printedCard(finish(reopened), "Changing this Rule").blocks).toEqual([
+      { label: "", body: "We change it at the yearly meeting." },
+    ]);
   });
 
-  const decisionInText = (title: string, level: string) => ({
+  const decisionInText = (title: string, level: string, steps = "") => ({
     sections: [
       {
         categoryName: "Decision-making",
@@ -280,6 +278,9 @@ describe("a finished Rule stored only as text", () => {
             body: "",
             blocks: [
               { label: "Core principle", body: "We decide together." },
+              ...(steps
+                ? [{ label: "Step-by-step instructions", body: steps }]
+                : []),
               { label: "Consensus level", body: level },
             ],
           },
@@ -346,19 +347,41 @@ describe("a finished Rule stored only as text", () => {
     ]);
   });
 
-  it.each([
+  const LINES_WITHOUT_A_LEVEL = [
     "At least three quarters of those who vote",
     "Our supermajority share",
-  ])("stores no level for a card that never had one: %s", (line) => {
-    const reopened = edit(decisionInText("Supermajority rule", line));
-    expect(
-      reopened.decisionApproachDetailsById?.["supermajority-rule"],
-    ).not.toHaveProperty("consensusLevel");
-    expect(reopened.customMethodCardFieldBlocksById).toBeUndefined();
-    expect(printedLevels(finish(reopened), "Supermajority rule")).toEqual([
-      "At least three quarters of those who vote",
-    ]);
-  });
+  ];
+
+  it.each(LINES_WITHOUT_A_LEVEL)(
+    "stores no level for a card that never had one: %s",
+    (line) => {
+      const reopened = edit(
+        decisionInText(
+          "Supermajority rule",
+          line,
+          "It passes with three quarters of the votes.",
+        ),
+      );
+      expect(
+        reopened.decisionApproachDetailsById?.["supermajority-rule"],
+      ).not.toHaveProperty("consensusLevel");
+      expect(reopened.customMethodCardFieldBlocksById).toBeUndefined();
+      expect(printedLevels(finish(reopened), "Supermajority rule")).toEqual([
+        "At least three quarters of those who vote",
+      ]);
+    },
+  );
+
+  it.each(LINES_WITHOUT_A_LEVEL)(
+    "keeps that line where the steps do not name the share: %s",
+    (line) => {
+      const finished = finish(
+        edit(decisionInText("Supermajority rule", line, "We count hands.")),
+      );
+      expect(printedLevels(finished, "Supermajority rule")).toEqual([line]);
+      expect(finish(edit(finished))).toEqual(finished);
+    },
+  );
 
   it.each([
     ["Majority rule", "Two thirds, or everyone if it is about money"],
@@ -405,6 +428,113 @@ describe("a finished Rule stored only as text", () => {
         words,
       ]);
     }
+  });
+});
+
+describe("the words above the parts of a card stored only as text", () => {
+  const own = "How the garden decides";
+  const inText = (
+    title: string,
+    body: string,
+    blocks: Array<{ label: string; body: string }> = [],
+  ) => ({
+    sections: [
+      {
+        categoryName: "Decision-making",
+        entries: [{ title, body, blocks }],
+      },
+    ],
+  });
+  const principle = { label: "Core principle", body: "We decide together." };
+  const added = { label: "In the rain", body: "We meet in the porch." };
+  const long = "We ask everyone before we dig. ".repeat(30).trim();
+
+  it.each([
+    ["alone on a library card", "Majority rule", long, []],
+    ["alone on an own card", own, long, []],
+    [
+      "short, above a library card's part",
+      "Majority rule",
+      "We vote.",
+      [principle],
+    ],
+    ["short, above an own card's part", own, "We vote.", [principle]],
+    ["short, above an added part", own, "We vote.", [added]],
+    ["long, above an added part", own, long, [added]],
+    ["long, above a library card's added part", "Majority rule", long, [added]],
+  ])("stay first and get no heading: %s", (_name, title, words, blocks) => {
+    const finished = finish(edit(inText(title, words, blocks)));
+    const { body, blocks: printed = [] } = printedCard(finished, title);
+    expect([...(body ? [{ label: "", body }] : []), ...printed]).toEqual([
+      { label: "", body: words },
+      ...blocks,
+    ]);
+    expect(finish(edit(finished))).toEqual(finished);
+  });
+
+  it("go in the first part when they are too long to stand above it", () => {
+    const { body, blocks } = printedCard(
+      finish(edit(inText("Majority rule", long, [principle]))),
+      "Majority rule",
+    );
+    expect(body).toBe("");
+    expect(blocks).toEqual([
+      { ...principle, body: `${long}\n\n${principle.body}` },
+    ]);
+  });
+
+  it("are printed also when they are the library's own summary", () => {
+    const summary = methodSupportTextFor("decisionApproaches", "majority-rule");
+    const finished = finish(
+      edit(inText("Majority rule", summary, [principle])),
+    );
+    expect(JSON.stringify(printedCard(finished, "Majority rule"))).toContain(
+      summary,
+    );
+  });
+
+  it("can be changed without losing a word", () => {
+    const reopened = edit(inText("Majority rule", long));
+    const [opening] =
+      reopened.customMethodCardFieldBlocksById!["majority-rule"];
+    const words = `${long} ${long}`;
+    const draft: Partial<CreateFlowState> = {
+      ...reopened,
+      customMethodCardFieldBlocksById: {
+        "majority-rule": [
+          { ...opening, placeholderText: words } as typeof opening,
+        ],
+      },
+    };
+    const changed = createFlowStateSchema.parse(
+      JSON.parse(JSON.stringify(draft)),
+    ) as CreateFlowState;
+    expect(printedCard(finish(changed), "Majority rule").blocks).toEqual([
+      { label: "", body: words },
+    ]);
+  });
+});
+
+describe("what a value means", () => {
+  it("keeps its paragraphs apart from the signals", () => {
+    const words = {
+      meaning: "We check in.\n\nWe ask twice.",
+      signals: "Nobody called.\n\nNobody came.",
+    };
+    const finished = finish({
+      title: "Tern Street Tool Library",
+      selectedCoreValueIds: ["ecology"],
+      coreValuesChipsSnapshot: [
+        { id: "ecology", label: "Ecology", state: "selected" },
+      ],
+      coreValueDetailsByChipId: { ecology: words },
+    });
+    const reopened = edit({
+      sections: parsePublishedDocumentForCommunityRuleDisplay(finished),
+    });
+    expect(Object.values(reopened.coreValueDetailsByChipId ?? {})).toEqual([
+      words,
+    ]);
   });
 });
 
