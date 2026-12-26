@@ -388,7 +388,7 @@ for (const { width, height, step, title, draft } of [
   { width: 390, height: 844, step: 0, title: 93, draft: SIX_TILES },
   { width: 390, height: 844, step: 1, title: 93, draft: SIX_TILES },
   { width: 390, height: 844, step: 3, title: 93, draft: SIX_TILES },
-  { width: 390, height: 844, step: 3, title: 102, draft: TEMPLATE_CONFLICT },
+  { width: 390, height: 844, step: 3, title: 132, draft: TEMPLATE_CONFLICT },
 ]) {
   test.describe(`${width} by ${height}`, () => {
     test.use({ viewport: { width, height } });
@@ -405,6 +405,29 @@ for (const { width, height, step, title, draft } of [
     });
   });
 }
+
+/** The design draws Conflict ladder with a longer sentence than the library has. */
+const DRAWN_CONFLICT_LADDER =
+  "We talk one-on-one first. Then each of us brings a friend to negotiate. The people we name step in last, or right away if someone is unsafe.";
+
+test.describe("390 by 844, with the design's words", () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test("a template's conflict deck starts its title at 102", async ({
+    page,
+  }) => {
+    await openDeck(page, DECKS[3]!, TEMPLATE_CONFLICT);
+    await page
+      .locator('[data-card-id="conflict-ladder"]')
+      .getByText(/^We talk/)
+      .evaluate((line, words) => {
+        line.textContent = words;
+      }, DRAWN_CONFLICT_LADDER);
+    expect(Math.abs((await readPlace(page)).title - 102)).toBeLessThanOrEqual(
+      1,
+    );
+  });
+});
 
 test.describe("before the scripts have run, 768 by 1400", () => {
   test.use({
