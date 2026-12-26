@@ -203,19 +203,19 @@ describe("buildRuleStakeholderInviteMail", () => {
     expect(html + text).not.toContain("Sunday");
   });
 
-  it("puts the message and who wrote it under the first paragraph, once", () => {
+  it("puts who wrote the message, then the message, under the first paragraph, once", () => {
     const { html, text } = build("We meet on Sunday.\nBring a chair.");
     const under = "Nobody has agreed to it yet.";
     expect(text).toContain(
-      `${under}\n\nWe meet on Sunday.\nBring a chair.\nFrom maya@example.org\n\n`,
+      `${under}\n\nFrom maya@example.org\nWe meet on Sunday.\nBring a chair.\n\n`,
     );
     expect(
       html.split("We meet on Sunday.<br />Bring a chair.</p>"),
     ).toHaveLength(2);
     const at = [
       under,
-      "We meet on Sunday.",
       ">From maya@example.org</p>",
+      "We meet on Sunday.",
       "Read the Rule</a>",
     ].map((part) => html.indexOf(part));
     expect(at).not.toContain(-1);
@@ -228,6 +228,9 @@ describe("buildRuleStakeholderInviteMail", () => {
       const { html, text } = build(message);
       expect(html).not.toContain("From ");
       expect(html).not.toMatch(/<p[^>]*>\s*<\/p>/);
+      expect(html).not.toContain(
+        "border-left:1px solid #000000;padding:0 0 0 16px",
+      );
       expect(text).not.toContain("From ");
       expect(text).not.toContain("\n\n\n");
     },

@@ -112,7 +112,7 @@ export function buildRuleStakeholderInviteMail(
     "",
     intro,
     "",
-    ...(message ? [message, from, ""] : []),
+    ...(message ? [from, message, ""] : []),
     "Read the Rule",
     verifyUrl,
     "",
@@ -180,10 +180,16 @@ function inviteHtml(opts: {
   const intro = escapeHtml(opts.intro);
   const messageHtml = opts.message
     ? `
-            <p style="margin:0 0 8px;font-family:Inter,Arial,sans-serif;font-size:18px;line-height:24px;color:#000000;">${escapeHtml(
-              opts.message,
-            ).replace(/\n/g, "<br />")}</p>
-            <p style="margin:0 0 32px;font-family:Inter,Arial,sans-serif;font-size:14px;line-height:20px;color:#464646;">${escapeHtml(opts.from)}</p>`
+            <table role="presentation" cellpadding="0" cellspacing="0">
+              <tr>
+                <td style="border-left:1px solid #000000;padding:0 0 0 16px;">
+                  <p style="margin:0 0 4px;font-family:Inter,Arial,sans-serif;font-size:16px;line-height:24px;font-weight:500;color:#000000;">${escapeHtml(opts.from)}</p>
+                  <p style="margin:0;font-family:Inter,Arial,sans-serif;font-size:16px;line-height:24px;color:#303030;">${escapeHtml(
+                    opts.message,
+                  ).replace(/\n/g, "<br />")}</p>
+                </td>
+              </tr>
+            </table>`
     : "";
   const verifyHref = escapeHtml(opts.verifyUrl);
   const copyHref = escapeHtml(opts.copyUrl);
@@ -234,8 +240,8 @@ function inviteHtml(opts: {
         <tr>
           <td style="padding:40px 32px 56px;">
             <h1 style="margin:0 0 16px;font-family:'Bricolage Grotesque',Arial,sans-serif;font-size:36px;line-height:44px;font-weight:700;color:#000000;">${heading}</h1>
-            <p style="margin:0 0 32px;font-family:Inter,Arial,sans-serif;font-size:18px;line-height:24px;color:#303030;">${intro}</p>${messageHtml}
-            <p style="margin:0 0 16px;">
+            <p style="margin:0 0 ${opts.message ? "16px" : "32px"};font-family:Inter,Arial,sans-serif;font-size:18px;line-height:24px;color:#303030;">${intro}</p>${messageHtml}
+            <p style="margin:${opts.message ? "32px" : "0"} 0 16px;">
               <a href="${verifyHref}" style="display:inline-block;background:#141414;color:#ffffff;font-family:Inter,Arial,sans-serif;font-size:16px;line-height:20px;font-weight:500;text-decoration:none;border-radius:9999px;padding:12px 16px;">Read the Rule</a>
             </p>
             <p style="margin:0 0 4px;font-family:Inter,Arial,sans-serif;font-size:14px;line-height:20px;color:#464646;">Or paste this link into a browser</p>
