@@ -841,7 +841,9 @@ test.describe("See all on a phone", () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
   for (const deck of DECKS) {
-    test(`${deck.step} starts the first agreement's words at 309`, async ({
+    // The question on Decisions takes four lines, the others three.
+    const place = deck.step === "decision-approaches" ? 345 : 309;
+    test(`${deck.step} starts the first agreement's words at ${place}`, async ({
       page,
     }) => {
       await openDeck(page, deck, null);
@@ -856,7 +858,7 @@ test.describe("See all on a phone", () => {
           );
           return words.getBoundingClientRect().top;
         });
-      expect(top).toBeCloseTo(309, 0);
+      expect(top).toBeCloseTo(place, 0);
     });
   }
 });
