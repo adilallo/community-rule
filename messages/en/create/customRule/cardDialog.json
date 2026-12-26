@@ -74,8 +74,8 @@
   },
   "library": {
     "changed": "You changed this agreement.",
-    "goBack": "Go back to the library agreement",
-    "restored": "This is the library agreement again.",
+    "goBack": "Go back to the library version",
+    "restored": "This is the library version again.",
     "undo": "Undo"
   },
   "removed": {

@@ -56,7 +56,7 @@
   "duplicate": "Make a copy",
   "duplicateNamed": "Make a copy of {{title}}",
   "duplicateSuccessTitle": "Your copy is ready",
-  "duplicateSuccessDescription": "{{title}} is in your Rules.",
+  "duplicateSuccessDescription": "{{title}} is in Your Rules.",
   "deleteRule": "Delete",
   "deleteNamed": "Delete {{title}}",
   "deleteRuleConfirm": "Delete this finished Rule? This cannot be undone.",

@@ -138,7 +138,7 @@ describe("sectionFromDecision", () => {
       "a card that never had a number",
       "supermajority-rule",
       undefined,
-      "At least three quarters of those who vote",
+      "Three quarters of the active members who vote",
     ],
     [
       "lazy consensus with a number",
@@ -150,7 +150,45 @@ describe("sectionFromDecision", () => {
       "lazy consensus without one",
       "lazy-consensus",
       0,
-      "Every active member. Silence counts as consent.",
+      "Every active member. Saying nothing counts as consent.",
+    ],
+    ["weight", "weighted-voting", 51, "More than half of the weight cast"],
+    [
+      "an everyday token vote",
+      "token-votes-for-everyday-decisions",
+      51,
+      "More than half of the votes cast",
+    ],
+    [
+      "a big token vote",
+      "token-votes-for-big-decisions",
+      67,
+      "At least two thirds of the token votes cast and more than half of the members who vote",
+    ],
+    [
+      "a big token vote moved by the community",
+      "token-votes-for-big-decisions",
+      80,
+      "At least 80 percent of the token votes cast and more than half of the members who vote",
+    ],
+    ["weight at every vote", "weighted-voting", 100, "All of the weight cast"],
+    [
+      "an everyday token vote at every vote",
+      "token-votes-for-everyday-decisions",
+      100,
+      "All of the votes cast",
+    ],
+    [
+      "a big token vote at every vote",
+      "token-votes-for-big-decisions",
+      100,
+      "All of the token votes cast and more than half of the members who vote",
+    ],
+    [
+      "a token vote without a number",
+      "token-votes-for-big-decisions",
+      0,
+      "No number set. It depends on how each decision is made.",
     ],
   ])("prints %s in words", (_name, id, consensusLevel, body) => {
     const section = sectionFromDecision([
@@ -223,7 +261,7 @@ describe("sectionFromDecision", () => {
       "closing-the-group",
     ]) {
       expect(consensusLine(id), id).toBe(
-        "At least three quarters of those who vote",
+        "Three quarters of the active members who vote",
       );
       expect(
         decisionApproachPresetFor(id).stepByStepInstructions,

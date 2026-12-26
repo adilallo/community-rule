@@ -20,12 +20,16 @@ import {
   conflictManagementPresetFor,
   decisionApproachPresetFor,
   membershipPresetFor,
+  isLibrarySummary,
   methodLabelFor,
   methodSupportTextFor,
 } from "./finalReviewChipPresets";
 import { CONSENSUS_DEFAULT_LEVEL, stepsWithShare } from "./consensusShare";
 import { withoutDecisionApproachKeyResourceLabels } from "./decisionApproachKeyResources";
-import { isEarlierAgreementText } from "./earlierLibraryWords";
+import {
+  earlierAgreementTexts,
+  isEarlierAgreementText,
+} from "./earlierLibraryWords";
 import { finishedDecisionSteps } from "./finishedCardWording";
 import { foldCopiedOwnParts } from "./methodCardOwnParts";
 import {
@@ -258,8 +262,17 @@ export function decisionStepsWithShare(
   const details = decisionApproachPresetFor(cardId);
   return stepsWithShare(steps, fromLevel, toLevel, {
     level: methodCardConsensusLevel({ cardId, details }) ?? 0,
-    // A copied Rule can hold the text as it was printed.
-    steps: [details.stepByStepInstructions, ...finishedDecisionSteps(cardId)],
+    // A copied Rule can hold the text as it was printed, and an older draft
+    // the library's earlier text.
+    steps: [
+      details.stepByStepInstructions,
+      ...finishedDecisionSteps(cardId),
+      ...earlierAgreementTexts(
+        "decisionApproaches",
+        cardId,
+        "stepByStepInstructions",
+      ),
+    ],
   });
 }
 
@@ -456,6 +469,9 @@ export function differsFromLibraryCard(copy: MethodCardWorkingCopy): boolean {
   );
   return hasMethodCardChanged(library, {
     ...drafted,
+    summary: isLibrarySummary(copy.group, copy.cardId, copy.summary)
+      ? library.summary
+      : copy.summary,
     details: { ...drafted.details, ...Object.fromEntries(untouched) },
   });
 }
