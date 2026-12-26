@@ -30,4 +30,14 @@ describe("CaseStudy", () => {
       ),
     ).toBe("case-study-mutual-aid");
   });
+
+  it("leaves space around the medics' badge only", () => {
+    const box = (surface: "lavender" | "neutral" | "rose") =>
+      render(<CaseStudy surface={surface} />).container.querySelector(
+        "[data-case-study-art]",
+      )?.parentElement;
+    expect(box("rose")).toHaveClass("inset-[6.75%]");
+    expect(box("lavender")).toHaveClass("inset-0");
+    expect(box("neutral")).toHaveClass("inset-0");
+  });
 });
