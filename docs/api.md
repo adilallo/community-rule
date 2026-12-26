@@ -27,6 +27,7 @@ grants only the access described below.
 | POST | `/api/uploads` | Multipart `file` and `purpose`. Guests can send `communityAvatar` with Content-Length. A session also allows `customMethodAttachment`. | JSON file metadata. The server attempts to set a guest grant cookie. |
 | GET | `/api/uploads/[id]` | Depends on the linked Rule, draft or upload grant. See below. | File bytes with the stored content type. PDFs download as attachments. |
 | GET | `/api/create-flow/methods` | Public. Supply `section` for methods or core values. | JSON catalog. |
+| POST | `/api/places/search` | Public. Send the typed `text`, 2 to 200 characters. It is in the body and not logged. | JSON with up to four `places`. An empty list means no match. A 503 means the search failed or no list was loaded. |
 | POST | `/api/create-flow/started` | Anyone. The browser sends it, empty and without cookies, when a new Rule gets its first answer. Adds one to that week's total. Limited per network and for the whole site. | 204. |
 | POST | `/api/visits` | Anyone. The browser sends `path`, and as `from` the name of the website the person came from, without cookies. Adds one to the page's total for the day and the website's for the week. The server decides which names it keeps. Nothing is counted with `DNT: 1`, for a page that shows a Rule, or over the limits. | 204, counted or not. |
 | GET | `/api/templates` | Public. Repeat `facet.<group>=<value>` to rank templates. | JSON templates and optional scores. |
@@ -66,14 +67,16 @@ redirects with 303. Keep links, tokens and cookies out of logs and reports.
 - A private Rule allows the owner, a matching invited email or linked user,
   the guest claimant and named admins. Privileged reads of nonpublic Rules
   are logged. An inaccessible Rule can return 404. In an invitation session it
-  returns 401 whether or not the Rule exists.
+  returns 401 whether or not the Rule exists. A lookup that fails returns 500,
+  so a 404 always means deleted or not readable.
 - Sharing a private Rule by link requires `communityAgreed: true`. Anyone
   with the current `/r/[shareSlug]` link can read it there. The Rule API
   lookup by ID grants no extra access for link sharing. Only
   `public_and_featured` Rules appear in the public list.
 - Both upload routes need `UPLOAD_ROOT`. A file attached to a Rule follows
   its read policy, including link access for a shared-by-link Rule when
-  someone has the file URL. Draft files require the draft owner. Unattached
+  someone has the file URL. Only the owner can still read a file that the
+  Rule no longer shows. Draft files require the draft owner. Unattached
   files require the uploader's account or a signed-out browser with the
   grant. An invitation session also reads the files of a copy it made, though
   not the copy itself. Denied reads return 404.

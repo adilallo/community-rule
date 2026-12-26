@@ -8,7 +8,11 @@ import {
   createFlowStateFromPublishedRule,
   methodSectionsPinsFromPublishedHydratePatch,
 } from "./publishedDocumentToCreateFlowState";
-import { keepStoredTypeAndPlace } from "./publishedRuleAnalytics";
+import {
+  keepStoredTypeAndPlace,
+  withoutPickedPlace,
+} from "./publishedRuleAnalytics";
+import { withoutExtraSections } from "./withoutExtraSections";
 
 function sortedIds(value: unknown): string {
   if (!Array.isArray(value)) return "";
@@ -110,7 +114,7 @@ export function publishedRuleWasMadeFrom(
       made.ok &&
       made.title === last.title.trim() &&
       trimmedText(made.summary) === trimmedText(last.summary) &&
-      sameCopy(made.document, last.document)
+      sameCopy(made.document, withoutExtraSections(last.document))
     );
   } catch {
     return false;
@@ -167,7 +171,10 @@ export function publishedRuleSaveIsEdit(
     summary: trimmedText(summary),
     document:
       document && typeof document === "object"
-        ? { ...document, surfaceColor: undefined }
+        ? {
+            ...withoutExtraSections(withoutPickedPlace(document)),
+            surfaceColor: undefined,
+          }
         : document,
   });
   if (sameCopy(content(stored), content(saved))) return false;

@@ -1,30 +1,58 @@
-import type { ReactNode } from "react";
 import messages from "../../../../messages/en/index";
-import { ASSETS, getAssetPath } from "../../../../lib/assetUtils";
-import { governanceTemplateIconPath } from "../../../../lib/templates/governanceTemplateCatalog";
+import {
+  getAssetPath,
+  pressImagePath,
+  pressImagesZipPath,
+} from "../../../../lib/assetUtils";
+import Button from "../../../components/buttons/Button";
 
 const { images } = messages.pages.press;
 
-function ShareImage({
+function PictureGroup({
+  label,
+  items,
+  height,
   className,
-  caption,
-  children,
 }: {
+  label: string;
+  items: { slug: string; caption: string; alt: string }[];
+  /** Beside a width of 480. */
+  height: number;
   className: string;
-  caption: string;
-  children: ReactNode;
 }) {
   return (
-    <figure className="flex min-w-0 flex-col gap-[var(--space-300)]">
-      <div
-        className={`flex min-h-[166px] flex-1 flex-col rounded-[var(--radius-400)] p-[var(--space-600)] text-[var(--color-content-invert-primary)] md:min-h-[190px] ${className}`}
-      >
-        {children}
+    <div className="flex flex-col gap-[var(--space-600)]">
+      <h3 className="text-x-small-uppercase uppercase text-[var(--color-content-default-tertiary)]">
+        {label}
+      </h3>
+      <div className="grid gap-[var(--space-600)] md:grid-cols-2 lg:grid-cols-3">
+        {items.map(({ slug, caption, alt }) => {
+          const src = getAssetPath(pressImagePath(slug));
+          const srcLarge = getAssetPath(pressImagePath(`${slug}-2x`));
+          return (
+            <figure
+              key={slug}
+              className="flex min-w-0 flex-col gap-[var(--space-300)]"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={src}
+                srcSet={`${src} 480w, ${srcLarge} 1120w`}
+                sizes="(min-width: 1024px) 30vw, (min-width: 768px) 46vw, 92vw"
+                alt={alt}
+                width={480}
+                height={height}
+                loading="lazy"
+                className={`h-auto w-full ${className}`}
+              />
+              <figcaption className="text-small-paragraph text-[var(--color-content-default-secondary)]">
+                {caption}
+              </figcaption>
+            </figure>
+          );
+        })}
       </div>
-      <figcaption className="text-small-paragraph text-[var(--color-content-default-secondary)]">
-        {caption}
-      </figcaption>
-    </figure>
+    </div>
   );
 }
 
@@ -43,48 +71,30 @@ export default function PressImages() {
         >
           {images.title}
         </h2>
-        <p className="text-large-paragraph text-[var(--color-content-default-secondary)]">
-          {images.body}
-        </p>
-      </div>
-      <div className="flex flex-col gap-[var(--space-600)]">
-        <h3 className="text-x-small-uppercase uppercase text-[var(--color-content-default-tertiary)]">
-          {images.label}
-        </h3>
-        <div className="grid gap-[var(--space-400)] md:grid-cols-2 md:gap-[var(--space-600)] lg:grid-cols-3">
-          <ShareImage
-            caption={images.finding.caption}
-            className="justify-between gap-[var(--space-400)] bg-[var(--color-surface-invert-brand-primary)]"
+        <div className="flex flex-col gap-[var(--space-400)] md:flex-row md:items-baseline md:justify-between md:gap-[var(--space-800)]">
+          <p className="text-large-paragraph text-[var(--color-content-default-secondary)] md:max-w-[560px]">
+            {images.body}
+          </p>
+          <Button
+            href={getAssetPath(pressImagesZipPath())}
+            buttonType="outline"
+            size="large"
+            className="shrink-0 self-end md:self-auto"
           >
-            <p className="font-bricolage-grotesque text-x-small-display">
-              {images.finding.text}
-            </p>
-            <p className="flex items-center gap-[var(--space-200)] font-bricolage-grotesque text-xx-small-display">
-              {images.finding.mark}
-              {/* eslint-disable-next-line @next/next/no-img-element -- brand mark */}
-              <img
-                src={getAssetPath(ASSETS.LOGO)}
-                alt=""
-                className="size-[22px] brightness-0"
-              />
-            </p>
-          </ShareImage>
-          <ShareImage
-            caption={images.template.caption}
-            className="items-center justify-center gap-[var(--space-400)] bg-[var(--color-surface-invert-brand-teal)]"
-          >
-            {/* eslint-disable-next-line @next/next/no-img-element -- template mark */}
-            <img
-              src={getAssetPath(governanceTemplateIconPath(images.template.slug))}
-              alt=""
-              className="size-[64px]"
-            />
-            <p className="font-bricolage-grotesque text-small-heading">
-              {images.template.text}
-            </p>
-          </ShareImage>
+            {images.download}
+          </Button>
         </div>
       </div>
+      <PictureGroup
+        {...images.shareImages}
+        height={252}
+        className="rounded-[var(--radius-400)]"
+      />
+      <PictureGroup
+        {...images.screenshots}
+        height={300}
+        className="rounded-[var(--radius-300)] border border-[var(--color-border-default-tertiary)]"
+      />
     </section>
   );
 }

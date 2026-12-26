@@ -15,6 +15,8 @@ export const ACCOUNT_INVITES_PER_DAY = 300;
 export const ACCOUNT_NEW_RULES_PER_DAY = 20;
 export const WORKSHOP_SIGNUP_IP_PER_HOUR = 10;
 export const WEB_VITALS_POSTS_PER_MINUTE = 30;
+/** Room for a workshop of 40 people behind one address, searching as they type. */
+export const PLACE_SEARCHES_IP_PER_HOUR = 2000;
 /** Room for a workshop on one network. */
 export const STARTED_RULES_IP_PER_HOUR = 40;
 /** Holds down what someone with many networks could add to the total. */

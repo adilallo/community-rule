@@ -226,6 +226,70 @@ Use the [smoke checklist](ops-backend-deploy.md#smoke-checklist)
 for the approved target. Obtain explicit permission for test mail and
 writes. Never use the live smoke procedure on a restored copy.
 
+### 3.6 Load the list of places
+
+The place question searches the `Place` table. The data comes from
+[GeoNames](https://www.geonames.org/) and is not in the repository, so load it
+once per database, and again when you want a newer list. Until then the search
+answers 503 and people can keep the place as they typed it.
+
+```bash
+cloudron exec --app staging.communityrule.info -- \
+  node --max-old-space-size=160 load-places.bundle.cjs
+```
+
+It downloads four files from `download.geonames.org` and prints how many places
+are new or changed.
+
+- **Memory: check first.** The load needs about 335 MB beside the running site,
+  and the app's limit is 768 MB for both. Choose a quiet hour and have the
+  operator look at the app's memory graph in Cloudron. With less than 400 MB
+  free, do not start: the app could be stopped for lack of memory.
+- **Disk.** The list takes about 53 MB in the database after the first load. A
+  reload once a year writes the changed rows anew, and Postgres uses the space
+  of the old ones again. With every row changed it grew to 137 MB and stayed
+  there through further reloads. There is nothing to clean up. A backup grows by
+  the list, not by the old rows.
+
+The new list replaces the old one in one step. After any error, a lost
+connection or a stop half way, the old list stays in use and you can run it
+again. A second run with the same data changes nothing. It never touches Rules
+or drafts. A place that a newer list no longer has is not offered any more, but
+its row stays for drafts that hold its number.
+
+- **The site cannot be reached.** Download `cities500.zip`,
+  `admin1CodesASCII.txt`, `admin2Codes.txt` and `countryInfo.txt` from
+  <https://download.geonames.org/export/dump/> elsewhere, copy them to a folder
+  under `/tmp` in the container and add `--from /tmp/<folder>`.
+- **The new list is much shorter.** The script refuses a list with less than
+  80% of the places in use, because a file may be incomplete. Compare the two
+  numbers it prints. Add `--allow-smaller` only if the shorter list is right.
+
+### 3.7 Match the places people typed before the list
+
+Rules finished before the list existed hold only typed words, so they count as
+"Not on the list". This step gives a Rule its place when exactly one place in
+the list fits the words. Load the list first ([3.6](#36-load-the-list-of-places)).
+
+1. **Look first, always.** This changes nothing and prints how many Rules have
+   a place, are already matched, fit one place, fit several and fit none. It
+   never prints what people typed.
+
+   ```bash
+   cloudron exec --app staging.communityrule.info -- \
+     node --max-old-space-size=160 match-places.bundle.cjs
+   ```
+
+2. **Back up.** Have the operator make a fresh backup of the app and confirm
+   that it succeeded.
+3. **Write.** Run the same command with `--write` at the end.
+
+Only the matched place is added. The typed words, the finished Rule and its
+last-changed date stay as they are. "Boulder" fits several places and is left
+alone; "Boulder, CO" fits one. A name without a state or country is matched
+only when nothing else in the list begins with it. After an error or a stop half way, run it again: Rules already matched are
+skipped. Drafts are not touched.
+
 ## 4. Roll back (code-only)
 
 To revert application code without touching the database:
@@ -312,6 +376,7 @@ process memory. Limits apply **per container**, not globally across instances.
 | Publish with stakeholder invites | per IP | 60 s |
 | Stakeholder add / resend | per IP / invite | 60 s |
 | File upload | per user | 5 s |
+| Place search | per IP | 2,000 an hour, counted in the route itself without times |
 
 Before horizontal scale-out, replace with a shared store (e.g. Redis) or edge
 rate limits.
@@ -474,7 +539,9 @@ node --env-file=.env --import tsx scripts/send-rule-follow-up.ts
 
 Named admins can read finished-Rule counts (folded under five) at
 `/rule-counts`, or `GET /api/ops/rule-counts` with the same session or
-`Authorization: Bearer $OPS_PRUNE_TOKEN`.
+`Authorization: Bearer $OPS_PRUNE_TOKEN`. Places count by their number in the
+list. All places written in someone's own words count together as "Not on the
+list".
 
 The team can read four totals a week at `/weekly-counts`, with the
 workshop password: Rules started, save links sent, Rules finished and, of

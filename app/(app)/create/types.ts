@@ -5,6 +5,7 @@
  * including step types, state management, and context interfaces.
  */
 
+import type { CommunityPlace } from "../../../lib/create/communityPlace";
 import type { CustomMethodCardFieldBlock } from "../../../lib/create/customMethodCardFieldBlocks";
 import type { MethodFacetApiSectionId } from "../../../lib/create/customRuleFacets";
 
@@ -115,6 +116,8 @@ export interface CreateFlowState {
   communityContext?: string;
   /** Optional city or region from the description step. */
   communityLocation?: string;
+  /** The place picked for that text. Read it with `placeOf`. */
+  communityPlace?: CommunityPlace;
   /** Email collected on the “Save your progress” step (Figma Flow — Text `20097:14948`). */
   communitySaveEmail?: string;
   /**
@@ -246,6 +249,11 @@ export interface CreateFlowState {
    * rule (PATCH) instead of POSTing a new rule or only saving a draft.
    */
   editingPublishedRuleId?: string;
+  /**
+   * What that Rule said when these changes were started, from
+   * `publishedRuleVersion`. Missing on drafts from before this was kept.
+   */
+  editingRuleVersion?: string;
   /**
    * Every card of a finished Rule in the order it holds them, set when the Rule
    * is opened for editing. The library's order would move the cards about.

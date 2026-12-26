@@ -21,6 +21,7 @@ import { publishRuleBodySchema } from "../../../../lib/server/validation/createF
 import { readLimitedJson } from "../../../../lib/server/validation/requestBody";
 import { jsonFromZodError } from "../../../../lib/server/validation/zodHttp";
 import { publishedRuleAnalyticsColumns } from "../../../../lib/server/publishedRulePersist";
+import { rulePlaceColumn } from "../../../../lib/server/rulePlace";
 import { publishedRuleSaveIsEdit } from "../../../../lib/create/beginEditingPublishedRule";
 import {
   isOlderDuplicate,
@@ -43,6 +44,8 @@ export const GET = apiRoute<RouteContext>(
       user,
       viaShareSlug: false,
       requestPath: request.nextUrl.pathname,
+      // The create flow takes a 404 for a deleted Rule.
+      throwOnFailedLookup: true,
     });
     if (!resolved) {
       return isInviteSession ? unauthorized() : notFound();
@@ -77,6 +80,7 @@ export const PATCH = apiRoute<RouteContext>(
         document: true,
         orgType: true,
         communityLocation: true,
+        communityPlace: true,
         uneditedCopy: true,
       },
     });
@@ -110,7 +114,7 @@ export const PATCH = apiRoute<RouteContext>(
       return jsonFromZodError(validated.error);
     }
 
-    const { title, summary } = validated.data;
+    const { title, summary, communityPlace } = validated.data;
     const document = keepStoredTypeAndPlace(
       validated.data.document,
       row.document,
@@ -123,6 +127,11 @@ export const PATCH = apiRoute<RouteContext>(
         summary,
         document: document as Prisma.InputJsonValue,
         ...publishedRuleAnalyticsColumns(document),
+        ...(await rulePlaceColumn(
+          document,
+          communityPlace,
+          row.communityPlace,
+        )),
         ...(row.uneditedCopy || isOlderDuplicate(row)
           ? {
               uneditedCopy: !publishedRuleSaveIsEdit(row, {

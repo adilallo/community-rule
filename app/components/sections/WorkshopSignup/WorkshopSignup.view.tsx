@@ -76,7 +76,7 @@ function WorkshopSignupView({
             <h2
               id={WORKSHOP_SIGNUP_ANCHOR_ID}
               tabIndex={-1}
-              className="scroll-mt-6 font-bricolage-grotesque text-x-large-heading outline-none"
+              className="scroll-mt-6 font-bricolage-grotesque text-x-large-heading wrap-anywhere outline-none"
             >
               {copy.title}
             </h2>
@@ -350,7 +350,7 @@ function WorkshopSignupView({
                 </fieldset>
 
                 <div className="flex flex-col items-start gap-4">
-                  <div className="flex items-center gap-4">
+                  <div className="flex items-baseline gap-4">
                     <Button
                       type="submit"
                       size="large"
@@ -369,7 +369,7 @@ function WorkshopSignupView({
                       {notSent}
                     </p>
                   </div>
-                  <p className="text-small-paragraph text-[var(--color-content-default-tertiary)] lg:text-x-small-paragraph">
+                  <p className="text-small-paragraph text-[var(--color-content-default-tertiary)]">
                     {copy.assurance}
                   </p>
                 </div>
@@ -381,7 +381,7 @@ function WorkshopSignupView({
         <aside className="relative flex flex-col gap-6 lg:gap-12 lg:pt-[156px]">
           <div className="flex flex-col gap-6">
             <div className="mb-2 flex flex-col gap-2 md:px-8 lg:px-0">
-              <p className="x-small-label-caps text-[var(--color-content-default-tertiary)]">
+              <p className="text-small-paragraph text-[var(--color-content-default-tertiary)]">
                 {copy.side.eyebrow}
               </p>
               <h3 className="font-bricolage-grotesque text-x-small-heading text-[var(--color-content-default-primary)]">
@@ -390,7 +390,7 @@ function WorkshopSignupView({
             </div>
             {copy.side.questions.map((item) => (
               <div key={item.q} className="flex flex-col gap-2 md:px-8 lg:px-0">
-                <p className="text-[14px] font-bold leading-5 text-[var(--color-content-default-primary)]">
+                <p className="text-medium-label text-[var(--color-content-default-primary)]">
                   {item.q}
                 </p>
                 <p className="text-small-paragraph text-[var(--color-content-default-tertiary)]">
@@ -400,13 +400,13 @@ function WorkshopSignupView({
             ))}
             {hasKit ? (
               <div className="flex flex-col gap-3 rounded-[12px] bg-[var(--color-surface-default-secondary)] p-4 md:px-8 lg:px-4">
-                <p className="text-[14px] font-bold leading-5 text-[var(--color-content-default-primary)]">
+                <p className="text-medium-label text-[var(--color-content-default-primary)]">
                   {copy.side.volunteerTitle}
                 </p>
                 <p className="text-small-paragraph text-[var(--color-content-default-tertiary)]">
                   {copy.side.volunteerBodyBefore}
                   {copy.side.volunteerLink ? (
-                    <a href={copy.side.kitHref} className="underline">
+                    <a href={copy.side.kitHref} className="underline focus-visible:rounded-[var(--radius-100)] focus-visible:outline-none focus-visible:shadow-[var(--shadow-focus-default)]">
                       {copy.side.volunteerLink}
                     </a>
                   ) : null}
@@ -424,7 +424,7 @@ function WorkshopSignupView({
             ) : null}
           </div>
           <div className="flex flex-col gap-6 rounded-[12px] bg-[var(--color-surface-default-secondary)] px-8 py-6 lg:px-6">
-            <p className="x-small-label-caps text-[var(--color-content-default-primary)]">
+            <p className="text-small-paragraph text-[var(--color-content-default-primary)]">
               {copy.side.nextTitle}
             </p>
             <ol className="flex flex-col gap-4">
@@ -571,7 +571,7 @@ function SelectField({
             Boolean(hint) && `${id}-hint`,
             Boolean(message) && `${id}-error`,
           )}
-          className={`${FIELD_ROW_CLASS} cursor-pointer pr-[var(--space-1200)]`}
+          className={`${FIELD_ROW_CLASS} cursor-pointer pr-[var(--space-1200)] has-[option[value='']:checked]:text-[color:var(--color-content-default-tertiary)]`}
         >
           <option value="" disabled={isOff("")}>
             {placeholder}
@@ -581,6 +581,7 @@ function SelectField({
               key={option.id}
               value={option.id}
               disabled={isOff(option.id)}
+              className="text-[color:var(--color-content-default-primary)]"
             >
               {option.label}
             </option>

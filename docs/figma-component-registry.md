@@ -33,7 +33,7 @@ Quick map from the Figma file **Community Rule System** (`agv0VBLiBlcnSAaiAORgPR
 - **`buttons/Button/`** — **`Button.tsx`** + **`index.tsx`**. Variants (**filled**, **outline**, **ghost**) and **`palette`** / **`size`** align with **`lib/propNormalization`**. **`href`** renders an `<a>` when not disabled. `size` sets one size; the `button-xs…xl` utilities change it at a breakpoint, for example `size="small" className="md:button-m"`.
 - **Button / Action Group** has no package. Its buttons are composed in place, as in **`modals/ModalFooter`** and **`navigation/CreateFlowFooter`**.
 - **`buttons/Vertical/`** — icon above a label.
-- **Interaction:** hover and focus change color/border (or opacity/shadow on cards) — they must not scale the control, because that enlarges the label. Reserve `active:scale-[0.98]` for press. Same rule for nav items (`MenuItem`) and cards (`Mini`, `Icon`, article thumbnails).
+- **Interaction:** hover and focus change color/border (or opacity/shadow on cards) — they must not scale the control, because that enlarges the label. A press changes color too, never size. Times come from the `motion-*` classes in `app/tailwind.css`. Same rule for nav items (`MenuItem`) and cards (`Mini`, `Icon`, article thumbnails).
 - **`buttons/InlineTextButton/`** — tertiary inline **`<button>`** (underline, inherited typography) for in-paragraph controls—**not** primary actions.
 
 ## Control conventions (Figma [“Control”](https://www.figma.com/design/agv0VBLiBlcnSAaiAORgPR/Community-Rule-System?node-id=5944-58611) canvas)
@@ -109,7 +109,7 @@ Inventory aligns with [**CR-104**](https://linear.app/community-rule/issue/CR-10
 | Figma (typical) | Code (`app/components/navigation/`) | Notes |
 | --- | --- | --- |
 | Navigation / Footer | **`Footer.tsx`** | Marketing site footer; single module at bucket root. |
-| Navigation / Top | **`Top/`** | **`Top.container.tsx`**, **`Top.view.tsx`**, **`Top.types.ts`**, **`index.tsx`**. **`TopWithPathname.tsx`** wraps **`Top`**: **`folderTop`** from pathname, session sync (**`initialSignedIn`** from server). |
+| Navigation / Top | **`Top/`** | **`Top.container.tsx`**, **`Top.view.tsx`**, **`Top.types.ts`**, **`index.tsx`**. **`TopWithPathname.tsx`** wraps **`Top`**: **`folderTop`** from pathname (colors and the yellow tab only: every page has the same layout), session sync (**`initialSignedIn`** from server). |
 | Navigation / **Menu**; Figma **`.utility/Menu Item`** | **`Menu.tsx`** + **`MenuItem/`** | **`Menu`** — plain wrapper; the surrounding **`nav`** carries the name and there are no menu roles. **`MenuItem/`** — a link with **`palette`**, **`size`**, **`selected`**; hover and focus are CSS. Sizes are the **`menu-item-xs…xl`** utilities, so one item can change size per viewport. |
 | (same Figma family; composable row) | **`NavigationItem/`** | Split package; rows inside **`Top`** and related shells. Overlap with “menu item” frames is **document-only** — do not assume 1:1 Figma node ↔ file without design. |
 | **Link** matrix | **`Link/`** | Figma 21861:21428. Next.js **`Link`** wrapper; `palette` `default` is for light surfaces and `inverse` for dark; used in nav and content (e.g. **`Rule`**). |

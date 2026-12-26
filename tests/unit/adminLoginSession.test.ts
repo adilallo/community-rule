@@ -276,7 +276,10 @@ beforeEach(() => {
     userId: owner.id,
     draftId: null,
     ruleId: "rule-1",
-    rule: { visibility: RULE_VISIBILITY.private },
+    rule: {
+      visibility: RULE_VISIBILITY.private,
+      document: { communityAvatarUrl: `/api/uploads/${UPLOAD_ID}` },
+    },
     draft: null,
   });
   writeMock.mockResolvedValue({
