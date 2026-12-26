@@ -62,6 +62,7 @@ for (const view of [
 ]) {
   test(`the names pass under the email field at ${view.width}`, async ({
     page,
+    browserName,
   }) => {
     await openInvite(page, view, 30);
     const top = (await box(page.getByRole("main"))).y;
@@ -75,8 +76,10 @@ for (const view of [
     await button(page, `Remove member30@example.org`).focus();
     const below = (await box(page.getByText(copy.emailHint))).y;
     const footer = (await box(button(page, copy.sendInvitations))).y;
+    // Safari's own Tab skips buttons.
+    const back = browserName === "webkit" ? "Alt+Shift+Tab" : "Shift+Tab";
     for (let i = 29; i > 0; i--) {
-      await page.keyboard.press("Shift+Tab");
+      await page.keyboard.press(back);
       const remove = button(page, `Remove member${i}@example.org`);
       await expect(remove).toBeFocused();
       const at = await box(remove);
