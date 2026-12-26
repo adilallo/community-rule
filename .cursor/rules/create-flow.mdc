@@ -17,7 +17,8 @@ alwaysApply: false
   inside a screen — pick the matching shell (`CreateFlowStepShell`,
   `CreateFlowDeckShell` for full-width card decks,
   `CreateFlowTwoColumnSelectShell`). Decks use vertical
-  `Selection` tiles; Decisions uses horizontal rows in the two-column shell.
+  `Selection` tiles; Decisions uses horizontal rows in the two-column
+  shell until See all.
 - Keep create-flow step routing centralized in
   `app/(app)/create/utils/createFlowPaths.ts` (`createFlowStepPath`,
   `CREATE_ROUTES`) — do not introduce new hardcoded `/create/...` literals.

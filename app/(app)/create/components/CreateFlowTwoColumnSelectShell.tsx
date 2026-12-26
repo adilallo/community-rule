@@ -8,7 +8,6 @@ import {
 import {
   CREATE_FLOW_SCROLL_END_PAD_CLASS,
   CREATE_FLOW_SCROLL_REGION_CLASS,
-  CREATE_FLOW_STARTS_AT_TOP_CLASS,
 } from "./createFlowLayoutTokens";
 
 interface CreateFlowTwoColumnSelectShellProps {
@@ -23,8 +22,6 @@ interface CreateFlowTwoColumnSelectShellProps {
   lgVerticalAlign?: "center" | "center-heading" | "start";
   /** Centers the heading and the options together while they are stacked, below `lg`. */
   centeredBelowLg?: boolean;
-  /** With `centeredBelowLg`, for options that change height as someone searches them. */
-  startsAtTop?: boolean;
   /**
    * For a `start` heading with more under it than a short window can hold. From
    * `lg` it then scrolls apart from the options, and takes focus under this
@@ -74,7 +71,6 @@ export function CreateFlowTwoColumnSelectShell({
   contentTopBelowMd = "space-1400",
   lgVerticalAlign = "center",
   centeredBelowLg = false,
-  startsAtTop = false,
   lgScrollHeaderLabel,
 }: CreateFlowTwoColumnSelectShellProps) {
   const [headerRef, headerOverflows] = useOverflowsY();
@@ -88,7 +84,7 @@ export function CreateFlowTwoColumnSelectShell({
       contentTopBelowMd={contentTopBelowMd}
       className={`${
         centeredBelowLg
-          ? `lg:before:hidden lg:after:hidden ${startsAtTop ? CREATE_FLOW_STARTS_AT_TOP_CLASS : ""}`
+          ? "lg:before:hidden lg:after:hidden"
           : start
             ? "md:pt-[28px]"
             : "md:my-auto md:pt-0 tall:lg:my-0"

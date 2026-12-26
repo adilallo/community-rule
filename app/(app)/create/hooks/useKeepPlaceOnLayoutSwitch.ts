@@ -86,13 +86,15 @@ export function useKeepPlaceOnLayoutSwitch({
       mq.addEventListener("change", onBreakpointChange);
     }
     const root = scrollRoot();
-    root?.addEventListener("scroll", capture, { passive: true });
+    // Capturing, because on Decisions a column in the root is what scrolls.
+    const listen = { passive: true, capture: true };
+    root?.addEventListener("scroll", capture, listen);
 
     return () => {
       for (const mq of media) {
         mq.removeEventListener("change", onBreakpointChange);
       }
-      root?.removeEventListener("scroll", capture);
+      root?.removeEventListener("scroll", capture, listen);
     };
   }, [enabled, itemSelector, scrollSelector]);
 }

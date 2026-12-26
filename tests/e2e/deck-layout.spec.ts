@@ -142,11 +142,9 @@ const readDeck = (page: Page) =>
 function expectDeck(
   deck: Awaited<ReturnType<typeof readDeck>>,
   gap: number,
-  { step }: Deck,
-  width: number,
+  isBeside = false,
 ) {
-  // Decisions has its title beside the agreements from 1024.
-  if (step === "decision-approaches" && width >= 1024) {
+  if (isBeside) {
     expect(deck.beside).toBe(true);
   } else {
     expect(deck.gap).toBeCloseTo(gap, 0);
@@ -170,9 +168,11 @@ for (const { gap, ...viewport } of WINDOWS) {
           page,
         }) => {
           await openDeck(page, deck, draft);
-          expectDeck(await readDeck(page), gap, deck, viewport.width);
+          // Decisions has its title beside the agreements until See all.
+          const isBeside = deck === DECKS[2] && viewport.width >= 1024;
+          expectDeck(await readDeck(page), gap, isBeside);
           await seeAll(page);
-          expectDeck(await readDeck(page), gap, deck, viewport.width);
+          expectDeck(await readDeck(page), gap);
         });
       }
     });
@@ -470,17 +470,47 @@ for (const viewport of [
           return title.top + title.bottom - main.top - main.bottom;
         });
       expect(Math.abs(await offCenter())).toBeLessThanOrEqual(2);
-      await seeAll(page);
-      expect(Math.abs(await offCenter())).toBeLessThanOrEqual(2);
 
       const list = page.locator("[data-create-flow-keep-place-scroll]");
-      expect(await list.evaluate((element) => element.scrollTop)).toBe(0);
-      const scrolled = await list.evaluate((element) => {
-        element.scrollTo(0, 300);
-        return element.scrollTop;
+      const [scrolled, room] = await list.evaluate((element) => {
+        element.scrollTo(0, 100);
+        return [element.scrollTop, element.scrollHeight - element.clientHeight];
       });
-      expect(scrolled).toBe(300);
+      expect(scrolled).toBe(Math.min(100, room));
       expect(Math.abs(await offCenter())).toBeLessThanOrEqual(2);
+    });
+
+    test("See all puts its title above two columns, and the page scrolls", async ({
+      page,
+    }) => {
+      await openDeck(page, DECKS[2], null);
+      await page
+        .locator("[data-create-flow-keep-place-scroll]")
+        .evaluate((element) => element.scrollTo(0, 100));
+      await seeAll(page);
+      await expect(
+        page.getByRole("button", { name: "Search", exact: true }),
+      ).toBeFocused();
+      const { title, gap, scrolls } = await readPlace(page);
+      expect(title).toBeCloseTo(115, 0);
+      expect(gap).toBeCloseTo(48, 0);
+      expect(scrolls).toBe(true);
+      expect(
+        await page
+          .locator("main h1")
+          .evaluate((el) => getComputedStyle(el).textAlign),
+      ).toBe("center");
+      const middle = viewport.width / 2;
+      const lefts = await page
+        .locator("[data-card-id]")
+        .evaluateAll((cards) =>
+          cards.slice(0, 4).map((card) => card.getBoundingClientRect().left),
+        );
+      for (const [index, left] of lefts.entries()) {
+        expect(left).toBeCloseTo(middle + (index % 2 ? 6 : -380), 0);
+      }
+      await scrollStep(page, 300);
+      expect((await readPlace(page)).title).toBeCloseTo(115 - 300, 0);
     });
   });
 }
@@ -586,8 +616,6 @@ test.describe("a template's deck", () => {
       await seeAll(page);
       expect((await shownIds()).slice(0, own.length)).toEqual(own);
       expect(await cards.count()).toBeGreaterThan(own.length);
-      // Decisions keeps its title in the middle, beside the agreements.
-      if (deck === DECKS[2]) return;
       const { title, gap } = await readPlace(page);
       expect(title).toBeCloseTo(115, 0);
       expect(gap).toBeCloseTo(48, 0);
@@ -739,11 +767,11 @@ test.describe("Decisions on a phone", () => {
 
   test("its title starts at the left", async ({ page }) => {
     await openDeck(page, DECKS[2], null);
-    expect(
-      await page
-        .locator("main h1")
-        .evaluate((el) => getComputedStyle(el).textAlign),
-    ).toMatch(/^(left|start)$/);
+    const align = () =>
+      page.locator("main h1").evaluate((el) => getComputedStyle(el).textAlign);
+    expect(await align()).toMatch(/^(left|start)$/);
+    await seeAll(page);
+    expect(await align()).toMatch(/^(left|start)$/);
   });
 });
 
@@ -937,6 +965,29 @@ test.describe("opening Search at 1280 by 800", () => {
       expect((await readSearch(page)).cards).toEqual(before.cards);
     });
   }
+
+  test("the field takes the whole row, with words of 16 and a count of 14", async ({
+    page,
+  }) => {
+    await openDeck(page, DECKS[0], null);
+    await seeAll(page);
+    const row = page.locator('[data-figma-node="27622:415884"]');
+    const size = (el: Element) => getComputedStyle(el).fontSize;
+    const name = row.getByRole("heading", { name: DECKS[0].name });
+    expect(await name.evaluate(size)).toBe("14px");
+    await openSearch(page);
+    await expect(name).toHaveCount(0);
+    const field = page.getByRole("searchbox");
+    await field.fill("meet");
+    expect(await field.evaluate(size)).toBe("16px");
+    const count = row.locator("span[aria-hidden]", {
+      hasText: /^\d+ agreements$/,
+    });
+    expect(await count.evaluate(size)).toBe("14px");
+    const whole = (await row.boundingBox())!;
+    const box = (await field.locator("..").boundingBox())!;
+    expect([box.x, box.width]).toEqual([whole.x, whole.width]);
+  });
 });
 
 test.describe("opening Search on a phone, 390 by 844", () => {

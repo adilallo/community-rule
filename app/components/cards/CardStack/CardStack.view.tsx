@@ -125,7 +125,7 @@ export function CardStackView({
   toolsRef,
   searchButtonRef,
 }: CardStackViewProps) {
-  const isRows = layout === "singleStack";
+  const isRows = layout === "singleStack" && !expanded;
   const isLoading = Boolean(loadingLabel);
   const searched = searchQuery.trim();
 
@@ -169,7 +169,7 @@ export function CardStackView({
   return (
     <div
       className={`flex w-full min-w-0 flex-col gap-[var(--space-600)] ${
-        expanded && !isRows ? "page-measure" : ""
+        expanded ? "page-measure" : ""
       } ${className}`}
       data-figma-node="19750:19149"
     >
@@ -192,11 +192,9 @@ export function CardStackView({
         {expanded && searchCopy ? (
           <div
             ref={toolsRef}
-            // A sticky row stops at its scroller's padding, and the column
-            // beside the Decisions heading has 40 of it with cards behind.
             className={`sticky top-0 z-20 bg-[var(--color-surface-default-primary)] ${
-              isRows ? "tall:lg:-top-[var(--space-1000)]" : ""
-            } ${isLoading ? "invisible" : ""}`}
+              isLoading ? "invisible" : ""
+            }`}
           >
             <DeckTools
               name={deckName}
@@ -267,7 +265,7 @@ export function CardStackView({
           <button
             type="button"
             onClick={onToggleExpand}
-            className={`cursor-pointer rounded-full px-[var(--space-400)] py-[9px] text-x-small-label text-[color:var(--color-content-default-primary)] underline outline-none focus-visible:shadow-[var(--shadow-focus-default)] ${
+            className={`cursor-pointer rounded-full px-[var(--space-400)] py-[9px] text-small-paragraph text-[color:var(--color-content-default-primary)] underline outline-none focus-visible:shadow-[var(--shadow-focus-default)] ${
               isLoading ? "invisible" : ""
             }`}
           >

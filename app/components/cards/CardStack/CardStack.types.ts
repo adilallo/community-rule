@@ -30,7 +30,8 @@ export interface CardStackProps {
   /**
    * `default` is three across from 1024, two from 640 and one on phones; See
    * all is two across in the reading measure. `singleStack` is one column of
-   * full-width rows. Every card on a deck is as tall as the tallest one.
+   * full-width rows until See all. Every card on a deck is as tall as the
+   * tallest one.
    */
   layout?: "default" | "singleStack";
   /**
@@ -46,6 +47,11 @@ export interface CardStackProps {
   deckName?: string;
   /** With `deckName`, puts the search row above the full deck. */
   searchCopy?: DeckToolsCopy;
+  /**
+   * For a page that puts the deck in another place on See all. The new deck
+   * then takes the focus and starts at its top, as one that stayed would.
+   */
+  focusSearchOnMount?: boolean;
   /**
    * Optional explicit list of card ids to render in the compact slot, in
    * order. When provided, this overrides the default

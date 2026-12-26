@@ -23,7 +23,7 @@ const isStuck = (tools: HTMLElement, list: HTMLElement) =>
  * Figma: "Utility / Card Stack" (19750:19149); canonical code under `cards/`.
  * A deck of {@link Selection} cards with an optional See all control,
  * ending on a tile for the community's own card. Decisions uses
- * `layout="singleStack"` beside its heading.
+ * `layout="singleStack"` beside its heading until See all.
  */
 const CardStackContainer = memo<CardStackProps>(
   ({
@@ -44,6 +44,7 @@ const CardStackContainer = memo<CardStackProps>(
     onWriteOwnCard,
     deckName = "",
     searchCopy,
+    focusSearchOnMount = false,
   }) => {
     const [internalExpanded, setInternalExpanded] = useState(false);
     const [internalSelectedIds, setInternalSelectedIds] = useState<string[]>(
@@ -55,7 +56,7 @@ const CardStackContainer = memo<CardStackProps>(
     const listRef = useRef<HTMLDivElement>(null);
     const toolsRef = useRef<HTMLDivElement>(null);
     const searchButtonRef = useRef<HTMLButtonElement>(null);
-    const wasToggledRef = useRef(false);
+    const wasToggledRef = useRef(focusSearchOnMount);
     const wasOpenedOnPhoneRef = useRef(false);
 
     const expanded =
