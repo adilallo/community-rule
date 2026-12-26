@@ -1,4 +1,5 @@
-import { Locator, Page, Route } from "@playwright/test";
+import { readFileSync } from "node:fs";
+import { expect, Locator, Page, Route, test } from "@playwright/test";
 
 const MUTATING = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 
@@ -57,3 +58,78 @@ export async function goBackInDialog(page: Page) {
   await page.waitForFunction(() => window.history.state?.createFlowDialog);
   await page.goBack();
 }
+
+/** The server log of a local run with no mail server, where the links are written. */
+export const serverLog = process.env.E2E_SERVER_LOG?.trim() ?? "";
+
+/** Never put the result in a test title or an assertion message: it logs a person in. */
+export async function readLinkFor(email: string): Promise<string> {
+  let link = "";
+  await expect
+    .poll(() => {
+      const line = readFileSync(serverLog, "utf8")
+        .split("\n")
+        .filter((entry) => entry.includes(` for ${email}: `))
+        .at(-1);
+      link = line?.split(`${email}: `)[1]?.trim() ?? "";
+      return link.length > 0;
+    })
+    .toBe(true);
+  return link;
+}
+
+export async function confirmLink(page: Page, link: string): Promise<void> {
+  await page.goto(link);
+  await expect(
+    page.getByRole("heading", { name: "Open this login link" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
+}
+
+export const testWithStoredFiles = test.extend({
+  // A private WebKit window cannot keep a file in IndexedDB, and that is the
+  // only kind the usual `context` opens.
+  context: async ({ context, browserName, playwright }, provide, testInfo) => {
+    if (browserName !== "webkit") return provide(context);
+    const lasting = await playwright.webkit.launchPersistentContext(
+      "",
+      testInfo.project.use,
+    );
+    await provide(lasting);
+    await lasting.close();
+  },
+});
+
+const ONE_PIXEL_PNG =
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
+
+/** A picture waiting for its upload, picked for the draft now in this browser. */
+export const stageLogo = (page: Page) =>
+  page.evaluate(
+    (base64) =>
+      new Promise<void>((resolve, reject) => {
+        const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+        const file = new File([bytes], "mill.png", { type: "image/png" });
+        const request = indexedDB.open("community-rule-pending-uploads", 1);
+        request.onupgradeneeded = () =>
+          request.result.createObjectStore("communityAvatar");
+        request.onerror = () => reject(request.error);
+        request.onsuccess = () => {
+          const db = request.result;
+          const write = db.transaction("communityAvatar", "readwrite");
+          write.objectStore("communityAvatar").put(
+            {
+              file,
+              draft: localStorage.getItem("create-flow-logo-draft") ?? "",
+            },
+            "pending",
+          );
+          write.onerror = () => reject(write.error);
+          write.oncomplete = () => {
+            db.close();
+            resolve();
+          };
+        };
+      }),
+    ONE_PIXEL_PNG,
+  );

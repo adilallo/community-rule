@@ -58,6 +58,7 @@ import {
   overReaderCap,
   readerCapReached,
 } from "../../../lib/server/accountCaps";
+import { countFinishedRule } from "../../../lib/server/weeklyCounts";
 
 /** One anonymous publish per browser per minute. */
 const ANONYMOUS_PUBLISH_BROWSER_MIN_INTERVAL_MS = 60_000;
@@ -211,6 +212,7 @@ export const POST = apiRoute(
           ...publishedRuleAnalyticsColumns(document),
         },
       });
+      await countFinishedRule(rule.id);
 
       try {
         await issueGuestRuleClaimCookie(claimToken);
@@ -346,6 +348,7 @@ export const POST = apiRoute(
     );
     if ("twin" in stored) return alreadySavedResponse(stored.twin);
     const { rule, invites } = stored;
+    await countFinishedRule(rule.id);
 
     // Before the mails, which can take minutes: a server that stops halfway
     // must not leave the files without their Rule.

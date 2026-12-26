@@ -7,7 +7,7 @@ import type { PublishedMethodSelections } from "./buildPublishPayload";
 import type { CustomMethodCardFieldBlock } from "./customMethodCardFieldBlocks";
 import decisionApproachesMessages from "../../messages/en/create/customRule/decisionApproaches.json";
 import { decisionApproachScopeForPublish } from "./decisionApproachKeyResources";
-import { consensusSentence } from "./consensusShare";
+import { consensusSentence, namesThreeQuarters } from "./consensusShare";
 import { isCatalogMethodCardId } from "./customRuleFacets";
 import {
   COPIED_CONSENSUS_LEVEL_ID,
@@ -150,7 +150,10 @@ function consensusLevelBody(
 
 // Rules finished before the share was printed in words still hold these lines.
 const OLD_NO_NUMBER_LINE = "No set share";
-const OLD_THREE_QUARTERS_LINE = "Our supermajority share";
+const OLD_THREE_QUARTERS_LINES = [
+  "Our supermajority share",
+  "At least three quarters of those who vote",
+];
 
 /**
  * Reads back what this card would print under "Consensus level". `{}` is the
@@ -166,7 +169,7 @@ export function readPrintedConsensusLevel(
   if (words === OLD_NO_NUMBER_LINE) return { level: 0 };
   if (
     CARDS_AT_THREE_QUARTERS.has(methodId) &&
-    (words === OLD_THREE_QUARTERS_LINE ||
+    (OLD_THREE_QUARTERS_LINES.includes(words) ||
       words ===
         decisionApproachesMessages.consensusLevelDisplay.supermajorityShare)
   ) {
@@ -385,22 +388,27 @@ const CARDS_AT_THREE_QUARTERS: ReadonlySet<string> = new Set(
     .map((method) => method.id),
 );
 
-export function isCardAtThreeQuarters(methodId: string): boolean {
-  return CARDS_AT_THREE_QUARTERS.has(methodId);
+/**
+ * True while such a card's steps still say so. A finished Rule can hold steps
+ * without a vote, and a community can write its own.
+ */
+export function isCardAtThreeQuarters(
+  methodId: string,
+  steps: unknown,
+): boolean {
+  return (
+    CARDS_AT_THREE_QUARTERS.has(methodId) &&
+    typeof steps === "string" &&
+    namesThreeQuarters(steps)
+  );
 }
 
 /** The line this card prints under "Consensus level", or `null` for none. */
 export function printedConsensusLevel(
-  level: number | undefined,
+  level: number,
   methodId: string,
 ): string | null {
-  return consensusLevelBody(
-    level,
-    isCardAtThreeQuarters(methodId)
-      ? decisionApproachesMessages.consensusLevelDisplay.supermajorityShare
-      : null,
-    methodId,
-  );
+  return consensusLevelBody(level, null, methodId);
 }
 
 export function sectionFromDecision(
@@ -451,7 +459,9 @@ export function sectionFromDecision(
       {
         consensusLevelKey: isLevelInWords ? undefined : "consensusLevel",
         missingConsensusBody:
-          CARDS_AT_THREE_QUARTERS.has(m.id) && !hasNumber ? undefined : null,
+          !hasNumber && isCardAtThreeQuarters(m.id, sec.stepByStepInstructions)
+            ? undefined
+            : null,
         customFieldBlocks: addedParts,
         supportText: m.supportText,
         methodId: m.id,

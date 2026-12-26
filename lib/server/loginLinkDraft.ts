@@ -1,14 +1,13 @@
 import type { Prisma, RuleDraft } from "@prisma/client";
-import { createFlowStateHasAnswers } from "../create/finishedAnswers";
+import {
+  createFlowStateHasAnswers,
+  withoutAddress,
+} from "../create/finishedAnswers";
 import { logger } from "../logger";
 import { prisma } from "./db";
 import { getSessionPepper, isDatabaseConfigured } from "./env";
 import { hashSessionToken } from "./hash";
-import {
-  replacesAnotherDraft,
-  storedAnswers,
-  withoutAddress,
-} from "./ruleDrafts";
+import { replacesAnotherDraft, storedAnswers } from "./ruleDrafts";
 
 /**
  * What a login link's draft does to the account's: takes its place, leaves it

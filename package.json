@@ -21,6 +21,7 @@
     "storybook:build": "storybook build",
     "knip": "knip --include files,exports --exclude duplicates",
     "test": "vitest run --coverage",
+    "test:pre-release": "./scripts/migrate-smoke-local.sh --pre-release",
     "test:watch": "vitest",
     "test:ui": "vitest --ui",
     "test:component": "vitest run tests/components",

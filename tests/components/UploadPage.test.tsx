@@ -8,7 +8,10 @@ import {
   waitFor,
 } from "../utils/test-utils";
 import "@testing-library/jest-dom/vitest";
-import { useCreateFlow } from "../../app/(app)/create/context/CreateFlowContext";
+import {
+  CreateFlowProvider,
+  useCreateFlow,
+} from "../../app/(app)/create/context/CreateFlowContext";
 import { CommunityUploadScreen } from "../../app/(app)/create/screens/upload/CommunityUploadScreen";
 import { startNextLogoDraft } from "../../lib/create/logoDraft";
 import {
@@ -115,6 +118,28 @@ describe("CommunityUploadScreen", () => {
       screen.getByRole("button", { name: copy.replaceButton }),
     ).toBeInTheDocument();
     expect(screen.getByText("avatar.png")).toBeInTheDocument();
+  });
+
+  it("writes a waiting photo's name to the draft when the photo is read before the draft", async () => {
+    localStorage.clear();
+    vi.mocked(readPendingCommunityAvatarFile).mockResolvedValue(
+      new File([pngBytes], "avatar.png", { type: "image/png" }),
+    );
+    const screenWith = (sessionKnown: boolean) => (
+      <CreateFlowProvider enableLocalDraftMirroring={sessionKnown}>
+        <CommunityUploadScreen />
+      </CreateFlowProvider>
+    );
+
+    const { rerender } = render(screenWith(false));
+    await screen.findByRole("img", { name: copy.previewAlt });
+    rerender(screenWith(true));
+
+    await waitFor(() =>
+      expect(localStorage.getItem("create-flow-anonymous") ?? "").toContain(
+        "avatar.png",
+      ),
+    );
   });
 
   it("previews the chosen image while uploading and does not show the file name", async () => {

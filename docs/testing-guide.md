@@ -16,61 +16,81 @@ npm run test:component               # components only, faster inner loop
 npm run visual:update                # after UI changes to visual regression tests
 ```
 
-**Prisma** (`prisma/**` changes): **requires Docker.**
+### Pre-release checks
+
+After [installing dependencies](../CONTRIBUTING.md#install-and-run), start
+local Docker with a Unix socket and run this command in Bash. You can leave
+your development database running. No app server, seed or `.env` is needed.
 
 ```bash
-npm run migrate:smoke
+npm run test:pre-release
 ```
 
-Starts a throwaway Postgres on `127.0.0.1:5433`, runs `prisma migrate
-deploy`, checks the connection, then removes the container. Port **5433**
-avoids clashing with `docker compose` on **5432**. If you already use
-Compose on 5432: `docker compose up -d postgres` then
-`CLOUDRON_POSTGRESQL_URL=postgresql://communityrule:communityrule@127.0.0.1:5432/communityrule npm run db:deploy`.
+Docker uses `postgres:16-alpine` and downloads it on first use if missing.
+The script creates a uniquely named container and database, publishes Postgres
+on a free port on `127.0.0.1`, applies all committed migrations and runs
+`SELECT 1`. It supplies its own database URLs and disables SMTP. Tests use
+synthetic records and mock mail delivery.
 
-Do not rewrite migrations already applied to shared DBs — see
-[CONTRIBUTING.md](../CONTRIBUTING.md) and
-[guides/backend-roadmap.md](guides/backend-roadmap.md) §8.
+Vitest runs one file at a time, including every `tests/unit/*Database.test.ts`
+file, alongside session, Rule access, upload, security header, cross-site
+request and retention checks. Read the per-file passed, failed and skipped
+counts. A missing or empty suite, a skipped test, a failure or an unhandled
+error fails the command. On exit, including after an error or Ctrl+C, the
+script removes its own container and anonymous volume by container ID.
+A name collision stops setup without removing the existing container.
 
-**Rule access writes** (`tests/unit/ruleAccessDatabase.test.ts`): these prove
-that paired writes undo each other, which mocks cannot. `npm test` skips them
-unless `TEST_DATABASE_URL` is set. Give them a migrated, throwaway database on
-this machine; they add and drop a trigger on its tables.
+For `prisma/` changes, run `npm run migrate:smoke` for just the migration
+and connection check. Use a new migration to correct a migration already
+applied to a shared database. See the [migration guide](README.md#prisma-migrations).
 
-```bash
-TEST_DATABASE_URL=postgresql://… npx vitest run tests/unit/ruleAccessDatabase.test.ts
-```
+### Database test safety
 
-**Invitations and daily limits** (`tests/unit/invitationDatabase.test.ts`) and
-**the follow-up mail** (`tests/unit/ruleFollowUpDatabase.test.ts`) use the same
-variable: the limits count stored rows, and the mail claims them.
+For the fast unit run, leave `TEST_DATABASE_URL` unset. `npm test` then
+skips the Postgres suites. **Never point these tests at a development or
+shared database.** Use the pre-release command to give them a fresh one.
 
-**Pilot and team Rule seeds** (`tests/unit/seedPilotRulesDatabase.test.ts`,
-`tests/unit/seedTeamRuleDatabase.test.ts`): the same setup. They rewrite
-and delete Rules with a pilot's or the team Rule's name, and prove that a seed
-leaves a Rule alone when someone claims it between the read and the write.
+- `ruleAccessDatabase` checks that paired writes roll back together.
+  `draftCleanupDatabase` checks which saved draft and uploads survive
+  finishing a Rule. Both install temporary triggers.
+- `draftReplaceDatabase` checks concurrent saves from two devices and
+  rejects permission to replace a draft that has since changed.
+- `emailedLinksDatabase` checks login and email-change links. A failed save
+  must leave the link usable, and two requests cannot both spend it.
+- `invitationDatabase` counts stored invitations against daily limits.
+  `ruleFollowUpDatabase` checks which due messages a worker claims.
+  `ruleCountsDatabase` checks which finished Rules count toward launch totals.
+- `weeklyCountsDatabase` checks that Postgres picks the week and that counts
+  arriving at once all add up. It deletes rows for weeks from 2030 on.
+  `visitCountsDatabase` checks the visit totals. It empties both the
+  `PageVisitCount` and `OutsideSiteCount` tables. Both tests require a
+  loopback host, an explicit port and a matching database name, and refuse
+  port 5432.
+- `inviteSessionDatabase` calls every route under `app/api` with an opened
+  invitation and expects a signed-out visitor's answer everywhere except for
+  the invited Rule.
+- `loginLinkUploadsDatabase` checks who can open a guest's logo once a login
+  link carries their draft. It runs the daily cleanup on the whole database.
+- `tests/unit/seedPilotRulesDatabase.test.ts` and
+  `tests/unit/seedTeamRuleDatabase.test.ts` rewrite and delete Rules with
+  a pilot’s name or the team Rule’s name. Each uses two connections to
+  verify that the seed leaves a Rule alone if someone claims it between
+  the read and the write.
 
-**Emailed links** (`tests/unit/emailedLinksDatabase.test.ts`): the same setup,
-for login and email-change links. They prove that a link whose save fails can be
-opened again, and that two requests cannot both spend one link.
+### Browser sign-in fixtures
 
-**Opened invitations** (`tests/unit/inviteSessionDatabase.test.ts`): the same
-setup. It calls every route under `app/api` with an invitation session and
-expects a signed-out visitor's answer everywhere except the invited Rule.
-
-**Logos on a login link** (`tests/unit/loginLinkUploadsDatabase.test.ts`): the
-same setup. It runs the daily cleanup on the whole database, so give it one that
-holds nothing you need.
-
-**Save your progress to Profile** (`tests/e2e/save-progress-to-profile.spec.ts`):
-the tests that open a real login link need a local server with a throwaway
+**Save your progress to Profile** (`tests/e2e/save-progress-to-profile.spec.ts`)
+and **Send invitations with a login** (`tests/e2e/invite-login.spec.ts`): the
+tests that open a real login link need a local server with a throwaway
 database and no `CLOUDRON_MAIL_SMTP_SERVER`, so the links go to its log. Without
-`E2E_SERVER_LOG` they are skipped and the rest run against any server.
+`E2E_SERVER_LOG` they are skipped and the rest run against any server. The
+one with a waiting logo also needs `UPLOAD_ROOT`, a folder for uploads.
 
 ```bash
-npx next dev -H 127.0.0.1 -p 3140 > /tmp/dev.log 2>&1 &
+UPLOAD_ROOT=/tmp/uploads npx next dev -H 127.0.0.1 -p 3140 > /tmp/dev.log 2>&1 &
 E2E_SERVER_LOG=/tmp/dev.log BASE_URL=http://127.0.0.1:3140 \
-  npx playwright test tests/e2e/save-progress-to-profile.spec.ts --project=chromium
+  npx playwright test tests/e2e/save-progress-to-profile.spec.ts \
+  tests/e2e/invite-login.spec.ts --project=chromium
 ```
 
 **A guest's logo on the save link** (`tests/e2e/save-link-logo.spec.ts`): the
