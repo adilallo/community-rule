@@ -60,11 +60,24 @@ shared database.** Use the pre-release command to give them a fresh one.
 - `invitationDatabase` counts stored invitations against daily limits.
   `ruleFollowUpDatabase` checks which due messages a worker claims.
   `ruleCountsDatabase` checks which finished Rules count toward launch totals.
+- `weeklyCountsDatabase` checks that Postgres picks the week and that counts
+  arriving at once all add up. It deletes rows for weeks from 2030 on.
+  `visitCountsDatabase` checks the visit totals. It empties both the
+  `PageVisitCount` and `OutsideSiteCount` tables. Both tests require a
+  loopback host, an explicit port and a matching database name, and refuse
+  port 5432.
+- `inviteSessionDatabase` calls every route under `app/api` with an opened
+  invitation and expects a signed-out visitor's answer everywhere except for
+  the invited Rule.
 - `tests/unit/seedPilotRulesDatabase.test.ts` and
   `tests/unit/seedTeamRuleDatabase.test.ts` rewrite and delete Rules with
   a pilot’s name or the team Rule’s name. Each uses two connections to
   verify that the seed leaves a Rule alone if someone claims it between
   the read and the write.
+- `placesDatabase` checks that a load that fails leaves the old place list
+  in use. It empties the `Place` table and matches the typed place of every
+  Rule. It requires a loopback host, an explicit port and a matching
+  database name, and refuses port 5432.
 
 ### Browser sign-in fixtures
 
@@ -83,6 +96,20 @@ E2E_SERVER_LOG=/tmp/dev.log BASE_URL=http://127.0.0.1:3140 \
   tests/e2e/invite-login.spec.ts tests/e2e/reopen-edited-rule.spec.ts \
   --project=chromium
 ```
+
+**An invitation in the browser** (`tests/e2e/opened-invitation.spec.ts`): what
+someone can do with an opened invitation and no login. The tests add their own
+Rules, invitations and login links, so they need the server's throwaway
+database and `SESSION_SECRET`, and are skipped without both.
+
+```bash
+TEST_DATABASE_URL=postgresql://… SESSION_SECRET=… BASE_URL=http://127.0.0.1:3140 \
+  npx playwright test tests/e2e/opened-invitation.spec.ts --project=chromium
+```
+
+**The place step** (`tests/e2e/community-place.spec.ts`): the test with the
+server's own list adds a place, finishes a Rule and takes the place out again.
+It needs `TEST_DATABASE_URL` too, and is skipped without it.
 
 Safari's engine turns `http://127.0.0.1` into `https` because of the site's
 security header, so `webkit` and `mobile` need an `https` address.

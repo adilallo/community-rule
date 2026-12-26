@@ -21,7 +21,10 @@ vi.mock("../../lib/server/publishedRules", () => ({
 }));
 
 vi.mock("../../lib/server/session", () => ({
-  getSessionUser: () => getSessionUserMock(),
+  getRuleReader: async () => ({
+    user: await getSessionUserMock(),
+    isInviteSession: false,
+  }),
 }));
 
 import PublicRuleDetailPage from "../../app/(marketing)/rules/[id]/page";

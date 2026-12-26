@@ -11,6 +11,7 @@ import {
 } from "../../../lib/create/communityPlace";
 import { HOW_TO_SUGGEST_CHANGES_MAX } from "../../../lib/create/howToSuggestChanges";
 import { EMAIL_MAX_LEN } from "../../../lib/create/isValidCreateFlowSaveEmail";
+import { withoutPickedPlace } from "../../../lib/create/publishedRuleAnalytics";
 import { MAX_LISTED_EMAILS } from "../../../lib/create/stakeholderLimits";
 import { assertPlainJsonValue, DEFAULT_PLAIN_JSON_LIMITS } from "./plainJson";
 
@@ -98,7 +99,8 @@ const stakeholderEmailListSchema = z
 export { MAX_STAKEHOLDER_EMAILS } from "../../../lib/create/stakeholderLimits";
 
 /**
- * Published rule `document` column: arbitrary JSON object with safety bounds.
+ * Published rule `document` column: arbitrary JSON object with safety bounds,
+ * and never a picked place.
  */
 export const publishedRuleDocumentSchema = z
   .record(z.string(), z.unknown())
@@ -110,7 +112,8 @@ export const publishedRuleDocumentSchema = z
         message: err,
       });
     }
-  });
+  })
+  .transform(withoutPickedPlace);
 
 const placeNameSchema = z.string().min(1).max(200);
 
