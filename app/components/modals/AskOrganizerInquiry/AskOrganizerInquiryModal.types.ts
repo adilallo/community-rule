@@ -12,6 +12,7 @@ export interface AskOrganizerInquiryModalCopy {
   questionLabel: string;
   questionPlaceholder: string;
   submitButton: string;
+  submitting: string;
   closeAfterSuccess: string;
   successTitle: string;
   successDescription: string;
