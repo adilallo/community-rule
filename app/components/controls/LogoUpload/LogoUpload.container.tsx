@@ -13,7 +13,11 @@ import {
 import { useMessages } from "../../../contexts/MessagesContext";
 import { COMMUNITY_AVATAR_ACCEPT } from "../../../../lib/create/createFlowUploadValidation";
 import LogoUploadView from "./LogoUpload.view";
-import type { LogoUploadButtonView, LogoUploadProps } from "./LogoUpload.types";
+import type {
+  LogoUploadButtonView,
+  LogoUploadMainButtonView,
+  LogoUploadProps,
+} from "./LogoUpload.types";
 
 /** A press meant for Cancel can land on the Remove that has just appeared. */
 const REMOVE_GUARD_MS = 1000;
@@ -56,10 +60,7 @@ const LogoUploadContainer = memo<LogoUploadProps>(
         : logoUrl || null;
     const logoSrc = storedSrc !== brokenSrc ? storedSrc : null;
     const hasLogo = logoSrc !== null;
-    const pictureSrc = isSending
-      ? status.previewUrl
-      : (logoSrc ??
-        (status.kind === "failed" ? (status.previewUrl ?? null) : null));
+    const pictureSrc = isSending ? status.previewUrl : logoSrc;
 
     const showsRemove = hasLogo && !showsUpload && !failedToSend;
     const removeShownAtRef = useRef(0);
@@ -72,11 +73,18 @@ const LogoUploadContainer = memo<LogoUploadProps>(
       groupRef.current?.querySelector("button")?.focus();
 
     const pickFile = () => fileInputRef.current?.click();
-    const mainButton: LogoUploadButtonView = showsUpload
-      ? { label: words.cancel, onClick: onCancel }
-      : failedToSend
-        ? { label: words.tryAgain, onClick: onRetry }
-        : { label: hasLogo ? words.replace : words.upload, onClick: pickFile };
+    const mainButton: LogoUploadMainButtonView = {
+      ...(showsUpload
+        ? { label: words.cancel, onClick: onCancel }
+        : failedToSend
+          ? { label: words.tryAgain, onClick: onRetry }
+          : {
+              label: hasLogo ? words.replace : words.upload,
+              onClick: pickFile,
+            }),
+      isFilled: layout === "panel" && !showsUpload && !hasLogo,
+      opensFiles: !showsUpload && !failedToSend,
+    };
 
     let secondButton: LogoUploadButtonView | null = null;
     if (failedToSend) {
@@ -109,7 +117,7 @@ const LogoUploadContainer = memo<LogoUploadProps>(
         ? words.stillUploading
         : words.uploading
       : null;
-    const restingLine = hint ?? (hasLogo ? "" : words.formats);
+    const restingLine = hint ?? words.formats;
 
     const handleFileChange = useCallback(
       (event: ChangeEvent<HTMLInputElement>) => {
@@ -171,8 +179,22 @@ const LogoUploadContainer = memo<LogoUploadProps>(
           isDraggedOver ? words.drop : (errorLine ?? uploadLine ?? restingLine)
         }
         lineId={lineId}
-        isLineError={!isDraggedOver && errorLine !== null}
-        isLineOnlyBelow={hasLogo && !isDraggedOver && !errorLine && !uploadLine}
+        lineTone={
+          isDraggedOver
+            ? "active"
+            : errorLine
+              ? "error"
+              : uploadLine
+                ? "active"
+                : "hint"
+        }
+        isLineOnlyBelow={
+          layout === "field" &&
+          hasLogo &&
+          !isDraggedOver &&
+          !errorLine &&
+          !uploadLine
+        }
         announcement={
           errorLine ??
           uploadLine ??

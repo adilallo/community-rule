@@ -2,8 +2,17 @@
 
 import { memo } from "react";
 import CommunityMark from "../../asset/CommunityMark";
+import Icon from "../../asset/icon";
 import Button from "../../buttons/Button";
 import type { LogoUploadViewProps } from "./LogoUpload.types";
+
+const RING_WIDTH = 3;
+
+const LINE_COLOR: Record<LogoUploadViewProps["lineTone"], string> = {
+  hint: "text-[color:var(--color-content-default-tertiary)]",
+  active: "text-[color:var(--color-content-default-primary)]",
+  error: "text-[color:var(--color-content-default-negative-primary)]",
+};
 
 function LogoUploadView({
   layout,
@@ -23,7 +32,7 @@ function LogoUploadView({
   secondButton,
   line,
   lineId,
-  isLineError,
+  lineTone,
   isLineOnlyBelow,
   announcement,
   onFileChange,
@@ -33,21 +42,23 @@ function LogoUploadView({
   className,
 }: LogoUploadViewProps) {
   const isPanel = layout === "panel";
-  const lineColor = isLineError
-    ? "text-[color:var(--color-content-default-negative-primary)]"
-    : isPanel
-      ? "text-[color:var(--color-content-default-primary)]"
-      : "text-[color:var(--color-content-default-tertiary)]";
+  const pictureSize = isPanel ? 80 : 40;
+  const ring = {
+    cx: pictureSize / 2,
+    cy: pictureSize / 2,
+    r: (pictureSize - RING_WIDTH) / 2,
+    strokeWidth: RING_WIDTH,
+  };
 
   return (
     <div
       ref={groupRef}
       role="group"
       aria-label={label}
-      className={`flex w-full ${
+      className={`w-full ${
         isPanel
-          ? "h-[128px] items-center gap-[var(--space-400)] rounded-[var(--radius-200)] bg-[var(--color-surface-default-secondary)] px-[var(--space-400)] md:gap-[var(--space-600)] md:px-[var(--space-600)]"
-          : "items-start gap-[var(--space-300)]"
+          ? "flex h-[128px] items-center gap-[var(--space-400)] rounded-[var(--radius-200)] bg-[var(--color-surface-default-secondary)] px-[var(--space-400)] md:px-[var(--space-600)]"
+          : "grid grid-cols-[40px_minmax(0,1fr)] items-center gap-x-[var(--space-300)] gap-y-[var(--space-200)] md:grid-cols-[40px_auto_minmax(0,1fr)]"
       } ${
         isDraggedOver
           ? `outline-2 outline-dashed outline-[var(--color-border-default-brand-primary)] ${
@@ -73,42 +84,37 @@ function LogoUploadView({
       <div
         className={`relative shrink-0 ${isPanel ? "size-[80px]" : "size-[40px]"}`}
       >
-        {pictureSrc ? (
-          // eslint-disable-next-line @next/next/no-img-element -- file from this device or a same-origin upload
-          <img
-            src={pictureSrc}
-            alt={pictureAlt}
-            onError={onPictureError}
-            className={`size-full rounded-full bg-[var(--color-surface-invert-primary)] object-cover ${
-              isPictureDimmed ? "opacity-50" : ""
-            }`}
-          />
-        ) : (
-          <CommunityMark
-            name={communityName}
-            className="size-full text-[color:var(--color-surface-invert-brand-primary)]"
-          />
-        )}
+        <div
+          className={`isolate flex size-full items-center justify-center overflow-hidden rounded-full bg-[var(--color-surface-invert-brand-teal)] ${
+            isPictureDimmed ? "opacity-45" : ""
+          }`}
+        >
+          {pictureSrc ? (
+            // eslint-disable-next-line @next/next/no-img-element -- file from this device or a same-origin upload
+            <img
+              src={pictureSrc}
+              alt={pictureAlt}
+              onError={onPictureError}
+              className="size-full object-cover mix-blend-luminosity"
+            />
+          ) : (
+            <CommunityMark
+              name={communityName}
+              className="size-[64%] text-[color:var(--color-content-invert-primary)]"
+            />
+          )}
+        </div>
         {ringProgress !== null ? (
           <svg
-            viewBox="0 0 80 80"
+            viewBox={`0 0 ${pictureSize} ${pictureSize}`}
             fill="none"
             aria-hidden="true"
             focusable="false"
             className="absolute inset-0 size-full -rotate-90"
           >
+            <circle {...ring} stroke="var(--color-border-default-secondary)" />
             <circle
-              cx="40"
-              cy="40"
-              r="38"
-              strokeWidth="4"
-              stroke="var(--color-border-default-secondary)"
-            />
-            <circle
-              cx="40"
-              cy="40"
-              r="38"
-              strokeWidth="4"
+              {...ring}
               stroke="var(--color-border-default-brand-primary)"
               pathLength={1}
               strokeDasharray={`${ringProgress} 1`}
@@ -118,17 +124,20 @@ function LogoUploadView({
       </div>
 
       <div
-        className={`flex min-w-0 flex-1 ${
-          isPanel
-            ? "flex-col gap-[var(--space-200)]"
-            : "flex-col gap-[var(--space-200)] md:flex-row md:items-baseline md:gap-[var(--space-300)]"
-        }`}
+        className={
+          isPanel ? "flex min-w-0 flex-1 flex-col gap-[6px]" : "contents"
+        }
       >
-        <div className="flex shrink-0 items-center gap-[var(--space-200)]">
+        <div className="flex items-center gap-[var(--space-100)]">
           <Button
             type="button"
             size="medium"
-            buttonType={isPanel ? "filled" : "outline"}
+            buttonType={mainButton.isFilled ? "filled" : "outline"}
+            leadingIcon={
+              mainButton.opensFiles ? (
+                <Icon name="publish" size={16} />
+              ) : undefined
+            }
             className="w-[108px]"
             onClick={mainButton.onClick}
             aria-describedby={line ? lineId : undefined}
@@ -149,9 +158,11 @@ function LogoUploadView({
         {/* Beside the buttons a second line of words hangs into the space below, so the next field stays where it is. */}
         <p
           id={lineId}
-          className={`min-h-10 min-w-0 break-words text-small-paragraph md:min-h-5 ${
-            isPanel ? "" : "md:-mb-[20px]"
-          } ${lineColor} ${isLineOnlyBelow ? "md:invisible" : ""}`}
+          className={`min-w-0 break-words text-small-paragraph ${
+            isPanel
+              ? "min-h-10 md:min-h-5"
+              : "col-span-2 min-h-5 max-[359px]:min-h-10 md:col-span-1 md:mt-[10px] md:-mb-[20px] md:self-start"
+          } ${LINE_COLOR[lineTone]} ${isLineOnlyBelow ? "md:invisible" : ""}`}
         >
           {line}
         </p>

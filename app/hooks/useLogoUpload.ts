@@ -27,12 +27,7 @@ export type LogoUploadStatus =
       isSlow: boolean;
     }
   | { kind: "added"; previewUrl: string; url: string }
-  | {
-      kind: "failed";
-      reason: LogoUploadFailureReason;
-      /** Missing when the file is not a picture we can use. */
-      previewUrl?: string;
-    };
+  | { kind: "failed"; reason: LogoUploadFailureReason };
 
 export type UploadedLogo = { url: string; fileName: string };
 
@@ -139,7 +134,6 @@ export function useLogoUpload({
 
       const send = async (): Promise<LogoUploadOutcome> => {
         const timers: Array<ReturnType<typeof setTimeout>> = [];
-        let previewUrl: string | undefined;
         try {
           const checked = await validateCreateFlowUploadFile(
             file,
@@ -149,7 +143,7 @@ export function useLogoUpload({
           if (checked.ok === false) {
             throw new CreateFlowUploadValidationError(checked.reason);
           }
-          previewUrl = URL.createObjectURL(file);
+          const previewUrl = URL.createObjectURL(file);
           previewUrlRef.current = previewUrl;
           setStatus({
             kind: "sending",
@@ -173,11 +167,8 @@ export function useLogoUpload({
         } catch (error) {
           if (isDropped()) return DROPPED;
           failedFileRef.current = file;
-          setStatus({
-            kind: "failed",
-            reason: failureReason(error),
-            previewUrl,
-          });
+          forgetPreview();
+          setStatus({ kind: "failed", reason: failureReason(error) });
           return { kind: "failed" };
         } finally {
           timers.forEach(clearTimeout);
@@ -196,7 +187,7 @@ export function useLogoUpload({
       };
       runRef.current = run;
     },
-    [cancel],
+    [cancel, forgetPreview],
   );
 
   const retry = useCallback(() => {

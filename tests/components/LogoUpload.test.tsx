@@ -18,11 +18,7 @@ const sending = (patch = {}): LogoUploadStatus => ({
   isSlow: false,
   ...patch,
 });
-const failed: LogoUploadStatus = {
-  kind: "failed",
-  reason: "failed",
-  previewUrl: "blob:new",
-};
+const failed: LogoUploadStatus = { kind: "failed", reason: "failed" };
 
 const press = {
   onFile: vi.fn(),
@@ -71,12 +67,20 @@ describe("LogoUpload", () => {
     [
       "a logo",
       { logoUrl: OLD },
-      { buttons: [words.replace, words.remove], src: OLD },
+      {
+        buttons: [words.replace, words.remove],
+        src: OLD,
+        line: words.formats,
+      },
     ],
     [
       "the first half second",
       { logoUrl: OLD, status: sending({ hasRing: false }) },
-      { buttons: [words.replace, words.remove], src: "blob:new" },
+      {
+        buttons: [words.replace, words.remove],
+        src: "blob:new",
+        line: words.formats,
+      },
     ],
     [
       "an upload",
@@ -111,6 +115,7 @@ describe("LogoUpload", () => {
       {
         buttons: [words.replace, words.remove],
         src: "blob:new",
+        line: words.formats,
         says: words.added,
       },
     ],
@@ -119,7 +124,6 @@ describe("LogoUpload", () => {
       { status: failed },
       {
         buttons: [words.tryAgain, words.cancel],
-        src: "blob:new",
         line: words.failed,
         says: words.failed,
       },

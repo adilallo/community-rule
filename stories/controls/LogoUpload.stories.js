@@ -10,7 +10,7 @@ const sending = {
   hasRing: true,
   isSlow: false,
 };
-const failed = { kind: "failed", reason: "failed", previewUrl: LOGO };
+const failed = { kind: "failed", reason: "failed" };
 
 export default {
   title: "Components/Controls/LogoUpload",

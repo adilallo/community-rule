@@ -32,6 +32,11 @@ export interface LogoUploadButtonView {
   onClick: () => void;
 }
 
+export interface LogoUploadMainButtonView extends LogoUploadButtonView {
+  isFilled: boolean;
+  opensFiles: boolean;
+}
+
 export interface LogoUploadViewProps {
   layout: LogoUploadLayoutValue;
   label: string;
@@ -47,11 +52,11 @@ export interface LogoUploadViewProps {
   /** From 0 to 1, `null` without a ring. */
   ringProgress: number | null;
   isDraggedOver: boolean;
-  mainButton: LogoUploadButtonView;
+  mainButton: LogoUploadMainButtonView;
   secondButton: LogoUploadButtonView | null;
   line: string;
   lineId: string;
-  isLineError: boolean;
+  lineTone: "hint" | "active" | "error";
   /** The line has nothing to say next to a logo once there is room beside it. */
   isLineOnlyBelow: boolean;
   announcement: string;
