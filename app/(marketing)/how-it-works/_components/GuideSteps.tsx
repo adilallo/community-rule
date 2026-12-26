@@ -75,7 +75,10 @@ export function SketchStep() {
         <CreateRuleButton href={links.createRule.href} size="large">
           {links.createRule.text}
         </CreateRuleButton>
-        <a href={`#${HOW_IT_WORKS_SIX_THINGS_ID}`} className={TEXT_LINK_CLASS}>
+        <a
+          href={`#${HOW_IT_WORKS_SIX_THINGS_ID}`}
+          className={`md:shrink-0 ${TEXT_LINK_CLASS}`}
+        >
           {sketch.settleFirst}
         </a>
         <p>{sketch.privacy}</p>
