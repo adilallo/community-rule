@@ -110,6 +110,18 @@ describe("ConfirmStakeholdersScreen", () => {
     expect(field).toHaveClass("field", "h-11");
   });
 
+  it.each(["Add people by email", "Message to everyone"])(
+    "draws the label %s at 16 medium",
+    (words) => {
+      render(<ConfirmStakeholdersScreen />);
+      const labels = screen.getAllByText(words, { selector: "label" });
+      for (const label of labels) {
+        expect(label).toHaveClass("text-medium-label");
+        expect(label).not.toHaveClass("sr-only");
+      }
+    },
+  );
+
   it("does not show the old draft toast", () => {
     render(<ConfirmStakeholdersScreen />);
     expect(

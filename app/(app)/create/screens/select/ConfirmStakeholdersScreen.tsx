@@ -69,6 +69,10 @@ const PINNED_FIELD_CLASS =
 const LIST_PART_CLASS =
   "-mb-[var(--space-1200)] tall:lg:min-h-[calc(100%+var(--space-1000)+var(--space-1200))]";
 
+/** Larger than the shared field's own label, so both fields bring theirs. */
+const FIELD_LABEL_CLASS =
+  "text-medium-label text-[color:var(--color-content-default-primary)]";
+
 /** A single pasted address goes into the field like any other text. */
 const LIST_PATTERN = /[\s,;<]/;
 
@@ -190,12 +194,9 @@ function MessageField({ id, className }: { id: string; className: string }) {
     <div
       className={`flex w-full min-w-0 max-w-[564px] flex-col gap-[var(--space-200)] ${className}`}
     >
-      <label
-        htmlFor={id}
-        className="text-medium-paragraph text-[color:var(--color-content-default-primary)]"
-      >
+      <label htmlFor={id} className={FIELD_LABEL_CLASS}>
         {t("messageLabel")}{" "}
-        <span className="text-[color:var(--color-content-default-tertiary)]">
+        <span className="font-normal text-[color:var(--color-content-default-tertiary)]">
           {t("messageOptional")}
         </span>
       </label>
@@ -215,6 +216,7 @@ function MessageField({ id, className }: { id: string; className: string }) {
   );
 }
 
+const EMAIL_FIELD_ID = "invite-member-email";
 const MESSAGE_FIELD_ID = "invite-message";
 const WIDE_MESSAGE_FIELD_ID = "invite-message-wide";
 
@@ -629,14 +631,15 @@ export function ConfirmStakeholdersScreen() {
             className="flex w-full items-start gap-[var(--space-200)]"
             onPasteCapture={handlePaste}
           >
-            <div className="min-w-0 flex-1">
+            <div className="flex min-w-0 flex-1 flex-col gap-[var(--space-200)]">
+              <label htmlFor={EMAIL_FIELD_ID} className={FIELD_LABEL_CLASS}>
+                {t("emailLabel")}
+              </label>
               <TextInput
                 ref={fieldRef}
-                id="invite-member-email"
+                id={EMAIL_FIELD_ID}
                 type="email"
                 inputSize="medium"
-                hasHelpIcon={false}
-                label={t("emailLabel")}
                 placeholder={t("emailPlaceholder")}
                 value={draftEmail}
                 autoComplete="off"
