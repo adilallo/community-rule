@@ -9,10 +9,10 @@ const LAYOUT_CLASSES = {
     section: "bg-[var(--color-surface-default-secondary)]",
     inner: "heading-gap flex flex-col max-md:gap-[var(--space-400)]",
     heading:
-      "text-center text-medium-heading text-[var(--color-content-default-brand-primary)] md:text-large-heading lg:text-x-large-heading xl:text-xx-large-heading",
+      "text-center text-medium-heading text-[var(--color-content-default-brand-primary)] md:text-large-heading lg:text-x-large-heading",
     intro: "",
     rows: "page-measure",
-    row: "lg:accordion-m xl:accordion-l",
+    row: "lg:accordion-m",
   },
   split: {
     section: "",
@@ -21,7 +21,7 @@ const LAYOUT_CLASSES = {
       "text-medium-heading text-[var(--color-content-default-primary)] md:text-large-heading",
     // Lines the heading up with the first row's title.
     intro: "lg:pt-[29px]",
-    rows: "col-span-full lg:col-span-8",
+    rows: "col-span-full border-t border-[var(--color-border-default-tertiary)] lg:col-span-8",
     row: "md:accordion-m",
   },
 };

@@ -13,6 +13,7 @@ import { HOW_TO_SUGGEST_CHANGES_MAX } from "../../../lib/create/howToSuggestChan
 import { EMAIL_MAX_LEN } from "../../../lib/create/isValidCreateFlowSaveEmail";
 import { withoutPickedPlace } from "../../../lib/create/publishedRuleAnalytics";
 import { MAX_LISTED_EMAILS } from "../../../lib/create/stakeholderLimits";
+import { withoutExtraSections } from "../../../lib/create/withoutExtraSections";
 import { assertPlainJsonValue, DEFAULT_PLAIN_JSON_LIMITS } from "./plainJson";
 
 const flowStepTuple = FLOW_STEP_ORDER as unknown as [string, ...string[]];
@@ -100,7 +101,7 @@ export { MAX_STAKEHOLDER_EMAILS } from "../../../lib/create/stakeholderLimits";
 
 /**
  * Published rule `document` column: arbitrary JSON object with safety bounds,
- * and never a picked place.
+ * and never a picked place or sections of what is not in the Rule.
  */
 export const publishedRuleDocumentSchema = z
   .record(z.string(), z.unknown())
@@ -113,7 +114,8 @@ export const publishedRuleDocumentSchema = z
       });
     }
   })
-  .transform(withoutPickedPlace);
+  .transform(withoutPickedPlace)
+  .transform(withoutExtraSections);
 
 const placeNameSchema = z.string().min(1).max(200);
 

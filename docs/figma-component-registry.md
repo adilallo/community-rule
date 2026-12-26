@@ -109,7 +109,7 @@ Inventory aligns with [**CR-104**](https://linear.app/community-rule/issue/CR-10
 | Figma (typical) | Code (`app/components/navigation/`) | Notes |
 | --- | --- | --- |
 | Navigation / Footer | **`Footer.tsx`** | Marketing site footer; single module at bucket root. |
-| Navigation / Top | **`Top/`** | **`Top.container.tsx`**, **`Top.view.tsx`**, **`Top.types.ts`**, **`index.tsx`**. **`TopWithPathname.tsx`** wraps **`Top`**: **`folderTop`** from pathname, session sync (**`initialSignedIn`** from server). |
+| Navigation / Top | **`Top/`** | **`Top.container.tsx`**, **`Top.view.tsx`**, **`Top.types.ts`**, **`index.tsx`**. **`TopWithPathname.tsx`** wraps **`Top`**: **`folderTop`** from pathname (colors and the yellow tab only: every page has the same layout), session sync (**`initialSignedIn`** from server). |
 | Navigation / **Menu**; Figma **`.utility/Menu Item`** | **`Menu.tsx`** + **`MenuItem/`** | **`Menu`** — plain wrapper; the surrounding **`nav`** carries the name and there are no menu roles. **`MenuItem/`** — a link with **`palette`**, **`size`**, **`selected`**; hover and focus are CSS. Sizes are the **`menu-item-xs…xl`** utilities, so one item can change size per viewport. |
 | (same Figma family; composable row) | **`NavigationItem/`** | Split package; rows inside **`Top`** and related shells. Overlap with “menu item” frames is **document-only** — do not assume 1:1 Figma node ↔ file without design. |
 | **Link** matrix | **`Link/`** | Figma 21861:21428. Next.js **`Link`** wrapper; `palette` `default` is for light surfaces and `inverse` for dark; used in nav and content (e.g. **`Rule`**). |
