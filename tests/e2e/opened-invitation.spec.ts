@@ -122,10 +122,33 @@ async function downloaded(page: Page, start: () => Promise<void>) {
   };
 }
 
-/**
- * Sends the open form, with no mail, and follows the link it asked for in
- * `tab`. The account has a draft, so a link that carries one asks which to keep.
- */
+/** The account has a draft, so a link that carries one asks which to keep. */
+async function followLoginLink(
+  tab: Page,
+  nextPath: string,
+  draftPayload?: Prisma.InputJsonObject,
+) {
+  const token = randomUUID();
+  await prisma.magicLinkToken.create({
+    data: {
+      email: reader.email,
+      nextPath,
+      draftPayload,
+      tokenHash: hashSessionToken(token, pepper),
+      expiresAt: inAnHour(),
+    },
+  });
+  await tab.goto(`/login/confirm?token=${token}`);
+  await tab
+    .getByRole("button", {
+      name: draftPayload ? "Use the draft from the link" : "Continue",
+    })
+    .click();
+  await tab.waitForURL((url) => url.pathname === nextPath.split("?")[0]);
+  await tab.waitForLoadState("networkidle");
+}
+
+/** Sends the open form, with no mail, and follows the link it asked for in `tab`. */
 async function logInFromDialog(page: Page, tab = page) {
   const asked = page.waitForRequest("**/api/auth/magic-link/request");
   await page.route("**/api/auth/magic-link/request", (route) =>
@@ -140,24 +163,7 @@ async function logInFromDialog(page: Page, tab = page) {
     draft?: Prisma.InputJsonObject;
   };
   expect(email).toBe(reader.email);
-  const token = randomUUID();
-  await prisma.magicLinkToken.create({
-    data: {
-      email,
-      nextPath: next,
-      draftPayload: draft,
-      tokenHash: hashSessionToken(token, pepper),
-      expiresAt: inAnHour(),
-    },
-  });
-  await tab.goto(`/login/confirm?token=${token}`);
-  await tab
-    .getByRole("button", {
-      name: draft ? "Use the draft from the link" : "Continue",
-    })
-    .click();
-  await tab.waitForURL((url) => url.pathname === next.split("?")[0]);
-  await tab.waitForLoadState("networkidle");
+  await followLoginLink(tab, next, draft);
 }
 
 test("the Rule, Print, Download PDF and Make a copy work without a login", async ({
@@ -294,14 +300,42 @@ test("Edit on the new copy asks for a login, and then opens the copy", async ({
   await expect(loginDialog(page)).toBeHidden();
 });
 
-for (const where of ["the same tab", "a new tab"]) {
-  test(`a copy opened while the login check failed is saved after a login in ${where}`, async ({
+for (const { what, where } of [
+  { what: "a copy", where: "the same tab" },
+  { what: "their own Rule", where: "a new tab" },
+]) {
+  test(`${what} is saved after a login in ${where} when the page took its owner for a guest`, async ({
     page,
   }) => {
-    await makeCopy(page);
-    await page.route("**/api/auth/session", (route) => route.abort());
+    const rules = () =>
+      prisma.publishedRule.findMany({
+        where: { title: { startsWith: copyTitle() } },
+        select: { id: true, title: true },
+      });
+    if (what === "a copy") {
+      await makeCopy(page);
+    } else {
+      await prisma.publishedRule.create({
+        data: { userId: reader.id, title: copyTitle(), document },
+      });
+    }
+    const [{ id }] = await rules();
+    await followLoginLink(page, `/create/completed?ruleId=${id}`);
     await page.getByRole("button", { name: "Edit", exact: true }).click();
     await page.waitForURL("**/create/edit-rule");
+    await page.waitForLoadState("networkidle");
+
+    const saveButton = (tab: Page) =>
+      tab.getByRole("button", { name: "Save changes" });
+    let refused = 0;
+    await page.route("**/api/auth/session", (route) => {
+      refused += 1;
+      return route.abort();
+    });
+    await page.reload({ waitUntil: "networkidle" });
+    await expect(saveButton(page)).toBeEnabled();
+    expect(refused).toBeGreaterThan(0);
+    await page.unroute("**/api/auth/session");
 
     const changed = `${copyTitle()} changed`;
     const dialog = page.getByRole("dialog");
@@ -310,18 +344,11 @@ for (const where of ["the same tab", "a new tab"]) {
     await dialog.getByRole("button", { name: "Save" }).click();
     await expect(dialog).toBeHidden();
 
-    const save = (tab: Page) =>
-      tab.getByRole("button", { name: "Save changes" }).click();
-    const titles = async () =>
-      (
-        await prisma.publishedRule.findMany({
-          where: { title: { startsWith: copyTitle() } },
-        })
-      ).map(({ title }) => title);
+    await page.context().clearCookies();
     for (let time = 0; time < 2; time += 1) {
-      await save(page);
+      await saveButton(page).click();
       await expect(loginDialog(page)).toBeVisible();
-      expect(await titles()).toEqual([copyTitle()]);
+      expect(await rules()).toEqual([{ id, title: copyTitle() }]);
       if (time === 1) break;
       await page.keyboard.press("Escape");
       await expect(loginDialog(page)).toBeHidden();
@@ -329,13 +356,12 @@ for (const where of ["the same tab", "a new tab"]) {
     }
 
     await loginDialog(page).getByRole("textbox").fill(reader.email);
-    await page.unroute("**/api/auth/session");
     const tab =
       where === "a new tab" ? await page.context().newPage() : page;
     await logInFromDialog(page, tab);
     await expect(tab.getByText(changed).first()).toBeVisible();
-    await save(tab);
+    await saveButton(tab).click();
     await tab.waitForURL("**/create/completed**");
-    expect(await titles()).toEqual([changed]);
+    expect(await rules()).toEqual([{ id, title: changed }]);
   });
 }
