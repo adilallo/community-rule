@@ -106,9 +106,7 @@ async function pressAndAskForLink(page: Page, action: Action) {
     await share(page).getByRole("checkbox").check();
   }
   await share(page).getByRole("button", { name: BUTTON[action] }).click();
-  const dialog = page.getByRole("dialog").filter({
-    has: page.getByRole("button", { name: login.sendMagicLink }),
-  });
+  const dialog = page.getByRole("dialog", { name: login.shareTitle });
   await dialog
     .getByRole("textbox", { name: login.emailLabel })
     .fill(SHARE.ownerEmail);

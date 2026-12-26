@@ -292,7 +292,10 @@ describe("LoginForm", () => {
     ).toEqual(stored);
   });
 
-  it("keepRule variant claims without attaching a create-flow draft", async () => {
+  it.each([
+    ["keepRule", "Log in to keep this Rule on your profile"],
+    ["share", "Log in to share this Rule"],
+  ] as const)("%s variant attaches no create-flow draft", async (variant, title) => {
     const user = userEvent.setup();
     window.localStorage.setItem(
       "create-flow-anonymous",
@@ -302,16 +305,12 @@ describe("LoginForm", () => {
     renderWithProviders(
       <Suspense fallback={null}>
         <LoginForm
-          variant="keepRule"
+          variant={variant}
           magicLinkNextPath="/create/completed"
         />
       </Suspense>,
     );
-    expect(
-      screen.getByRole("heading", {
-        name: /log in to keep this rule on your profile/i,
-      }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: title })).toBeInTheDocument();
     await user.type(
       screen.getByRole("textbox", { name: /email address/i }),
       "guest@example.com",

@@ -1087,6 +1087,7 @@ function CreateFlowLayoutContent({
   const handleShareLogin = useCallback(
     () =>
       openLogin({
+        variant: "share",
         // The mail opens a new tab, which does not know the Rule.
         nextPath: lastPublishedRuleId
           ? createCompletedPath({
@@ -1117,7 +1118,7 @@ function CreateFlowLayoutContent({
           onRequestLogin={() => openLogin({ nextPath: pathname })}
           onLogInToInvite={() =>
             // Profile asks whether to keep the Rule, whichever browser opens the mail.
-            openLogin({ variant: "invite", nextPath: "/profile" })
+            openLogin({ variant: "share", nextPath: "/profile" })
           }
           onLogInToKeep={() =>
             openLogin({ variant: "keepRule", nextPath: "/profile" })

@@ -58,7 +58,8 @@ export type LoginFormVariant =
   | "default"
   | "saveProgress"
   | "keepRule"
-  | "invite";
+  | "invite"
+  | "share";
 
 function isExpiredLinkError(errorParam: string | null): boolean {
   return errorParam === "expired_link" || errorParam === "invalid_link";
@@ -98,6 +99,12 @@ function loginFormHeading(
     return {
       title: t("inviteTitle"),
       description: t("inviteSubtitle"),
+    };
+  }
+  if (variant === "share") {
+    return {
+      title: t("shareTitle"),
+      description: t("shareSubtitle"),
     };
   }
   return { title: t("title"), description: t("subtitle") };
