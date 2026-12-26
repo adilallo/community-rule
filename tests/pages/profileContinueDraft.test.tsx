@@ -116,6 +116,32 @@ describe("Profile continue draft", () => {
     expect(fetchServerDraftForProfile).toHaveBeenCalledTimes(2);
   });
 
+  test("opens changes to a finished Rule on that Rule", async () => {
+    signedInProfile();
+    const edit: ServerDraftForProfile = {
+      hasDraft: true,
+      updatedAt: "2026-02-01T00:00:00.000Z",
+      state: {
+        title: "Fern Street Farm",
+        currentStep: "final-review",
+        editingPublishedRuleId: "rule-1",
+      },
+    };
+    fetchServerDraftForProfile.mockResolvedValue(edit);
+    render(<ProfilePageClient />);
+
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Continue Fern Street Farm" }),
+    );
+
+    await waitFor(() => {
+      expect(testRouter.push).toHaveBeenCalledWith("/create/edit-rule");
+    });
+    expect(
+      JSON.parse(localStorage.getItem(CREATE_FLOW_ANONYMOUS_KEY) ?? "{}"),
+    ).toEqual(edit.state);
+  });
+
   test("asks to replace when the browser matches the loaded card but the server draft changed", async () => {
     signedInProfile();
     localStorage.setItem(

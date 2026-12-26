@@ -193,6 +193,83 @@ describe("POST /api/workshop-signup", () => {
     expect(sendInboxMock).not.toHaveBeenCalled();
   });
 
+  it("shows the confirmation and saves nothing when the start time is missing", async () => {
+    const res = await postForm({ startedAt: "" });
+    expect(res.status).toBe(303);
+    expect(createMock).not.toHaveBeenCalled();
+    expect(sendInboxMock).not.toHaveBeenCalled();
+  });
+
+  describe("a form sent in its first four seconds", () => {
+    const opened = Date.now();
+
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ["Date"], now: opened + 3_999 });
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    const postJson = () =>
+      POST(
+        new NextRequest("https://x.test/api/workshop-signup", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(payload({ startedAt: opened })),
+        }),
+        undefined,
+      );
+
+    it("is refused, not called sent, and arrives on the second press", async () => {
+      const early = await postJson();
+      expect(early.status).toBe(429);
+      expect(await early.json()).toMatchObject({
+        ok: false,
+        status: "rate_limited",
+      });
+      expect(createMock).not.toHaveBeenCalled();
+      expect(sendConfirmationMock).not.toHaveBeenCalled();
+      expect(rateLimitKeyMock).not.toHaveBeenCalled();
+
+      vi.setSystemTime(opened + 4_000);
+      const again = await postJson();
+      expect(await again.json()).toMatchObject({ ok: true, status: "sent" });
+      expect(createMock).toHaveBeenCalledTimes(1);
+      expect(sendInboxMock).toHaveBeenCalledTimes(1);
+      expect(sendConfirmationMock).toHaveBeenCalledTimes(1);
+    });
+
+    it("comes back filled in when scripts are off, and can be sent again", async () => {
+      const early = await postForm({ startedAt: String(opened) });
+      expect(early.status).toBe(429);
+      expect(createMock).not.toHaveBeenCalled();
+      const { doc, sent } = await readForm(early);
+      expect(doc.querySelector('[role="alert"]')?.textContent).toContain(
+        "Please wait a moment and try again. Your answers are still here.",
+      );
+      expect(sent.get("contactName")).toBe("Ada Lovelace");
+
+      vi.setSystemTime(opened + 4_000);
+      const again = await postForm(
+        Object.fromEntries(
+          [...sent.entries()].map(([key, value]) => [key, String(value)]),
+        ),
+      );
+      expect(again.status).toBe(303);
+      expect(createMock).toHaveBeenCalledTimes(1);
+      expect(sendConfirmationMock).toHaveBeenCalledTimes(1);
+    });
+
+    it("stays quiet for a filled honeypot", async () => {
+      const res = await postForm({
+        startedAt: String(opened),
+        company_website: "https://spam.example",
+      });
+      expect(res.status).toBe(303);
+      expect(createMock).not.toHaveBeenCalled();
+    });
+  });
+
   it("returns the form errors and keeps the answers", async () => {
     const res = await POST(
       new NextRequest("https://x.test/api/workshop-signup", {

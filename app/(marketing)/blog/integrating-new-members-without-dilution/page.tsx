@@ -293,10 +293,12 @@ export default function IntegratingNewMembersWithoutDilution() {
           <p>
             Sometimes the counter comes with the food. A food bank sends a sheet
             every neighbor must sign. Food from TEFAP, the federal emergency
-            food program that stocks many food banks, often requires that sheet.
-            Other times a new member brings it, and it sounds like good sense.
-            “Can we keep politics out of it?” “How do you know they really need
-            it?” “Could we track who comes and show the funders the impact?”
+            food program that stocks many food banks, needs a record of who got
+            it. Federal rules do not require a signature but your state or food
+            bank may, so ask for the shortest form. Other times a new member
+            brings it, and it sounds like good sense. “Can we keep politics out
+            of it?” “How do you know they really need it?” “Could we track who
+            comes and show the funders the impact?”
           </p>
         </div>
       </ZineGrid>
@@ -735,10 +737,11 @@ export default function IntegratingNewMembersWithoutDilution() {
               one clique. Pay for the hours to teach the new hire how the ring
               works. During a trial term the bylaws set, a candidate can read
               the books. Then the members vote on the candidate against criteria
-              written in advance. A new member who agrees in writing can pay the
-              buy-in, their share in the co-op, out of wages. Keep take-home pay
-              at or above minimum wage. Check your state’s wage law, because
-              some states also limit such deductions.
+              written in advance. A new member can pay the buy-in, their share
+              in the co-op, out of wages. They must agree in writing and can
+              stop the deductions at any time. Keep take-home pay at or above
+              minimum wage. Check your state’s wage law, because some states
+              also limit such deductions.
             </p>
             <p>
               A co-op can also help start another, the way the first Arizmendi

@@ -68,7 +68,7 @@ function WorkshopHeroView({
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label={copy.kitLinkLabel}
-                  className="text-large-paragraph text-[var(--color-content-default-primary)] underline decoration-1 underline-offset-4"
+                  className="text-large-paragraph text-[var(--color-content-default-primary)] underline decoration-1 underline-offset-4 focus-visible:rounded-[var(--radius-100)] focus-visible:outline-none focus-visible:shadow-[var(--shadow-focus-default)]"
                 >
                   {copy.kitLink}
                 </a>

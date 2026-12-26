@@ -16,6 +16,8 @@ export type UseCaseCompletedRuleFixture =
      * too. Never an ordinary word or phrase, or every copy gets the notice.
      */
     shortName?: string;
+    /** The page color is too dark for the dark text of the other Rules. */
+    hasWhiteText?: boolean;
   };
 
 export function getUseCaseCompletedRuleFixture(

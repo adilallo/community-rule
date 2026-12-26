@@ -65,6 +65,7 @@ export default async function PressPage() {
   if (!isPageEnabled("press")) notFound();
   const origin = await getRequestSiteOrigin();
   const page = messages.pages.press;
+  const [nathan, dani] = pages.workshops.whoRunsIt.people;
 
   const structuredData = {
     "@context": "https://schema.org",
@@ -118,6 +119,7 @@ export default async function PressPage() {
         <WhoRunsIt
           title={page.people.title}
           buttonHref={`/workshops#${WORKSHOP_SIGNUP_ANCHOR_ID}`}
+          people={[nathan, page.people.andy, dani]}
         />
       </div>
       <PressImages />

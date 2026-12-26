@@ -29,7 +29,7 @@ vi.mock("../../lib/server/session", () => ({
 }));
 
 import { prisma } from "../../lib/server/db";
-import { PUT } from "../../app/api/drafts/me/route";
+import { DELETE, PUT } from "../../app/api/drafts/me/route";
 
 /**
  * Two devices, one draft on the account, against stored rows. Skipped unless
@@ -134,6 +134,30 @@ describe.skipIf(databaseUrl === "")("Saving over another draft", () => {
     });
     expect(replaced.status).toBe(200);
     expect((await onAccount()).title).toBe("Oak Street Garden");
+  });
+
+  it("lets a saved edit delete only the save it came from, not one another device made since", async () => {
+    const remove = (revision = "") =>
+      DELETE(
+        new NextRequest(
+          `https://x.test/api/drafts/me?revision=${encodeURIComponent(revision)}`,
+          { method: "DELETE" },
+        ),
+        undefined,
+      );
+    const edit = await save({ title: "Mill Lane Tenants" });
+    await save({
+      title: "Oak Street Garden",
+      serverDraftRevision: edit.revision,
+    });
+    expect((await remove(edit.revision)).status).toBe(200);
+    const kept = await onAccount();
+    expect(kept.title).toBe("Oak Street Garden");
+
+    await remove(kept.revision);
+    expect(
+      await prisma.ruleDraft.findUnique({ where: { userId: owner.id } }),
+    ).toBeNull();
   });
 
   it("asks nothing when two devices save the same answers at once", async () => {

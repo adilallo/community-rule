@@ -47,13 +47,13 @@ function ContentBannerGuideView({
               {title}
             </h1>
             {description ? (
-              <p className="text-x-small-paragraph md:text-small-paragraph lg:text-large-paragraph xl:text-x-large-paragraph">
+              <p className="text-x-small-paragraph md:text-small-paragraph lg:text-medium-paragraph">
                 {description}
               </p>
             ) : null}
           </div>
           {updatedLabel ? (
-            <p className="text-xx-small-paragraph md:text-x-small-paragraph lg:text-small-paragraph xl:text-large-paragraph">
+            <p className="text-xx-small-paragraph md:text-x-small-paragraph lg:text-small-paragraph">
               {updatedLabel}
             </p>
           ) : null}
@@ -199,7 +199,7 @@ function ContentBannerUseCaseView({
                 height={106}
                 draggable={false}
                 unoptimized={rulePreview.iconPath.endsWith(".svg")}
-                className="size-full object-contain"
+                className={`size-full object-contain ${rulePreview.iconWhite ? "print:invert" : ""}`.trimEnd()}
               />
             }
           />

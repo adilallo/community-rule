@@ -12,6 +12,7 @@ function AskOrganizerView({
   buttonText,
   ctaAriaLabel,
   className,
+  buttonClassName,
   palette,
   labelledBy,
   onContactClick,
@@ -39,6 +40,7 @@ function AskOrganizerView({
           size="large"
           buttonType="filled"
           palette={palette}
+          className={buttonClassName}
           onClick={onContactClick}
           ariaLabel={ctaAriaLabel}
           data-testid="ask-organizer-cta"
