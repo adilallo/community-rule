@@ -57,7 +57,7 @@ export function SketchStep() {
         {sketch.stops.map(({ title, body, alt }, index) => (
           <li
             key={title}
-            className="grid gap-y-[var(--space-500)] md:row-span-2 md:grid-rows-subgrid md:gap-y-[var(--space-600)]"
+            className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-y-[var(--space-500)] md:row-span-2 md:grid-rows-subgrid md:gap-y-[var(--space-600)]"
           >
             <SketchSheet step={index} alt={alt} />
             <div className="flex flex-col gap-[var(--space-200)]">

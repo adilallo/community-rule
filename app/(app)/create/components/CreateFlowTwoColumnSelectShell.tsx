@@ -1,18 +1,15 @@
 "use client";
 
-import {
-  useCallback,
-  useState,
-  type CSSProperties,
-  type ReactNode,
-} from "react";
+import { useCallback, useState, type ReactNode } from "react";
 import {
   CreateFlowStepShell,
   type CreateFlowContentTopBelowMd,
+  type CreateFlowTitleSpace,
 } from "./CreateFlowStepShell";
 import {
   CREATE_FLOW_SCROLL_END_PAD_CLASS,
   CREATE_FLOW_SCROLL_REGION_CLASS,
+  CREATE_FLOW_STARTS_AT_TOP_CLASS,
 } from "./createFlowLayoutTokens";
 
 interface CreateFlowTwoColumnSelectShellProps {
@@ -25,14 +22,12 @@ interface CreateFlowTwoColumnSelectShellProps {
    * `center` centers both halves on short steps.
    */
   lgVerticalAlign?: "center" | "center-heading" | "start";
-  /**
-   * Below `lg`, for library steps: the heading's first line starts 115 from the
-   * top of the screen (93 on phones), and the options center in the space
-   * between the heading and the footer when they fit.
-   */
-  centerUnderHeading?: boolean;
-  /** With `centerUnderHeading`, a fixed space above the options instead of centering them. */
-  optionsTop?: number | null;
+  /** Centers the heading and the options together while they are stacked, below `lg`. */
+  centeredBelowLg?: boolean;
+  /** With `centeredBelowLg`: the space above the title that counts as content. */
+  titleSpace?: CreateFlowTitleSpace;
+  /** With `centeredBelowLg`, for options that change height as someone searches them. */
+  startsAtTop?: boolean;
   /**
    * For a `start` heading with more under it than a short window can hold. From
    * `lg` it then scrolls apart from the options, and takes focus under this
@@ -63,9 +58,13 @@ function useOverflowsY(): [
   return [ref, overflows];
 }
 
-/** Equal spaces above and under the options. The smallest ones also hold when the step scrolls. */
-const CENTER_UNDER_HEADING_CLASS =
-  "max-lg:flex-1 max-lg:gap-0 max-lg:pb-[var(--space-300)] max-lg:before:min-h-[var(--space-600)] max-lg:before:shrink-0 max-lg:after:min-h-[36px] md:max-lg:after:min-h-[var(--space-600)] max-lg:after:flex-[1_0_0px]";
+/**
+ * Two spaces and not `justify-center`, which would cut off the top of a tall
+ * title. The step gives up height to a message above the footer, and the space
+ * above the title starts with that height, or the title would move up.
+ */
+const CENTERED_HEADING_CLASS =
+  "tall:lg:before:flex-[1_1_var(--create-flow-notices-height,0px)] tall:lg:after:flex-[1_1_0px]";
 
 /**
  * Question beside its options: two halves from `lg`, stacked in the reading
@@ -77,8 +76,9 @@ export function CreateFlowTwoColumnSelectShell({
   children,
   contentTopBelowMd = "space-1400",
   lgVerticalAlign = "center",
-  centerUnderHeading = false,
-  optionsTop = null,
+  centeredBelowLg = false,
+  titleSpace,
+  startsAtTop = false,
   lgScrollHeaderLabel,
 }: CreateFlowTwoColumnSelectShellProps) {
   const [headerRef, headerOverflows] = useOverflowsY();
@@ -88,10 +88,12 @@ export function CreateFlowTwoColumnSelectShell({
 
   return (
     <CreateFlowStepShell
-      contentTopBelowMd={centerUnderHeading ? "none" : contentTopBelowMd}
+      centered={centeredBelowLg}
+      titleSpace={titleSpace}
+      contentTopBelowMd={contentTopBelowMd}
       className={`${
-        centerUnderHeading
-          ? "max-lg:min-h-full pt-[27px] md:pt-[31px]"
+        centeredBelowLg
+          ? `lg:before:hidden lg:after:hidden ${startsAtTop ? CREATE_FLOW_STARTS_AT_TOP_CLASS : ""}`
           : start
             ? "md:pt-[28px]"
             : "md:my-auto md:pt-0 tall:lg:my-0"
@@ -99,8 +101,8 @@ export function CreateFlowTwoColumnSelectShell({
     >
       <div
         className={`mx-auto flex w-full min-w-0 max-w-[704px] flex-col ${
-          centerUnderHeading
-            ? "max-lg:flex-1 lg:gap-[var(--space-600)]"
+          centeredBelowLg
+            ? "gap-[var(--space-600)] md:gap-[var(--space-800)] lg:gap-[var(--space-600)]"
             : "gap-[var(--space-400)] md:gap-[var(--space-600)]"
         } lg:max-w-none lg:flex-row ${
           start ? "lg:items-stretch" : "lg:items-center"
@@ -119,38 +121,22 @@ export function CreateFlowTwoColumnSelectShell({
               : ""
           } ${
             centerHeading
-              ? `tall:lg:min-h-0 tall:lg:overflow-y-auto tall:lg:pb-[28px] ${CREATE_FLOW_SCROLL_REGION_CLASS}`
+              ? `tall:lg:min-h-0 tall:lg:overflow-y-auto tall:lg:pb-[28px] ${CENTERED_HEADING_CLASS} ${CREATE_FLOW_SCROLL_REGION_CLASS}`
               : ""
           }`}
         >
-          {/* Auto margins, not `justify-center`, which would cut off the top of a tall heading. */}
-          <div
-            className={`title-column flex w-full flex-col items-start gap-[var(--space-200)] ${
-              centerHeading ? "tall:lg:my-auto" : ""
-            }`}
-          >
+          <div className="title-column flex w-full flex-col items-start gap-[var(--space-200)]">
             {header}
           </div>
         </div>
         <div
           data-create-flow-keep-place-scroll
-          style={
-            optionsTop === null
-              ? undefined
-              : ({ "--options-top": `${optionsTop}px` } as CSSProperties)
-          }
           className={`relative -mx-1 flex w-auto min-w-0 flex-col items-start gap-[var(--space-800)] overflow-x-clip px-1 ${CREATE_FLOW_SCROLL_END_PAD_CLASS} ${CREATE_FLOW_SCROLL_REGION_CLASS} lg:flex-1 ${
             start ? "lg:pt-[var(--space-1000)]" : "lg:pt-[var(--space-1200)]"
           } ${
             headerScrolls ? "tall:lg:[scrollbar-gutter:stable]" : ""
           } tall:lg:max-h-full tall:lg:min-h-0 tall:lg:overflow-y-auto ${
-            centerUnderHeading
-              ? `${CENTER_UNDER_HEADING_CLASS} ${
-                  optionsTop === null
-                    ? "max-lg:before:flex-[1_0_0px]"
-                    : "max-lg:before:h-[var(--options-top)]"
-                }`
-              : ""
+            centeredBelowLg ? "max-lg:pb-0" : ""
           }`}
         >
           {children}

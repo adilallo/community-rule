@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { templateChipsForSlug } from "../../lib/create/templatePath";
 import { missingPartsCases, OWN_CARD } from "../fixtures/missingPartsCases";
+import { recordPaintedTops } from "./helpers";
 
 /**
  * The four card decks at each window size, on their own path and on a
@@ -35,6 +36,32 @@ const PATHS = [
 ];
 
 const templateChips = templateChipsForSlug("consensus")!;
+
+/** Five agreements and the tile to write one. Without answers a deck shows seven. */
+const SIX_TILES = {
+  ...PATHS[1]!.draft,
+  selectedCommunicationMethodIds: [
+    "how-we-run-meetings",
+    "in-person-meetings",
+    "loomio",
+    "signal",
+    "code-of-conduct",
+  ],
+  selectedMembershipMethodIds: [
+    "members-approve-new-members",
+    "vouching",
+    "open-admission",
+    "companions",
+    "leave-and-return",
+  ],
+  selectedConflictManagementIds: [
+    "conflict-ladder",
+    "mediation",
+    "precautionary-suspension",
+    "graduated-responses",
+    "regular-debriefs",
+  ],
+};
 
 /**
  * Opens a step on a draft of its own. The draft is written from a page with no
@@ -118,16 +145,12 @@ function expectDeck(
   gap: number,
   { step }: Deck,
   width: number,
-  isAll = false,
 ) {
   // Decisions has its title beside the agreements from 1024.
   if (step === "decision-approaches" && width >= 1024) {
     expect(deck.beside).toBe(true);
-  } else if (isAll) {
-    expect(deck.gap).toBeCloseTo(gap, 0);
   } else {
-    // The agreements sit in the middle of what is left, with this at least.
-    expect(deck.gap).toBeGreaterThan(gap - 0.5);
+    expect(deck.gap).toBeCloseTo(gap, 0);
   }
   expect(deck.underTitle).toBe("");
   if (deck.wordsPerLine.length > 1) {
@@ -150,7 +173,7 @@ for (const { gap, ...viewport } of WINDOWS) {
           await openDeck(page, deck, draft);
           expectDeck(await readDeck(page), gap, deck, viewport.width);
           await seeAll(page);
-          expectDeck(await readDeck(page), gap, deck, viewport.width, true);
+          expectDeck(await readDeck(page), gap, deck, viewport.width);
         });
       }
     });
@@ -259,7 +282,7 @@ for (const { size, ...viewport } of [
   });
 }
 
-/** Where the title starts on the screen, and what is around the agreements. */
+/** Where the title starts on the screen, and the spaces around the step. */
 const readPlace = (page: Page) =>
   page.evaluate(() => {
     const main = document.querySelector("[data-create-flow-main]")!;
@@ -267,10 +290,12 @@ const readPlace = (page: Page) =>
     const deck = document
       .querySelector('[data-figma-node="19750:19149"]')!
       .getBoundingClientRect();
+    const { top, bottom } = main.getBoundingClientRect();
     return {
       title: title.top,
-      above: deck.top - title.bottom,
-      below: main.getBoundingClientRect().bottom - deck.bottom,
+      above: title.top - top,
+      gap: deck.top - title.bottom,
+      below: bottom - deck.bottom,
       scrolls: main.scrollHeight > main.clientHeight,
     };
   });
@@ -280,8 +305,11 @@ const scrollStep = (page: Page, top: number) =>
     .locator("[data-create-flow-main]")
     .evaluate((main, to) => main.scrollTo(0, to), top);
 
+/** Where the title of a step that does not fit starts. */
 const titleTop = (width: number) => (width < 640 ? 93 : 115);
-const leastGap = (width: number) => (width < 640 ? 24 : width < 1024 ? 32 : 48);
+/** The space above the title's words that is centered with them. */
+const titleSpace = (width: number) => (width < 640 ? 8 : 12);
+const titleGap = (width: number) => (width < 640 ? 24 : width < 1024 ? 32 : 48);
 
 /** Where every agreement and the title are. */
 const readCorners = (page: Page) =>
@@ -294,54 +322,52 @@ const readCorners = (page: Page) =>
       }),
     );
 
-const TALK_AND_CONFLICT = THREE_DECKS.filter(
-  ({ step }) => step !== "membership-methods",
-);
-const JOIN = THREE_DECKS.filter(({ step }) => step === "membership-methods");
-
-for (const { fits, end = 96, decks, ...viewport } of [
-  { width: 390, height: 844, fits: false, decks: THREE_DECKS },
-  { width: 390, height: 844, fits: false, end: 48, decks: DECIDE },
-  { width: 639, height: 900, fits: false, decks: THREE_DECKS },
+for (const { fits, decks, ...viewport } of [
+  { width: 390, height: 844, fits: false, decks: DECKS },
+  { width: 639, height: 900, fits: false, decks: DECKS },
   { width: 640, height: 1400, fits: true, decks: DECKS },
   { width: 768, height: 1024, fits: true, decks: THREE_DECKS },
-  { width: 768, height: 1024, fits: false, end: 48, decks: DECIDE },
+  { width: 768, height: 1024, fits: false, decks: DECIDE },
   { width: 768, height: 1400, fits: true, decks: DECKS },
   { width: 1023, height: 900, fits: true, decks: THREE_DECKS },
   { width: 1023, height: 1400, fits: true, decks: DECKS },
-  { width: 1024, height: 768, fits: false, decks: THREE_DECKS },
-  { width: 1280, height: 800, fits: true, decks: TALK_AND_CONFLICT },
-  { width: 1280, height: 800, fits: false, decks: JOIN },
+  { width: 1024, height: 700, fits: false, decks: THREE_DECKS },
+  { width: 1280, height: 800, fits: true, decks: THREE_DECKS },
   { width: 1440, height: 900, fits: true, decks: THREE_DECKS },
   { width: 1440, height: 1200, fits: true, decks: THREE_DECKS },
 ]) {
-  test.describe(`under the title at ${viewport.width} by ${viewport.height}`, () => {
+  test.describe(`title and agreements at ${viewport.width} by ${viewport.height}`, () => {
     test.use({ viewport });
-    const gap = leastGap(viewport.width);
+    const gap = titleGap(viewport.width);
 
     for (const deck of decks) {
       test(`${deck.step} ${fits ? "sits in the middle" : "scrolls from the top"}, and See all starts at the top`, async ({
         page,
       }) => {
-        await openDeck(page, deck, null);
+        await openDeck(
+          page,
+          deck,
+          fits && THREE_DECKS.some(({ step }) => step === deck.step)
+            ? SIX_TILES
+            : null,
+        );
         const place = await readPlace(page);
-        expect(place.title).toBeCloseTo(titleTop(viewport.width), 0);
+        expect(place.gap).toBeCloseTo(gap, 0);
         expect(place.scrolls).toBe(!fits);
-        if (fits && place.above > gap + 0.5) {
-          expect(Math.abs(place.above - place.below)).toBeLessThanOrEqual(1);
+        if (fits) {
+          expect(
+            Math.abs(place.above - titleSpace(viewport.width) - place.below),
+          ).toBeLessThanOrEqual(1);
         } else {
-          expect(place.above).toBeCloseTo(gap, 0);
-          expect(place.below).toBeLessThanOrEqual(gap);
-        }
-        if (!fits) {
+          expect(place.title).toBeCloseTo(titleTop(viewport.width), 0);
           await scrollStep(page, 9999);
-          expect((await readPlace(page)).below).toBeCloseTo(end, 0);
+          expect((await readPlace(page)).below).toBeCloseTo(24, 0);
         }
 
         await seeAll(page);
         const all = await readPlace(page);
         expect(all.title).toBeCloseTo(titleTop(viewport.width), 0);
-        expect(all.above).toBeCloseTo(gap, 0);
+        expect(all.gap).toBeCloseTo(gap, 0);
         await expect(
           page.getByRole("button", { name: "Show less" }),
         ).toHaveCount(0);
@@ -350,6 +376,85 @@ for (const { fits, end = 96, decks, ...viewport } of [
   });
 }
 
+const TEMPLATE_CONFLICT = {
+  ...PATHS[1]!.draft,
+  selectedConflictManagementIds: templateChips.conflictManagement,
+};
+
+/**
+ * The answers that recommend the five membership agreements in the design. On a
+ * template its own agreements would stand in the deck too.
+ */
+const DRAWN_MEMBERSHIP = {
+  title: "Tern Street Tool Library",
+  selectedCommunitySizeIds: ["sixToTwelve"],
+  selectedOrganizationTypeIds: ["mutualAid"],
+  selectedMaturityIds: ["earlyStage"],
+};
+
+/**
+ * Sentences that are longer or shorter in the design than in the library. They
+ * set the height of the tiles, and so where the title starts.
+ */
+const DRAWN_SENTENCES = {
+  "conflict-ladder":
+    "We talk one-on-one first. Then each of us brings a friend to negotiate. The people we name step in last, or right away if someone is unsafe.",
+  "ending-a-membership":
+    "We end a membership against someone’s will only as the last step of our conflict process, by at least three quarters of the active members who vote.",
+};
+
+const showDrawnSentences = (page: Page) =>
+  page.evaluate((sentences) => {
+    for (const [id, words] of Object.entries(sentences)) {
+      const card = document.querySelector(`[data-card-id="${id}"]`);
+      if (card) card.children[1]!.textContent = words;
+    }
+  }, DRAWN_SENTENCES);
+
+for (const { width, height, step, title, draft } of [
+  { width: 1280, height: 800, step: 0, title: 183, draft: SIX_TILES },
+  { width: 1280, height: 800, step: 1, title: 183, draft: DRAWN_MEMBERSHIP },
+  { width: 1280, height: 800, step: 3, title: 183, draft: SIX_TILES },
+  { width: 1280, height: 800, step: 3, title: 248, draft: TEMPLATE_CONFLICT },
+  { width: 1024, height: 800, step: 1, title: 123, draft: DRAWN_MEMBERSHIP },
+  { width: 768, height: 1024, step: 0, title: 238, draft: SIX_TILES },
+  { width: 768, height: 1024, step: 1, title: 208, draft: DRAWN_MEMBERSHIP },
+  { width: 768, height: 1024, step: 3, title: 208, draft: SIX_TILES },
+  { width: 390, height: 844, step: 0, title: 93, draft: SIX_TILES },
+  { width: 390, height: 844, step: 1, title: 93, draft: DRAWN_MEMBERSHIP },
+  { width: 390, height: 844, step: 3, title: 93, draft: SIX_TILES },
+  { width: 390, height: 844, step: 3, title: 102, draft: TEMPLATE_CONFLICT },
+]) {
+  test.describe(`${width} by ${height}, with the design's sentences`, () => {
+    test.use({ viewport: { width, height } });
+
+    const deck = DECKS[step]!;
+    test(`${deck.step} starts its title at ${title}`, async ({ page }) => {
+      await openDeck(page, deck, draft);
+      await showDrawnSentences(page);
+      await expect(page.locator("[data-card-id]")).toHaveCount(
+        draft === TEMPLATE_CONFLICT ? 2 : 5,
+      );
+      expect(
+        Math.abs((await readPlace(page)).title - title),
+      ).toBeLessThanOrEqual(1);
+    });
+  });
+}
+
+test.describe("390 by 844, with the library's sentences", () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test("a template's conflict deck starts its title at 132", async ({
+    page,
+  }) => {
+    await openDeck(page, DECKS[3]!, TEMPLATE_CONFLICT);
+    expect(Math.abs((await readPlace(page)).title - 132)).toBeLessThanOrEqual(
+      1,
+    );
+  });
+});
+
 test.describe("before the scripts have run, 768 by 1400", () => {
   test.use({
     viewport: { width: 768, height: 1400 },
@@ -357,13 +462,13 @@ test.describe("before the scripts have run, 768 by 1400", () => {
   });
 
   for (const deck of DECKS) {
-    test(`${deck.step} already has its agreements in the middle`, async ({
-      page,
-    }) => {
+    test(`${deck.step} is already in the middle`, async ({ page }) => {
       await page.goto(`/create/${deck.step}`);
       const place = await readPlace(page);
-      expect(place.title).toBeCloseTo(titleTop(768), 0);
-      expect(Math.abs(place.above - place.below)).toBeLessThanOrEqual(1);
+      expect(place.gap).toBeCloseTo(titleGap(768), 0);
+      expect(
+        Math.abs(place.above - titleSpace(768) - place.below),
+      ).toBeLessThanOrEqual(1);
     });
   }
 });
@@ -381,19 +486,17 @@ for (const viewport of [
     test.use({ viewport });
 
     for (const deck of viewport.width < 1024 ? DECKS : THREE_DECKS) {
-      test(`${deck.step} starts its title at the same height`, async ({
-        page,
-      }) => {
+      test(`${deck.step} never starts above its place`, async ({ page }) => {
         await openDeck(page, deck, null);
         await doubleText(page, "body");
-        // The deck takes its new place in the next frame, not at once.
-        await expect
-          .poll(async () => (await readPlace(page)).above)
-          .toBeCloseTo(leastGap(viewport.width), 0);
-        expect((await readPlace(page)).title).toBeCloseTo(
-          titleTop(viewport.width),
-          0,
-        );
+        const { title, above, gap, below, scrolls } = await readPlace(page);
+        expect(gap).toBeCloseTo(titleGap(viewport.width), 0);
+        if (scrolls) expect(title).toBeCloseTo(titleTop(viewport.width), 0);
+        else {
+          expect(
+            Math.abs(above - titleSpace(viewport.width) - below),
+          ).toBeLessThanOrEqual(1);
+        }
       });
     }
   });
@@ -540,9 +643,9 @@ test.describe("a template's deck", () => {
       expect(await cards.count()).toBeGreaterThan(own.length);
       // Decisions keeps its title in the middle, beside the agreements.
       if (deck === DECKS[2]) return;
-      const { title, above } = await readPlace(page);
+      const { title, gap } = await readPlace(page);
       expect(title).toBeCloseTo(115, 0);
-      expect(above).toBeCloseTo(48, 0);
+      expect(gap).toBeCloseTo(48, 0);
     });
   }
 });
@@ -552,9 +655,9 @@ test.describe("a window too short to keep the footer in view", () => {
 
   test("starts at the top", async ({ page }) => {
     await openDeck(page, DECKS[0], null);
-    const { title, above } = await readPlace(page);
+    const { title, gap } = await readPlace(page);
     expect(title).toBeCloseTo(115, 0);
-    expect(above).toBeCloseTo(32, 0);
+    expect(gap).toBeCloseTo(32, 0);
   });
 });
 
@@ -579,6 +682,12 @@ for (const { decks, ...viewport } of [
       }) => {
         await openDeck(page, deck, null);
         const before = await readCorners(page);
+        const paintedTops = await recordPaintedTops(page, "main h1");
+        // The step gets its height back later in the frame in which the Undo
+        // message comes or goes. The painted tops below show that this is
+        // never seen.
+        const expectSame = () =>
+          expect.poll(() => readCorners(page)).toEqual(before);
         const footer = page.getByRole("contentinfo").getByRole("status");
         await expect(footer).toHaveText("");
 
@@ -592,7 +701,7 @@ for (const { decks, ...viewport } of [
         await expect(card).toHaveAttribute("aria-pressed", "true");
         await expect(footer).toContainText("No agreement yet");
         const sentence = (await footer.textContent())!;
-        expect(await readCorners(page)).toEqual(before);
+        await expectSame();
 
         await card.click();
         await dialog
@@ -601,14 +710,65 @@ for (const { decks, ...viewport } of [
         const undo = page.getByRole("button", { name: "Undo", exact: true });
         await expect(undo).toBeVisible();
         await expect(footer).toHaveText("");
-        expect(await readCorners(page)).toEqual(before);
+        await expectSame();
 
         await undo.click();
         await expect(card).toHaveAttribute("aria-pressed", "true");
         await expect(footer).toHaveText(sentence);
-        expect(await readCorners(page)).toEqual(before);
+        await expectSame();
+        const tops = await paintedTops();
+        expect(tops.length).toBeGreaterThan(20);
+        expect(tops.filter((top) => Math.abs(top - tops[0]!) > 1)).toEqual([]);
       });
     }
+  });
+}
+
+for (const [width, height] of [
+  [1024, 800],
+  [1280, 800],
+]) {
+  test.describe(`the Undo message at ${width} by ${height}`, () => {
+    test.use({ viewport: { width, height } });
+
+    test("adds no scroll bar to Decisions and moves nothing", async ({
+      page,
+    }) => {
+      await openDeck(page, DECKS[2], null);
+      const before = await readCorners(page);
+      const expectSame = async () => {
+        // The step gets its height back later in the frame in which the message
+        // goes. A read in between sees a place that is never painted.
+        await expect.poll(() => readCorners(page)).toEqual(before);
+        expect(
+          await page.evaluate(() =>
+            [
+              document.documentElement,
+              document.querySelector("[data-create-flow-main]")!,
+            ].map((part) => part.scrollHeight - part.clientHeight),
+          ),
+        ).toEqual([0, 0]);
+      };
+      await expectSame();
+
+      const press = (name: string) =>
+        page.getByRole("button", { name, exact: true }).click();
+      const card = page.locator("[data-card-id]").first();
+      await card.click();
+      await press("Add to Rule");
+      const paintedTops = await recordPaintedTops(page, "main h1");
+      await card.click();
+      await press("Deselect");
+      const message = page.getByText("is out of your Rule.");
+      await expect(message).toBeVisible();
+      await expectSame();
+      await press("Undo");
+      await expect(message).toHaveCount(0);
+      await expectSame();
+      const tops = await paintedTops();
+      expect(tops.length).toBeGreaterThan(20);
+      expect(tops.filter((top) => Math.abs(top - tops[0]!) > 1)).toEqual([]);
+    });
   });
 }
 
@@ -619,7 +779,7 @@ test("the Undo message has only Undo and goes away when the person moves on", as
   const press = (name: string) =>
     page.getByRole("button", { name, exact: true }).click();
   const cards = page.locator("[data-card-id]");
-  const message = page.getByText("is not in your Rule now.");
+  const message = page.getByText("is out of your Rule.");
   for (const card of [cards.nth(0), cards.nth(1)]) {
     await card.click();
     await press("Add to Rule");
@@ -632,11 +792,12 @@ test("the Undo message has only Undo and goes away when the person moves on", as
     page.locator("#create-flow-notices").getByRole("button"),
   ).toHaveText(["Undo"]);
   await cards.nth(2).click();
-  await expect(message).toHaveCount(0);
   await press("Add to Rule");
+  await expect(message).toBeVisible();
 
   await cards.nth(2).click();
   await press("Deselect");
+  await expect(message).toHaveCount(1);
   await expect(message).toBeVisible();
   await press("Confirm");
   await expect(page).not.toHaveURL(/communication-methods/);
@@ -698,6 +859,49 @@ for (const width of [320, 375, 390, 430, 768, 1024, 1280]) {
   });
 }
 
+for (const { step, names } of [
+  { step: "communication-methods", names: ["Search", "Write one"] },
+  { step: "core-values", names: ["Search", "Write a value"] },
+]) {
+  test(`the icons above the ${step} cards match`, async ({ page }) => {
+    await page.goto(`/create/${step}`, { waitUntil: "networkidle" });
+    if (step !== "core-values") await seeAll(page);
+    const parts = await Promise.all(
+      names.map((name) =>
+        page.getByRole("button", { name, exact: true }).evaluate((button) => {
+          const icon = button.querySelector("svg")!;
+          const box = icon.getBoundingClientRect();
+          const text = document.createTreeWalker(button, NodeFilter.SHOW_TEXT);
+          const words = document.createRange();
+          words.selectNodeContents(text.nextNode()!);
+          // The icons are filled shapes, so the first line crossed at this
+          // height is measured, in the 24 the icon is drawn on.
+          const shape = icon.querySelector("path")!;
+          const point = icon.createSVGPoint();
+          point.y = 9.5;
+          let line = 0;
+          for (point.x = 0; point.x < 24; point.x += 0.05) {
+            if (shape.isPointInFill(point)) line += 0.05;
+            else if (line) break;
+          }
+          return {
+            size: [box.width, box.height],
+            line: Math.round(line * 10) / 10,
+            gap:
+              Math.round(
+                (words.getBoundingClientRect().left - box.right) * 10,
+              ) / 10,
+          };
+        }),
+      ),
+    );
+    expect(parts).toEqual([
+      { size: [14, 14], line: 1.5, gap: 6 },
+      { size: [14, 14], line: 1.5, gap: 5 },
+    ]);
+  });
+}
+
 test("Write one opens an agreement of the community's own and gives focus back", async ({
   page,
 }) => {
@@ -741,6 +945,55 @@ const scrollToCard = (page: Page, index: number) =>
     .locator("[data-card-id]")
     .nth(index)
     .evaluate((card) => card.scrollIntoView({ block: "center" }));
+
+for (const viewport of [
+  { width: 390, height: 844 },
+  { width: 768, height: 1024 },
+  { width: 1280, height: 800 },
+]) {
+  test.describe(`Undo at ${viewport.width} by ${viewport.height}`, () => {
+    test.use({ viewport });
+
+    for (const deck of [DECKS[0], ...DECIDE]) {
+      test(`${deck.step} brings its agreement back into view, and moves nothing when it is there`, async ({
+        page,
+      }) => {
+        await openDeck(page, deck, null);
+        await seeAll(page);
+        const press = (name: string) =>
+          page.getByRole("button", { name, exact: true }).click();
+        const card = page.locator("[data-card-id]").nth(6);
+        const top = async () => (await card.boundingBox())!.y;
+        const undo = async () => {
+          await press("Undo");
+          await expect(card).toHaveAttribute("aria-pressed", "true");
+          await expect(card).toBeFocused();
+        };
+        await card.click();
+        await press("Add to Rule");
+
+        await card.click();
+        await press("Deselect");
+        await scrollToCard(page, 6);
+        const before = await top();
+        await undo();
+        expect(Math.abs((await top()) - before)).toBeLessThan(1);
+
+        const last = (await page.locator("[data-card-id]").count()) - 1;
+        for (const away of [last, 0]) {
+          await card.click();
+          await press("Deselect");
+          await scrollToCard(page, away);
+          await undo();
+          const { row, cards } = await readSearch(page);
+          const footer = (await page.getByRole("contentinfo").boundingBox())!;
+          expect(cards[6]!.top).toBeGreaterThanOrEqual(row.bottom);
+          expect(cards[6]!.bottom).toBeLessThanOrEqual(footer.y);
+        }
+      });
+    }
+  });
+}
 
 test.describe("opening Search at 1280 by 800", () => {
   test.use({ viewport: { width: 1280, height: 800 } });
@@ -1185,9 +1438,6 @@ for (const viewport of LOADING_WINDOWS) {
           await expect(page.locator("[data-card-id]").first()).toBeHidden();
           const before = await readPlaces(page);
           expect(before.tiles.length).toBeGreaterThan(1);
-          if (deck.step !== "decision-approaches" || viewport.width < 1024) {
-            expect(before.title[1]).toBe(titleTop(viewport.width));
-          }
           finish();
           await expect(page.locator("[data-card-id]").first()).toBeVisible();
           expect(await readPlaces(page)).toEqual(before);

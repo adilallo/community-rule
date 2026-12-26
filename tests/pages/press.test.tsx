@@ -1,3 +1,5 @@
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { fireEvent, screen } from "@testing-library/react";
 import { renderWithProviders as render } from "../utils/test-utils";
@@ -8,7 +10,7 @@ vi.mock("../../lib/requestSiteOrigin", () => ({
   getRequestSiteOrigin: async () => "https://communityrule.info",
 }));
 
-const EMAIL = "medlab@colorado.edu";
+const EMAIL = "hello@communityrule.info";
 const MAILTO = `mailto:${EMAIL}`;
 
 async function renderPressPage() {
@@ -72,8 +74,16 @@ describe("press page", () => {
     }
   });
 
-  test("the interview answer links to the press contact", async () => {
-    await renderPressPage();
+  test("the contact is an address, with nobody's name beside it", async () => {
+    const { container } = await renderPressPage();
+
+    expect(container).toHaveTextContent(`One contact for press is ${EMAIL}.`);
+    expect(container).toHaveTextContent(`Write to ${EMAIL}. We can`);
+    expect(container).not.toHaveTextContent("medlab@colorado.edu");
+  });
+
+  test("the interview answer names who to ask and links to the press contact", async () => {
+    const { container } = await renderPressPage();
     const before = screen.getAllByRole("link", { name: EMAIL }).length;
 
     fireEvent.click(
@@ -83,6 +93,9 @@ describe("press page", () => {
     const links = screen.getAllByRole("link", { name: EMAIL });
     expect(links).toHaveLength(before + 1);
     expect(links.at(-1)).toHaveAttribute("href", MAILTO);
+    expect(container).toHaveTextContent(
+      `Nathan Schneider and Dani Shipley. We can also ask Boulder Food Not Bombs and Mutual Aid Colorado. Write to ${EMAIL} and we will set it up.`,
+    );
   });
 
   test("lists no section links in the page itself", async () => {
@@ -125,6 +138,51 @@ describe("press page", () => {
     expect(
       screen.getByText("Teaches first aid free to anyone."),
     ).toBeInTheDocument();
+  });
+
+  test("names the three people in order, each with a photo", async () => {
+    const { container } = await renderPressPage();
+
+    const people = [...container.querySelectorAll("#press-people li")];
+    expect(
+      people.map((person) => person.querySelector("p")?.textContent),
+    ).toEqual(["Nathan Schneider", "Andy DiLallo", "Dani Shipley"]);
+    for (const person of people) {
+      expect(person.querySelector("img")).not.toBeNull();
+    }
+    expect(
+      existsSync(join("public", messages.pages.press.people.andy.image)),
+    ).toBe(true);
+  });
+
+  test("shows small copies of the pictures and links to the full size", async () => {
+    await renderPressPage();
+
+    const { download, screenshots, shareImages } = messages.pages.press.images;
+    expect(shareImages.items).toHaveLength(3);
+    expect(screenshots.items).toHaveLength(6);
+    for (const { alt, caption } of [
+      ...shareImages.items,
+      ...screenshots.items,
+    ]) {
+      const picture = screen.getByRole("img", { name: alt });
+      expect(picture.closest("figure")).toHaveTextContent(caption);
+      for (const file of [
+        picture.getAttribute("src"),
+        ...(picture.getAttribute("srcset") ?? "")
+          .split(", ")
+          .map((entry) => entry.split(" ")[0]),
+      ]) {
+        expect(file).toMatch(/\.webp$/);
+        expect(existsSync(join("public", file ?? ""))).toBe(true);
+      }
+    }
+
+    const zip = screen
+      .getByRole("link", { name: download })
+      .getAttribute("href");
+    expect(zip).toMatch(/\.zip$/);
+    expect(existsSync(join("public", zip ?? ""))).toBe(true);
   });
 
   test("lists the seven facts and leaves out figures nobody has settled", async () => {

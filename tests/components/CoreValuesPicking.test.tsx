@@ -428,6 +428,155 @@ describe("Order", () => {
   });
 });
 
+describe("Undo after Deselect", () => {
+  const OWN = {
+    selectedCoreValueIds: ["trust", "own", "agency"],
+    coreValuesChipsSnapshot: [
+      { id: "trust", label: "Trust", state: "selected" },
+      { id: "own", label: "Rest", state: "selected" },
+      { id: "agency", label: "Agency", state: "selected" },
+    ],
+    coreValueDetailsByChipId: {
+      trust: { meaning: "We say so.", signals: "" },
+      own: { meaning: "We stop on Sundays.", signals: "" },
+    },
+  };
+  const press = (name: string) =>
+    userEvent.click(screen.getByRole("button", { name }));
+  const undo = () => screen.queryByRole("button", { name: "Undo" });
+
+  async function deselect(name: string) {
+    await openValue(name);
+    await press("Deselect");
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
+  }
+
+  function storedDraft() {
+    return JSON.parse(localStorage.getItem(CREATE_FLOW_ANONYMOUS_KEY) ?? "{}");
+  }
+
+  it.each(["Trust", "Rest"])(
+    "puts %s back in its place with its words and gives it the focus",
+    async (name) => {
+      openValues(OWN);
+      await screen.findByText("3 of 6 picked");
+      const before = valueNames();
+      await deselect(name);
+      expect(screen.getByText("2 of 6 picked")).toBeInTheDocument();
+      expect(
+        screen.getByText(`${name} is out of your Rule.`),
+      ).toBeInTheDocument();
+
+      await press("Undo");
+      expect(screen.getByText("3 of 6 picked")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name, pressed: true })).toHaveFocus();
+      expect(undo()).not.toBeInTheDocument();
+      expect(valueNames()).toEqual(before);
+      await waitFor(() => expect(storedDraft()).toMatchObject(OWN));
+    },
+  );
+
+  it("brings back words that were not saved, also after a reload", async () => {
+    openValues(OWN);
+    const dialog = await openValue("Rest");
+    await userEvent.click(
+      within(dialog).getByRole("button", { name: MEANING_ROW }),
+    );
+    fireEvent.change(within(dialog).getByRole("textbox"), {
+      target: { value: "We stop on Mondays." },
+    });
+    await press("Save");
+    await press("Deselect");
+    await press("Undo");
+    await waitFor(() => expect(storedDraft()).toMatchObject(OWN));
+
+    reload();
+    const opened = await openValue("Rest");
+    expect(within(opened).getByText("We stop on Mondays.")).toBeInTheDocument();
+    await press("Close");
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Keep editing" }),
+    );
+    expect(within(opened).getByText("We stop on Mondays.")).toBeInTheDocument();
+    await press("Save");
+    await waitFor(() =>
+      expect(storedDraft().coreValueDetailsByChipId.own.meaning).toBe(
+        "We stop on Mondays.",
+      ),
+    );
+  });
+
+  it("drops the unsaved words without Undo", async () => {
+    openValues(OWN);
+    const dialog = await openValue("Rest");
+    await userEvent.click(
+      within(dialog).getByRole("button", { name: MEANING_ROW }),
+    );
+    fireEvent.change(within(dialog).getByRole("textbox"), {
+      target: { value: "We stop on Mondays." },
+    });
+    await press("Save");
+    await press("Deselect");
+    const opened = await openValue("Rest");
+    expect(within(opened).getByText("We stop on Sundays.")).toBeInTheDocument();
+  });
+
+  it("stays while another value is open, and goes away once six are picked again", async () => {
+    openValues({ selectedCoreValueIds: SIX.map((value) => value.id) });
+    await screen.findByText("6 of 6 picked");
+    await deselect(SIX[2].label);
+    await openValue(SEVENTH.label);
+    await press("Close");
+    expect(undo()).toBeInTheDocument();
+    await openValue(SEVENTH.label);
+    await press("Add to Rule");
+    expect(await screen.findByText("6 of 6 picked")).toBeInTheDocument();
+    expect(undo()).not.toBeInTheDocument();
+  });
+
+  it("goes away when the same value is picked again", async () => {
+    openValues(OWN);
+    await deselect("Trust");
+    await openValue("Trust");
+    await press("Add to Rule");
+    expect(await screen.findByText("3 of 6 picked")).toBeInTheDocument();
+    expect(undo()).not.toBeInTheDocument();
+  });
+
+  it("offers Undo only for the last of two", async () => {
+    openValues(OWN);
+    await deselect("Trust");
+    await deselect("Agency");
+    expect(
+      screen.queryByText("Trust is out of your Rule."),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByText("Agency is out of your Rule."),
+    ).toBeInTheDocument();
+    await press("Undo");
+    await waitFor(() => expect(savedPicks()).toEqual(["own", "agency"]));
+  });
+
+  it("ends a search that hides the value, and keeps one that shows it", async () => {
+    openValues(OWN);
+    await deselect("Trust");
+    await press("Search");
+    await userEvent.type(screen.getByRole("searchbox"), "tru");
+    await press("Undo");
+    expect(screen.getByRole("searchbox")).toHaveValue("tru");
+    expect(screen.getByRole("button", { name: "Trust" })).toHaveFocus();
+
+    await deselect("Trust");
+    await userEvent.clear(screen.getByRole("searchbox"));
+    await userEvent.type(screen.getByRole("searchbox"), "agency");
+    await press("Undo");
+    expect(screen.queryByRole("searchbox")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Trust" })).toHaveFocus();
+  });
+});
+
 describe("Six picked", () => {
   it("turns off the other chips and Write a value, and still opens a picked one", async () => {
     openValues({ selectedCoreValueIds: SIX.map((value) => value.id) });

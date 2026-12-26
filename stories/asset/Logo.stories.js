@@ -15,13 +15,7 @@ export default {
   argTypes: {
     size: {
       control: { type: "select" },
-      options: [
-        "default",
-        "footer",
-        "createFlow",
-        "topNavFolderTop",
-        "topNavHeader",
-      ],
+      options: ["default", "footer", "createFlow", "topNav"],
       description: "The size variant of the logo",
     },
     palette: {
@@ -63,8 +57,7 @@ export const Sizes = {
         <h3 className="text-white font-semibold mb-3">Responsive Sizes</h3>
         <div className="space-x-4">
           <Logo {...args} size="createFlow" />
-          <Logo {...args} size="topNavFolderTop" />
-          <Logo {...args} size="topNavHeader" />
+          <Logo {...args} size="topNav" />
         </div>
       </div>
     </div>
@@ -102,8 +95,7 @@ export const IconOnly = {
         </h3>
         <div className="space-x-4">
           <Logo {...args} size="createFlow" />
-          <Logo {...args} size="topNavFolderTop" />
-          <Logo {...args} size="topNavHeader" />
+          <Logo {...args} size="topNav" />
         </div>
       </div>
     </div>
@@ -128,12 +120,12 @@ export const TopContext = {
         </h2>
         <div className="space-y-4">
           <div className="flex items-center space-x-4">
-            <span className="text-white text-sm w-32">FolderTop:</span>
-            <Logo size="topNavFolderTop" wordmark palette="inverse" />
+            <span className="text-white text-sm w-32">Home:</span>
+            <Logo size="topNav" wordmark palette="inverse" />
           </div>
           <div className="flex items-center space-x-4">
-            <span className="text-white text-sm w-32">Header:</span>
-            <Logo size="topNavHeader" wordmark />
+            <span className="text-white text-sm w-32">Other pages:</span>
+            <Logo size="topNav" wordmark />
           </div>
         </div>
       </div>

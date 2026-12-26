@@ -213,7 +213,12 @@ export function CardStackView({
           </div>
         ) : null}
         <div
-          className={`grid auto-rows-fr grid-cols-1 gap-[var(--space-300)] ${columnsClass}`}
+          // A card scrolled to shows its own edge, and stops under the row.
+          className={`grid auto-rows-fr grid-cols-1 gap-[var(--space-300)] ${columnsClass} ${
+            expanded
+              ? "[&_[data-card-id]]:scroll-mt-[60px]"
+              : "[&_[data-card-id]]:scroll-mt-[var(--space-400)]"
+          }`}
         >
           {shownCards.map((item, index) => {
             const card = (className: string) => (
@@ -262,7 +267,7 @@ export function CardStackView({
           <button
             type="button"
             onClick={onToggleExpand}
-            className={`cursor-pointer rounded-full px-[var(--space-400)] py-[9px] text-x-small-label text-[color:var(--color-content-default-primary)] underline outline-none focus-visible:shadow-[var(--shadow-focus-default)] ${
+            className={`cursor-pointer rounded-full px-[var(--space-400)] py-[9px] text-small-paragraph text-[color:var(--color-content-default-primary)] underline outline-none focus-visible:shadow-[var(--shadow-focus-default)] ${
               isLoading ? "invisible" : ""
             }`}
           >
