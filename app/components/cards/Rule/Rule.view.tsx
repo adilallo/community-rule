@@ -77,7 +77,7 @@ export function RuleView({
   const cardClassName = [
     backgroundColor,
     size === "L" ? "rule-l" : "rule-m",
-    "relative flex w-full flex-col items-start shadow-[0px_0px_48px_0px_rgba(0,0,0,0.1)] print:shadow-none",
+    "relative flex w-full flex-col items-start shadow-[0px_0px_48px_0px_rgba(0,0,0,0.1)] print:shadow-none print:outline print:-outline-offset-1 print:outline-[var(--color-content-invert-primary)]",
     interactive
       ? `cursor-pointer ${HOVER_EDGE} focus-visible:shadow-[var(--shadow-focus-default)]`
       : "",
