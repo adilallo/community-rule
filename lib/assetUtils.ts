@@ -108,11 +108,6 @@ export function featurePanelPath(key: FeaturePanelKey): string {
   return `assets/marketing/feature-${key}.svg`;
 }
 
-/** Product pictures on `/how-it-works`. */
-export function howItWorksPicturePath(slug: string): string {
-  return `assets/marketing/how-it-works/${slug}.webp`;
-}
-
 /** Feature-grid card glyphs in `public/assets/icons/` (Figma **18632:10668**). */
 export type FeatureIconKey =
   | "git-branch"

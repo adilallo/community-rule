@@ -85,7 +85,7 @@ const Footer = memo(({
             <div
               className="flex w-full flex-col
               gap-[var(--space-1200)]
-              md:grid md:grid-cols-12 md:items-start md:gap-x-[var(--space-600)]"
+              md:grid md:grid-cols-12 md:items-baseline md:gap-x-[var(--space-600)]"
             >
               <div
                 className="flex min-w-0 flex-col
@@ -199,7 +199,7 @@ const Footer = memo(({
             text-[var(--color-content-default-primary)]
             md:gap-[var(--space-300)]
             md:text-x-small-paragraph
-            lg:flex-row lg:items-center lg:justify-between lg:gap-[var(--space-800)]
+            lg:flex-row lg:items-baseline lg:justify-between lg:gap-[var(--space-800)]
             lg:text-small-paragraph"
           >
             <p
@@ -218,7 +218,7 @@ const Footer = memo(({
               </a>
             </p>
             <div
-              className="flex w-full min-w-0 flex-wrap items-center
+              className="flex w-full min-w-0 flex-wrap items-baseline
               gap-x-[var(--space-600)] gap-y-[28px]
               text-small-paragraph
               text-[var(--color-content-default-primary)]
