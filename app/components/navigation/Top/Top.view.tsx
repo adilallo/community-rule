@@ -103,25 +103,25 @@ function TabEnd({ className }: { className: string }) {
     <div
       aria-hidden
       data-tab-end=""
-      className={`pointer-events-none absolute bottom-0 top-[var(--space-200)] -z-10 rounded-tr-[var(--radius-400)] sm:rounded-tr-[var(--radius-500)] lg:top-[var(--space-400)] ${TAB_FILL} ${className}`}
+      className={`pointer-events-none absolute bottom-0 top-[var(--space-200)] -z-10 rounded-tr-[var(--radius-400)] md:rounded-tr-[var(--radius-500)] lg:top-[var(--space-400)] ${TAB_FILL} ${className}`}
     >
       {/* eslint-disable-next-line @next/next/no-img-element -- decorative SVG, not content */}
       <img
         src={getAssetPath(ASSETS.UNION_XSM)}
         alt=""
-        className="forced-colors:hidden absolute -bottom-[3px] -right-[52px] h-[24px] w-[61px] max-w-none sm:hidden"
+        className="forced-colors:hidden absolute bottom-0 -right-[54px] h-[19px] w-[61px] max-w-none lg:hidden"
       />
       {/* eslint-disable-next-line @next/next/no-img-element -- decorative SVG */}
       <img
         src={getAssetPath(ASSETS.UNION_SM_MD_LG)}
         alt=""
-        className="forced-colors:hidden absolute -bottom-[3.7px] -right-[53px] hidden h-[31.5px] w-[61px] max-w-none sm:block xl:hidden"
+        className="forced-colors:hidden absolute bottom-0 -right-[54px] hidden h-[25px] w-[61px] max-w-none lg:block xl:hidden"
       />
       {/* eslint-disable-next-line @next/next/no-img-element -- decorative SVG */}
       <img
         src={getAssetPath(ASSETS.UNION_XLG)}
         alt=""
-        className="forced-colors:hidden absolute -bottom-[6px] -right-[94px] hidden h-[53px] w-[105px] max-w-none xl:block"
+        className="forced-colors:hidden absolute bottom-0 -right-[93px] hidden h-[42px] w-[105px] max-w-none xl:block"
       />
     </div>
   );
@@ -164,7 +164,7 @@ function TopView({
             data-top="logo"
           >
             {folderTop ? (
-              <TabPiece className="-left-[var(--space-300)] right-0 rounded-tl-[var(--radius-400)] sm:rounded-tl-[var(--radius-500)] md:-left-[var(--space-400)] lg:-left-[var(--space-1000)]" />
+              <TabPiece className="-left-[var(--space-300)] right-0 rounded-tl-[var(--radius-400)] md:rounded-tl-[var(--radius-500)] md:-left-[var(--space-400)] lg:-left-[var(--space-1000)]" />
             ) : null}
             <Logo
               size="topNav"
