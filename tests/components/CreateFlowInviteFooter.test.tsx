@@ -840,6 +840,130 @@ describe("Invite your members footer", () => {
       expect(nav.router.push).toHaveBeenCalledExactlyOnceWith("/");
     });
 
+    describe("Exit while a send runs", () => {
+      const startSend = async () => {
+        let answer = (
+          _result: Awaited<ReturnType<typeof addRuleStakeholder>>,
+        ) => {};
+        vi.mocked(addRuleStakeholder).mockReturnValueOnce(
+          new Promise((resolve) => {
+            answer = resolve;
+          }),
+        );
+        await openFromProfile();
+        await userEvent.type(box(), "sam@example.org{Enter}");
+        await userEvent.type(box(), "ana@example.org{Enter}");
+        await pressWhenReady("Send invitations");
+        await waitFor(() => expect(addRuleStakeholder).toHaveBeenCalled());
+        return answer;
+      };
+
+      it("waits, then leaves once everyone was reached", async () => {
+        const answer = await startSend();
+        await pressWhenReady("Back");
+        await pressWhenReady("Exit");
+        expect(nav.router.push).not.toHaveBeenCalled();
+        expect(storedDraft().stakeholderEmails).toHaveLength(2);
+
+        answer({ ok: true });
+        await waitFor(() =>
+          expect(nav.router.push).toHaveBeenCalledExactlyOnceWith("/"),
+        );
+        expect(mailedTo().map(([email]) => email)).toEqual([
+          "ana@example.org",
+          "sam@example.org",
+        ]);
+        expect(screen.queryByText("Leave without sending?")).toBeNull();
+      });
+
+      it.each([
+        [
+          "a mail that failed",
+          { ok: false, error: "x", status: 502, mailFailed: true },
+        ],
+        ["a limit", { ok: false, error: "Limit reached.", status: 429 }],
+        ["a lost connection", { ok: false, error: "x", status: 0 }],
+      ] as const)(
+        "stays and shows who was not reached after %s",
+        async (_what, result) => {
+          const answer = await startSend();
+          await pressWhenReady("Exit");
+          answer(result);
+
+          expect(
+            await screen.findByRole(
+              "button",
+              { name: /^Send again/ },
+              { timeout: 6000 },
+            ),
+          ).toBeEnabled();
+          expect(line("ana@example.org")).toHaveTextContent(/Not sent$/);
+          expect(nav.router.push).not.toHaveBeenCalled();
+
+          await pressWhenReady("Exit");
+          await pressWhenReady("Stay here");
+          expect(nav.router.push).not.toHaveBeenCalled();
+          expect(storedDraft().stakeholderEmails).toContain("ana@example.org");
+        },
+        15_000,
+      );
+
+      it("stays when the login ended", async () => {
+        const answer = await startSend();
+        await pressWhenReady("Exit");
+        answer({ ok: false, error: "x", status: 401 });
+        await waitFor(() =>
+          expect(
+            screen.getByRole("button", { name: /^Send invitations/ }),
+          ).not.toHaveAttribute("aria-busy"),
+        );
+        expect(nav.router.push).not.toHaveBeenCalled();
+        expect(storedDraft().stakeholderEmails).toHaveLength(2);
+      });
+    });
+
+    it("asks before Save and exit deletes people a first send did not reach", async () => {
+      vi.mocked(publishRule).mockResolvedValue({
+        ok: true,
+        id: "rule-9",
+        title: "Oak Park Commons",
+        failedEmails: ["rosa@example.org"],
+      });
+      renderInvitePage();
+      await pressWhenReady("Send invitations");
+      await screen.findByRole("button", { name: /^Send again/ });
+      await pressWhenReady("Save and exit");
+      await pressWhenReady("Stay here");
+      expect(updatePublishedRule).not.toHaveBeenCalled();
+      expect(nav.router.push).not.toHaveBeenCalled();
+      expect(storedDraft().failedInviteEmails).toEqual(["rosa@example.org"]);
+
+      await pressWhenReady("Save and exit");
+      await pressWhenReady("Leave without sending");
+      await waitFor(() =>
+        expect(nav.router.push).toHaveBeenCalledExactlyOnceWith("/"),
+      );
+    });
+
+    it("lets a first send finish before Save and exit leaves", async () => {
+      let answer = (_result: Awaited<ReturnType<typeof publishRule>>) => {};
+      vi.mocked(publishRule).mockReturnValueOnce(
+        new Promise((resolve) => {
+          answer = resolve;
+        }),
+      );
+      renderInvitePage();
+      await pressWhenReady("Send invitations");
+      await waitFor(() => expect(publishRule).toHaveBeenCalled());
+      await pressWhenReady("Save and exit");
+      expect(saveDraftToServer).not.toHaveBeenCalled();
+      expect(nav.router.push).not.toHaveBeenCalled();
+      answer({ ok: true, id: "rule-9", title: "Oak Park Commons" });
+      await waitFor(() =>
+        expect(nav.router.push).toHaveBeenCalledExactlyOnceWith("/"),
+      );
+    });
+
     it("keeps the page and the message when some mails fail", async () => {
       vi.mocked(publishRule).mockResolvedValue({
         ok: true,

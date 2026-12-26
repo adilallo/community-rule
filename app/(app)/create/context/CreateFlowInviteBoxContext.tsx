@@ -22,6 +22,12 @@ type CreateFlowInviteBox = {
   /** Whether the invite box holds anything, so Done cannot drop it unseen. */
   hasTypedAddress: boolean;
   setHasTypedAddress: (_hasTyped: boolean) => void;
+  /**
+   * People on the Rule whose mail never went. The Rule keeps them for the next
+   * visit, unlike anyone else this page says did not get their link.
+   */
+  unsentOnRule: string[];
+  setUnsentOnRule: (_emails: string[]) => void;
   /** Not in the draft: the step shows it until the person leaves. */
   sentInvites: SentInvites | null;
   setSentInvites: (_sent: SentInvites | null) => void;
@@ -32,6 +38,8 @@ const CreateFlowInviteBoxContext = createContext<CreateFlowInviteBox>({
   takeTypedAddress: () => true,
   hasTypedAddress: false,
   setHasTypedAddress: () => {},
+  unsentOnRule: [],
+  setUnsentOnRule: () => {},
   sentInvites: null,
   setSentInvites: () => {},
 });
@@ -51,6 +59,7 @@ export function CreateFlowInviteBoxProvider({
   }, []);
   const takeTypedAddress = useCallback(() => takeRef.current?.() ?? true, []);
   const [hasTypedAddress, setHasTypedAddress] = useState(false);
+  const [unsentOnRule, setUnsentOnRule] = useState<string[]>([]);
   const [sentInvites, setSentInvites] = useState<SentInvites | null>(null);
   const value = useMemo(
     () => ({
@@ -58,10 +67,18 @@ export function CreateFlowInviteBoxProvider({
       takeTypedAddress,
       hasTypedAddress,
       setHasTypedAddress,
+      unsentOnRule,
+      setUnsentOnRule,
       sentInvites,
       setSentInvites,
     }),
-    [setTakeTypedAddress, takeTypedAddress, hasTypedAddress, sentInvites],
+    [
+      setTakeTypedAddress,
+      takeTypedAddress,
+      hasTypedAddress,
+      unsentOnRule,
+      sentInvites,
+    ],
   );
   return (
     <CreateFlowInviteBoxContext.Provider value={value}>

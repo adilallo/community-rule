@@ -231,8 +231,12 @@ export function ConfirmStakeholdersScreen() {
   const finishing = useCreateFlowFinishing();
   const twoColumns = useTwoColumns();
 
-  const { setTakeTypedAddress, setHasTypedAddress, sentInvites } =
-    useCreateFlowInviteBox();
+  const {
+    setTakeTypedAddress,
+    setHasTypedAddress,
+    setUnsentOnRule,
+    sentInvites,
+  } = useCreateFlowInviteBox();
   const isInvitingToRule =
     sentInvites !== null ||
     searchParams?.get(CREATE_FLOW_MANAGE_STAKEHOLDERS_QUERY) ===
@@ -323,11 +327,16 @@ export function ConfirmStakeholdersScreen() {
       });
       const patch = listAfterReading(latestStateRef.current, rows);
       if (patch) updateState(patch);
+      setUnsentOnRule(
+        rows.filter((row) => row.status === "unsent").map(emailOf),
+      );
     });
     return () => {
       cancelled = true;
+      // A mail that fails in the next send takes the person off the Rule.
+      setUnsentOnRule([]);
     };
-  }, [ruleId, finishing, sentInvites, updateState]);
+  }, [ruleId, finishing, sentInvites, updateState, setUnsentOnRule]);
 
   const inviteList = readInviteList(state, ownerEmail);
   const onRule: Person[] = (readers?.rows ?? [])

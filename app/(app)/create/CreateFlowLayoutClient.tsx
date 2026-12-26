@@ -297,6 +297,7 @@ function CreateFlowLayoutContent({
   const {
     takeTypedAddress,
     hasTypedAddress,
+    unsentOnRule,
     sentInvites,
     setSentInvites,
   } = useCreateFlowInviteBox();
@@ -309,6 +310,9 @@ function CreateFlowLayoutContent({
     isInvitingToRule &&
     inviteList.waiting.length === 0 &&
     inviteList.notSent.length === 0;
+  const isAnyoneOnlyHere =
+    inviteList.waiting.length > 0 ||
+    inviteList.notSent.some((email) => !unsentOnRule.includes(email));
   const isInvitingDone = hasNobodyToInvite && !hasTypedAddress;
   const { draftSaveBannerMessage, setDraftSaveBannerMessage } =
     useCreateFlowDraftSaveBanner();
@@ -481,24 +485,24 @@ function CreateFlowLayoutContent({
     setMustSendInvites(true);
   };
 
-  /** People whose mail failed are on the Rule, so leaving does not lose them. */
   const hasUnsentWords =
-    inviteList.waiting.length > 0 ||
+    isAnyoneOnlyHere ||
     hasTypedAddress ||
     (state.inviteMessage ?? "").trim() !== "";
-  /** Leaves a finished Rule's invitations. Its copy goes, so ask first. */
+  /** Asks when leaving a finished Rule's copy would delete unsent words. */
+  const mayLeaveUnsent = async () => {
+    if (!hasUnsentWords) return true;
+    const { unsentInvites } = messages.draftQuestion;
+    return requestConfirm({
+      title: unsentInvites.title,
+      description: unsentInvites.description,
+      proceedText: unsentInvites.proceed,
+      cancelText: unsentInvites.keep,
+      keepFirst: true,
+    });
+  };
   const leaveInviting = async (path: string) => {
-    if (hasUnsentWords && !isPublishing) {
-      const { unsentInvites } = messages.draftQuestion;
-      const isLeavingThem = await requestConfirm({
-        title: unsentInvites.title,
-        description: unsentInvites.description,
-        proceedText: unsentInvites.proceed,
-        cancelText: unsentInvites.keep,
-        keepFirst: true,
-      });
-      if (!isLeavingThem) return;
-    }
+    if (!(await mayLeaveUnsent())) return;
     invitesDoneRef.current = true;
     clearState();
     router.push(path);
@@ -670,6 +674,10 @@ function CreateFlowLayoutContent({
   const leavingRef = useRef(false);
   /** A press that waits for the session and the draft, or for a picture. */
   const isExitWaitingRef = useRef(false);
+  /** A press during a send. Who was not reached is only known at its end. */
+  const isExitAfterSendRef = useRef(false);
+  const isSendingInvites =
+    currentStep === "confirm-stakeholders" && isPublishing && !skippingInvites;
 
   /** The picture step says why it failed. Any other step has to be told. */
   const showUploadFailure = () => {
@@ -749,10 +757,19 @@ function CreateFlowLayoutContent({
       });
       return;
     }
+    if (isSendingInvites) {
+      isExitWaitingRef.current = true;
+      isExitAfterSendRef.current = true;
+      return;
+    }
     if (isInvitingToRule) {
       await leaveInviting(CREATE_ROUTES.root);
       return;
     }
+    // Saved already by a send that did not reach everyone: the Rule holds no
+    // addresses, and leaving empties the only copy of them.
+    const isSavedRule = sessionUser && editingPublishedRuleIdTrimmed !== "";
+    if (isSavedRule && !(await mayLeaveUnsent())) return;
     if (!hasSomethingToSave) {
       leaveToHome();
       return;
@@ -788,8 +805,14 @@ function CreateFlowLayoutContent({
 
   useEffect(() => {
     if (!isExitWaitingRef.current || !sessionResolved || !draftRead) return;
-    if (uploadBusy || leavingRef.current) return;
+    if (uploadBusy || isSendingInvites || leavingRef.current) return;
     isExitWaitingRef.current = false;
+    const isAfterSend = isExitAfterSendRef.current;
+    isExitAfterSendRef.current = false;
+    const reachedAll =
+      isInvitingToRule && !hasUnsentWords && !publishBannerMessage;
+    // The page now says who was not reached, or asks for a login.
+    if (isAfterSend && !reachedAll) return;
     if (isKeptByPicture()) return;
     void leave();
   });
