@@ -123,6 +123,28 @@ export function withFinishedDecisionWording(
   };
 }
 
+/**
+ * The same for a card that keeps the words it was finished with: a branch in
+ * earlier words gives way only to another branch, in those same words.
+ * Changing a card's `endsInVote` would so reword Rules nobody touched.
+ */
+export function withKeptDecisionWording(
+  cardId: string,
+  sections: DecisionApproachDetailEntry,
+  pickedCardIds: readonly string[],
+): DecisionApproachDetailEntry {
+  const card = cardWithFinishedSteps(cardId);
+  if (!card || !hasEarlierPrintedSteps(cardId, sections)) return sections;
+  return {
+    ...sections,
+    stepByStepInstructions: earlierWording(
+      card.finishedSections.stepByStepInstructions[
+        finishedVariantFor(pickedCardIds)
+      ],
+    ),
+  };
+}
+
 type MembershipPart = keyof MembershipMethodDetailEntry;
 
 /** A sentence that asks what else the Rule holds, and what a finished Rule prints. */

@@ -27,6 +27,7 @@ import {
   hasLibraryMembershipSentences,
   libraryWordingRecord,
   withFinishedDecisionWording,
+  withKeptDecisionWording,
   withFinishedMembershipWording,
 } from "./finishedCardWording";
 import { pickedCardIdsInDeckOrder } from "./methodCardDisplayOrder";
@@ -417,13 +418,13 @@ export function buildMethodSelectionsForDocument(
           id,
           withoutUnpublishedDecisionConsensus(
             {
-              ...(override && state.cardsKeepingStoredWords?.[id]
-                ? override
-                : withFinishedDecisionWording(
-                    id,
-                    override ?? emptyDecisionApproachDetails(),
-                    daIds,
-                  )),
+              ...(state.cardsKeepingStoredWords?.[id]
+                ? withKeptDecisionWording
+                : withFinishedDecisionWording)(
+                id,
+                override ?? emptyDecisionApproachDetails(),
+                daIds,
+              ),
             },
             isCatalogMethodCardId(id) ? undefined : savedBlocks,
           ),

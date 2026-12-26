@@ -130,7 +130,7 @@ export const OLDER_LEVEL_LINES = {
   "Weighted voting": "More than half of the active members who vote",
 };
 export const OLDER_SHARE =
-  "The vote needs at least our supermajority share of the active members who vote.";
+  "vote needs at least our supermajority share of the active members who vote.";
 
 export function decisionsDraft(): CreateFlowState {
   const ids = [LAZY, WEIGHTED, SPEEDS, CHANGING];
@@ -172,7 +172,7 @@ export function olderDecisionsRule(): FinishedRule {
     if (row.id === CHANGING) {
       row.sections.stepByStepInstructions =
         row.sections.stepByStepInstructions.replace(
-          /(Where that method ends in a vote, the|The) vote needs at least three quarters.*?keeps it\./,
+          /vote needs at least three quarters.*?keeps it\./,
           OLDER_SHARE,
         );
     }
