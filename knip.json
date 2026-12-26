@@ -1,22 +1,14 @@
 {
   "$schema": "https://unpkg.com/knip@5/schema.json",
   "entry": [
-    "next.config.mjs",
-    "postcss.config.mjs",
-    "eslint.config.mjs",
-    ".storybook/**/*.{js,ts}",
-    "app/**/*.{ts,tsx}",
-    "lib/**/*.{ts,tsx}",
-    "scripts/**/*.{ts,js,mjs}",
-    "prisma/seed.ts"
+    "scripts/check-pre-release.mjs",
+    "scripts/load-places.ts",
+    "scripts/match-places.ts",
+    "scripts/prune-sessions.ts",
+    "scripts/seed-team-rule.ts",
+    "scripts/send-rule-follow-up.ts"
   ],
   "project": ["**/*.{ts,tsx,js,jsx,mjs}"],
-  "ignore": [
-    "tests/**",
-    "stories/**",
-    "**/*.stories.{js,jsx,ts,tsx}",
-    "**/*.disabled"
-  ],
   "ignoreDependencies": [
     "critters",
     "next-intl",

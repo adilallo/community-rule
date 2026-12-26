@@ -14,7 +14,10 @@ import {
   rateLimited,
   unauthorized,
 } from "../../../../../lib/server/responses";
-import { getSessionUser } from "../../../../../lib/server/session";
+import {
+  getRuleReader,
+  openFilesToInviteSession,
+} from "../../../../../lib/server/session";
 import { apiRoute } from "../../../../../lib/server/apiRoute";
 import { logRouteError } from "../../../../../lib/server/requestId";
 import { rateLimitKey } from "../../../../../lib/server/rateLimit";
@@ -29,6 +32,7 @@ import {
   stripCopiedRuleDocument,
 } from "../../../../../lib/create/copiedRuleDocument";
 import { copyNamedUploadsForRule } from "../../../../../lib/server/uploads/copyNamedUploads";
+import { extractUploadIdsFromUnknown } from "../../../../../lib/server/uploads/extractUploadIds";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
@@ -39,12 +43,12 @@ export const POST = apiRoute<RouteContext>(
       return dbUnavailable();
     }
 
-    const user = await getSessionUser();
+    const { id } = await context.params;
+    const { user, isInviteSession } = await getRuleReader(id);
     if (!user) {
       return unauthorized();
     }
 
-    const { id } = await context.params;
     const body = await readLimitedJson(request);
     if (body.ok === false) return body.response;
     const parsed = makeCopyRuleBodySchema.safeParse(body.value);
@@ -70,7 +74,7 @@ export const POST = apiRoute<RouteContext>(
       },
     });
     if (!stakeholder) {
-      return notFound();
+      return isInviteSession ? unauthorized() : notFound();
     }
     if (stakeholder.rule.userId === user.id) {
       return forbidden();
@@ -117,6 +121,16 @@ export const POST = apiRoute<RouteContext>(
         });
       }
       throw err;
+    }
+
+    if (isInviteSession) {
+      // A file that was not copied keeps its id, and may be another Rule's.
+      const named = extractUploadIdsFromUnknown(documentParsed.data);
+      await openFilesToInviteSession(
+        extractUploadIdsFromUnknown(document).filter(
+          (fileId) => !named.includes(fileId),
+        ),
+      );
     }
 
     return NextResponse.json({

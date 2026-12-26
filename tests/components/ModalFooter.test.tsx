@@ -154,6 +154,32 @@ describe("ModalFooter", () => {
     expect(screen.getByRole("button", { name: "Next" })).toHaveFocus();
   });
 
+  it.each([{ changed: true }, { showNextButton: true }])(
+    "keeps focus and ignores presses while the main button works (%o)",
+    (form) => {
+      const onNext = vi.fn();
+      const footer = (working: boolean) => (
+        <ModalFooter
+          {...form}
+          nextButtonText="Send"
+          nextButtonLoadingText="Sending"
+          nextButtonLoading={working}
+          onNext={onNext}
+        />
+      );
+      const { rerender } = renderWithProviders(footer(false));
+      const button = screen.getByRole("button", { name: "Send" });
+      button.focus();
+      rerender(footer(true));
+      expect(button).toHaveFocus();
+      expect(button).toBeEnabled();
+      expect(button).toHaveAttribute("aria-busy", "true");
+      expect(button).toHaveTextContent("Sending");
+      fireEvent.click(button);
+      expect(onNext).not.toHaveBeenCalled();
+    },
+  );
+
   it("has no place for an error in a dialog where nothing can fail", () => {
     renderWithProviders(<ModalFooter showNextButton />);
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
