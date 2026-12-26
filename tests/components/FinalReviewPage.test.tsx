@@ -541,7 +541,60 @@ describe("FinalReviewScreen — chip detail modal", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("duplicates a fifth value into the remaining slot", async () => {
+  it("keeps the changed words of a value on Keep, and writes them in the Rule on Save", async () => {
+    let latest: CreateFlowState = {};
+    render(
+      <FinalReviewWithStateProbe
+        onState={(s) => {
+          latest = s;
+        }}
+        initial={{
+          title: "Oak Park Commons",
+          selectedCoreValueIds: ["trust"],
+          coreValuesChipsSnapshot: [
+            { id: "trust", label: "Trust", state: "selected" },
+          ],
+          coreValueDetailsByChipId: {
+            trust: { meaning: "We rely on each other", signals: "" },
+          },
+        }}
+      />,
+    );
+    const open = async () => {
+      fireEvent.click(
+        await screen.findByRole("button", { name: catalogChipName("Trust") }),
+      );
+      return screen.findByRole("dialog");
+    };
+    const storedMeaning = () =>
+      latest.coreValueDetailsByChipId?.trust?.meaning;
+
+    const dialog = await open();
+    fireEvent.click(
+      within(dialog).getByRole("button", {
+        name: "What does this value mean to your community?",
+      }),
+    );
+    fireEvent.change(within(dialog).getByRole("textbox"), {
+      target: { value: "We say what we will do" },
+    });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    fireEvent.keyDown(document, { key: "Escape" });
+    fireEvent.click(await screen.findByRole("button", { name: "Keep" }));
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+    expect(storedMeaning()).toBe("We rely on each other");
+
+    const again = await open();
+    expect(again).toHaveTextContent("We say what we will do");
+    fireEvent.click(within(again).getByRole("button", { name: "Save" }));
+    await waitFor(() => {
+      expect(storedMeaning()).toBe("We say what we will do");
+    });
+  });
+
+  it("adds a copy of a fifth value to the remaining slot only with Add to Rule", async () => {
     let latest: CreateFlowState = {};
     render(
       <FinalReviewWithStateProbe
@@ -569,6 +622,9 @@ describe("FinalReviewScreen — chip detail modal", () => {
     fireEvent.click(
       await screen.findByRole("menuitem", { name: /^make a copy$/i }),
     );
+    const add = await screen.findByRole("button", { name: "Add to Rule" });
+    expect(latest.selectedCoreValueIds).toHaveLength(5);
+    fireEvent.click(add);
     await waitFor(() => {
       expect(latest.selectedCoreValueIds).toHaveLength(6);
     });
@@ -951,7 +1007,7 @@ describe("FinalReviewScreen — chip detail modal", () => {
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     });
     expect(
-      screen.queryByRole("button", { name: "Keep editing" }),
+      screen.queryByRole("button", { name: "Keep" }),
     ).not.toBeInTheDocument();
   });
 
@@ -979,7 +1035,7 @@ describe("FinalReviewScreen — chip detail modal", () => {
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     });
     expect(
-      screen.queryByRole("button", { name: "Keep editing" }),
+      screen.queryByRole("button", { name: "Keep" }),
     ).not.toBeInTheDocument();
   });
 

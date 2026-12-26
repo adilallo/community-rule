@@ -66,6 +66,10 @@
       "title": "Keep the agreement you wrote?",
       "description": "It is not in your Rule yet. Discard it and its words are gone."
     },
+    "value": {
+      "title": "Keep your changes to this value?",
+      "description": "Your words stay in this value. They do not go in your Rule until you add or save it."
+    },
     "discard": "Discard",
     "keep": "Keep"
   },

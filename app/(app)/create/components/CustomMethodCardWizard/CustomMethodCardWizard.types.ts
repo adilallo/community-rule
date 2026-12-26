@@ -9,17 +9,21 @@ import type {
   MethodCardRow,
 } from "../MethodCardEditor/MethodCardEditor.types";
 
+export type CustomMethodCardWizardPayload = {
+  title: string;
+  description: string;
+  fieldBlocks: CustomMethodCardFieldBlock[];
+};
+
 export interface CustomMethodCardWizardProps {
   isOpen: boolean;
   onClose: () => void;
   /** When set, seeds title, description, and field blocks; wizard still starts at step 1. */
   initialValues?: MethodCardWizardInitialValues | null;
   /** Called when the user completes step 3; parent assigns id and persists state. */
-  onFinalize: (payload: {
-    title: string;
-    description: string;
-    fieldBlocks: CustomMethodCardFieldBlock[];
-  }) => void;
+  onFinalize: (payload: CustomMethodCardWizardPayload) => void;
+  /** Called when the user leaves the wizard early and keeps what they changed. */
+  onKeep: (payload: CustomMethodCardWizardPayload) => void;
   /**
    * Stores a section's file. Without it the file goes to `POST /api/uploads`
    * with purpose `customMethodAttachment`.

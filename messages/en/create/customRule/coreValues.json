@@ -31,12 +31,7 @@
     "placeholder": "Write a sentence or two.",
     "generateDraftHint": "See our first draft for this value",
     "addValueButton": "Add to Rule",
-    "customizeValueNameLabel": "Value name",
-    "discardTitle": "Discard unsaved changes?",
-    "discardPendingDescription": "This value will not be added.",
-    "discardEditsDescription": "Your edits will not be saved.",
-    "discardProceed": "Discard",
-    "discardKeepEditing": "Keep editing"
+    "customizeValueNameLabel": "Value name"
   },
   "families": [
     {

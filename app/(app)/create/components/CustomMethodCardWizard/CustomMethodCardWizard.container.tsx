@@ -13,7 +13,6 @@ import {
   useMessages,
   useTranslation,
 } from "../../../../contexts/MessagesContext";
-import { useAskBeforeClosing } from "../../../../hooks/useAskBeforeClosing";
 import { useBeforeUnloadGuard } from "../../../../hooks/useBeforeUnloadGuard";
 import {
   facetBlockHasContent,
@@ -30,6 +29,7 @@ import {
   newMethodCardPart,
 } from "../../../../../lib/create/methodCardWorkingCopy";
 import { reorderCustomMethodCardFieldBlocks } from "../../../../../lib/create/reorderCustomMethodCardFieldBlocks";
+import { useAskToKeep } from "../../hooks/useAskToKeep";
 import { useCreateFlowDialogHistory } from "../../hooks/useCreateFlowDialogHistory";
 import { useRunningUploads } from "../../hooks/useRunningUploads";
 import type {
@@ -70,6 +70,7 @@ function rowFor(
 function WizardSession({
   onClose,
   onFinalize,
+  onKeep,
   onPersistCustomUploadFile,
   initialValues,
   backRef,
@@ -103,7 +104,23 @@ function WizardSession({
     title !== opened.title ||
     description !== opened.description ||
     JSON.stringify(blocks) !== JSON.stringify(opened.blocks);
-  const { requestClose, confirmDialog } = useAskBeforeClosing(changed, onClose);
+  // A cleared name goes back to the one it had: a value needs one.
+  const payload = {
+    title: title.trim() || opened.title,
+    description: description.trim(),
+    fieldBlocks: blocks.filter(
+      (block) => isValueOwnSectionId(block.id) || !isBlankMethodCardPart(block),
+    ),
+  };
+  const { requestClose, keepDialog } = useAskToKeep({
+    changed,
+    question: words.leave.value,
+    onKeep: () => {
+      onKeep(payload);
+      onClose();
+    },
+    onLeave: onClose,
+  });
   useBeforeUnloadGuard(changed);
 
   // The dialog itself moves focus when the arrow comes or goes. It stays while
@@ -190,14 +207,7 @@ function WizardSession({
       setWizardStep(wizardStep === 1 ? 2 : 3);
       return;
     }
-    onFinalize({
-      title: title.trim(),
-      description: description.trim(),
-      fieldBlocks: blocks.filter(
-        (block) =>
-          isValueOwnSectionId(block.id) || !isBlankMethodCardPart(block),
-      ),
-    });
+    onFinalize(payload);
     onClose();
   };
 
@@ -259,7 +269,7 @@ function WizardSession({
         onStepBack={() => setWizardStep(wizardStep === 3 ? 2 : 1)}
         onNext={goOn}
       />
-      {confirmDialog}
+      {keepDialog}
     </>
   );
 }

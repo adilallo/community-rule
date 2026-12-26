@@ -4,13 +4,47 @@ import type {
   CreateFlowState,
 } from "../../app/(app)/create/types";
 import type { CustomMethodCardFieldBlock } from "./customMethodCardFieldBlocks";
-import {
-  duplicateMethodCardTitle,
-  omitIdFromStringRecord,
-} from "./duplicateMethodCardModalDraft";
+import { omitIdFromStringRecord } from "./duplicateMethodCardModalDraft";
 import { moveFacetSelectionIdToFront } from "./methodCardSelectionOrder";
 
 export const MAX_SELECTED_CORE_VALUES = 6;
+
+/** The words of one value, as its dialog holds them. */
+export type CoreValueWords = {
+  label: string;
+  details: CoreValueDetailEntry;
+  /** Its sections, once Customize has written them. */
+  blocks: CustomMethodCardFieldBlock[] | null;
+};
+
+function writeCoreValueWords(
+  state: CreateFlowState,
+  id: string,
+  { label, details, blocks }: CoreValueWords,
+  chipState: "selected" | "unselected",
+): Partial<CreateFlowState> {
+  const rows = state.coreValuesChipsSnapshot ?? [];
+  const row: CommunityStructureChipSnapshotRow = {
+    id,
+    label,
+    state: chipState,
+  };
+  return {
+    coreValuesChipsSnapshot: rows.some((saved) => saved.id === id)
+      ? rows.map((saved) => (saved.id === id ? row : saved))
+      : [row, ...rows],
+    coreValueDetailsByChipId: {
+      ...state.coreValueDetailsByChipId,
+      [id]: details,
+    },
+    ...(blocks?.length && {
+      customMethodCardFieldBlocksById: {
+        ...state.customMethodCardFieldBlocksById,
+        [id]: blocks,
+      },
+    }),
+  };
+}
 
 /**
  * What "Add to Rule" and Save write for one value. Opening a value must write
@@ -19,31 +53,31 @@ export const MAX_SELECTED_CORE_VALUES = 6;
  */
 export function addCoreValueToDraft(
   state: CreateFlowState,
-  value: { id: string; label: string; details: CoreValueDetailEntry },
+  id: string,
+  words: CoreValueWords,
 ): Partial<CreateFlowState> | null {
-  const { id, label, details } = value;
   const picked = state.selectedCoreValueIds ?? [];
   const isPicked = picked.includes(id);
   if (!isPicked && picked.length >= MAX_SELECTED_CORE_VALUES) return null;
-
-  const rows = state.coreValuesChipsSnapshot ?? [];
-  const row: CommunityStructureChipSnapshotRow = {
-    id,
-    label,
-    state: "selected",
-  };
   return {
+    ...writeCoreValueWords(state, id, words, "selected"),
     selectedCoreValueIds: isPicked
       ? picked
       : moveFacetSelectionIdToFront(picked, id),
-    coreValuesChipsSnapshot: rows.some((saved) => saved.id === id)
-      ? rows.map((saved) => (saved.id === id ? row : saved))
-      : [row, ...rows],
-    coreValueDetailsByChipId: {
-      ...(state.coreValueDetailsByChipId ?? {}),
-      [id]: details,
-    },
   };
+}
+
+/**
+ * Keeps the words of a value the Rule does not hold. It stands in the list of
+ * values, not picked, so nothing of it goes in the Rule and it counts for none
+ * of the six.
+ */
+export function keepCoreValueInDraft(
+  state: CreateFlowState,
+  id: string,
+  words: CoreValueWords,
+): Partial<CreateFlowState> {
+  return writeCoreValueWords(state, id, words, "unselected");
 }
 
 /** Remove a chip from snapshot, selection ids, and per-chip detail overrides. */
@@ -186,68 +220,5 @@ export function putBackCoreValueInDraft(
         [id]: blocks,
       },
     }),
-  };
-}
-
-/** Clone a core value chip with a suffixed label; returns null when at capacity. */
-export function duplicateCoreValueChipInDraft(
-  state: CreateFlowState,
-  chipId: string,
-  duplicateTitleSuffix: string,
-): {
-  patch: Partial<CreateFlowState>;
-  newId: string;
-  newLabel: string;
-} | null {
-  const sel = [...(state.selectedCoreValueIds ?? [])];
-  if (sel.length >= MAX_SELECTED_CORE_VALUES) {
-    return null;
-  }
-  const snap = state.coreValuesChipsSnapshot ?? [];
-  const row = snap.find((r) => r.id === chipId);
-  if (!row) {
-    return null;
-  }
-  const rawLabel =
-    typeof row.label === "string" && row.label.trim().length > 0
-      ? row.label.trim()
-      : chipId;
-  const newId = crypto.randomUUID();
-  const newLabel = duplicateMethodCardTitle(rawLabel, duplicateTitleSuffix);
-  const newRow: CommunityStructureChipSnapshotRow = {
-    id: newId,
-    label: newLabel,
-    state: "selected",
-  };
-
-  const nextSnap = [...snap, newRow];
-  const inherited = state.coreValueDetailsByChipId?.[chipId];
-  const nextDetails =
-    inherited !== undefined
-      ? {
-          ...(state.coreValueDetailsByChipId ?? {}),
-          [newId]: structuredClone(inherited),
-        }
-      : { ...(state.coreValueDetailsByChipId ?? {}) };
-  const inheritedBlocks = state.customMethodCardFieldBlocksById?.[chipId];
-
-  return {
-    newId,
-    newLabel,
-    patch: {
-      coreValuesChipsSnapshot: nextSnap,
-      selectedCoreValueIds: moveFacetSelectionIdToFront(sel, newId),
-      ...(Object.keys(nextDetails).length > 0
-        ? { coreValueDetailsByChipId: nextDetails }
-        : {}),
-      ...(inheritedBlocks !== undefined
-        ? {
-            customMethodCardFieldBlocksById: {
-              ...(state.customMethodCardFieldBlocksById ?? {}),
-              [newId]: structuredClone(inheritedBlocks),
-            },
-          }
-        : {}),
-    },
   };
 }
