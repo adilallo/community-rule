@@ -41,13 +41,8 @@ export interface VariantConfig {
   avatarGap: string;
   avatar: string;
   quote: string;
-  author: string;
-  source: string;
   shapes: "portrait" | "citation" | "none";
   hasAvatar: boolean;
-  quoteIndent: string;
-  /** Author and source in capitals. */
-  isCaps: boolean;
   /**
    * When true, render Figma **Section/Quote** layout (yellow surface; stacked copy below **`lg`**, single paragraph from **`lg`**; no attribution).
    */
