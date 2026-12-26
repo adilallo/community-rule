@@ -58,6 +58,10 @@ opened again, and that two requests cannot both spend one link.
 setup. It calls every route under `app/api` with an invitation session and
 expects a signed-out visitor's answer everywhere except the invited Rule.
 
+**Logos on a login link** (`tests/unit/loginLinkUploadsDatabase.test.ts`): the
+same setup. It runs the daily cleanup on the whole database, so give it one that
+holds nothing you need.
+
 **Save your progress to Profile** (`tests/e2e/save-progress-to-profile.spec.ts`):
 the tests that open a real login link need a local server with a throwaway
 database and no `CLOUDRON_MAIL_SMTP_SERVER`, so the links go to its log. Without
@@ -68,6 +72,9 @@ npx next dev -H 127.0.0.1 -p 3140 > /tmp/dev.log 2>&1 &
 E2E_SERVER_LOG=/tmp/dev.log BASE_URL=http://127.0.0.1:3140 \
   npx playwright test tests/e2e/save-progress-to-profile.spec.ts --project=chromium
 ```
+
+**A guest's logo on the save link** (`tests/e2e/save-link-logo.spec.ts`): the
+same server and `E2E_SERVER_LOG`, with `UPLOAD_ROOT` set to a throwaway folder.
 
 **An invitation in the browser** (`tests/e2e/opened-invitation.spec.ts`): what
 someone can do with an opened invitation and no login. The tests add their own

@@ -1,7 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
 import { WORKSHOP_INQUIRY_RETENTION_MS } from "../../lib/privacyRetention";
 import { GUEST_RULE_CLAIM_MAX_AGE_MS } from "../../lib/server/guestRuleClaim";
-import { pruneExpiredRecords } from "../../lib/server/pruneExpiredRecords";
+import {
+  REPLACED_UPLOAD_MAX_AGE_MS,
+  UNLINKED_UPLOAD_MAX_AGE_MS,
+  pruneExpiredRecords,
+} from "../../lib/server/pruneExpiredRecords";
 
 function store(counts: {
   sessions?: number;
@@ -123,6 +127,53 @@ describe("pruneExpiredRecords", () => {
     ).toBe(GUEST_RULE_CLAIM_MAX_AGE_MS);
     expect(ruleWhere.where).not.toHaveProperty("claimTokenHash");
     expect(ruleWhere.where.OR).toBeUndefined();
+  });
+
+  it("keeps the files of working links and drafts, and deletes what a draft no longer shows", async () => {
+    const [onLink, inDraft, replaced, unused] = [0, 1, 2, 3].map(
+      (n) => `550e8400-e29b-41d4-a716-44665544000${n}`,
+    );
+    const draft = {
+      payload: { communityAvatarUrl: `/api/uploads/${inDraft}` },
+    };
+    const now = new Date("2026-11-10T12:00:00.000Z");
+    const before = (ms: number) => ({ lt: new Date(now.getTime() - ms) });
+    const findMany = vi.fn().mockResolvedValue([
+      { id: onLink, draft: null },
+      { id: inDraft, draft },
+      { id: replaced, draft },
+      { id: unused, draft: null },
+    ]);
+    const deleteMany = vi.fn().mockResolvedValue({ count: 2 });
+    const deleteUploadFiles = vi.fn().mockResolvedValue(undefined);
+    const { db } = store({});
+    const result = await pruneExpiredRecords(
+      {
+        ...db,
+        magicLinkToken: {
+          ...db.magicLinkToken,
+          findMany: vi.fn().mockResolvedValue([{ draftUploadIds: [onLink] }]),
+        },
+        upload: {
+          findMany,
+          deleteMany,
+        },
+      },
+      now,
+      { deleteUploadFiles },
+    );
+    expect(result.unlinkedUploads).toBe(2);
+    expect(findMany.mock.calls[0][0].where).toEqual({
+      ruleId: null,
+      OR: [
+        { draftId: null, createdAt: before(UNLINKED_UPLOAD_MAX_AGE_MS) },
+        { draft: { updatedAt: before(REPLACED_UPLOAD_MAX_AGE_MS) } },
+      ],
+    });
+    expect(deleteUploadFiles).toHaveBeenCalledWith([replaced, unused]);
+    expect(deleteMany).toHaveBeenCalledWith({
+      where: { id: { in: [replaced, unused] } },
+    });
   });
 
   it("does not treat a missing claim hash as an immediate delete", async () => {

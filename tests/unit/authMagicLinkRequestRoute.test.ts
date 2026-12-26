@@ -7,6 +7,7 @@ const createMock = vi.fn();
 const getSessionPepperMock = vi.fn();
 const sendMagicLinkEmailMock = vi.fn();
 const sendSaveProgressEmailMock = vi.fn();
+const uploadIdsForLoginLinkMock = vi.fn();
 
 vi.mock("../../lib/server/env", () => ({
   isDatabaseConfigured: () => isDatabaseConfiguredMock(),
@@ -43,6 +44,11 @@ vi.mock("../../lib/server/guestRuleClaim", () => ({
   snapshotGuestClaimHashesFromCookie: vi.fn().mockResolvedValue([]),
 }));
 
+vi.mock("../../lib/server/uploads/linkUploads", () => ({
+  uploadIdsForLoginLink: (...args: unknown[]) =>
+    uploadIdsForLoginLinkMock(...args),
+}));
+
 import { logger } from "../../lib/logger";
 import { POST } from "../../app/api/auth/magic-link/request/route";
 import { snapshotGuestClaimHashesFromCookie } from "../../lib/server/guestRuleClaim";
@@ -67,6 +73,8 @@ beforeEach(() => {
   getSessionPepperMock.mockReset();
   sendMagicLinkEmailMock.mockReset();
   sendSaveProgressEmailMock.mockReset();
+  uploadIdsForLoginLinkMock.mockReset();
+  uploadIdsForLoginLinkMock.mockResolvedValue([]);
   isDatabaseConfiguredMock.mockReturnValue(true);
   getSessionPepperMock.mockReturnValue("pepper");
   deleteManyMock.mockResolvedValue(undefined);
@@ -261,6 +269,15 @@ describe("POST /api/auth/magic-link/request", () => {
         }),
       }),
     );
+  });
+
+  it("stores which of the draft's files this browser uploaded", async () => {
+    uploadIdsForLoginLinkMock.mockResolvedValueOnce(["logo-1"]);
+    const draft = { title: "Oak Street", communityAvatarUrl: "/logo.png" };
+    const res = await post({ email: "a@b.c", draft });
+    expect(res.status).toBe(200);
+    expect(uploadIdsForLoginLinkMock).toHaveBeenCalledWith(draft);
+    expect(createMock.mock.calls[0][0].data.draftUploadIds).toEqual(["logo-1"]);
   });
 
   it("accepts an email longer than 48 characters", async () => {

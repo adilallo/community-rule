@@ -37,6 +37,7 @@ import { readLimitedJson } from "../../../../../lib/server/validation/requestBod
 import { jsonFromZodError } from "../../../../../lib/server/validation/zodHttp";
 import { MAGIC_LINK_TTL_MS } from "../../../../../lib/privacyRetention";
 import { snapshotGuestClaimHashesFromCookie } from "../../../../../lib/server/guestRuleClaim";
+import { uploadIdsForLoginLink } from "../../../../../lib/server/uploads/linkUploads";
 import { isDraftReturnPath } from "../../../../(app)/create/utils/createFlowPaths";
 
 const EMAIL_MIN_INTERVAL_MS = 60 * 1000;
@@ -153,6 +154,7 @@ export const POST = apiRoute(SCOPE, async (request: NextRequest, _ctx, { request
       expiresAt,
       nextPath: nextPath ?? undefined,
       ...(draftPayload !== undefined ? { draftPayload } : {}),
+      draftUploadIds: await uploadIdsForLoginLink(draftPayload),
       ...(guestClaimHashes.length > 0 ? { guestClaimHashes } : {}),
     },
   });

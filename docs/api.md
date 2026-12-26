@@ -75,6 +75,9 @@ redirects with 303. Keep links, tokens and cookies out of logs and reports.
   files require the uploader's account or a signed-out browser with the
   grant. An invitation session also reads the files of a copy it made, though
   not the copy itself. Denied reads return 404.
+- A login link that carries a guest's draft also carries the files in it that
+  the asking browser uploaded. The account that opens the link becomes their
+  owner, in any browser, and the asking browser's grant no longer opens them.
 
 See [Rule visibility](../lib/ruleVisibility.ts), [share permissions](../lib/server/ruleShare.ts)
 and [file reads](../app/api/uploads/[id]/route.ts) for the checks behind these distinctions.

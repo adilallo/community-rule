@@ -105,6 +105,20 @@ describe("Upload (behavioral tests)", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("offers to add a picture where one cannot load, until there is another", () => {
+    const { rerender } = render(
+      <Upload previewSrc="/api/uploads/closed" buttonLabel="Replace" />,
+    );
+    fireEvent.error(screen.getByRole("img"));
+    expect(screen.queryByRole("img")).not.toBeInTheDocument();
+    expect(screen.getByText("Add image from your device")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Upload" })).toBeInTheDocument();
+
+    rerender(<Upload previewSrc="blob:next" buttonLabel="Replace" />);
+    expect(screen.getByRole("img")).toHaveAttribute("src", "blob:next");
+    expect(screen.getByRole("button", { name: "Replace" })).toBeInTheDocument();
+  });
+
   it("prevents the browser from opening a dropped file and forwards it", () => {
     const onFiles = vi.fn();
     render(<Upload label="Upload" onFiles={onFiles} />);

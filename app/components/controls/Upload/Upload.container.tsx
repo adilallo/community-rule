@@ -28,7 +28,11 @@ const UploadContainer = memo<UploadProps>(
     className = "",
   }) => {
     const t = useTranslation("controlsChrome");
-    const uploadButtonLabel = buttonLabel ?? t("uploadButton");
+    // The address, not a yes or no, so the next picture shows at once.
+    const [failedSrc, setFailedSrc] = useState<string>();
+    const hasFailed = previewSrc !== undefined && previewSrc === failedSrc;
+    const uploadButtonLabel =
+      (hasFailed ? undefined : buttonLabel) ?? t("uploadButton");
     const [dragOver, setDragOver] = useState(false);
     const hintId = useId();
 
@@ -92,7 +96,8 @@ const UploadContainer = memo<UploadProps>(
         }
         hintId={hintId}
         uploadButtonLabel={uploadButtonLabel}
-        previewSrc={previewSrc}
+        previewSrc={hasFailed ? undefined : previewSrc}
+        onPreviewError={() => setFailedSrc(previewSrc)}
         previewAlt={previewAlt ?? t("uploadAriaLabel")}
         fileName={fileName}
         onClick={onClick}

@@ -68,6 +68,8 @@ model MagicLinkToken {
   draftPayload Json?
   /// Hashed guest-publish claims from the browser that asked for this link.
   guestClaimHashes Json?
+  /// Files in `draftPayload` that this browser uploaded without a login.
+  draftUploadIds String[] @default([])
   createdAt    DateTime @default(now())
 
   @@index([email])
