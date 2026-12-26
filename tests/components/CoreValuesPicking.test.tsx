@@ -682,6 +682,20 @@ describe("Value steps", () => {
     await waitFor(() => expect(row()).toHaveFocus());
   });
 
+  it("comes back to the same place in the list from a step", async () => {
+    openValues(picked);
+    const dialog = await openValue("Accountability");
+    const row = () => within(dialog).getByRole("button", { name: SIGNALS_ROW });
+    const list = row().closest<HTMLElement>(".overflow-y-auto")!;
+    list.scrollTop = 90;
+    await userEvent.click(row());
+    expect(list.scrollTop).toBe(0);
+    await userEvent.type(within(dialog).getByRole("textbox"), "We hide it.");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    expect(list.scrollTop).toBe(90);
+    expect(row()).toHaveFocus();
+  });
+
   it("keeps focus in the field after Generate draft", async () => {
     openValues();
     const dialog = await openValue("Accountability");

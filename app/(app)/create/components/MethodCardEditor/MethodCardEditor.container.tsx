@@ -41,6 +41,7 @@ import {
   visitMethodCardPart,
   type MethodCardWorkingCopy,
 } from "../../../../../lib/create/methodCardWorkingCopy";
+import { useListPlace } from "../../hooks/useListPlace";
 import { useRunningUploads } from "../../hooks/useRunningUploads";
 import { MethodCardEditorView } from "./MethodCardEditor.view";
 import type {
@@ -124,8 +125,10 @@ function MethodCardEditorContainer({
   const [isOneText] = useState(() => isMethodCardOneText(opened));
 
   const bodyRef = useRef<HTMLDivElement>(null);
+  const listPlace = useListPlace(bodyRef);
   const shownRef = useRef(place);
   const focusIdRef = useRef("");
+  const cameByNextRef = useRef(false);
   const stepsRef = useRef<{
     steps: string;
     level: number;
@@ -152,7 +155,11 @@ function MethodCardEditorContainer({
       : undefined;
 
   const go = (next: MethodCardEditorPlace, focusId = "") => {
+    if (place.view === "list") {
+      listPlace.keep(next.view === "part" ? partRowId(next.partId) : "");
+    }
     focusIdRef.current = focusId;
+    cameByNextRef.current = false;
     setPlace(next);
     setSpoken("");
   };
@@ -160,20 +167,27 @@ function MethodCardEditorContainer({
   useLayoutEffect(() => {
     if (shownRef.current === place) return;
     shownRef.current = place;
-    const dialog = bodyRef.current?.closest('[role="dialog"]');
-    const target =
-      place.view === "list"
-        ? (document.getElementById(focusIdRef.current) ??
-          document.getElementById(ADD_PART_ROW_ID))
-        : null;
-    if (target) {
-      target.focus();
+    if (place.view === "list") {
+      const row =
+        document.getElementById(focusIdRef.current) ??
+        document.getElementById(ADD_PART_ROW_ID);
+      listPlace.goBackTo(row);
+      if (row) return;
+    } else {
+      listPlace.startAtTop();
+    }
+    const body = bodyRef.current;
+    const box = cameByNextRef.current ? body?.querySelector("textarea") : null;
+    if (box) {
+      box.focus({ preventScroll: true });
       return;
     }
-    const heading = dialog?.querySelector<HTMLElement>("h1, h2");
+    const heading = body
+      ?.closest('[role="dialog"]')
+      ?.querySelector<HTMLElement>("h1, h2");
     heading?.setAttribute("tabindex", "-1");
-    heading?.focus();
-  }, [place]);
+    heading?.focus({ preventScroll: true });
+  }, [listPlace, place]);
 
   const dropBlankPart = (partId: string) =>
     onChange((current) => {
@@ -306,7 +320,14 @@ function MethodCardEditorContainer({
       onOpenPickKind={() => go({ view: "pickKind" })}
       onPickKind={pickKind}
       onBack={goBack}
-      onNext={nextOwnId ? () => openPart(nextOwnId) : undefined}
+      onNext={
+        nextOwnId
+          ? () => {
+              openPart(nextOwnId);
+              cameByNextRef.current = true;
+            }
+          : undefined
+      }
       onRemovePart={
         openPartId && addedIndex >= 0
           ? () => {

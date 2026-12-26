@@ -285,17 +285,46 @@ describe("a library card", () => {
     openDeck(CommunicationMethodsScreen);
     await openCard("signal");
     await press("Core principle and scope");
-    await press("Next section");
-    expect(
-      within(dialog()).getByRole("heading", { name: "How it works" }),
-    ).toHaveFocus();
-    await press("Next section");
-    expect(
-      within(dialog()).getByRole("heading", { name: "Norms" }),
-    ).toHaveFocus();
+    for (const name of ["How it works", "Norms"]) {
+      await press("Next section");
+      expect(
+        within(dialog()).getByRole("heading", { name }),
+      ).toBeInTheDocument();
+      expect(box()).toHaveFocus();
+    }
     noButton("Next section");
     await press("Back to Signal");
     expect(button("Norms")).toHaveFocus();
+  });
+
+  it("puts the focus on the title of a next section without a text box", async () => {
+    openDeck(DecisionApproachesScreen);
+    await openCard("lazy-consensus");
+    await press("Core principle");
+    for (const name of ["Applicable scope", "Consensus level"]) {
+      await press("Next section");
+      expect(within(dialog()).getByRole("heading", { name })).toHaveFocus();
+    }
+    await press("Next section");
+    expect(box()).toHaveFocus();
+  });
+
+  it("starts a section at its top and comes back to the same place in the list", async () => {
+    const scroller = () =>
+      button("Norms").closest<HTMLElement>(".overflow-y-auto")!;
+    openDeck(CommunicationMethodsScreen);
+    await openCard("signal");
+    const list = scroller();
+    list.scrollTop = 120;
+    await press("Norms");
+    expect(list.scrollTop).toBe(0);
+    await replaceWords("Ask first.");
+    list.scrollTop = 40;
+    await press("Done");
+    expect(scroller()).toBe(list);
+    expect(list.scrollTop).toBe(120);
+    expect(button("Norms")).toHaveFocus();
+    expect(button("Norms")).toHaveAccessibleDescription("Finished. Ask first.");
   });
 
   it("says under its summary why it fits, and in a section names only the agreement", async () => {

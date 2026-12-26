@@ -102,6 +102,10 @@ for (const viewport of windows) {
         expect(written.length).toBeGreaterThan(library.length);
         await press(page, button(page, "Done"));
         await expect(button(page, "Norms")).toBeFocused();
+        const ring = button(page, "Norms");
+        if (press === byMouse)
+          await expect(ring).toHaveCSS("box-shadow", "none");
+        else await expect(ring).not.toHaveCSS("box-shadow", "none");
         await press(page, button(page, "Add to Rule"));
         await expect(dialogOf(page)).toHaveCount(0);
         await expect(cardOnDeck(page)).toBeFocused();
@@ -346,3 +350,50 @@ for (const viewport of windows) {
     });
   });
 }
+
+test.describe("a list that scrolls", () => {
+  test.use({ viewport: { width: 1280, height: 560 } });
+
+  test("a section starts at its top and gives the list its place back", async ({
+    page,
+  }) => {
+    await openDeck(page, byMouse);
+    await cardOnDeck(page).click();
+    const scrolled = (row: string) =>
+      button(page, row).evaluate(
+        (el) => el.closest(".overflow-y-auto")!.scrollTop,
+      );
+    for (const [row, height] of [
+      ["How it works", 72],
+      ["Add your own section", 68],
+    ] as const) {
+      expect((await button(page, row).boundingBox())!.height).toBe(height);
+    }
+
+    await button(page, "Norms").scrollIntoViewIfNeeded();
+    await button(page, "Norms").hover();
+    await page.mouse.wheel(0, 40);
+    await expect.poll(() => scrolled("Norms")).toBeGreaterThan(0);
+    const place = await scrolled("Norms");
+    await button(page, "Norms").click();
+    expect(
+      await box(page).evaluate(
+        (el) => el.closest("div.overflow-y-auto")!.scrollTop,
+      ),
+    ).toBe(0);
+    await box(page).fill("Ask first.");
+    await button(page, "Done").click();
+    await expect(button(page, "Norms")).toBeFocused();
+    expect(await scrolled("Norms")).toBe(place);
+
+    await button(page, "Core principle and scope").click();
+    await button(page, "Next section").click();
+    await expect(box(page)).toBeFocused();
+    await button(page, "Next section").click();
+    await expect(box(page)).toBeFocused();
+    await expect(box(page)).toHaveValue("Ask first.");
+    await button(page, "Done").click();
+    await expect(button(page, "Norms")).toBeFocused();
+    await expect(button(page, "Norms")).toBeInViewport({ ratio: 1 });
+  });
+});

@@ -11,6 +11,8 @@ import {
   useCallback,
   useEffect,
   useId,
+  useLayoutEffect,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -24,6 +26,7 @@ import type { CoreValueDetailEntry } from "../types";
 import ModalTextAreaField from "./ModalTextAreaField";
 import { ValueDialogStepCard } from "./ValueDialogStepCard";
 import { useCreateFlowDialogHistory } from "../hooks/useCreateFlowDialogHistory";
+import { useListPlace } from "../hooks/useListPlace";
 
 export type ValueDialogSession = "pending" | "editing";
 export type ValueDialogStep = "meaning" | "signals";
@@ -76,6 +79,9 @@ function ValueDialogComponent({
   /** The words as they were when the step opened. Discard puts them back. */
   const [stepStart, setStepStart] = useState("");
   const rowId = useId();
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const listPlace = useListPlace(bodyRef);
+  const shownStepRef = useRef<ValueDialogStep | null>(null);
   const onStep = activeStep != null;
   const stepChanged = activeStep != null && draft[activeStep] !== stepStart;
 
@@ -83,7 +89,16 @@ function ValueDialogComponent({
     if (!isOpen) setActiveStep(null);
   }, [isOpen]);
 
+  useLayoutEffect(() => {
+    const left = shownStepRef.current;
+    shownStepRef.current = activeStep;
+    if (!isOpen || left === activeStep) return;
+    if (activeStep) listPlace.startAtTop();
+    else listPlace.goBackTo(document.getElementById(`${rowId}-${left}`));
+  }, [activeStep, isOpen, listPlace, rowId]);
+
   const openStep = (step: ValueDialogStep) => {
+    listPlace.keep(`${rowId}-${step}`);
     setStepStart(draft[step]);
     setActiveStep(step);
   };
@@ -176,57 +191,59 @@ function ValueDialogComponent({
         }
         ariaLabel={ariaLabel || valueLabel}
       >
-        {useCustomBody ? (
-          children
-        ) : showSteps ? (
-          <div className="flex w-full flex-col gap-[8px]">
-            <ValueDialogStepCard
-              id={`${rowId}-meaning`}
-              title={t.meaningLabel}
-              description={meaningDone ? draft.meaning : t.meaningDescription}
-              done={meaningDone}
-              onClick={() => openStep("meaning")}
+        <div ref={bodyRef} className="contents">
+          {useCustomBody ? (
+            children
+          ) : showSteps ? (
+            <div className="flex w-full flex-col gap-[8px]">
+              <ValueDialogStepCard
+                id={`${rowId}-meaning`}
+                title={t.meaningLabel}
+                description={meaningDone ? draft.meaning : t.meaningDescription}
+                done={meaningDone}
+                onClick={() => openStep("meaning")}
+              />
+              <ValueDialogStepCard
+                id={`${rowId}-signals`}
+                title={t.signalsLabel}
+                description={signalsDone ? draft.signals : t.signalsDescription}
+                done={signalsDone}
+                onClick={() => openStep("signals")}
+              />
+            </div>
+          ) : activeStep === "meaning" ? (
+            <ModalTextAreaField
+              hideLabel
+              label={t.meaningLabel}
+              value={draft.meaning}
+              onChange={(meaning) => onDraftChange({ ...draft, meaning })}
+              placeholder={t.placeholder}
+              generateDraftText={generateDraft?.meaning}
+              earlierDraftTexts={earlierMeanings}
+              generateDraftLabel={draftField.generateDraft}
+              generateDraftHint={t.generateDraftHint}
+              filledHint={draftField.communityWords}
+              draftedHint={draftField.firstDraft}
+              showCount={false}
+              autoFocus
             />
-            <ValueDialogStepCard
-              id={`${rowId}-signals`}
-              title={t.signalsLabel}
-              description={signalsDone ? draft.signals : t.signalsDescription}
-              done={signalsDone}
-              onClick={() => openStep("signals")}
+          ) : (
+            <ModalTextAreaField
+              hideLabel
+              label={t.signalsLabel}
+              value={draft.signals}
+              onChange={(signals) => onDraftChange({ ...draft, signals })}
+              placeholder={t.placeholder}
+              generateDraftText={generateDraft?.signals}
+              generateDraftLabel={draftField.generateDraft}
+              generateDraftHint={t.generateDraftHint}
+              filledHint={draftField.communityWords}
+              draftedHint={draftField.firstDraft}
+              showCount={false}
+              autoFocus
             />
-          </div>
-        ) : activeStep === "meaning" ? (
-          <ModalTextAreaField
-            hideLabel
-            label={t.meaningLabel}
-            value={draft.meaning}
-            onChange={(meaning) => onDraftChange({ ...draft, meaning })}
-            placeholder={t.placeholder}
-            generateDraftText={generateDraft?.meaning}
-            earlierDraftTexts={earlierMeanings}
-            generateDraftLabel={draftField.generateDraft}
-            generateDraftHint={t.generateDraftHint}
-            filledHint={draftField.communityWords}
-            draftedHint={draftField.firstDraft}
-            showCount={false}
-            autoFocus
-          />
-        ) : (
-          <ModalTextAreaField
-            hideLabel
-            label={t.signalsLabel}
-            value={draft.signals}
-            onChange={(signals) => onDraftChange({ ...draft, signals })}
-            placeholder={t.placeholder}
-            generateDraftText={generateDraft?.signals}
-            generateDraftLabel={draftField.generateDraft}
-            generateDraftHint={t.generateDraftHint}
-            filledHint={draftField.communityWords}
-            draftedHint={draftField.firstDraft}
-            showCount={false}
-            autoFocus
-          />
-        )}
+          )}
+        </div>
       </Create>
       {confirmDialog}
     </>
