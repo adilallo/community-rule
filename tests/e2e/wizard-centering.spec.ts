@@ -277,7 +277,7 @@ for (const [width, height] of [
       buffer: Buffer.from("notes"),
     });
     await expect(
-      page.getByText("That file type is not supported."),
+      page.getByText("We cannot use that file. Try a JPG or PNG.").first(),
     ).toBeVisible();
     expect(Math.abs((await spaces(page)).title - title)).toBeLessThan(1);
   });

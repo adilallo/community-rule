@@ -2,7 +2,7 @@ import { test, expect, type Page } from "@playwright/test";
 import communitySave from "../../messages/en/create/community/communitySave.json";
 import draftQuestion from "../../messages/en/components/draftQuestion.json";
 import topNav from "../../messages/en/create/topNav.json";
-import upload from "../../messages/en/create/upload.json";
+import upload from "../../messages/en/components/logoUpload.json";
 import loginCopy from "../../messages/en/pages/login.json";
 import profileCopy from "../../messages/en/pages/profile.json";
 import { confirmLink, readLinkFor, serverLog } from "./helpers";
@@ -343,7 +343,7 @@ test.describe("Emailed links to Profile", () => {
       buffer: Buffer.from(ONE_PIXEL_PNG, "base64"),
     });
     const reason = page
-      .getByText(upload.errors.generic)
+      .getByText(upload.failed)
       .filter({ visible: true })
       .first();
     await expect(reason).toBeVisible();

@@ -1,5 +1,6 @@
 import { renderHook, act } from "@testing-library/react";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import type { SettledCommunityLogo } from "../../../app/(app)/create/context/CommunityLogoUploadContext";
 import type { CreateFlowState } from "../../../app/(app)/create/types";
 import { useCreateFlowFinalize } from "../../../app/(app)/create/hooks/useCreateFlowFinalize";
 import {
@@ -539,6 +540,69 @@ describe("useCreateFlowFinalize", () => {
       await result.current.finalize();
     });
 
+    expect(publishRule).not.toHaveBeenCalled();
+    expect(result.current.publishBannerMessage).toBe(
+      messages.create.upload.errors.generic,
+    );
+    expect(result.current.isPublishing).toBe(false);
+  });
+
+  it("waits for a logo that is still being sent, and publishes with it", async () => {
+    vi.mocked(publishRule).mockResolvedValue({
+      ok: true,
+      id: "guest-rule-id",
+      title: "Published title",
+    });
+    let finish = () => {};
+    const settledLogo = () =>
+      new Promise<SettledCommunityLogo>((resolve) => {
+        finish = () =>
+          resolve({
+            ok: true,
+            answers: { communityAvatarUrl: "/api/uploads/late" },
+          });
+      });
+    const { result } = renderHook(() =>
+      useCreateFlowFinalize({
+        state: emptyState,
+        router,
+        openLogin,
+        updateState,
+        loginReturnPath: "/create/final-review",
+        sessionUser: null,
+        settledLogo,
+      }),
+    );
+
+    let finalizing: Promise<void> | undefined;
+    await act(async () => {
+      finalizing = result.current.finalize();
+    });
+    expect(result.current.isPublishing).toBe(true);
+    expect(buildPublishPayload).not.toHaveBeenCalled();
+    await act(async () => {
+      finish();
+      await finalizing;
+    });
+    expect(buildPublishPayload).toHaveBeenCalledWith(
+      expect.objectContaining({ communityAvatarUrl: "/api/uploads/late" }),
+    );
+  });
+
+  it("stops with a message when that logo fails", async () => {
+    const settledLogo = async () => ({ ok: false }) as const;
+    const { result } = renderHook(() =>
+      useCreateFlowFinalize({
+        state: emptyState,
+        router,
+        openLogin,
+        updateState,
+        loginReturnPath: "/create/final-review",
+        sessionUser: null,
+        settledLogo,
+      }),
+    );
+    await act(() => result.current.finalize());
     expect(publishRule).not.toHaveBeenCalled();
     expect(result.current.publishBannerMessage).toBe(
       messages.create.upload.errors.generic,

@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import inviteCopy from "../../messages/en/create/reviewAndComplete/confirmStakeholders.json";
 import loginCopy from "../../messages/en/pages/login.json";
-import upload from "../../messages/en/create/community/communityUpload.json";
+import upload from "../../messages/en/components/logoUpload.json";
 import {
   confirmLink,
   readLinkFor,

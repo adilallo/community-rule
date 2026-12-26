@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef } from "react";
 import { createFlowStateHasProgress } from "../../../../lib/create/draftHydrationUtils";
+import { useCommunityLogoUpload } from "../context/CommunityLogoUploadContext";
 import { useCreateFlow } from "../context/CreateFlowContext";
 import type { CreateFlowStep } from "../types";
 import {
@@ -29,6 +30,7 @@ export function useCommunityCardStep(
 ): ((_options: { keep: boolean }) => void) | null {
   const router = useRouter();
   const { state, replaceState, draftRead } = useCreateFlow();
+  const { cancelFromVisit } = useCommunityLogoUpload();
   const stateRef = useRef(state);
   useEffect(() => {
     stateRef.current = state;
@@ -43,11 +45,12 @@ export function useCommunityCardStep(
     (step: CommunityCardStep, keep: boolean) => {
       const visit = readCommunityCardVisit();
       if (!keep && visit?.step === step) {
+        cancelFromVisit(visit);
         replaceState((prev) => withAnswersFromBefore(prev, visit));
       }
       endCommunityCardVisit(step);
     },
-    [replaceState],
+    [cancelFromVisit, replaceState],
   );
 
   const openStepRef = useRef<CommunityCardStep | null>(null);

@@ -50,6 +50,7 @@ Inventory aligns with [**CR-104**](https://linear.app/community-rule/issue/CR-10
 | Switch Block (5944:60858) | **`Switch/`** | On is `on`. |
 | Incrementer (24951:35161), Incrementer Block (19883:13283) | **`Incrementer/`**, **`IncrementerBlock/`** | The **wizard progress bar** is **`progress/ProportionBar`** (Figma **Progress**, not `controls/`). Naming split is intentional until docs/product reconcile—see **CR-104** Naming table + [**CR-60**](https://linear.app/community-rule/issue/CR-60/control-incrementer). |
 | Upload (19855:13998) | **`Upload/`** | State is `state`: default, dragover, uploading, uploaded, disabled, error. |
+| Logo Upload (28853:425418) | **`LogoUpload/`** | `layout` is `panel` (logo step) or `field` (dialogs). Takes its `status` from `useLogoUpload`. |
 | Multi-select | **`MultiSelect/`** | Has Add Button and Has Form Header are `hasAddButton` and `hasFormHeader`. |
 | Chip | **`Chip/`** | Type is `type` (default, custom); Selected and Disabled are booleans. |
 | `.utility` / Segmented Picker | — | Prototype 3.1 only. Do not build. |

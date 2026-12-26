@@ -11,5 +11,7 @@
   },
   "uploading": "Uploading…",
   "dragOverHint": "Drop your files to add them",
-  "uploadedStatus": "File uploaded"
+  "uploadedStatus": "File uploaded",
+  "logoFailedTitle": "Your logo did not upload",
+  "logoFailedDescription": "Check your connection."
 }
