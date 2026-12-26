@@ -44,6 +44,43 @@ async function openInvite(
   await expect(button(page, copy.sendInvitations)).toBeEnabled();
 }
 
+/** The same step for a finished Rule that these people can read. */
+async function openForRule(
+  page: Page,
+  view: { width: number; height: number },
+  readers: string[],
+) {
+  await openInvite(page, view, 0);
+  await page.route("**/api/rules/r1/stakeholders", (route) =>
+    route.fulfill({
+      json: {
+        stakeholders: readers.map((email) => ({
+          id: email,
+          email,
+          invitedAt: "2026-12-20T10:00:00.000Z",
+          acceptedAt: null,
+          status: "pending",
+        })),
+      },
+    }),
+  );
+  await page.evaluate(() => {
+    sessionStorage.setItem(
+      "createFlow.lastPublished",
+      JSON.stringify({
+        id: "r1",
+        title: "Fern Street Garden",
+        document: { sections: [] },
+      }),
+    );
+    localStorage.removeItem("create-flow-anonymous");
+  });
+  await page.goto(
+    "/create/confirm-stakeholders?manageStakeholders=1&reviewReturn=completed",
+    { waitUntil: "networkidle" },
+  );
+}
+
 const button = (page: Page, name: string) =>
   page.getByRole("button", { name, exact: true });
 const address = (page: Page) =>
@@ -125,6 +162,35 @@ test("every footer button is whole at 320", async ({ page }) => {
 });
 
 for (const view of [
+  { width: 320, height: 568 },
+  { width: 640, height: 800 },
+]) {
+  test(`a finished Rule's footer is one row at ${view.width}`, async ({
+    page,
+  }) => {
+    await openForRule(page, view, people(2));
+    await expect(page.getByText(copy.descriptionInvited)).toBeVisible();
+    await address(page).fill("member3@example.org");
+    await button(page, copy.add).click();
+
+    const row = [];
+    for (const name of ["Back", copy.done, copy.sendInvitations]) {
+      row.push(await box(button(page, name)));
+    }
+    const [back, done, send] = row;
+    expect(back.x).toBeGreaterThanOrEqual(0);
+    expect(done.x).toBeGreaterThanOrEqual(back.x + back.width);
+    expect(send.x).toBeGreaterThanOrEqual(done.x + done.width);
+    expect(send.x + send.width).toBeLessThanOrEqual(view.width);
+    const middle = send.y + send.height / 2;
+    for (const at of row) {
+      expect(Math.abs(at.y + at.height / 2 - middle)).toBeLessThan(2);
+    }
+    await expect(address(page)).toBeInViewport({ ratio: 1 });
+  });
+}
+
+for (const view of [
   { width: 390, height: 844 },
   { width: 1280, height: 800 },
 ]) {
@@ -180,25 +246,7 @@ for (const view of [
   test(`the question before leaving names is whole at ${view.width}`, async ({
     page,
   }) => {
-    await openInvite(page, view, 0);
-    await page.route("**/api/rules/r1/stakeholders", (route) =>
-      route.fulfill({ json: { stakeholders: [] } }),
-    );
-    await page.evaluate(() => {
-      sessionStorage.setItem(
-        "createFlow.lastPublished",
-        JSON.stringify({
-          id: "r1",
-          title: "Fern Street Garden",
-          document: { sections: [] },
-        }),
-      );
-      localStorage.removeItem("create-flow-anonymous");
-    });
-    await page.goto(
-      "/create/confirm-stakeholders?manageStakeholders=1&reviewReturn=completed",
-      { waitUntil: "networkidle" },
-    );
+    await openForRule(page, view, []);
     await address(page).fill("member1@example.org");
     await button(page, copy.add).click();
     await button(page, "Exit").click();

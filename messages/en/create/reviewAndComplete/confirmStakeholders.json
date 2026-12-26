@@ -1,6 +1,7 @@
 {
   "title": "Invite people to\u00a0read\u00a0your\u00a0Rule",
   "description": "Everyone you add gets a private link by email. They can read the Rule but not edit it.",
+  "descriptionInvited": "People you already invited can still read the Rule. Only new people get an email.",
   "previewCaption": "What people will see",
   "messageLabel": "Message to everyone",
   "messageOptional": "Optional",

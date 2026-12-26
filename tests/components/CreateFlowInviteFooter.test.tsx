@@ -887,16 +887,50 @@ describe("Invite your members footer", () => {
       expect(screen.queryByText("Only you so far.")).not.toBeInTheDocument();
     });
 
-    it("goes back without saving the Rule or keeping a used-up copy", async () => {
+    it.each(["Back", "Done"])(
+      "leaves by %s without a question, a save of the Rule or a used-up copy",
+      async (name) => {
+        isOnRule(row("rosa@example.org"));
+        await openFromProfile();
+        await screen.findByText("rosa@example.org");
+        await userEvent.click(screen.getByRole("button", { name }));
+        expect(nav.router.push).toHaveBeenCalledExactlyOnceWith(
+          "/create/completed",
+        );
+        expect(updatePublishedRule).not.toHaveBeenCalled();
+        expect(storedDraft()).toEqual({});
+      },
+    );
+
+    it("shows Done beside Send invitations only while somebody can be sent to", async () => {
+      await openFromProfile();
+      expect(screen.getAllByRole("button", { name: "Done" })).toHaveLength(1);
+      await userEvent.type(box(), "sam@example.org{Enter}");
+      expect(
+        screen.getByRole("button", { name: "Send invitations" }),
+      ).toBeEnabled();
+      expect(screen.getAllByRole("button", { name: "Done" })).toHaveLength(1);
+      await userEvent.click(
+        screen.getByRole("button", { name: "Remove sam@example.org" }),
+      );
+      expect(
+        screen.queryByRole("button", { name: "Send invitations" }),
+      ).toBeNull();
+      expect(screen.getAllByRole("button", { name: "Done" })).toHaveLength(1);
+    });
+
+    it("says that readers get no second email only when there are some", async () => {
+      const first = /^Everyone you add gets a private link by email\./;
+      const again =
+        "People you already invited can still read the Rule. Only new people get an email.";
       isOnRule(row("rosa@example.org"));
       await openFromProfile();
-      await screen.findByText("rosa@example.org");
-      await userEvent.click(screen.getByRole("button", { name: "Back" }));
-      expect(nav.router.push).toHaveBeenCalledWith(
-        expect.stringMatching(/^\/create\/completed/),
-      );
-      expect(updatePublishedRule).not.toHaveBeenCalled();
-      expect(storedDraft()).toEqual({});
+      expect(await screen.findByText(again)).toBeInTheDocument();
+      expect(screen.queryByText(first)).toBeNull();
+
+      await pressWhenReady("Remove rosa@example.org");
+      expect(await screen.findByText(first)).toBeInTheDocument();
+      expect(screen.queryByText(again)).toBeNull();
     });
 
     it.each([
@@ -905,6 +939,8 @@ describe("Invite your members footer", () => {
       ["Exit", "a message", () => userEvent.type(messageBox(), "Welcome!")],
       ["Back", "a name", () => userEvent.type(box(), "sam@example.org{Enter}")],
       ["Back", "a typed address", () => userEvent.type(box(), "sam@")],
+      ["Done", "a name", () => userEvent.type(box(), "sam@example.org{Enter}")],
+      ["Done", "a typed address", () => userEvent.type(box(), "sam@")],
       ["Done", "a message", () => userEvent.type(messageBox(), "Welcome!")],
     ])("asks before %s deletes %s", async (name, _what, add) => {
       await openFromProfile();
@@ -953,6 +989,7 @@ describe("Invite your members footer", () => {
       it("waits, then leaves once everyone was reached", async () => {
         const answer = await startSend();
         await pressWhenReady("Back");
+        await pressWhenReady("Done");
         await pressWhenReady("Exit");
         expect(nav.router.push).not.toHaveBeenCalled();
         expect(storedDraft().stakeholderEmails).toHaveLength(2);

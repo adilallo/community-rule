@@ -610,7 +610,11 @@ export function ConfirmStakeholdersScreen() {
           <span className="grid measure-medium text-medium-paragraph *:[grid-area:1/1]">
             {/* Keeps the height, so nothing moves when the words change. */}
             <span className={isOnTheirWay ? "invisible" : ""}>
-              {t("description")}
+              {t(
+                ruleId && readerCount > 0
+                  ? "descriptionInvited"
+                  : "description",
+              )}
             </span>
             {isOnTheirWay ? (
               <span className="motion-fade">{t("onTheirWay")}</span>

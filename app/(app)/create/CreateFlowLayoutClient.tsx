@@ -1653,7 +1653,22 @@ function CreateFlowLayoutContent({
               // One row with Back from 360 up. The margin takes back the footer's
               // gap, which "Finish without inviting" needs for its own padding.
               <div className="flex flex-wrap items-center justify-end gap-x-1 gap-y-3 max-md:-ml-[var(--space-300)] min-[390px]:gap-x-3">
-                {isInvitingToRule ? null : (
+                {isInvitingToRule ? (
+                  isInvitingDone ? null : (
+                    <Button
+                      buttonType="ghost"
+                      palette="default"
+                      size="small"
+                      className="md:button-m"
+                      aria-disabled={isPublishing || undefined}
+                      onClick={() => {
+                        if (!isPublishing) backToFinishedRule();
+                      }}
+                    >
+                      {create.reviewAndComplete.confirmStakeholders.done}
+                    </Button>
+                  )
+                ) : (
                   <Button
                     buttonType="ghost"
                     palette="default"
