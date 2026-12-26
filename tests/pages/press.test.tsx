@@ -69,8 +69,8 @@ describe("press page", () => {
     expect(container).not.toHaveTextContent("medlab@colorado.edu");
   });
 
-  test("the interview answer links to the press contact", async () => {
-    await renderPressPage();
+  test("the interview answer names who to ask and links to the press contact", async () => {
+    const { container } = await renderPressPage();
     const before = screen.getAllByRole("link", { name: EMAIL }).length;
 
     fireEvent.click(
@@ -80,6 +80,9 @@ describe("press page", () => {
     const links = screen.getAllByRole("link", { name: EMAIL });
     expect(links).toHaveLength(before + 1);
     expect(links.at(-1)).toHaveAttribute("href", MAILTO);
+    expect(container).toHaveTextContent(
+      `Nathan Schneider and Dani Shipley. We can also ask Boulder Food Not Bombs and Mutual Aid Colorado. Write to ${EMAIL} and we will set it up.`,
+    );
   });
 
   test("lists no section links in the page itself", async () => {
