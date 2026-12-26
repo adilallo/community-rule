@@ -1,0 +1,47 @@
+{
+  "_comment": "Four totals a week and the visit totals for the team, behind the same password as the workshop inquiries. {date} and {time} are when counting begins, in Denver.",
+  "title": "Weekly counts",
+  "unlockLabel": "Access token",
+  "unlockButton": "Open weekly counts",
+  "unlockError": "That token does not open the weekly counts.",
+  "workshopInquiries": "Workshop inquiries",
+  "starts": "Counting starts on {date} at {time} Denver time.",
+  "started": "Counting began on {date} at {time} Denver time, so the first week may be short.",
+  "notes": [
+    "Weeks run from Monday to Sunday, Denver time.",
+    "People who are logged in save without a link, so they are not in the save link number. Copies of a Rule do not count as started or finished.",
+    "The last column is part of that week’s finished Rules: those with a first invitation sent within seven days of finishing. It can still rise until seven days after the week ends."
+  ],
+  "empty": "No weeks to show yet.",
+  "columns": {
+    "week": "Week from Monday",
+    "started": "Rules started",
+    "saveLinks": "Save links sent",
+    "finished": "Rules finished",
+    "firstInvited": "Of those, invited someone within seven days"
+  },
+  "visits": {
+    "title": "Visits",
+    "notes": [
+      "How often each page was opened, by day in Denver. Pages that show a Rule are not counted, and neither are browsers that ask not to be tracked.",
+      "Outside sites are the websites people came from. Anyone can send a false name, so do not trust or open a name you do not know."
+    ],
+    "week": "Week from {date}",
+    "earlier": "Earlier week",
+    "later": "Later week",
+    "page": "Page",
+    "days": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
+    "wholeWeek": "Whole week",
+    "kinds": {
+      "/create/": "Making or changing a Rule, each step",
+      "/email-change/": "Changing an email address",
+      "/login/": "Logging in",
+      "/profile/": "Profile",
+      "/other/": "Any other page"
+    },
+    "site": "Outside site",
+    "otherSites": "Other",
+    "noPages": "No visits counted in this week.",
+    "noSites": "No visits from outside sites in this week."
+  }
+}

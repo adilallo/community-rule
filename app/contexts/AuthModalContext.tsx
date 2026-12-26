@@ -9,6 +9,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import type { CreateFlowState } from "../(app)/create/types";
 import { useTranslation } from "./MessagesContext";
 import Login from "../components/modals/Login";
 import LoginForm from "../components/modals/Login/LoginForm";
@@ -23,14 +24,16 @@ export type OpenLoginOptions = {
   variant?: AuthModalLoginVariant;
   /** Passed to `requestMagicLink` as `next` (internal path). */
   nextPath?: string;
+  /** Fills in the address field, and can be changed there. */
+  email?: string;
   /**
    * The way on without an email. `keepRule` always offers it, and without this
    * it only closes. `saveProgress` offers it only when this is given, and then
    * closing the dialog after a link was sent goes there too.
    */
   onDismiss?: () => void;
-  /** A link went to this address. */
-  onSent?: (_email: string) => void;
+  /** A link went to this address, and carried this draft if there was one. */
+  onSent?: (_email: string, _draft?: CreateFlowState) => void;
 };
 
 type AuthModalContextValue = {
@@ -101,10 +104,11 @@ export function AuthModalProvider({ children }: { children: ReactNode }) {
         <LoginForm
           variant={opts.variant ?? "default"}
           magicLinkNextPath={opts.nextPath}
+          initialEmail={opts.email}
           onDismiss={dismiss}
-          onSent={(email) => {
+          onSent={(email, draft) => {
             setLinkSent(true);
-            opts.onSent?.(email);
+            opts.onSent?.(email, draft);
           }}
           onClose={handleClose}
           headingId={headingId}
