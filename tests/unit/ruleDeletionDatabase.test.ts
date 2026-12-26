@@ -13,6 +13,7 @@ import {
   describe,
   expect,
   it,
+  onTestFinished,
   vi,
 } from "vitest";
 
@@ -117,6 +118,7 @@ import { POST as INVITE } from "../../app/api/rules/[id]/stakeholders/route";
 import { GET as PICTURE } from "../../app/api/uploads/[id]/route";
 import { POST as CHANGE_EMAIL } from "../../app/api/user/email-change/verify/route";
 import { DELETE as DELETE_ACCOUNT } from "../../app/api/user/me/route";
+import { pdfWords } from "../utils/pdfWords";
 import { onThrowawayDatabase } from "../utils/throwawayDatabase";
 
 const HOUR_MS = 60 * 60 * 1000;
@@ -1315,6 +1317,56 @@ describe.skipIf(databaseUrl === "")("Deleting a Rule on Postgres", () => {
       expect(await opens(lastLink)).toBe(false);
       expect(await kept()).toBe(false);
     });
+  });
+
+  it("mails every word of a Rule in other scripts and of an agreement longer than a page", async () => {
+    // With jsdom's own byte types pdfkit writes its compressed parts as text,
+    // and nothing can read them back.
+    vi.stubGlobal("ArrayBuffer", Buffer.alloc(0).buffer.constructor);
+    vi.stubGlobal("Uint8Array", Object.getPrototypeOf(Buffer));
+    onTestFinished(() => {
+      vi.unstubAllGlobals();
+    });
+    const name = `Κήπος της οδού Ελιάς ${run}`;
+    const last = "Αυτή είναι η τελευταία γραμμή.";
+    const long = [
+      ...Array.from(
+        { length: 120 },
+        (_, index) => `Step ${index + 1}: anyone may ask before we decide.`,
+      ),
+      last,
+    ].join(" ");
+    const entries = [
+      { title: "Φροντίδα", body: "Φροντίζουμε ο ένας τον άλλον κάθε Κυριακή." },
+      { title: "الرعاية", body: "نعتني ببعضنا البعض في كل اجتماع." },
+      { title: "Hearing", body: long },
+    ];
+    const id = await rule([invited(sam)], {
+      title: name,
+      document: { sections: [{ categoryName: "Values", entries }] },
+    });
+
+    expect((await pressDelete(id)).status).toBe(200);
+    await untilGone(id);
+
+    const [mail] = sendCopyMock.mock.calls[0]!;
+    const pdf = Buffer.from(mail.pdf.content);
+    const pages = pdfWords(pdf);
+    const words = pages.join(" ");
+    expect(words).toContain(name);
+    for (const { title: heading, body } of entries) {
+      expect(words).toContain(`${heading} ${body}`);
+    }
+    expect(pages.length).toBeGreaterThan(1);
+    expect(pages[0]).not.toContain(last);
+    // Its words would read right even with boxes drawn in place of the letters.
+    expect(pdf.toString("latin1")).toMatch(
+      /\/FontName \/[A-Z]{6}\+NotoSansArabic/,
+    );
+
+    const linked = await openCopy(mail.pdfUrl);
+    expect(linked.status).toBe(200);
+    expect(Buffer.from(await linked.arrayBuffer())).toEqual(pdf);
   });
 
   it("gives access up to an hour longer when the row outlives its mail", async () => {
