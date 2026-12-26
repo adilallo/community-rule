@@ -1335,4 +1335,81 @@ describe("an agreement of the community's own", () => {
       expect.objectContaining({ placeholderText: "We ask first." }),
     ]);
   });
+
+  it("keeps its title and shows its sections before the summary and the way to add one", async () => {
+    openDeck(CommunicationMethodsScreen);
+    await user.click(
+      screen.getByRole("button", { name: /^Write your own agreement/ }),
+    );
+    const name = within(dialog()).getByRole("textbox", {
+      name: "Name this agreement",
+    });
+    expect(name).toHaveAttribute("placeholder", "A few words");
+    await user.type(name, "Radio net");
+    expect(within(dialog()).getByText("Draft saved")).toBeInTheDocument();
+
+    await press("Add your own section");
+    await user.click(within(dialog()).getByRole("button", { name: "Text" }));
+    expect(
+      within(dialog()).getByText("Radio net", { selector: "p" }),
+    ).toBeInTheDocument();
+    expect(button("Back to Radio net")).toBeInTheDocument();
+    await user.type(
+      within(dialog()).getByRole("textbox", {
+        name: "What does your community do?",
+      }),
+      "Any member",
+    );
+    await press("Done");
+
+    const names = within(dialog())
+      .getAllByRole("button")
+      .map((one) => one.getAttribute("aria-label") ?? one.textContent);
+    const at = (label: string) => names.indexOf(label);
+    expect(at("Text")).toBeGreaterThan(-1);
+    expect(at("Add a summary line")).toBe(at("Text") + 1);
+    expect(at("Add your own section")).toBe(at("Text") + 2);
+    expect(button("Text")).toHaveAccessibleDescription("Any member");
+    expect(button("Text").querySelector("[data-mark]")).toBeNull();
+    expect(button("Add a summary line").querySelector("svg")).not.toBeNull();
+
+    await press("Add to Rule");
+    await openCard(state.selectedCommunicationMethodIds![0]!);
+    expect(
+      within(dialog()).getByRole("heading", { name: "Your own agreement" }),
+    ).toBeInTheDocument();
+  });
+});
+
+describe("Done in a section", () => {
+  const isFilled = (label: string) =>
+    button(label).classList.contains(
+      "bg-[var(--color-surface-invert-primary)]",
+    );
+
+  it("is the filled button only where no other stands beside it", async () => {
+    openDeck(CommunicationMethodsScreen);
+    await openCard("signal");
+    await press("Core principle and scope");
+    expect(isFilled("Next section")).toBe(true);
+    expect(isFilled("Done")).toBe(false);
+    await press("Next section");
+    await press("Next section");
+    expect(
+      within(dialog()).queryByRole("button", { name: "Next section" }),
+    ).not.toBeInTheDocument();
+    expect(isFilled("Done")).toBe(true);
+    await press("Done");
+
+    await press("Edit name and summary");
+    expect(isFilled("Done")).toBe(true);
+    await press("Done");
+
+    await press("Add your own section");
+    expect(
+      within(dialog()).queryByRole("button", { name: "Done" }),
+    ).not.toBeInTheDocument();
+    await user.click(within(dialog()).getByRole("button", { name: "Text" }));
+    expect(isFilled("Done")).toBe(true);
+  });
 });

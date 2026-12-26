@@ -9,12 +9,14 @@ import { MethodCardFieldLabel } from "./MethodCardFieldLabel";
 function MethodCardLineFieldComponent({
   label,
   tip,
+  placeholder,
   value,
   onChange,
   maxLength,
 }: {
   label: string;
   tip?: string;
+  placeholder?: string;
   value: string;
   onChange: (_value: string) => void;
   maxLength: number;
@@ -26,6 +28,7 @@ function MethodCardLineFieldComponent({
       <TextInput
         id={id}
         hasFormHeader={false}
+        placeholder={placeholder}
         value={value}
         maxLength={maxLength}
         onChange={(event) =>

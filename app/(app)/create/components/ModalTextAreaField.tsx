@@ -3,8 +3,8 @@
 /**
  * Shared labelled text area for create-flow modal sections.
  * Figma: "Step Modal" Text Area Section (23746:49780) when `generateDraftText`
- * is set: a field from 122px with the Generate draft control. Otherwise the
- * field starts at 64px.
+ * is set: a field from 122px, or from 200px once the dialog is centered, with
+ * the Generate draft control. Otherwise the field starts at 64px.
  */
 
 import { memo, useId } from "react";
@@ -135,7 +135,7 @@ function ModalTextAreaFieldComponent({
         containerClassName={compose ? "grow shrink-0" : ""}
         className={
           compose
-            ? "grow shrink-0 [--field-area-min:122px] [--field-area-max:none]"
+            ? "grow shrink-0 [--field-area-min:122px] [--field-area-max:none] md:[--field-area-min:200px]"
             : ""
         }
         placeholder={placeholder}

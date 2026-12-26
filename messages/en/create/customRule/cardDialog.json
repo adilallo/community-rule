@@ -52,6 +52,7 @@
   "ownCard": {
     "title": "Your own agreement",
     "name": "Name this agreement",
+    "namePlaceholder": "A few words",
     "content": "What does your community do?",
     "contentPlaceholder": "Such as who locks up and how everyone knows it is done",
     "addSummary": "Add a summary line",

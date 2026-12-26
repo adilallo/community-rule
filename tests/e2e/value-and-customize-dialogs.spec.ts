@@ -219,6 +219,10 @@ test("a value step returns to its row and asks about changed words", async ({
       "Bare beds.",
       () => page.getByRole("button", { name: "Back to Ecology" }).click(),
     ],
+    // On a phone the dialog fills the screen, so nothing is outside it.
+    ...(isMobile
+      ? []
+      : ([["Late frost.", () => page.mouse.click(5, 5)]] as const)),
     ["Dry soil.", () => page.goBack()],
   ] as const) {
     await field.fill(words);
@@ -236,20 +240,6 @@ test("a value step returns to its row and asks about changed words", async ({
   await expect(rows(page)).toHaveCount(2);
   await expect(row).toBeFocused();
   await expect(row).toContainText("Dry soil.");
-
-  // On a phone the dialog fills the screen, so nothing is outside it.
-  if (!isMobile) {
-    await row.click();
-    await field.fill("Weeds.");
-    await page.mouse.click(5, 5);
-    await keep.click();
-    await expect(page.getByRole("dialog")).toHaveCount(0);
-    await page
-      .getByRole("button", { name: /^Ecology/ })
-      .first()
-      .click();
-    await expect(row).toContainText("Weeds.");
-  }
 
   await rows(page).nth(1).click();
   await field.fill("Empty sheds.");
