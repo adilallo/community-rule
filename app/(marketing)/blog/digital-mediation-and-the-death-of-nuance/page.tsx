@@ -113,10 +113,16 @@ const DAYS = [
   ],
 ] satisfies [day: string, weekday: string, text?: ReactNode][];
 
+/** Drawn once for wide windows and once for the rest; only one of the two shows. */
+const JUPITER =
+  "The planet Jupiter, drawn very large, half off the page. It stands for the Facebook group.";
+const CARD_WHEEL =
+  "Drawing of a rotary card file seen from the side. A wheel holds fans of cards inside a drum and every part has a number.";
+
 const MOONS: Record<number, string> = {
-  0: "New moon, a thin edge lit",
-  6: "Moon just short of half lit",
-  10: "Moon nearly full",
+  0: "New moon, a thin edge lit.",
+  6: "Moon just short of half lit.",
+  10: "Moon nearly full.",
 };
 
 const ROOMS = [
@@ -252,7 +258,7 @@ const COUNT = [
 const TOOLS = [
   {
     art: "whatsapp",
-    alt: "WhatsApp. Small gap: little comes out.",
+    alt: "WhatsApp. Small gap. Little comes out.",
     name: "WhatsApp",
     out: "One chat at a time as a text file, unless a setting blocks it. No member file.",
     todo: "Ask each person before you copy their number. Keep it for news if families are on it and move the planning.",
@@ -260,7 +266,7 @@ const TOOLS = [
   },
   {
     art: "facebook-page",
-    alt: "Facebook page and Instagram. Small gap: little comes out.",
+    alt: "Facebook page and Instagram. Small gap. Little comes out.",
     name: (
       <>
         Facebook page <br className="lg:hidden" />
@@ -273,7 +279,7 @@ const TOOLS = [
   },
   {
     art: "venmo",
-    alt: "Venmo. Dotted ring: it opens when the company says so.",
+    alt: "Venmo, dotted ring, it opens when the company says so.",
     name: "Venmo",
     out: "A file of your payments. Your money when Venmo says so.",
     todo: "Keep it for gifts. Set every payment and the friends list to private. Move what comes in to the group’s bank account every week.",
@@ -281,7 +287,7 @@ const TOOLS = [
   },
   {
     art: "slack",
-    alt: "Slack. Wider gap: some comes out.",
+    alt: "Slack, wider gap, some comes out.",
     name: "Slack",
     out: "Public channels on the free plan, without the files. Private ones stay behind and the free plan deletes anything over a year old.",
     todo: (
@@ -293,7 +299,7 @@ const TOOLS = [
   },
   {
     art: "google",
-    alt: "Google Docs and Forms. Mostly open: nearly everything comes out.",
+    alt: "Google Docs and Forms, mostly open, nearly everything comes out.",
     name: (
       <>
         Google Docs <br className="lg:hidden" />
@@ -306,7 +312,7 @@ const TOOLS = [
   },
   {
     art: "delivery-app",
-    alt: "Delivery or cleaning app. Nearly closed: very little comes out.",
+    alt: "Delivery or cleaning app, nearly closed, very little comes out.",
     name: (
       <>
         Delivery or <br className="lg:hidden" />
@@ -328,7 +334,7 @@ const TOOLS = [
   },
   {
     art: "etsy",
-    alt: "Etsy. Wide gap: much of it comes out.",
+    alt: "Etsy, wide gap, much of it comes out.",
     name: "Etsy",
     out: "Orders and reviews. Your place in its search stays behind.",
     todo: "Stay and build a shop on your own domain. Etsy’s rules forbid steering its shoppers there.",
@@ -1454,7 +1460,7 @@ export default function CouldWeLeaveTomorrow() {
       >
         <Placed
           name="008-card-wheel"
-          alt="Drawing of a rotary card file seen from the side. A wheel holds fans of cards inside a drum and every part has a number."
+          alt={CARD_WHEEL}
           place={[570, 12038, 1560, 1286.7]}
           phone={[390, 676.3]}
           under
@@ -1537,7 +1543,7 @@ export default function CouldWeLeaveTomorrow() {
         <div className="relative -z-30 mt-[calc(26px-60*var(--px))] md:mt-[26px] lg:hidden">
           <ZineArt
             name="008-card-wheel"
-            alt=""
+            alt={CARD_WHEEL}
             size={[1560, 1287]}
             phone={[390, 676.3]}
           />
@@ -1867,7 +1873,7 @@ export default function CouldWeLeaveTomorrow() {
       >
         <Placed
           name="008-jupiter"
-          alt="The planet Jupiter, drawn very large, half off the page. It stands for the Facebook group."
+          alt={JUPITER}
           place={[-100, 19888, 830, 1440]}
           phone={[390, 585]}
           under
@@ -1900,7 +1906,7 @@ export default function CouldWeLeaveTomorrow() {
           >
             <Placed
               name="008-jupiter"
-              alt=""
+              alt={JUPITER}
               place={[-100, 19888, 830, 1440]}
               phone={[390, 585]}
               under
