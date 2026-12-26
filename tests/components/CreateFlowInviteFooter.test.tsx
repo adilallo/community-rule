@@ -16,6 +16,7 @@ import {
   deleteRuleStakeholder,
   fetchAuthSession,
   fetchRuleStakeholders,
+  loadPublishedRuleDetail,
   loadServerDraft,
   publishRule,
   requestMagicLink,
@@ -73,6 +74,7 @@ vi.mock("../../lib/create/api", async (importOriginal) => {
     deleteRuleStakeholder: vi.fn(async () => ({ ok: true })),
     updatePublishedRule: vi.fn(async () => ({ ok: true })),
     publishRule: vi.fn(),
+    loadPublishedRuleDetail: vi.fn(),
     loadServerDraft: vi.fn(async () => ({ ok: true, draft: null })),
     saveDraftToServer: vi.fn(async () => ({ ok: true })),
     requestMagicLink: vi.fn(async () => ({ ok: true })),
@@ -1062,6 +1064,18 @@ describe("Invite your members footer", () => {
         title: "Oak Park Commons",
         failedEmails: ["rosa@example.org"],
       });
+      // The save on the way out asks for the Rule the send has just made.
+      vi.mocked(loadPublishedRuleDetail).mockImplementation(async (id) => {
+        const [{ title, summary, document }] =
+          vi.mocked(publishRule).mock.lastCall!;
+        return {
+          ok: true,
+          detail: {
+            viewerIsOwner: true,
+            rule: { id, title, summary, document },
+          },
+        } as unknown as Awaited<ReturnType<typeof loadPublishedRuleDetail>>;
+      });
       renderInvitePage();
       await pressWhenReady("Send invitations");
       await screen.findByRole("button", { name: /^Send again/ });
@@ -1076,6 +1090,7 @@ describe("Invite your members footer", () => {
       await waitFor(() =>
         expect(nav.router.push).toHaveBeenCalledExactlyOnceWith("/"),
       );
+      expect(updatePublishedRule).toHaveBeenCalledOnce();
     });
 
     it("lets a first send finish before Save and exit leaves", async () => {

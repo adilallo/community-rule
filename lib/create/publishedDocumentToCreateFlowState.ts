@@ -9,6 +9,7 @@ import {
 import type { PublishedMethodSelections } from "./buildPublishPayload";
 import { withLibraryDecisionSteps } from "./finishedCardWording";
 import type { StoredLastPublishedRule } from "./lastPublishedRule";
+import { publishedRuleVersion } from "./publishedRuleVersion";
 import { normalizePublishedDocumentForEdit } from "./normalizePublishedDocumentForEdit";
 import { methodLabelFor, methodSupportTextFor } from "./finalReviewChipPresets";
 import { migrateSavedDeckIds, resolveMethodId } from "./idAliases";
@@ -148,6 +149,7 @@ export function createFlowStateFromPublishedRule(
   const out: Partial<CreateFlowState> = {
     title: rule.title,
     editingPublishedRuleId: rule.id,
+    editingRuleVersion: publishedRuleVersion(rule),
   };
   const sum = typeof rule.summary === "string" ? rule.summary.trim() : "";
   if (sum.length > 0) {

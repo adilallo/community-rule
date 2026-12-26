@@ -2,8 +2,12 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { clearAnonymousCreateFlowStorage } from "../../app/(app)/create/utils/anonymousDraftStorage";
 import {
   forgetKeptCopy,
+  forgetKeptValue,
   keepCopy,
+  keepValue,
+  readCardWords,
   readKeptCopies,
+  readKeptValue,
 } from "../../app/(app)/create/utils/openCardStorage";
 import type { MethodCardWorkingCopy } from "../../lib/create/methodCardWorkingCopy";
 
@@ -74,5 +78,53 @@ describe("kept card words", () => {
       JSON.stringify([null, { copy: { cardId: "signal" } }]),
     );
     expect(kept()).toEqual([]);
+  });
+});
+
+describe("kept words of a value", () => {
+  const words = (meaning: string) => ({
+    details: { meaning, signals: "" },
+    blocks: null,
+  });
+
+  it("holds the last words of each value, apart for each Rule", () => {
+    keepValue(undefined, "trust", words("first"));
+    keepValue(undefined, "care", words("other"));
+    keepValue("rule-1", "trust", words("in the finished Rule"));
+    keepValue(undefined, "trust", words("second"));
+    expect(readKeptValue(undefined, "trust")).toEqual(words("second"));
+
+    forgetKeptValue(undefined, "trust");
+    expect(readKeptValue(undefined, "trust")).toBeUndefined();
+    expect(readKeptValue(undefined, "care")).toEqual(words("other"));
+    expect(readKeptValue("rule-1", "trust")).toEqual(
+      words("in the finished Rule"),
+    );
+  });
+
+  it("counts as words of the draft, and goes with it", () => {
+    expect(readCardWords()).toBe("");
+    keepValue(undefined, "trust", words("first"));
+    expect(readCardWords()).toContain("first");
+    clearAnonymousCreateFlowStorage({ preserveCardWords: true });
+    expect(readKeptValue(undefined, "trust")).toEqual(words("first"));
+    clearAnonymousCreateFlowStorage();
+    expect(readKeptValue(undefined, "trust")).toBeUndefined();
+  });
+
+  it("holds on this page when the browser stores nothing", () => {
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("full");
+    });
+    keepValue(undefined, "trust", words("first"));
+    expect(readKeptValue(undefined, "trust")).toEqual(words("first"));
+  });
+
+  it("reads nothing from words it can't use", () => {
+    window.localStorage.setItem(
+      "create-flow-kept-values",
+      JSON.stringify([null, { id: "trust" }, { id: "trust", words: {} }]),
+    );
+    expect(readKeptValue(undefined, "trust")).toBeUndefined();
   });
 });

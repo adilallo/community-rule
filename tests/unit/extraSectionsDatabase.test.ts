@@ -63,7 +63,7 @@ import { GET as EXPORT } from "../../app/api/rules/[id]/export/[format]/route";
 import { POST as MAKE_COPY } from "../../app/api/rules/[id]/make-copy/route";
 import { GET as OPEN_FILE } from "../../app/api/uploads/[id]/route";
 import { buildPublishPayload } from "../../lib/create/buildPublishPayload";
-import { unpickCoreValueInDraft } from "../../lib/create/coreValueChipFacet";
+import { deselectCoreValueInDraft } from "../../lib/create/coreValueChipFacet";
 import { answersVersion } from "../../lib/create/finishedAnswers";
 import { RULE_VISIBILITY, type RuleVisibility } from "../../lib/ruleVisibility";
 import { prisma } from "../../lib/server/db";
@@ -497,7 +497,7 @@ describe.skipIf(databaseUrl === "")(
       };
       const state = {
         ...answers,
-        ...unpickCoreValueInDraft(answers, EXTRA_ID),
+        ...deselectCoreValueInDraft(answers, EXTRA_ID, true).patch,
       };
       const saved = await SAVE_DRAFT(
         send("PUT", "/api/drafts/me", { payload: state }),

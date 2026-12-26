@@ -250,6 +250,11 @@ export interface CreateFlowState {
    */
   editingPublishedRuleId?: string;
   /**
+   * What that Rule said when these changes were started, from
+   * `publishedRuleVersion`. Missing on drafts from before this was kept.
+   */
+  editingRuleVersion?: string;
+  /**
    * Every card of a finished Rule in the order it holds them, set when the Rule
    * is opened for editing. The library's order would move the cards about.
    */
