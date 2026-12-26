@@ -282,7 +282,12 @@ describe("LoginForm", () => {
     expect(onSent).not.toHaveBeenCalled();
 
     await user.click(screen.getByRole("button", send));
-    await waitFor(() => expect(onSent).toHaveBeenCalledWith("new@b.co"));
+    await waitFor(() =>
+      expect(onSent).toHaveBeenCalledWith("new@b.co", {
+        ...stored,
+        communitySaveEmail: "new@b.co",
+      }),
+    );
     for (const [address, , draft] of vi.mocked(requestMagicLink).mock.calls) {
       expect(address).toBe("new@b.co");
       expect(draft).toEqual({ ...stored, communitySaveEmail: "new@b.co" });

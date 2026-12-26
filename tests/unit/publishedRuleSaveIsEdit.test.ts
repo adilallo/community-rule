@@ -152,6 +152,15 @@ describe.each(copies)("saving a copy made with %s", (_name, copy) => {
     expect(publishedRuleSaveIsEdit(first, second)).toBe(false);
   });
 
+  it("is not an edit when the save drops a picked place from the document", () => {
+    const stored = {
+      ...copy,
+      document: { ...copy.document, communityPlace: { id: 4711 } },
+    };
+    expect(publishedRuleSaveIsEdit(stored, copy)).toBe(false);
+    expect(publishedRuleSaveIsEdit(stored, save(stored))).toBe(false);
+  });
+
   it("is not an edit when only the title changed", () => {
     const renamed = save(copy, () => ({ title: "Another name" }));
     expect(renamed.title).toBe("Another name");

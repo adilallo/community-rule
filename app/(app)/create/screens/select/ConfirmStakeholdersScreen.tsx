@@ -28,6 +28,7 @@ import {
 import { MAX_STAKEHOLDER_EMAILS } from "../../../../../lib/create/stakeholderLimits";
 import { useCreateFlow } from "../../context/CreateFlowContext";
 import { useCreateFlowFinishing } from "../../context/CreateFlowFinishingContext";
+import { useCreateFlowInviteBox } from "../../context/CreateFlowInviteBoxContext";
 import { CreateFlowHeaderLockup } from "../../components/CreateFlowHeaderLockup";
 import { CreateFlowTwoColumnSelectShell } from "../../components/CreateFlowTwoColumnSelectShell";
 import { InviteRulePreview } from "../../components/InviteRulePreview";
@@ -284,7 +285,7 @@ export function ConfirmStakeholdersScreen() {
   // The draft on its way brings its own list and would replace this one.
   const addWaits = finishing || !draftRead;
 
-  const addFrom = (raw: string) => {
+  const addFrom = (raw: string, forSending = false): string[] | null => {
     markCreateFlowInteraction();
     const { added, invalid, overLimit, skippedDuplicate } = parseInvitePaste(
       raw,
@@ -292,7 +293,16 @@ export function ConfirmStakeholdersScreen() {
       MAX_STAKEHOLDER_EMAILS,
       ownerEmail,
     );
-    if (added.length > 0) persistInvitees([...invitees, ...added]);
+    const everyone = [...invitees, ...added];
+    if (added.length > 0) persistInvitees(everyone);
+    const isTaken = invalid.length === 0 && overLimit.length === 0;
+    // Everyone typed gets the email, so a repeat is no reason to hold it back.
+    if (forSending && isTaken) {
+      setDraftEmail("");
+      setFieldError(null);
+      setPasteResult(null);
+      return everyone;
+    }
 
     const entryCount =
       added.length + invalid.length + overLimit.length + skippedDuplicate;
@@ -301,13 +311,13 @@ export function ConfirmStakeholdersScreen() {
       if (added.length === 1) {
         setDraftEmail("");
         setFieldError(null);
-        return;
+        return everyone;
       }
       setDraftEmail(raw.trim());
       if (overLimit.length > 0) setFieldError(t("maxStakeholders"));
       else if (skippedDuplicate > 0) setFieldError(t("duplicateEmail"));
       else setFieldError(t("invalidEmail"));
-      return;
+      return isTaken ? everyone : null;
     }
 
     setDraftEmail([...invalid, ...overLimit].join(", "));
@@ -346,7 +356,20 @@ export function ConfirmStakeholdersScreen() {
       );
     }
     setPasteResult(parts.length > 0 ? parts.join(" ") : null);
+    return isTaken ? everyone : null;
   };
+
+  const { setTakeTypedAddress } = useCreateFlowInviteBox();
+  useEffect(() => {
+    if (manageStakeholdersIntent) return;
+    setTakeTypedAddress(() => {
+      if (draftEmail.trim() === "") return invitees;
+      const everyone = addFrom(draftEmail, true);
+      if (!everyone) fieldRef.current?.focus();
+      return everyone;
+    });
+    return () => setTakeTypedAddress(null);
+  });
 
   const handlePaste = (event: ClipboardEvent<HTMLDivElement>) => {
     const text = event.clipboardData.getData("text");

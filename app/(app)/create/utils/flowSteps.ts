@@ -7,7 +7,7 @@
  * `setup-questions` sits after size and before the logo upload.
  */
 
-import type { CreateFlowStep } from "../types";
+import type { CreateFlowState, CreateFlowStep } from "../types";
 
 /**
  * Ordered list of steps in the create rule flow
@@ -120,14 +120,17 @@ function shouldSkipStep(
  * Where to send a template-path draft that reopened on a community setup
  * step. Customize resumes at values; Use without changes resumes at name.
  * Deck steps stay put so final-review + Add can open one. `community-save`
- * stays put so a guest who chose Save my progress can reach the email step.
+ * stays put so a guest who chose Save my progress can reach the email step,
+ * and the first step stays put because it shows the draft.
  */
 export function templatePathSkippedCommunityRedirect(
   currentStep: CreateFlowStep | null | undefined,
   mode: CreateFlowNavigationOptions["templatePathMode"],
 ): CreateFlowStep | null {
   if (!currentStep || !mode) return null;
-  if (currentStep === "community-save") return null;
+  if (currentStep === "community-save" || currentStep === FIRST_STEP) {
+    return null;
+  }
   if (!isTemplatePathSkippedCommunityStep(currentStep, mode)) return null;
   return mode === "customize" ? "core-values" : "community-name";
 }
@@ -214,14 +217,14 @@ export function getStepIndex(step: CreateFlowStep | null | undefined): number {
 
 /**
  * Top-nav Save and exit (vs Exit). There is something to save once the first
- * answer is written, on every step and for guests too. A finished Rule is saved
- * already, and a Rule being edited always has answers.
+ * answer is written, for guests too. A finished Rule is saved already, a Rule
+ * being edited always has answers, and the first step only shows a draft.
  */
 export function shouldOfferCreateFlowSaveAndExit(
   currentStep: CreateFlowStep | null | undefined,
   hasAnswers: boolean,
 ): boolean {
-  if (currentStep === "completed") return false;
+  if (currentStep === "completed" || currentStep === FIRST_STEP) return false;
   return currentStep === "edit-rule" || hasAnswers;
 }
 
@@ -280,6 +283,31 @@ export function resumeCreateFlowStep(
   const step = state?.currentStep;
   if (step && isValidStep(step)) return step;
   return FIRST_STEP;
+}
+
+/**
+ * Where Continue on the first step goes on with a draft. Null when the draft
+ * names no step after it, so the ordinary next step follows.
+ */
+export function draftStepToContinue(
+  state: Pick<CreateFlowState, "currentStep" | "editingPublishedRuleId">,
+): CreateFlowStep | null {
+  if (state.editingPublishedRuleId?.trim()) return "edit-rule";
+  const step = state.currentStep;
+  if (!isValidStep(step) || step === FIRST_STEP) return null;
+  return step === "completed" || step === "edit-rule" ? null : step;
+}
+
+/**
+ * The step a draft is saved with. Looking at it on the first step must not
+ * lose the question it was left on.
+ */
+export function draftStepToKeep(
+  pageStep: CreateFlowStep | null,
+  state: Pick<CreateFlowState, "currentStep" | "editingPublishedRuleId">,
+): CreateFlowStep | null {
+  if (pageStep !== FIRST_STEP) return pageStep;
+  return draftStepToContinue(state) ?? pageStep;
 }
 
 /**
