@@ -26,7 +26,7 @@ function TripleTextBlockView({
         {sectionTitle ? (
           <h2
             id={headingId}
-            className="w-full font-bricolage-grotesque text-medium-heading text-[color:var(--color-content-default-primary)] md:text-large-heading lg:max-w-[693px] lg:text-center lg:text-x-large-heading xl:max-w-none xl:text-xx-large-heading"
+            className="w-full font-bricolage-grotesque text-medium-heading text-[color:var(--color-content-default-primary)] md:text-large-heading lg:max-w-[693px] lg:text-center lg:text-x-large-heading"
           >
             {sectionTitle}
           </h2>
@@ -40,7 +40,7 @@ function TripleTextBlockView({
                 description={[description, descriptionSecondary]
                   .filter(Boolean)
                   .join("\n\n")}
-                className="md:content-lockup-l lg:content-lockup-s xl:content-lockup-l"
+                className="md:content-lockup-l lg:content-lockup-s"
               />
             </article>
           ))}
@@ -50,8 +50,7 @@ function TripleTextBlockView({
             buttonType="outline"
             size="large"
             href={ctaHref}
-            className="xl:button-xl"
-          >
+            >
             {ctaText}
           </CreateRuleButton>
         ) : null}

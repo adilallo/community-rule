@@ -9,7 +9,7 @@ describe("SectionNumber", () => {
 
     const numeral = container.querySelector("span");
     expect(numeral).toHaveTextContent("1");
-    expect(numeral).toHaveClass("text-large-label");
+    expect(numeral).toHaveClass("text-medium-label");
     expect(numeral?.className).not.toMatch(/rotate/);
 
     const shape = container.querySelector("img");

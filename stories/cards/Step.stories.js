@@ -26,7 +26,7 @@ export default {
       control: { type: "select" },
       options: [undefined, ...STEP_SIZE_OPTIONS],
       description:
-        "Leave empty for the responsive card: S below 430, M to 1023, L to 1439, XL from 1440",
+        "Leave empty for the responsive card: S below 430, M to 1023, L from 1024",
     },
   },
   tags: ["autodocs"],
@@ -112,7 +112,7 @@ export const AllSizes = {
     docs: {
       description: {
         story:
-          "Shows all four size variants side by side to compare the different layouts and typography.",
+          "Shows all four size variants side by side to compare the different layouts.",
       },
     },
   },
