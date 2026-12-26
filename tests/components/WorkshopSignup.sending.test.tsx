@@ -116,6 +116,23 @@ describe("Workshop form when the answer never comes", () => {
   });
 });
 
+describe("Workshop form sent in its first seconds", () => {
+  it("asks to send again, keeps the answers, then thanks the reader in the form's place", async () => {
+    await reply(0, { status: "rate_limited" }, 429);
+    expect(screen.getByText(errors.rateLimited)).toBeVisible();
+    expect(screen.queryByText(sent.title)).not.toBeInTheDocument();
+    expect(sendButton()).toHaveFocus();
+    expectSubmittedAnswers();
+
+    submit();
+    await reply(1, { status: "sent" }, 200);
+    expect(send.mock.calls[1][1].body).toBe(send.mock.calls[0][1].body);
+    expect(screen.getByText(sent.title)).toHaveFocus();
+    expect(document.querySelector("form")).not.toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+});
+
 describe("Editing the workshop form while it sends", () => {
   it("keeps Backspace from leaving the page until the send ends", async () => {
     // `false` means the browser's own action was stopped.

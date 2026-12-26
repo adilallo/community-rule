@@ -21,7 +21,7 @@ export interface PruneStore {
     deleteMany: (args: {
       where: { expiresAt: { lt: Date } };
     }) => Promise<{ count: number }>;
-    findMany?: (args: {
+    findMany?: (_args: {
       where: { draftUploadIds: { isEmpty: false } };
       select: { draftUploadIds: true };
     }) => Promise<Array<{ draftUploadIds: string[] }>>;

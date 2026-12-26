@@ -67,14 +67,16 @@ redirects with 303. Keep links, tokens and cookies out of logs and reports.
 - A private Rule allows the owner, a matching invited email or linked user,
   the guest claimant and named admins. Privileged reads of nonpublic Rules
   are logged. An inaccessible Rule can return 404. In an invitation session it
-  returns 401 whether or not the Rule exists.
+  returns 401 whether or not the Rule exists. A lookup that fails returns 500,
+  so a 404 always means deleted or not readable.
 - Sharing a private Rule by link requires `communityAgreed: true`. Anyone
   with the current `/r/[shareSlug]` link can read it there. The Rule API
   lookup by ID grants no extra access for link sharing. Only
   `public_and_featured` Rules appear in the public list.
 - Both upload routes need `UPLOAD_ROOT`. A file attached to a Rule follows
   its read policy, including link access for a shared-by-link Rule when
-  someone has the file URL. Draft files require the draft owner. Unattached
+  someone has the file URL. Only the owner can still read a file that the
+  Rule no longer shows. Draft files require the draft owner. Unattached
   files require the uploader's account or a signed-out browser with the
   grant. An invitation session also reads the files of a copy it made, though
   not the copy itself. Denied reads return 404.

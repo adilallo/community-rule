@@ -74,14 +74,96 @@
   transform: translateY(0);
 }
 
+/* The only times on the site. `lib/motion.ts` has the same numbers. */
+:root {
+  --motion-press: 80ms;
+  --motion-pointer: 120ms;
+  --motion-change: 150ms;
+  --motion-arrive: 200ms;
+  --motion-wait: 100ms;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-press: 0ms;
+    --motion-pointer: 0ms;
+    --motion-change: 0ms;
+    --motion-arrive: 0ms;
+    --motion-wait: 0ms;
+  }
+
   *,
   *::before,
   *::after {
-    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    animation-duration: 0s !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
+    transition-duration: 0s !important;
     scroll-behavior: auto !important;
+  }
+}
+
+/* A button, link or card: follows the pointer in 120, a press in 80. */
+@utility motion-control {
+  transition-property:
+    color, background-color, border-color, outline-color,
+    text-decoration-color, fill, stroke, opacity;
+  transition-duration: var(--motion-pointer);
+  transition-timing-function: var(--ease-change);
+  &:active {
+    transition-duration: var(--motion-press);
+  }
+  /* The ring may be an outline, and it shows at once. */
+  &:focus-visible {
+    transition-property:
+      color, background-color, border-color, text-decoration-color, fill,
+      stroke, opacity;
+  }
+}
+
+/* Something already on the page takes another color, fill or edge. */
+@utility motion-change {
+  transition-property:
+    color, background-color, border-color, outline-color,
+    text-decoration-color, fill, stroke, opacity;
+  transition-duration: var(--motion-change);
+  transition-timing-function: var(--ease-change);
+  &:focus-visible {
+    transition-property:
+      color, background-color, border-color, text-decoration-color, fill,
+      stroke, opacity;
+  }
+}
+
+/* New words fade in where they stand. */
+@utility motion-fade {
+  animation: motion-fade var(--motion-change) var(--ease-arrive) backwards;
+}
+
+/* A question, dialog or toast fades in and rises. */
+@utility motion-rise {
+  animation: motion-rise var(--motion-arrive) var(--ease-arrive) backwards;
+}
+
+/* A bar that fills by `scaleX`, from its left end. */
+@utility motion-progress {
+  transform-origin: left;
+  transition-property: transform, scale;
+  transition-duration: var(--motion-arrive);
+  transition-timing-function: var(--ease-change);
+}
+
+@keyframes motion-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes motion-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
   }
 }
 
@@ -123,6 +205,11 @@
     box-shadow: inset 0 0 0 100vmax var(--color-surface-default-secondary);
     transition: background-color 99999s ease-out;
   }
+}
+
+@theme {
+  --ease-arrive: cubic-bezier(0, 0, 0.2, 1);
+  --ease-change: cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 @theme inline {
@@ -520,6 +607,8 @@
   --color-surface-default-brand-red: var(--color-red-red700);
   --color-surface-default-brand-kiwi: var(--color-kiwi-kiwi800);
   --color-surface-default-brand-lavender: var(--color-lavender-lavender700);
+  /* Mutual Aid Colorado's own blue. Black on it is only 2.2 to 1. */
+  --color-surface-default-brand-mutual-aid: #2a2cc2;
   --color-surface-default-brand-lime: var(--color-lime-lime800);
   --color-surface-default-brand-primary: var(--color-yellow-yellow1000);
   --color-surface-default-brand-secondary: var(--color-yellow-yellow800);
@@ -2027,8 +2116,49 @@
 /* The band behind a Rule page's header. Needs `--section-surface`: without it the band is plain gray. */
 @utility section-header-band {
   background-color: var(--section-surface);
-  background-image: linear-gradient(#d7d7d7 73%, #fff);
+  background-image: var(
+    --section-header-shade,
+    linear-gradient(#d7d7d7 73%, #fff)
+  );
   background-blend-mode: color-burn;
+}
+/*
+ * On a dark `--section-surface`, what is drawn dark for `section-tint` turns
+ * white. Keep Alerts outside it: they stay light and need their dark text. On
+ * paper there is no color behind the text, so it stays dark.
+ */
+@utility section-white-text {
+  @media screen {
+    --color-content-invert-primary: var(--color-content-default-primary);
+    --color-content-invert-secondary: var(--color-content-default-primary);
+    --color-content-invert-tertiary: var(--color-content-default-primary);
+    --color-content-invert-brand-navy: var(--color-content-default-primary);
+    --color-content-invert-brand-primary: var(
+      --color-content-default-brand-primary
+    );
+    --color-border-default-primary: var(--color-border-invert-primary);
+    --color-border-default-tertiary: var(--color-border-invert-primary);
+    --color-border-invert-brand-primary: var(
+      --color-border-default-brand-primary
+    );
+    --shadow-focus-invert:
+      0 0 0 2px var(--section-surface),
+      0 0 0 4px var(--color-border-invert-primary);
+    --section-header-shade: none;
+    & .forced-mark {
+      filter: brightness(0) invert(1);
+    }
+  }
+}
+/* On a filled `inverse` Button inside `section-white-text`: white, with the section's color as its label. */
+@utility button-white {
+  --color-surface-default-secondary: var(--color-surface-invert-primary);
+  --color-surface-default-brand-primary: var(
+    --color-surface-invert-brand-primary
+  );
+  --color-content-default-primary: var(--section-surface);
+  --button-inverse-label: var(--section-surface);
+  --button-inverse-label-hover: var(--section-surface);
 }
 
 /*
