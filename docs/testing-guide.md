@@ -60,23 +60,49 @@ shared database.** Use the pre-release command to give them a fresh one.
 - `invitationDatabase` counts stored invitations against daily limits.
   `ruleFollowUpDatabase` checks which due messages a worker claims.
   `ruleCountsDatabase` checks which finished Rules count toward launch totals.
+- `weeklyCountsDatabase` checks that Postgres picks the week and that counts
+  arriving at once all add up. It deletes rows for weeks from 2030 on.
+  `visitCountsDatabase` checks the visit totals. It empties both the
+  `PageVisitCount` and `OutsideSiteCount` tables. Both tests require a
+  loopback host, an explicit port and a matching database name, and refuse
+  port 5432.
+- `inviteSessionDatabase` calls every route under `app/api` with an opened
+  invitation and expects a signed-out visitor's answer everywhere except for
+  the invited Rule.
 - `tests/unit/seedPilotRulesDatabase.test.ts` and
   `tests/unit/seedTeamRuleDatabase.test.ts` rewrite and delete Rules with
   a pilot’s name or the team Rule’s name. Each uses two connections to
   verify that the seed leaves a Rule alone if someone claims it between
   the read and the write.
+- `placesDatabase` checks that a load that fails leaves the old place list
+  in use. It empties the `Place` table and matches the typed place of every
+  Rule. It requires a loopback host, an explicit port and a matching
+  database name, and refuses port 5432.
 
 ### Browser sign-in fixtures
 
-**Save your progress to Profile** (`tests/e2e/save-progress-to-profile.spec.ts`):
-the tests that open a real login link need a local server with a throwaway
+**Save your progress to Profile** (`tests/e2e/save-progress-to-profile.spec.ts`)
+and **Send invitations with a login** (`tests/e2e/invite-login.spec.ts`): the
+tests that open a real login link need a local server with a throwaway
 database and no `CLOUDRON_MAIL_SMTP_SERVER`, so the links go to its log. Without
-`E2E_SERVER_LOG` they are skipped and the rest run against any server.
+`E2E_SERVER_LOG` they are skipped and the rest run against any server. The
+one with a waiting logo also needs `UPLOAD_ROOT`, a folder for uploads.
 
 ```bash
-npx next dev -H 127.0.0.1 -p 3140 > /tmp/dev.log 2>&1 &
+UPLOAD_ROOT=/tmp/uploads npx next dev -H 127.0.0.1 -p 3140 > /tmp/dev.log 2>&1 &
 E2E_SERVER_LOG=/tmp/dev.log BASE_URL=http://127.0.0.1:3140 \
-  npx playwright test tests/e2e/save-progress-to-profile.spec.ts --project=chromium
+  npx playwright test tests/e2e/save-progress-to-profile.spec.ts \
+  tests/e2e/invite-login.spec.ts --project=chromium
+```
+
+**An invitation in the browser** (`tests/e2e/opened-invitation.spec.ts`): what
+someone can do with an opened invitation and no login. The tests add their own
+Rules, invitations and login links, so they need the server's throwaway
+database and `SESSION_SECRET`, and are skipped without both.
+
+```bash
+TEST_DATABASE_URL=postgresql://… SESSION_SECRET=… BASE_URL=http://127.0.0.1:3140 \
+  npx playwright test tests/e2e/opened-invitation.spec.ts --project=chromium
 ```
 
 Safari's engine turns `http://127.0.0.1` into `https` because of the site's

@@ -4,11 +4,13 @@ import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
+  areInvitesPending,
   clearAnonymousCreateFlowStorage,
   clearTransferPendingFlag,
   hasTransferPendingFlag,
   isPendingTransfer,
   readAnonymousCreateFlowState,
+  readAnonymousCreateFlowStateUntracked,
 } from "./utils/anonymousDraftStorage";
 import { useCreateFlow } from "./context/CreateFlowContext";
 import {
@@ -17,7 +19,11 @@ import {
   CREATE_FLOW_SYNC_DRAFT_QUERY,
   CREATE_FLOW_SYNC_DRAFT_VALUE,
 } from "./utils/createFlowPaths";
-import { parseCreateFlowScreenFromPathname } from "./utils/flowSteps";
+import { trackDraftTransfer } from "./utils/draftTransferRun";
+import {
+  draftStepToKeep,
+  parseCreateFlowScreenFromPathname,
+} from "./utils/flowSteps";
 import { loadServerDraft, saveDraftToServer } from "../../../lib/create/api";
 import {
   createFlowStateHasProgress,
@@ -42,7 +48,11 @@ function buildPayloadWithStep(
   base: CreateFlowState,
   pathname: string | null,
 ): CreateFlowState {
-  const step = parseCreateFlowScreenFromPathname(pathname ?? null) ?? undefined;
+  const step =
+    draftStepToKeep(
+      parseCreateFlowScreenFromPathname(pathname ?? null),
+      base,
+    ) ?? undefined;
   return {
     ...base,
     ...(step ? { currentStep: step } : {}),
@@ -60,11 +70,19 @@ function buildPayloadWithStep(
  */
 export function PostLoginDraftTransfer({
   sessionUser,
+  onSendInvites,
 }: {
   sessionUser: { id: string; email: string } | null | undefined;
+  /** The login was for Send invitations, and the draft is in the account. */
+  onSendInvites?: () => void;
 }) {
-  const { replaceState, updateState, interactionTouched, waitForAccountDraft } =
-    useCreateFlow();
+  const {
+    replaceState,
+    updateState,
+    interactionTouched,
+    waitForAccountDraft,
+    setDraftSource,
+  } = useCreateFlow();
   const pathname = usePathname();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -81,9 +99,16 @@ export function PostLoginDraftTransfer({
     router,
     searchParams,
     interactionTouched,
+    onSendInvites,
   });
   useEffect(() => {
-    latestRef.current = { pathname, router, searchParams, interactionTouched };
+    latestRef.current = {
+      pathname,
+      router,
+      searchParams,
+      interactionTouched,
+      onSendInvites,
+    };
   });
 
   useEffect(() => {
@@ -148,13 +173,22 @@ export function PostLoginDraftTransfer({
       let account: CreateFlowState | null = null;
       const isOwnLink = isFromLink && isPendingTransfer(saveId);
 
+      // Start a new Rule, or another Rule opened, also in another tab. Neither
+      // this draft, its logo nor the revision it replaces may go onto that one.
+      const draftBefore = readLogoDraft();
+      const hasMovedOn = () => {
+        if (readLogoDraft() === draftBefore) return false;
+        stripSyncDraft();
+        return true;
+      };
+
       if (!local || !isOwnLink || isAccountDraftUnread(userId)) {
         setIsLoadingAccount(true);
         if (!local) markAccountDraftUnread(userId);
         const loaded = await loadServerDraft();
         if (!mountedRef.current) return;
         // Saved, or started over, while this was on its way: it is out of date.
-        if (!local && !isAccountDraftUnread(userId)) return;
+        if (local ? hasMovedOn() : !isAccountDraftUnread(userId)) return;
         if (loaded.ok === false) {
           attemptedRef.current = false;
           // Profile says the load failed. An empty step here would invite
@@ -187,23 +221,17 @@ export function PostLoginDraftTransfer({
         latestRef.current.pathname,
       );
       let hasStagedAvatar = false;
+      let uploadedLogo: string | null = null;
       let serverDraftRevision = account?.serverDraftRevision;
 
       if (local) {
         // The step already shows this draft, so it need not wait for the save.
         stopWaiting();
-        const logoDraft = readLogoDraft();
-        // Another Rule was opened meanwhile. Neither this draft, its logo nor
-        // the revision it replaces may go onto that Rule.
-        const hasMovedOn = () => {
-          if (readLogoDraft() === logoDraft) return false;
-          stripSyncDraft();
-          return true;
-        };
         const flushed = await flushPendingCommunityAvatar();
-        if (!mountedRef.current) return;
+        if (!mountedRef.current || hasMovedOn()) return;
         hasStagedAvatar = flushed.status === "failed";
         if (flushed.status === "uploaded") {
+          uploadedLogo = flushed.url;
           transferred = { ...transferred, communityAvatarUrl: flushed.url };
         }
 
@@ -231,20 +259,33 @@ export function PostLoginDraftTransfer({
           }
           serverDraftRevision = saveResult.revision;
         }
-        if (hasMovedOn()) return;
       }
 
       setHasSaveFailed(false);
+      const hasNewAnswers = latestRef.current.interactionTouched;
+      let answersNow = readAnonymousCreateFlowStateUntracked();
+      // Picked before the link was asked for. Only its address is new.
+      if (uploadedLogo && answersNow.communityAvatarUrl === uploadedLogo) {
+        answersNow = {
+          ...answersNow,
+          communityAvatarUrl: local?.communityAvatarUrl,
+        };
+      }
+      const mustSendInvites =
+        Boolean(local) &&
+        isFromLink &&
+        !hasNewAnswers &&
+        areInvitesPending(saveId, answersNow);
       clearAnonymousCreateFlowStorage({
         // The same draft goes on, maybe with a logo still on its way up.
         preservePendingAvatar: true,
         preserveCardWords: Boolean(local),
       });
       if (!hasStagedAvatar) void clearPendingCommunityAvatarFile();
-      const hasNewAnswers = latestRef.current.interactionTouched;
       // The storage above held the flag for a draft nobody has read. A press
       // before the page has the draft would save over it.
-      flushSync(() =>
+      flushSync(() => {
+        if (!local && !hasNewAnswers) setDraftSource("account");
         replaceState((prev) => {
           // Answers given while the draft was on its way are newer than it.
           if (!local) {
@@ -257,14 +298,17 @@ export function PostLoginDraftTransfer({
             transferred.communityAvatarUrl?.trim() ||
             prev.communityAvatarUrl?.trim();
           return communityAvatarUrl ? { ...next, communityAvatarUrl } : next;
-        }),
-      );
+        });
+      });
       stripSyncDraft();
+      if (mustSendInvites) latestRef.current.onSendInvites?.();
     };
 
-    void transfer().finally(() => {
-      if (stopWaitingRef.current !== stopWaiting) stopWaiting();
-    });
+    trackDraftTransfer(
+      transfer().finally(() => {
+        if (stopWaitingRef.current !== stopWaiting) stopWaiting();
+      }),
+    );
   }, [
     sessionUser,
     pathname,
@@ -274,6 +318,7 @@ export function PostLoginDraftTransfer({
     replaceState,
     updateState,
     waitForAccountDraft,
+    setDraftSource,
   ]);
 
   if (isLoadingAccount) {
