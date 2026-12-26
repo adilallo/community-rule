@@ -6,6 +6,7 @@
   "unlockError": "That token does not open inquiries.",
   "empty": "No inquiries yet.",
   "export": "Export CSV",
+  "weeklyCounts": "Weekly counts",
   "columns": {
     "when": "Received",
     "organization": "Organization",

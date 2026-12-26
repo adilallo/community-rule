@@ -29,6 +29,7 @@ function signIn(kind: "login" | "invite") {
   findSessionMock.mockResolvedValue({
     id: "session-1",
     kind,
+    inviteRuleIds: [],
     expiresAt: new Date(Date.now() + 60_000),
     user: { id: "admin-1", email: "ops@example.org" },
   });
@@ -43,10 +44,10 @@ describe("who can open the Rule counts page", () => {
     findManyMock.mockResolvedValue([]);
   });
 
-  it("refuses a named admin who only opened an invitation email", async () => {
+  it("asks a named admin who only opened an invitation email to log in", async () => {
     signIn("invite");
     render(await RuleCountsPage());
-    expect(screen.getByText(copy.forbidden)).toBeInTheDocument();
+    expect(screen.getByText(copy.signIn)).toBeInTheDocument();
     expect(findManyMock).not.toHaveBeenCalled();
   });
 
