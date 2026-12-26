@@ -6,6 +6,7 @@ import { hashSessionToken } from "../../lib/server/hash";
 import confirmStakeholders from "../../messages/en/create/reviewAndComplete/confirmStakeholders.json";
 import login from "../../messages/en/pages/login.json";
 import profile from "../../messages/en/pages/profile.json";
+import { onThrowawayDatabase } from "../utils/throwawayDatabase";
 
 /**
  * A login that ends while a page is open, and a Finish whose answer is lost.
@@ -25,6 +26,8 @@ const prisma = new PrismaClient({
   datasourceUrl: databaseUrl || undefined,
   log: [],
 });
+// Refuses before a test writes or deletes anything.
+test.beforeAll(() => onThrowawayDatabase(prisma, databaseUrl, async () => {}));
 test.afterAll(() => prisma.$disconnect());
 
 const DRAFT_KEY = "create-flow-anonymous";

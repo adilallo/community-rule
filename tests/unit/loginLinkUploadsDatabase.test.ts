@@ -7,6 +7,7 @@ import { NextRequest } from "next/server";
 import {
   afterAll,
   afterEach,
+  beforeAll,
   beforeEach,
   describe,
   expect,
@@ -58,6 +59,7 @@ import { pruneExpiredRecords } from "../../lib/server/pruneExpiredRecords";
 import { deleteDiskFilesForUploadIds } from "../../lib/server/uploads/deleteUploadedFiles";
 import { linkUploadsToRule } from "../../lib/server/uploads/linkUploads";
 import { issueGuestUploadGrantCookie } from "../../lib/server/uploads/uploadGrantCookie";
+import { onThrowawayDatabase } from "../utils/throwawayDatabase";
 
 /**
  * A guest's logo and the login link that carries their draft, through the real
@@ -65,7 +67,7 @@ import { issueGuestUploadGrantCookie } from "../../lib/server/uploads/uploadGran
  * database: use a throwaway one. Skipped unless TEST_DATABASE_URL is set
  * (docs/testing-guide.md).
  */
-describe.skipIf(databaseUrl === "")("Logos on a login link, on Postgres", () => {
+describe.skipIf(databaseUrl === "")("Logos on a login link on Postgres", () => {
   let mark = "";
   let email = "";
   let uploads = "";
@@ -118,7 +120,10 @@ describe.skipIf(databaseUrl === "")("Logos on a login link, on Postgres", () => 
     return response.status;
   }
 
-  const draftWith = (id: string | null, over: Record<string, unknown> = {}) => ({
+  const draftWith = (
+    id: string | null,
+    over: Record<string, unknown> = {},
+  ) => ({
     title: `Juniper Street ${mark}`,
     communityContext: "We share meals.",
     currentStep: "review",
@@ -181,11 +186,10 @@ describe.skipIf(databaseUrl === "")("Logos on a login link, on Postgres", () => 
     expect(existsSync(fileOf(id))).toBe(kept);
   }
 
+  // Refuses before a test writes or deletes anything.
+  beforeAll(() => onThrowawayDatabase(prisma, databaseUrl, async () => {}));
+
   beforeEach(async () => {
-    const { hostname } = new URL(databaseUrl);
-    if (hostname !== "127.0.0.1" && hostname !== "localhost") {
-      throw new Error("TEST_DATABASE_URL must point at this machine.");
-    }
     uploads = await mkdtemp(path.join(tmpdir(), "login-link-logo-"));
     vi.stubEnv("UPLOAD_ROOT", uploads);
     vi.stubEnv("CLOUDRON_POSTGRESQL_URL", databaseUrl);

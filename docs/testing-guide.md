@@ -63,7 +63,9 @@ same setup. It runs the daily cleanup on the whole database, so give it one that
 holds nothing you need.
 
 **A guest's Finish sent twice** (`tests/unit/guestFinishDatabase.test.ts`): the
-same setup. Presses at the same time meet the database's own unique index.
+same setup. Presses at the same time wait for each other on a database lock.
+This file, the logo file above and `tests/e2e/ended-login.spec.ts` refuse a
+database on another machine, on port 5432 or without a port, before they write.
 
 **Save your progress to Profile** (`tests/e2e/save-progress-to-profile.spec.ts`):
 the tests that open a real login link need a local server with a throwaway

@@ -1,6 +1,15 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import { NextRequest } from "next/server";
-import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 
 const databaseUrl = process.env.TEST_DATABASE_URL?.trim() ?? "";
 /** This browser's cookies. An answer that never arrives sets none. */
@@ -40,6 +49,7 @@ import { claimGuestRulesForUser } from "../../lib/server/guestRuleClaim";
 import { POST } from "../../app/api/rules/route";
 import { DELETE, PATCH } from "../../app/api/rules/[id]/route";
 import { PATCH as PATCH_AGREEMENT } from "../../app/api/rules/[id]/agreement/route";
+import { onThrowawayDatabase } from "../utils/throwawayDatabase";
 
 /**
  * Only the database can make two presses at the same time wait for each other.
@@ -84,23 +94,29 @@ describe.skipIf(databaseUrl === "")("A guest's Finish on Postgres", () => {
 
   const savedRules = () => prisma.publishedRule.findMany({ where: { title } });
 
-  beforeEach(async () => {
+  // Refuses before a test writes or deletes anything.
+  beforeAll(() => onThrowawayDatabase(prisma, databaseUrl, async () => {}));
+
+  beforeEach(() => {
     vi.stubEnv("SESSION_SECRET", "test-pepper-16chars");
     vi.stubEnv("CLOUDRON_POSTGRESQL_URL", databaseUrl);
     getSessionUserMock.mockReset();
     getSessionUserMock.mockResolvedValue(null);
     cookieJar.clear();
-    await prisma.publishedRule.deleteMany({ where: { title } });
   });
 
-  afterAll(async () => {
-    await prisma.publishedRule.deleteMany({ where: { title } });
-    await prisma.user.deleteMany({
-      where: { email: `finish-${suffix}@example.org` },
-    });
-    await prisma.$disconnect();
+  // Not in afterAll, which also runs after a refusal.
+  afterEach(async () => {
     vi.unstubAllEnvs();
+    await onThrowawayDatabase(prisma, databaseUrl, async (tx) => {
+      await tx.publishedRule.deleteMany({ where: { title } });
+      await tx.user.deleteMany({
+        where: { email: `finish-${suffix}@example.org` },
+      });
+    });
   });
+
+  afterAll(() => prisma.$disconnect());
 
   it("keeps one Rule with the newest answers, and this browser can delete it", async () => {
     const id = newFinishId();
