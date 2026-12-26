@@ -288,7 +288,7 @@ process memory. Limits apply **per container**, not globally across instances.
 | Organizer inquiry | per email / IP | 60 s / 20 s |
 | Publish with stakeholder invites | per IP | 60 s |
 | Stakeholder add / resend | per IP / invite | 60 s |
-| File upload | per user | 5 s |
+| File upload | per user, or per IP for a guest | 12 in a minute |
 
 Before horizontal scale-out, replace with a shared store (e.g. Redis) or edge
 rate limits.
