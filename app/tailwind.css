@@ -159,8 +159,8 @@
 }
 
 /* Their bars, for five seconds. They end at full strength. */
-@utility motion-loading {
-  animation: motion-loading var(--motion-pulse) var(--ease-change) 5 alternate;
+@utility motion-pulse {
+  animation: motion-pulse var(--motion-pulse) var(--ease-change) 5 alternate;
 }
 
 /* A bar that fills by `scaleX`, from its left end. */
@@ -177,7 +177,7 @@
   }
 }
 
-@keyframes motion-loading {
+@keyframes motion-pulse {
   from {
     opacity: 0.5;
   }

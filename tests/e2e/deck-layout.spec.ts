@@ -1517,7 +1517,7 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
     await page.emulateMedia({ reducedMotion });
     await openLoadingDeck(page, DECKS[0], null);
     const strengths = await page
-      .locator(".motion-loading")
+      .locator(".motion-pulse")
       .first()
       .evaluate(async (bars) => {
         const seen = new Set<string>();
@@ -1540,7 +1540,7 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
           return [animationDelay, animationDuration, animationIterationCount];
         });
     expect((await readTimes(".motion-late"))[0]).toBe("0.2s");
-    expect(await readTimes(".motion-loading")).toEqual(
+    expect(await readTimes(".motion-pulse")).toEqual(
       reducedMotion === "reduce" ? ["0s", "0s", "1"] : ["0s", "1s", "5"],
     );
   });

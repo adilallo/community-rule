@@ -80,7 +80,7 @@ function LoadingTile({
       >
         {/* A line that does not fit wraps to a column out of sight, so a short
             card never shows half of one. */}
-        <div className="flex h-full motion-loading flex-col flex-wrap content-start gap-y-[10px] overflow-hidden">
+        <div className="flex h-full motion-pulse flex-col flex-wrap content-start gap-y-[10px] overflow-hidden">
           <span className="w-full pb-[var(--space-100)]">
             <span
               className={`h-[14px] ${LOADING_BAR_CLASS} ${
@@ -275,7 +275,7 @@ export function CardStackView({
           {isLoading ? (
             <span className="absolute inset-x-[var(--space-400)] inset-y-0 flex items-center motion-late">
               <span
-                className={`h-[10px] w-full motion-loading ${LOADING_BAR_CLASS}`}
+                className={`h-[10px] w-full motion-pulse ${LOADING_BAR_CLASS}`}
               />
             </span>
           ) : null}
