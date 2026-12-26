@@ -73,6 +73,13 @@ describe("FeatureGrid (behavioral tests)", () => {
     ).toHaveAttribute("href", "/templates");
   });
 
+  it("puts Explore the patterns on its own line under the paragraph", () => {
+    render(<FeatureGrid title="Test" subtitle="Everything you need" />);
+    expect(screen.getByText("Everything you need")).not.toContainElement(
+      screen.getByRole("link", { name: "Explore the patterns" }),
+    );
+  });
+
   it("does not apply a focus ring to the entire grid shell", () => {
     render(<FeatureGrid title="Test" subtitle="Test" />);
     const shell = document.querySelector('[data-figma-node="18632-10668"]');

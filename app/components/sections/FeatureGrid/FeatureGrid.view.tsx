@@ -59,10 +59,9 @@ function FeatureGridView({
                 title={title}
                 subtitle={subtitle}
                 size="S"
-                className="md:content-lockup-m"
+                className="gap-[var(--space-400)]! md:content-lockup-m"
                 linkText={linkText}
                 linkHref={linkHref}
-                linkInline
                 titleId={labelledBy}
                 headingLevel="h2"
               />

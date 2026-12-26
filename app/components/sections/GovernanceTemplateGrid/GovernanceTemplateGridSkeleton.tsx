@@ -8,7 +8,13 @@ const SHAPE = "bg-[var(--color-surface-default-tertiary)]";
  * Gray shapes in the place of the template cards. The `rule-*` values are those
  * of the real cards, so the page below them hardly moves.
  */
-export function GovernanceTemplateGridSkeleton({ count }: { count: number }) {
+export function GovernanceTemplateGridSkeleton({
+  count,
+  hasSize = true,
+}: {
+  count: number;
+  hasSize?: boolean;
+}) {
   const t = useTranslation("controlsChrome");
 
   return (
@@ -33,11 +39,13 @@ export function GovernanceTemplateGridSkeleton({ count }: { count: number }) {
                   className={`h-5 w-full max-w-[180px] rounded lg:h-7 ${SHAPE}`}
                 />
               </div>
-              <div className="flex h-5 items-center">
-                <div
-                  className={`h-2.5 w-full max-w-[110px] rounded ${SHAPE}`}
-                />
-              </div>
+              {hasSize ? (
+                <div className="flex h-5 items-center">
+                  <div
+                    className={`h-2.5 w-full max-w-[110px] rounded ${SHAPE}`}
+                  />
+                </div>
+              ) : null}
             </div>
           </div>
           <div>

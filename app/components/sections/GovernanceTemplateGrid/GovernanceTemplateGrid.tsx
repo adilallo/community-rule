@@ -17,6 +17,11 @@ export interface GovernanceTemplateGridProps {
   onTemplateClick?: (_slug: string) => void;
   /** `h2` on a page where the cards come right under its title. */
   titleAs?: RuleProps["titleAs"];
+  /**
+   * The line with the group size under each name.
+   * @default true
+   */
+  hasSize?: boolean;
   className?: string;
   cardClassName?: string;
 }
@@ -27,6 +32,7 @@ export function GovernanceTemplateGrid({
   hrefForTemplate,
   onTemplateClick,
   titleAs,
+  hasSize = true,
   className = "",
   cardClassName = "",
 }: GovernanceTemplateGridProps) {
@@ -40,7 +46,7 @@ export function GovernanceTemplateGrid({
           title={card.title}
           description={card.description}
           hasRecommendedTag={card.recommended === true}
-          sizeLabel={card.size}
+          sizeLabel={hasSize ? card.size : undefined}
           size="M"
           titleAs={titleAs}
           className={`h-full select-none lg:rule-l ${cardClassName}`.trim()}

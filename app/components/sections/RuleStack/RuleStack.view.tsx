@@ -27,12 +27,13 @@ export function RuleStackView({
       />
 
       {gridEntries === null ? (
-        <GovernanceTemplateGridSkeleton count={4} />
+        <GovernanceTemplateGridSkeleton count={4} hasSize={false} />
       ) : (
         <GovernanceTemplateGrid
           entries={gridEntries}
           hrefForTemplate={hrefForTemplate}
           onTemplateClick={onTemplateClick}
+          hasSize={false}
         />
       )}
 
