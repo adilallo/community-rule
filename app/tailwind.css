@@ -136,6 +136,45 @@
   }
 }
 
+/*
+ * The line inside a card, row or chip that is one press, while a mouse is over
+ * it and while it is pressed. Above the picture, and never part of the size.
+ * On a dark surface the dark line is under 3:1, so set `--card-edge` there.
+ */
+@utility card-edge {
+  position: relative;
+  isolation: isolate;
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border: var(--edge, 1.5px) solid transparent;
+    border-radius: inherit;
+    pointer-events: none;
+    transition: border-color var(--motion-pointer) var(--ease-change);
+  }
+  &:active::before {
+    border-color: var(--card-edge, rgb(0 0 0 / 60%));
+    transition-duration: var(--motion-press);
+  }
+  /* Without a mouse the line would stay after a tap. */
+  @media (hover: hover) {
+    &:hover::before {
+      border-color: var(--card-edge, rgb(0 0 0 / 60%));
+    }
+  }
+}
+
+/* Fills a card or row without a picture with `--card-fill` while pressed. */
+@utility card-fill {
+  transition: background-color var(--motion-pointer) var(--ease-change);
+  &:active {
+    background-color: var(--card-fill);
+    transition-duration: var(--motion-press);
+  }
+}
+
 /* New words fade in where they stand. */
 @utility motion-fade {
   animation: motion-fade var(--motion-change) var(--ease-arrive) backwards;
