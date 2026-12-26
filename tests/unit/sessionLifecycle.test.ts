@@ -6,6 +6,7 @@ const getSessionPepperMock = vi.fn();
 const newSessionTokenMock = vi.fn();
 const hashSessionTokenMock = vi.fn();
 const loggerWarnMock = vi.fn();
+const sessionCookieMock = vi.fn();
 
 vi.mock("../../lib/server/db", () => ({
   prisma: {
@@ -35,7 +36,7 @@ vi.mock("../../lib/logger", () => ({
 }));
 
 vi.mock("next/headers", () => ({
-  cookies: vi.fn(),
+  cookies: async () => ({ get: () => sessionCookieMock() }),
 }));
 
 vi.mock("../../lib/server/guestRuleClaim", () => ({
@@ -57,6 +58,7 @@ beforeEach(() => {
   newSessionTokenMock.mockReset();
   hashSessionTokenMock.mockReset();
   loggerWarnMock.mockReset();
+  sessionCookieMock.mockReset();
   getSessionPepperMock.mockReturnValue("test-pepper");
   newSessionTokenMock.mockReturnValue("token-raw");
   hashSessionTokenMock.mockReturnValue("token-hash");
@@ -175,5 +177,28 @@ describe("createSessionForUser cleanup behaviour", () => {
       const arg = call[0] as { where: { expiresAt?: { lt: Date } } };
       expect(arg.where.expiresAt?.lt).toBeInstanceOf(Date);
     }
+  });
+
+  it("replaces the browser's invitation session, and only that kind", async () => {
+    vi.spyOn(Math, "random").mockReturnValue(0.99);
+    sessionCookieMock.mockReturnValue({ value: "old-token" });
+    hashSessionTokenMock.mockImplementation((token) => `hash-${token}`);
+
+    await createSessionForUser("user-1");
+
+    expect(sessionDeleteManyMock).toHaveBeenCalledWith({
+      where: { tokenHash: "hash-old-token", kind: "invite" },
+    });
+  });
+
+  it("makes an invitation session when given the Rules it opens", async () => {
+    await createSessionForUser("user-1", { inviteRuleIds: ["rule-1"] });
+
+    expect(sessionCreateMock).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        kind: "invite",
+        inviteRuleIds: ["rule-1"],
+      }),
+    });
   });
 });
