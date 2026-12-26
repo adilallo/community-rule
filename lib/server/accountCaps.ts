@@ -15,6 +15,17 @@ export const ACCOUNT_INVITES_PER_DAY = 300;
 export const ACCOUNT_NEW_RULES_PER_DAY = 20;
 export const WORKSHOP_SIGNUP_IP_PER_HOUR = 10;
 export const WEB_VITALS_POSTS_PER_MINUTE = 30;
+/** Room for a workshop of 40 people behind one address, searching as they type. */
+export const PLACE_SEARCHES_IP_PER_HOUR = 2000;
+/** Room for a workshop on one network. */
+export const STARTED_RULES_IP_PER_HOUR = 40;
+/** Holds down what someone with many networks could add to the total. */
+export const STARTED_RULES_SITE_PER_HOUR = 200;
+/** Room for a workshop on one network, with every page and step a visit. */
+export const VISITS_IP_PER_HOUR = 1_000;
+export const VISITS_SITE_PER_HOUR = 20_000;
+/** Beyond this, one network's outside sites count as "other". */
+export const OUTSIDE_SITES_IP_PER_HOUR = 30;
 export const GUEST_UPLOAD_DAILY_COUNT = 20;
 export const GUEST_UPLOAD_DAILY_BYTES = 25 * 1024 * 1024;
 export const WORKSHOP_UNLOCK_MAX_FAILURES = 5;

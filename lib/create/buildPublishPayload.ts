@@ -7,6 +7,7 @@ import type {
 } from "../../app/(app)/create/types";
 import type { CommunityRuleSection } from "../../app/components/type/CommunityRule/CommunityRule.types";
 import { resolveMethodPresetIdFromLabel } from "./methodPresetFromLabel";
+import { type CommunityPlace, placeOf } from "./communityPlace";
 import { isCatalogMethodCardId } from "./customRuleFacets";
 import {
   emptyCommunicationDetails,
@@ -116,6 +117,8 @@ export type BuildPublishPayloadResult =
       title: string;
       summary?: string;
       document: Record<string, unknown>;
+      /** Beside the document, so that no reader and no export receives it. */
+      communityPlace?: CommunityPlace;
     }
   | { ok: false; error: string };
 
@@ -225,10 +228,14 @@ export function buildPublishPayload(
     document.orgType = analytics.orgType;
   }
 
-  if (summary !== undefined) {
-    return { ok: true, title, summary, document };
-  }
-  return { ok: true, title, document };
+  const communityPlace = placeOf(state);
+  return {
+    ok: true,
+    title,
+    ...(summary !== undefined ? { summary } : {}),
+    document,
+    ...(communityPlace ? { communityPlace } : {}),
+  };
 }
 
 function hasAnyMethodSelection(m: PublishedMethodSelections): boolean {

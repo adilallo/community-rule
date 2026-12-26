@@ -19,6 +19,7 @@ vi.mock("../../lib/server/db", () => ({
     publishedRule: {
       findMany: (...args: unknown[]) => findManyMock(...args),
     },
+    place: { findMany: async () => [] },
   },
 }));
 
@@ -75,10 +76,14 @@ describe("GET /api/ops/rule-counts", () => {
     expect(res.status).toBe(200);
     const body = (await res.json()) as {
       finished: number;
-      cells: Array<{ folded: boolean; count: number }>;
+      cells: Array<{ folded: boolean; count: number; place: unknown }>;
     };
     expect(body.finished).toBe(5);
-    expect(body.cells[0]).toMatchObject({ folded: false, count: 5 });
+    expect(body.cells[0]).toMatchObject({
+      folded: false,
+      count: 5,
+      place: "notListed",
+    });
   });
 
   it("returns 401 when the session is not a named admin", async () => {

@@ -16,7 +16,7 @@ the file tree without affecting URLs.
 |---|---|---|---|
 | `app/(marketing)/` | `/`, `/learn`, `/blog`, `/templates`, future public pages | Public | `SkipToContent` + `ConditionalNavigation` + marketing `FooterWithOrigin` |
 | `app/(app)/` | `/create/*`, `/login`, `/profile`, `/invite/*` | Guests and signed-in users | `SkipToContent` + `ConditionalNavigation` — no footer except **`/profile`** (see `profile/layout.tsx`) |
-| `app/(admin)/` | `/monitor`, `/rule-counts`, `/workshop-inquiries` | Operators | `SkipToContent` + `ConditionalNavigation` — no footer |
+| `app/(admin)/` | `/monitor`, `/rule-counts`, `/weekly-counts`, `/workshop-inquiries` | Operators | `SkipToContent` + `ConditionalNavigation` — no footer |
 | `app/(dev)/` | `/components-preview`, future dev previews | Local dev (NODE_ENV gated) | `Top` omitted — no footer |
 | `app/(marketing-case-study)/` | `/use-cases/[slug]/rule` | Public case-study demos | Group layout owns `<main>` without global navigation or footer |
 | `app/api/` | API routes | n/a | n/a |
