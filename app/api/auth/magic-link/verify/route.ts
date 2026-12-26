@@ -22,6 +22,7 @@ import { redirectWithRequestId } from "../../../../../lib/server/redirectWithReq
 import { readOneTimeLinkToken } from "../../../../../lib/server/oneTimeLinkToken";
 import { safeInternalPath } from "../../../../../lib/safeInternalPath";
 import { magicLinkConfirmPath } from "../../../../../lib/create/confirmLinkPaths";
+import { withLinkRevision } from "../../../../(app)/create/utils/createFlowPaths";
 import { parseClaimHashList } from "../../../../../lib/server/guestRuleClaim";
 import { linkUploadsToDraft } from "../../../../../lib/server/uploads/linkUploads";
 import {
@@ -119,7 +120,12 @@ async function spendMagicLink(row: MagicLinkToken, choice: DraftChoice | null) {
         create: { userId: user.id, payload },
         update: { payload },
       });
-      return { user, draft, nextPath: row.nextPath };
+      const revision = draft.updatedAt.toISOString();
+      return {
+        user,
+        draft,
+        nextPath: row.nextPath && withLinkRevision(row.nextPath, revision),
+      };
     },
     { timeout: DRAFT_TRANSACTION_TIMEOUT_MS },
   );

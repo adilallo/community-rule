@@ -116,7 +116,7 @@ describe("finished Rule from publish", () => {
       ?.entries.find((entry) => entry.title === "Adaptability");
     expect(adaptability?.body).toBe("We look after each other.");
     expect(JSON.stringify(published.document)).not.toContain(
-      "We acknowledge a tension with Reliability",
+      "We change course when the situation changes",
     );
 
     const md = markdownFor(filledCards);
@@ -125,7 +125,7 @@ describe("finished Rule from publish", () => {
     expect(md).toContain("### Majority rule");
     expect(md).toContain("### Conflict ladder");
     expect(md).toContain("### Adaptability");
-    expect(md).not.toContain("We acknowledge a tension with Reliability");
+    expect(md).not.toContain("We change course when the situation changes");
 
     expect(inviteRuleCountsLabel(published.document)).toBe(
       "3 VALUES AND 4 AGREEMENTS",
