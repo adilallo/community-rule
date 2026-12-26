@@ -99,6 +99,8 @@ export type CommunityRuleEntryFromChipOptions = {
   supportText?: string;
   /** Catalog method id, used when stored consensus copy is not a percentage. */
   methodId?: string;
+  /** Words that print in place of today's, where a level prints at all. */
+  consensusLevelLine?: string;
 };
 
 export const APPLICABLE_SCOPE_LABEL = "Applicable scope";
@@ -181,6 +183,9 @@ const OLD_LAZY_CONSENSUS_LINES: readonly string[] = [
   consensusSentence(100, true),
 ];
 
+/** Counted in members before it had a sentence of its own. */
+const CARD_ONCE_COUNTED_IN_MEMBERS = "weighted-voting";
+
 /**
  * Each line a level has now or had before, with the one line that stands for
  * it when two Rules are compared.
@@ -215,7 +220,23 @@ const COMPARABLE_LEVEL_LINES: ReadonlyMap<string, string> = new Map([
 export function withComparableLevelLines(
   document: Record<string, unknown>,
 ): Record<string, unknown> {
-  if (!Array.isArray(document.sections)) return document;
+  const selections = document.methodSelections as
+    | PublishedMethodSelections
+    | undefined;
+  const withoutLines = Array.isArray(selections?.decisionApproaches)
+    ? {
+        ...document,
+        methodSelections: {
+          ...selections,
+          decisionApproaches: selections.decisionApproaches.map((row) =>
+            row?.sections
+              ? { ...row, sections: withoutConsensusLevelLine(row.sections) }
+              : row,
+          ),
+        },
+      }
+    : document;
+  if (!Array.isArray(document.sections)) return withoutLines;
   const blockWithLine = (block: Partial<CommunityRuleLabeledBlock>) =>
     block?.label === DEC_LABELS.consensusLevel && typeof block.body === "string"
       ? { ...block, body: COMPARABLE_LEVEL_LINES.get(block.body) ?? block.body }
@@ -225,7 +246,7 @@ export function withComparableLevelLines(
       ? { ...entry, blocks: entry.blocks.map(blockWithLine) }
       : entry;
   return {
-    ...document,
+    ...withoutLines,
     sections: document.sections.map((section) =>
       Array.isArray(section?.entries)
         ? { ...section, entries: section.entries.map(entryWithLine) }
@@ -315,6 +336,7 @@ export function blocksFromKeyedRecord(
     consensusLevelKey?: string;
     missingConsensusBody?: string | null;
     methodId?: string;
+    consensusLevelLine?: string;
   },
 ): CommunityRuleLabeledBlock[] {
   const blocks: CommunityRuleLabeledBlock[] = [];
@@ -329,7 +351,8 @@ export function blocksFromKeyedRecord(
         whenMissing,
         options.methodId,
       );
-      if (body) blocks.push({ label, body });
+      const line = body && (options.consensusLevelLine ?? body);
+      if (line) blocks.push({ label, body: line });
       continue;
     }
     const raw = sections[key];
@@ -356,6 +379,7 @@ export function communityRuleEntryFromMethodChip(
           consensusLevelKey: options.consensusLevelKey,
           missingConsensusBody: options.missingConsensusBody,
           methodId: options.methodId,
+          consensusLevelLine: options.consensusLevelLine,
         }
       : undefined,
   );
@@ -503,6 +527,136 @@ export function printedConsensusLevel(
   return consensusLevelBody(level, null, methodId);
 }
 
+type LevelLines = { today: string; older: string };
+
+/** What prints under "Consensus level" now, and what printed before the lines were reworded. */
+function levelLines(
+  methodId: string,
+  value: unknown,
+  whenMissing: string | null,
+): LevelLines | null {
+  const today = consensusLevelBody(value, whenMissing, methodId);
+  if (!today) return null;
+  if (silenceCountsAsYes(methodId) && (!value || value === 100)) {
+    return { today, older: OLD_LAZY_CONSENSUS_LINES[value ? 1 : 0] };
+  }
+  if (typeof value !== "number" || Number.isNaN(value)) {
+    return { today, older: OLD_THREE_QUARTERS_LINES[1] };
+  }
+  return {
+    today,
+    older:
+      methodId === CARD_ONCE_COUNTED_IN_MEMBERS && value > 50
+        ? consensusSentence(value)
+        : today,
+  };
+}
+
+/** How a finished Rule prints one decision card. */
+function decisionParts(
+  methodId: string,
+  sections: Record<string, unknown>,
+  savedBlocks: CustomMethodCardFieldBlock[] | undefined,
+) {
+  const { details: sec, addedParts } = foldCopiedOwnParts(
+    DEC_LABELS,
+    sections,
+    savedBlocks,
+  );
+  const hasOwnLevel =
+    isCatalogMethodCardId(methodId) ||
+    savedBlocks?.some((block) => block.id === COPIED_CONSENSUS_LEVEL_ID);
+  const hasNumber =
+    typeof sec.consensusLevel === "number" && !Number.isNaN(sec.consensusLevel);
+  // The card's standard line would contradict a level written by hand.
+  const isLevelInWords =
+    !hasNumber &&
+    addedParts.some(
+      ({ blockTitle }) =>
+        blockTitle.trim().toLowerCase() ===
+        DEC_LABELS.consensusLevel.toLowerCase(),
+    );
+  const merged: Record<string, unknown> = { ...sec };
+  const scope = formatScopePayload(
+    decisionApproachScopeForPublish(
+      Array.isArray(sec.applicableScope) ? sec.applicableScope : [],
+      Array.isArray(sec.selectedApplicableScope)
+        ? sec.selectedApplicableScope
+        : [],
+    ),
+  );
+  if (scope) merged.applicableScope = scope;
+  delete merged.selectedApplicableScope;
+  const printed = withoutUnpublishedDecisionConsensus(
+    merged,
+    hasOwnLevel ? undefined : addedParts,
+  );
+  const whenMissing =
+    !hasNumber && isCardAtThreeQuarters(methodId, sec.stepByStepInstructions)
+      ? decisionApproachesMessages.consensusLevelDisplay.supermajorityShare
+      : null;
+  return {
+    printed,
+    addedParts,
+    whenMissing,
+    isLevelInWords,
+    lines: isLevelInWords
+      ? null
+      : levelLines(methodId, printed.consensusLevel, whenMissing),
+  };
+}
+
+export function withoutConsensusLevelLine<T extends object>(sections: T): T {
+  if (!("consensusLevelLine" in sections)) return sections;
+  const next = { ...sections };
+  delete next.consensusLevelLine;
+  return next;
+}
+
+/**
+ * For saving: holds on to the line this card prints. Without a kept line that
+ * is today's. The one from before the rewording is what reads back when none
+ * is stored, so it is left out and an older Rule is stored as it was.
+ */
+export function withPrintedLevelLine<T extends object>(
+  methodId: string,
+  sections: T,
+  savedBlocks?: CustomMethodCardFieldBlock[],
+): T {
+  const { consensusLevelLine: kept } = sections as Record<string, unknown>;
+  const rest = withoutConsensusLevelLine(sections);
+  const { lines } = decisionParts(
+    methodId,
+    rest as Record<string, unknown>,
+    savedBlocks,
+  );
+  const line = typeof kept === "string" ? kept : lines?.today;
+  return !lines || line === lines.older
+    ? rest
+    : { ...rest, consensusLevelLine: line };
+}
+
+/**
+ * For opening a finished Rule: names the line it prints when that is not
+ * today's. The Rule can hold the card under an id it no longer has.
+ */
+export function withKeptLevelLine<T extends object>(
+  { storedId, methodId }: { storedId: string; methodId: string },
+  sections: T,
+  savedBlocks?: CustomMethodCardFieldBlock[],
+): T {
+  const { consensusLevelLine: stored } = sections as Record<string, unknown>;
+  const rest = withoutConsensusLevelLine(sections);
+  const linesOf = (id: string) =>
+    decisionParts(id, rest as Record<string, unknown>, savedBlocks).lines;
+  const kept =
+    typeof stored === "string" ? stored : (linesOf(storedId)?.older ?? "");
+  const today = linesOf(methodId)?.today;
+  return today === undefined || today === kept
+    ? rest
+    : { ...rest, consensusLevelLine: kept };
+}
+
 export function sectionFromDecision(
   ms: NonNullable<PublishedMethodSelections["decisionApproaches"]>,
   customFieldBlocksById?: Record<string, CustomMethodCardFieldBlock[]>,
@@ -510,55 +664,20 @@ export function sectionFromDecision(
   if (ms.length === 0) return null;
   const entries: CommunityRuleEntry[] = [];
   for (const m of ms) {
-    const savedBlocks = customFieldBlocksById?.[m.id];
-    const { details: sec, addedParts } = foldCopiedOwnParts(
-      DEC_LABELS,
-      m.sections as unknown as Record<string, unknown>,
-      savedBlocks,
-    );
-    const hasOwnLevel =
-      isCatalogMethodCardId(m.id) ||
-      savedBlocks?.some((block) => block.id === COPIED_CONSENSUS_LEVEL_ID);
-    const hasNumber =
-      typeof sec.consensusLevel === "number" &&
-      !Number.isNaN(sec.consensusLevel);
-    // The card's standard line would contradict a level written by hand.
-    const isLevelInWords =
-      !hasNumber &&
-      addedParts.some(
-        ({ blockTitle }) =>
-          blockTitle.trim().toLowerCase() ===
-          DEC_LABELS.consensusLevel.toLowerCase(),
+    const { printed, addedParts, whenMissing, isLevelInWords, lines } =
+      decisionParts(
+        m.id,
+        m.sections as unknown as Record<string, unknown>,
+        customFieldBlocksById?.[m.id],
       );
-    const merged: Record<string, unknown> = { ...sec };
-    const scope = formatScopePayload(
-      decisionApproachScopeForPublish(
-        Array.isArray(sec.applicableScope) ? sec.applicableScope : [],
-        Array.isArray(sec.selectedApplicableScope)
-          ? sec.selectedApplicableScope
-          : [],
-      ),
-    );
-    if (scope) merged.applicableScope = scope;
-    delete merged.selectedApplicableScope;
-    const e = communityRuleEntryFromMethodChip(
-      m.label,
-      withoutUnpublishedDecisionConsensus(
-        merged,
-        hasOwnLevel ? undefined : addedParts,
-      ),
-      DEC_LABELS,
-      {
-        consensusLevelKey: isLevelInWords ? undefined : "consensusLevel",
-        missingConsensusBody:
-          !hasNumber && isCardAtThreeQuarters(m.id, sec.stepByStepInstructions)
-            ? undefined
-            : null,
-        customFieldBlocks: addedParts,
-        supportText: m.supportText,
-        methodId: m.id,
-      },
-    );
+    const e = communityRuleEntryFromMethodChip(m.label, printed, DEC_LABELS, {
+      consensusLevelKey: isLevelInWords ? undefined : "consensusLevel",
+      missingConsensusBody: whenMissing,
+      customFieldBlocks: addedParts,
+      supportText: m.supportText,
+      methodId: m.id,
+      consensusLevelLine: m.sections.consensusLevelLine ?? lines?.older,
+    });
     if (e) entries.push(e);
   }
   return entries.length > 0

@@ -17,6 +17,7 @@ import { keepStoredTypeAndPlace } from "./publishedRuleAnalytics";
 import {
   silenceCountsAsYes,
   withComparableLevelLines,
+  withoutConsensusLevelLine,
 } from "./ruleSectionsFromMethodSelections";
 
 function sortedIds(value: unknown): string {
@@ -109,7 +110,7 @@ function comparableDocument(
   document: Record<string, unknown>,
 ): Record<string, unknown> {
   const withLines = withComparableLevelLines(document);
-  const selections = document.methodSelections as
+  const selections = withLines.methodSelections as
     | Record<string, unknown>
     | null
     | undefined;
@@ -142,9 +143,13 @@ function comparable(key: string, value: unknown): unknown {
   }
   if (key === "decisionApproachDetailsById") {
     return Object.fromEntries(
-      Object.entries(value ?? {}).map(([id, details]) => [
+      Object.entries(
+        (value ?? {}) as NonNullable<
+          CreateFlowState["decisionApproachDetailsById"]
+        >,
+      ).map(([id, details]) => [
         id,
-        comparableDetails(id, details),
+        comparableDetails(id, withoutConsensusLevelLine(details)),
       ]),
     );
   }

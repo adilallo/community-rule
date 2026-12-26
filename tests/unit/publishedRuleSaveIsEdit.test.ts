@@ -29,6 +29,7 @@ import { parsePublishedDocumentForCommunityRuleDisplay } from "../../lib/create/
 import { keepStoredTypeAndPlace } from "../../lib/create/publishedRuleAnalytics";
 import useCases from "../../messages/en/pages/useCasesCompletedRules.json";
 import conflictManagement from "../../messages/en/create/customRule/conflictManagement.json";
+import coreValues from "../../messages/en/create/customRule/coreValues.json";
 import decisionApproaches from "../../messages/en/create/customRule/decisionApproaches.json";
 import membership from "../../messages/en/create/customRule/membership.json";
 import earlier from "../fixtures/earlierLibraryWords.json";
@@ -702,6 +703,50 @@ describe("publishedRuleSaveIsEdit", () => {
     expect(row(earlier.endingAMembershipSummary)).toEqual(row(today));
     const own = `${earlier.endingAMembershipSummary} Ours.`;
     expect(row(own).supportText).toBe(own);
+  });
+
+  it("keeps a value that left the list, in a copy and after Edit too", () => {
+    const [retired] = coreValues.retiredValues;
+    const rule = finished({
+      ...ownState,
+      selectedCoreValueIds: ["ecology", retired.id],
+      coreValuesChipsSnapshot: [
+        { id: "ecology", label: "Ecology", state: "selected" },
+        { id: retired.id, label: retired.label, state: "selected" },
+      ],
+      coreValueDetailsByChipId: {
+        ecology: { meaning: "We waste less.", signals: "" },
+        [retired.id]: { meaning: retired.meaning, signals: retired.signals },
+      },
+    });
+    const row = {
+      chipId: "leadership",
+      label: "Leadership",
+      meaning: retired.meaning,
+      signals: retired.signals,
+    };
+    expect(rule.document.coreValues).toContainEqual(row);
+    const saved = save(rule);
+    expect(saved.document.coreValues).toEqual(rule.document.coreValues);
+    expect(publishedRuleSaveIsEdit(rule, saved)).toBe(false);
+
+    const copy = {
+      ...rule,
+      document: throughDatabase(
+        stripCopiedRuleDocument(rule.document) as Record<string, unknown>,
+      ),
+    };
+    expect(save(copy).document.coreValues).toContainEqual(row);
+
+    const asText = normalizePublishedDocumentForEdit({
+      sections: [
+        {
+          categoryName: "Values",
+          entries: [{ title: retired.label, body: retired.meaning }],
+        },
+      ],
+    });
+    expect(asText.coreValues).toEqual([{ ...row, signals: "" }]);
   });
 
   it("is not an edit when the stored Rule is sent back as it is", () => {

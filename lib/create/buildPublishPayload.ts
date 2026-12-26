@@ -22,15 +22,20 @@ import {
 import { tidyHowToSuggestChanges } from "./howToSuggestChanges";
 import { isLibrarySummary } from "./isLibrarySummary";
 import {
+  hasEarlierPrintedSteps,
   hasLibraryDecisionSteps,
+  hasLibraryMembershipSentences,
   libraryWordingRecord,
   withFinishedDecisionWording,
+  withKeptDecisionWording,
+  withFinishedMembershipWording,
 } from "./finishedCardWording";
 import { pickedCardIdsInDeckOrder } from "./methodCardDisplayOrder";
 import type { MethodFacetGroupKey } from "./removeMethodCardFromFacetSelection";
 import {
   replaceMethodSectionsWithMethodSelections,
   withoutUnpublishedDecisionConsensus,
+  withPrintedLevelLine,
 } from "./ruleSectionsFromMethodSelections";
 import { readableSurfaceColor } from "./previewSurfaceColor";
 import { publishedRuleAnalyticsFromState } from "./publishedRuleAnalytics";
@@ -181,13 +186,29 @@ export function buildPublishPayload(
     document.methodSelections = methodSelections;
     Object.assign(
       document,
-      libraryWordingRecord(
-        (methodSelections.decisionApproaches ?? [])
+      libraryWordingRecord({
+        decisionApproaches: (methodSelections.decisionApproaches ?? [])
           .map(({ id }) => id)
-          .filter((id) =>
-            hasLibraryDecisionSteps(id, state.decisionApproachDetailsById?.[id]),
+          .filter(
+            (id) =>
+              (state.cardsKeepingStoredWords?.[id]
+                ? hasEarlierPrintedSteps
+                : hasLibraryDecisionSteps)(
+                id,
+                state.decisionApproachDetailsById?.[id],
+              ),
           ),
-      ),
+        membership: (methodSelections.membership ?? [])
+          .map(({ id }) => id)
+          .filter(
+            (id) =>
+              !state.cardsKeepingStoredWords?.[id] &&
+              hasLibraryMembershipSentences(
+                id,
+                state.membershipMethodDetailsById?.[id],
+              ),
+          ),
+      }),
     );
   }
 
@@ -360,7 +381,14 @@ export function buildMethodSelectionsForDocument(
           id,
           state.customMethodCardMetaById,
         ),
-        sections: override ?? emptyMembershipDetails(),
+        sections:
+          override && state.cardsKeepingStoredWords?.[id]
+            ? override
+            : withFinishedMembershipWording(
+                id,
+                override ?? emptyMembershipDetails(),
+                memIds,
+              ),
         ...(supportText ? { supportText } : {}),
       };
     });
@@ -373,6 +401,7 @@ export function buildMethodSelectionsForDocument(
   if (daIds.length > 0) {
     out.decisionApproaches = daIds.map((id) => {
       const override = state.decisionApproachDetailsById?.[id];
+      const savedBlocks = state.customMethodCardFieldBlocksById?.[id];
       const supportText = publishedRowSupportText(
         "decisionApproaches",
         id,
@@ -385,17 +414,21 @@ export function buildMethodSelectionsForDocument(
           id,
           state.customMethodCardMetaById,
         ),
-        sections: withoutUnpublishedDecisionConsensus(
-          {
-            ...withFinishedDecisionWording(
-              id,
-              override ?? emptyDecisionApproachDetails(),
-              daIds,
-            ),
-          },
-          isCatalogMethodCardId(id)
-            ? undefined
-            : state.customMethodCardFieldBlocksById?.[id],
+        sections: withPrintedLevelLine(
+          id,
+          withoutUnpublishedDecisionConsensus(
+            {
+              ...(state.cardsKeepingStoredWords?.[id]
+                ? withKeptDecisionWording
+                : withFinishedDecisionWording)(
+                id,
+                override ?? emptyDecisionApproachDetails(),
+                daIds,
+              ),
+            },
+            isCatalogMethodCardId(id) ? undefined : savedBlocks,
+          ),
+          savedBlocks,
         ) as DecisionApproachDetailEntry,
         ...(supportText ? { supportText } : {}),
       };

@@ -9,13 +9,25 @@ import {
 import { createFlowStateForEditingPublishedRule } from "../../lib/create/beginEditingPublishedRule";
 import { writeLastPublishedRule } from "../../lib/create/lastPublishedRule";
 import { readLogoDraft } from "../../lib/create/logoDraft";
+import {
+  createFlowStateFromPublishedRule,
+  createFlowStateOpenedWithTodaysWords,
+} from "../../lib/create/publishedDocumentToCreateFlowState";
 import type { CreateFlowState } from "../../app/(app)/create/types";
+import {
+  OLDER_SHARE,
+  changingSteps,
+  finishedRule as finishedRuleFrom,
+  olderDecisionsRule,
+} from "../fixtures/olderFinishedRule";
 import {
   act,
   cleanup,
   renderWithProviders as render,
   screen,
 } from "../utils/test-utils";
+
+const readPublishedRuleDetail = vi.hoisted(() => vi.fn());
 
 const nav = vi.hoisted(() => ({
   pathname: "/create/edit-rule",
@@ -36,6 +48,7 @@ vi.mock("next/navigation", () => ({
 vi.mock("../../lib/create/api", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../lib/create/api")>()),
   fetchAuthSession: vi.fn(async () => ({ user: null })),
+  readPublishedRuleDetail,
 }));
 
 const OWN_CARD = "b7c0a9f3-0000-4000-8000-000000000001";
@@ -169,6 +182,87 @@ describe.each(["edit-rule", "final-review"])(
     );
   },
 );
+
+describe("a draft opened before finished Rules kept their words", () => {
+  const older = olderDecisionsRule();
+
+  beforeEach(() => {
+    window.localStorage.clear();
+    sessionStorage.clear();
+    resetAnonymousDraftWriteTracking();
+    writeLastPublishedRule(older);
+    window.localStorage.setItem(
+      CREATE_FLOW_ANONYMOUS_KEY,
+      JSON.stringify({
+        ...createFlowStateOpenedWithTodaysWords(older),
+        title: "Elm Street Pantry",
+      }),
+    );
+  });
+
+  afterEach(() => {
+    cleanup();
+    window.localStorage.clear();
+    sessionStorage.clear();
+  });
+
+  // Save & exit saves the Rule from any step.
+  it.each([
+    "edit-rule",
+    "final-review",
+    "decision-approaches",
+    "informational",
+  ])("gets the Rule's own words back on %s", async (step) => {
+    nav.pathname = `/create/${step}`;
+    await renderFlow();
+    const saved = finishedRuleFrom(onScreen());
+    const kept = finishedRuleFrom(
+      createFlowStateFromPublishedRule(older) as CreateFlowState,
+    );
+    expect(saved.title).toBe("Elm Street Pantry");
+    expect(saved.document).toEqual(kept.document);
+    expect(changingSteps(saved)).toContain(OLDER_SHARE);
+    expect(storedDraft()).toHaveProperty("cardsKeepingStoredWords");
+  });
+});
+
+describe("a draft opened before that, in a tab that has no copy of the Rule", () => {
+  const older = olderDecisionsRule();
+
+  beforeEach(() => {
+    window.localStorage.clear();
+    sessionStorage.clear();
+    resetAnonymousDraftWriteTracking();
+    nav.pathname = "/create/decision-approaches";
+    window.localStorage.setItem(
+      CREATE_FLOW_ANONYMOUS_KEY,
+      JSON.stringify(createFlowStateOpenedWithTodaysWords(older)),
+    );
+  });
+
+  afterEach(() => {
+    cleanup();
+    readPublishedRuleDetail.mockReset();
+    window.localStorage.clear();
+  });
+
+  it("gets the Rule's own words from the server", async () => {
+    readPublishedRuleDetail.mockResolvedValue({
+      ok: true,
+      detail: { rule: older, viewerIsOwner: true },
+    });
+    await renderFlow();
+    expect(readPublishedRuleDetail).toHaveBeenCalledWith(older.id);
+    expect(changingSteps(finishedRuleFrom(onScreen()))).toContain(OLDER_SHARE);
+  });
+
+  it("stays as it is while the Rule cannot be read", async () => {
+    readPublishedRuleDetail.mockResolvedValue({ ok: false });
+    await renderFlow();
+    expect(onScreen().editingPublishedRuleId).toBe(older.id);
+    expect(onScreen()).not.toHaveProperty("cardsKeepingStoredWords");
+  });
+});
 
 describe("opening Edit your Rule without a stored draft", () => {
   it("fills everything in from the finished Rule", async () => {

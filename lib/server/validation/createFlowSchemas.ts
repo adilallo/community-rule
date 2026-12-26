@@ -59,6 +59,7 @@ const decisionApproachDetailEntrySchema = z.object({
   selectedApplicableScope: z.array(z.string().max(2000)).max(50),
   stepByStepInstructions: z.string().max(8000),
   consensusLevel: z.number().int().min(0).max(100).optional(),
+  consensusLevelLine: z.string().max(2000).optional(),
   objectionsDeadlocks: z.string().max(8000),
 });
 
@@ -190,6 +191,7 @@ export const createFlowStateSchema = z
     templateReviewEntryFromCreateFlow: z.boolean().optional(),
     editingPublishedRuleId: z.string().max(200).optional(),
     storedCardIds: z.array(z.string()).max(800).optional(),
+    cardsKeepingStoredWords: z.record(z.boolean()).optional(),
     currentStep: createFlowStepSchema.optional(),
     serverDraftRevision: z.string().max(40).optional(),
     lastFinish: z.string().max(40).optional(),

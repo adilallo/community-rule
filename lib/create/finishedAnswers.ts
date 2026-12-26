@@ -6,6 +6,7 @@ import { migrateLegacyCreateFlowState } from "./migrateLegacyCreateFlowState";
 /** Written by the page on its own, so a change here is not a changed answer. */
 const NOT_ANSWERS = new Set([
   ...EPHEMERAL_CREATE_FLOW_DRAFT_KEYS,
+  "cardsKeepingStoredWords",
   "communityAvatarFileName",
   "editingPublishedRuleId",
   "failedInviteEmails",

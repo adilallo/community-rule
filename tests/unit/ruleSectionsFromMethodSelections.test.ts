@@ -5,6 +5,7 @@ import {
   communityRuleEntryFromMethodChip,
   sectionFromDecision,
   withoutUnpublishedDecisionConsensus,
+  withPrintedLevelLine,
 } from "../../lib/create/ruleSectionsFromMethodSelections";
 
 const emptyDecisionSections = {
@@ -202,14 +203,14 @@ describe("sectionFromDecision", () => {
       {
         id,
         label: "Our way to decide",
-        sections: {
+        sections: withPrintedLevelLine(id, {
           corePrinciple: "We decide together.",
           applicableScope: [],
           selectedApplicableScope: [],
           stepByStepInstructions: "Post a deadline.",
           consensusLevel,
           objectionsDeadlocks: "Any member can block.",
-        },
+        }),
       },
     ]);
     expect(section?.entries[0]?.blocks ?? []).toContainEqual({
@@ -217,6 +218,34 @@ describe("sectionFromDecision", () => {
       body,
     });
   });
+
+  it.each([
+    [0, "Every active member. Silence counts as consent."],
+    [undefined, "Every active member. Silence counts as consent."],
+    [100, "All of the members we ask. Saying nothing counts as a yes."],
+  ])(
+    "prints what a Rule saved without its line always printed, for lazy consensus at %s",
+    (consensusLevel, body) => {
+      const section = sectionFromDecision([
+        {
+          id: "lazy-consensus",
+          label: "Lazy consensus",
+          sections: {
+            corePrinciple: "",
+            applicableScope: [],
+            selectedApplicableScope: [],
+            stepByStepInstructions: "Post a deadline.",
+            consensusLevel,
+            objectionsDeadlocks: "",
+          },
+        },
+      ]);
+      expect(section?.entries[0]?.blocks).toContainEqual({
+        label: "Consensus level",
+        body,
+      });
+    },
+  );
 
   it("does not duplicate consensus when a wizard proportion block exists", () => {
     const section = sectionFromDecision(
@@ -253,13 +282,13 @@ describe("sectionFromDecision", () => {
         {
           id,
           label: id,
-          sections: {
+          sections: withPrintedLevelLine(id, {
             corePrinciple: "We agree first.",
             applicableScope: [],
             selectedApplicableScope: [],
             stepByStepInstructions,
             objectionsDeadlocks: "",
-          },
+          }),
         },
       ])?.entries[0]?.blocks?.find((b) => b.label === "Consensus level")?.body;
     const LINE = "Three quarters of the active members who vote";

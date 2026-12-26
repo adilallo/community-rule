@@ -33,6 +33,10 @@ import {
   type StoredLastPublishedRule,
 } from "../../../lib/create/lastPublishedRule";
 import {
+  isEarlierEditDraft,
+  readStoredWords,
+} from "../../../lib/create/readStoredWords";
+import {
   CREATE_FLOW_MANAGE_STAKEHOLDERS_QUERY,
   CREATE_FLOW_MANAGE_STAKEHOLDERS_VALUE,
   CREATE_FLOW_REVIEW_RETURN_QUERY_KEY,
@@ -660,8 +664,16 @@ export default function ProfilePageClient() {
         return detail ? toStoredRule(detail.rule) : null;
       }
       if (!draft?.hasDraft) return null;
+      let storedWords: Partial<CreateFlowState> = {};
+      if (isEarlierEditDraft(draft.state)) {
+        const read = await readStoredWords(() => draft.state);
+        if (read.ok === true) storedWords = read.words;
+        // With no Rule of theirs left, the draft is all there is to download.
+        else if (!read.isNotTheirs) return null;
+      }
       const payload = buildPublishPayload({
         ...draft.state,
+        ...storedWords,
         title: draft.state.title?.trim() || t("draftHeading"),
       });
       return payload.ok

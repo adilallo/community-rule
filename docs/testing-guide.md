@@ -65,6 +65,8 @@ shared database.** Use the pre-release command to give them a fresh one.
   a pilot’s name or the team Rule’s name. Each uses two connections to
   verify that the seed leaves a Rule alone if someone claims it between
   the read and the write.
+- `storedWordsDatabase` saves, copies and exports a Rule people agreed to.
+  It checks that an older Rule keeps its printed words and its date.
 
 ### Browser sign-in fixtures
 

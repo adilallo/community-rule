@@ -12,6 +12,7 @@ import {
   isCardAtThreeQuarters,
   readPrintedConsensusLevel,
   wizardUploadDisplaysAsImage,
+  withPrintedLevelLine,
 } from "./ruleSectionsFromMethodSelections";
 import { resolveMethodPresetIdFromLabel } from "./methodPresetFromLabel";
 import { withDecisionApproachKeyResourceScopes } from "./decisionApproachKeyResources";
@@ -246,12 +247,20 @@ function cardFromEntry(
     added.splice(level.place, 0, level.block);
   }
 
+  const addedParts = added
+    .flatMap(addedPartsFromBlock)
+    .map((part, index) => ({ ...part, id: `added-${index + 1}` }));
   return {
-    sections,
+    sections:
+      level && printsLevelAgain
+        ? withPrintedLevelLine(
+            methodId,
+            { ...sections, consensusLevelLine: level.block.body.trim() },
+            addedParts,
+          )
+        : sections,
     ...(intro && isSummary ? { supportText: intro } : {}),
-    addedParts: added
-      .flatMap(addedPartsFromBlock)
-      .map((part, index) => ({ ...part, id: `added-${index + 1}` })),
+    addedParts,
   };
 }
 

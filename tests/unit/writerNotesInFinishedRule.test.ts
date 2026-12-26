@@ -7,6 +7,11 @@ import {
   membershipPresetFor,
   writerNotesFor,
 } from "../../lib/create/finalReviewChipPresets";
+import {
+  commitMethodCard,
+  deselectMethodCard,
+  openMethodCardWorkingCopy,
+} from "../../lib/create/methodCardWorkingCopy";
 import { createFlowStateFromPublishedRule } from "../../lib/create/publishedDocumentToCreateFlowState";
 import { parsePublishedDocumentForCommunityRuleDisplay } from "../../lib/create/publishedDocumentToDisplaySections";
 import {
@@ -280,32 +285,101 @@ describe("Changing this Rule saved before its share was spelled out", () => {
     );
   });
 
-  it.each([
-    ["vote", `${START} The ${SHARE} ${END}`],
-    [
-      "either",
-      `${START} Where that method ends in a vote, the ${SHARE} ${END}`,
-    ],
-  ])(
-    "keeps a finished Rule's words and picks the branch again on editing (%s)",
-    (_branch, stored) => {
-      const rule = published(coop(["majority-rule"]));
-      const document = JSON.parse(
-        JSON.stringify(rule.document).replaceAll(finished.vote, stored),
-      );
-      expect(
-        JSON.stringify(parsePublishedDocumentForCommunityRuleDisplay(document)),
-      ).toContain(stored);
+  const EARLIER = {
+    vote: `${START} The ${SHARE} ${END}`,
+    either: `${START} Where that method ends in a vote, the ${SHARE} ${END}`,
+  };
+  const CONSENSUS = "consensus-decision-making";
+  const pick = (state: CreateFlowState, ...ids: string[]) => ({
+    ...state,
+    selectedDecisionApproachIds: [...ids, CHANGING],
+  });
 
+  describe.each([
+    [
+      "vote",
+      "majority-rule",
+      "weighted-voting",
+      "either",
+      "modified-consensus",
+    ],
+    ["either", "modified-consensus", "lazy-consensus", "vote", "majority-rule"],
+  ] as const)(
+    "a Rule finished with the %s branch",
+    (branch, method, alike, otherBranch, other) => {
+      const stored = EARLIER[branch];
+      const rule = published(coop([method]));
+      const document = JSON.parse(
+        JSON.stringify(rule.document).replaceAll(finished[branch], stored),
+      );
       const opened = createFlowStateFromPublishedRule({
         ...rule,
         document,
       }) as CreateFlowState;
-      opened.selectedDecisionApproachIds = [
-        "consensus-decision-making",
-        CHANGING,
-      ];
-      expect(changeSteps(opened)).toBe(finished.noVote);
+
+      it("keeps its words while the methods settle it the same way", () => {
+        expect(
+          JSON.stringify(
+            parsePublishedDocumentForCommunityRuleDisplay(document),
+          ),
+        ).toContain(stored);
+        for (const state of [
+          opened,
+          pick(opened, method, alike),
+          pick(opened, alike),
+        ]) {
+          expect(changeSteps(state)).toBe(stored);
+          expect(changeSteps(openForEditing(state))).toBe(stored);
+        }
+      });
+
+      it("prints another branch in the same earlier words", () => {
+        const changed = pick(opened, other);
+        expect(changeSteps(changed)).toBe(EARLIER[otherBranch]);
+        expect(changeSteps(openForEditing(changed))).toBe(EARLIER[otherBranch]);
+        // These two read the same before and after the share was spelled out.
+        expect(changeSteps(pick(opened, CONSENSUS))).toBe(finished.noVote);
+        expect(changeSteps(pick(opened))).toBe(finished.noMethod);
+      });
+
+      it("has its own words back with the first methods", () => {
+        for (const away of [pick(opened, other), pick(opened, CONSENSUS)]) {
+          expect(changeSteps(pick(away, method))).toBe(stored);
+        }
+        const savedBetween = openForEditing(pick(opened, other));
+        expect(changeSteps(pick(savedBetween, method))).toBe(stored);
+      });
+
+      it("never replaces what the community wrote", () => {
+        const own = `${stored} We read it aloud first.`;
+        const theirs = createFlowStateFromPublishedRule({
+          ...rule,
+          document: JSON.parse(
+            JSON.stringify(document).replaceAll(stored, own),
+          ),
+        }) as CreateFlowState;
+        expect(changeSteps(theirs)).toBe(own);
+        expect(changeSteps(pick(theirs, CONSENSUS))).toBe(own);
+        expect(changeSteps(pick(theirs, other))).toBe(own);
+      });
+
+      it("prints today's words once the agreement is added again", () => {
+        const changed = pick(opened, CONSENSUS);
+        const { patch } = deselectMethodCard(
+          changed,
+          "decisionApproaches",
+          CHANGING,
+        );
+        const without = { ...changed, ...patch };
+        const again = openMethodCardWorkingCopy(
+          without,
+          "decisionApproaches",
+          CHANGING,
+        );
+        const added = { ...without, ...commitMethodCard(without, again) };
+        expect(changeSteps(added)).toBe(finished.noVote);
+        expect(changeSteps(pick(added, method))).toBe(finished[branch]);
+      });
     },
   );
 });

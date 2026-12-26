@@ -41,6 +41,7 @@ import {
   isCardAtThreeQuarters,
   OWN_PART_LABELS,
   silenceCountsAsYes,
+  withoutConsensusLevelLine,
 } from "./ruleSectionsFromMethodSelections";
 
 export type MethodCardDetails =
@@ -239,7 +240,7 @@ function openCopy(
     cardId,
     name: meta?.label ?? methodLabelFor(group, cardId),
     summary: meta?.supportText ?? methodSupportTextFor(group, cardId),
-    details: withOwnScopeTicked(details),
+    details: withoutConsensusLevelLine(withOwnScopeTicked(details)),
     addedParts,
     visitedPartIds: [],
   };
@@ -563,6 +564,32 @@ function withoutUntickedScopes(copy: MethodCardWorkingCopy): MethodCardDetails {
     : { ...details, applicableScope: [...selectedApplicableScope] };
 }
 
+/** A card that is changed, or added again, no longer keeps the words it was stored with. */
+function keepsStoredWords(
+  state: CreateFlowState,
+  copy: MethodCardWorkingCopy,
+): boolean {
+  const { group, cardId } = copy;
+  return (
+    facetRow(group).selectionIds(state).includes(cardId) &&
+    !hasMethodCardChanged(openMethodCardWorkingCopy(state, group, cardId), copy)
+  );
+}
+
+/** The copy leaves the line out, so it comes from the stored card. */
+function withStoredLevelLine(
+  state: CreateFlowState,
+  { group, cardId }: MethodCardWorkingCopy,
+  details: MethodCardDetails,
+): MethodCardDetails {
+  const stored = detailsRecord(state, group)[cardId];
+  return stored &&
+    "consensusLevelLine" in stored &&
+    stored.consensusLevelLine !== undefined
+    ? { ...details, consensusLevelLine: stored.consensusLevelLine }
+    : details;
+}
+
 /** Saves the copy into the Rule. A card not picked yet joins at the end. */
 export function commitMethodCard(
   state: CreateFlowState,
@@ -576,19 +603,27 @@ export function commitMethodCard(
     isCatalogMethodCardId(cardId) &&
     name === methodLabelFor(group, cardId) &&
     summary === methodSupportTextFor(group, cardId);
-  return cardPatch(
-    state,
-    {
-      group,
-      cardId,
-      details: withoutUntickedScopes(copy),
-      meta: keepsLibraryName
-        ? undefined
-        : { label: name, supportText: summary },
-      addedParts: addedParts.length > 0 ? [...addedParts] : undefined,
-    },
-    selectedIds.includes(cardId) ? selectedIds : [...selectedIds, cardId],
-  );
+  const isKept = keepsStoredWords(state, copy);
+  const details = withoutUntickedScopes(copy);
+  const keeping = state.cardsKeepingStoredWords;
+  return {
+    ...cardPatch(
+      state,
+      {
+        group,
+        cardId,
+        details: isKept ? withStoredLevelLine(state, copy, details) : details,
+        meta: keepsLibraryName
+          ? undefined
+          : { label: name, supportText: summary },
+        addedParts: addedParts.length > 0 ? [...addedParts] : undefined,
+      },
+      selectedIds.includes(cardId) ? selectedIds : [...selectedIds, cardId],
+    ),
+    ...(keeping?.[cardId] && !isKept
+      ? { cardsKeepingStoredWords: { ...keeping, [cardId]: false } }
+      : {}),
+  };
 }
 
 export function deselectMethodCard(
