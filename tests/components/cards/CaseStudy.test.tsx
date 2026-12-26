@@ -5,7 +5,7 @@ import CaseStudy from "../../../app/components/cards/CaseStudy";
 describe("CaseStudy", () => {
   it("renders tile container", () => {
     const { container } = render(
-      <CaseStudy surface="lavender" imageAlt="Mutual Aid Colorado logo" />,
+      <CaseStudy surface="blue" imageAlt="Mutual Aid Colorado logo" />,
     );
     expect(container.querySelector('[data-figma-node="21993-32352"]')).toBeTruthy();
   });
@@ -20,9 +20,9 @@ describe("CaseStudy", () => {
     ).toBeTruthy();
   });
 
-  it("uses Mutual Aid vector on lavender surface", () => {
+  it("uses Mutual Aid vector on the blue surface", () => {
     const { container } = render(
-      <CaseStudy surface="lavender" imageAlt="Mutual Aid Colorado logo" />,
+      <CaseStudy surface="blue" imageAlt="Mutual Aid Colorado logo" />,
     );
     expect(
       container.querySelector("[data-case-study-art]")?.getAttribute(
@@ -32,11 +32,11 @@ describe("CaseStudy", () => {
   });
 
   it("keeps space at both sides of the Mutual Aid mark only", () => {
-    const box = (surface: "lavender" | "neutral" | "rose") =>
+    const box = (surface: "blue" | "neutral" | "rose") =>
       render(<CaseStudy surface={surface} />).container.querySelector(
         "[data-case-study-art]",
       )?.parentElement;
-    expect(box("lavender")).toHaveClass("inset-x-[13.1%]");
+    expect(box("blue")).toHaveClass("inset-x-[13.1%]");
     expect(box("neutral")).toHaveClass("inset-0");
     expect(box("rose")).toHaveClass("inset-0");
   });

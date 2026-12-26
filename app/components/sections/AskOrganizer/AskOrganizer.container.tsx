@@ -17,6 +17,7 @@ const AskOrganizerContainer = memo<AskOrganizerProps>(
     description,
     buttonText,
     className = "",
+    buttonClassName = "",
     palette = "default",
     onContactClick,
   }) => {
@@ -79,6 +80,7 @@ const AskOrganizerContainer = memo<AskOrganizerProps>(
           buttonText={defaultButtonText}
           ctaAriaLabel={ctaAriaLabel}
           className={className}
+          buttonClassName={buttonClassName}
           palette={palette}
           labelledBy={labelledBy}
           onContactClick={handleContactClick}

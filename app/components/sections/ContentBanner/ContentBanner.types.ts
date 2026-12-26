@@ -11,6 +11,8 @@ export interface ContentBannerRulePreview {
   iconPath: string;
   /** The logo is a disc, so the white behind it on tablets is one too. */
   iconRound?: boolean;
+  /** The logo is white, so it gets no white behind it. */
+  iconWhite?: boolean;
   /** When set, the rule preview links to the completed community rule screen. */
   href?: string;
 }

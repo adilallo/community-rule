@@ -8,7 +8,7 @@ import BoulderCountyStreetMedicsArt from "../../../../public/assets/case-study/c
 import type { CaseStudyProps } from "./CaseStudy.types";
 
 const SURFACE_CLASS: Record<CaseStudyProps["surface"], string> = {
-  lavender: "bg-[var(--color-surface-invert-brand-lavender)]",
+  blue: "bg-[var(--color-surface-default-brand-mutual-aid)]",
   neutral: "bg-[var(--color-surface-invert-secondary)]",
   rose: "bg-[var(--color-surface-invert-brand-red)]",
 };
@@ -21,20 +21,20 @@ const SURFACE_ART: Record<
   CaseStudyProps["surface"],
   ComponentType<SVGProps<SVGSVGElement>>
 > = {
-  lavender: MutualAidArt,
+  blue: MutualAidArt,
   neutral: FoodNotBombsArt,
   rose: BoulderCountyStreetMedicsArt,
 };
 
-/** The lavender file ends at the edges of its mark; the other two are drawn for the tile. */
+/** The blue tile's file ends at the edges of its mark; the other two are drawn for the tile. */
 const ART_BOX_CLASS: Record<CaseStudyProps["surface"], string> = {
-  lavender: "inset-x-[13.1%] inset-y-0",
+  blue: "inset-x-[13.1%] inset-y-0",
   neutral: "inset-0",
   rose: "inset-0",
 };
 
 const SURFACE_ART_DATA_KEY: Record<CaseStudyProps["surface"], string> = {
-  lavender: "case-study-mutual-aid",
+  blue: "case-study-mutual-aid",
   neutral: "case-study-food-not-bombs",
   rose: "case-study-boulder-county-street-medics",
 };

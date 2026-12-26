@@ -120,10 +120,10 @@ export function featureIconPath(key: FeatureIconKey): string {
 }
 
 /** Case study card artwork in `public/assets/case-study/`. */
-export type CaseStudyVisualKey = "lavender" | "neutral" | "rose";
+export type CaseStudyVisualKey = "blue" | "neutral" | "rose";
 
 const CASE_STUDY_VISUAL_PATHS: Record<CaseStudyVisualKey, string> = {
-  lavender: "assets/case-study/case-study-mutual-aid.svg",
+  blue: "assets/case-study/case-study-mutual-aid.svg",
   neutral: "assets/case-study/case-study-food-not-bombs.svg",
   rose: "assets/case-study/case-study-boulder-county-street-medics.svg",
 };

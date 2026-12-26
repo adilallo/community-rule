@@ -45,9 +45,15 @@ describe("press page", () => {
 
   test("keeps space beside the Mutual Aid Colorado mark", async () => {
     const { container } = await renderPressPage();
+    const logo = container.querySelector(
+      'img[src$="case-study-mutual-aid.svg"]',
+    );
+    expect(logo).toHaveClass("object-contain", "px-[13.1%]");
     expect(
-      container.querySelector('img[src$="case-study-mutual-aid.svg"]'),
-    ).toHaveClass("object-contain", "px-[13.1%]");
+      logo?.closest(
+        '[class*="bg-[var(--color-surface-default-brand-mutual-aid)]"]',
+      ),
+    ).toBeInTheDocument();
   });
 
   test("every way to write reaches the one press contact", async () => {

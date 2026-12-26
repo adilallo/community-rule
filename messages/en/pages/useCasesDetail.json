@@ -1,6 +1,7 @@
 {
   "mutualAidColorado": {
-    "pageBackground": "var(--color-content-default-brand-lavender)",
+    "pageBackground": "var(--color-surface-default-brand-mutual-aid)",
+    "hasWhiteText": true,
     "banner": {
       "title": "How Mutual Aid Colorado decides",
       "description": "A small core makes the big decisions and every group runs itself.",
@@ -10,7 +11,7 @@
     "ruleCard": {
       "title": "Mutual Aid Colorado",
       "description": "Mutual Aid Colorado connects people, groups and resources across the state.",
-      "backgroundColor": "bg-[var(--color-surface-invert-brand-lavender)]",
+      "backgroundColor": "bg-[var(--color-surface-default-brand-mutual-aid)]",
       "iconPath": "assets/case-study/case-study-mutual-aid.svg",
       "iconRound": false
     },

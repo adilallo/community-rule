@@ -52,6 +52,23 @@ describe("Mutual Aid Colorado story copy", () => {
     ]);
   });
 
+  it("has its own blue on the story, its card and the Rule, and is alone in it", () => {
+    const blue = "var(--color-surface-default-brand-mutual-aid)";
+    expect([
+      mac.pageBackground,
+      mac.ruleCard.backgroundColor,
+      useCasesCompletedRules.mutualAidColorado.pageBackground,
+    ]).toEqual([blue, `bg-[${blue}]`, blue]);
+    expect(
+      JSON.stringify([
+        useCasesDetail.foodNotBombs,
+        useCasesDetail.boulderCountyStreetMedics,
+        useCasesCompletedRules.foodNotBombs,
+        useCasesCompletedRules.boulderCountyStreetMedics,
+      ]),
+    ).not.toMatch(/brand-mutual-aid|hasWhiteText/);
+  });
+
   it("does not call the medics BoCo Street Medics", () => {
     const blob = JSON.stringify(useCasesDetail);
     expect(blob).not.toMatch(/BoCo Street Medics/);

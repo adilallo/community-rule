@@ -40,11 +40,13 @@ vi.mock("../../app/components/sections/ContentBanner", () => ({
 }));
 
 vi.mock("../../app/components/sections/AskOrganizer", () => ({
-  default: ({ title, subtitle, buttonText, palette }) => (
+  default: ({ title, subtitle, buttonText, palette, buttonClassName }) => (
     <section data-testid="ask-organizer" data-palette={palette}>
       <h2>{title}</h2>
       <p>{subtitle}</p>
-      <button type="button">{buttonText}</button>
+      <button type="button" className={buttonClassName}>
+        {buttonText}
+      </button>
     </section>
   ),
 }));
@@ -140,6 +142,31 @@ describe("UseCaseDetailPage", () => {
       expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
     },
   );
+
+  test.each([
+    ["mutual-aid-colorado", true],
+    ["food-not-bombs", false],
+    ["boulder-county-street-medics", false],
+  ])("%s has white text and white buttons: %s", async (slug, white) => {
+    const { container } = render(
+      await UseCaseDetailPage({ params: Promise.resolve({ slug }) }),
+    );
+    const page = container.querySelector(".section-tint");
+    expect(page.classList.contains("section-white-text")).toBe(white);
+    expect(
+      page.style.getPropertyValue("--section-surface") ===
+        "var(--color-surface-default-brand-mutual-aid)",
+    ).toBe(white);
+    for (const button of [
+      screen.getByRole("link", { name: "Read the Rule" }),
+      screen.getByRole("button", { name: "Ask an organizer" }),
+    ]) {
+      expect(button.classList.contains("button-white")).toBe(white);
+    }
+    expect(screen.getByRole("link", { name: "Create rule" })).not.toHaveClass(
+      "button-white",
+    );
+  });
 
   test("two stories have preview words of their own and Food Not Bombs keeps its banner line", async () => {
     const preview = async (slug) => {

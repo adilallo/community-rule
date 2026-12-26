@@ -1,6 +1,7 @@
 {
   "mutualAidColorado": {
-    "pageBackground": "var(--color-surface-invert-brand-lavender)",
+    "pageBackground": "var(--color-surface-default-brand-mutual-aid)",
+    "hasWhiteText": true,
     "title": "Mutual Aid Colorado",
     "shortName": "MAC",
     "summary": "Mutual Aid Colorado connects people, groups and resources across the state.",
