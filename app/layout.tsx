@@ -17,8 +17,7 @@ import { EnabledPagesProvider } from "./contexts/EnabledPagesContext";
 import "./globals.css";
 
 // Session chrome (`ConditionalNavigation`) lives in `(marketing)`, `(app)`, and
-// `(admin)` layouts, behind `<Suspense>`, so the static shell can prerender while
-// the header streams with the request cookie.
+// `(admin)` layouts, where it reads the request cookie.
 //
 // MessagesProvider + AuthModalProvider are mounted per route group (Phase 4b):
 // `(marketing)` gets a trimmed slice without `create.*` (~41 KB gzipped saved
