@@ -35,7 +35,7 @@ function htmlText(html: string): string {
 const INVITED_LINES = [
   "Ask every member to read your Rule",
   "You finished a sketch of the Rule for Juniper Street Food Share two days ago. The people you invited can read it.",
-  "Or download Markdown for a wiki or a repository.",
+  "Or download Markdown, a plain text file for a wiki or a code repository.",
   "Give every member at least seven days to object before you call it agreed. Change anything that already reads wrong. Open the Rule and choose Edit. It is easier to fix today than in a year.",
   "A Rule works when people can find it. Put it in the doc new members read, pin it in the group chat or print it for the wall where you meet.",
   "Bring it to office hours if you want someone to read it with you. You do not need to sign up. The next one is listed at communityrule.info/kit.",

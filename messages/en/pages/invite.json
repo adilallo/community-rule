@@ -37,6 +37,7 @@
   "confirmTitle": "Open this invitation",
   "confirmDescription": "Press Continue to read the Rule you were invited to. This keeps the link unused until you choose to open it.",
   "confirmButton": "Continue",
+  "confirmBackToHome": "← Back to home",
   "confirmMissingTitle": "This invitation link is missing",
   "confirmMissingDescription": "Ask the person who invited you to send the invitation again.",
   "expiredTitle": "This link has expired",

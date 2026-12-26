@@ -113,7 +113,14 @@ describe("buildRuleStakeholderInviteMail", () => {
       expect(mail.text).toContain(line);
       expect(visible).toContain(line);
     }
-    expect(mail.html).toContain("<strong style=\"color:#000000;\">This link is only for you.</strong>");
+    const bold = [...mail.html.matchAll(/<strong[^>]*>([^<]*)</g)].map(
+      ([, words]) => words,
+    );
+    expect(bold).toEqual([
+      "Something does not fit?",
+      "Every Rule starts private.",
+      "Writing a Rule for another community?",
+    ]);
     expect(mail.html).toContain(
       `https://communityrule.info${MAIL_MEDLAB_LOGO_PATH}`,
     );
