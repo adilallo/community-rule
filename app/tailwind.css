@@ -74,14 +74,96 @@
   transform: translateY(0);
 }
 
+/* The only times on the site. `lib/motion.ts` has the same numbers. */
+:root {
+  --motion-press: 80ms;
+  --motion-pointer: 120ms;
+  --motion-change: 150ms;
+  --motion-arrive: 200ms;
+  --motion-wait: 100ms;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-press: 0ms;
+    --motion-pointer: 0ms;
+    --motion-change: 0ms;
+    --motion-arrive: 0ms;
+    --motion-wait: 0ms;
+  }
+
   *,
   *::before,
   *::after {
-    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    animation-duration: 0s !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
+    transition-duration: 0s !important;
     scroll-behavior: auto !important;
+  }
+}
+
+/* A button, link or card: follows the pointer in 120, a press in 80. */
+@utility motion-control {
+  transition-property:
+    color, background-color, border-color, outline-color,
+    text-decoration-color, fill, stroke, opacity;
+  transition-duration: var(--motion-pointer);
+  transition-timing-function: var(--ease-change);
+  &:active {
+    transition-duration: var(--motion-press);
+  }
+  /* The ring may be an outline, and it shows at once. */
+  &:focus-visible {
+    transition-property:
+      color, background-color, border-color, text-decoration-color, fill,
+      stroke, opacity;
+  }
+}
+
+/* Something already on the page takes another color, fill or edge. */
+@utility motion-change {
+  transition-property:
+    color, background-color, border-color, outline-color,
+    text-decoration-color, fill, stroke, opacity;
+  transition-duration: var(--motion-change);
+  transition-timing-function: var(--ease-change);
+  &:focus-visible {
+    transition-property:
+      color, background-color, border-color, text-decoration-color, fill,
+      stroke, opacity;
+  }
+}
+
+/* New words fade in where they stand. */
+@utility motion-fade {
+  animation: motion-fade var(--motion-change) var(--ease-arrive) backwards;
+}
+
+/* A question, dialog or toast fades in and rises. */
+@utility motion-rise {
+  animation: motion-rise var(--motion-arrive) var(--ease-arrive) backwards;
+}
+
+/* A bar that fills by `scaleX`, from its left end. */
+@utility motion-progress {
+  transform-origin: left;
+  transition-property: transform, scale;
+  transition-duration: var(--motion-arrive);
+  transition-timing-function: var(--ease-change);
+}
+
+@keyframes motion-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes motion-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
   }
 }
 
@@ -123,6 +205,11 @@
     box-shadow: inset 0 0 0 100vmax var(--color-surface-default-secondary);
     transition: background-color 99999s ease-out;
   }
+}
+
+@theme {
+  --ease-arrive: cubic-bezier(0, 0, 0.2, 1);
+  --ease-change: cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 @theme inline {

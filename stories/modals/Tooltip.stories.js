@@ -69,7 +69,7 @@ export const LongText = {
 export const WithIcon = () => (
   <div className="p-16 flex items-center justify-center min-h-[200px]">
     <Tooltip text="Tooltip with icon button" position="top">
-      <button className="p-2 rounded-full hover:bg-[var(--color-surface-default-tertiary)] transition-colors">
+      <button className="p-2 rounded-full hover:bg-[var(--color-surface-default-tertiary)] motion-control">
         <svg
           width="20"
           height="20"
