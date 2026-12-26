@@ -42,6 +42,14 @@ describe("AboutPage", () => {
     ).not.toBeInTheDocument();
   });
 
+  test("lines up A good Rule stays short with the first line of its text", () => {
+    render(<AboutPage />);
+    expect(
+      screen.getByRole("heading", { name: "A good Rule stays short" })
+        .parentElement,
+    ).toHaveClass("lg2:page-cols", "lg2:items-baseline");
+  });
+
   test("tells the study story without the old stats, books, or FAQ", () => {
     render(<AboutPage />);
 

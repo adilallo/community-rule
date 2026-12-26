@@ -40,6 +40,8 @@ export interface ModalTextAreaFieldProps {
    * is passed, the Figma compose field + ghost control are shown.
    */
   generateDraftText?: string;
+  /** What Generate draft inserted before. Left as it was, that is a first draft too. */
+  earlierDraftTexts?: readonly string[];
   /** Visible label for the Generate draft control. */
   generateDraftLabel?: string;
   /** Hint beside Generate draft. */
@@ -70,6 +72,7 @@ function ModalTextAreaFieldComponent({
   disabled = false,
   readOnly = false,
   generateDraftText,
+  earlierDraftTexts,
   generateDraftLabel,
   generateDraftHint,
   filledHint,
@@ -86,9 +89,11 @@ function ModalTextAreaFieldComponent({
   const tDraft = useTranslation("create.draftField");
   const draftSource = generateDraftText?.trim() ?? "";
   const writerNoteId = useId();
-  const filled = value.trim().length > 0;
-  const hintWhenFilled =
-    (value.trim() === draftSource && draftedHint) || filledHint;
+  const words = value.trim();
+  const filled = words.length > 0;
+  const isFirstDraft =
+    words === draftSource || Boolean(earlierDraftTexts?.includes(words));
+  const hintWhenFilled = (isFirstDraft && draftedHint) || filledHint;
   const showFilledHint = filled && Boolean(hintWhenFilled) && !locked;
   const offersDraft =
     !showFilledHint && draftSource.length > 0 && Boolean(generateDraftLabel);

@@ -248,7 +248,7 @@ export function resolveCoreValueChipIdFromLabel(label: string): string | null {
 }
 
 /** Match `coreValues.json` row by trimmed label (custom chip id / drift fallbacks). */
-export function coreValuePresetForLabel(label: string): CoreValueDetailEntry {
+function coreValuePresetForLabel(label: string): CoreValueDetailEntry {
   const t = label.trim();
   if (!t) return { meaning: "", signals: "" };
   const values = (coreValuesMessages as { values?: unknown }).values;
