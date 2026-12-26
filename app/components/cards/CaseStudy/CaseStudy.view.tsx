@@ -32,6 +32,16 @@ const SURFACE_ART_DATA_KEY: Record<CaseStudyProps["surface"], string> = {
   rose: "case-study-boulder-county-street-medics",
 };
 
+/**
+ * The medics' badge fills its own file almost to the edge. Inset here, because
+ * the story banner and Press draw the same file at its full size.
+ */
+const SURFACE_INSET: Record<CaseStudyProps["surface"], string> = {
+  lavender: "inset-0",
+  neutral: "inset-0",
+  rose: "inset-[6.75%]",
+};
+
 /** Figma: ~23px corner (“Card / CaseStudy” shells). */
 const CASE_TILE_RADIUS_CLASS = "rounded-[23.093px]";
 
@@ -49,9 +59,11 @@ function CaseStudyView({
       className={`relative aspect-square w-[305px] max-w-full overflow-hidden ${CASE_TILE_RADIUS_CLASS} ${SURFACE_CLASS[surface]} ${className}`.trim()}
     >
       {visual ? (
-        <div className="flex size-full items-center justify-center p-2">{visual}</div>
+        <div className="flex size-full items-center justify-center p-2">
+          {visual}
+        </div>
       ) : (
-        <div className="absolute inset-0">
+        <div className={`absolute ${SURFACE_INSET[surface]}`}>
           <Art
             role={named ? "img" : undefined}
             aria-label={named ? imageAlt : undefined}

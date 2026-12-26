@@ -27,7 +27,7 @@ type LegalDocumentPageProps = {
   page: LegalDocumentMessages;
 };
 
-const INLINE_LINK = /\[([^\]]+)\]\(([^)]+)\)/g;
+const INLINE_MARK = /\[([^\]]+)\]\(([^)]+)\)|\*\*([^*]+)\*\*/g;
 
 /** One blank line of text apart, as drawn, at every type size. */
 const ARTICLE_COLUMN_CLASS =
@@ -60,15 +60,17 @@ function LegalInlineText({ text }: { text: string }) {
   let lastIndex = 0;
   let key = 0;
 
-  for (const match of text.matchAll(INLINE_LINK)) {
+  for (const match of text.matchAll(INLINE_MARK)) {
     const matchIndex = match.index ?? 0;
     if (matchIndex > lastIndex) {
       nodes.push(text.slice(lastIndex, matchIndex));
     }
 
-    const label = match[1];
-    const href = match[2];
-    if (href === "dialog:ask-organizer") {
+    const [, label, href, bold] = match;
+    if (bold) {
+      nodes.push(<strong key={key}>{bold}</strong>);
+      key += 1;
+    } else if (href === "dialog:ask-organizer") {
       nodes.push(<LegalAskOrganizerLink key={key} label={label} />);
       key += 1;
     } else if (href === CREATE_ROUTES.createFirstStep) {
