@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import { recordPaintedTops } from "./helpers";
 
 /** What is centered beside what on the community steps. */
 async function open(
@@ -244,6 +245,7 @@ for (const [width, height] of [
     const before = await read();
     expect(before.extra).toEqual([0, 0]);
 
+    const paintedTops = await recordPaintedTops(page, "main h1");
     await button(page, "Accessibility").click();
     await button(page, "Deselect").click();
     await expect(page.getByRole("dialog")).toHaveCount(0);
@@ -265,6 +267,9 @@ for (const [width, height] of [
     await expect(page.getByText("1 of 6 picked")).toBeVisible();
     await expect(button(page, "Accessibility")).toBeFocused();
     await expect.poll(read).toEqual(before);
+    const tops = await paintedTops();
+    expect(tops.length).toBeGreaterThan(20);
+    expect(tops.filter((top) => Math.abs(top - tops[0]!) > 1)).toEqual([]);
   });
 }
 

@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { templateChipsForSlug } from "../../lib/create/templatePath";
 import { missingPartsCases, OWN_CARD } from "../fixtures/missingPartsCases";
+import { recordPaintedTops } from "./helpers";
 
 /**
  * The four card decks at each window size, on their own path and on a
@@ -728,7 +729,8 @@ for (const [width, height] of [
       await openDeck(page, DECKS[2], null);
       const before = await readCorners(page);
       const expectSame = async () => {
-        // The step gets its height back a moment after the message goes.
+        // The step gets its height back later in the frame in which the message
+        // goes. A read in between sees a place that is never painted.
         await expect.poll(() => readCorners(page)).toEqual(before);
         expect(
           await page.evaluate(() =>
@@ -746,6 +748,7 @@ for (const [width, height] of [
       const card = page.locator("[data-card-id]").first();
       await card.click();
       await press("Add to Rule");
+      const paintedTops = await recordPaintedTops(page, "main h1");
       await card.click();
       await press("Deselect");
       const message = page.getByText("is out of your Rule.");
@@ -754,6 +757,9 @@ for (const [width, height] of [
       await press("Undo");
       await expect(message).toHaveCount(0);
       await expectSame();
+      const tops = await paintedTops();
+      expect(tops.length).toBeGreaterThan(20);
+      expect(tops.filter((top) => Math.abs(top - tops[0]!) > 1)).toEqual([]);
     });
   });
 }
