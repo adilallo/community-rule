@@ -10,6 +10,7 @@ const HEADER = [
   { width: 320, height: 44, tabTop: 8, tabEnd: 95, signedInEnd: 95 },
   { width: 390, height: 44, tabTop: 8, tabEnd: 95, signedInEnd: 95 },
   { width: 430, height: 44, tabTop: 8, tabEnd: 129, signedInEnd: 129 },
+  { width: 640, height: 48, tabTop: 8, tabEnd: 194, signedInEnd: 151 },
   { width: 768, height: 48, tabTop: 8, tabEnd: 194, signedInEnd: 151 },
   { width: 1024, height: 88, tabTop: 16, tabEnd: 358, signedInEnd: 281 },
   { width: 1280, height: 88, tabTop: 16, tabEnd: 358, signedInEnd: 281 },
@@ -47,6 +48,9 @@ async function boxOf(locator: Locator) {
   if (!box) throw new Error("Not on the page");
   return box;
 }
+
+const linkBox = (page: Page, name: string) =>
+  boxOf(page.getByRole("banner").getByRole("link", { name }));
 
 /** Where every part of the header stands, and where the page below starts. */
 async function places(page: Page, words: Word[]) {
@@ -136,8 +140,6 @@ for (const { width, height, tabTop, tabEnd, signedInEnd } of HEADER) {
     test("has the logo at the left and the menu in the middle", async ({
       page,
     }) => {
-      const linkOf = (label: string) =>
-        boxOf(page.getByRole("banner").getByRole("link", { name: label }));
       const side = width < 640 ? 20 : width < 1024 ? 32 : 64;
       const logoAt = (width - Math.min(width, WIDEST)) / 2 + side;
       for (const path of ["/", "/learn"]) {
@@ -146,9 +148,9 @@ for (const { width, height, tabTop, tabEnd, signedInEnd } of HEADER) {
         expect(Math.abs(mark.x - logoAt)).toBeLessThanOrEqual(0.5);
         if (width < 640) continue;
 
-        const first = await linkOf(WORDS.workshops);
-        const last = await linkOf(WORDS.about);
-        const logIn = await linkOf(header.ariaLabels.logInToAccount);
+        const first = await linkBox(page, WORDS.workshops);
+        const last = await linkBox(page, WORDS.about);
+        const logIn = await linkBox(page, header.ariaLabels.logInToAccount);
         const before = width < 1024 ? first.x - mark.x - mark.width : first.x;
         const after = (width < 1024 ? logIn.x : width) - last.x - last.width;
         expect(before).toBeGreaterThan(0);
@@ -157,6 +159,8 @@ for (const { width, height, tabTop, tabEnd, signedInEnd } of HEADER) {
     });
 
     test("stands still between Home and Profile", async ({ page }) => {
+      await open(page, "/");
+      const signedOut = await places(page, ALWAYS);
       await signIn(page);
       await open(page, "/");
       const profile = await boxOf(word(page, "profile"));
@@ -167,7 +171,16 @@ for (const { width, height, tabTop, tabEnd, signedInEnd } of HEADER) {
       expect(
         Math.abs((await tabEndOf(page, width)) - signedInEnd),
       ).toBeLessThanOrEqual(0.5);
+      if (width >= 640) {
+        const learnLink = await linkBox(page, WORDS.learn);
+        const aboutLink = await linkBox(page, WORDS.about);
+        const profileLink = await linkBox(page, header.ariaLabels.goToProfile);
+        const between = aboutLink.x - learnLink.x - learnLink.width;
+        const behind = profileLink.x - aboutLink.x - aboutLink.width;
+        expect(Math.abs(behind - between)).toBeLessThanOrEqual(0.5);
+      }
       const home = await places(page, ALWAYS);
+      expectSamePlaces(home, signedOut, "Home, signed in");
       await open(page, "/profile");
       await expect(word(page, "logIn")).toBeHidden();
       await expect(word(page, "profile")).toBeHidden();
