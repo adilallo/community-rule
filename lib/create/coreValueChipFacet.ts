@@ -3,6 +3,7 @@ import type {
   CoreValueDetailEntry,
   CreateFlowState,
 } from "../../app/(app)/create/types";
+import type { CustomMethodCardFieldBlock } from "./customMethodCardFieldBlocks";
 import {
   duplicateMethodCardTitle,
   omitIdFromStringRecord,
@@ -84,8 +85,7 @@ export function removeCoreValueChipFromDraft(
   return out;
 }
 
-/** A value people wrote stays in the list when it is no longer picked. */
-export function unpickCoreValueInDraft(
+function unpickCoreValueInDraft(
   state: CreateFlowState,
   chipId: string,
 ): Partial<CreateFlowState> {
@@ -96,6 +96,96 @@ export function unpickCoreValueInDraft(
     coreValuesChipsSnapshot: (state.coreValuesChipsSnapshot ?? []).map((row) =>
       row.id === chipId ? { ...row, state: "unselected" } : row,
     ),
+  };
+}
+
+/** What Undo needs to put a deselected value back. */
+export type RemovedCoreValue = {
+  id: string;
+  row?: CommunityStructureChipSnapshotRow;
+  /** Six, or as many as a copied Rule came with. */
+  mostPicked: number;
+  /** The ids behind it, since others may join in front before Undo. */
+  pickedAfter: string[];
+  rowsAfter: string[];
+  details?: CoreValueDetailEntry;
+  blocks?: CustomMethodCardFieldBlock[];
+};
+
+/**
+ * Takes a value out of the Rule.
+ *
+ * @param staysInList - For a value people wrote: the library doesn't have it,
+ * so it would be gone from the list of values too.
+ */
+export function deselectCoreValueInDraft(
+  state: CreateFlowState,
+  id: string,
+  staysInList: boolean,
+): { patch: Partial<CreateFlowState>; removed: RemovedCoreValue } {
+  const picked = state.selectedCoreValueIds ?? [];
+  const rowIds = (state.coreValuesChipsSnapshot ?? []).map((row) => row.id);
+  return {
+    patch: staysInList
+      ? unpickCoreValueInDraft(state, id)
+      : removeCoreValueChipFromDraft(state, id),
+    removed: {
+      id,
+      row: state.coreValuesChipsSnapshot?.find((row) => row.id === id),
+      mostPicked: Math.max(MAX_SELECTED_CORE_VALUES, picked.length),
+      pickedAfter: picked.slice(picked.indexOf(id) + 1),
+      rowsAfter: rowIds.slice(rowIds.indexOf(id) + 1),
+      details: state.coreValueDetailsByChipId?.[id],
+      blocks: state.customMethodCardFieldBlocksById?.[id],
+    },
+  };
+}
+
+function insertBefore<T>(
+  list: readonly T[],
+  item: T,
+  isBehind: (_other: T) => boolean,
+): T[] {
+  const index = list.findIndex(isBehind);
+  return index === -1
+    ? [...list, item]
+    : [...list.slice(0, index), item, ...list.slice(index)];
+}
+
+/**
+ * Undoes a Deselect: the value gets its old place among the picks and in the
+ * list, which is the order the finished Rule prints. Null when it is picked
+ * again or others have filled the Rule.
+ */
+export function putBackCoreValueInDraft(
+  state: CreateFlowState,
+  removed: RemovedCoreValue,
+): Partial<CreateFlowState> | null {
+  const { id, row, pickedAfter, rowsAfter, details, blocks } = removed;
+  const picked = state.selectedCoreValueIds ?? [];
+  if (picked.includes(id) || picked.length >= removed.mostPicked) return null;
+  const rows = state.coreValuesChipsSnapshot ?? [];
+  return {
+    selectedCoreValueIds: insertBefore(picked, id, (other) =>
+      pickedAfter.includes(other),
+    ),
+    ...(row && {
+      coreValuesChipsSnapshot: rows.some((saved) => saved.id === id)
+        ? rows.map((saved) => (saved.id === id ? row : saved))
+        : insertBefore(rows, row, (other) => rowsAfter.includes(other.id)),
+    }),
+    ...(details && {
+      coreValueDetailsByChipId: {
+        ...state.coreValueDetailsByChipId,
+        [id]: details,
+      },
+    }),
+    ...(blocks && {
+      customMethodCardFieldBlocksById: {
+        ...state.customMethodCardFieldBlocksById,
+        [id]: blocks,
+      },
+    }),
   };
 }
 

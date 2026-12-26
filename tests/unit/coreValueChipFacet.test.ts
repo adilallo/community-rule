@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { addCoreValueToDraft } from "../../lib/create/coreValueChipFacet";
+import {
+  addCoreValueToDraft,
+  deselectCoreValueInDraft,
+  putBackCoreValueInDraft,
+} from "../../lib/create/coreValueChipFacet";
 import type { CreateFlowState } from "../../app/(app)/create/types";
 
 const details = { meaning: "We act on it.", signals: "We stop." };
@@ -81,5 +85,97 @@ describe("addCoreValueToDraft", () => {
     const before = structuredClone(draft);
     addCoreValueToDraft(draft, { id: "care", label: "Care", details });
     expect(draft).toEqual(before);
+  });
+});
+
+describe("Deselect and Undo", () => {
+  const picked = (...ids: string[]): CreateFlowState => ({
+    selectedCoreValueIds: ids,
+    coreValuesChipsSnapshot: ids.map((id) => ({
+      id,
+      label: id.toUpperCase(),
+      state: "selected",
+    })),
+  });
+
+  /** Takes a value out, lets something else happen, and presses Undo. */
+  function roundTrip(
+    before: CreateFlowState,
+    id: string,
+    staysInList: boolean,
+    meanwhile: (
+      _state: CreateFlowState,
+    ) => Partial<CreateFlowState> | null = () => null,
+  ) {
+    const { patch, removed } = deselectCoreValueInDraft(
+      before,
+      id,
+      staysInList,
+    );
+    const out = { ...before, ...patch };
+    const now = { ...out, ...meanwhile(out) };
+    const back = putBackCoreValueInDraft(now, removed);
+    return { out, back: back && { ...now, ...back } };
+  }
+
+  const pick = (id: string) => (state: CreateFlowState) =>
+    addCoreValueToDraft(state, { id, label: id.toUpperCase(), details });
+
+  it.each([
+    ["a", true],
+    ["b", true],
+    ["c", true],
+    ["a", false],
+    ["b", false],
+    ["c", false],
+  ])(
+    "restores %s exactly, when it stays in the list: %s",
+    (id, staysInList) => {
+      const before: CreateFlowState = {
+        ...picked("a", "b", "c"),
+        coreValueDetailsByChipId: { a: details, b: details, c: details },
+        customMethodCardFieldBlocksById: {
+          [id]: [
+            {
+              kind: "text",
+              id: "t",
+              blockTitle: "Where",
+              placeholderText: "Here",
+            },
+          ],
+        },
+      };
+      const { out, back } = roundTrip(before, id, staysInList);
+      expect(out.selectedCoreValueIds).not.toContain(id);
+      expect(out.coreValuesChipsSnapshot).toHaveLength(staysInList ? 3 : 2);
+      expect(back).toEqual(before);
+    },
+  );
+
+  it("keeps its place among the others when one was added in between", () => {
+    const { back } = roundTrip(picked("a", "b", "c"), "b", false, pick("new"));
+    expect(back?.selectedCoreValueIds).toEqual(["new", "a", "b", "c"]);
+    expect(back?.coreValuesChipsSnapshot?.map((row) => row.id)).toEqual([
+      "new",
+      "a",
+      "b",
+      "c",
+    ]);
+    expect(back?.coreValueDetailsByChipId?.new).toEqual(details);
+  });
+
+  it("can't go back once six are picked again", () => {
+    const six = picked("a", "b", "c", "d", "e", "f");
+    expect(roundTrip(six, "c", false).back).toEqual(six);
+    expect(roundTrip(six, "c", false, pick("new")).back).toBeNull();
+  });
+
+  it("goes back to the seven that a copied Rule came with", () => {
+    const seven = picked("a", "b", "c", "d", "e", "f", "g");
+    expect(roundTrip(seven, "c", false).back).toEqual(seven);
+  });
+
+  it("can't go back once it is picked again", () => {
+    expect(roundTrip(picked("a", "b"), "a", false, pick("a")).back).toBeNull();
   });
 });

@@ -34,8 +34,10 @@ import type {
 import { uploadCreateFlowFile } from "../../../../lib/create/uploadToServer";
 import CustomMethodCardWizard from "./CustomMethodCardWizard";
 import {
+  deselectCoreValueInDraft,
   duplicateCoreValueChipInDraft,
   MAX_SELECTED_CORE_VALUES,
+  putBackCoreValueInDraft,
   removeCoreValueChipFromDraft,
 } from "../../../../lib/create/coreValueChipFacet";
 import {
@@ -44,7 +46,13 @@ import {
   type MethodCardCustomizeSnapshot,
   type MethodCardHeaderDraft,
 } from "../../../../lib/create/methodCardCustomizeSession";
+import type { RemovedPick } from "../hooks/useRemovedNotice";
 import type { CoreValueDetailEntry, CreateFlowState } from "../types";
+import {
+  forgetKeptValue,
+  keepValue,
+  readKeptValue,
+} from "../utils/openCardStorage";
 
 export type FinalReviewChipEditTarget = {
   /** The value's chip id. */
@@ -67,6 +75,7 @@ export interface FinalReviewChipEditModalProps {
   state: CreateFlowState;
   onSave: (_patch: FinalReviewChipEditPatch) => void;
   replaceState: (_updater: (prev: CreateFlowState) => CreateFlowState) => void;
+  onRemoved: (_pick: Omit<RemovedPick, "find">) => void;
   onInteract?: () => void;
   /** After **Duplicate**, re-point the open modal at the new chip id. */
   onEditTargetChange?: (_next: FinalReviewChipEditTarget) => void;
@@ -79,6 +88,7 @@ export function FinalReviewChipEditModal({
   state,
   onSave,
   replaceState,
+  onRemoved,
   onInteract,
   onEditTargetChange,
 }: FinalReviewChipEditModalProps) {
@@ -86,6 +96,7 @@ export function FinalReviewChipEditModal({
   const { meaningLabel, signalsLabel } = cr.coreValues.detailModal;
   const modalKebabMenu = cr.modalKebabMenu;
   const { confirmDiscard, confirmDialog } = useDiscardCustomizeConfirm();
+  const ruleId = state.editingPublishedRuleId;
 
   const [draft, setDraft] = useState<CoreValueDetailEntry | null>(null);
   const [draftFieldBlocks, setDraftFieldBlocks] = useState<
@@ -128,9 +139,10 @@ export function FinalReviewChipEditModal({
         ? structuredClone(persisted)
         : null;
     const headerDraft = { title: target.chipLabel, description: "" };
-    setDraft(seed);
+    const kept = readKeptValue(state.editingPublishedRuleId, id);
+    setDraft(kept?.details ?? seed);
     setCustomizeHeaderDraft(headerDraft);
-    setDraftFieldBlocks(initialBlocks);
+    setDraftFieldBlocks(kept ? kept.blocks : initialBlocks);
     setSnapshot(
       captureMethodCardCustomizeSnapshot(seed, initialBlocks, headerDraft),
     );
@@ -188,17 +200,25 @@ export function FinalReviewChipEditModal({
     onClose();
   }, [closeWizard, onClose]);
 
-  const confirmDiscardDraft = useCallback(
-    () =>
-      confirmDiscard(
-        true,
-        snapshot,
-        draft,
-        draftFieldBlocks,
-        customizeHeaderDraft,
-      ),
-    [confirmDiscard, customizeHeaderDraft, draft, draftFieldBlocks, snapshot],
-  );
+  const confirmDiscardDraft = useCallback(async () => {
+    const mayLeave = await confirmDiscard(
+      true,
+      snapshot,
+      draft,
+      draftFieldBlocks,
+      customizeHeaderDraft,
+    );
+    if (mayLeave && target) forgetKeptValue(ruleId, target.overrideKey);
+    return mayLeave;
+  }, [
+    confirmDiscard,
+    customizeHeaderDraft,
+    draft,
+    draftFieldBlocks,
+    ruleId,
+    snapshot,
+    target,
+  ]);
 
   const handleModalClose = useCallback(async () => {
     if (!(await confirmDiscardDraft())) return;
@@ -245,22 +265,27 @@ export function FinalReviewChipEditModal({
     target,
   ]);
 
-  const handleRemove = useCallback(async () => {
-    if (!target) return;
+  const handleRemove = () => {
+    if (!target || !draft) return;
     onInteract?.();
-    if (!(await confirmDiscardDraft())) return;
-    replaceState((prev) => ({
-      ...prev,
-      ...removeCoreValueChipFromDraft(prev, target.overrideKey),
-    }));
+    const { overrideKey: id, chipLabel: name } = target;
+    const { patch, removed } = deselectCoreValueInDraft(
+      state,
+      id,
+      !coreValuePresetFor(id).meaning && pendingDuplicateRef.current !== id,
+    );
+    replaceState((prev) => ({ ...prev, ...patch }));
+    forgetKeptValue(ruleId, id);
     finalizeModalClose();
-  }, [
-    confirmDiscardDraft,
-    finalizeModalClose,
-    onInteract,
-    replaceState,
-    target,
-  ]);
+    onRemoved({
+      name,
+      putBack: (now) => putBackCoreValueInDraft(now, removed),
+      onUndo: changed
+        ? () =>
+            keepValue(ruleId, id, { details: draft, blocks: draftFieldBlocks })
+        : undefined,
+    });
+  };
 
   const canDuplicate =
     (state.editingPublishedRuleId?.trim() ?? "") === "" &&
@@ -333,6 +358,7 @@ export function FinalReviewChipEditModal({
       draftFieldBlocks && draftFieldBlocks.length > 0
         ? draftFieldBlocks
         : state.customMethodCardFieldBlocksById?.[target.overrideKey];
+    forgetKeptValue(ruleId, target.overrideKey);
     onSave({
       overrideKey: target.overrideKey,
       value: structuredClone(draft),
@@ -361,6 +387,7 @@ export function FinalReviewChipEditModal({
     facetPrefillFor,
     onInteract,
     onSave,
+    ruleId,
     state.customMethodCardFieldBlocksById,
     target,
   ]);
@@ -384,6 +411,7 @@ export function FinalReviewChipEditModal({
         ...coreValueDetailsFromWizardFieldBlocks(fieldBlocks, draft),
         ...(supportText.length > 0 ? { supportText } : {}),
       };
+      forgetKeptValue(ruleId, target.overrideKey);
       onSave({
         overrideKey: target.overrideKey,
         value,
@@ -400,7 +428,7 @@ export function FinalReviewChipEditModal({
       );
       closeWizard();
     },
-    [closeWizard, draft, onInteract, onSave, target],
+    [closeWizard, draft, onInteract, onSave, ruleId, target],
   );
 
   const libraryId = target
