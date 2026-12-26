@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   fetchAuthSession,
   loadPublishedRuleDetail,
@@ -37,6 +37,23 @@ describe("openRuleForEdit", () => {
   beforeEach(() => {
     vi.mocked(loadPublishedRuleDetail).mockReset();
     vi.mocked(fetchAuthSession).mockReset().mockResolvedValue(ada);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("gives up on a server that does not answer in 30 seconds", async () => {
+    vi.useFakeTimers();
+    vi.mocked(loadPublishedRuleDetail).mockReturnValue(new Promise(() => {}));
+    let outcome = "";
+    void openRuleForEdit("rule-1").then((answer) => {
+      outcome = answer.outcome;
+    });
+    await vi.advanceTimersByTimeAsync(29_900);
+    expect(outcome).toBe("");
+    await vi.advanceTimersByTimeAsync(200);
+    expect(outcome).toBe("failed");
   });
 
   it("gives the owner the Rule", async () => {

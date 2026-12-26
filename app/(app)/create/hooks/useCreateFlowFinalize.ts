@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { buildPublishPayload } from "../../../../lib/create/buildPublishPayload";
-import { canonicalJson } from "../../../../lib/create/canonicalJson";
 import { answersVersion } from "../../../../lib/create/finishedAnswers";
 import { stateWithPendingCommunityAvatar } from "../../../../lib/create/flushPendingCommunityAvatar";
 import {
@@ -36,6 +35,7 @@ import {
 import { clearCoreValueDetailsLocalStorage } from "../utils/coreValueDetailsLocalStorage";
 import { deleteSavedDraft } from "../utils/deleteSavedDraft";
 import { isAccountDraftUnread } from "../utils/unreadAccountDraft";
+import type { CheckRuleBeforeSave } from "./useReopenedRuleEdit";
 
 /** A draft started or changed since then may be here by now, and it stays. */
 function clearFinishedAnswersFromBrowser(finished: string): void {
@@ -108,6 +108,7 @@ export function useCreateFlowFinalize({
   updateState,
   loginReturnPath,
   sessionUser,
+  checkBeforeSave,
   onGuestPublished,
   onPublished,
 }: {
@@ -122,6 +123,8 @@ export function useCreateFlowFinalize({
    * until it resolves. `null` is a guest (anonymous publish).
    */
   sessionUser: SessionUser | null | undefined;
+  /** Has to allow every update of a finished Rule. */
+  checkBeforeSave: CheckRuleBeforeSave;
   /** Guest publish succeeded; `skippedInvites` when stakeholder emails were not sent. */
   onGuestPublished?: (_info: { skippedInvites: boolean }) => void;
   /**
@@ -363,21 +366,31 @@ export function useCreateFlowFinalize({
       };
 
       if (editingId.length > 0) {
+        const check = await checkBeforeSave({
+          ruleId: editingId,
+          startedFrom: state.editingRuleVersion,
+          sending: savedVersion,
+        });
+        if (check.outcome === "stopped") {
+          setIsPublishing(false);
+          return;
+        }
         const previous = readLastPublishedRule();
         const sameRule = previous?.id === editingId ? previous : null;
         const alreadyStored =
           sendUnfinished &&
-          sameRule !== null &&
-          sameRule.title === title &&
-          (sameRule.summary ?? null) === (summary ?? null) &&
-          canonicalJson(sameRule.document) === canonicalJson(ruleDocument);
-        const updateResult = alreadyStored
-          ? ({ ok: true } as const)
-          : await updatePublishedRule(editingId, {
-              title,
-              summary: summary ?? null,
-              document: ruleDocument,
-            });
+          check.outcome === "maySave" &&
+          check.version === savedVersion;
+        const updateResult =
+          check.outcome === "loggedOut"
+            ? ({ ok: false, status: 401, error: "" } as const)
+            : alreadyStored
+              ? ({ ok: true } as const)
+              : await updatePublishedRule(editingId, {
+                  title,
+                  summary: summary ?? null,
+                  document: ruleDocument,
+                });
         if (updateResult.ok === true) {
           if (!alreadyStored) {
             writeLastPublishedRule({
@@ -525,6 +538,7 @@ export function useCreateFlowFinalize({
       updateState,
       loginReturnPath,
       sessionUser,
+      checkBeforeSave,
       onGuestPublished,
       onPublished,
       showBanner,

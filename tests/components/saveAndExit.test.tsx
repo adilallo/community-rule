@@ -58,6 +58,8 @@ const UNTOUCHED = {
 
 let sessionUser: typeof ANA | null;
 let sendLink: () => Response | Promise<Response>;
+let viewerIsOwner: boolean;
+let ruleOnServer: Record<string, unknown>;
 let patchRule: () => Response | Promise<Response>;
 let saveDraft: () => Response | Promise<Response>;
 
@@ -84,6 +86,8 @@ beforeEach(() => {
   nav.query = "";
   sessionUser = null;
   sendLink = () => Response.json({ ok: true });
+  viewerIsOwner = true;
+  ruleOnServer = { ...DRAFT, document: {} };
   patchRule = () => Response.json({ rule: { id: "rule-1" } });
   saveDraft = () =>
     Response.json({ draft: { payload: {}, updatedAt: SAVED_AT } });
@@ -95,7 +99,15 @@ beforeEach(() => {
       if (input.includes("session"))
         return Response.json({ user: sessionUser });
       if (input.includes("magic-link")) return sendLink();
-      if (input.includes("/api/rules/")) return patchRule();
+      if (input.includes("/api/rules/")) {
+        if (init?.method !== "PATCH") {
+          const rule = { id: "rule-1", ...ruleOnServer };
+          return Response.json({ rule, viewerIsOwner });
+        }
+        const answer = await patchRule();
+        if (answer.ok) ruleOnServer = JSON.parse(String(init.body));
+        return answer;
+      }
       if (input.includes("/api/drafts/me")) {
         return init?.method === "PUT"
           ? saveDraft()
@@ -388,7 +400,11 @@ describe("Save and exit for a guest's finished Rule", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
-  it("offers a link when it may not", async () => {
+  it.each([
+    ["the check says so", false, 0],
+    ["only the save says so", true, 1],
+  ])("offers a link when it may not and %s", async (_name, isTheirs, sent) => {
+    viewerIsOwner = isTheirs;
     patchRule = () =>
       Response.json({ error: { code: "forbidden" } }, { status: 403 });
     const user = openStep(edited);
@@ -396,6 +412,7 @@ describe("Save and exit for a guest's finished Rule", () => {
     expect(
       await screen.findByRole("dialog", { name: login.saveProgressTitle }),
     ).toBeVisible();
+    expect(calls("/api/rules/rule-1", "PATCH")).toHaveLength(sent);
     expect(storedDraft().title).toBe(DRAFT.title);
   });
 });

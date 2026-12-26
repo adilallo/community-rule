@@ -101,7 +101,10 @@ import {
 } from "../../../lib/create/invitePaths";
 import { useEditFinishedRule } from "./hooks/useEditFinishedRule";
 import { useLastPublishedRule } from "./hooks/useLastPublishedRule";
-import { useReopenedRuleEdit } from "./hooks/useReopenedRuleEdit";
+import {
+  useReopenedRuleEdit,
+  type CheckRuleBeforeSave,
+} from "./hooks/useReopenedRuleEdit";
 import { createFlowStateHasAnswers } from "../../../lib/create/finishedAnswers";
 import { saveLinkSentMessage } from "../../../lib/create/exitMessages";
 import { isCreateDialogOpen } from "./utils/isCreateDialogOpen";
@@ -364,6 +367,31 @@ function CreateFlowLayoutContent({
 
   /** Finish empties the draft before the next page opens; do not fill it again. */
   const finishedRef = useRef(false);
+  const isEditingFinishedRule =
+    currentStep === "edit-rule" ||
+    (currentStep === "final-review" &&
+      (state.editingPublishedRuleId?.trim() ?? "").length > 0);
+  const {
+    status: reopenedStatus,
+    retry: retryReopening,
+    startNewRule: startNewRuleFromEdit,
+    newerVersion,
+    acceptNewerRule,
+    checkBeforeSave,
+  } = useReopenedRuleEdit({
+    isEditing: isEditingFinishedRule,
+    currentStep,
+    router,
+    isLeavingRef: finishedRef,
+  });
+  const checkRuleBeforeSave = useCallback<CheckRuleBeforeSave>(
+    (input) => {
+      // An error that is still open would hide the warning about a newer Rule.
+      setDraftSaveBannerMessage(null);
+      return checkBeforeSave(input);
+    },
+    [checkBeforeSave, setDraftSaveBannerMessage],
+  );
   const {
     publishBannerTitle,
     publishBannerMessage,
@@ -377,25 +405,11 @@ function CreateFlowLayoutContent({
     updateState,
     loginReturnPath,
     sessionUser,
+    checkBeforeSave: checkRuleBeforeSave,
     onPublished: () => {
       finishedRef.current = true;
       clearState();
     },
-  });
-  const isEditingFinishedRule =
-    currentStep === "edit-rule" ||
-    (currentStep === "final-review" &&
-      (state.editingPublishedRuleId?.trim() ?? "").length > 0);
-  const {
-    status: reopenedStatus,
-    retry: retryReopening,
-    startNewRule: startNewRuleFromEdit,
-    isRuleNewer,
-    acceptNewerRule,
-  } = useReopenedRuleEdit({
-    isEditing: isEditingFinishedRule,
-    router,
-    isLeavingRef: finishedRef,
   });
   const [skippingInvites, setSkippingInvites] = useState(false);
   const { takeTypedAddress } = useCreateFlowInviteBox();
@@ -521,6 +535,7 @@ function CreateFlowLayoutContent({
 
   /** The failure that was on the screen when Save and exit was pressed. */
   const knownUploadFailureRef = useRef(uploadFailure);
+  const knownNewerVersionRef = useRef(newerVersion);
   const hasUploadFailed = useCallback(() => {
     const { uploadFailure: latest } = latestRef.current;
     return latest !== null && latest !== knownUploadFailureRef.current;
@@ -536,6 +551,7 @@ function CreateFlowLayoutContent({
     isUploading: uploadBusy,
     hasUploadFailed,
     requestConfirm,
+    checkBeforeSave: checkRuleBeforeSave,
     setDraftSaveBannerMessage,
   });
 
@@ -676,6 +692,14 @@ function CreateFlowLayoutContent({
       leaveToHome();
       return;
     }
+    if (isEditingFinishedRule && reopenedStatus === "failed") retryReopening();
+    if (
+      isEditingFinishedRule &&
+      (reopenedStatus === "failed" || reopenedStatus === "loading")
+    ) {
+      isExitWaitingRef.current = true;
+      return;
+    }
 
     leavingRef.current = true;
     setIsLeaving(true);
@@ -684,6 +708,10 @@ function CreateFlowLayoutContent({
       const outcome = await saveAndLeave();
       if (outcome === "uploading") isExitWaitingRef.current = true;
       if (outcome === "uploadFailed") showUploadFailure();
+      if (outcome === "unchecked") setPublishBannerMessage(null);
+      if (outcome === "loggedOut") {
+        openLogin({ variant: "default", nextPath: loginReturnPath });
+      }
       hasLeft =
         outcome === "left" ||
         (outcome === "refused" && (await saveGuestDraftAndLeave()));
@@ -702,13 +730,18 @@ function CreateFlowLayoutContent({
   const handleExit = () => {
     if (leavingRef.current) return;
     knownUploadFailureRef.current = uploadFailure;
+    knownNewerVersionRef.current = newerVersion;
     void leave();
   };
 
   useEffect(() => {
     if (!isExitWaitingRef.current || !sessionResolved || !draftRead) return;
     if (uploadBusy || leavingRef.current) return;
+    if (isEditingFinishedRule && reopenedStatus === "loading") return;
     isExitWaitingRef.current = false;
+    // The press came before the message. It needs another one to go on.
+    if (reopenedStatus === "failed" || reopenedStatus === "closed") return;
+    if (newerVersion && newerVersion !== knownNewerVersionRef.current) return;
     if (isKeptByPicture()) return;
     void leave();
   });
@@ -780,10 +813,12 @@ function CreateFlowLayoutContent({
       finishedRef.current = false;
       return;
     }
-    if (finishedRef.current || reopenedStatus !== "ready") return;
+    if (finishedRef.current) return;
     const last = readLastPublishedRule();
     if (!last) return;
     const editingId = state.editingPublishedRuleId?.trim() ?? "";
+    // This tab's own copy may fill the page before the server has answered.
+    if (reopenedStatus !== "ready" && editingId !== last.id) return;
     const titleOk =
       typeof state.title === "string" && state.title.trim().length > 0;
     const sectionsClear = (state.sections?.length ?? 0) === 0;
@@ -1071,8 +1106,7 @@ function CreateFlowLayoutContent({
     /** Missing on what stays until it is solved. */
     onClose?: () => void;
   }> = [
-    isEditingFinishedRule &&
-    (reopenedStatus === "failed" || reopenedStatus === "loggedOut")
+    reopenedStatus === "failed" || reopenedStatus === "loggedOut"
       ? {
           key: `reopenRule-${reopenedStatus}`,
           status: "danger" as const,
@@ -1090,7 +1124,7 @@ function CreateFlowLayoutContent({
               }),
         }
       : null,
-    isEditingFinishedRule && reopenedStatus === "closed"
+    reopenedStatus === "closed"
       ? {
           key: "reopenRule-closed",
           status: "danger" as const,
@@ -1100,9 +1134,9 @@ function CreateFlowLayoutContent({
           onAction: startNewRuleFromEdit,
         }
       : null,
-    isRuleNewer
+    newerVersion
       ? {
-          key: "ruleNewer",
+          key: `ruleNewer-${newerVersion}`,
           status: "warning" as const,
           title: create.draftHydration.ruleNewerTitle,
           description: create.draftHydration.ruleNewerDescription,
