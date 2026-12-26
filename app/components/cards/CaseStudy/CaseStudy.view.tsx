@@ -26,6 +26,13 @@ const SURFACE_ART: Record<
   rose: BoulderCountyStreetMedicsArt,
 };
 
+/** The lavender file ends at the edges of its mark; the other two are drawn for the tile. */
+const ART_BOX_CLASS: Record<CaseStudyProps["surface"], string> = {
+  lavender: "inset-x-[13.1%] inset-y-0",
+  neutral: "inset-0",
+  rose: "inset-0",
+};
+
 const SURFACE_ART_DATA_KEY: Record<CaseStudyProps["surface"], string> = {
   lavender: "case-study-mutual-aid",
   neutral: "case-study-food-not-bombs",
@@ -51,7 +58,7 @@ function CaseStudyView({
       {visual ? (
         <div className="flex size-full items-center justify-center p-2">{visual}</div>
       ) : (
-        <div className="absolute inset-0">
+        <div className={`absolute ${ART_BOX_CLASS[surface]}`}>
           <Art
             role={named ? "img" : undefined}
             aria-label={named ? imageAlt : undefined}

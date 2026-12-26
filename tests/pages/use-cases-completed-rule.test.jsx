@@ -96,7 +96,7 @@ describe("UseCaseCompletedRulePage", () => {
       ).toBeInTheDocument();
       if (slug === "mutual-aid-colorado") {
         expect(
-          screen.getByText(/as equals, never as their boss or their charity/),
+          screen.getByText(/The people who make the big decisions. Any one of them can stop one/),
         ).toBeInTheDocument();
         expect(
           screen.queryByText(/Food Not Bombs is not a charity/),

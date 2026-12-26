@@ -94,7 +94,8 @@
   },
   "useCasesDetail": {
     "mutualAidColorado": {
-      "title": "How Mutual Aid Colorado wrote its Rule",
+      "title": "How Mutual Aid Colorado decides",
+      "description": "How Mutual Aid Colorado makes decisions, works with member groups and handles disagreement.",
       "keywords": [
         "mutual aid",
         "use case",
@@ -125,7 +126,7 @@
   "useCasesCompletedRule": {
     "mutualAidColorado": {
       "title": "Mutual Aid Colorado’s Rule",
-      "description": "Read the completed Rule Mutual Aid Colorado built with CommunityRule.",
+      "description": "Read Mutual Aid Colorado’s Rule in full.",
       "keywords": [
         "mutual aid",
         "community rule",

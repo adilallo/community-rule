@@ -858,16 +858,16 @@ describe("a card's own sections and the ones a community added", () => {
   });
 
   it("are all shown on a community card and kept when its summary changes", async () => {
-    // Its own cards all have library names, so one is renamed to a community's.
+    // Its conflict cards both have library names, so one is renamed to a community's.
     const draft = copyOf(
       JSON.parse(
-        JSON.stringify(useCases.mutualAidColorado.document).replace(
-          '"title":"Mediation"',
-          '"title":"Peer mediation"',
+        JSON.stringify(useCases.foodNotBombs.document).replace(
+          '"title":"Hearing panel"',
+          '"title":"Neighbor panel"',
         ),
       ),
     );
-    const id = "custom-peer-mediation";
+    const id = "custom-neighbor-panel";
     const details = draft.conflictManagementDetailsById?.[id];
     openDeck(ConflictManagementScreen, draft);
     await openCard(id);

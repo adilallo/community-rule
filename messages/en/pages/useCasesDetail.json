@@ -2,14 +2,14 @@
   "mutualAidColorado": {
     "pageBackground": "var(--color-content-default-brand-lavender)",
     "banner": {
-      "title": "How a statewide network decides",
-      "description": "Mutual Aid Colorado wrote down how it makes big decisions while each local group keeps its own say.",
+      "title": "How Mutual Aid Colorado decides",
+      "description": "A small core makes the big decisions and every group runs itself.",
       "author": "CommunityRule Creative Team",
       "date": "2027-02-18"
     },
     "ruleCard": {
       "title": "Mutual Aid Colorado",
-      "description": "Mutual Aid Colorado connects mutual aid groups across the state. Print shops and supply routes grew out of those connections and belong to the groups that run them.",
+      "description": "Mutual Aid Colorado connects people, groups and resources across the state.",
       "backgroundColor": "bg-[var(--color-surface-invert-brand-lavender)]",
       "iconPath": "assets/case-study/case-study-mutual-aid.svg",
       "iconRound": false
@@ -18,7 +18,7 @@
       "src": "assets/case-study/case-study-mutual-aid.svg",
       "alt": "Mutual Aid Colorado logo"
     },
-    "bodyMarkdown": "The network grew on relationships, and the core team wanted to keep it that way as more groups joined.\n\nSo they wrote down how the network decides. Big questions, like the network’s values or a change in strategy, go to the whole core team and take as long as real agreement takes. Day-to-day logistics sit with the working groups that run them. The volunteers at the print shop order paper without waiting for a statewide meeting, and anything costly or hard to undo comes back to the core.\n\nMembership works the same way. Groups that share the print shop and the supply routes agree to look after them. The core itself is small and grows slowly, by invitation, with a provisional stretch first.\n\nAll of it runs on Signal, with one channel for announcements and tactical channels kept clear for drivers. When people disagree, the Conflict ladder has them settle it with as few people as possible.\n\nWriting it down means the next organizer can see how the network works without asking the one person who knows.",
+    "bodyMarkdown": "Mutual Aid Colorado (MAC) connects people, groups and resources across the state. It keeps a directory, a calendar and the Atelier for mutual aid groups in Colorado. In the Atelier small groups of people learn and build something together. MAC points people to groups and does not run them.\n\nA small core makes the big decisions by lazy consent. Someone in the core posts a plan and it goes ahead after fourteen days if nobody in the core objects. MAC has set roles and is not fully horizontal.\n\nMember groups run themselves. Together they decide how they share supplies and skills. When the core wants to change what a listing has to have or what goes on the calendar, groups have fourteen days to say no.\n\nAny mutual aid group in Colorado can apply to be a member. Both sides sign a short agreement. There are no dues, and a group can leave at any time and take its words with it.\n\nDay to day talk happens on Signal. When people disagree they talk to each other first and can ask the core for support. If someone was harmed they skip that step.",
     "askOrganizer": {
       "title": "Still have questions?",
       "subtitle": "Get answers from an experienced organizer",
