@@ -217,7 +217,7 @@ export function ShareGuestView({
           showNextButton={loadFailed}
           nextButtonText={copy.retry}
           onNext={onRetryLoad}
-          error={loadFailed ? copy.loadFailed : undefined}
+          error={loadFailed ? copy.loadFailed : null}
           errorPlace="beside"
         />
       )}
