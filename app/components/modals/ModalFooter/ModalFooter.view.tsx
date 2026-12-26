@@ -61,7 +61,8 @@ export function ModalFooterView({
       {hasErrorLine ? (
         <div
           role="alert"
-          className={`mb-5 min-h-5 ${errorBeside ? "md:mb-0 md:min-w-0 md:flex-1" : ""}`}
+          // Two lines are 2 taller than the buttons beside them, and would move them.
+          className={`mb-5 min-h-5 ${errorBeside ? "md:-my-px md:min-w-0 md:flex-1" : ""}`}
         >
           {error ? (
             <p

@@ -50,8 +50,9 @@ export function ShareGuestView({
     <CreateModalFrame
       isOpen
       onOverlayClick={onClose}
-      // One height in every state, less where the window has no room for it.
-      className="md:min-h-[min(590px,calc(100dvh-64px))]"
+      // One height in every state, less where the window has no room for it. It has to
+      // win over the height that every dialog holds.
+      className="md:min-h-[min(590px,calc(100dvh-64px))]!"
       ariaLabel={copy.title}
       ariaLabelledBy={titleId}
       overlayRef={overlayRef}
