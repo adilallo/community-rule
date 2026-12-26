@@ -44,6 +44,7 @@ import {
   POST as INVITE,
 } from "../../app/api/rules/[id]/stakeholders/route";
 import { POST as RESEND } from "../../app/api/rules/[id]/stakeholders/[stakeholderId]/resend/route";
+import { onThrowawayDatabase } from "../utils/throwawayDatabase";
 
 /**
  * Limits and repeated saves against stored rows, which mocks cannot count.
@@ -53,6 +54,8 @@ describe.skipIf(databaseUrl === "")("Invitations on Postgres", () => {
   let owner: { id: string; email: string };
   let neighbor: { id: string; email: string };
   let network: string;
+  /** Only then is there something to clear away, and a database to do it in. */
+  let started = false;
 
   const document = {
     zebra: { list: [1, 2.5, { b: null, a: "é" }], on: true },
@@ -165,27 +168,30 @@ describe.skipIf(databaseUrl === "")("Invitations on Postgres", () => {
   }
 
   beforeEach(async () => {
-    const { hostname } = new URL(databaseUrl);
-    if (hostname !== "127.0.0.1" && hostname !== "localhost") {
-      throw new Error("TEST_DATABASE_URL must point at this machine.");
-    }
+    started = false;
     vi.stubEnv("CLOUDRON_POSTGRESQL_URL", databaseUrl);
     vi.stubEnv("SESSION_SECRET", "test-pepper-16chars");
     const suffix = randomUUID().slice(0, 8);
     owner = { id: `owner-${suffix}`, email: `owner-${suffix}@example.org` };
     neighbor = { id: `next-${suffix}`, email: `next-${suffix}@example.org` };
     network = `network-${suffix}`;
-    await prisma.user.createMany({ data: [owner, neighbor] });
+    await onThrowawayDatabase(prisma, databaseUrl, (tx) =>
+      tx.user.createMany({ data: [owner, neighbor] }),
+    );
+    started = true;
     getSessionUserMock.mockResolvedValue(owner);
     sendInviteMock.mockReset();
     sendInviteMock.mockResolvedValue(undefined);
   });
 
   afterEach(async () => {
-    const ids = [owner.id, neighbor.id];
-    await prisma.publishedRule.deleteMany({ where: { userId: { in: ids } } });
-    await prisma.user.deleteMany({ where: { id: { in: ids } } });
     vi.unstubAllEnvs();
+    if (!started) return;
+    const ids = [owner.id, neighbor.id];
+    await onThrowawayDatabase(prisma, databaseUrl, async (tx) => {
+      await tx.publishedRule.deleteMany({ where: { userId: { in: ids } } });
+      await tx.user.deleteMany({ where: { id: { in: ids } } });
+    });
   });
 
   afterAll(() => prisma.$disconnect());
