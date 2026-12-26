@@ -9,7 +9,7 @@ export const WORKSHOP_HONEYPOT_FIELD = "company_website";
 
 export const WORKSHOP_STARTED_AT_FIELD = "startedAt";
 
-/** Ignore submits that arrive faster than a person can fill the form. */
+/** Refuse submits that arrive faster than a person can fill the form. */
 export const WORKSHOP_MIN_FILL_MS = 4_000;
 
 export const WORKSHOP_CHALLENGE_IDS = [
