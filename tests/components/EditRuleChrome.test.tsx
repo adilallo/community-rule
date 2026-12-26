@@ -34,7 +34,10 @@ vi.mock("../../lib/create/api", async (importOriginal) => {
   return {
     ...actual,
     fetchAuthSession: vi.fn(async () => ({ user: null })),
-    updatePublishedRule: vi.fn(async () => ({ ok: true as const })),
+    updatePublishedRule: vi.fn(async () => ({
+      ok: true as const,
+      agreementChanged: false,
+    })),
   };
 });
 

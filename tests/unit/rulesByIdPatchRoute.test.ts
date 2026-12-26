@@ -217,7 +217,7 @@ describe("PATCH /api/rules/[id]", () => {
         }),
         makeContext("r1"),
       );
-      expect(await res.json()).toEqual({ ok: true });
+      expect(await res.json()).toEqual({ ok: true, agreementChanged: false });
       return updateMock.mock.calls[0][0].data as Record<string, unknown>;
     }
 
@@ -284,6 +284,68 @@ describe("PATCH /api/rules/[id]", () => {
           await save({ ...older, document: plain }, { document: plain }),
         ).not.toHaveProperty("uneditedCopy");
       });
+    });
+  });
+
+  describe("a Rule with a recorded agreement", () => {
+    const document = { sections: [], coreValues: [{ label: "Care" }] };
+
+    async function save(
+      stored: Record<string, unknown>,
+      body: Record<string, unknown>,
+    ) {
+      isDatabaseConfiguredMock.mockReturnValue(true);
+      findUniqueMock.mockResolvedValueOnce({
+        id: "r1",
+        userId: "user-1",
+        summary: null,
+        document,
+        agreementRecordedAt: new Date("2027-04-25T00:00:00.000Z"),
+        agreementChanged: false,
+        ...stored,
+      });
+      updateMock.mockResolvedValueOnce({});
+      const res = await PATCH(
+        new NextRequest("https://x.test/api/rules/r1", {
+          method: "PATCH",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            title: "T",
+            summary: null,
+            document,
+            ...body,
+          }),
+        }),
+        makeContext("r1"),
+      );
+      const { agreementChanged } = (await res.json()) as {
+        agreementChanged: boolean;
+      };
+      const { data } = updateMock.mock.calls[0][0] as {
+        data: Record<string, unknown>;
+      };
+      return [agreementChanged, data.agreementChanged];
+    }
+
+    const edited = { document: { sections: [], coreValues: [] } };
+
+    it("is marked as changed when its words change", async () => {
+      expect(await save({}, edited)).toEqual([true, true]);
+    });
+
+    it("stays agreed when nothing changed", async () => {
+      expect(await save({}, {})).toEqual([false, undefined]);
+    });
+
+    it("stays marked when it is saved again unchanged", async () => {
+      expect(await save({ agreementChanged: true }, {})).toEqual([true, true]);
+    });
+
+    it("stays not yet agreed without one", async () => {
+      expect(await save({ agreementRecordedAt: null }, edited)).toEqual([
+        false,
+        undefined,
+      ]);
     });
   });
 

@@ -456,7 +456,10 @@ export async function updatePublishedRule(
     summary?: string | null;
     document: Record<string, unknown>;
   },
-): Promise<{ ok: true } | { ok: false; error: string; status?: number }> {
+): Promise<
+  | { ok: true; agreementChanged: boolean }
+  | { ok: false; error: string; status?: number }
+> {
   const limit = timeLimit(REQUEST_TIMEOUT_MS);
   try {
     const res = await fetch(`/api/rules/${encodeURIComponent(id)}`, {
@@ -484,7 +487,12 @@ export async function updatePublishedRule(
         status: res.status,
       };
     }
-    return { ok: true as const };
+    return {
+      ok: true as const,
+      agreementChanged:
+        (data as { agreementChanged?: unknown } | null)?.agreementChanged ===
+        true,
+    };
   } catch {
     return {
       ok: false as const,

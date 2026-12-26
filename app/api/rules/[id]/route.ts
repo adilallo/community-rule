@@ -78,6 +78,8 @@ export const PATCH = apiRoute<RouteContext>(
         orgType: true,
         communityLocation: true,
         uneditedCopy: true,
+        agreementRecordedAt: true,
+        agreementChanged: true,
       },
     });
     // This browser published the Rule and nobody has claimed it yet.
@@ -116,6 +118,11 @@ export const PATCH = apiRoute<RouteContext>(
       row.document,
     );
 
+    const isEdit = () =>
+      publishedRuleSaveIsEdit(row, { title, summary, document });
+    const agreementChanged =
+      row.agreementRecordedAt != null && (row.agreementChanged || isEdit());
+
     await prisma.publishedRule.update({
       where: { id: row.id },
       data: {
@@ -124,14 +131,9 @@ export const PATCH = apiRoute<RouteContext>(
         document: document as Prisma.InputJsonValue,
         ...publishedRuleAnalyticsColumns(document),
         ...(row.uneditedCopy || isOlderDuplicate(row)
-          ? {
-              uneditedCopy: !publishedRuleSaveIsEdit(row, {
-                title,
-                summary,
-                document,
-              }),
-            }
+          ? { uneditedCopy: !isEdit() }
           : {}),
+        ...(agreementChanged ? { agreementChanged } : {}),
       },
     });
     await linkUploadsToRule({
@@ -140,7 +142,7 @@ export const PATCH = apiRoute<RouteContext>(
       userId: user?.id ?? null,
     });
 
-    return NextResponse.json({ ok: true });
+    return NextResponse.json({ ok: true, agreementChanged });
   },
 );
 

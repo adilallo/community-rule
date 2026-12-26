@@ -374,7 +374,7 @@ export function useCreateFlowFinalize({
           (sameRule.summary ?? null) === (summary ?? null) &&
           canonicalJson(sameRule.document) === canonicalJson(ruleDocument);
         const updateResult = alreadyStored
-          ? ({ ok: true } as const)
+          ? ({ ok: true, agreementChanged: false } as const)
           : await updatePublishedRule(editingId, {
               title,
               summary: summary ?? null,
@@ -390,7 +390,10 @@ export function useCreateFlowFinalize({
               ...(sameRule?.finishedAt
                 ? { finishedAt: sameRule.finishedAt }
                 : {}),
-              agreement: sameRule?.agreement ?? emptyRuleAgreement(),
+              agreement: {
+                ...(sameRule?.agreement ?? emptyRuleAgreement()),
+                changed: updateResult.agreementChanged,
+              },
               ...(ownerEmail ? { ownerEmail } : {}),
               ...(isGuest
                 ? { guestBanner: GUEST_COMPLETED_BANNER.claimHint }
