@@ -48,6 +48,7 @@ function signIn(kind: "login" | "invite", email: string) {
   findSessionMock.mockResolvedValue({
     tokenHash: "hash",
     kind,
+    inviteRuleIds: [],
     expiresAt: new Date(Date.now() + 60_000),
     pendingGuestClaimHashes: null,
     user: { id: "user-1", email },
@@ -69,7 +70,14 @@ beforeEach(() => {
 
 afterEach(() => vi.unstubAllEnvs());
 
-describe("someone who is not logged in", () => {
+describe.each([
+  ["someone who is not logged in", null],
+  ["a named admin who only opened an invitation email", "invite"],
+] as const)("%s", (_who, kind) => {
+  beforeEach(() => {
+    if (kind) signIn(kind, ADMIN);
+  });
+
   it("goes from /monitor to login and back", async () => {
     await expect(MonitorPage()).rejects.toThrow(
       "page:redirect /login?next=/monitor",
@@ -101,11 +109,8 @@ describe("someone who is not logged in", () => {
   });
 });
 
-describe.each([
-  ["someone with an ordinary login", "login", "member@example.org"],
-  ["a named admin who only opened an invitation email", "invite", ADMIN],
-] as const)("%s", (_who, kind, email) => {
-  beforeEach(() => signIn(kind, email));
+describe("someone with an ordinary login", () => {
+  beforeEach(() => signIn("login", "member@example.org"));
 
   it("is told /monitor is for named admins", async () => {
     render(await MonitorPage());

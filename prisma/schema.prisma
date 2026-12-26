@@ -48,6 +48,10 @@ model Session {
   createdAt DateTime @default(now())
   /// `login` from a magic link; `invite` from a stakeholder invitation.
   kind      String   @default("login")
+  /// For an `invite` session: the only Rules it may read.
+  inviteRuleIds String[] @default([])
+  /// For an `invite` session: files it may read on the copies it made.
+  inviteFileIds String[] @default([])
   /// Hashed guest-publish claims that travelled with the login request.
   pendingGuestClaimHashes Json?
 
@@ -106,10 +110,18 @@ model PublishedRule {
   /// says nothing about copies made before this column. An older Duplicate gets
   /// it on its first save if nothing but the title changed.
   uneditedCopy   Boolean        @default(false)
+  /// In that week's finished total, with no invitation sent yet. The first one
+  /// within seven days turns it off. False on copies and on Rules finished
+  /// before the weekly counts began, so their invitations are never counted.
+  awaitsFirstInvite Boolean     @default(false)
   /// Rotating public path `/r/{shareSlug}`. Null while private. Replaced when a link is turned back on.
   shareSlug      String?        @unique
   /// Optional city or region from the description step. Used for launch counts.
   communityLocation String?
+  /// The place picked from the list, as the server knew it then: number, label,
+  /// name, county, state and country. Counts only while its label equals
+  /// `communityLocation`. Only the owner may receive it.
+  communityPlace    Json?
   /// Canonical group type id (`workersCoop`, `mutualAid`, …). Used for launch counts.
   orgType           String?
   /// Set when the 48-hour print follow-up has been sent, or when a Rule
@@ -151,6 +163,38 @@ model Upload {
   @@index([ruleId])
   @@index([draftId])
   @@index([userId])
+}
+
+/// Four totals a week for the team, and nothing that says who or which Rule.
+/// `weekStart` is the Monday in Denver. See lib/server/weeklyCounts.ts.
+model WeeklyCount {
+  weekStart    DateTime @id @db.Date
+  started      Int      @default(0)
+  saveLinks    Int      @default(0)
+  finished     Int      @default(0)
+  /// Of the Rules finished that week, those with an invitation sent within
+  /// seven days. It can rise until seven days after the week ends.
+  firstInvited Int      @default(0)
+}
+
+/// How often a page was opened on a day in Denver. `page` is a public address or
+/// a kind such as `/create/`, never another address. See lib/server/visitCounts.ts.
+model PageVisitCount {
+  day    DateTime @db.Date
+  page   String
+  visits Int      @default(0)
+
+  @@id([day, page])
+}
+
+/// How often someone arrived from another website in a week. `site` is its name
+/// alone, or "other". `weekStart` is the Monday in Denver.
+model OutsideSiteCount {
+  weekStart DateTime @db.Date
+  site      String
+  visits    Int      @default(0)
+
+  @@id([weekStart, site])
 }
 
 /// Named-admin reads of Rules they do not already hold the pen for or belong to.
@@ -275,4 +319,26 @@ model TemplateFacet {
   @@unique([templateSlug, group, value])
   @@index([templateSlug])
   @@index([group, value, matches])
+}
+
+/// Places a community can pick, from GeoNames (CC BY 4.0). An operator loads
+/// them with `scripts/load-places.ts`.
+model Place {
+  /// GeoNames number.
+  id         Int     @id
+  /// The words to show. No two listed places share them.
+  label      String
+  name       String
+  county     String?
+  state      String?
+  country    String
+  population Int
+  /// The name without capitals, accents and punctuation. The migration gives
+  /// it `COLLATE "C"`, which Prisma cannot show: without it, the search for
+  /// first letters compares by language rules and misses places.
+  search     String
+  /// False once a newer list no longer has the place.
+  listed     Boolean @default(true)
+
+  @@index([search])
 }
