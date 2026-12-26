@@ -86,6 +86,10 @@ const Logo = memo<LogoProps>(
     sizes.createFlowTop = sizes.createFlow;
 
     const config = sizes[size || "default"] || sizes.default;
+    // Centered like the header's links, the larger wordmark would stand on a
+    // lower line than their words.
+    const riseClass =
+      size === "topNav" ? "md:-top-[1.6px] lg:-top-px xl:-top-[2.7px]" : "";
     const isInverse = palette === "inverse";
     const textColorClass = isInverse
       ? "text-[var(--color-content-invert-primary)]"
@@ -106,7 +110,7 @@ const Logo = memo<LogoProps>(
           isInverse
             ? "focus-visible:shadow-[var(--shadow-focus-invert)]"
             : "focus-visible:shadow-[var(--shadow-focus-default)]"
-        }`}
+        } ${riseClass}`}
         aria-label={t("logoAlt")}
       >
         <div

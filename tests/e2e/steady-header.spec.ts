@@ -3,19 +3,69 @@ import sharp from "sharp";
 import header from "../../messages/en/components/header.json";
 
 /**
- * Header height, and where Home's tab ends without and with a login, counted
- * from the header's right edge.
+ * Every place is counted from the header's right edge: where Home's tab ends,
+ * where Log in or Profile ends, and, on a phone, where About ends.
  */
-const HEADER = [
-  { width: 320, height: 44, tabTop: 8, tabEnd: 95, signedInEnd: 95 },
-  { width: 390, height: 44, tabTop: 8, tabEnd: 95, signedInEnd: 95 },
-  { width: 430, height: 44, tabTop: 8, tabEnd: 129, signedInEnd: 129 },
-  { width: 640, height: 48, tabTop: 8, tabEnd: 194, signedInEnd: 151 },
-  { width: 768, height: 48, tabTop: 8, tabEnd: 194, signedInEnd: 151 },
-  { width: 1024, height: 88, tabTop: 16, tabEnd: 358, signedInEnd: 281 },
-  { width: 1280, height: 88, tabTop: 16, tabEnd: 358, signedInEnd: 281 },
-  { width: 1440, height: 96, tabTop: 16, tabEnd: 376, signedInEnd: 285 },
-  { width: 1920, height: 96, tabTop: 16, tabEnd: 376, signedInEnd: 285 },
+interface Drawn {
+  width: number;
+  height: number;
+  side: number;
+  tabTop: number;
+  tabEnd: number;
+  authEnd: number;
+  aboutEnd?: number;
+  /** Width and height. */
+  createRule: number[];
+}
+const PHONE = { height: 44, side: 20, tabTop: 8 };
+const TABLET = {
+  height: 48,
+  side: 32,
+  tabTop: 8,
+  tabEnd: 194,
+  authEnd: 145,
+  createRule: [107, 28],
+};
+const DESKTOP = {
+  height: 88,
+  side: 64,
+  tabTop: 16,
+  tabEnd: 358,
+  authEnd: 269,
+  createRule: [193, 56],
+};
+const WIDE = {
+  height: 96,
+  side: 64,
+  tabTop: 16,
+  tabEnd: 376,
+  authEnd: 273,
+  createRule: [197, 64],
+};
+const SMALL = {
+  ...PHONE,
+  tabEnd: 95,
+  authEnd: 101,
+  aboutEnd: 139.9,
+  createRule: [69, 24],
+};
+const HEADER: Drawn[] = [
+  { width: 320, ...SMALL },
+  { width: 390, ...SMALL },
+  {
+    width: 430,
+    ...PHONE,
+    tabEnd: 129,
+    authEnd: 135,
+    aboutEnd: 173.9,
+    createRule: [103, 28],
+  },
+  { width: 640, ...TABLET },
+  { width: 768, ...TABLET },
+  { width: 1024, ...DESKTOP },
+  { width: 1280, ...DESKTOP },
+  { width: 1440, ...WIDE },
+  { width: 1920, ...WIDE },
 ];
 const WIDEST = 1440;
 const PAGES = ["/", "/learn", "/workshops", "/about", "/templates"];
@@ -103,13 +153,53 @@ async function signIn(page: Page, held?: Promise<void>) {
   }
 }
 
-/** Home's tab end, counted from the header's right edge. */
-async function tabEndOf(page: Page, width: number) {
-  const end = await boxOf(page.locator("header [data-tab-end]:visible"));
-  return (width + Math.min(width, WIDEST)) / 2 - end.x - end.width;
-}
+const createRuleLink = (page: Page) =>
+  page
+    .getByRole("banner")
+    .getByRole("link", { name: header.ariaLabels.createNewRule });
 
-for (const { width, height, tabTop, tabEnd, signedInEnd } of HEADER) {
+/** Waits until a link's colors have changed. */
+const settled = (link: Locator) =>
+  link.evaluate((node) =>
+    Promise.all(
+      node.getAnimations({ subtree: true }).map((change) => change.finished),
+    ).then(() => undefined),
+  );
+
+/** The line a word stands on: the foot of an empty box beside it. */
+const baselineOf = (locator: Locator) =>
+  locator.evaluate((node) => {
+    const mark = document.createElement("span");
+    mark.style.display = "inline-block";
+    node.append(mark);
+    const { bottom } = mark.getBoundingClientRect();
+    mark.remove();
+    return bottom;
+  });
+
+for (const {
+  width,
+  height,
+  side,
+  tabTop,
+  tabEnd,
+  authEnd,
+  aboutEnd,
+  createRule,
+} of HEADER) {
+  const rightEdge = (width + Math.min(width, WIDEST)) / 2;
+  const endOf = (box: { x: number; width: number }) =>
+    rightEdge - box.x - box.width;
+  const near = (found: number, wanted: number, what: string) =>
+    expect
+      .soft(Math.abs(found - wanted), `${what} at ${found}, not ${wanted}`)
+      .toBeLessThanOrEqual(0.5);
+  const expectTab = async (page: Page) => {
+    const end = await boxOf(page.locator("header [data-tab-end]:visible"));
+    near(end.y, tabTop, "top of the tab");
+    near(endOf(end), tabEnd, "end of the tab");
+  };
+
   test.describe(`header at ${width}`, () => {
     test.use({ viewport: { width, height: 900 } });
 
@@ -120,11 +210,7 @@ for (const { width, height, tabTop, tabEnd, signedInEnd } of HEADER) {
       expect(home["header height"]).toBe(height);
       expect(home["page start"]).toBe(height);
 
-      const end = await boxOf(page.locator("header [data-tab-end]:visible"));
-      expect(end.y).toBe(tabTop);
-      expect(
-        Math.abs((await tabEndOf(page, width)) - tabEnd),
-      ).toBeLessThanOrEqual(0.5);
+      await expectTab(page);
 
       for (const path of PAGES.slice(1)) {
         await open(page, path);
@@ -137,20 +223,39 @@ for (const { width, height, tabTop, tabEnd, signedInEnd } of HEADER) {
 
     // The other tests compare the pages with each other, so they stay green
     // when all of them are wrong in the same way.
-    test("has the logo at the left and the menu in the middle", async ({
-      page,
-    }) => {
-      const side = width < 640 ? 20 : width < 1024 ? 32 : 64;
-      const logoAt = (width - Math.min(width, WIDEST)) / 2 + side;
+    test("has every part in its own place", async ({ page }) => {
+      const logoAt = width - rightEdge + side;
       for (const path of ["/", "/learn"]) {
         await open(page, path);
-        const mark = await boxOf(page.getByRole("banner").locator("a").first());
-        expect(Math.abs(mark.x - logoAt)).toBeLessThanOrEqual(0.5);
-        if (width < 640) continue;
+        const mark = await linkBox(page, "CommunityRule");
+        near(mark.x, logoAt, "logo");
+
+        const button = await boxOf(createRuleLink(page));
+        near(endOf(button), side, "end of Create rule");
+        near(button.width, createRule[0], "width of Create rule");
+        near(button.height, createRule[1], "height of Create rule");
+        near(button.y + button.height / 2, height / 2, "middle of Create rule");
+
+        const logIn = await linkBox(page, header.ariaLabels.logInToAccount);
+        near(endOf(logIn), authEnd, "end of Log in");
 
         const first = await linkBox(page, WORDS.workshops);
+        const middle = await linkBox(page, WORDS.learn);
         const last = await linkBox(page, WORDS.about);
-        const logIn = await linkBox(page, header.ariaLabels.logInToAccount);
+        near(last.y + last.height / 2, height / 2, "middle of the menu");
+        near(
+          middle.x - first.x - first.width,
+          last.x - middle.x - middle.width,
+          "space after Workshops",
+        );
+        if (aboutEnd) {
+          near(mark.y + mark.height / 2, height / 2, "middle of the arrow");
+          near(endOf(last), aboutEnd, "end of About");
+          continue;
+        }
+        if (width >= 1024) {
+          near(last.x - middle.x - middle.width, 12, "space between links");
+        }
         const before = width < 1024 ? first.x - mark.x - mark.width : first.x;
         const after = (width < 1024 ? logIn.x : width) - last.x - last.width;
         expect(before).toBeGreaterThan(0);
@@ -158,52 +263,112 @@ for (const { width, height, tabTop, tabEnd, signedInEnd } of HEADER) {
       }
     });
 
-    test("stands still between Home and Profile", async ({ page }) => {
+    test("has all its words on one line", async ({ page }) => {
+      const check = async (path: string, words: Word[]) => {
+        await open(page, path);
+        const wanted = await baselineOf(word(page, "createRule"));
+        for (const name of words) {
+          near(await baselineOf(word(page, name)), wanted, `${name}, ${path}`);
+        }
+        if (width >= 640) {
+          const logo = page.getByRole("banner").getByText("CommunityRule");
+          near(await baselineOf(logo), wanted, `logo, ${path}`);
+        }
+      };
+      await check("/", SIGNED_OUT);
+      await check("/learn", SIGNED_OUT);
+      await signIn(page);
+      await check("/", [...ALWAYS, "profile"]);
+      await check("/profile", [...ALWAYS, "profile"]);
+    });
+
+    test("puts Profile where Log in was and moves nothing else", async ({
+      page,
+    }) => {
+      const colorOf = (name: Word) =>
+        word(page, name).evaluate((node) => getComputedStyle(node).color);
       await open(page, "/");
       const signedOut = await places(page, ALWAYS);
+      const logInY = (await boxOf(word(page, "logIn"))).y;
+      const logInColor = await colorOf("logIn");
+
       await signIn(page);
       await open(page, "/");
-      const profile = await boxOf(word(page, "profile"));
-      const about = await boxOf(word(page, "about"));
-      const createRule = await boxOf(word(page, "createRule"));
-      expect(profile.x).toBeGreaterThan(about.x + about.width);
-      expect(profile.x + profile.width).toBeLessThan(createRule.x);
-      expect(
-        Math.abs((await tabEndOf(page, width)) - signedInEnd),
-      ).toBeLessThanOrEqual(0.5);
-      if (width >= 640) {
-        const learnLink = await linkBox(page, WORDS.learn);
-        const aboutLink = await linkBox(page, WORDS.about);
-        const profileLink = await linkBox(page, header.ariaLabels.goToProfile);
-        const between = aboutLink.x - learnLink.x - learnLink.width;
-        const behind = profileLink.x - aboutLink.x - aboutLink.width;
-        expect(Math.abs(behind - between)).toBeLessThanOrEqual(0.5);
-      }
-      const home = await places(page, ALWAYS);
+      const link = page
+        .getByRole("banner")
+        .getByRole("link", { name: header.ariaLabels.goToProfile });
+      const profile = await boxOf(link);
+      near(endOf(profile), authEnd, "end of Profile");
+      expect(await colorOf("profile")).toBe(logInColor);
+      const about = await linkBox(page, WORDS.about);
+      expect(profile.x).toBeGreaterThanOrEqual(about.x + about.width);
+      await expectTab(page);
+      // On a phone the tab reaches past the word; from a tablet up it ends
+      // before it.
+      if (width < 640) expect(endOf(profile)).toBeGreaterThan(tabEnd);
+      else expect(rightEdge - profile.x).toBeLessThan(tabEnd);
+
+      const home = await places(page, [...ALWAYS, "profile"]);
+      near(home["profile y"], logInY, "Profile's height on the page");
       expectSamePlaces(home, signedOut, "Home, signed in");
+
       await open(page, "/profile");
       await expect(word(page, "logIn")).toBeHidden();
-      await expect(word(page, "profile")).toBeHidden();
-      expectSamePlaces(await places(page, ALWAYS), home, "/profile");
+      expectSamePlaces(
+        await places(page, [...ALWAYS, "profile"]),
+        home,
+        "/profile",
+      );
+      await expect(link).toHaveAttribute("aria-current", "page");
+      const clear = "rgba(0, 0, 0, 0)";
+      if (width < 640) await expect(link).toHaveCSS("outline-color", clear);
+      else await expect(link).not.toHaveCSS("outline-color", clear);
     });
 
     // The server answers without the login when its lookup takes too long; the
     // page then asks again.
-    test("only the tab's end moves when the login arrives late", async ({
-      page,
-    }) => {
+    test("does not move when the login arrives late", async ({ page }) => {
       let answer = () => {};
       const held = new Promise<void>((resolve) => (answer = resolve));
       await signIn(page, held);
       await open(page, "/");
       await expect(word(page, "logIn")).toBeVisible();
       const before = await places(page, ALWAYS);
-      const endBefore = await tabEndOf(page, width);
+      await expectTab(page);
       answer();
       await expect(word(page, "profile")).toBeVisible();
       expectSamePlaces(await places(page, ALWAYS), before, "Home, signed in");
-      const moved = endBefore - (await tabEndOf(page, width));
-      expect(Math.abs(moved - (tabEnd - signedInEnd))).toBeLessThanOrEqual(0.5);
+      await expectTab(page);
+    });
+
+    test("does not move when Create rule is pointed at, focused or pressed", async ({
+      page,
+    }) => {
+      for (const path of ["/", "/learn"]) {
+        await open(page, path);
+        const link = createRuleLink(page);
+        const now = async () => {
+          await settled(link);
+          const boxes = await link.evaluate((node) =>
+            [node, ...node.querySelectorAll("*")].map((part) => {
+              const { x, y, width, height } = part.getBoundingClientRect();
+              return [x, y, width, height];
+            }),
+          );
+          return { boxes, ...(await places(page, SIGNED_OUT)) };
+        };
+        const atRest = await now();
+        // After a key press the browser draws the focus ring.
+        await page.keyboard.press("Tab");
+        await link.focus();
+        expect(await now(), `focused on ${path}`).toEqual(atRest);
+        await link.hover();
+        expect(await now(), `pointed at on ${path}`).toEqual(atRest);
+        await page.mouse.down();
+        expect(await now(), `pressed on ${path}`).toEqual(atRest);
+        await page.mouse.move(1, height + 200);
+        await page.mouse.up();
+      }
     });
 
     test("is in place in the first paint", async ({ page, browser }) => {
@@ -247,9 +412,7 @@ for (const { width, height, tabTop, tabEnd, signedInEnd } of HEADER) {
       page,
     }) => {
       await open(page, "/");
-      const link = page
-        .getByRole("banner")
-        .getByRole("link", { name: header.ariaLabels.createNewRule });
+      const link = createRuleLink(page);
       const box = await boxOf(link);
       const left = Math.max(0, Math.floor(box.x) - 40);
       const clip = {
@@ -267,23 +430,14 @@ for (const { width, height, tabTop, tabEnd, signedInEnd } of HEADER) {
         return { data, columns: info.width };
       };
 
-      const settled = () =>
-        link.evaluate((node) =>
-          Promise.all(
-            node
-              .getAnimations({ subtree: true })
-              .map((change) => change.finished),
-          ).then(() => undefined),
-        );
-
       const atRest = await pixels();
       await link.evaluate((node) => (node.style.opacity = "0"));
-      await settled();
+      await settled(link);
       const without = await pixels();
       await link.evaluate((node) => (node.style.opacity = ""));
       await link.hover();
       await page.mouse.down();
-      await settled();
+      await settled(link);
       const pressed = await pixels();
 
       const { columns } = without;
