@@ -4,7 +4,9 @@ import "@testing-library/jest-dom/vitest";
 import CreateFlowLayoutClient from "../../app/(app)/create/CreateFlowLayoutClient";
 import { ConfirmStakeholdersScreen } from "../../app/(app)/create/screens/select/ConfirmStakeholdersScreen";
 import {
+  areInvitesPending,
   CREATE_FLOW_ANONYMOUS_KEY,
+  CREATE_FLOW_ANONYMOUS_REV_KEY,
   setInvitesPending,
   setTransferPendingFlag,
 } from "../../app/(app)/create/utils/anonymousDraftStorage";
@@ -25,6 +27,7 @@ import {
 } from "../../lib/create/pendingCommunityAvatarUpload";
 import { uploadCreateFlowFile } from "../../lib/create/uploadToServer";
 import {
+  act,
   cleanup,
   renderWithProviders as render,
   screen,
@@ -72,6 +75,11 @@ vi.mock("../../lib/create/uploadToServer", () => ({
   uploadCreateFlowFile: vi.fn(),
 }));
 
+// The minute before a second link is not what these tests are about.
+vi.mock("../../app/hooks/useResendWait", () => ({
+  useResendWait: () => ({ waiting: false, startWait: () => {} }),
+}));
+
 const draft: CreateFlowState = {
   title: "Riverside Food Shelf",
   selectedMembershipMethodIds: ["open-admission"],
@@ -89,6 +97,9 @@ const storedDraft = () =>
   JSON.parse(
     window.localStorage.getItem(CREATE_FLOW_ANONYMOUS_KEY) ?? "{}",
   ) as CreateFlowState;
+
+const agreeToSend = (answers: CreateFlowState) =>
+  setInvitesPending(answers, answers);
 
 function renderInvitePage(patch: CreateFlowState = {}) {
   window.localStorage.setItem(
@@ -405,6 +416,87 @@ describe("Invite your members footer", () => {
       expect(publishRule).not.toHaveBeenCalled();
     });
 
+    describe("the press of a guest", () => {
+      const pressAsGuest = async () => {
+        vi.mocked(fetchAuthSession).mockResolvedValue({ user: null });
+        renderInvitePage();
+        await type("sam@example.org");
+        await pressWhenReady("Send invitations");
+        await userEvent.type(
+          await screen.findByRole("textbox", { name: /email address/i }),
+          "maya@example.org",
+        );
+      };
+      const changeInAnotherTab = (change: CreateFlowState) =>
+        act(() => {
+          window.localStorage.setItem(
+            CREATE_FLOW_ANONYMOUS_KEY,
+            JSON.stringify({ ...storedDraft(), ...change }),
+          );
+          window.localStorage.setItem(
+            CREATE_FLOW_ANONYMOUS_REV_KEY,
+            String(Date.now() + 1000),
+          );
+          window.dispatchEvent(
+            new StorageEvent("storage", { key: CREATE_FLOW_ANONYMOUS_KEY }),
+          );
+        });
+      const askForLink = async (button: string, times = 1) => {
+        await userEvent.click(screen.getByRole("button", { name: button }));
+        await screen.findByRole("button", { name: "Send a new link" });
+        await waitFor(() =>
+          expect(requestMagicLink).toHaveBeenCalledTimes(times),
+        );
+        const [, path, sent] = vi.mocked(requestMagicLink).mock.lastCall ?? [];
+        const saveId = new URLSearchParams(path?.split("?")[1]).get(
+          "draftSave",
+        );
+        expect(saveId).toBeTruthy();
+        return { saveId, sent: sent as CreateFlowState };
+      };
+      const everyone = [
+        "rosa@example.org",
+        "sam@example.org",
+        "ana@example.org",
+      ];
+
+      it("counts for the list and the address in the box, also with a second link", async () => {
+        await pressAsGuest();
+        const first = await askForLink("Send login link");
+        expect(first.sent.stakeholderEmails).toEqual(everyone.slice(0, 2));
+        expect(areInvitesPending(first.saveId, storedDraft())).toBe(true);
+        const second = await askForLink("Send a new link", 2);
+        expect(areInvitesPending(first.saveId, storedDraft())).toBe(false);
+        expect(areInvitesPending(second.saveId, storedDraft())).toBe(true);
+      });
+
+      it.each([
+        ["person", { stakeholderEmails: everyone }],
+        ["agreement", { selectedMembershipMethodIds: ["membership-by-token"] }],
+      ])(
+        "does not count for one more %s from another tab before the link",
+        async (_name, change) => {
+          await pressAsGuest();
+          changeInAnotherTab(change);
+          const { saveId, sent } = await askForLink("Send login link");
+          expect(sent).toMatchObject(change);
+          expect(storedDraft()).toMatchObject(change);
+          expect(areInvitesPending(saveId, storedDraft())).toBe(false);
+        },
+      );
+
+      it("does not count for a person added before the second link", async () => {
+        await pressAsGuest();
+        const first = await askForLink("Send login link");
+        changeInAnotherTab({ stakeholderEmails: everyone });
+        const second = await askForLink("Send a new link", 2);
+        expect(second.sent.stakeholderEmails).toEqual(everyone);
+        for (const { saveId } of [first, second]) {
+          expect(areInvitesPending(saveId, storedDraft())).toBe(false);
+        }
+      });
+    });
+
     it("asks a guest for no login while it is wrong", async () => {
       vi.mocked(fetchAuthSession).mockResolvedValue({ user: null });
       renderInvitePage();
@@ -444,7 +536,7 @@ describe("Invite your members footer", () => {
     };
 
     it("sends the invitations once, without a second press and not again on a reload", async () => {
-      setInvitesPending({ ...draft, ...list });
+      agreeToSend({ ...draft, ...list });
       renderInvitePage(list);
       await waitFor(() => expect(publishRule).toHaveBeenCalledTimes(1));
       expect(vi.mocked(publishRule).mock.calls[0]?.[0]).toMatchObject(list);
@@ -478,7 +570,7 @@ describe("Invite your members footer", () => {
     ])(
       "waits for a press when %s changed after the link was asked for",
       async (_name, change) => {
-        setInvitesPending(draft);
+        agreeToSend(draft);
         renderInvitePage(change);
         await isReadyToPress();
         expect(saveDraftToServer).toHaveBeenCalledWith(
@@ -511,7 +603,7 @@ describe("Invite your members footer", () => {
         return { ok: true };
       });
       const named = { communityAvatarFileName: "mill.png" };
-      setInvitesPending({ ...draft, ...named });
+      agreeToSend({ ...draft, ...named });
       renderInvitePage(named);
       await waitFor(() => expect(publishRule).toHaveBeenCalledTimes(1));
       expect(vi.mocked(publishRule).mock.calls[0]?.[0]).toMatchObject({
@@ -527,7 +619,7 @@ describe("Invite your members footer", () => {
           finish = () => resolve({ ok: true });
         }),
       );
-      setInvitesPending(draft);
+      agreeToSend(draft);
       renderInvitePage();
       await waitFor(() => expect(saveDraftToServer).toHaveBeenCalled());
       await userEvent.type(suggestBox(), "Ask at the meeting");
@@ -544,7 +636,7 @@ describe("Invite your members footer", () => {
         );
         return { ok: true };
       });
-      setInvitesPending(draft);
+      agreeToSend(draft);
       renderInvitePage();
       await isReadyToPress();
     });
