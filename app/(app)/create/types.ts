@@ -249,6 +249,11 @@ export interface CreateFlowState {
    * rule (PATCH) instead of POSTing a new rule or only saving a draft.
    */
   editingPublishedRuleId?: string;
+  /**
+   * Every card of a finished Rule in the order it holds them, set when the Rule
+   * is opened for editing. The library's order would move the cards about.
+   */
+  storedCardIds?: string[];
   currentStep?: CreateFlowStep;
   /** Section drafts; structure will tighten as steps persist real shapes. */
   sections?: Record<string, unknown>[];

@@ -124,7 +124,7 @@ describe("UseCaseDetailPage", () => {
           ? /The network grew on relationships/
           : slug === "food-not-bombs"
             ? /Boulder Food Not Bombs says it runs without bosses/
-            : /We share more of the decisions as people do the work/;
+            : /They share more of the decisions as people do the work/;
       expect(screen.getByText(bodySnippet)).toBeInTheDocument();
 
       expect(

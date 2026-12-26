@@ -22,7 +22,7 @@ Rule. It grants only the access described below.
 | POST | `/api/user/email-change/request` | Login. Request a link at the new address. | JSON acknowledgement. |
 | GET, POST | `/api/user/email-change/verify` | Link token. GET opens `/email-change/confirm`. POST applies the address change. | Redirect. |
 | DELETE | `/api/user/me` | Login. Delete the account and clear cookies. | JSON acknowledgement. |
-| GET, PUT, DELETE | `/api/drafts/me` | Session. Read, save or remove your draft. Supply `?revision=` on DELETE to protect a newer save. | JSON draft or null, save result or deletion acknowledgement. |
+| GET, PUT, DELETE | `/api/drafts/me` | Session. Read, save or remove your draft. PUT refuses to replace another draft (409, `details.anotherDraft`) unless `serverDraftRevision` in the payload names it. Supply `?revision=` on DELETE to protect a newer save. | JSON draft or null, save result or deletion acknowledgement. |
 | POST | `/api/uploads` | Multipart `file` and `purpose`. Guests can send `communityAvatar` with Content-Length. A session also allows `customMethodAttachment`. | JSON file metadata. The server attempts to set a guest grant cookie. |
 | GET | `/api/uploads/[id]` | Depends on the linked Rule, draft or upload grant. See below. | File bytes with the stored content type. PDFs download as attachments. |
 | GET | `/api/create-flow/methods` | Public. Supply `section` for methods or core values. | JSON catalog. |

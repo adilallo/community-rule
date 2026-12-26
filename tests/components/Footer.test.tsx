@@ -172,6 +172,16 @@ describe("Footer (behavioral tests)", () => {
     );
   });
 
+  it("lines the license up with the first row of links beside it", () => {
+    render(<Footer />);
+    const links = screen.getByRole("link", { name: "Site map" }).parentElement;
+    expect(links).toHaveClass("flex-wrap", "items-baseline");
+    expect(links?.parentElement).toHaveClass(
+      "lg:flex-row",
+      "lg:items-baseline",
+    );
+  });
+
   it("omits the privacy link when the policy is off", () => {
     vi.stubEnv("ENABLE_PRIVACY_POLICY", "");
     render(<Footer />);
