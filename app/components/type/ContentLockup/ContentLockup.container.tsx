@@ -65,11 +65,11 @@ const VARIANT_STYLES: Record<
     textContainer: "flex flex-col gap-[var(--space-200)]",
     titleGroup: "flex flex-col gap-[var(--space-200)]",
     titleContainer:
-      "flex flex-wrap items-center gap-[var(--space-250)] xl:gap-[var(--space-300)]",
-    title: `${DISPLAY} text-small-display md:text-large-display xl:text-x-large-display text-[color:var(--color-content-default-primary)]`,
-    subtitle: `${DISPLAY} text-small-display lg:text-xx-small-display xl:text-small-display text-[color:var(--color-content-default-primary)]`,
+      "flex flex-wrap items-center gap-[var(--space-250)]",
+    title: `${DISPLAY} text-small-display md:text-large-display text-[color:var(--color-content-default-primary)]`,
+    subtitle: `${DISPLAY} text-small-display lg:text-xx-small-display text-[color:var(--color-content-default-primary)]`,
     description:
-      "whitespace-pre-line text-x-large-paragraph lg:text-small-paragraph xl:text-x-large-paragraph text-[color:var(--color-content-default-secondary)]",
+      "whitespace-pre-line text-x-large-paragraph lg:text-small-paragraph text-[color:var(--color-content-default-secondary)]",
   },
   book: {
     container:
@@ -78,10 +78,10 @@ const VARIANT_STYLES: Record<
       "flex flex-col gap-[var(--space-100)] lg:gap-[var(--space-200)]",
     titleGroup: "flex flex-col gap-0",
     titleContainer: "flex flex-wrap items-center gap-[var(--space-200)]",
-    title: `${DISPLAY} text-xx-small-display lg:text-x-small-display xl:text-small-display text-[color:var(--color-content-default-primary)]`,
-    subtitle: `${DISPLAY} text-xx-small-display lg:text-x-small-display xl:text-small-display text-[color:var(--color-content-default-primary)]`,
+    title: `${DISPLAY} text-xx-small-display lg:text-x-small-display text-[color:var(--color-content-default-primary)]`,
+    subtitle: `${DISPLAY} text-xx-small-display lg:text-x-small-display text-[color:var(--color-content-default-primary)]`,
     description:
-      "whitespace-pre-line text-small-paragraph lg:text-medium-paragraph xl:text-x-large-paragraph text-[color:var(--color-content-default-secondary)]",
+      "whitespace-pre-line text-small-paragraph lg:text-medium-paragraph text-[color:var(--color-content-default-secondary)]",
   },
   learn: {
     container: "relative z-10 flex flex-col gap-[var(--space-500)]",
@@ -114,12 +114,12 @@ function askStyles(palette: ContentLockupPaletteValue): VariantStyle {
     textContainer: "flex flex-col",
     titleGroup: "flex w-full flex-col gap-[var(--space-200)]",
     titleContainer: "flex items-center",
-    title: `${DISPLAY} text-small-display md:text-medium-display xl:text-large-display ${
+    title: `${DISPLAY} wrap-anywhere text-small-display md:text-medium-display ${
       inverse
         ? "text-[color:var(--color-content-invert-primary)]"
         : "text-[color:var(--color-content-default-brand-primary)]"
     }`,
-    subtitle: `text-large-paragraph md:text-x-large-paragraph ${
+    subtitle: `wrap-anywhere text-large-paragraph md:text-x-large-paragraph ${
       inverse
         ? "text-[color:var(--color-content-invert-secondary)]"
         : "text-[color:var(--color-content-default-primary)]"
