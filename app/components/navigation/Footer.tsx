@@ -32,7 +32,7 @@ const Footer = memo(({
   const tChrome = useTranslation("controlsChrome");
 
   const linkFocusClass =
-    "touch-manipulation [-webkit-tap-highlight-color:transparent] hover:opacity-80 active:opacity-60 outline-none rounded-[var(--radius-200)] focus-visible:shadow-[var(--shadow-focus-default)] transition-opacity duration-150 ease-out";
+    "touch-manipulation [-webkit-tap-highlight-color:transparent] hover:opacity-80 active:opacity-60 outline-none rounded-[var(--radius-200)] focus-visible:shadow-[var(--shadow-focus-default)] motion-control";
 
   const bodyTextClass =
     "text-[var(--color-content-default-primary)] text-medium-label lg:text-x-large-label";
@@ -121,7 +121,7 @@ const Footer = memo(({
                       alt=""
                       width={24}
                       height={22}
-                      className="h-[21px] w-[24px] flex-shrink-0 transition-transform group-hover:scale-110"
+                      className="h-[21px] w-[24px] flex-shrink-0"
                     />
                     <div className={bodyTextClass}>{t("social.bluesky.label")}</div>
                   </a>
@@ -136,7 +136,7 @@ const Footer = memo(({
                       alt=""
                       width={22}
                       height={22}
-                      className="h-5 w-[22px] flex-shrink-0 grayscale transition-transform group-hover:scale-110"
+                      className="h-5 w-[22px] flex-shrink-0 grayscale"
                     />
                     <div className={bodyTextClass}>{t("social.gitea.label")}</div>
                   </a>
@@ -151,7 +151,7 @@ const Footer = memo(({
                       alt=""
                       width={22}
                       height={22}
-                      className="h-5 w-[22px] flex-shrink-0 grayscale transition-transform group-hover:scale-110"
+                      className="h-5 w-[22px] flex-shrink-0 grayscale"
                     />
                     <div className={bodyTextClass}>{t("social.mastodon.label")}</div>
                   </a>

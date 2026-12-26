@@ -127,7 +127,7 @@ const Logo = memo<LogoProps>(
         >
           {/* Logo Text - responsive visibility for topNav sizes */}
           <div
-            className={`font-bricolage-grotesque ${textColorClass} ${config.textSize} ${config.lineHeight} font-normal tracking-[0px] transition-opacity duration-200 ease-out group-hover:opacity-80 ${wordmarkVisibilityClass}`}
+            className={`font-bricolage-grotesque ${textColorClass} ${config.textSize} ${config.lineHeight} font-normal tracking-[0px] motion-control group-hover:opacity-80 ${wordmarkVisibilityClass}`}
             aria-label={t("logoText")}
           >
             {t("logoText")}
@@ -140,7 +140,7 @@ const Logo = memo<LogoProps>(
             alt={t("logoAlt")}
             width={27}
             height={27}
-            className={`forced-mark flex-shrink-0 ${config.iconSize} origin-center transition-transform duration-200 ease-out group-hover:scale-110 ${
+            className={`forced-mark flex-shrink-0 ${config.iconSize} motion-control group-hover:opacity-80 ${
               isInverse ? "brightness-0" : ""
             }`}
             aria-hidden="true"
