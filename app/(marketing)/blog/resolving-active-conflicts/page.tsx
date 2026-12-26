@@ -189,7 +189,7 @@ const QUESTIONS = [
   "Who do we call for outside help and who do we not?",
   "What counts as a safety issue here?",
   "How long does each room get?",
-  "Where are notes kept, who can see them and when are they shredded?",
+  "Where are notes kept, who can see them and when are they shredded? Shredding stops if a lawsuit or an investigation looks likely.",
 ];
 
 export default function TheSmallestRoom() {
@@ -753,11 +753,14 @@ export default function TheSmallestRoom() {
               <h3 className={HEAD}>When safety is at risk.</h3>
               <p>
                 <Pen className="stroke-[3.8]">Nobody owes anyone</Pen> a direct
-                conversation. The named people meet each of you alone, hear both
-                accounts and arrange for the two of you to work apart until the
-                named people decide. The one who spoke up keeps their shifts and
-                roles. Any change to those shifts and roles waits for the named
-                people, who check that nobody is punished for speaking up.
+                conversation. The named people meet each of you separately and
+                tell the one who spoke up before they contact the other. They
+                hear both accounts and arrange for the two of you to work apart
+                until they decide. If a court has ordered one of you to stay
+                away, that order comes first. Carry no messages between the two.
+                The one who spoke up keeps their shifts and roles. Any change to
+                those shifts and roles waits for the named people, who check
+                that nobody is punished for speaking up.
               </p>
             </div>
           </div>
@@ -798,9 +801,11 @@ export default function TheSmallestRoom() {
               <p>
                 Tell the neighbors who come for food how to reach the named
                 people too. Settle now whether outside help ever means the
-                police, who can put a neighbor at risk. Some states require
-                anyone who suspects child abuse to report it to child protection
-                or the police, so check that law first.
+                police, who can put a neighbor at risk. That choice is the
+                group’s. Anyone in danger can still call whoever they choose.
+                Never ask anyone to agree not to go to the police or a court.
+                Some states require anyone who suspects child abuse to report it
+                to child protection or the police, so check that law first.
               </p>
             </div>
             <div className={TEXT}>
@@ -820,7 +825,11 @@ export default function TheSmallestRoom() {
                 co-op follows helps it if a worker sues. Once a co-op has
                 fifteen employees, federal law bars punishing anyone for a
                 discrimination complaint. Some federal protections and many
-                state laws reach smaller co-ops, so check yours.
+                state laws reach smaller co-ops, so check yours. Colorado’s
+                covers a co-op with one employee. It makes the co-op keep
+                discrimination complaints for at least five years, even spoken
+                ones. Never punish anyone for talking with coworkers or a
+                government agency about pay, safety or harassment.
               </p>
             </div>
           </div>
