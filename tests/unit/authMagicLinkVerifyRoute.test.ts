@@ -262,16 +262,22 @@ describe("POST /api/auth/magic-link/verify with a guest draft", () => {
       draftPayload,
     });
     upsertMock.mockResolvedValue({ id: "u1", email: "a@b.c" });
-    draftUpsertMock.mockResolvedValue({ id: "d1", payload: draftPayload });
+    draftUpsertMock.mockResolvedValue({
+      id: "d1",
+      payload: draftPayload,
+      updatedAt: new Date("2026-12-21T10:00:00.000Z"),
+    });
     createSessionForUserMock.mockResolvedValue({
       token: "sess",
       expiresAt: new Date(),
     });
   });
 
-  it("saves the draft to the account and links its images", async () => {
+  it("saves the draft to the account, says which save it made and links its images", async () => {
     const res = await spend();
-    expect(res.headers.get("location")).toContain("/create/review?syncDraft=1");
+    expect(res.headers.get("location")).toBe(
+      "https://x.test/create/review?syncDraft=1&draftRevision=2026-12-21T10%3A00%3A00.000Z",
+    );
     expect(draftUpsertMock).toHaveBeenCalledWith({
       where: { userId: "u1" },
       create: { userId: "u1", payload: draftPayload },
@@ -370,7 +376,7 @@ describe("POST /api/auth/magic-link/verify with a guest draft", () => {
 
     it("puts the link's draft in its place", async () => {
       const res = await spend(replace);
-      expect(res.headers.get("location")).toBe(
+      expect(res.headers.get("location")).toContain(
         "https://x.test/create/review?syncDraft=1",
       );
       expect(draftUpsertMock).toHaveBeenCalledWith({

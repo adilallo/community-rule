@@ -41,7 +41,9 @@ import { hashSessionToken, newSessionToken } from "./hash";
  *    `getSession` and `getSessionUser` answer null for it, which closes every
  *    route by default. A route that serves the invited Rule itself asks
  *    `getRuleReader`, and `tests/unit/inviteSessionAccess.test.ts` lists
- *    those routes. A login in the same browser replaces the session.
+ *    those routes. A copy made in one belongs to the account, so only its
+ *    files (`inviteFileIds`) open, for the page that shows the finished copy.
+ *    A login in the same browser replaces the session.
  * 6. **Guest claims.** New sessions do not attach guest Rules. Claims travel
  *    with the login request and wait on the session until attach or decline.
  */
@@ -64,6 +66,7 @@ export type SessionInfo = {
 type StoredSession = SessionInfo & {
   kind: SessionKind;
   inviteRuleIds: string[];
+  inviteFileIds: string[];
 };
 
 function asSessionKind(value: string): SessionKind {
@@ -100,6 +103,7 @@ async function readStoredSession(): Promise<StoredSession | null> {
     tokenHash: session.tokenHash,
     pendingGuestClaimHashes: parseClaimHashList(session.pendingGuestClaimHashes),
     inviteRuleIds: session.inviteRuleIds,
+    inviteFileIds: session.inviteFileIds,
   };
 }
 
@@ -144,6 +148,34 @@ export async function getRuleReader(
     user: mayRead ? { ...session.user, sessionKind: session.kind } : null,
     isInviteSession,
   };
+}
+
+/**
+ * Lets this invitation session show these files. Pass only files it just
+ * copied: they open whatever Rule they belong to.
+ */
+export async function openFilesToInviteSession(
+  fileIds: string[],
+): Promise<void> {
+  if (fileIds.length === 0) return;
+  const tokenHash = await sessionTokenHashFromRequest();
+  if (!tokenHash) return;
+  try {
+    await prisma.session.updateMany({
+      where: { tokenHash, kind: "invite" },
+      data: { inviteFileIds: { push: fileIds } },
+    });
+  } catch (err) {
+    // The copy is saved. Failing here would have the person make a second one.
+    logger.warn("[session] could not open a copy's files", err);
+  }
+}
+
+export async function inviteSessionMayReadFile(
+  fileId: string,
+): Promise<boolean> {
+  const session = await readStoredSession();
+  return session?.kind === "invite" && session.inviteFileIds.includes(fileId);
 }
 
 /**

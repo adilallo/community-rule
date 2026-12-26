@@ -2,7 +2,11 @@ import type { Prisma, RuleDraft } from "@prisma/client";
 import type { CreateFlowState } from "../../app/(app)/create/types";
 import { buildPublishPayload } from "../create/buildPublishPayload";
 import { wouldEmptyCreateFlowDraft } from "../create/draftHydrationUtils";
-import { answersVersion } from "../create/finishedAnswers";
+import {
+  answersVersion,
+  createFlowStateHasAnswers,
+  withoutAddress,
+} from "../create/finishedAnswers";
 import { migrateLegacyCreateFlowState } from "../create/migrateLegacyCreateFlowState";
 import { prisma } from "./db";
 import { savedRuleWithContent } from "./savedRules";
@@ -46,6 +50,24 @@ function isVersion(draft: RuleDraft, version: DraftVersion): boolean {
     stored !== null &&
     version.answers !== undefined &&
     answersVersion(stored) === version.answers
+  );
+}
+
+/**
+ * True when saving `incoming` would delete answers it was not made from: the
+ * account's draft is another save than the one `incoming` started as, and says
+ * something else.
+ */
+export function replacesAnotherDraft(
+  incoming: CreateFlowState,
+  account: RuleDraft | null,
+): boolean {
+  if (!account) return false;
+  const saved = withoutAddress(storedAnswers(account));
+  return (
+    createFlowStateHasAnswers(saved) &&
+    incoming.serverDraftRevision !== account.updatedAt.toISOString() &&
+    answersVersion(withoutAddress(incoming)) !== answersVersion(saved)
   );
 }
 
@@ -147,11 +169,13 @@ async function isAlreadyFinished(
 export type SaveRuleDraftResult =
   | { status: "saved"; draft: RuleDraft }
   | { status: "alreadyFinished" }
-  | { status: "wouldEmpty" };
+  | { status: "wouldEmpty" }
+  | { status: "anotherDraft"; revision: string };
 
 /**
  * Save the account's draft. Answers that Finish already saved as a Rule are
- * not put back, or Profile would show that Rule as in progress.
+ * not put back, or Profile would show that Rule as in progress. The look at
+ * the other draft and the write share one lock, so no save can slip in between.
  */
 export async function saveRuleDraftForUser(
   userId: string,
@@ -172,6 +196,10 @@ export async function saveRuleDraftForUser(
           result: { status: "alreadyFinished" },
           files: isSource ? await removeDraft(tx, existing) : [],
         };
+      }
+      if (existing && replacesAnotherDraft(payload, existing)) {
+        const revision = existing.updatedAt.toISOString();
+        return { result: { status: "anotherDraft", revision }, files: [] };
       }
       const json = payload as Prisma.InputJsonValue;
       const draft = await tx.ruleDraft.upsert({

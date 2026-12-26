@@ -120,6 +120,7 @@ function openSession(kind: "login" | "invite", inviteRuleIds: string[] = []) {
     tokenHash: "hash",
     kind,
     inviteRuleIds,
+    inviteFileIds: [],
     expiresAt: new Date(Date.now() + 60_000),
     pendingGuestClaimHashes: null,
     user: admin,

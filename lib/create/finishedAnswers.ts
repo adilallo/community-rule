@@ -12,6 +12,7 @@ const NOT_ANSWERS = new Set([
   "inviteAttempt",
   "methodSectionsPinCommitted",
   "pendingTemplateAction",
+  "storedCardIds",
   "templateReviewBackSlug",
   "templateReviewEntryFromCreateFlow",
 ]);
@@ -60,6 +61,13 @@ export function givenAnswers(state: CreateFlowState): Record<string, unknown> {
     if (!isBlank(saved) && !isUntouched(key, saved)) answers[key] = saved;
   }
   return answers;
+}
+
+/** The address says where a login link went. It is no answer about a community. */
+export function withoutAddress(
+  answers: CreateFlowState | null,
+): CreateFlowState {
+  return { ...answers, communitySaveEmail: undefined };
 }
 
 /** True once a person has given an answer: only then is there a draft to lose. */

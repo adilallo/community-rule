@@ -23,10 +23,12 @@ grants only the access described below.
 | POST | `/api/user/email-change/request` | Session. Request a link at the new address. | JSON acknowledgement. |
 | GET, POST | `/api/user/email-change/verify` | Link token. GET opens `/email-change/confirm`. POST applies the address change. | Redirect. |
 | DELETE | `/api/user/me` | Session. Delete the account and clear cookies. | JSON acknowledgement. |
-| GET, PUT, DELETE | `/api/drafts/me` | Session. Read, save or remove your draft. Supply `?revision=` on DELETE to protect a newer save. | JSON draft or null, save result or deletion acknowledgement. |
+| GET, PUT, DELETE | `/api/drafts/me` | Session. Read, save or remove your draft. PUT refuses to replace another draft (409, `details.anotherDraft`) unless `serverDraftRevision` in the payload names it. Supply `?revision=` on DELETE to protect a newer save. | JSON draft or null, save result or deletion acknowledgement. |
 | POST | `/api/uploads` | Multipart `file` and `purpose`. Guests can send `communityAvatar` with Content-Length. A session also allows `customMethodAttachment`. | JSON file metadata. The server attempts to set a guest grant cookie. |
 | GET | `/api/uploads/[id]` | Depends on the linked Rule, draft or upload grant. See below. | File bytes with the stored content type. PDFs download as attachments. |
 | GET | `/api/create-flow/methods` | Public. Supply `section` for methods or core values. | JSON catalog. |
+| POST | `/api/create-flow/started` | Anyone. The browser sends it, empty and without cookies, when a new Rule gets its first answer. Adds one to that week's total. Limited per network and for the whole site. | 204. |
+| POST | `/api/visits` | Anyone. The browser sends `path`, and as `from` the name of the website the person came from, without cookies. Adds one to the page's total for the day and the website's for the week. The server decides which names it keeps. Nothing is counted with `DNT: 1`, for a page that shows a Rule, or over the limits. | 204, counted or not. |
 | GET | `/api/templates` | Public. Repeat `facet.<group>=<value>` to rank templates. | JSON templates and optional scores. |
 | GET | `/api/templates/[slug]` | Public. Read one template. | JSON template with composition. |
 | POST | `/api/use-cases/[slug]/duplicate` | Session. Copy an available example Rule. | JSON copy summary. |
@@ -73,7 +75,8 @@ redirects with 303. Keep links, tokens and cookies out of logs and reports.
   its read policy, including link access for a shared-by-link Rule when
   someone has the file URL. Draft files require the draft owner. Unattached
   files require the uploader's account or a signed-out browser with the
-  grant. Denied reads return 404.
+  grant. An invitation session also reads the files of a copy it made, though
+  not the copy itself. Denied reads return 404.
 
 See [Rule visibility](../lib/ruleVisibility.ts), [share permissions](../lib/server/ruleShare.ts)
 and [file reads](../app/api/uploads/[id]/route.ts) for the checks behind these distinctions.
