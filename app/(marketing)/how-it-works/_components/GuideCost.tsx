@@ -1,6 +1,7 @@
 import messages from "../../../../messages/en/index";
 import LegalAskOrganizerLink from "../../_components/LegalAskOrganizerLink";
 import LinkedText from "./LinkedText";
+import { LIGHT_PANEL_LINK_CLASS } from "./textLink";
 
 const { cost, links } = messages.pages.howItWorks;
 
@@ -29,7 +30,10 @@ export default function GuideCost() {
             </h3>
             <p>
               <LinkedText text={cost.unsure.body} phrase={links.tellUs}>
-                <LegalAskOrganizerLink label={links.tellUs} />
+                <LegalAskOrganizerLink
+                  label={links.tellUs}
+                  className={LIGHT_PANEL_LINK_CLASS}
+                />
               </LinkedText>
             </p>
           </div>
