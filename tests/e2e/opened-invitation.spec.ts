@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
 import { PrismaClient } from "@prisma/client";
 import { hashSessionToken } from "../../lib/server/hash";
+import { onThrowawayDatabase } from "../utils/throwawayDatabase";
 
 /**
  * One browser with an opened invitation and no login. Skipped unless
@@ -17,6 +18,8 @@ const prisma = new PrismaClient({
   datasourceUrl: databaseUrl || undefined,
   log: [],
 });
+// Refuses before a test writes anything.
+test.beforeAll(() => onThrowawayDatabase(prisma, databaseUrl, async () => {}));
 test.afterAll(() => prisma.$disconnect());
 
 const LOGIN = "Log in to CommunityRule";
