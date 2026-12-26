@@ -241,7 +241,7 @@ function MultiSelectView({
       ) : null}
       {errorMessage ? (
         <p
-          className={`w-full ${chipLabelClass} text-[color:var(--color-content-default-negative-primary)]`}
+          className="w-full text-small-paragraph text-[color:var(--color-content-default-negative-primary)]"
           role="alert"
         >
           {errorMessage}

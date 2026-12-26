@@ -427,6 +427,7 @@
   --color-border-default-secondary: var(--color-gray-800);
   --color-border-default-tertiary: var(--color-gray-600);
   --color-border-default-control: var(--color-gray-400);
+  --color-border-default-field: #636363;
   --color-border-default-utility-info: var(--color-royal-blue-royal-blue300);
   --color-border-default-utility-negative: var(--color-red-red300);
   --color-border-default-utility-positive: var(--color-kiwi-kiwi300);
@@ -1919,7 +1920,7 @@
   appearance: none;
   width: 100%;
   min-width: 0;
-  border: 1px solid var(--color-border-default-control);
+  border: 1px solid var(--color-border-default-field);
   border-radius: var(--radius-200);
   background-color: var(--color-surface-default-secondary);
   color: var(--color-content-default-primary);
