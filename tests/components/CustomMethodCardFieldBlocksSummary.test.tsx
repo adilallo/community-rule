@@ -96,4 +96,28 @@ describe("CustomMethodCardFieldBlocksSummary", () => {
       }),
     ).not.toBeInTheDocument();
   });
+
+  it("says once that an upload failed", async () => {
+    render(
+      <CustomMethodCardFieldBlocksSummary
+        blocks={[{ kind: "upload", id: "u1", blockTitle: "Attachment" }]}
+        onBlocksChange={() => undefined}
+      />,
+    );
+
+    fireEvent.change(
+      screen.getByLabelText(uploadCopy.uploadFileInputAriaLabel, {
+        selector: "input",
+      }),
+      { target: { files: [new File([], "empty.png", { type: "image/png" })] } },
+    );
+    expect(screen.getByRole("status")).toHaveTextContent(
+      messages.create.upload.uploading,
+    );
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      messages.create.upload.errors.empty,
+    );
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+  });
 });
