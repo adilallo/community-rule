@@ -72,7 +72,7 @@ const AskOrganizerInquiryModalContainer = memo<AskOrganizerInquiryModalProps>(
         description: t("leaveDescription"),
         proceedText: t("leaveProceed"),
         cancelText: t("leaveCancel"),
-        keepFirst: true,
+        keepLast: true,
       },
     );
     const close = useCallback(() => {
