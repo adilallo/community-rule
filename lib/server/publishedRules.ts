@@ -6,7 +6,10 @@ import {
   type RuleVisibility,
 } from "../publishedRuleAccess";
 import { communityLogoUrl } from "../create/communityLogoUrl";
-import { withoutTypeAndPlace } from "../create/publishedRuleAnalytics";
+import {
+  withoutPickedPlace,
+  withoutTypeAndPlace,
+} from "../create/publishedRuleAnalytics";
 import { withoutLibraryWordingRecord } from "../create/finishedCardWording";
 import { withoutHowToSuggestChanges } from "../create/howToSuggestChanges";
 import { readableSurfaceColor } from "../create/previewSurfaceColor";
@@ -99,7 +102,7 @@ function toPublicRule(row: {
     id: row.id,
     title: row.title,
     summary: row.summary,
-    document: row.document,
+    document: withoutPickedPlace(row.document),
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
     isListed: isListedPublishedRule({ visibility: row.visibility }),
@@ -108,7 +111,9 @@ function toPublicRule(row: {
 
 /** The document as anyone but its owner may receive it. */
 function documentForReader<T>(document: T): T {
-  return withoutTypeAndPlace(withoutLibraryWordingRecord(document));
+  return withoutTypeAndPlace(
+    withoutPickedPlace(withoutLibraryWordingRecord(document)),
+  );
 }
 
 async function resolveAccessForRow(opts: {

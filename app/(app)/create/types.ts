@@ -5,6 +5,7 @@
  * including step types, state management, and context interfaces.
  */
 
+import type { CommunityPlace } from "../../../lib/create/communityPlace";
 import type { CustomMethodCardFieldBlock } from "../../../lib/create/customMethodCardFieldBlocks";
 import type { MethodFacetApiSectionId } from "../../../lib/create/customRuleFacets";
 
@@ -115,6 +116,8 @@ export interface CreateFlowState {
   communityContext?: string;
   /** Optional city or region from the description step. */
   communityLocation?: string;
+  /** The place picked for that text. Read it with `placeOf`. */
+  communityPlace?: CommunityPlace;
   /** Email collected on the “Save your progress” step (Figma Flow — Text `20097:14948`). */
   communitySaveEmail?: string;
   /**
