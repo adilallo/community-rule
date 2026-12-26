@@ -62,9 +62,9 @@ shared database.** Use the pre-release command to give them a fresh one.
   `ruleCountsDatabase` checks which finished Rules count toward launch totals.
 - `weeklyCountsDatabase` checks that Postgres picks the week and that counts
   arriving at once all add up. It deletes rows for weeks from 2030 on.
-- `visitCountsDatabase` checks the visit totals. It empties the
-  `PageVisitCount` and `OutsideSiteCount` tables, so it first refuses any
-  address that is not on this machine and the usual development port 5432.
+- `visitCountsDatabase` checks the visit totals. It empties both the
+  `PageVisitCount` and `OutsideSiteCount` tables. It requires a loopback
+  host, an explicit port other than 5432 and a matching database name.
 - `tests/unit/seedPilotRulesDatabase.test.ts` and
   `tests/unit/seedTeamRuleDatabase.test.ts` rewrite and delete Rules with
   a pilot’s name or the team Rule’s name. Each uses two connections to
