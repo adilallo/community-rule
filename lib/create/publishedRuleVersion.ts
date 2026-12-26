@@ -1,5 +1,6 @@
 import { canonicalJson } from "./canonicalJson";
 import { shortHash } from "./shortHash";
+import { withoutExtraSections } from "./withoutExtraSections";
 
 type RuleContent = {
   title: string;
@@ -14,7 +15,9 @@ type RuleContent = {
  *
  * Has to come out the same for what a save sends and for what the server gives
  * back. The server adds the kind of community and the place to a document
- * without them, and a photo gives a slightly different color in each browser.
+ * without them and leaves out sections of what is not in the Rule, which a copy
+ * kept in a tab can still have. A photo gives a slightly different color in each
+ * browser.
  */
 export function publishedRuleVersion({
   title,
@@ -26,7 +29,7 @@ export function publishedRuleVersion({
     communityLocation: _place,
     surfaceColor: _color,
     ...content
-  } = document;
+  } = withoutExtraSections(document);
   return shortHash(
     canonicalJson([title.trim(), summary?.trim() || null, content]),
   );

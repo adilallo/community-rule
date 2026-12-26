@@ -441,6 +441,34 @@ describe("a Rule somebody saved after the edit was started", () => {
     expect(warning()).toBeNull();
   });
 
+  it("says nothing when the first tab's copy still has a section of something not in the Rule", async () => {
+    const kept = {
+      ...RULE,
+      document: {
+        ...RULE.document,
+        customMethodCardFieldBlocksById: {
+          "tool-library": [
+            {
+              kind: "text",
+              id: "b-loans",
+              blockTitle: "Loans",
+              placeholderText: "Two weeks at a time.",
+            },
+          ],
+        },
+      },
+    };
+    const draft = {
+      ...createFlowStateForEditingPublishedRule(kept),
+      title: "Fern Street Farm",
+    };
+    vi.mocked(loadServerDraft).mockResolvedValue({ ok: true, draft });
+    openPage();
+    await waitFor(() => expect(save()).toBeEnabled());
+    expect(stored().title).toBe("Fern Street Farm");
+    expect(warning()).toBeNull();
+  });
+
   it("says nothing about a draft from before the version was kept", async () => {
     const { editingRuleVersion: _version, ...oldDraft } = EDIT;
     vi.mocked(loadServerDraft).mockResolvedValue({ ok: true, draft: oldDraft });
