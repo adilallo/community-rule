@@ -110,6 +110,8 @@ for (const view of [
     });
 
     test("turning the link off asks first", async ({ page }) => {
+      // A dialog that is still moving in has no fixed place to measure.
+      await page.emulateMedia({ reducedMotion: "reduce" });
       const calls = await openShare(page);
       const dialog = page.getByRole("dialog");
       const address = dialog.getByRole("textbox", {
