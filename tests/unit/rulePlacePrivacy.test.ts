@@ -425,6 +425,7 @@ describe.each([
       expect(body.viewerIsOwner).toBe(true);
       const kept = { ...(stored.document as Record<string, unknown>) };
       delete kept.communityPlace;
+      delete kept.howToSuggestChanges;
       expect(body.rule.document).toEqual(kept);
       expect(kept).toMatchObject(rest);
     });

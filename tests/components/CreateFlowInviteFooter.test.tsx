@@ -488,8 +488,8 @@ describe("Invite your members footer", () => {
         return { saveId, sent: sent as CreateFlowState };
       };
       const everyone = [
-        "rosa@example.org",
         "sam@example.org",
+        "rosa@example.org",
         "ana@example.org",
       ];
 
