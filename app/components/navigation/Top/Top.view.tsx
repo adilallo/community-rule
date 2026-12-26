@@ -231,10 +231,16 @@ function TopView({
             </AuthCell>
           )}
           <div className="flex min-h-11 max-md:contents md:col-start-3 md:row-start-1">
-            {/* Without Log in the tab goes on over its room. */}
+            {/* Without Log in the tab goes on over its room. From a desktop up
+                that room is Profile's, so enlarged words don't overlap. */}
             <div
-              className={`pointer-events-none relative grow max-md:hidden ${logIn ? "" : "text-[length:var(--text-label-xxs)] md:mr-[var(--space-300)] md:min-w-[calc(var(--log-in)+14px)] lg:mr-[var(--space-600)]"}`}
-              style={{ "--log-in": `${authWidths.logIn}em` } as CSSProperties}
+              className={`pointer-events-none relative grow max-md:hidden ${logIn ? "" : "text-[length:var(--text-label-xxs)] md:mr-[var(--space-300)] md:min-w-[calc(var(--log-in)+14px)] lg:mr-[var(--space-600)] lg:min-w-[calc(var(--profile)+36px)] lg:text-[length:var(--text-label-m)]"}`}
+              style={
+                {
+                  "--log-in": `${authWidths.logIn}em`,
+                  "--profile": `${authWidths.profile}em`,
+                } as CSSProperties
+              }
             >
               {folderTop ? <TabEnd className="-left-8 right-0" /> : null}
             </div>
