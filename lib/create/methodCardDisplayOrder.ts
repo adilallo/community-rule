@@ -28,17 +28,22 @@ export function orderCardIdsLikeDeck(
 /**
  * A section's picked cards in the order to list them. The saved ids stay in
  * pick order, so read them through here wherever cards are shown or printed.
+ * A finished Rule opened for editing keeps its order, and new cards follow.
  */
 export function pickedCardIdsInDeckOrder(
   state: CreateFlowState,
   section: MethodFacetApiSectionId,
 ): string[] {
   const { selectedIdsStateKey } = CUSTOM_RULE_FACET_BY_GROUP.get(section)!;
-  return orderCardIdsLikeDeck(
+  const inDeckOrder = orderCardIdsLikeDeck(
     section,
     (state[selectedIdsStateKey] as string[] | undefined) ?? [],
     templatePathFromState(state)?.slug,
   );
+  const stored = (state.storedCardIds ?? []).filter((id) =>
+    inDeckOrder.includes(id),
+  );
+  return [...new Set([...stored, ...inDeckOrder])];
 }
 
 /**
