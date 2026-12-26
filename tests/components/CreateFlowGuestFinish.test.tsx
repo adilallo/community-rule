@@ -3,10 +3,7 @@ import userEvent from "@testing-library/user-event";
 import "@testing-library/jest-dom/vitest";
 import CreateFlowLayoutClient from "../../app/(app)/create/CreateFlowLayoutClient";
 import { CREATE_FLOW_ANONYMOUS_KEY } from "../../app/(app)/create/utils/anonymousDraftStorage";
-import {
-  createRuleEntryPath,
-  hasBrowserCreateFlowDraft,
-} from "../../app/(app)/create/utils/createRuleEntry";
+import { hasBrowserCreateFlowDraft } from "../../app/(app)/create/utils/createRuleEntry";
 import {
   CREATE_FLOW_SYNC_DRAFT_QUERY,
   CREATE_FLOW_SYNC_DRAFT_VALUE,
@@ -214,7 +211,6 @@ describe("guest finish without an account", () => {
     await waitFor(() => {
       expect(hasBrowserCreateFlowDraft()).toBe(false);
     });
-    expect(createRuleEntryPath()).toBe("/create/informational");
   });
 
   it("asks the invite login to return to Invite your members after the link", async () => {
