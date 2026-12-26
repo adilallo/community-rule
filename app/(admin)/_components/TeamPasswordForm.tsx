@@ -11,7 +11,7 @@ export default function TeamPasswordForm({
   button: string;
   /** Set after a wrong password. */
   error?: string;
-  action: (formData: FormData) => Promise<void>;
+  action: (_formData: FormData) => Promise<void>;
 }) {
   return (
     <section className="page-container section-space flex flex-col gap-4 text-[var(--color-content-default-primary)]">

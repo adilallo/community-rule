@@ -23,7 +23,7 @@ function start(network: string, headers: Record<string, string> = {}) {
   );
 }
 
-async function statuses(times: number, network: (i: number) => string) {
+async function statuses(times: number, network: (_i: number) => string) {
   const seen: Record<number, number> = {};
   for (let i = 0; i < times; i += 1) {
     const { status } = await start(network(i));
