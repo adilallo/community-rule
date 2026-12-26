@@ -7,7 +7,10 @@ import {
   resetAnonymousDraftWriteTracking,
 } from "../../app/(app)/create/utils/anonymousDraftStorage";
 import { createFlowStateForEditingPublishedRule } from "../../lib/create/beginEditingPublishedRule";
-import { writeLastPublishedRule } from "../../lib/create/lastPublishedRule";
+import {
+  readLastPublishedRule,
+  writeLastPublishedRule,
+} from "../../lib/create/lastPublishedRule";
 import { readLogoDraft } from "../../lib/create/logoDraft";
 import type { CreateFlowState } from "../../app/(app)/create/types";
 import {
@@ -36,6 +39,10 @@ vi.mock("next/navigation", () => ({
 vi.mock("../../lib/create/api", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../lib/create/api")>()),
   fetchAuthSession: vi.fn(async () => ({ user: null })),
+  loadPublishedRuleDetail: vi.fn(async () => ({
+    ok: true,
+    detail: { viewerIsOwner: true, rule: readLastPublishedRule() },
+  })),
 }));
 
 const OWN_CARD = "b7c0a9f3-0000-4000-8000-000000000001";

@@ -12,6 +12,7 @@ import {
   renderWithProviders as render,
   screen,
 } from "../utils/test-utils";
+import { ruleIsUnchanged } from "../utils/ruleSaveCheck";
 
 /**
  * The page against a stand-in server that keeps rows and counts mails as the
@@ -246,6 +247,7 @@ describe("Finish, when the server's answer is late or missing", () => {
     const [state, setState] = useState(start);
     useEffect(() => keepDraft(state), [state]);
     const finish = useCreateFlowFinalize({
+      checkBeforeSave: ruleIsUnchanged,
       state,
       router: { push },
       openLogin: vi.fn(),

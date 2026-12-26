@@ -260,9 +260,11 @@ export function SignedInDraftHydration({
 
   if (loadFailed) {
     const copy = messages.create.draftHydration;
-    // Without the draft the first step would look like a new Rule.
+    const failedOn = parseCreateFlowScreenFromPathname(pathname ?? null);
+    // Without the draft the first step would look like a new Rule, and an edit
+    // like a Rule nobody has changed.
     const mustRetry =
-      parseCreateFlowScreenFromPathname(pathname ?? null) === FIRST_STEP &&
+      (failedOn === FIRST_STEP || failedOn === "edit-rule") &&
       !createFlowStateHasAnswers(state);
     return (
       <CreateFlowToast
