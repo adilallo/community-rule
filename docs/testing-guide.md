@@ -50,7 +50,8 @@ Postgres works out the week and adds to the totals. The file empties the
 `WeeklyCount` table.
 
 **Visit totals** (`tests/unit/visitCountsDatabase.test.ts`): the same setup. The
-file empties the `PageVisitCount` and `OutsideSiteCount` tables.
+file empties the `PageVisitCount` and `OutsideSiteCount` tables, so it refuses
+any address that is not on this machine and the usual development port 5432.
 
 **Pilot and team Rule seeds** (`tests/unit/seedPilotRulesDatabase.test.ts`,
 `tests/unit/seedTeamRuleDatabase.test.ts`): the same setup. They rewrite

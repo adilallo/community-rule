@@ -35,11 +35,26 @@ const MONDAY_MORNING = "2031-02-10T00:30:00-07:00";
  * (docs/testing-guide.md).
  */
 describe.skipIf(databaseUrl === "")("Visit totals on Postgres", () => {
-  const clear = () =>
-    Promise.all([
-      prisma.pageVisitCount.deleteMany(),
-      prisma.outsideSiteCount.deleteMany(),
-    ]);
+  /** Empties both tables, so it first asks this same client where it is. */
+  const clear = async () => {
+    const { hostname, port, pathname, searchParams } = new URL(databaseUrl);
+    const [{ name }] = await prisma.$queryRaw<{ name: string }[]>`
+      SELECT current_database()::text AS name`;
+    if (
+      (hostname !== "127.0.0.1" && hostname !== "localhost") ||
+      searchParams.has("host") ||
+      // The port of the development database in docker-compose.yml.
+      port === "" ||
+      port === "5432" ||
+      name !== pathname.slice(1)
+    ) {
+      throw new Error(
+        "TEST_DATABASE_URL must name a throwaway database on this machine, on a port other than 5432.",
+      );
+    }
+    await prisma.pageVisitCount.deleteMany();
+    await prisma.outsideSiteCount.deleteMany();
+  };
   const clock = (at: string) => vi.setSystemTime(new Date(at));
 
   beforeEach(async () => {
