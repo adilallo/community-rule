@@ -21,6 +21,7 @@ import { logRouteError } from "../../../../../lib/server/requestId";
 import { withoutHowToSuggestChanges } from "../../../../../lib/create/howToSuggestChanges";
 import { copyNamedUploadsForRule } from "../../../../../lib/server/uploads/copyNamedUploads";
 import { nextCopyTitle } from "../../../../../lib/create/nextCopyTitle";
+import { withoutPickedPlace } from "../../../../../lib/create/publishedRuleAnalytics";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
@@ -64,6 +65,9 @@ export const POST = apiRoute<RouteContext>(
       return capReached(ACCOUNT_RULE_CAP_MESSAGE);
     }
 
+    const document = withoutHowToSuggestChanges(
+      withoutPickedPlace(source.document),
+    );
     const newRule = await prisma.$transaction(async (tx) => {
       // Two presses close together would both read the same free name.
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${user.id}, 0))`;
@@ -79,7 +83,7 @@ export const POST = apiRoute<RouteContext>(
             owned.map((rule) => rule.title),
           ),
           summary: source.summary,
-          document: withoutHowToSuggestChanges(source.document),
+          document,
           communityPlace: source.communityPlace ?? undefined,
           uneditedCopy: true,
         },
@@ -87,7 +91,7 @@ export const POST = apiRoute<RouteContext>(
     });
     try {
       await copyNamedUploadsForRule({
-        document: source.document,
+        document,
         sourceRuleId: source.id,
         destRuleId: newRule.id,
         userId: user.id,

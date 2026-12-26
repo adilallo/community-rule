@@ -165,6 +165,20 @@ describe("finishing a Rule with a place", () => {
     expect(saved.document).not.toHaveProperty("communityPlace");
   });
 
+  it.each([
+    ["with an account", owner],
+    ["without one", null],
+  ])("takes no place inside the document %s", async (_, user) => {
+    getSessionUserMock.mockResolvedValue(user);
+    const { document } = rule(LABEL);
+    const saved = await finish({
+      ...rule(LABEL),
+      document: { ...document, communityPlace: PLACE },
+    });
+    expect(saved.document).toEqual(document);
+    expect(saved.communityPlace).toBe(Prisma.DbNull);
+  });
+
   it("takes the names from the list, not from the page", async () => {
     const saved = await finish(
       rule(LABEL, { ...PLACE, state: "Atlantis", country: "Atlantis" }),
@@ -208,6 +222,16 @@ describe("finishing a Rule with a place", () => {
 describe("editing a Rule with a place", () => {
   it("keeps the place, and an untouched Rule still counts as unchanged", async () => {
     const saved = await edit(rule(LABEL));
+    expect(saved.communityPlace).toEqual(PLACE);
+    expect(saved.uneditedCopy).toBe(true);
+  });
+
+  it("drops a place inside the document, which is no edit", async () => {
+    const { document } = rule(LABEL);
+    const withPlace = { ...document, communityPlace: OTHER };
+    stored.document = withPlace;
+    const saved = await edit({ ...rule(LABEL), document: withPlace });
+    expect(saved.document).toEqual(document);
     expect(saved.communityPlace).toEqual(PLACE);
     expect(saved.uneditedCopy).toBe(true);
   });
