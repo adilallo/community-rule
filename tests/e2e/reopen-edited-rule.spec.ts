@@ -268,6 +268,8 @@ test.describe("coming back to changes to a finished Rule", () => {
 
     // Another tab, so the tab with the edit stays as the person left it.
     const other = await context.newPage();
+    // One login mail in 20 seconds goes out per network address.
+    await other.setExtraHTTPHeaders({ "x-forwarded-for": `work-${email}` });
     await logIn(other, `work-${email}`);
     await other.close();
     await page.reload({ waitUntil: "networkidle" });
