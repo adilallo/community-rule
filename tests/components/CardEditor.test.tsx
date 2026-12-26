@@ -270,14 +270,14 @@ describe("a library card", () => {
   });
 
   it("shows a note to the writer beside the box, never as its text", async () => {
-    openDeck(CommunicationMethodsScreen, {
-      selectedCommunicationMethodIds: ["records-about-people"],
+    openDeck(DecisionApproachesScreen, {
+      selectedDecisionApproachIds: ["spending-limits"],
     });
-    await openCard("records-about-people");
-    await press("Core principle and scope");
+    await openCard("spending-limits");
+    await press("Core principle");
     expect(box()).toHaveValue("");
     expect(box()).toHaveAccessibleDescription(
-      /Keeping no records about the people we serve is a choice/,
+      /These limits suit a small group with no yearly budget/,
     );
   });
 });
