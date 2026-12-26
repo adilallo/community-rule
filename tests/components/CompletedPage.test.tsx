@@ -19,7 +19,7 @@ import {
   CREATE_FLOW_COMPLETED_CELEBRATE_QUERY,
   CREATE_FLOW_COMPLETED_CELEBRATE_VALUE,
 } from "../../app/(app)/create/utils/flowSteps";
-import { createRuleEntryPath } from "../../app/(app)/create/utils/createRuleEntry";
+import { CREATE_ROUTES } from "../../app/(app)/create/utils/createFlowPaths";
 import { CREATE_FLOW_ANONYMOUS_KEY } from "../../app/(app)/create/utils/anonymousDraftStorage";
 import { formatInviteLastChanged } from "../../lib/create/inviteLastChanged";
 import { ruleSurfaceColor } from "../../lib/create/previewSurfaceColor";
@@ -104,12 +104,14 @@ describe("CompletedScreen", () => {
     expect(headings[0]).toHaveTextContent("No finished Rule here yet");
     fireEvent.click(screen.getByRole("link", { name: "Create rule" }));
     await waitFor(() => {
-      expect(testRouter.push).toHaveBeenCalledWith(createRuleEntryPath());
+      expect(testRouter.push).toHaveBeenCalledWith(
+        CREATE_ROUTES.createFirstStep,
+      );
     });
     expect(testRouter.replace).not.toHaveBeenCalled();
   });
 
-  it("asks before a draft in the account is deleted for a new Rule", async () => {
+  it("opens the first step, which shows a draft in the account", async () => {
     vi.stubEnv("NEXT_PUBLIC_ENABLE_BACKEND_SYNC", "true");
     loadServerDraft.mockResolvedValue({
       ok: true,
@@ -117,12 +119,8 @@ describe("CompletedScreen", () => {
     });
     render(<CompletedScreen />);
     fireEvent.click(screen.getByRole("link", { name: "Create rule" }));
-    expect(
-      await screen.findByRole("dialog", {
-        name: "Delete your draft and start a new Rule?",
-      }),
-    ).toBeVisible();
-    expect(testRouter.push).not.toHaveBeenCalled();
+    expect(testRouter.push).toHaveBeenCalledWith(CREATE_ROUTES.createFirstStep);
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     vi.unstubAllEnvs();
   });
 
@@ -133,7 +131,9 @@ describe("CompletedScreen", () => {
     );
     render(<CompletedScreen />);
     await waitFor(() => {
-      expect(testRouter.replace).toHaveBeenCalledWith(createRuleEntryPath());
+      expect(testRouter.replace).toHaveBeenCalledWith(
+        CREATE_ROUTES.createFirstStep,
+      );
     });
   });
 

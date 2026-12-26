@@ -11,6 +11,7 @@ import {
   type CreateFlowReviewReturnTarget,
   CREATE_FLOW_REVIEW_RETURN_QUERY_KEY,
   buildTemplateReviewHref,
+  draftStepToKeep,
   getNextStep,
   getPreviousStep,
   parseCreateFlowScreenFromPathname,
@@ -78,7 +79,7 @@ export function useCreateFlowNavigation(
     isCommunityCardStep(validStep) &&
     parseReviewReturnSearchParam(searchParams) === "review"
       ? "review"
-      : validStep;
+      : draftStepToKeep(validStep, state);
 
   useLayoutEffect(() => {
     if (!validStep || validStep === "completed" || validStep === "edit-rule") {
@@ -88,7 +89,7 @@ export function useCreateFlowNavigation(
     // Finish clears the wizard draft while this screen is still mounted.
     // Writing only `currentStep` would resurrect Invite your members.
     if (!draftHasKeys) return;
-    updateState({ currentStep: savedStep });
+    updateState({ currentStep: savedStep ?? undefined });
   }, [validStep, savedStep, state.currentStep, draftHasKeys, updateState]);
 
   useLayoutEffect(() => {

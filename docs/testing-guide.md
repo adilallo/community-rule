@@ -78,15 +78,18 @@ shared database.** Use the pre-release command to give them a fresh one.
 
 ### Browser sign-in fixtures
 
-**Save your progress to Profile** (`tests/e2e/save-progress-to-profile.spec.ts`):
-the tests that open a real login link need a local server with a throwaway
+**Save your progress to Profile** (`tests/e2e/save-progress-to-profile.spec.ts`)
+and **Send invitations with a login** (`tests/e2e/invite-login.spec.ts`): the
+tests that open a real login link need a local server with a throwaway
 database and no `CLOUDRON_MAIL_SMTP_SERVER`, so the links go to its log. Without
-`E2E_SERVER_LOG` they are skipped and the rest run against any server.
+`E2E_SERVER_LOG` they are skipped and the rest run against any server. The
+one with a waiting logo also needs `UPLOAD_ROOT`, a folder for uploads.
 
 ```bash
-npx next dev -H 127.0.0.1 -p 3140 > /tmp/dev.log 2>&1 &
+UPLOAD_ROOT=/tmp/uploads npx next dev -H 127.0.0.1 -p 3140 > /tmp/dev.log 2>&1 &
 E2E_SERVER_LOG=/tmp/dev.log BASE_URL=http://127.0.0.1:3140 \
-  npx playwright test tests/e2e/save-progress-to-profile.spec.ts --project=chromium
+  npx playwright test tests/e2e/save-progress-to-profile.spec.ts \
+  tests/e2e/invite-login.spec.ts --project=chromium
 ```
 
 Safari's engine turns `http://127.0.0.1` into `https` because of the site's
