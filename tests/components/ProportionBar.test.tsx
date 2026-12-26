@@ -58,11 +58,11 @@ describe("ProportionBar (behavioral tests)", () => {
   });
 
   it("handles all proportion states correctly", () => {
-    // Figma `17790:19708`: eight parts, then five, then two.
+    // Figma `17790:19708` drew eight parts first; the place question makes nine.
     const testCases = [
       { progress: "1-0" as const, expected: 0 },
-      { progress: "1-5" as const, expected: 5 / 8 },
-      { progress: "1-8" as const, expected: 1 },
+      { progress: "1-5" as const, expected: 5 / 9 },
+      { progress: "1-9" as const, expected: 1 },
       { progress: "2-0" as const, expected: 1 },
       { progress: "2-3" as const, expected: 1 + 3 / 5 },
       { progress: "2-4" as const, expected: 1 + 4 / 5 },

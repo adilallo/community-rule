@@ -8,26 +8,29 @@ describe("getProportionBarProgressForCreateFlowStep", () => {
     );
   });
 
-  it("advances proportion after structure for context and size", () => {
+  it("advances proportion after structure for context, place and size", () => {
     expect(getProportionBarProgressForCreateFlowStep("community-context")).toBe(
       "1-3",
     );
-    expect(getProportionBarProgressForCreateFlowStep("community-size")).toBe(
+    expect(getProportionBarProgressForCreateFlowStep("community-place")).toBe(
       "1-4",
+    );
+    expect(getProportionBarProgressForCreateFlowStep("community-size")).toBe(
+      "1-5",
     );
   });
 
-  it("maps the rest of Create Community onto part 1, with setup questions at 1-5", () => {
+  it("maps the rest of Create Community onto part 1, with setup questions at 1-6", () => {
     expect(getProportionBarProgressForCreateFlowStep("setup-questions")).toBe(
-      "1-5",
-    );
-    expect(getProportionBarProgressForCreateFlowStep("community-upload")).toBe(
       "1-6",
     );
-    expect(getProportionBarProgressForCreateFlowStep("community-save")).toBe(
+    expect(getProportionBarProgressForCreateFlowStep("community-upload")).toBe(
       "1-7",
     );
-    expect(getProportionBarProgressForCreateFlowStep("review")).toBe("1-8");
+    expect(getProportionBarProgressForCreateFlowStep("community-save")).toBe(
+      "1-8",
+    );
+    expect(getProportionBarProgressForCreateFlowStep("review")).toBe("1-9");
   });
 
   it("starts part 2 with one step filled on core-values", () => {

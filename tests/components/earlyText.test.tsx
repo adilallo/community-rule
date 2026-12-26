@@ -38,7 +38,6 @@ const descriptionStep = (
     stateField="communityContext"
     maxLength={200}
     multiline
-    locationField
   />
 );
 const emailStep = (
@@ -58,12 +57,6 @@ const boxes = [
     field: "communityContext",
     step: descriptionStep,
     text: "We mend bikes.",
-  },
-  {
-    label: "Where is your community based?",
-    field: "communityLocation",
-    step: descriptionStep,
-    text: "Leeds",
   },
   {
     label: "Email address",
@@ -210,7 +203,7 @@ it("holds text typed before the page was ready to the length limit", () => {
 });
 
 it("trims an address typed before the page was ready, once it is left", () => {
-  const { box } = openStep(boxes[3], "Ana@Example.org", { focused: true });
+  const { box } = openStep(boxes[2], "Ana@Example.org", { focused: true });
   expect(box).toHaveValue("Ana@Example.org");
   fireEvent.blur(box);
   expect(box).toHaveValue("ana@example.org");

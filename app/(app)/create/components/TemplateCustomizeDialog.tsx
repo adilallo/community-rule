@@ -2,7 +2,7 @@
 
 /**
  * Figma: "Modal / Customize (template)" (24991:40503).
- * Name, optional logo, description, and optional location before the
+ * Name, optional logo, description, and optional place before the
  * template decks.
  */
 
@@ -19,9 +19,15 @@ import { COMMUNITY_CONTEXT_FIELD_MAX_LENGTH } from "./FinalReviewCommunityContex
 import { useAskBeforeClosing } from "../../../hooks/useAskBeforeClosing";
 import { useBeforeUnloadGuard } from "../../../hooks/useBeforeUnloadGuard";
 import { useCommunityAvatarUpload } from "../hooks/useCommunityAvatarUpload";
+import { usePlaceField } from "../hooks/usePlaceField";
+import {
+  placeAnswerFrom,
+  savedPlaceAfter,
+  type SavedPlace,
+} from "../utils/placeAnswer";
+import { PlaceChoices } from "./PlaceChoices";
+import { searchPlaces } from "../../../../lib/create/searchPlaces";
 import type { TemplateCustomizeFields } from "../hooks/useTemplateReviewActions";
-
-const COMMUNITY_LOCATION_MAX_LENGTH = 200;
 
 const COUNT_WORD_KEYS = [
   "1",
@@ -75,11 +81,11 @@ export function TemplateCustomizeDialog({
   cardsCount,
   initialTitle,
   initialDescription,
-  initialLocation,
+  initialPlace,
   hideName = false,
   hideLogo = false,
   hideDescription = false,
-  hideLocation = false,
+  hidePlace = false,
   onClose,
   onContinue,
 }: {
@@ -89,15 +95,17 @@ export function TemplateCustomizeDialog({
   cardsCount: number;
   initialTitle: string;
   initialDescription: string;
-  initialLocation: string;
+  /** Must stay the same object while the dialog is open. */
+  initialPlace: SavedPlace;
   hideName?: boolean;
   hideLogo?: boolean;
   hideDescription?: boolean;
-  hideLocation?: boolean;
+  hidePlace?: boolean;
   onClose: () => void;
   onContinue: (_fields: TemplateCustomizeFields) => void;
 }) {
-  const copy = useMessages().create.templateCustomize;
+  const { templateCustomize: copy, community } = useMessages().create;
+  const placeCopy = community.communityPlace;
   const tName = useTranslation("create.community.communityName");
   const tDialogs = useTranslation("common.dialogs");
   const tContext = useTranslation("create.community.communityContext");
@@ -105,7 +113,7 @@ export function TemplateCustomizeDialog({
 
   const [title, setTitle] = useState(initialTitle);
   const [description, setDescription] = useState(initialDescription);
-  const [location, setLocation] = useState(initialLocation);
+  const [place, setPlace] = useState(() => placeAnswerFrom(initialPlace));
   const [attempted, setAttempted] = useState(false);
   const formId = useId();
   const nameRef = useRef<HTMLInputElement>(null);
@@ -117,8 +125,16 @@ export function TemplateCustomizeDialog({
     }
     setTitle(initialTitle);
     setDescription(initialDescription);
-    setLocation(initialLocation);
-  }, [isOpen, initialTitle, initialDescription, initialLocation]);
+    setPlace(placeAnswerFrom(initialPlace));
+  }, [isOpen, initialTitle, initialDescription, initialPlace]);
+
+  const { input: placeInput, choices: placeChoices } = usePlaceField({
+    answer: place,
+    onChange: setPlace,
+    searchPlaces,
+    words: { notPicked: copy.placeNotPicked, tooShort: copy.placeTooShort },
+    onEnter: (field) => field.form?.requestSubmit(),
+  });
 
   const words = copy.countWords;
   const valuesPhrase = countPhrase(
@@ -164,16 +180,16 @@ export function TemplateCustomizeDialog({
       communityContext: hideDescription
         ? initialDescription.trim()
         : description.trim(),
-      communityLocation: hideLocation
-        ? initialLocation.trim()
-        : location.trim(),
+      ...(hidePlace
+        ? initialPlace
+        : savedPlaceAfter(place, initialPlace, true)),
     });
   };
 
   const isDirty =
     title !== initialTitle ||
     description !== initialDescription ||
-    location !== initialLocation;
+    place.words !== (initialPlace.communityLocation ?? "");
   // A name already given is enough to continue without typing anything.
   const readyToContinue = isDirty || initialTitle.trim().length > 0;
   const { requestClose, confirmDialog } = useAskBeforeClosing(
@@ -275,18 +291,22 @@ export function TemplateCustomizeDialog({
           maxLength={COMMUNITY_CONTEXT_FIELD_MAX_LENGTH}
         />
         )}
-        {hideLocation ? null : (
-        <TextInput
-          type="text"
-          label={tContext("locationLabel")}
-          placeholder={tContext("locationPlaceholder")}
-          value={location}
-          onChange={(event) => setLocation(event.target.value)}
-          inputSize="medium"
-          hasHelpIcon={false}
-          textHint={tContext("locationHint")}
-          maxLength={COMMUNITY_LOCATION_MAX_LENGTH}
-        />
+        {hidePlace ? null : (
+        <div className="flex flex-col gap-[var(--space-300)]">
+          <TextInput
+            {...placeInput}
+            type="text"
+            label={placeCopy.title}
+            placeholder={placeCopy.placeholder}
+            inputSize="medium"
+            hasHelpIcon={false}
+            textHint={copy.placeHint}
+          />
+          <PlaceChoices
+            {...placeChoices}
+            failedMessage={placeCopy.searchFailedFromCard}
+          />
+        </div>
         )}
         <p className="text-medium-paragraph text-[color:var(--color-content-default-tertiary)]">
           {copy.privacyNote}

@@ -1,9 +1,18 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { fireEvent } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import "@testing-library/jest-dom/vitest";
 import { renderWithProviders as render, screen } from "../utils/test-utils";
 import { TemplateCustomizeDialog } from "../../app/(app)/create/components/TemplateCustomizeDialog";
+import {
+  BOULDER_COLORADO,
+  LEEDS,
+  searchMadeUpPlaces,
+} from "../fixtures/places";
+
+const NO_PLACE = {};
+
+afterEach(() => vi.unstubAllGlobals());
 
 describe("TemplateCustomizeDialog", () => {
   it("dims the page behind it like the other create-flow dialogs", () => {
@@ -15,7 +24,7 @@ describe("TemplateCustomizeDialog", () => {
         cardsCount={10}
         initialTitle=""
         initialDescription=""
-        initialLocation=""
+        initialPlace={NO_PLACE}
         onClose={() => undefined}
         onContinue={() => undefined}
       />,
@@ -35,11 +44,11 @@ describe("TemplateCustomizeDialog", () => {
         cardsCount={10}
         initialTitle="Juniper Street"
         initialDescription="We share meals"
-        initialLocation="Boulder"
+        initialPlace={{ communityLocation: "Boulder" }}
         hideName
         hideLogo
         hideDescription
-        hideLocation
+        hidePlace
         onClose={() => undefined}
         onContinue={() => undefined}
       />,
@@ -66,7 +75,7 @@ describe("TemplateCustomizeDialog", () => {
         cardsCount={10}
         initialTitle=""
         initialDescription=""
-        initialLocation=""
+        initialPlace={NO_PLACE}
         onClose={onClose}
         onContinue={() => undefined}
       />,
@@ -102,7 +111,7 @@ describe("TemplateCustomizeDialog", () => {
       valuesCount: 3,
       cardsCount: 10,
       initialDescription: "",
-      initialLocation: "",
+      initialPlace: NO_PLACE,
       onClose: vi.fn(),
       onContinue: vi.fn(),
     };
@@ -133,7 +142,7 @@ describe("TemplateCustomizeDialog", () => {
         cardsCount={10}
         initialTitle=""
         initialDescription=""
-        initialLocation=""
+        initialPlace={NO_PLACE}
         onClose={() => undefined}
         onContinue={() => undefined}
       />,
@@ -156,7 +165,7 @@ describe("TemplateCustomizeDialog", () => {
     });
     const locationHintId = location.getAttribute("aria-describedby");
     expect(document.getElementById(locationHintId!)).toHaveTextContent(
-      "Optional. A city or region is enough.",
+      "Optional. It does not appear on your Rule.",
     );
   });
 
@@ -171,7 +180,7 @@ describe("TemplateCustomizeDialog", () => {
         cardsCount={10}
         initialTitle=""
         initialDescription=""
-        initialLocation=""
+        initialPlace={NO_PLACE}
         onClose={() => undefined}
         onContinue={onContinue}
       />,
@@ -187,5 +196,79 @@ describe("TemplateCustomizeDialog", () => {
     });
     expect(name).toHaveFocus();
     expect(name).toBeInvalid();
+  });
+
+  describe("the place", () => {
+    function openWithName(initialPlace: object = NO_PLACE) {
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async (_url: string, init: { body: string }) =>
+          Response.json({
+            places: await searchMadeUpPlaces(JSON.parse(init.body).text),
+          }),
+        ),
+      );
+      const onContinue = vi.fn();
+      render(
+        <TemplateCustomizeDialog
+          isOpen
+          templateTitle="Consensus"
+          valuesCount={3}
+          cardsCount={10}
+          initialTitle="Juniper Street"
+          initialDescription=""
+          initialPlace={initialPlace}
+          onClose={() => undefined}
+          onContinue={onContinue}
+        />,
+      );
+      const place = screen.getByRole("textbox", {
+        name: /where is your community based/i,
+      });
+      const goOn = async () => {
+        await userEvent.click(screen.getByRole("button", { name: "Continue" }));
+        const { communityLocation, communityPlace } =
+          onContinue.mock.lastCall![0];
+        return { words: communityLocation, id: communityPlace?.id };
+      };
+      return { place, goOn, onContinue };
+    }
+
+    it("offers the same matches and passes on the one picked", async () => {
+      const { place, goOn } = openWithName();
+      await userEvent.type(place, "Lee");
+      await userEvent.click(
+        await screen.findByRole("button", { name: LEEDS.label }),
+      );
+      expect(await goOn()).toEqual({ words: LEEDS.label, id: LEEDS.id });
+    });
+
+    it("passes on words that were not picked as they were written", async () => {
+      const { place, goOn } = openWithName();
+      await userEvent.type(place, "Front Range");
+      expect(await goOn()).toEqual({ words: "Front Range", id: undefined });
+    });
+
+    it("passes on a place from before untouched, and nothing once cleared", async () => {
+      const { place, goOn } = openWithName({
+        communityLocation: BOULDER_COLORADO.label,
+        communityPlace: BOULDER_COLORADO,
+      });
+      expect(await goOn()).toEqual({
+        words: BOULDER_COLORADO.label,
+        id: BOULDER_COLORADO.id,
+      });
+      await userEvent.clear(place);
+      expect(await goOn()).toEqual({ words: undefined, id: undefined });
+    });
+
+    it("asks for a pick on Enter instead of closing the dialog", async () => {
+      const { place, onContinue } = openWithName();
+      await userEvent.type(place, "Lee{Enter}");
+      expect(onContinue).not.toHaveBeenCalled();
+      expect(
+        screen.getAllByText(/^No place is picked yet\. /),
+      ).not.toHaveLength(0);
+    });
   });
 });

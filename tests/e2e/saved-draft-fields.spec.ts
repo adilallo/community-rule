@@ -13,10 +13,7 @@ const steps = [
   },
   {
     path: "/create/community-context",
-    fields: [
-      { label: "Community description", key: "communityContext" },
-      { label: "Where is your community based?", key: "communityLocation" },
-    ],
+    fields: [{ label: "Community description", key: "communityContext" }],
   },
 ] as const;
 

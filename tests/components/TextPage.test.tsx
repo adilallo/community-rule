@@ -53,7 +53,6 @@ describe("CreateFlowTextFieldScreen (community description)", () => {
       <CreateFlowTextFieldScreen
         messageNamespace="create.community.communityContext"
         stateField="communityContext"
-        locationField
         maxLength={200}
         multiline
       />,
@@ -68,21 +67,8 @@ describe("CreateFlowTextFieldScreen (community description)", () => {
     });
     expect(field.tagName).toBe("TEXTAREA");
     expect(field).not.toBeRequired();
-    const location = screen.getByRole("textbox", {
-      name: "Where is your community based?",
-    });
-    expect(location).toHaveAttribute("placeholder", "City or region");
-    expect(location).not.toBeRequired();
-    expect(
-      screen.getByText("Optional. A city or region is enough."),
-    ).toBeInTheDocument();
+    expect(screen.getAllByRole("textbox")).toEqual([field]);
     expect(field).toHaveAttribute("maxLength", "200");
-    expect(location).toHaveAttribute("maxLength", "200");
-    const locationHintId = location.getAttribute("aria-describedby");
-    expect(locationHintId).toBeTruthy();
-    expect(document.getElementById(locationHintId!)).toHaveTextContent(
-      "Optional. A city or region is enough.",
-    );
     const countId = field.getAttribute("aria-describedby");
     expect(countId).toBeTruthy();
     expect(document.getElementById(countId!)).toHaveTextContent("0/200");
@@ -93,7 +79,6 @@ describe("CreateFlowTextFieldScreen (community description)", () => {
       <CreateFlowTextFieldScreen
         messageNamespace="create.community.communityContext"
         stateField="communityContext"
-        locationField
         maxLength={200}
         multiline
       />,
@@ -145,7 +130,6 @@ describe("CreateFlowTextFieldScreen (community description)", () => {
           <CreateFlowTextFieldScreen
             messageNamespace="create.community.communityContext"
             stateField="communityContext"
-            locationField
             maxLength={200}
             multiline
           />
@@ -182,7 +166,6 @@ describe("CreateFlowTextFieldScreen (a stored value that arrives late)", () => {
       stateField="communityContext"
       maxLength={200}
       multiline
-      locationField
       autoFocus
     />
   );
@@ -191,11 +174,6 @@ describe("CreateFlowTextFieldScreen (a stored value that arrives late)", () => {
     {
       label: "Community description",
       field: "communityContext",
-      step: descriptionStep,
-    },
-    {
-      label: "Where is your community based?",
-      field: "communityLocation",
       step: descriptionStep,
     },
   ] as const;

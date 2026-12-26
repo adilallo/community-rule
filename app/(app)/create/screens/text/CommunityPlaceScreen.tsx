@@ -1,6 +1,6 @@
 "use client";
 
-import { useId } from "react";
+import { useId, useLayoutEffect, useRef } from "react";
 import { useMessages } from "../../../../contexts/MessagesContext";
 import TextInput from "../../../../components/controls/TextInput";
 import { CreateFlowHeaderLockup } from "../../components/CreateFlowHeaderLockup";
@@ -10,6 +10,7 @@ import { useCreateFlow } from "../../context/CreateFlowContext";
 import { usePlaceField } from "../../hooks/usePlaceField";
 import type { SearchPlaces } from "../../hooks/usePlaceSearch";
 import { CREATE_FLOW_TEXT_STEP_FORM_ID } from "../../utils/createFlowPaths";
+import { readAnonymousCreateFlowStateUntracked } from "../../utils/anonymousDraftStorage";
 import type { PlaceAnswer } from "../../utils/placeAnswer";
 
 interface CommunityPlaceScreenProps {
@@ -36,18 +37,31 @@ export function CommunityPlaceScreen({
   const id = useId();
   const titleId = `${id}-title`;
   const descriptionId = `${id}-description`;
+  const fieldRef = useRef<HTMLInputElement>(null);
+  const change = (next: PlaceAnswer) => {
+    markCreateFlowInteraction();
+    onAnswerChange(next);
+  };
   const { input, choices } = usePlaceField({
     answer,
-    onChange: (next) => {
-      markCreateFlowInteraction();
-      onAnswerChange(next);
-    },
+    onChange: change,
     searchPlaces,
     words: fromCard
       ? { notPicked: copy.notPickedFromCard, tooShort: copy.tooShortFromCard }
       : { notPicked: copy.notPicked, tooShort: copy.tooShort },
     onEnter: (field) => field.form?.requestSubmit(),
   });
+
+  // Text typed before the page's scripts arrive fires no `onChange`, and the
+  // next render empties the box. A plain effect can run after that render.
+  useLayoutEffect(() => {
+    const words = fieldRef.current?.value;
+    if (!words || words === answer.words) return;
+    // A browser may put the text back itself on a reload. That is no edit.
+    const stored = readAnonymousCreateFlowStateUntracked();
+    if (words !== stored.communityLocation) change({ words, picked: null });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only as the step becomes ready
+  }, []);
 
   return (
     <CreateFlowStepShell
@@ -78,6 +92,7 @@ export function CommunityPlaceScreen({
         />
         <TextInput
           {...input}
+          ref={fieldRef}
           form={CREATE_FLOW_TEXT_STEP_FORM_ID}
           aria-labelledby={titleId}
           aria-describedby={descriptionId}

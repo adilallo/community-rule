@@ -10,13 +10,13 @@ The Figma **Create Community** sequence is the **source of truth** for the first
 
 | Stage (Figma) | Purpose (summary) | `CreateFlowStep` values (in order) |
 | --- | --- | --- |
-| **Create Community** | Intro, naming, structure, context, size, optional setup questions, upload, save progress (email), then community review. | `informational` → `community-name` → `community-structure` → `community-context` → `community-size` → `setup-questions` → `community-upload` → `community-save` → `review` |
+| **Create Community** | Intro, naming, structure, context, optional place, size, optional setup questions, upload, save progress (email), then community review. | `informational` → `community-name` → `community-structure` → `community-context` → `community-place` → `community-size` → `setup-questions` → `community-upload` → `community-save` → `review` |
 | **Create Custom CommunityRule** | Author the CommunityRule content and structure (core values + four card-stack categories). | `core-values` → `communication-methods` → `membership-methods` → `decision-approaches` → `conflict-management` |
 | **Review and complete** | Final card, invite members, finish, success. | `final-review` → `confirm-stakeholders` → `completed` |
 
 Treat these stages as the **canonical product sections** when adding chrome (e.g. stage headers, progress copy), breaking work across teams, or reusing flows in other surfaces. **Layout kind** is **not** encoded in the URL; it lives in [`CREATE_FLOW_SCREEN_REGISTRY`](../app/(app)/create/utils/createFlowScreenRegistry.ts) (Figma node id + `layoutKind` per step). Figma still names eight layout kinds: **informational**, **text**, **select**, **upload**, **review**, **card**, **right-rail**, **completed**. Question-and-options steps (**select**, **card**, **right-rail**) share [`CreateFlowTwoColumnSelectShell`](../app/(app)/create/components/CreateFlowTwoColumnSelectShell.tsx) and [`Selection`](../app/components/cards/Selection/) size variants (`s` chip, `m` tile, `l` row). `app/(app)/create/screens/` still mirrors the Figma kind names.
 
-**Create from template:** Starting from a template skips size, kind, scale, maturity, and the six setup questions. The group enters only name, photo, and description. There is no recommendation engine on this path. **Customize** opens a dialog, then walks values and the four decks. Each deck shows only the template’s cards until **See all** opens the rest, with the template’s cards first. **Use without changes** skips the dialog and decks and runs the name, description, and photo screens, then final review with the template’s cards. Identity is collected in the Customize dialog or on those three screens. Final review shows the name and description as text on every path. The pin is `pendingTemplateAction: { slug, mode }` on `CreateFlowState`.
+**Create from template:** Starting from a template skips size, kind, scale, maturity, and the six setup questions. The group enters only name, description, place, and photo. There is no recommendation engine on this path. **Customize** opens a dialog, then walks values and the four decks. Each deck shows only the template’s cards until **See all** opens the rest, with the template’s cards first. **Use without changes** skips the dialog and decks and runs the name, description, place, and photo screens, then final review with the template’s cards. Identity is collected in the Customize dialog or on those four screens. Final review shows the name and description as text on every path. The pin is `pendingTemplateAction: { slug, mode }` on `CreateFlowState`.
 
 ---
 
@@ -30,19 +30,20 @@ Order is defined in code by [`FLOW_STEP_ORDER`](../app/(app)/create/utils/flowSt
 | 2 | Create Community | `community-name` | `/create/community-name` |
 | 3 | Create Community | `community-structure` | `/create/community-structure` |
 | 4 | Create Community | `community-context` | `/create/community-context` |
-| 5 | Create Community | `community-size` | `/create/community-size` |
-| 6 | Create Community | `setup-questions` | `/create/setup-questions` |
-| 7 | Create Community | `community-upload` | `/create/community-upload` |
-| 8 | Create Community | `community-save` | `/create/community-save` |
-| 9 | Create Community (review frame) | `review` | `/create/review` |
-| 10 | Create Custom CommunityRule | `core-values` | `/create/core-values` |
-| 11 | Create Custom CommunityRule | `communication-methods` | `/create/communication-methods` |
-| 12 | Create Custom CommunityRule | `membership-methods` | `/create/membership-methods` |
-| 13 | Create Custom CommunityRule | `decision-approaches` | `/create/decision-approaches` |
-| 14 | Create Custom CommunityRule | `conflict-management` | `/create/conflict-management` |
-| 15 | Review and complete | `final-review` | `/create/final-review` |
-| 16 | Review and complete | `confirm-stakeholders` | `/create/confirm-stakeholders` |
-| 17 | Review and complete | `completed` | `/create/completed` |
+| 5 | Create Community | `community-place` | `/create/community-place` |
+| 6 | Create Community | `community-size` | `/create/community-size` |
+| 7 | Create Community | `setup-questions` | `/create/setup-questions` |
+| 8 | Create Community | `community-upload` | `/create/community-upload` |
+| 9 | Create Community | `community-save` | `/create/community-save` |
+| 10 | Create Community (review frame) | `review` | `/create/review` |
+| 11 | Create Custom CommunityRule | `core-values` | `/create/core-values` |
+| 12 | Create Custom CommunityRule | `communication-methods` | `/create/communication-methods` |
+| 13 | Create Custom CommunityRule | `membership-methods` | `/create/membership-methods` |
+| 14 | Create Custom CommunityRule | `decision-approaches` | `/create/decision-approaches` |
+| 15 | Create Custom CommunityRule | `conflict-management` | `/create/conflict-management` |
+| 16 | Review and complete | `final-review` | `/create/final-review` |
+| 17 | Review and complete | `confirm-stakeholders` | `/create/confirm-stakeholders` |
+| 18 | Review and complete | `completed` | `/create/completed` |
 
 **Primary entry:** every **Create rule** control, in the header, on a page and on Profile, goes through [`useCreateRuleLink`](../app/hooks/useCreateRuleLink.ts). It always opens the first step and asks nothing. With a draft in this browser or in the account, the first step shows that draft: its name as the title, a line that says where the draft is saved, the progress bar at the saved step, and **Continue** to that step. **Start a new Rule** there asks **Delete your draft and start a new Rule?**. **Keep my draft** closes the question and changes nothing. **Start a new Rule** deletes both drafts and leaves an empty first step. A yes covers only the draft it was asked about, so it asks again when another tab or device changed the draft while the question was open. While a login is still saving the browser's draft in the account, the question waits up to three seconds for it, and a draft deleted meanwhile is not put back. **Finish** (first publish or a saved edit of a finished Rule) clears the browser draft, so the next Create rule has no draft to show.
 
@@ -57,6 +58,10 @@ Active step for chrome and navigation is resolved from the pathname via [`parseC
 **[`createFlowPaths`](../app/(app)/create/utils/createFlowPaths.ts)** centralises `/create/{step}` builders and shared constants (`CREATE_ROUTES`, `syncDraft` helpers). Prefer these over raw string literals in layout, hooks, and redirects.
 
 Wizard step → React screen rendering lives in [`createFlowScreenComponents.tsx`](../app/(app)/create/screens/createFlowScreenComponents.tsx) (`renderCreateFlowScreen`), paired with [`CREATE_FLOW_SCREEN_REGISTRY`](../app/(app)/create/utils/createFlowScreenRegistry.ts) for Figma/layout metadata.
+
+### The place (`community-place`)
+
+A search with up to four matches from `POST /api/places/search`. A pick, or **Keep** for words the list does not have, goes into the draft at once: `communityLocation` holds the words and `communityPlace` the listed place. `communityPlace` counts only while its label is what `communityLocation` says ([`placeOf`](../lib/create/communityPlace.ts)), because an older tab can change the words alone. Words that are neither picked nor kept stay out of the draft, so **Skip** leaves an earlier place as it was; emptying the field and pressing the button removes it. From the community card the button says **Confirm** and saves the words as written, as **Continue** does in the Customize dialog. The rules are in [`placeAnswer`](../app/(app)/create/utils/placeAnswer.ts).
 
 ### Changing an answer from the community card (`review`)
 
@@ -92,16 +97,16 @@ The step persists **`stakeholderEmails`** on `CreateFlowState` (validated on `PU
 | `/create/review-template/[slug]` | Template preview in the create shell; uses the same layout/footer chrome as other create pages but **is not** part of `FLOW_STEP_ORDER` **or** the three Figma stages above. |
 | `/create/templates` | In-flow template catalog after review **Create from template**. Same create chrome (Back, Exit or Save and exit); cards link to `/create/review-template/[slug]?fromFlow=1`. Marketing `/templates` stays the public catalog. |
 
-From that page, **Customize** opens a dialog for name, optional logo, description (“What does your community do?”), and optional city or region. Continue prefills the template’s cards and values (via [`buildTemplateCustomizePrefill`](../lib/create/applyTemplatePrefill.ts) plus catalog copy from [`templatePresetDetailsFromPrefill`](../lib/create/applyTemplatePrefill.ts)), pins `pendingTemplateAction: { slug, mode: "customize" }`, and routes to **`/create/core-values`**. Size, kind, scale, maturity, and setup questions are skipped. The decks show the template’s cards first, then the rest of the deck, with no RECOMMENDED tag, no seven-card cut, and no engine call (`templateDeck` in [`deckRecommend.ts`](../lib/create/deckRecommend.ts)). Confirm on each deck walks communication → membership → decisions → conflict → final review. Back from values returns to template review; Back from named final review returns to the conflict deck.
+From that page, **Customize** opens a dialog for name, optional logo, description (“What does your community do?”), and optional place, with the same search as the place step. Continue prefills the template’s cards and values (via [`buildTemplateCustomizePrefill`](../lib/create/applyTemplatePrefill.ts) plus catalog copy from [`templatePresetDetailsFromPrefill`](../lib/create/applyTemplatePrefill.ts)), pins `pendingTemplateAction: { slug, mode: "customize" }`, and routes to **`/create/core-values`**. Size, kind, scale, maturity, and setup questions are skipped. The decks show the template’s cards first, then the rest of the deck, with no RECOMMENDED tag, no seven-card cut, and no engine call (`templateDeck` in [`deckRecommend.ts`](../lib/create/deckRecommend.ts)). Confirm on each deck walks communication → membership → decisions → conflict → final review. Back from values returns to template review; Back from named final review returns to the conflict deck.
 
 **No Exit on template preview.** The header of `/create/review-template/[slug]` holds only the logo, with or without `?fromFlow=1`. The footer's **Back** returns to the catalog the person came from. The template is read on the server; the footer's two buttons stay disabled until it is on the page, and for good when the slug names no template.
 
-**Use without changes** skips the dialog, seeds the template’s cards (chip ids from [`templateChips.json`](../data/templates/templateChips.json) plus `state.sections` titles), pins `pendingTemplateAction: { slug, mode: "useWithoutChanges" }`, and routes to **`/create/community-name`**. From there Continue walks description (`community-context`, with optional city or region) then photo (`community-upload`), then **`/create/final-review`**. Direct catalog entry clears leftover identity so those screens start empty. In-flow keeps the community answers already given so the screens are pre-filled. Back from name returns to template review; Back from final review returns to the photo screen. Continue on final review waits for a name, then opens **Invite your members** with no login. **Finish without inviting** publishes and shows the finished Rule. **Send invitations** while logged out opens **Log in to invite your members**. The link comes back to Invite your members and sends them without a second press. Guests can publish without signing in (`POST /api/rules` with `userId` null); stakeholder invites are sent only when a session exists. Every card that reads the group’s share uses three quarters (`LAUNCH_SUPERMAJORITY_SHARE`); final review does not ask for a share.
+**Use without changes** skips the dialog, seeds the template’s cards (chip ids from [`templateChips.json`](../data/templates/templateChips.json) plus `state.sections` titles), pins `pendingTemplateAction: { slug, mode: "useWithoutChanges" }`, and routes to **`/create/community-name`**. From there Continue walks description (`community-context`), place (`community-place`), then photo (`community-upload`), then **`/create/final-review`**. Direct catalog entry clears leftover identity so those screens start empty. In-flow keeps the community answers already given so the screens are pre-filled. Back from name returns to template review; Back from final review returns to the photo screen. Continue on final review waits for a name, then opens **Invite your members** with no login. **Finish without inviting** publishes and shows the finished Rule. **Send invitations** while logged out opens **Log in to invite your members**. The link comes back to Invite your members and sends them without a second press. Guests can publish without signing in (`POST /api/rules` with `userId` null); stakeholder invites are sent only when a session exists. Every card that reads the group’s share uses three quarters (`LAUNCH_SUPERMAJORITY_SHARE`); final review does not ask for a share.
 
 **The pin stays for the rest of the wizard** so decks skip the engine and Back knows the path. If a leftover pin lands on `/create/review`, [`CommunityReviewScreen`](../app/(app)/create/screens/review/CommunityReviewScreen.tsx) `replace`s to `core-values` (Customize) or `community-name` (Use without changes).
 
 - **Customize** — dialog, then values and the four decks, then final review with the dialog’s Community name filled in as text. Add chips on final review open that template deck or the template values; Confirm returns to final review (`?reviewReturn=final-review`).
-- **Use without changes (direct)** — home Popular templates, `/templates` without `fromFlow`, or a pasted review-template URL. Identity is collected on the name, description, and photo screens. Back from name returns to template review.
+- **Use without changes (direct)** — home Popular templates, `/templates` without `fromFlow`, or a pasted review-template URL. Identity is collected on the name, description, place, and photo screens. Back from name returns to template review.
 - **Use without changes (in-flow)** — `/create/review` → `/create/templates` → template. Community identity is already collected and pre-fills those three screens. Back from name still returns to template review.
 
 **Direct entry vs in-flow template pick.** The same `/create/review-template/[slug]` URL is reached from two different origins. **Direct** picks (home Popular templates, `/templates`) do not wipe a draft on click. **Use without changes** and **Customize** ask before replacing a draft, then seed from the template. Direct entry drops a leftover logo and setup answers. **In-flow** picks (`/create/templates?fromFlow=1`) keep the community name, description, place, and photo already given. A hydration latch stops a saved server draft from overwriting the template after apply.
