@@ -10,7 +10,7 @@ vi.mock("../../lib/requestSiteOrigin", () => ({
   getRequestSiteOrigin: async () => "https://communityrule.info",
 }));
 
-const EMAIL = "medlab@colorado.edu";
+const EMAIL = "hello@communityrule.info";
 const MAILTO = `mailto:${EMAIL}`;
 
 async function renderPressPage() {
@@ -59,6 +59,14 @@ describe("press page", () => {
         expect(link).toHaveAttribute("href", MAILTO);
       }
     }
+  });
+
+  test("the contact is an address, with nobody's name beside it", async () => {
+    const { container } = await renderPressPage();
+
+    expect(container).toHaveTextContent(`One contact for press is ${EMAIL}.`);
+    expect(container).toHaveTextContent(`Write to ${EMAIL}. We can`);
+    expect(container).not.toHaveTextContent("medlab@colorado.edu");
   });
 
   test("the interview answer links to the press contact", async () => {
