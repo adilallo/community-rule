@@ -158,7 +158,9 @@ for (const viewport of [
         first.getByRole("button", { name: "Upload", exact: true }),
       ).toBeVisible();
       await expect(first.locator(`img[src*="${address}"]`)).toHaveCount(0);
-      await first.getByRole("button", { name: "Next", exact: true }).click();
+      await first
+        .getByRole("button", { name: "Continue", exact: true })
+        .click();
       await expect(first).not.toHaveURL(/community-upload/);
       expect(await logoInDraft(first)).toBe(address);
       for (const step of ["review", "final-review"]) {
