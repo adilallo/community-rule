@@ -2,18 +2,15 @@ import type { ReactNode } from "react";
 import Button from "../../../components/buttons/Button";
 import CreateRuleButton from "../../../components/buttons/CreateRuleButton";
 import messages from "../../../../messages/en/index";
-import {
-  getAssetPath,
-  howItWorksPicturePath,
-} from "../../../../lib/assetUtils";
 import { isPageEnabled } from "../../../../lib/pageSwitches";
 import { HOW_IT_WORKS_SIX_THINGS_ID } from "../../../../lib/sharePaths";
+import SketchSheet from "./SketchSheet";
 import { TEXT_LINK_CLASS } from "./textLink";
 
 const { sketch, talk, agree, links } = messages.pages.howItWorks;
 
 const ACTIONS_CLASS =
-  "flex flex-col items-start gap-[var(--space-400)] text-medium-paragraph md:flex-row md:items-center md:gap-[var(--space-600)]";
+  "flex flex-col items-start gap-[var(--space-400)] text-medium-paragraph md:flex-row md:items-baseline md:gap-[var(--space-600)]";
 
 function StepSection({
   step,
@@ -56,39 +53,23 @@ function StepSection({
 export function SketchStep() {
   return (
     <StepSection step={sketch} node="27491:530978">
-      <ul className="grid gap-[var(--space-400)] md:grid-cols-2 md:gap-[var(--space-600)]">
-        {sketch.stops.map(({ title, body, picture }) => {
-          const src = getAssetPath(howItWorksPicturePath(picture.slug));
-          const srcLarge = getAssetPath(
-            howItWorksPicturePath(`${picture.slug}-2x`),
-          );
-          return (
-            <li
-              key={title}
-              className="overflow-hidden rounded-[var(--radius-500)] bg-[var(--color-surface-default-secondary)]"
-            >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={src}
-                srcSet={`${src} 564w, ${srcLarge} 1128w`}
-                sizes="(min-width: 1440px) 644px, (min-width: 1280px) 50vw, (min-width: 1024px) 613px, 500px"
-                alt={picture.alt}
-                width={564}
-                height={280}
-                loading="lazy"
-                className="h-[248px] w-full object-cover object-left-top lg:h-[304px] lg2:h-auto"
-              />
-              <div className="flex flex-col gap-[var(--space-200)] px-[var(--space-500)] pt-[var(--space-500)] pb-[var(--space-600)] lg:px-[var(--space-800)] lg:pt-[var(--space-600)] lg:pb-[var(--space-800)]">
-                <h3 className="font-bricolage-grotesque text-x-small-heading lg:text-small-heading">
-                  {title}
-                </h3>
-                <p className="text-medium-paragraph lg:text-large-paragraph text-[var(--color-content-default-secondary)]">
-                  {body}
-                </p>
-              </div>
-            </li>
-          );
-        })}
+      <ul className="grid gap-x-[var(--space-600)] gap-y-[var(--space-1000)] md:grid-cols-2 lg2:grid-cols-4">
+        {sketch.stops.map(({ title, body, alt }, index) => (
+          <li
+            key={title}
+            className="grid gap-y-[var(--space-500)] md:row-span-2 md:grid-rows-subgrid md:gap-y-[var(--space-600)]"
+          >
+            <SketchSheet step={index} alt={alt} />
+            <div className="flex flex-col gap-[var(--space-200)]">
+              <h3 className="font-bricolage-grotesque text-x-small-heading">
+                {title}
+              </h3>
+              <p className="text-medium-paragraph text-[var(--color-content-default-secondary)]">
+                {body}
+              </p>
+            </div>
+          </li>
+        ))}
       </ul>
       <div className={ACTIONS_CLASS}>
         <CreateRuleButton href={links.createRule.href} size="large">
