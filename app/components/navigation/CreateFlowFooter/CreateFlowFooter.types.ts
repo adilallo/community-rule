@@ -43,6 +43,7 @@ export interface CreateFlowFooterProps {
    * @default false
    */
   backDisabled?: boolean;
+  backClassName?: string;
   /**
    * Additional CSS classes
    */

@@ -265,13 +265,15 @@ for (const [step, width, height] of [
 for (const width of [360, 375, 390, 768, 1280]) {
   test(`the Invite buttons share one row at ${width}`, async ({ page }) => {
     await open(page, "confirm-stakeholders", width, 844);
+    const buttons = ["Back", "Finish without inviting", "Send invitations"].map(
+      (name) => page.getByRole("button", { name, exact: true }),
+    );
+    for (const button of buttons) {
+      await expect(button).toHaveCSS("height", "38px");
+      await expect(button).toHaveCSS("font-size", width < 640 ? "12px" : "14px");
+    }
     const boxes = await Promise.all(
-      ["Back", "Finish without inviting", "Send invitations"].map(
-        async (name) =>
-          (await page
-            .getByRole("button", { name, exact: true })
-            .boundingBox())!,
-      ),
+      buttons.map(async (button) => (await button.boundingBox())!),
     );
     const middles = boxes.map((box) => Math.round(box.y + box.height / 2));
     expect(Math.max(...middles) - Math.min(...middles)).toBeLessThanOrEqual(1);

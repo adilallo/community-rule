@@ -105,6 +105,7 @@ import messages from "../../../messages/en/index";
 import { MAIN_CONTENT_ID } from "../../../lib/mainContent";
 import {
   CREATE_FLOW_FOOTER_MESSAGE_ID,
+  CREATE_FLOW_FOOTER_SMALL_WORDS_CLASS,
   CREATE_FLOW_NOTICES_ID,
   CREATE_FLOW_SCROLL_REGION_CLASS,
   CREATE_FLOW_VIEWPORT_FRAME_CLASS,
@@ -1487,8 +1488,8 @@ function CreateFlowLayoutContent({
                 <Button
                   buttonType="ghost"
                   palette="default"
-                  size="small"
-                  className="md:button-m"
+                  size="medium"
+                  className={CREATE_FLOW_FOOTER_SMALL_WORDS_CLASS}
                   disabled={
                     !sessionResolved ||
                     !draftRead ||
@@ -1508,8 +1509,8 @@ function CreateFlowLayoutContent({
                 <Button
                   buttonType="filled"
                   palette="default"
-                  size="small"
-                  className="min-[390px]:button-m"
+                  size="medium"
+                  className={CREATE_FLOW_FOOTER_SMALL_WORDS_CLASS}
                   disabled={
                     !sessionResolved ||
                     !draftRead ||
@@ -1615,6 +1616,12 @@ function CreateFlowLayoutContent({
           }
           backLabel={isEditRuleStep ? footer.cancelEdit : undefined}
           backDisabled={isPublishing}
+          backClassName={
+            currentStep === "confirm-stakeholders" &&
+            !isConfirmStakeholdersManagePublished
+              ? CREATE_FLOW_FOOTER_SMALL_WORDS_CLASS
+              : undefined
+          }
           onBackClick={
             isEditRuleStep
               ? cancelEdit
