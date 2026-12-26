@@ -2,6 +2,7 @@ import type {
   CreateFlowMethodCardFacetSection,
   CreateFlowState,
 } from "../../app/(app)/create/types";
+import { withAgreementsKeptApart } from "./agreementsKeptApart";
 import {
   CUSTOM_RULE_FACETS,
   PUBLISHED_CUSTOM_RULE_SELECTION_KEYS,
@@ -59,7 +60,8 @@ function customMethodCardMetaFromPublishedSelections(
     // Rules published before the library changed its capitals.
     const keepsLibraryName = label.toLowerCase() === libraryLabel.toLowerCase();
     if (keepsLibraryName && !summary) continue;
-    meta[id] = {
+    // One old id can stand in several decks, each with a name of its own.
+    meta[card.id] = {
       label: keepsLibraryName ? libraryLabel : label,
       supportText: summary || methodSupportTextFor(card.deck, card.id),
     };
@@ -168,8 +170,11 @@ function openPublishedRule(
   keepsWords: boolean,
 ): Partial<CreateFlowState> {
   // Before the ids move: an extra section already under the new id would win.
-  const doc = withoutExtraSections(
+  const stored = withoutExtraSections(
     normalizePublishedDocumentForEdit(rule.document),
+  );
+  const doc = (
+    keepsWords ? withAgreementsKeptApart(stored).document : stored
   ) as StoredLastPublishedRule["document"];
   const out: Partial<CreateFlowState> = {
     title: rule.title,

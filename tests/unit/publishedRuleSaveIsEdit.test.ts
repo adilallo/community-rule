@@ -814,17 +814,20 @@ describe("added sections of what is stored under its old id", () => {
       } as StoredLastPublishedRule),
     ).toBe(true);
 
-    const moved = { [newId]: section("Everyone") };
-    expect(inDocument(finished(migrateLegacyCreateFlowState(draft)))).toEqual(
-      moved,
-    );
+    expect(inDocument(finished(migrateLegacyCreateFlowState(draft)))).toEqual({
+      [newId]: section("Everyone"),
+    });
+    // One whose card moved to another deck stays as the community's own.
+    const isKeptApart = deck && resolveMethodId(deck, id)!.deck !== deck;
+    const savedId = isKeptApart ? "custom-custom-method" : newId;
+    const kept = { [savedId]: section("Everyone") };
     const saved = save(stored);
-    expect(inDocument(saved)).toEqual(moved);
-    expect(inDocument(save(saved))).toEqual(moved);
+    expect(inDocument(saved)).toEqual(kept);
+    expect(inDocument(save(saved))).toEqual(kept);
     expect(publishedRuleSaveIsEdit(stored, saved)).toBe(false);
 
     const changed = save(stored, () => ({
-      customMethodCardFieldBlocksById: { [newId]: section("Members") },
+      customMethodCardFieldBlocksById: { [savedId]: section("Members") },
     }));
     expect(publishedRuleSaveIsEdit(stored, changed)).toBe(true);
   });
