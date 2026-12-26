@@ -682,6 +682,12 @@ for (const { decks, ...viewport } of [
       }) => {
         await openDeck(page, deck, null);
         const before = await readCorners(page);
+        const paintedTops = await recordPaintedTops(page, "main h1");
+        // The step gets its height back later in the frame in which the Undo
+        // message comes or goes. The painted tops below show that this is
+        // never seen.
+        const expectSame = () =>
+          expect.poll(() => readCorners(page)).toEqual(before);
         const footer = page.getByRole("contentinfo").getByRole("status");
         await expect(footer).toHaveText("");
 
@@ -695,7 +701,7 @@ for (const { decks, ...viewport } of [
         await expect(card).toHaveAttribute("aria-pressed", "true");
         await expect(footer).toContainText("No agreement yet");
         const sentence = (await footer.textContent())!;
-        expect(await readCorners(page)).toEqual(before);
+        await expectSame();
 
         await card.click();
         await dialog
@@ -704,12 +710,15 @@ for (const { decks, ...viewport } of [
         const undo = page.getByRole("button", { name: "Undo", exact: true });
         await expect(undo).toBeVisible();
         await expect(footer).toHaveText("");
-        expect(await readCorners(page)).toEqual(before);
+        await expectSame();
 
         await undo.click();
         await expect(card).toHaveAttribute("aria-pressed", "true");
         await expect(footer).toHaveText(sentence);
-        expect(await readCorners(page)).toEqual(before);
+        await expectSame();
+        const tops = await paintedTops();
+        expect(tops.length).toBeGreaterThan(20);
+        expect(tops.filter((top) => Math.abs(top - tops[0]!) > 1)).toEqual([]);
       });
     }
   });
