@@ -32,6 +32,9 @@ export function stakeholderInviteReplyTo(
   return mailbox;
 }
 
+/** Names the logo inside the email, so the card can show it. */
+export const INVITE_LOGO_CID = "community-logo";
+
 const PREVIEW_TEXT =
   "It covers how the community talks, who belongs, how it decides and what happens when people disagree.";
 
@@ -73,6 +76,8 @@ export type RuleStakeholderInviteMailInput = {
   agreement: InviteAgreement;
   summary?: string | null;
   document?: unknown;
+  /** The community's logo, sent along as {@link INVITE_LOGO_CID}. Without it the card shows initials. */
+  logo?: Buffer | null;
 };
 
 export type RuleStakeholderInviteMailContent = {
@@ -141,6 +146,7 @@ export function buildRuleStakeholderInviteMail(
     communityName,
     description,
     initials,
+    hasLogo: Boolean(input.logo),
     countsLabel,
     suggest,
     privacy,
@@ -163,6 +169,7 @@ function inviteHtml(opts: {
   communityName: string;
   description: string;
   initials: string;
+  hasLogo: boolean;
   countsLabel: string;
   suggest: string;
   privacy: string;
@@ -192,6 +199,10 @@ function inviteHtml(opts: {
   const cardBody = description
     ? `<p style="margin:16px 0 0;font-family:Inter,Arial,sans-serif;font-size:14px;line-height:20px;color:#000000;">${description}</p>`
     : "";
+
+  const disc = opts.hasLogo
+    ? `<img src="cid:${INVITE_LOGO_CID}" width="56" height="56" alt="" style="display:block;border:0;width:56px;height:56px;border-radius:9999px;" />`
+    : `<div style="width:56px;height:56px;border-radius:9999px;background:#fffdd2;font-family:Inter,Arial,sans-serif;font-size:24px;line-height:56px;font-weight:500;color:#000000;text-align:center;">${initials}</div>`;
 
   return `<!DOCTYPE html>
 <html lang="en">
@@ -238,7 +249,7 @@ ${MAIL_PHONE_STYLE}
                   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-bottom:1px solid #000000;">
                     <tr>
                       <td width="74" valign="middle" style="padding:8px 8px 8px 4px;">
-                        <div style="width:56px;height:56px;border-radius:9999px;background:#fffdd2;font-family:Inter,Arial,sans-serif;font-size:24px;line-height:56px;font-weight:500;color:#000000;text-align:center;">${initials}</div>
+                        ${disc}
                       </td>
                       <td valign="middle" style="border-left:1px solid #000000;padding:12px 16px;font-family:'Bricolage Grotesque',Arial,sans-serif;font-size:20px;line-height:28px;font-weight:700;color:#000000;">${name}</td>
                     </tr>
