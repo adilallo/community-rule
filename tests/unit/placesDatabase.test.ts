@@ -1,3 +1,4 @@
+import type { PrismaClient } from "@prisma/client";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 const databaseUrl = process.env.TEST_DATABASE_URL?.trim() ?? "";
@@ -19,6 +20,7 @@ import { savePlaceList } from "../../lib/server/placeListStore";
 import { plainPlaceName } from "../../lib/server/placeNames";
 import { searchPlaces } from "../../lib/server/placeSearch";
 import { savedRulePlace } from "../../lib/server/rulePlace";
+import { onThrowawayDatabase } from "../utils/throwawayDatabase";
 
 let nextId = 1001;
 function row(
@@ -62,13 +64,24 @@ const listed = () => prisma.place.count({ where: { listed: true } });
  * Skipped unless TEST_DATABASE_URL is set (docs/testing-guide.md).
  */
 describe.skipIf(databaseUrl === "")("Places on Postgres", () => {
+  const clear = () =>
+    onThrowawayDatabase(prisma, databaseUrl, (tx) => tx.place.deleteMany());
+  /** Writes to every Rule in the database, not only to this file's. */
+  const matchAndWrite = () =>
+    onThrowawayDatabase(prisma, databaseUrl, (tx) =>
+      matchTypedPlaces(tx as PrismaClient, { write: true }),
+    );
+
   beforeEach(async () => {
-    await prisma.place.deleteMany();
+    await clear();
   });
 
   afterAll(async () => {
-    await prisma.place.deleteMany();
-    await prisma.$disconnect();
+    try {
+      await clear();
+    } finally {
+      await prisma.$disconnect();
+    }
   });
 
   it("matches a finished Rule's typed place once and touches nothing else", async () => {
@@ -93,7 +106,7 @@ describe.skipIf(databaseUrl === "")("Places on Postgres", () => {
       expect(looked.written).toBe(0);
       expect(await read(one.id)).toEqual(one);
 
-      await matchTypedPlaces(prisma, { write: true });
+      await matchAndWrite();
       const matched = await read(one.id);
       expect(matched).toEqual({
         ...one,
@@ -109,13 +122,15 @@ describe.skipIf(databaseUrl === "")("Places on Postgres", () => {
       expect(savedRulePlace(matched)?.id).toBe(FERNHILL.id);
       expect(await read(several.id)).toEqual(several);
 
-      const again = await matchTypedPlaces(prisma, { write: true });
+      const again = await matchAndWrite();
       expect(again.written).toBe(0);
       expect(await read(one.id)).toEqual(matched);
     } finally {
-      await prisma.publishedRule.deleteMany({
-        where: { id: { in: [one.id, several.id] } },
-      });
+      await onThrowawayDatabase(prisma, databaseUrl, (tx) =>
+        tx.publishedRule.deleteMany({
+          where: { id: { in: [one.id, several.id] } },
+        }),
+      );
     }
   });
 
@@ -293,7 +308,7 @@ describe.skipIf(databaseUrl === "")("Places on Postgres", () => {
 
     it("tells no match from a list that was never loaded", async () => {
       expect(await searchPlaces("Front Range")).toEqual([]);
-      await prisma.place.deleteMany();
+      await clear();
       expect(await searchPlaces("Fernhill")).toBeNull();
     });
   });
