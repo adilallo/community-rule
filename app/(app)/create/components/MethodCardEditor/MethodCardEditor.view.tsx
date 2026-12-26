@@ -183,8 +183,8 @@ function OneTextForm(props: BodyProps) {
         <Button
           buttonType="ghost"
           size="small"
-          // 10 of padding and 3 inside the icon, so the plus itself is on the margin.
-          className="-ml-[13px] self-start"
+          // The padding and the space inside the icon, so the plus itself is on the margin.
+          className="-ml-[13px] self-start max-md:button-m max-md:-ml-[15.5px]"
           onClick={onAddSummary}
           leadingIcon={
             <Icon

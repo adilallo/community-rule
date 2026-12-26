@@ -13,7 +13,7 @@ import { MethodCardFieldLabel } from "./MethodCardFieldLabel";
 
 const AREA_CLASS = {
   s: "[--field-area-min:68px] [--field-area-max:112px]",
-  m: "[--field-area-min:112px] [--field-area-max:200px]",
+  m: "[--field-area-min:144px] [--field-area-max:200px] md:[--field-area-min:112px]",
   l: "grow shrink-0 [--field-area-min:122px] [--field-area-max:none] md:[--field-area-min:200px]",
 } as const;
 

@@ -375,9 +375,25 @@ async function writeClosingUp(page: Page, press: Press) {
   }
 }
 
-for (const { viewport, side, width } of [
-  { viewport: { width: 1280, height: 800 }, side: 24, width: 512 },
-  { viewport: { width: 390, height: 844 }, side: 20, width: 350 },
+for (const { viewport, side, width, text, section, line, last } of [
+  {
+    viewport: { width: 1280, height: 800 },
+    side: 24,
+    width: 512,
+    text: 112,
+    section: 392,
+    line: { left: 11, top: 488, height: 30 },
+    last: 542,
+  },
+  {
+    viewport: { width: 390, height: 844 },
+    side: 20,
+    width: 350,
+    text: 144,
+    section: 424,
+    line: { left: 4.5, top: 520, height: 38 },
+    last: 582,
+  },
 ]) {
   test.describe(`the community's own agreement at ${viewport.width}`, () => {
     test.use({ viewport });
@@ -415,18 +431,24 @@ for (const { viewport, side, width } of [
         .toEqual([side, 160, width, 44]);
       expect
         .soft(await place(field("What does your community do?")), "text")
-        .toEqual([side, 256, width, 112]);
-      expect.soft(await place(row), "section").toEqual([side, 392, width, 72]);
-      const [left, top, , height] = await place(
-        button(page, "Add a summary line"),
-      );
+        .toEqual([side, 256, width, text]);
+      expect
+        .soft(await place(row), "section")
+        .toEqual([side, section, width, 72]);
+      const more = (await button(page, "Add a summary line").boundingBox())!;
       // The plus stands on the margin, so the button hangs over it.
       expect
-        .soft([left, top, height], "summary line")
-        .toEqual([side - 13, 488, 30]);
+        .soft(more.x - dialog.x, "summary line, left")
+        .toBeCloseTo(line.left, 1);
+      expect
+        .soft(Math.round(more.y - dialog.y), "summary line, top")
+        .toBe(line.top);
+      expect
+        .soft(Math.round(more.height), "summary line, height")
+        .toBe(line.height);
       expect
         .soft(await place(button(page, "Add your own section")), "last row")
-        .toEqual([side, 542, width, 68]);
+        .toEqual([side, last, width, 68]);
 
       const add = (await button(page, "Add to Rule").boundingBox())!;
       expect.soft(add.height, "Add to Rule").toBe(38);
