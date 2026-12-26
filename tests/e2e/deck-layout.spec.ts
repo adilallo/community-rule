@@ -555,15 +555,20 @@ for (const viewport of [
           .locator("main h1")
           .evaluate((el) => getComputedStyle(el).textAlign),
       ).toBe("center");
-      const middle = viewport.width / 2;
+      const row = (await page
+        .locator('[data-figma-node="27622:415884"]')
+        .boundingBox())!;
       const lefts = await page
         .locator("[data-card-id]")
         .evaluateAll((cards) =>
           cards.slice(0, 4).map((card) => card.getBoundingClientRect().left),
         );
+      // The words start 16 in from their tile, with 12 between the tiles.
+      const middle = viewport.width / 2;
       for (const [index, left] of lefts.entries()) {
-        expect(left).toBeCloseTo(middle + (index % 2 ? 6 : -380), 0);
+        expect(left).toBeCloseTo(index % 2 ? middle + 6 + 16 : row.x + 16, 0);
       }
+      if (viewport.width === 1280) expect(lefts).toEqual([276, 662, 276, 662]);
       await scrollStep(page, 300);
       expect((await readPlace(page)).title).toBeCloseTo(115 - 300, 0);
     });
@@ -1188,7 +1193,10 @@ const readSentence = (page: Page, sentences: string[] = []) =>
   page.evaluate((all) => {
     const line = document.querySelector("footer [role=status]")!;
     const words = [...line.querySelectorAll("span")].find(
-      (span) => getComputedStyle(span).display !== "none",
+      (span) =>
+        span.getClientRects().length > 0 &&
+        !span.closest("[aria-hidden]") &&
+        span.firstChild instanceof Text,
     )!;
     const [lead, list] = [words.firstChild!, words.lastElementChild!];
     const measure = () => {

@@ -391,9 +391,11 @@ test.describe("a list that scrolls", () => {
     }
 
     await button(page, "Norms").scrollIntoViewIfNeeded();
-    await button(page, "Norms").hover();
-    await page.mouse.wheel(0, 40);
-    await expect.poll(() => scrolled("Norms")).toBeGreaterThan(0);
+    // Not with the wheel: Firefox glides on after it, and a phone has none.
+    await button(page, "Norms").evaluate((el) =>
+      el.closest(".overflow-y-auto")!.scrollBy(0, 40),
+    );
+    expect(await scrolled("Norms")).toBeGreaterThan(0);
     const place = await scrolled("Norms");
     await button(page, "Norms").click();
     expect(
