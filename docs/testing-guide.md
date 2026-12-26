@@ -73,7 +73,8 @@ shared database.** Use the pre-release command to give them a fresh one.
   link carries their draft. It runs the daily cleanup on the whole database.
 - `uploadCleanupDatabase` checks that the daily cleanup keeps a logo or a
   guest Rule that is saved or claimed while it runs. It also bundles
-  `scripts/prune-sessions.ts` and runs it with a temporary upload folder.
+  `scripts/prune-sessions.ts` and runs it with a temporary upload folder,
+  without one, and with a file that cannot be deleted.
   It needs a loopback host, an explicit port and a matching database name.
 - `tests/unit/seedPilotRulesDatabase.test.ts` and
   `tests/unit/seedTeamRuleDatabase.test.ts` rewrite and delete Rules with

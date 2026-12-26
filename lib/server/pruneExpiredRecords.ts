@@ -3,7 +3,7 @@ import { WORKSHOP_INQUIRY_RETENTION_MS } from "../privacyRetention";
 import { RULE_VISIBILITY } from "../ruleVisibility";
 import { GUEST_RULE_CLAIM_MAX_AGE_MS } from "./guestRuleClaim";
 import { isNamedNowhere } from "./uploads/namedNowhere";
-import { getUploadRootFromEnv } from "./uploads/uploadRoot";
+import { uploadRootProblem } from "./uploads/uploadRoot";
 import { lockUploads } from "./uploads/uploadsLock";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -48,8 +48,8 @@ export async function deleteExpiredWorkshopInquiries(
 }
 
 export interface PruneExpiredOpts {
-  /** Gets only files whose row is gone for good. */
-  deleteUploadFiles: (ids: string[]) => Promise<void>;
+  /** Returns the ids whose file is gone. The other rows stay for the next run. */
+  deleteUploadFiles: (ids: string[]) => Promise<string[]>;
 }
 
 /**
@@ -64,8 +64,8 @@ export interface PruneExpiredOpts {
  * after the original link was used. Resend clears `acceptedAt` so the new
  * token is unused.
  *
- * Throws when UPLOAD_ROOT is not set, after everything that has no file: a
- * missing setting must not keep people's data longer than promised. Rules and
+ * Throws without a working UPLOAD_ROOT, after everything that has no file: a
+ * wrong setting must not keep people's data longer than promised. Rules and
  * uploads stay, because once a row is gone, nothing leads to its file any more.
  */
 export async function pruneExpiredRecords(
@@ -84,20 +84,18 @@ export async function pruneExpiredRecords(
   });
   const workshopInquiries = await deleteExpiredWorkshopInquiries(db, now);
 
-  if (!getUploadRootFromEnv()) {
-    throw new Error(
-      "UPLOAD_ROOT is not set, so guest Rules and uploads were kept",
-    );
+  const problem = await uploadRootProblem();
+  if (problem) {
+    throw new Error(`${problem}, so guest Rules and uploads were kept`);
   }
-  const unreachable = await deleteUnreachable(db, now);
-  await opts.deleteUploadFiles(unreachable.uploads);
+  const unreachable = await deleteUnreachable(db, now, opts);
 
   return {
     sessions: sessions.count,
     magicLinkTokens: magicLinkTokens.count,
     emailChangeTokens: emailChangeTokens.count,
     workshopInquiries,
-    unlinkedUploads: unreachable.uploads.length,
+    unlinkedUploads: unreachable.uploads,
     ownerlessRules: unreachable.rules,
   };
 }
@@ -140,13 +138,14 @@ function isUnusedUpload(now: Date, freed: string[] = []): Prisma.Sql {
 async function deleteUnreachable(
   db: PruneStore,
   now: Date,
-): Promise<{ rules: number; uploads: string[] }> {
+  { deleteUploadFiles }: PruneExpiredOpts,
+): Promise<{ rules: number; uploads: number }> {
   // Saves wait while the lock is held, so take it only when there is work.
   const found = await db.$queryRaw<FoundRow[]>`
     (SELECT "id" FROM "PublishedRule" WHERE ${isOldGuestRule(now)} LIMIT 1)
     UNION ALL
     (SELECT "id" FROM "Upload" WHERE ${isUnusedUpload(now)} LIMIT 1)`;
-  if (found.length === 0) return { rules: 0, uploads: [] };
+  if (found.length === 0) return { rules: 0, uploads: 0 };
 
   return db.$transaction(
     async (tx) => {
@@ -164,12 +163,15 @@ async function deleteUnreachable(
         where: { id: { in: ruleIds } },
       });
       const freedIds = freed.map((upload) => upload.id);
-      const uploads = await tx.$queryRaw<FoundRow[]>`
-        DELETE FROM "Upload" WHERE ${isUnusedUpload(now, freedIds)} RETURNING "id"`;
-      return {
-        rules: deleted.count,
-        uploads: uploads.map((upload) => upload.id),
-      };
+      const unused = await tx.$queryRaw<FoundRow[]>`
+        SELECT "id" FROM "Upload" WHERE ${isUnusedUpload(now, freedIds)}`;
+      // Last, and with the lock still held: no save can name a file that is
+      // going, and if the commit fails, the next run finds its row again.
+      const gone = await deleteUploadFiles(unused.map((upload) => upload.id));
+      const uploads = await tx.upload.deleteMany({
+        where: { id: { in: gone } },
+      });
+      return { rules: deleted.count, uploads: uploads.count };
     },
     { timeout: 30_000 },
   );

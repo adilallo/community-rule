@@ -1,7 +1,7 @@
 import { execFile } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { chmod, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
@@ -101,8 +101,8 @@ describe.skipIf(databaseUrl === "")("The upload cleanup on Postgres", () => {
   let account: Browser;
   let made: string[] = [];
   let removed: string[] = [];
-  /** Rows still there when their files were to be removed. */
-  let rowsLeft = 0;
+  /** Runs once, right before the files are deleted. */
+  let beforeFilesGo: Step = null;
 
   function request(method: string, url: string, body?: unknown) {
     requests += 1;
@@ -125,7 +125,10 @@ describe.skipIf(databaseUrl === "")("The upload cleanup on Postgres", () => {
   const accountId = async () => (await draftOf()).userId;
 
   /** A picture old enough for the cleanup, as this browser uploaded it. */
-  async function logo(browser: Browser, over: { ruleId?: string } = {}) {
+  async function logo(
+    browser: Browser,
+    over: { ruleId?: string; createdAt?: Date } = {},
+  ) {
     const id = randomUUID();
     made.push(id);
     await writeFile(fileOf(id), "picture");
@@ -228,9 +231,11 @@ describe.skipIf(databaseUrl === "")("The upload cleanup on Postgres", () => {
     });
 
   const deleteUploadFiles = async (ids: string[]) => {
-    rowsLeft += await prisma.upload.count({ where: { id: { in: ids } } });
+    const step = beforeFilesGo;
+    beforeFilesGo = null;
+    await step?.();
     removed.push(...ids);
-    await deleteDiskFilesForUploadIds(ids);
+    return deleteDiskFilesForUploadIds(ids);
   };
 
   /** One cleanup. `step` runs once, right after its first look. */
@@ -292,11 +297,11 @@ describe.skipIf(databaseUrl === "")("The upload cleanup on Postgres", () => {
     account = new Map();
     sentLinks.length = 0;
     afterRuleIsWritten = null;
+    beforeFilesGo = null;
     // What other tests left behind would change the counts.
     await cleanUp();
     made = [];
     removed = [];
-    rowsLeft = 0;
   });
 
   afterEach(async () => {
@@ -365,14 +370,23 @@ describe.skipIf(databaseUrl === "")("The upload cleanup on Postgres", () => {
     await expectKept(waiting, true);
   });
 
-  it("removes only files whose row was deleted, and after that", async () => {
+  it("removes a file before its row, while saves still wait", async () => {
     const unused = await logo(guest);
     const waiting = await logo(guest);
+    const later = await logo(guest, { createdAt: new Date() });
+    let saving: Promise<unknown> = Promise.resolve();
+    let seen = "";
+    beforeFilesGo = async () => {
+      await expectKept(unused, true);
+      saving = askForLink(guest, later, `later-${email}`);
+      seen = await endedOrWaiting(saving);
+    };
     const result = await cleanUp(() => askForLink(guest, waiting));
+    await saving;
+    expect(seen).toBe("waiting");
     await expectKept(unused, false);
     await expectKept(waiting, true);
     expect(removed).toEqual([unused]);
-    expect(rowsLeft).toBe(0);
     expect(result.unlinkedUploads).toBe(1);
   });
 
@@ -602,45 +616,136 @@ describe.skipIf(databaseUrl === "")("The upload cleanup on Postgres", () => {
         },
       });
 
+    /** One run, with what it counted and what it logged. */
+    async function runs() {
+      const { stdout, stderr } = await dailyJob({ UPLOAD_ROOT: uploads });
+      return { counted: JSON.parse(stdout), stderr };
+    }
+
     it("removes a logo replaced long ago, row and file, and keeps the current one", async () => {
       const { old, current } = await draftWithReplacedLogo();
-      const guestRule = await ruleWith({}, { createdAt: ago(31 * DAY) });
-      const picture = await logo(guest, { ruleId: guestRule.id });
-
-      const { stdout } = await dailyJob({ UPLOAD_ROOT: uploads });
-
+      const { counted } = await runs();
       await expectKept(old, false);
+      await expectKept(current, true);
+      expect(counted).toMatchObject({ scope: "global", unlinkedUploads: 1 });
+    });
+
+    it("removes a file nothing uses after one day, and not before", async () => {
+      const old = await logo(guest, { createdAt: ago(DAY + 60_000) });
+      const recent = await logo(guest, { createdAt: ago(DAY - 60_000) });
+      const { counted } = await runs();
+      await expectKept(old, false);
+      await expectKept(recent, true);
+      expect(counted.unlinkedUploads).toBe(1);
+    });
+
+    it("removes a private guest Rule after 30 days with its logo", async () => {
+      const rule = await ruleWith(
+        {},
+        { createdAt: ago(31 * DAY), visibility: "private" },
+      );
+      const picture = await logo(guest, { ruleId: rule.id });
+      const { counted } = await runs();
+      expect(await ownerOf(rule.id)).toBeUndefined();
       await expectKept(picture, false);
-      await expectKept(current, true);
-      expect(JSON.parse(stdout)).toMatchObject({
-        scope: "global",
-        unlinkedUploads: 2,
+      expect(counted).toMatchObject({ ownerlessRules: 1, unlinkedUploads: 1 });
+    });
+
+    it.each([
+      ["featured", { visibility: "public_and_featured" as const }],
+      ["pilot", { seeded: true }],
+    ])("keeps an old %s Rule and its pictures", async (_name, over) => {
+      const createdAt = ago(31 * DAY);
+      const named = await logo(guest, { createdAt });
+      const rule = await ruleWith(documentWith(named), { createdAt, ...over });
+      const linked = await logo(guest, { ruleId: rule.id, createdAt });
+      const { counted } = await runs();
+      expect(await ownerOf(rule.id)).toBeNull();
+      await expectKept(named, true);
+      await expectKept(linked, true);
+      expect(counted).toMatchObject({ ownerlessRules: 0, unlinkedUploads: 0 });
+    });
+
+    it("keeps the row of a file it cannot delete, and removes both in a later run", async () => {
+      const rule = await ruleWith({}, { createdAt: ago(31 * DAY) });
+      const stuck = [await logo(guest), await logo(guest, { ruleId: rule.id })];
+      const free = await logo(guest);
+      // `unlink` refuses a folder for every user, root too.
+      for (const id of stuck) {
+        await rm(fileOf(id));
+        await mkdir(fileOf(id));
+      }
+
+      const first = await runs();
+      expect(await ownerOf(rule.id)).toBeUndefined();
+      await expectKept(free, false);
+      for (const id of stuck) {
+        await expectKept(id, true);
+        expect(first.stderr).toContain(`failed to unlink file ${id}`);
+      }
+      expect(first.counted).toMatchObject({
         ownerlessRules: 1,
+        unlinkedUploads: 1,
+      });
+
+      for (const id of stuck) {
+        await rm(fileOf(id), { recursive: true });
+        await writeFile(fileOf(id), "picture");
+      }
+      const second = await runs();
+      for (const id of stuck) await expectKept(id, false);
+      expect(second.counted).toMatchObject({
+        ownerlessRules: 0,
+        unlinkedUploads: 2,
       });
     });
 
-    it("without the upload folder, keeps Rules and uploads but not expired logins", async () => {
-      const { old, current } = await draftWithReplacedLogo();
-      const guestRule = await ruleWith({}, { createdAt: ago(31 * DAY) });
-      const picture = await logo(guest, { ruleId: guestRule.id });
-      const expired = { tokenHash: `expired-${mark}`, expiresAt: ago(DAY) };
-      await prisma.magicLinkToken.create({ data: { ...expired, email } });
-      await prisma.session.create({
-        data: { ...expired, userId: await accountId() },
-      });
-
-      await expect(dailyJob({})).rejects.toMatchObject({
-        code: 1,
-        stderr: expect.stringContaining("UPLOAD_ROOT is not set"),
-      });
-
-      await expectKept(old, true);
-      await expectKept(current, true);
-      await expectKept(picture, true);
-      expect(await ownerOf(guestRule.id)).toBeNull();
-      const where = { tokenHash: expired.tokenHash };
-      expect(await prisma.magicLinkToken.count({ where })).toBe(0);
-      expect(await prisma.session.count({ where })).toBe(0);
+    it("removes a file it may not read", async () => {
+      const unreadable = await logo(guest);
+      await chmod(fileOf(unreadable), 0o000);
+      await runs();
+      await expectKept(unreadable, false);
     });
+
+    it("removes the row of a file that is already gone", async () => {
+      const missing = await logo(guest);
+      await rm(fileOf(missing));
+      const { counted } = await runs();
+      await expectKept(missing, false);
+      expect(counted.unlinkedUploads).toBe(1);
+    });
+
+    it.each([
+      ["is not set", () => ({})],
+      [
+        "names a folder that is not there",
+        () => ({ UPLOAD_ROOT: path.join(uploads, "not-mounted") }),
+      ],
+    ])(
+      "keeps Rules and uploads but not expired logins when UPLOAD_ROOT %s",
+      async (problem, env) => {
+        const { old, current } = await draftWithReplacedLogo();
+        const guestRule = await ruleWith({}, { createdAt: ago(31 * DAY) });
+        const picture = await logo(guest, { ruleId: guestRule.id });
+        const expired = { tokenHash: `expired-${mark}`, expiresAt: ago(DAY) };
+        await prisma.magicLinkToken.create({ data: { ...expired, email } });
+        await prisma.session.create({
+          data: { ...expired, userId: await accountId() },
+        });
+
+        await expect(dailyJob(env())).rejects.toMatchObject({
+          code: 1,
+          stderr: expect.stringContaining(`UPLOAD_ROOT ${problem}`),
+        });
+
+        await expectKept(old, true);
+        await expectKept(current, true);
+        await expectKept(picture, true);
+        expect(await ownerOf(guestRule.id)).toBeNull();
+        const where = { tokenHash: expired.tokenHash };
+        expect(await prisma.magicLinkToken.count({ where })).toBe(0);
+        expect(await prisma.session.count({ where })).toBe(0);
+      },
+    );
   });
 });

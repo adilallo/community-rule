@@ -107,18 +107,21 @@ async function deleteUnusedFiles(
   const used = new Set(extractUploadIdsFromUnknown(published));
   const candidates = ids.filter((id) => !used.has(id.toLowerCase()));
   if (candidates.length === 0) return;
-  const unused = await prisma.$transaction(
+  await prisma.$transaction(
     async (tx) => {
       await lockUploads(tx);
-      return tx.$queryRaw<{ id: string }[]>`
-        DELETE FROM "Upload"
+      const unused = await tx.$queryRaw<{ id: string }[]>`
+        SELECT "id" FROM "Upload"
         WHERE "id" = ANY(${candidates}) AND "draftId" IS NULL AND "ruleId" IS NULL
-          AND ${isNamedNowhere}
-        RETURNING "id"`;
+          AND ${isNamedNowhere}`;
+      // A row left here goes with the daily cleanup.
+      const gone = await deleteDiskFilesForUploadIds(
+        unused.map((row) => row.id),
+      );
+      await tx.upload.deleteMany({ where: { id: { in: gone } } });
     },
     { timeout: DRAFT_TRANSACTION_TIMEOUT_MS },
   );
-  await deleteDiskFilesForUploadIds(unused.map((row) => row.id));
 }
 
 /**

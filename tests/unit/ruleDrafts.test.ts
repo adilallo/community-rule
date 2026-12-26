@@ -5,6 +5,7 @@ let steps: string[] = [];
 const transactionMock = vi.fn();
 const queryRawMock = vi.fn();
 const deleteDiskFilesMock = vi.fn();
+const deleteRowsMock = vi.fn();
 const findUniqueMock = vi.fn();
 const deleteMock = vi.fn();
 
@@ -21,6 +22,7 @@ const tx = {
   upload: {
     findMany: vi.fn(async () => [{ id: "file-1" }]),
     updateMany: vi.fn(async () => ({ count: 1 })),
+    deleteMany: (...args: unknown[]) => deleteRowsMock(...args),
   },
 };
 
@@ -54,15 +56,20 @@ describe("deleteRuleDraftForUser", () => {
       .mockResolvedValueOnce({ id: "draft-1", payload: {}, updatedAt: savedAt });
     queryRawMock.mockReset();
     queryRawMock.mockImplementation(async (sql: TemplateStringsArray) =>
-      sql.join("").includes("DELETE") ? [{ id: "file-1" }] : [],
+      sql.join("").includes('FROM "Upload"') ? [{ id: "file-1" }] : [],
     );
     deleteMock.mockReset();
     deleteMock.mockImplementation(async () => void steps.push("draft deleted"));
     deleteDiskFilesMock.mockReset();
-    deleteDiskFilesMock.mockImplementation(async () => void steps.push("disk"));
+    deleteDiskFilesMock.mockImplementation(async (ids: string[]) => {
+      steps.push("disk");
+      return ids;
+    });
+    deleteRowsMock.mockReset();
+    deleteRowsMock.mockImplementation(async () => void steps.push("file rows"));
   });
 
-  it("touches the disk only after the draft and its file rows are gone", async () => {
+  it("touches the disk only after the draft is gone, and the file rows last", async () => {
     await deleteRuleDraftForUser("user-1", { revision: savedAt });
 
     expect(steps).toEqual([
@@ -71,10 +78,14 @@ describe("deleteRuleDraftForUser", () => {
       "draft deleted",
       "commit",
       "lock",
-      "commit",
       "disk",
+      "file rows",
+      "commit",
     ]);
     expect(deleteDiskFilesMock).toHaveBeenCalledWith(["file-1"]);
+    expect(deleteRowsMock).toHaveBeenCalledWith({
+      where: { id: { in: ["file-1"] } },
+    });
   });
 
   it("leaves the disk alone when the draft could not be deleted", async () => {

@@ -1,5 +1,11 @@
 import { randomUUID } from "node:crypto";
-import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { NextRequest } from "next/server";
@@ -410,6 +416,21 @@ describe.skipIf(databaseUrl === "")("Drafts after a finish on Postgres", () => {
 
     expect(await reopen()).toBeNull();
     await expectPicture(picture.id, false);
+  });
+
+  it("keeps the row of a file it cannot delete, for the daily cleanup", async () => {
+    const picture = await uploadedPicture();
+    await save(answers({ communityAvatarUrl: picture.url }));
+    rmSync(filePath(picture.id));
+    mkdirSync(filePath(picture.id));
+
+    expect((await deleteDraft()).status).toBe(200);
+
+    expect(await reopen()).toBeNull();
+    await expectPicture(picture.id, true);
+    expect(
+      await prisma.upload.findUnique({ where: { id: picture.id } }),
+    ).toMatchObject({ ruleId: null, draftId: null });
   });
 
   it("lets a save that lands during the cleanup win, with the files both use", async () => {

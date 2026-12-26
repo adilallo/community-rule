@@ -495,11 +495,16 @@ be used to join, and that hash is how the person requests a new link.
 
 It also deletes guest Rules nobody claimed within 30 days, uploads that
 nothing uses after one day, and replaced logos after 30 days, each with
-its file on disk. It needs `UPLOAD_ROOT` for that. Without it the job
-still deletes everything in the paragraph above, then stops with exit
-code 1 and keeps the guest Rules and uploads. The route below also retries
-the workshop mail, then answers `500`. Both log a line that names
-`UPLOAD_ROOT`. Set it and run the job again.
+its file on disk. The file goes first, then its record. When a file cannot
+be deleted, the job logs `failed to unlink file` with its id, keeps the
+record and tries again in the next run. The exit code stays 0.
+
+It needs `UPLOAD_ROOT` for that, and the folder it names. If one of them is
+missing, the job still deletes everything in the first paragraph, then stops
+with exit code 1 and keeps the guest Rules and uploads. The route below also
+retries the workshop mail, then answers `500`. Both log a line that names
+`UPLOAD_ROOT`. Fix it and run the job again. On a new server the first
+upload creates the folder, so the job reports this until then.
 
 Manual runs:
 
@@ -520,7 +525,7 @@ Local:
 node --env-file=.env --import tsx scripts/prune-sessions.ts
 ```
 
-`.env` needs `UPLOAD_ROOT` here too.
+`.env` needs `UPLOAD_ROOT` here too, and the folder must exist.
 
 If the scheduler addon is missing after an image update, add the same
 command under the app **Cron** tab (`20 7 * * *`, UTC).

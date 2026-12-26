@@ -1,3 +1,5 @@
+import { tmpdir } from "node:os";
+import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { WORKSHOP_INQUIRY_RETENTION_MS } from "../../lib/privacyRetention";
 import {
@@ -52,7 +54,7 @@ function store(counts: {
 describe("pruneExpiredRecords", () => {
   beforeEach(() => {
     deleteUploadFiles.mockReset();
-    vi.stubEnv("UPLOAD_ROOT", "/data/uploads");
+    vi.stubEnv("UPLOAD_ROOT", tmpdir());
   });
 
   afterEach(() => {
@@ -105,22 +107,31 @@ describe("pruneExpiredRecords", () => {
     await pruneExpiredRecords(mocks.db, new Date(), { deleteUploadFiles });
     expect(mocks.queryRaw).toHaveBeenCalledTimes(1);
     expect(mocks.transaction).not.toHaveBeenCalled();
-    expect(deleteUploadFiles).toHaveBeenCalledWith([]);
-  });
-
-  it("without the upload folder, still deletes what has no file", async () => {
-    vi.stubEnv("UPLOAD_ROOT", "");
-    const mocks = store({ sessions: 2 });
-    await expect(
-      pruneExpiredRecords(mocks.db, new Date(), { deleteUploadFiles }),
-    ).rejects.toThrow("UPLOAD_ROOT is not set");
-    expect(mocks.sessionDeleteMany).toHaveBeenCalledTimes(1);
-    expect(mocks.magicLinkDeleteMany).toHaveBeenCalledTimes(1);
-    expect(mocks.emailChangeDeleteMany).toHaveBeenCalledTimes(1);
-    expect(mocks.workshopDeleteMany).toHaveBeenCalledTimes(1);
-    expect(mocks.queryRaw).not.toHaveBeenCalled();
     expect(deleteUploadFiles).not.toHaveBeenCalled();
   });
+
+  it.each([
+    ["is not set", ""],
+    [
+      "names a folder that is not there",
+      path.join(tmpdir(), "community-rule-not-mounted"),
+    ],
+  ])(
+    "still deletes what has no file when UPLOAD_ROOT %s",
+    async (problem, root) => {
+      vi.stubEnv("UPLOAD_ROOT", root);
+      const mocks = store({ sessions: 2 });
+      await expect(
+        pruneExpiredRecords(mocks.db, new Date(), { deleteUploadFiles }),
+      ).rejects.toThrow(`UPLOAD_ROOT ${problem}`);
+      expect(mocks.sessionDeleteMany).toHaveBeenCalledTimes(1);
+      expect(mocks.magicLinkDeleteMany).toHaveBeenCalledTimes(1);
+      expect(mocks.emailChangeDeleteMany).toHaveBeenCalledTimes(1);
+      expect(mocks.workshopDeleteMany).toHaveBeenCalledTimes(1);
+      expect(mocks.queryRaw).not.toHaveBeenCalled();
+      expect(deleteUploadFiles).not.toHaveBeenCalled();
+    },
+  );
 
   it("does not look up tokens by hash or email", async () => {
     const mocks = store({});

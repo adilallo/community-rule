@@ -1,3 +1,5 @@
+import { tmpdir } from "node:os";
+import path from "node:path";
 import { NextRequest } from "next/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -86,30 +88,39 @@ describe("POST /api/ops/prune", () => {
     expect(pruneExpiredRecordsMock).not.toHaveBeenCalled();
   });
 
-  it("without the upload folder, retries mail and deletes what has no file, then answers 500", async () => {
-    getOpsPruneTokenMock.mockReturnValue("secret");
-    vi.stubEnv("UPLOAD_ROOT", "");
-    deleteManyMock.mockReset().mockResolvedValue({ count: 0 });
-    const { pruneExpiredRecords } = await vi.importActual<
-      typeof import("../../lib/server/pruneExpiredRecords")
-    >("../../lib/server/pruneExpiredRecords");
-    pruneExpiredRecordsMock.mockImplementation(pruneExpiredRecords);
-    const logged = vi.spyOn(logger, "error").mockImplementation(() => {});
+  it.each([
+    ["is not set", ""],
+    [
+      "names a folder that is not there",
+      path.join(tmpdir(), "community-rule-not-mounted"),
+    ],
+  ])(
+    "retries mail and deletes what has no file, then answers 500 when UPLOAD_ROOT %s",
+    async (problem, root) => {
+      getOpsPruneTokenMock.mockReturnValue("secret");
+      vi.stubEnv("UPLOAD_ROOT", root);
+      deleteManyMock.mockReset().mockResolvedValue({ count: 0 });
+      const { pruneExpiredRecords } = await vi.importActual<
+        typeof import("../../lib/server/pruneExpiredRecords")
+      >("../../lib/server/pruneExpiredRecords");
+      pruneExpiredRecordsMock.mockImplementation(pruneExpiredRecords);
+      const logged = vi.spyOn(logger, "error").mockImplementation(() => {});
 
-    const res = await POST(post("Bearer secret"), undefined);
+      const res = await POST(post("Bearer secret"), undefined);
 
-    expect(res.status).toBe(500);
-    expect(retryPendingWorkshopInquiryMailMock).toHaveBeenCalledTimes(1);
-    expect(deleteManyMock).toHaveBeenCalledTimes(4);
-    expect(queryRawMock).not.toHaveBeenCalled();
-    expect(logged).toHaveBeenCalledWith(
-      expect.objectContaining({
-        scope: "ops.prune",
-        message: expect.stringContaining("UPLOAD_ROOT is not set"),
-      }),
-    );
-    logged.mockRestore();
-  });
+      expect(res.status).toBe(500);
+      expect(retryPendingWorkshopInquiryMailMock).toHaveBeenCalledTimes(1);
+      expect(deleteManyMock).toHaveBeenCalledTimes(4);
+      expect(queryRawMock).not.toHaveBeenCalled();
+      expect(logged).toHaveBeenCalledWith(
+        expect.objectContaining({
+          scope: "ops.prune",
+          message: expect.stringContaining(`UPLOAD_ROOT ${problem}`),
+        }),
+      );
+      logged.mockRestore();
+    },
+  );
 
   it("prunes expired rows when authorized", async () => {
     getOpsPruneTokenMock.mockReturnValue("secret");
