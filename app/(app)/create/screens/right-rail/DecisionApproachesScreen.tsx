@@ -9,12 +9,13 @@
  * A card opens in the shared editor ({@link useMethodCardEditor}).
  */
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo } from "react";
 import { useMessages } from "../../../../contexts/MessagesContext";
 import { useCreateFlow } from "../../context/CreateFlowContext";
 import { useDeckDraft } from "../../hooks/useDeckDraft";
 import { useCenterInCreateFlowMain } from "../../hooks/useCenterInCreateFlowMain";
 import { useCreateFlowMdUp } from "../../hooks/useCreateFlowMdUp";
+import { useKeptSeeAll } from "../../hooks/useKeptSeeAll";
 import { useMethodCardDeckOrdering } from "../../hooks/useMethodCardDeckOrdering";
 import { useMethodCardEditor } from "../../hooks/useMethodCardEditor";
 import { CreateFlowTwoColumnSelectShell } from "../../components/CreateFlowTwoColumnSelectShell";
@@ -29,7 +30,7 @@ export function DecisionApproachesScreen() {
   const rec = m.create.customRule.recommendations;
   const { markCreateFlowInteraction } = useCreateFlow();
   const { state } = useDeckDraft();
-  const [expanded, setExpanded] = useState(false);
+  const [expanded, setExpanded] = useKeptSeeAll("decision-approaches");
   const [cardsRef, centeredLower] = useCenterInCreateFlowMain<HTMLDivElement>();
   const lower = expanded ? null : (centeredLower ?? null);
   // Until it is measured, as in the server's page, the shell centers the cards
