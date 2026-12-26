@@ -34,6 +34,18 @@ export function readInviteList(
 }
 
 /**
+ * People an unfinished send has tried who are not on the list any more. Their
+ * link works until the server takes them off the Rule.
+ */
+export function takenOffInviteList(state: CreateFlowState): string[] {
+  const listed = uniqueInviteEmails(state.stakeholderEmails);
+  return uniqueInviteEmails([
+    ...(state.inviteAttempt?.emails ?? []),
+    ...(state.failedInviteEmails ?? []),
+  ]).filter((email) => !listed.includes(email));
+}
+
+/**
  * The list once the server has said who is on the Rule: people who have their
  * mail leave it, and people whose mail failed are on it. `inviteAttempt` goes
  * along, since a send takes everyone off the Rule who is in it and not listed.
