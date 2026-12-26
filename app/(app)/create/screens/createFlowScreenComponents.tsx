@@ -24,6 +24,7 @@ import { CommunicationMethodsScreen } from "./card/CommunicationMethodsScreen";
 import { MembershipMethodsScreen } from "./card/MembershipMethodsScreen";
 import { ConflictManagementScreen } from "./card/ConflictManagementScreen";
 import { DecisionApproachesScreen } from "./right-rail/DecisionApproachesScreen";
+import { CompletedRuleSkeleton } from "./completed/CompletedRuleSkeleton";
 
 const loadingPlaceholder = () => (
   <div
@@ -58,7 +59,7 @@ const CompletedScreen = dynamic(
     import("./completed/CompletedScreen").then((m) => ({
       default: m.CompletedScreen,
     })),
-  { loading: loadingPlaceholder },
+  { loading: () => <CompletedRuleSkeleton /> },
 );
 
 export function renderCreateFlowScreen(screenId: CreateFlowStep): ReactNode {

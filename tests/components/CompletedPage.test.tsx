@@ -1,6 +1,6 @@
 import { useSearchParams } from "next/navigation";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent } from "@testing-library/react";
+import { act, fireEvent } from "@testing-library/react";
 import {
   renderWithProviders as render,
   screen,
@@ -14,7 +14,10 @@ import {
   CreateFlowToast,
   CreateFlowToastProvider,
 } from "../../app/(app)/create/context/CreateFlowToastContext";
-import { CREATE_FLOW_LAST_PUBLISHED_KEY } from "../../lib/create/lastPublishedRule";
+import {
+  CREATE_FLOW_LAST_PUBLISHED_KEY,
+  writeLastPublishedRule,
+} from "../../lib/create/lastPublishedRule";
 import {
   CREATE_FLOW_COMPLETED_CELEBRATE_QUERY,
   CREATE_FLOW_COMPLETED_CELEBRATE_VALUE,
@@ -137,13 +140,27 @@ describe("CompletedScreen", () => {
     });
   });
 
-  it("draws nothing but the page color while another Rule is loading", () => {
+  it("draws gray shapes while another Rule is loading, and none after", async () => {
     storeRule();
     fetchPublishedRuleDetail.mockReturnValue(new Promise(() => {}));
     mockSearchParams({ ruleId: "rule-owned" });
-    render(<CompletedScreen />);
+    const { container } = render(<CompletedScreen />);
     expect(screen.queryByRole("heading")).not.toBeInTheDocument();
     expect(screen.queryByText("Fixture value title")).not.toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent(/^Loading your Rule$/);
+    expect(screen.getByRole("status")).toHaveClass("sr-only");
+    expect(container.querySelector(".loading-shapes")).toHaveAttribute(
+      "aria-hidden",
+      "true",
+    );
+
+    act(() =>
+      writeLastPublishedRule({ ...storedRuleFixture, id: "rule-owned" }),
+    );
+    expect(
+      await screen.findByRole("heading", { level: 1 }),
+    ).toBeInTheDocument();
+    expect(container.querySelector(".loading-shapes")).toBeNull();
   });
 
   it("draws the page in the Rule's own color, with its logo", () => {

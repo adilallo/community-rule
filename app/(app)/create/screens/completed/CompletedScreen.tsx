@@ -63,6 +63,7 @@ import {
 import { communityPossessive } from "../../../../../lib/create/ruleInviteCardMeta";
 import messages from "../../../../../messages/en/index";
 import { RuleDocumentScrollRegion } from "../../../../components/type/CommunityRule/RuleDocumentScrollRegion";
+import { CompletedRuleSkeleton } from "./CompletedRuleSkeleton";
 
 const COPY_SURFACE = "var(--color-surface-invert-brand-lavender)";
 
@@ -316,6 +317,7 @@ export function CompletedScreen() {
             </CreateRuleButton>
           </div>
         ) : null}
+        {!rule && !showNoRule ? <CompletedRuleSkeleton /> : null}
         {rule ? (
           <div
             className={`page-container flex flex-1 flex-col ${isCopy ? "gap-[var(--space-600)] lg:grid-cols-12" : "gap-[var(--space-800)] lg:grid-cols-2 lg:gap-[var(--space-600)]"} py-[var(--space-800)] lg:grid lg:py-0 tall:lg:min-h-0 tall:lg:overflow-hidden`}
