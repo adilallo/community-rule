@@ -23,8 +23,10 @@ import { tidyHowToSuggestChanges } from "./howToSuggestChanges";
 import { isLibrarySummary } from "./isLibrarySummary";
 import {
   hasLibraryDecisionSteps,
+  hasLibraryMembershipSentences,
   libraryWordingRecord,
   withFinishedDecisionWording,
+  withFinishedMembershipWording,
 } from "./finishedCardWording";
 import { pickedCardIdsInDeckOrder } from "./methodCardDisplayOrder";
 import type { MethodFacetGroupKey } from "./removeMethodCardFromFacetSelection";
@@ -181,13 +183,21 @@ export function buildPublishPayload(
     document.methodSelections = methodSelections;
     Object.assign(
       document,
-      libraryWordingRecord(
-        (methodSelections.decisionApproaches ?? [])
+      libraryWordingRecord({
+        decisionApproaches: (methodSelections.decisionApproaches ?? [])
           .map(({ id }) => id)
           .filter((id) =>
             hasLibraryDecisionSteps(id, state.decisionApproachDetailsById?.[id]),
           ),
-      ),
+        membership: (methodSelections.membership ?? [])
+          .map(({ id }) => id)
+          .filter((id) =>
+            hasLibraryMembershipSentences(
+              id,
+              state.membershipMethodDetailsById?.[id],
+            ),
+          ),
+      }),
     );
   }
 
@@ -360,7 +370,11 @@ export function buildMethodSelectionsForDocument(
           id,
           state.customMethodCardMetaById,
         ),
-        sections: override ?? emptyMembershipDetails(),
+        sections: withFinishedMembershipWording(
+          id,
+          override ?? emptyMembershipDetails(),
+          memIds,
+        ),
         ...(supportText ? { supportText } : {}),
       };
     });

@@ -7,7 +7,10 @@ import {
   PUBLISHED_CUSTOM_RULE_SELECTION_KEYS,
 } from "./customRuleFacets";
 import type { PublishedMethodSelections } from "./buildPublishPayload";
-import { withLibraryDecisionSteps } from "./finishedCardWording";
+import {
+  withLibraryDecisionSteps,
+  withLibraryMembershipSentences,
+} from "./finishedCardWording";
 import { tidyHowToSuggestChanges } from "./howToSuggestChanges";
 import type { StoredLastPublishedRule } from "./lastPublishedRule";
 import { normalizePublishedDocumentForEdit } from "./normalizePublishedDocumentForEdit";
@@ -230,7 +233,10 @@ export function createFlowStateFromPublishedRule(
   if (Array.isArray(ms.membership) && ms.membership.length > 0) {
     out.selectedMembershipMethodIds = ms.membership.map((x) => x.id);
     out.membershipMethodDetailsById = Object.fromEntries(
-      ms.membership.map((x) => [x.id, x.sections]),
+      ms.membership.map((x) => [
+        x.id,
+        withLibraryMembershipSentences(x.id, x.sections, doc),
+      ]),
     );
   }
   if (

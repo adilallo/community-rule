@@ -19,6 +19,29 @@
         "eligibility": "Anyone who agrees to follow this Rule can be a member. We keep the door wide because the people who come to us, for help or to help, can run this group with us. Where we give aid, it never depends on joining, and everyone who gets it is welcome to join. If our Rule has levels of membership, people who join here start at the first level. If our Rule has another way to admit voting members, that decides who votes and our work stays open to everyone.",
         "joiningProcess": "A person joins by coming to the work, a meeting or one of our channels and telling a member they want to take part. That member explains what we do, shares this Rule and asks if they agree to follow it. Once they say yes they are a member and can start on the work that day. The member adds them to our roster with only a name or nickname and one way to reach them, kept where only two members the group names to keep it can see it.",
         "expectations": "Members follow this Rule and can leave at any time. Nobody is turned away for who they are. Open doors pull against safety and against keeping our culture as we grow, and they break when newcomers outnumber the members who can explain how we work. Then we slow down and welcome people in crews, or add a second door for deciding, rather than closing this one. Someone who may make others unsafe can be paused at once under our conflict process."
+      },
+      "finishedSentences": {
+        "eligibility": [
+          {
+            "sentence": "If our Rule has levels of membership, people who join here start at the first level.",
+            "ruleHas": [
+              "volunteers-and-core-members",
+              "contributors-and-maintainers"
+            ],
+            "finished": "People who join here start at the first level.",
+            "otherwise": ""
+          },
+          {
+            "sentence": "If our Rule has another way to admit voting members, that decides who votes and our work stays open to everyone.",
+            "ruleHas": [
+              "members-approve-new-members",
+              "application-and-review",
+              "join-by-contributing"
+            ],
+            "finished": "Another part of this Rule decides who votes, and our work stays open to everyone.",
+            "otherwise": ""
+          }
+        ]
       }
     },
     {
@@ -42,6 +65,16 @@
         "eligibility": "We use this when doing the work together is the best way to know each other, as in a crew that runs shifts or an open source project that reviews contributions. Anyone can start without asking. Every kind of work counts, including shifts, admin, care for other members, writing, design, code and working group meetings. If our Rule also keeps our work open to everyone, this decides who becomes a member.",
         "joiningProcess": "A newcomer picks up an open task, a shift or a first contribution marked for newcomers, with a member nearby to answer questions. After two shifts, or two contributions a member has reviewed and accepted, within three months, the newcomer can ask any member to add them as a member. That member checks the work happened, adds them to our roster and tells the members where every member will see it. A member with a safety concern raises it within three days, and the person waits while two members look into it. The person hears the concern and can answer it. If it still stands, it is a decision of the whole group.",
         "expectations": "Members keep taking part in some way. A member who has taken no part for six months and does not answer a friendly message within a month moves to former members and can come back by asking. Contributing earns membership, and more say comes only through the levels our Rule sets, on the same terms for everyone. Joining by work favors people with free time, so we count every kind of work and keep tasks small enough for people with jobs, children or disabilities. Removal follows our conflict process."
+      },
+      "finishedSentences": {
+        "eligibility": [
+          {
+            "sentence": "If our Rule also keeps our work open to everyone, this decides who becomes a member.",
+            "ruleHas": ["open-admission"],
+            "finished": "Our work stays open to everyone, and this decides who becomes a member.",
+            "otherwise": ""
+          }
+        ]
       }
     },
     {
@@ -62,6 +95,19 @@
         "eligibility": "We have two kinds of members. Volunteers are everyone who takes part, and they can do any open task, join working groups and speak at any meeting. Core members are volunteers who have taken on more. They hold keys, logins and private channels and make decisions of the whole group. Core is a job, not a status, and every core member has one vote. In this Rule active members are core members who are not on leave.",
         "joiningProcess": "A volunteer who has taken part for one season of three months can ask to join the core. The request is posted where every core member will see it. The volunteer joins if no core member raises a reasoned concern within fifteen days, and a concern that stands goes to a vote of the core and needs at least three quarters of the active members who vote, if at least two members and half of active members vote, or a tenth in a group of more than a hundred. If our Rule sets another way to approve members, that governs this step instead. Core members do at least one shift or task for the group each month, and admin, care for members and working group meetings count. At the start of each month two members who keep our roster check who did, looking only at the month just ended.",
         "expectations": "The roster keepers message any core member who missed the month, asking how they are and offering leave. One who does not take leave within two weeks, backdated if they wish, returns to volunteer for now and hands back keys, so quiet months never leave us short of a quorum. They rejoin the core after one month at the floor by asking, with no new approval. Tiers can harden into a ladder, so the core is open to every volunteer on the same terms. Removal follows our conflict process."
+      },
+      "finishedSentences": {
+        "joiningProcess": [
+          {
+            "sentence": "If our Rule sets another way to approve members, that governs this step instead.",
+            "ruleHas": [
+              "members-approve-new-members",
+              "application-and-review"
+            ],
+            "finished": "Another part of this Rule says how members are approved, and it governs this step instead.",
+            "otherwise": ""
+          }
+        ]
       }
     },
     {
@@ -72,6 +118,16 @@
         "eligibility": "Our project has three steps. Contributors are anyone who has had work accepted. Reviewers can approve work in the areas they know. Maintainers accept work into the main project, publish releases, hold the project’s accounts and decide changes to this Rule, so in this Rule active members are maintainers not on leave. Each step is a job open to everyone on the same written terms, and every maintainer has one vote. If our Rule also has core members, maintainers are the core.",
         "joiningProcess": "A contributor who has had at least five pieces of work accepted over three months can be nominated as a reviewer by any maintainer or can nominate themselves. A reviewer who has reviewed work steadily for six months can be nominated as a maintainer the same way. A nomination is posted where every maintainer will see it and passes if no maintainer raises a reasoned concern within fifteen days. A concern that stands goes to a vote of maintainers and needs at least three quarters of the active members who vote, if at least two members and half of active members vote, or a tenth in a group of more than a hundred. Our records say what each step can do and who holds each step.",
         "expectations": "Maintainers review work within two weeks or say they cannot. A reviewer or maintainer who has not taken part for six months and does not answer a message within a month moves to former maintainers, keeps their credit, hands back access and can return by asking. The ladder pulls against equality and favors people paid to work on the project, so every kind of work counts, including docs, design, support and sorting reports, and we look at who climbs each year. Removal follows our conflict process."
+      },
+      "finishedSentences": {
+        "eligibility": [
+          {
+            "sentence": "If our Rule also has core members, maintainers are the core.",
+            "ruleHas": ["volunteers-and-core-members"],
+            "finished": "Maintainers are the core.",
+            "otherwise": ""
+          }
+        ]
       }
     },
     {
@@ -212,6 +268,16 @@
         "eligibility": "Every new member has a first season of three months that opens three doors in order. The work opens on the first day, and so does a say in how the work is run. A say in changes to this Rule, in who joins and in spending over $500 opens when the season ends, on the same terms everyone has. A group that makes people wait longer to speak gets members who have learned to be quiet. If our Rule has core members, the core opens after this season.",
         "joiningProcess": "During the first season the new member works beside other members and has a companion if our Rule names one. They do not count toward thresholds for the decisions still closed to them. Near the end of the season the new member and two members talk about how it has gone, what the new member sees that we have stopped seeing and what they still want to learn. The season then ends and the member has every right members have, unless a member raises a reasoned concern. The new member hears the concern and can answer it, and the season can be extended once by three months.",
         "expectations": "New members are never on trial for who they are. A concern must be about our commitments or safety. If one still stands at the end of an extension, the active members vote on whether the person gets a say in this Rule. It takes at least three quarters of the active members who vote, if at least two members and half of active members vote, or a tenth in a group of more than a hundred. Either way they keep doing the work, and if turned down they can ask again after three months. Waiting pulls against equality, so the season is extended once at most. Removal follows our conflict process."
+      },
+      "finishedSentences": {
+        "eligibility": [
+          {
+            "sentence": "If our Rule has core members, the core opens after this season.",
+            "ruleHas": ["volunteers-and-core-members"],
+            "finished": "The core opens after this season.",
+            "otherwise": ""
+          }
+        ]
       }
     },
     {
@@ -222,6 +288,16 @@
         "eligibility": "We use this when membership carries real power, such as a vote on this Rule, keys or access to shared money, and every member should have a say in who joins. Anyone who agrees to this Rule can ask. We judge everyone against the same written commitments and never by whether they are like us. If our Rule also keeps our work open to everyone, this decides who becomes a member.",
         "joiningProcess": "The person tells any member they want to join and meets members at a meeting or on a call any member can join. Members ask only the questions we agreed in advance about our commitments and the work, the same for everyone, and the person asks theirs. A member then posts the request where every member will see it and raises it at the next meeting. If no member raises a concern within fifteen days, the person is a member. A concern must give a reason tied to our commitments or to safety. The person hears it without private details and can answer it. If it still stands, the active members vote and the person joins with at least three quarters of the active members who vote, if at least two members and half of active members vote, or a tenth in a group of more than a hundred.",
         "expectations": "A person who is not approved hears why in plain words and can ask again after three months. Nobody can block a new member over dislike, a disagreement outside our commitments or who the person is. Approving members pulls against speed and can let a few longtime members control who gets in, so once a year we review who asked to join and who was turned away. New members join on the same terms as everyone else. Removal follows our conflict process."
+      },
+      "finishedSentences": {
+        "eligibility": [
+          {
+            "sentence": "If our Rule also keeps our work open to everyone, this decides who becomes a member.",
+            "ruleHas": ["open-admission"],
+            "finished": "Our work stays open to everyone, and this decides who becomes a member.",
+            "otherwise": ""
+          }
+        ]
       }
     },
     {
@@ -232,6 +308,16 @@
         "eligibility": "We use this when places are limited, roles need particular skills or more people ask to join than members can meet, as in housing co-ops, fellowships and hiring. Anyone can apply. We say what we look for before anyone applies, judge everyone against the same criteria and ask only for what the decision needs. A referral from a member never replaces the review. In a worker co-op this governs hiring, and new hires then follow our path to ownership.",
         "joiningProcess": "The members name a working group of two to five members for a one-year term. It writes a short application and the criteria, and every application gets a reply within a month. Two of its members read each application and talk with the applicant, asking everyone the same questions. They score it against the criteria and recommend a decision. If our Rule has the members approve new members, the recommendation goes to them. Otherwise it takes effect when no member raises a concern within fifteen days, and a concern that stands goes to a decision of the whole group. An applicant who is turned down hears why and can apply again after six months.",
         "expectations": "The working group keeps applications private, shares only its recommendation and reasons with the members and deletes the applications of people who did not join after a year. It cannot add criteria on its own. The members change the criteria by a decision of the whole group. Written applications favor people who write well, so we accept spoken applications and help with forms. If replies fall behind a month, the members name new people to the working group."
+      },
+      "finishedSentences": {
+        "joiningProcess": [
+          {
+            "sentence": "If our Rule has the members approve new members, the recommendation goes to them. Otherwise it takes effect when no member raises a concern within fifteen days, and a concern that stands goes to a decision of the whole group.",
+            "ruleHas": ["members-approve-new-members"],
+            "finished": "The recommendation goes to the members to approve.",
+            "otherwise": "It takes effect when no member raises a concern within fifteen days, and a concern that stands goes to a decision of the whole group."
+          }
+        ]
       }
     },
     {
@@ -272,6 +358,16 @@
         "eligibility": "Our counts of active members work only if our roster is current. Two members keep it for a term of one year. The roster holds only what the work needs, a name or nickname, one way to reach each member, their tier and any leave. It never holds addresses, legal names or why someone stepped back. It lives where only the roster keepers can see it, never in shared text or a public channel.",
         "joiningProcess": "In the first week of each month the roster keepers look only at the month just ended. They add new members, mark leaves and returns, and note who took no part. If our Rule sets a monthly floor for a tier, they apply it from this look. A member who has taken no part for six months and is not on leave gets a friendly message saying we miss them, they are welcome back and they can take leave. With no reply within a month, the member moves to former members. The roster keepers post how many members are active, never who is not, where every member will see it.",
         "expectations": "Moving someone to former members is not removal and carries no judgment. Former members can come back by asking and pick up where they left off. Roster keepers never share the roster outside the group and delete former members’ details after two years. Upkeep pulls against privacy, so we keep only what the count needs. If the roster keepers fall behind two months running, the members name new ones. Disputes about the roster go to our conflict process."
+      },
+      "finishedSentences": {
+        "joiningProcess": [
+          {
+            "sentence": "If our Rule sets a monthly floor for a tier, they apply it from this look.",
+            "ruleHas": ["volunteers-and-core-members"],
+            "finished": "They apply the monthly floor for core members from this look.",
+            "otherwise": ""
+          }
+        ]
       }
     },
     {

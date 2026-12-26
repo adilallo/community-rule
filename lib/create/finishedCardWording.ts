@@ -1,7 +1,12 @@
 import jobsFile from "../../data/create/customRule/_jobs.json";
 import decisionApproachesMessages from "../../messages/en/create/customRule/decisionApproaches.json";
-import type { DecisionApproachDetailEntry } from "../../app/(app)/create/types";
+import membershipMessages from "../../messages/en/create/customRule/membership.json";
+import type {
+  DecisionApproachDetailEntry,
+  MembershipMethodDetailEntry,
+} from "../../app/(app)/create/types";
 import type { CardEngineEntry, JobsFile } from "./deckTypes";
+import { earlierAgreementTexts } from "./earlierLibraryWords";
 
 type FinishedVariant = "noMethod" | "vote" | "noVote" | "either";
 
@@ -63,6 +68,9 @@ function earlierWording(text: string): string {
  */
 const LIBRARY_WORDING_KEY = "decisionCardsWithLibrarySteps";
 
+/** The same record for membership agreements, by {@link withFinishedMembershipWording}. */
+const LIBRARY_SENTENCES_KEY = "membershipCardsWithLibrarySentences";
+
 /** True only for the whole library text. One changed character makes it theirs. */
 export function hasLibraryDecisionSteps(
   cardId: string,
@@ -103,11 +111,122 @@ export function withFinishedDecisionWording(
   };
 }
 
-/** Records which cards {@link withFinishedDecisionWording} printed. */
-export function libraryWordingRecord(
-  cardIds: readonly string[],
-): Record<string, unknown> {
-  return cardIds.length > 0 ? { [LIBRARY_WORDING_KEY]: [...cardIds] } : {};
+type MembershipPart = keyof MembershipMethodDetailEntry;
+
+/** A sentence that asks what else the Rule holds, and what a finished Rule prints. */
+type OpenSentence = {
+  sentence: string;
+  ruleHas: string[];
+  finished: string;
+  otherwise: string;
+};
+
+type MembershipCard = {
+  id: string;
+  sections: MembershipMethodDetailEntry;
+  finishedSentences?: Partial<Record<MembershipPart, OpenSentence[]>>;
+};
+
+type PartWithOpenSentences = {
+  part: MembershipPart;
+  sentences: OpenSentence[];
+  /** Today's whole text first, then the earlier ones. */
+  libraryTexts: string[];
+};
+
+function partsWithOpenSentences(cardId: string): PartWithOpenSentences[] {
+  const card = (membershipMessages.methods as MembershipCard[]).find(
+    ({ id }) => id === cardId,
+  );
+  return Object.entries(card?.finishedSentences ?? {}).map(
+    ([key, sentences]) => {
+      const part = key as MembershipPart;
+      return {
+        part,
+        sentences,
+        libraryTexts: [
+          card!.sections[part],
+          ...earlierAgreementTexts("membership", cardId, part),
+        ],
+      };
+    },
+  );
+}
+
+function withSentence(
+  text: string,
+  { sentence, finished, otherwise }: OpenSentence,
+  ruleHasIt: boolean,
+): string {
+  const printed = ruleHasIt ? finished : otherwise;
+  return text.replace(` ${sentence}`, () => (printed ? ` ${printed}` : ""));
+}
+
+/** Every text a finished Rule can print from one library text. */
+function printableTexts(
+  libraryText: string,
+  sentences: readonly OpenSentence[],
+): string[] {
+  return sentences.reduce(
+    (texts, sentence) =>
+      texts.flatMap((text) => [
+        withSentence(text, sentence, true),
+        withSentence(text, sentence, false),
+      ]),
+    [libraryText],
+  );
+}
+
+/** True only for a whole library text. One changed character makes it theirs. */
+export function hasLibraryMembershipSentences(
+  cardId: string,
+  sections: MembershipMethodDetailEntry | undefined,
+): boolean {
+  return partsWithOpenSentences(cardId).some(({ part, libraryTexts }) =>
+    libraryTexts.includes(sections?.[part] ?? ""),
+  );
+}
+
+/** Settles a membership card's open sentences by the other cards in the Rule. */
+export function withFinishedMembershipWording(
+  cardId: string,
+  sections: MembershipMethodDetailEntry,
+  pickedCardIds: readonly string[],
+): MembershipMethodDetailEntry {
+  const settled = { ...sections };
+  for (const { part, sentences, libraryTexts } of partsWithOpenSentences(
+    cardId,
+  )) {
+    if (!libraryTexts.includes(sections[part])) continue;
+    settled[part] = sentences.reduce(
+      (text, sentence) =>
+        withSentence(
+          text,
+          sentence,
+          sentence.ruleHas.some((id) => pickedCardIds.includes(id)),
+        ),
+      sections[part],
+    );
+  }
+  return settled;
+}
+
+/**
+ * Records which cards {@link withFinishedDecisionWording} and
+ * {@link withFinishedMembershipWording} printed.
+ */
+export function libraryWordingRecord(cardIds: {
+  decisionApproaches: readonly string[];
+  membership: readonly string[];
+}): Record<string, unknown> {
+  return {
+    ...(cardIds.decisionApproaches.length > 0
+      ? { [LIBRARY_WORDING_KEY]: [...cardIds.decisionApproaches] }
+      : {}),
+    ...(cardIds.membership.length > 0
+      ? { [LIBRARY_SENTENCES_KEY]: [...cardIds.membership] }
+      : {}),
+  };
 }
 
 /**
@@ -136,16 +255,31 @@ export function withLibraryDecisionSteps(
   };
 }
 
+/** The same as {@link withLibraryDecisionSteps}, for a membership card. */
+export function withLibraryMembershipSentences(
+  cardId: string,
+  sections: MembershipMethodDetailEntry,
+  document: Record<string, unknown>,
+): MembershipMethodDetailEntry {
+  const recorded = document[LIBRARY_SENTENCES_KEY];
+  if (!Array.isArray(recorded) || !recorded.includes(cardId)) return sections;
+  const restored = { ...sections };
+  for (const { part, sentences, libraryTexts } of partsWithOpenSentences(
+    cardId,
+  )) {
+    restored[part] =
+      libraryTexts.find((text) =>
+        printableTexts(text, sentences).includes(sections[part]),
+      ) ?? sections[part];
+  }
+  return restored;
+}
+
 /** Only the owner's editor needs the record. */
 export function withoutLibraryWordingRecord<T>(document: T): T {
-  if (
-    !document ||
-    typeof document !== "object" ||
-    !(LIBRARY_WORDING_KEY in document)
-  ) {
-    return document;
-  }
+  if (!document || typeof document !== "object") return document;
   const copy = { ...document } as Record<string, unknown>;
   delete copy[LIBRARY_WORDING_KEY];
+  delete copy[LIBRARY_SENTENCES_KEY];
   return copy as T;
 }
