@@ -76,7 +76,7 @@ function WorkshopSignupView({
             <h2
               id={WORKSHOP_SIGNUP_ANCHOR_ID}
               tabIndex={-1}
-              className="scroll-mt-6 font-bricolage-grotesque text-x-large-heading outline-none"
+              className="scroll-mt-6 font-bricolage-grotesque text-x-large-heading wrap-anywhere outline-none"
             >
               {copy.title}
             </h2>

@@ -50,7 +50,8 @@ function TripleTextBlockView({
             buttonType="outline"
             size="large"
             href={ctaHref}
-            >
+            className="max-md:whitespace-normal"
+          >
             {ctaText}
           </CreateRuleButton>
         ) : null}
