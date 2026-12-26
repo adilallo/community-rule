@@ -20,6 +20,8 @@ vi.mock("next/navigation", () => ({
     back: vi.fn(),
     forward: vi.fn(),
   }),
+  usePathname: () => "/invite/rule-1",
+  useSearchParams: () => new URLSearchParams(),
 }));
 
 const output = vi.hoisted(() => ({ pdf: vi.fn(), print: vi.fn() }));

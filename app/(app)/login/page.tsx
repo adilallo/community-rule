@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import type { WrongInviteAccount } from "../../../lib/create/confirmLinkPaths";
 import { safeInternalPath } from "../../../lib/safeInternalPath";
 import { isDatabaseConfigured } from "../../../lib/server/env";
-import { getSessionUser } from "../../../lib/server/session";
+import { getInviteSession, getSessionUser } from "../../../lib/server/session";
 import { findWrongInviteAccount } from "../../../lib/server/wrongInviteAccount";
 import LoginPageClient from "./LoginPageClient";
 
@@ -36,6 +36,15 @@ async function readSessionUser() {
   }
 }
 
+async function readInvitedEmail(): Promise<string | undefined> {
+  if (!isDatabaseConfigured()) return undefined;
+  try {
+    return (await getInviteSession())?.user.email;
+  } catch {
+    return undefined;
+  }
+}
+
 async function readWrongAccount(
   next: string,
 ): Promise<WrongInviteAccount | null> {
@@ -62,5 +71,10 @@ export default async function LoginPage({ searchParams }: PageProps) {
     error === "stakeholder_wrong_account" && typeof next === "string"
       ? await readWrongAccount(next)
       : null;
-  return <LoginPageClient wrongAccount={wrongAccount} />;
+  return (
+    <LoginPageClient
+      wrongAccount={wrongAccount}
+      invitedEmail={await readInvitedEmail()}
+    />
+  );
 }

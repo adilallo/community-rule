@@ -6,6 +6,7 @@ const createRuleMock = vi.fn();
 const deleteRuleMock = vi.fn();
 const getSessionUserMock = vi.fn();
 const rateLimitReleaseMock = vi.fn();
+let isInviteSession = false;
 const rateLimitKeyMock = vi.fn(
   (
     _key: string,
@@ -18,7 +19,11 @@ vi.mock("../../lib/server/env", () => ({
 }));
 
 vi.mock("../../lib/server/session", () => ({
-  getSessionUser: () => getSessionUserMock(),
+  getRuleReader: async () => ({
+    user: await getSessionUserMock(),
+    isInviteSession,
+  }),
+  openFilesToInviteSession: vi.fn(),
 }));
 
 vi.mock("../../lib/server/rateLimit", () => ({
@@ -55,6 +60,7 @@ const viewer = { id: "user-2", email: "reader@example.com" };
 const routeCtx = { params: Promise.resolve({ id: "rule-1" }) };
 
 beforeEach(() => {
+  isInviteSession = false;
   findFirstStakeholderMock.mockReset();
   createRuleMock.mockReset();
   deleteRuleMock.mockReset();
@@ -344,5 +350,12 @@ describe("POST /api/rules/[id]/make-copy", () => {
         );
       },
     );
+
+    it("does not start when an opened invitation has ended", async () => {
+      isInviteSession = true;
+      findFirstStakeholderMock.mockResolvedValueOnce(null);
+      expect((await makeCopy()).status).toBe(401);
+      expect(rateLimitReleaseMock).toHaveBeenCalledOnce();
+    });
   });
 });
