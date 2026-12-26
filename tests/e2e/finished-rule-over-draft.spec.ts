@@ -1,21 +1,8 @@
-import { expect, test as base, type Page } from "@playwright/test";
+import { expect, type BrowserContext, type Page } from "@playwright/test";
 import upload from "../../messages/en/create/community/communityUpload.json";
 import completed from "../../messages/en/create/reviewAndComplete/completed.json";
 import question from "../../messages/en/components/draftQuestion.json";
-
-const test = base.extend({
-  // A private WebKit window cannot keep a file in IndexedDB, and that is the
-  // only kind the usual `context` opens.
-  context: async ({ context, browserName, playwright }, provide, testInfo) => {
-    if (browserName !== "webkit") return provide(context);
-    const lasting = await playwright.webkit.launchPersistentContext(
-      "",
-      testInfo.project.use,
-    );
-    await provide(lasting);
-    await lasting.close();
-  },
-});
+import { stageLogo, testWithStoredFiles as test } from "./helpers";
 
 /**
  * Opening a finished Rule while this browser holds another draft, with what
@@ -23,8 +10,6 @@ const test = base.extend({
  */
 const DRAFT_KEY = "create-flow-anonymous";
 const OLD_LOGO = "/api/uploads/11111111-1111-4111-8111-111111111111";
-const ONE_PIXEL_PNG =
-  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
 
 const RULE = {
   id: "r0",
@@ -36,9 +21,9 @@ const RULE = {
     ],
   },
   finishedAt: "2026-12-01T10:00:00.000Z",
-  // Only a copy has the button to invite members.
-  copiedFromTitle: "Oak Street Garden",
 };
+// Only a copy has the button to invite members, and it needs a login.
+const COPY = { ...RULE, copiedFromTitle: "Oak Street Garden" };
 
 type Draft = Record<string, unknown>;
 
@@ -57,26 +42,43 @@ const press = (page: Page, name: string) =>
 const nameBox = (page: Page) =>
   page.getByRole("textbox", { name: "Community name", exact: true });
 
+async function logIn(pages: Page | BrowserContext) {
+  await pages.route("**/api/auth/session", (route) =>
+    route.fulfill({
+      json: { user: { id: "u1", email: "ana@example.org" } },
+    }),
+  );
+  await pages.route("**/api/drafts/me*", (route) =>
+    route.fulfill({ json: { draft: null } }),
+  );
+}
+
 async function writeName(page: Page, title: string) {
   await nameBox(page).fill(title);
   await expect.poll(() => browserDraft(page)).toMatchObject({ title });
 }
 
-for (const [purpose, button, opened] of [
-  ["edit", "Edit", /\/create\/edit-rule/],
-  ["invite", completed.inviteYourMembers, /\/create\/confirm-stakeholders/],
+for (const [purpose, button, rule, opened] of [
+  ["edit", "Edit", RULE, /\/create\/edit-rule/],
+  [
+    "invite",
+    completed.inviteYourMembers,
+    COPY,
+    /\/create\/confirm-stakeholders/,
+  ],
 ] as const) {
   test(`${button} asks again about a draft another tab changed`, async ({
     page,
     context,
   }) => {
+    if (rule === COPY) await logIn(context);
     const other = await context.newPage();
     await other.goto("/create/community-name", { waitUntil: "networkidle" });
     await writeName(other, "Mill Lane Tenants");
 
     await page.addInitScript(
-      (rule) => sessionStorage.setItem("createFlow.lastPublished", rule),
-      JSON.stringify(RULE),
+      (stored) => sessionStorage.setItem("createFlow.lastPublished", stored),
+      JSON.stringify(rule),
     );
     await page.goto("/create/completed", { waitUntil: "networkidle" });
     const copy = question[purpose];
@@ -158,37 +160,6 @@ const stagedLogo = (page: Page): Promise<string | null> =>
       }),
   );
 
-/** A picture waiting for its upload, picked for the draft now in this browser. */
-const stageLogo = (page: Page) =>
-  page.evaluate(
-    (base64) =>
-      new Promise<void>((resolve, reject) => {
-        const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
-        const file = new File([bytes], "mill.png", { type: "image/png" });
-        const request = indexedDB.open("community-rule-pending-uploads", 1);
-        request.onupgradeneeded = () =>
-          request.result.createObjectStore("communityAvatar");
-        request.onerror = () => reject(request.error);
-        request.onsuccess = () => {
-          const db = request.result;
-          const write = db.transaction("communityAvatar", "readwrite");
-          write.objectStore("communityAvatar").put(
-            {
-              file,
-              draft: localStorage.getItem("create-flow-logo-draft") ?? "",
-            },
-            "pending",
-          );
-          write.onerror = () => reject(write.error);
-          write.oncomplete = () => {
-            db.close();
-            resolve();
-          };
-        };
-      }),
-    ONE_PIXEL_PNG,
-  );
-
 /** Saves the edit on `edit-rule` and returns the Rule the database now holds. */
 async function saveChanges(page: Page) {
   await press(page, "Save changes");
@@ -242,14 +213,7 @@ test("a logo still on its way up in another tab stays off the Rule", async ({
   await finishRule(page);
 
   const other = await context.newPage();
-  await other.route("**/api/auth/session", (route) =>
-    route.fulfill({
-      json: { user: { id: "u1", email: "ana@example.org" } },
-    }),
-  );
-  await other.route("**/api/drafts/me*", (route) =>
-    route.fulfill({ json: { draft: null } }),
-  );
+  await logIn(other);
   let end = () => {};
   await other.route("**/api/uploads", async (route) => {
     await new Promise<void>((resolve) => (end = resolve));

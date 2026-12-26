@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import topNav from "../../messages/en/create/topNav.json";
+import firstStep from "../../messages/en/create/community/informational.json";
 import draftQuestion from "../../messages/en/components/draftQuestion.json";
 import loginCopy from "../../messages/en/pages/login.json";
 
@@ -32,6 +33,12 @@ const button = (page: Page, name: string) =>
 const pressCreateRule = (page: Page) =>
   page.getByRole("link", { name: "Create rule", exact: true }).first().click();
 
+async function expectDraftScreen(page: Page) {
+  await expect(page).toHaveURL(/\/create\/informational$/);
+  await expect(page.getByRole("heading", { name: DRAFT.title })).toBeVisible();
+  await expect(page.getByText(firstStep.draftInBrowser)).toBeVisible();
+}
+
 for (const view of [
   { width: 1280, height: 800 },
   { width: 390, height: 844 },
@@ -39,7 +46,7 @@ for (const view of [
   test.describe(`at ${view.width}`, () => {
     test.use({ viewport: view });
 
-    test("a draft left without an email is asked about by Create rule", async ({
+    test("Create rule opens the draft, and only Start a new Rule asks about it", async ({
       page,
     }) => {
       await page.goto("/create/community-name", { waitUntil: "networkidle" });
@@ -49,6 +56,10 @@ for (const view of [
       await expect(page).toHaveURL(/\/$/);
 
       await pressCreateRule(page);
+      await expectDraftScreen(page);
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+
+      await button(page, firstStep.startNew).click();
       const question = page.getByRole("dialog", { name: createRule.title });
       await expect(question.getByText(createRule.description)).toBeVisible();
       const [first, second] = await question
@@ -61,17 +72,30 @@ for (const view of [
 
       await first.click();
       await expect(question).toBeHidden();
-      await expect(page).toHaveURL(/\/$/);
-      await page.reload();
-      expect((await browserDraft(page)).title).toBe(DRAFT.title);
+      await page.reload({ waitUntil: "networkidle" });
+      await expectDraftScreen(page);
+      await button(page, "Continue").click();
+      await expect(page).toHaveURL(/\/create\/community-name$/);
+      await expect(page.getByRole("textbox")).toHaveValue(DRAFT.title);
 
-      await pressCreateRule(page);
-      await button(page, createRule.proceed).click();
+      await page.goBack();
+      await expectDraftScreen(page);
+      await button(page, firstStep.startNew).click();
+      await question
+        .getByRole("button", { name: createRule.proceed, exact: true })
+        .click();
+      await expect(
+        page.getByRole("heading", { name: firstStep.title }),
+      ).toBeVisible();
       await expect(page).toHaveURL(/\/create\/informational$/);
       expect((await browserDraft(page)).title).toBeUndefined();
+      await page.reload({ waitUntil: "networkidle" });
+      await expect(
+        page.getByRole("heading", { name: firstStep.title }),
+      ).toBeVisible();
     });
 
-    test("a story's Create rule asks too", async ({ page }) => {
+    test("a story's Create rule opens the draft too", async ({ page }) => {
       await seedDraft(page);
       await page.goto("/use-cases/food-not-bombs", {
         waitUntil: "networkidle",
@@ -80,10 +104,7 @@ for (const view of [
         .getByRole("main")
         .getByRole("link", { name: "Create rule", exact: true })
         .click();
-      const question = page.getByRole("dialog", { name: createRule.title });
-      await button(page, keep).click();
-      await expect(question).toBeHidden();
-      await expect(page).toHaveURL(/\/use-cases\/food-not-bombs$/);
+      await expectDraftScreen(page);
       expect(await browserDraft(page)).toMatchObject(DRAFT);
     });
 

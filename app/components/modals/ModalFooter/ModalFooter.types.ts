@@ -47,7 +47,15 @@ export interface ModalFooterProps {
    * uses "You can save your changes." from common.json
    */
   changedMessage?: string;
+  /** Not for the time it works: use `nextButtonLoading`, which keeps focus. */
   nextButtonDisabled?: boolean;
+  /** While the main button works. It ignores clicks. */
+  nextButtonLoading?: boolean;
+  /**
+   * The main button's word while it works, for example "Sending". Pass it from
+   * the start, so the button keeps room for it.
+   */
+  nextButtonLoadingText?: string;
   cancelButtonDisabled?: boolean;
   /** Id of the form the main button submits. It then ignores `onNext`. */
   nextButtonForm?: string;

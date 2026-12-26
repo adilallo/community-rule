@@ -42,7 +42,7 @@ const NavigationItemContainer = memo<NavigationItemProps>(
       xsmall: "text-xx-small-label",
     };
 
-    const baseStyles = `inline-flex items-center ${sizeStyles[size]} rounded-[var(--radius-full)] ${textStyles[size]} transition-all duration-200 cursor-pointer`;
+    const baseStyles = `inline-flex items-center ${sizeStyles[size]} rounded-[var(--radius-full)] ${textStyles[size]} motion-control cursor-pointer`;
 
     // Determine which variant to use
     let finalVariant = variant;

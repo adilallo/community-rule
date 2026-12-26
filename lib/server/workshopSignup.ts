@@ -67,7 +67,8 @@ function resultFromParse(
 
 /**
  * Save a valid inquiry, then email the inbox and the person who wrote.
- * A filled honeypot or a too-fast submit shows the confirmation and saves nothing.
+ * A filled honeypot or a missing start time shows the confirmation and saves nothing.
+ * A too-fast submit asks to send again, since a browser can fill the form in for a person.
  * A failed save sends nothing and may be tried again at once.
  * A failed email keeps the row for a later retry.
  */
@@ -83,12 +84,12 @@ export async function submitWorkshopSignup(
     return resultFromParse(parsed, "invalid");
   }
 
-  const tooFast =
-    parsed.startedAt === null ||
-    Date.now() - parsed.startedAt < WORKSHOP_MIN_FILL_MS;
-
-  if (parsed.honeypot.length > 0 || tooFast) {
+  if (parsed.honeypot.length > 0 || parsed.startedAt === null) {
     return resultFromParse(parsed, "sent", false);
+  }
+
+  if (Date.now() - parsed.startedAt < WORKSHOP_MIN_FILL_MS) {
+    return resultFromParse(parsed, "rate_limited");
   }
 
   if (!isDatabaseConfigured()) {

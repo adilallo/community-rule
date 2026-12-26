@@ -71,7 +71,7 @@ export default async function SiteMapPage() {
                       <li key={href}>
                         <Link
                           href={href}
-                          className="rounded-[var(--radius-200)] text-medium-paragraph underline decoration-solid underline-offset-4 outline-none transition-opacity duration-150 ease-out hover:opacity-80 focus-visible:shadow-[var(--shadow-focus-invert)]"
+                          className="rounded-[var(--radius-200)] text-medium-paragraph underline decoration-solid underline-offset-4 outline-none motion-control hover:opacity-80 focus-visible:shadow-[var(--shadow-focus-invert)]"
                         >
                           {label}
                         </Link>

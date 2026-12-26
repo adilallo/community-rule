@@ -10,6 +10,7 @@ const findUniqueMock = vi.fn();
 const getSessionUserMock = vi.fn();
 const getReadablePublishedRuleMock = vi.fn();
 const browserHoldsUploadGrantMock = vi.fn();
+const inviteSessionMayReadFileMock = vi.fn();
 let uploadRoot: string | null = null;
 
 vi.mock("../../lib/server/uploads/uploadRoot", () => ({
@@ -30,6 +31,12 @@ vi.mock("../../lib/server/db", () => ({
 
 vi.mock("../../lib/server/session", () => ({
   getSessionUser: () => getSessionUserMock(),
+  getRuleReader: async () => ({
+    user: await getSessionUserMock(),
+    isInviteSession: false,
+  }),
+  inviteSessionMayReadFile: (...args: unknown[]) =>
+    inviteSessionMayReadFileMock(...args),
 }));
 
 vi.mock("../../lib/server/publishedRules", () => ({
@@ -48,6 +55,10 @@ import { RULE_VISIBILITY } from "../../lib/ruleVisibility";
 const FEATURED_ID = "550e8400-e29b-41d4-a716-446655440000";
 const PRIVATE_ID = "550e8400-e29b-41d4-a716-446655440001";
 
+const documentWith = (id: string) => ({
+  communityAvatarUrl: `/api/uploads/${id}`,
+});
+
 beforeEach(async () => {
   uploadRoot = await mkdtemp(path.join(tmpdir(), "cr-upload-test-"));
   getUploadRootFromEnvMock.mockReset();
@@ -60,6 +71,8 @@ beforeEach(async () => {
   getReadablePublishedRuleMock.mockReset();
   browserHoldsUploadGrantMock.mockReset();
   browserHoldsUploadGrantMock.mockResolvedValue(false);
+  inviteSessionMayReadFileMock.mockReset();
+  inviteSessionMayReadFileMock.mockResolvedValue(false);
 });
 
 afterEach(() => {
@@ -98,7 +111,10 @@ describe("GET /api/uploads/[id]", () => {
       userId: null,
       draftId: null,
       ruleId: "rule-1",
-      rule: { visibility: RULE_VISIBILITY.public_and_featured },
+      rule: {
+        visibility: RULE_VISIBILITY.public_and_featured,
+        document: documentWith(FEATURED_ID),
+      },
       draft: null,
     });
     getReadablePublishedRuleMock.mockResolvedValueOnce({
@@ -121,7 +137,10 @@ describe("GET /api/uploads/[id]", () => {
       userId: null,
       draftId: null,
       ruleId: "rule-private",
-      rule: { visibility: RULE_VISIBILITY.private },
+      rule: {
+        visibility: RULE_VISIBILITY.private,
+        document: documentWith(PRIVATE_ID),
+      },
       draft: null,
     });
     getReadablePublishedRuleMock.mockResolvedValueOnce(null);
@@ -140,7 +159,10 @@ describe("GET /api/uploads/[id]", () => {
       userId: null,
       draftId: null,
       ruleId: "rule-shared",
-      rule: { visibility: RULE_VISIBILITY.shared_by_link },
+      rule: {
+        visibility: RULE_VISIBILITY.shared_by_link,
+        document: documentWith(PRIVATE_ID),
+      },
       draft: null,
     });
     getReadablePublishedRuleMock.mockResolvedValueOnce({
@@ -169,7 +191,10 @@ describe("GET /api/uploads/[id]", () => {
       userId: "user-1",
       draftId: null,
       ruleId: "rule-private",
-      rule: { visibility: RULE_VISIBILITY.private },
+      rule: {
+        visibility: RULE_VISIBILITY.private,
+        document: documentWith(PRIVATE_ID),
+      },
       draft: null,
     });
     getReadablePublishedRuleMock.mockResolvedValueOnce({
@@ -183,5 +208,74 @@ describe("GET /api/uploads/[id]", () => {
     expect(res.status).toBe(200);
     expect(res.headers.get("Cache-Control")).toBe("private, no-store");
     expect(await res.text()).toBe("private");
+  });
+
+  describe("a file that is linked to a Rule", () => {
+    const FILE_ID = "550e8400-e29b-41d4-a716-446655440002";
+    const sections = {
+      customMethodCardFieldBlocksById: {
+        rest: [{ kind: "upload", assetUrl: `/api/uploads/${FILE_ID}` }],
+      },
+    };
+    const inTheRule: Array<[string, unknown]> = [
+      ["the logo", documentWith(FILE_ID)],
+      [
+        "in a section of one of its values",
+        { ...sections, coreValues: [{ chipId: "rest", label: "Rest" }] },
+      ],
+    ];
+    const notInTheRule: Array<[string, unknown]> = [
+      ["in a section of a value it does not hold", sections],
+      ["an earlier logo", documentWith(FEATURED_ID)],
+    ];
+
+    async function open(
+      document: unknown,
+      reader: { isOwner?: boolean } | null,
+      visibility: string = RULE_VISIBILITY.public_and_featured,
+    ) {
+      await writeFile(path.join(uploadRoot!, `${FILE_ID}.png`), "plan");
+      findUniqueMock.mockResolvedValueOnce({
+        id: FILE_ID,
+        userId: "user-1",
+        draftId: null,
+        ruleId: "rule-1",
+        rule: { visibility, document },
+        draft: null,
+      });
+      getReadablePublishedRuleMock.mockResolvedValueOnce(
+        reader && { visibility, viewerIsOwner: reader.isOwner ?? false },
+      );
+      const res = await GET(
+        new NextRequest(`https://x.test/api/uploads/${FILE_ID}`),
+        { params: Promise.resolve({ id: FILE_ID }) },
+      );
+      return [res.status, res.headers.get("Cache-Control")];
+    }
+
+    it.each(inTheRule)("opens for a reader when it is %s", async (_, doc) => {
+      expect(await open(doc, {})).toEqual([200, "public, max-age=3600"]);
+    });
+
+    it.each(notInTheRule)(
+      "opens for the owner alone when it is %s, and is not cached",
+      async (_, doc) => {
+        expect(await open(doc, {})).toEqual([404, null]);
+        expect(await open(doc, { isOwner: true })).toEqual([
+          200,
+          "private, no-store",
+        ]);
+      },
+    );
+
+    it("opens with an invitation's copy only when the copy shows it", async () => {
+      inviteSessionMayReadFileMock.mockResolvedValue(true);
+      const visibility = RULE_VISIBILITY.private;
+      expect(await open(inTheRule[1][1], null, visibility)).toEqual([
+        200,
+        "private, no-store",
+      ]);
+      expect(await open(sections, null, visibility)).toEqual([404, null]);
+    });
   });
 });

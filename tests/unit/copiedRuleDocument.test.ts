@@ -39,6 +39,21 @@ describe("stripCopiedRuleDocument", () => {
       },
     ]);
   });
+
+  it("drops added sections of what is not in the Rule", () => {
+    const text = (id: string) => [
+      { kind: "text", id, blockTitle: "Who", placeholderText: "Everyone" },
+    ];
+    const out = stripCopiedRuleDocument({
+      sections: [],
+      coreValues: [{ chipId: "care", label: "Care" }],
+      customMethodCardFieldBlocksById: {
+        care: text("a"),
+        "tools-first": text("b"),
+      },
+    });
+    expect(out.customMethodCardFieldBlocksById).toEqual({ care: text("a") });
+  });
 });
 
 describe("findCopiedNameHit", () => {
@@ -80,5 +95,34 @@ describe("findCopiedNameHit", () => {
         "Juniper Street Food Share",
       ),
     ).toBeNull();
+  });
+
+  it.each([
+    ["The Fern-run shed is open on Sundays.", true],
+    ["Ask FERN before you lend a saw.", true],
+    ["FERN’s tools stay in the shed.", true],
+    ["We plant a fern by the door.", false],
+    ["FERNS grow by the door.", false],
+    ["Take the REFERN road.", false],
+  ])("looks for a short name as a word of its own: %s", (body, isNamed) => {
+    const shortName = body.includes("Fern-run") ? "Fern" : "FERN";
+    const document = {
+      sections: [
+        {
+          categoryName: "Values",
+          entries: [
+            { title: "Care", body: "We care." },
+            { title: "Sharing", body },
+          ],
+        },
+      ],
+    };
+    const find = (short?: string) =>
+      findCopiedNameHit(document, "Fern Street Repair Network", short);
+    expect(find(shortName)).toEqual(
+      isNamed ? { categoryName: "Values", entryTitle: "Sharing" } : null,
+    );
+    expect(find()).toBeNull();
+    expect(find(" ")).toBeNull();
   });
 });

@@ -4,6 +4,7 @@ import type {
   RuleShareSettings,
 } from "../ruleShareTypes";
 import { isRuleVisibility } from "../ruleVisibility";
+import type { CommunityPlace } from "./communityPlace";
 import { noteCopiedRuleId } from "./copiedRuleIds";
 import { migrateLegacyCreateFlowState } from "./migrateLegacyCreateFlowState";
 import { finishTimeLimitMs } from "./stakeholderLimits";
@@ -78,6 +79,8 @@ export type PendingGuestRuleForClient = {
 export async function fetchAuthSession(): Promise<{
   user: { id: string; email: string } | null;
   pendingGuestRules?: PendingGuestRuleForClient[];
+  /** Only an opened invitation in this browser. Never store or log it. */
+  invitedEmail?: string;
   /** The session could not be read, so `user: null` does not mean logged out. */
   failed?: true;
 }> {
@@ -239,11 +242,6 @@ export async function loadServerDraft(): Promise<LoadServerDraftResult> {
   }
 }
 
-export async function fetchDraftFromServer(): Promise<CreateFlowState | null> {
-  const result = await loadServerDraft();
-  return result.ok ? result.draft : null;
-}
-
 const PUBLISH_FAILED_FALLBACK =
   "Something went wrong. Check your connection or try again.";
 
@@ -353,6 +351,7 @@ export async function publishRule(input: {
   title: string;
   summary?: string;
   document: Record<string, unknown>;
+  communityPlace?: CommunityPlace;
   stakeholderEmails?: string[];
   /** The saved draft and the answers this Rule was made from. */
   draft?: { revision?: string; answers: string };
@@ -387,6 +386,7 @@ export async function publishRule(input: {
         title: input.title,
         summary: input.summary,
         document: input.document,
+        communityPlace: input.communityPlace,
         ...(input.stakeholderEmails?.length
           ? { stakeholderEmails: input.stakeholderEmails }
           : {}),
@@ -453,6 +453,7 @@ export async function updatePublishedRule(
     title: string;
     summary?: string | null;
     document: Record<string, unknown>;
+    communityPlace?: CommunityPlace;
   },
 ): Promise<{ ok: true } | { ok: false; error: string; status?: number }> {
   const limit = timeLimit(REQUEST_TIMEOUT_MS);
@@ -466,6 +467,7 @@ export async function updatePublishedRule(
         title: input.title,
         summary: input.summary ?? null,
         document: input.document,
+        communityPlace: input.communityPlace,
       }),
     });
     const data = await safeParseJsonResponse(res);

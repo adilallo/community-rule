@@ -6,26 +6,30 @@ unless the row specifies a form or file. Bodyless actions need no JSON.
 Check the status and content type before reading a response. A download can
 return a JSON error, and an email link can redirect to an error page.
 
-**Session** means a signed-in user, including one signed in by an invitation.
-**Login** requires a login session. **Admin** means a login session with an
-address listed in `RULE_ADMIN_EMAILS`. **Owner** means the signed-in Rule
-owner. A **guest claim** belongs to the browser that published an unclaimed
-Rule. It grants only the access described below.
+**Session** means a logged-in user. **Admin** means a session with an address
+listed in `RULE_ADMIN_EMAILS`. **Owner** means the logged-in Rule owner.
+An **invitation session** comes from opening an invitation. It reads and copies
+the Rules opened that way, and gets a signed-out visitor's answer elsewhere.
+A **guest claim** belongs to the browser that published an unclaimed Rule. It
+grants only the access described below.
 
 | Methods | Path | Access and action | Response |
 | --- | --- | --- | --- |
-| GET | `/api/auth/session` | Anyone can check their own session. | JSON with user, session kind and pending claims, or `user: null`. |
+| GET | `/api/auth/session` | Anyone can check their own session. | JSON with user and pending claims, or `user: null`. An invitation session adds `invitedEmail`. |
 | POST | `/api/auth/magic-link/request` | Anyone can request a login link by email. | JSON acknowledgement. |
 | GET, POST | `/api/auth/magic-link/verify` | Link token. GET opens `/login/confirm`. POST confirms sign-in and can ask how to reconcile drafts. | Redirect. Successful confirmation sets a login cookie. |
 | POST | `/api/auth/logout` | Clear this browser's session and guest claim cookies. | JSON acknowledgement. |
 | GET, POST | `/api/auth/guest-claims` | Session. List pending guest Rules or choose `attach` or `decline`. | JSON list or claimed count. |
-| POST | `/api/user/email-change/request` | Login. Request a link at the new address. | JSON acknowledgement. |
+| POST | `/api/user/email-change/request` | Session. Request a link at the new address. | JSON acknowledgement. |
 | GET, POST | `/api/user/email-change/verify` | Link token. GET opens `/email-change/confirm`. POST applies the address change. | Redirect. |
-| DELETE | `/api/user/me` | Login. Delete the account and clear cookies. | JSON acknowledgement. |
+| DELETE | `/api/user/me` | Session. Delete the account and clear cookies. | JSON acknowledgement. |
 | GET, PUT, DELETE | `/api/drafts/me` | Session. Read, save or remove your draft. PUT refuses to replace another draft (409, `details.anotherDraft`) unless `serverDraftRevision` in the payload names it. Supply `?revision=` on DELETE to protect a newer save. | JSON draft or null, save result or deletion acknowledgement. |
 | POST | `/api/uploads` | Multipart `file` and `purpose`. Guests can send `communityAvatar` with Content-Length. A session also allows `customMethodAttachment`. | JSON file metadata. The server attempts to set a guest grant cookie. |
 | GET | `/api/uploads/[id]` | Depends on the linked Rule, draft or upload grant. See below. | File bytes with the stored content type. PDFs download as attachments. |
 | GET | `/api/create-flow/methods` | Public. Supply `section` for methods or core values. | JSON catalog. |
+| POST | `/api/places/search` | Public. Send the typed `text`, 2 to 200 characters. It is in the body and not logged. | JSON with up to four `places`. An empty list means no match. A 503 means the search failed or no list was loaded. |
+| POST | `/api/create-flow/started` | Anyone. The browser sends it, empty and without cookies, when a new Rule gets its first answer. Adds one to that week's total. Limited per network and for the whole site. | 204. |
+| POST | `/api/visits` | Anyone. The browser sends `path`, and as `from` the name of the website the person came from, without cookies. Adds one to the page's total for the day and the website's for the week. The server decides which names it keeps. Nothing is counted with `DNT: 1`, for a page that shows a Rule, or over the limits. | 204, counted or not. |
 | GET | `/api/templates` | Public. Repeat `facet.<group>=<value>` to rank templates. | JSON templates and optional scores. |
 | GET | `/api/templates/[slug]` | Public. Read one template. | JSON template with composition. |
 | POST | `/api/use-cases/[slug]/duplicate` | Session. Copy an available example Rule. | JSON copy summary. |
@@ -34,13 +38,13 @@ Rule. It grants only the access described below.
 | GET, PATCH, DELETE | `/api/rules/[id]` | GET follows Rule visibility below. Only the owner or guest claimant can edit or delete. | JSON Rule with owner-only email field, or write result. |
 | PATCH | `/api/rules/[id]/agreement` | Owner, guest claimant or admin. Record when and how the community agreed. | JSON agreement. |
 | POST | `/api/rules/[id]/duplicate` | Owner. Duplicate your Rule. | JSON copy summary. |
-| POST | `/api/rules/[id]/make-copy` | Signed-in non-owner linked by stakeholder user ID. Supply the new title. | JSON copy with document. |
+| POST | `/api/rules/[id]/make-copy` | Non-owner linked by stakeholder user ID, also from an invitation session. Supply the new title. | JSON copy with document. |
 | GET | `/api/rules/[id]/export/[format]` | Owner, admin or valid export token in `t`. Reading alone does not grant export access. | PDF (`pdf`) or Markdown (`md`) attachment. |
 | GET, PATCH | `/api/rules/[id]/share` | Owner or admin can read settings. Owner can make private or share by link. Only admins can set public and featured. | JSON share settings. |
 | GET, POST | `/api/rules/[id]/stakeholders` | Owner. List readers or invite a reader by email. | JSON reader list or invitation result. |
 | DELETE | `/api/rules/[id]/stakeholders/[stakeholderId]` | Owner. Remove a reader. | JSON acknowledgement. |
 | POST | `/api/rules/[id]/stakeholders/[stakeholderId]/resend` | Owner. Resend an invitation. | JSON acknowledgement. |
-| GET, POST | `/api/invites/rule-stakeholder/verify` | Invitation token. GET opens `/invite/confirm` for a pending invitation. POST accepts it. A different signed-in address blocks acceptance. | Redirect. Keeps a matching login or creates an invite session on acceptance. |
+| GET, POST | `/api/invites/rule-stakeholder/verify` | Invitation token. GET opens `/invite/confirm` for a pending invitation. POST accepts it. A different signed-in address blocks acceptance. | Redirect. Keeps a matching login or creates an invitation session on acceptance. |
 | POST | `/api/invites/rule-stakeholder/resend` | Request renewal with the expired invitation token and matching email. | JSON acknowledgement. |
 | POST | `/api/organizer-inquiry` | Public organizer contact form. | JSON acknowledgement. |
 | GET, POST | `/api/workshop-signup` | Public. GET returns to the workshop form. POST accepts JSON or form data. | GET redirects. POST returns JSON for JSON requests, a redirect on form success or HTML for form problems. |
@@ -62,16 +66,19 @@ redirects with 303. Keep links, tokens and cookies out of logs and reports.
 
 - A private Rule allows the owner, a matching invited email or linked user,
   the guest claimant and named admins. Privileged reads of nonpublic Rules
-  are logged. An inaccessible Rule can return 404.
+  are logged. An inaccessible Rule can return 404. In an invitation session it
+  returns 401 whether or not the Rule exists.
 - Sharing a private Rule by link requires `communityAgreed: true`. Anyone
   with the current `/r/[shareSlug]` link can read it there. The Rule API
   lookup by ID grants no extra access for link sharing. Only
   `public_and_featured` Rules appear in the public list.
 - Both upload routes need `UPLOAD_ROOT`. A file attached to a Rule follows
   its read policy, including link access for a shared-by-link Rule when
-  someone has the file URL. Draft files require the draft owner. Unattached
+  someone has the file URL. Only the owner can still read a file that the
+  Rule no longer shows. Draft files require the draft owner. Unattached
   files require the uploader's account or a signed-out browser with the
-  grant. Denied reads return 404.
+  grant. An invitation session also reads the files of a copy it made, though
+  not the copy itself. Denied reads return 404.
 
 See [Rule visibility](../lib/ruleVisibility.ts), [share permissions](../lib/server/ruleShare.ts)
 and [file reads](../app/api/uploads/[id]/route.ts) for the checks behind these distinctions.

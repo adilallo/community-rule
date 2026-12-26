@@ -10,7 +10,13 @@ import {
 export type UseCasesCompletedRulesMessages = typeof useCasesCompletedRules;
 
 export type UseCaseCompletedRuleFixture =
-  UseCasesCompletedRulesMessages[keyof UseCasesCompletedRulesMessages];
+  UseCasesCompletedRulesMessages[keyof UseCasesCompletedRulesMessages] & {
+    /**
+     * What the group calls itself in its Rule, so a copy is searched for that
+     * too. Never an ordinary word or phrase, or every copy gets the notice.
+     */
+    shortName?: string;
+  };
 
 export function getUseCaseCompletedRuleFixture(
   slug: UseCaseDetailSlug,
