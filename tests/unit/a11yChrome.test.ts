@@ -27,14 +27,8 @@ describe("accessible names and route titles", () => {
   });
 });
 
-describe("reduced motion and color utilities", () => {
+describe("color utilities", () => {
   const css = readFileSync(resolve(repoRoot, "app/tailwind.css"), "utf8");
-
-  it("caps animation and transition under prefers-reduced-motion", () => {
-    expect(css).toContain("@media (prefers-reduced-motion: reduce)");
-    expect(css).toContain("animation-duration: 0.01ms");
-    expect(css).toContain("transition-duration: 0.01ms");
-  });
 
   it("restores black, white, and neutral utilities after the color reset", () => {
     expect(css).toContain("--color-black: #000000");

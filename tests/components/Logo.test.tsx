@@ -36,14 +36,16 @@ describe("Logo (behavioral tests)", () => {
     expect(logo).toHaveAttribute("aria-label", "CommunityRule");
   });
 
-  it("animates the mark on hover without scaling the wordmark", () => {
+  it("fades the wordmark and the mark on hover, at the same size", () => {
     render(<Logo />);
     const logo = screen.getByRole("link", { name: "CommunityRule" });
     const wordmark = screen.getByText("CommunityRule");
     const mark = logo.querySelector("img");
     expect(logo).toHaveClass("group");
-    expect(wordmark.className).not.toContain("scale-");
-    expect(mark).toHaveClass("group-hover:scale-110");
+    for (const part of [wordmark, mark]) {
+      expect(part).toHaveClass("motion-control", "group-hover:opacity-80");
+      expect(part?.className).not.toContain("scale-");
+    }
   });
 
   it("renders logo icon", () => {

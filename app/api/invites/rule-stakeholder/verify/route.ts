@@ -14,6 +14,7 @@ import {
 import { dbUnavailable } from "../../../../../lib/server/responses";
 import {
   createSessionForUser,
+  getInviteSession,
   getSession,
   setSessionCookie,
 } from "../../../../../lib/server/session";
@@ -104,11 +105,8 @@ async function handleStakeholderInviteVerify(
       );
     }
 
-    const existingSession = await getSession();
-    if (
-      existingSession &&
-      existingSession.user.email.trim().toLowerCase() !== row.email
-    ) {
+    const login = await getSession();
+    if (login && login.user.email.trim().toLowerCase() !== row.email) {
       return redirectWithRequestId(
         request,
         stakeholderWrongAccountLoginPath({ token, copy }),
@@ -118,9 +116,14 @@ async function handleStakeholderInviteVerify(
     }
 
     const dest = invitedRulePath(row.ruleId, { copy });
+    const invited = login ? null : await getInviteSession();
+    const openedRuleIds =
+      invited?.user.email.trim().toLowerCase() === row.email
+        ? invited.ruleIds
+        : [];
 
     if (row.acceptedAt) {
-      if (existingSession) {
+      if (login || openedRuleIds.includes(row.ruleId)) {
         return redirectWithRequestId(
           request,
           dest,
@@ -168,10 +171,10 @@ async function handleStakeholderInviteVerify(
       },
     });
 
-    if (existingSession?.kind !== "login") {
+    if (!login) {
       const { token: sessionToken, expiresAt } = await createSessionForUser(
         user.id,
-        { kind: "invite" },
+        { inviteRuleIds: [...openedRuleIds, row.ruleId] },
       );
       await setSessionCookie(sessionToken, expiresAt);
     }

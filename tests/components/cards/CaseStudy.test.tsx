@@ -31,13 +31,13 @@ describe("CaseStudy", () => {
     ).toBe("case-study-mutual-aid");
   });
 
-  it("keeps space at both sides of the Mutual Aid mark only", () => {
+  it("leaves space around the Mutual Aid mark and the medics' badge only", () => {
     const box = (surface: "blue" | "neutral" | "rose") =>
       render(<CaseStudy surface={surface} />).container.querySelector(
         "[data-case-study-art]",
       )?.parentElement;
     expect(box("blue")).toHaveClass("inset-x-[13.1%]");
+    expect(box("rose")).toHaveClass("inset-[6.75%]");
     expect(box("neutral")).toHaveClass("inset-0");
-    expect(box("rose")).toHaveClass("inset-0");
   });
 });

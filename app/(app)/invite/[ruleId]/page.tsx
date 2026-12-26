@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import messages from "../../../../messages/en/index";
-import { getSessionUser } from "../../../../lib/server/session";
+import { getRuleReader } from "../../../../lib/server/session";
 import { getAcceptedStakeholderInviteView } from "../../../../lib/server/publishedRules";
 import {
   communityPossessive,
@@ -23,7 +23,7 @@ export async function generateMetadata({
   params,
 }: PageProps): Promise<Metadata> {
   const { ruleId } = await params;
-  const user = await getSessionUser();
+  const { user } = await getRuleReader(ruleId);
   if (!user) {
     return routeMetadata(`/invite/${ruleId}`, {
       title: messages.metadata.invite.title,
@@ -54,10 +54,10 @@ export default async function InviteRulePage({
   const { ruleId } = await params;
   const query = await searchParams;
   const copy = query.copy === INVITE_COPY_VALUE;
-  const user = await getSessionUser();
+  const loginPath = `/login?next=${encodeURIComponent(invitedRulePath(ruleId, { copy }))}`;
+  const { user, isInviteSession } = await getRuleReader(ruleId);
   if (!user) {
-    const next = invitedRulePath(ruleId, { copy });
-    redirect(`/login?next=${encodeURIComponent(next)}`);
+    redirect(loginPath);
   }
 
   const view = await getAcceptedStakeholderInviteView({
@@ -65,6 +65,7 @@ export default async function InviteRulePage({
     ruleId,
   });
   if (!view) {
+    if (isInviteSession) redirect(loginPath);
     notFound();
   }
 

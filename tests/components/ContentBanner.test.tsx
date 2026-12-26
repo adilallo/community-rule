@@ -152,34 +152,8 @@ describe("ContentBanner", () => {
     });
     expect(link).toHaveAttribute("href", "/use-cases/mutual-aid-colorado/rule");
     expect(container.querySelector(".pointer-events-none")).toBeNull();
-    expect(link.querySelector("img")).toHaveClass(
-      "md:max-lg:bg-[var(--color-gray-000)]",
-    );
-  });
-
-  it.each([
-    ["a disc", true],
-    ["a square", false],
-  ])("puts a story logo on %s of white when iconRound is %s", (_, round) => {
-    render(
-      <ContentBanner
-        post={mockPost}
-        variant="useCase"
-        rulePreview={{
-          title: "Sample Operating Manual",
-          description: "Governance preview for the case study.",
-          backgroundColor: "bg-[var(--color-surface-invert-brand-lavender)]",
-          iconPath: "assets/case-study/case-study-mutual-aid.svg",
-          iconRound: round,
-          href: "/use-cases/mutual-aid-colorado/rule",
-        }}
-      />,
-    );
-
-    const logo = screen
-      .getByRole("link", { name: /view sample operating manual/i })
-      .querySelector("img");
-    expect(logo?.classList.contains("md:max-lg:rounded-full")).toBe(round);
+    // The logo sits on the banner's color at every width, never on white.
+    expect(link.querySelector("img")?.className).not.toMatch(/bg-|brightness/);
   });
 
   it("puts nothing white behind a white story logo", () => {
@@ -201,7 +175,7 @@ describe("ContentBanner", () => {
     const logo = screen
       .getByRole("link", { name: /view sample operating manual/i })
       .querySelector("img");
-    expect(logo).not.toHaveClass("md:max-lg:bg-[var(--color-gray-000)]");
+    expect(logo?.className).not.toMatch(/bg-|brightness/);
     expect(logo).toHaveClass("print:invert");
   });
 

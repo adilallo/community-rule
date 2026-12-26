@@ -12,8 +12,7 @@
       "title": "Mutual Aid Colorado",
       "description": "Mutual Aid Colorado connects people, groups and resources across the state.",
       "backgroundColor": "bg-[var(--color-surface-default-brand-mutual-aid)]",
-      "iconPath": "assets/case-study/case-study-mutual-aid.svg",
-      "iconRound": false
+      "iconPath": "assets/case-study/case-study-mutual-aid.svg"
     },
     "leadingImage": {
       "src": "assets/case-study/case-study-mutual-aid.svg",
@@ -38,8 +37,7 @@
       "title": "Boulder Food Not Bombs",
       "description": "Boulder Food Not Bombs shares vegetarian meals in public, free to anyone.",
       "backgroundColor": "bg-[var(--color-surface-invert-secondary)]",
-      "iconPath": "assets/case-study/case-study-food-not-bombs.svg",
-      "iconRound": false
+      "iconPath": "assets/case-study/case-study-food-not-bombs.svg"
     },
     "leadingImage": {
       "src": "assets/case-study/case-study-food-not-bombs.svg",
@@ -64,8 +62,7 @@
       "title": "Boulder County Street Medics",
       "description": "They teach first aid skills in Boulder, free to anyone, so people can look after each other. In an emergency, call 911.",
       "backgroundColor": "bg-[var(--color-surface-invert-brand-red)]",
-      "iconPath": "assets/case-study/case-study-boulder-county-street-medics.svg",
-      "iconRound": true
+      "iconPath": "assets/case-study/case-study-boulder-county-street-medics.svg"
     },
     "leadingImage": {
       "src": "assets/case-study/case-study-boulder-county-street-medics.svg",

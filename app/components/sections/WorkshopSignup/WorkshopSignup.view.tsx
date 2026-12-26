@@ -350,7 +350,7 @@ function WorkshopSignupView({
                 </fieldset>
 
                 <div className="flex flex-col items-start gap-4">
-                  <div className="flex items-center gap-4">
+                  <div className="flex items-baseline gap-4">
                     <Button
                       type="submit"
                       size="large"
@@ -571,7 +571,7 @@ function SelectField({
             Boolean(hint) && `${id}-hint`,
             Boolean(message) && `${id}-error`,
           )}
-          className={`${FIELD_ROW_CLASS} cursor-pointer pr-[var(--space-1200)]`}
+          className={`${FIELD_ROW_CLASS} cursor-pointer pr-[var(--space-1200)] has-[option[value='']:checked]:text-[color:var(--color-content-default-tertiary)]`}
         >
           <option value="" disabled={isOff("")}>
             {placeholder}
@@ -581,6 +581,7 @@ function SelectField({
               key={option.id}
               value={option.id}
               disabled={isOff(option.id)}
+              className="text-[color:var(--color-content-default-primary)]"
             >
               {option.label}
             </option>

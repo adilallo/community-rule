@@ -30,6 +30,9 @@
   "ruleCounts": {
     "title": "Finished Rule counts"
   },
+  "weeklyCounts": {
+    "title": "Weekly counts"
+  },
   "learn": {
     "title": "Learn",
     "description": "See how communities use CommunityRule, who it is for, and practical guides for organizing together."

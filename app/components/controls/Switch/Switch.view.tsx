@@ -14,7 +14,7 @@ export const SwitchView = forwardRef<HTMLButtonElement, SwitchViewProps>(
         role="switch"
         aria-checked={on}
         aria-label={switchAriaLabel}
-        className={`flex h-[var(--space-600)] w-[var(--space-1000)] shrink-0 cursor-pointer items-center rounded-full p-[var(--space-050)] outline-none transition-colors duration-200 focus-visible:shadow-[var(--shadow-focus-invert)] disabled:cursor-not-allowed disabled:opacity-60 forced-colors:border forced-colors:p-px ${
+        className={`flex h-[var(--space-600)] w-[var(--space-1000)] shrink-0 cursor-pointer items-center rounded-full p-[var(--space-050)] outline-none motion-change focus-visible:shadow-[var(--shadow-focus-invert)] disabled:cursor-not-allowed disabled:opacity-60 forced-colors:border forced-colors:p-px ${
           on
             ? "bg-[var(--color-surface-invert-tertiary)] forced-colors:forced-selected"
             : "bg-[var(--color-surface-default-tertiary)]"
@@ -22,7 +22,7 @@ export const SwitchView = forwardRef<HTMLButtonElement, SwitchViewProps>(
         {...rest}
       >
         <span
-          className={`size-[var(--space-500)] rounded-full bg-[var(--color-gray-000)] transition-transform duration-200 forced-colors:bg-[ButtonText] ${
+          className={`size-[var(--space-500)] rounded-full bg-[var(--color-gray-000)] forced-colors:bg-[ButtonText] ${
             on
               ? "translate-x-[var(--space-400)] forced-colors:bg-[HighlightText]"
               : ""

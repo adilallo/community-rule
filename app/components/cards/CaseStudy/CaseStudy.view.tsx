@@ -26,17 +26,20 @@ const SURFACE_ART: Record<
   rose: BoulderCountyStreetMedicsArt,
 };
 
-/** The blue tile's file ends at the edges of its mark; the other two are drawn for the tile. */
-const ART_BOX_CLASS: Record<CaseStudyProps["surface"], string> = {
-  blue: "inset-x-[13.1%] inset-y-0",
-  neutral: "inset-0",
-  rose: "inset-0",
-};
-
 const SURFACE_ART_DATA_KEY: Record<CaseStudyProps["surface"], string> = {
   blue: "case-study-mutual-aid",
   neutral: "case-study-food-not-bombs",
   rose: "case-study-boulder-county-street-medics",
+};
+
+/**
+ * The Mutual Aid mark and the medics' badge fill their own files. Inset here,
+ * because the story banner draws the same files at their full size.
+ */
+const SURFACE_INSET: Record<CaseStudyProps["surface"], string> = {
+  blue: "inset-x-[13.1%] inset-y-0",
+  neutral: "inset-0",
+  rose: "inset-[6.75%]",
 };
 
 /** Figma: ~23px corner (“Card / CaseStudy” shells). */
@@ -56,9 +59,11 @@ function CaseStudyView({
       className={`relative aspect-square w-[305px] max-w-full overflow-hidden ${CASE_TILE_RADIUS_CLASS} ${SURFACE_CLASS[surface]} ${className}`.trim()}
     >
       {visual ? (
-        <div className="flex size-full items-center justify-center p-2">{visual}</div>
+        <div className="flex size-full items-center justify-center p-2">
+          {visual}
+        </div>
       ) : (
-        <div className={`absolute ${ART_BOX_CLASS[surface]}`}>
+        <div className={`absolute ${SURFACE_INSET[surface]}`}>
           <Art
             role={named ? "img" : undefined}
             aria-label={named ? imageAlt : undefined}

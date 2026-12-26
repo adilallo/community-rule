@@ -139,7 +139,6 @@ export default async function UseCaseDetailPage({ params }: PageProps) {
             description: ruleCard.description,
             backgroundColor: ruleCard.backgroundColor,
             iconPath: ruleCard.iconPath,
-            iconRound: ruleCard.iconRound,
             iconWhite: hasWhiteText,
             href: `/use-cases/${slug}/rule`,
           }}

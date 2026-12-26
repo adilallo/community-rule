@@ -36,10 +36,14 @@ import { hashSessionToken, newSessionToken } from "./hash";
  *    device), all sessions are removed and the verify handler issues a new
  *    session cookie so that device is signed in. Other devices must sign in
  *    again.
- * 5. **Invitation sessions.** A session started from a stakeholder invitation
- *    is `invite`. Print, PDF, and Make a copy still work. Changing email or
- *    deleting the account needs a login link to the current address, and so
- *    do named-admin rights (`isRuleAdmin`).
+ * 5. **Invitation sessions.** Invitation emails get forwarded, so a session
+ *    started from one (`invite`) opens only the Rules on `inviteRuleIds`.
+ *    `getSession` and `getSessionUser` answer null for it, which closes every
+ *    route by default. A route that serves the invited Rule itself asks
+ *    `getRuleReader`, and `tests/unit/inviteSessionAccess.test.ts` lists
+ *    those routes. A copy made in one belongs to the account, so only its
+ *    files (`inviteFileIds`) open, for the page that shows the finished copy.
+ *    A login in the same browser replaces the session.
  * 6. **Guest claims.** New sessions do not attach guest Rules. Claims travel
  *    with the login request and wait on the session until attach or decline.
  */
@@ -55,27 +59,35 @@ export type SessionUser = User & { sessionKind: SessionKind };
 
 export type SessionInfo = {
   user: User;
-  kind: SessionKind;
   tokenHash: string;
   pendingGuestClaimHashes: string[];
 };
 
-function asSessionKind(value: string | null | undefined): SessionKind {
-  return value === "invite" ? "invite" : "login";
+type StoredSession = SessionInfo & {
+  kind: SessionKind;
+  inviteRuleIds: string[];
+  inviteFileIds: string[];
+};
+
+function asSessionKind(value: string): SessionKind {
+  return value === "login" ? "login" : "invite";
 }
 
-export async function getSession(): Promise<SessionInfo | null> {
+async function sessionTokenHashFromRequest(): Promise<string | null> {
   const token = (await cookies()).get(SESSION_COOKIE_NAME)?.value;
   if (!token) return null;
-
-  let pepper: string;
   try {
-    pepper = getSessionPepper();
+    return hashSessionToken(token, getSessionPepper());
   } catch {
     return null;
   }
+}
 
-  const tokenHash = hashSessionToken(token, pepper);
+/** Not exported: a caller could take an invitation session for a login. */
+async function readStoredSession(): Promise<StoredSession | null> {
+  const tokenHash = await sessionTokenHashFromRequest();
+  if (!tokenHash) return null;
+
   const session = await prisma.session.findUnique({
     where: { tokenHash },
     include: { user: true },
@@ -90,12 +102,80 @@ export async function getSession(): Promise<SessionInfo | null> {
     kind: asSessionKind(session.kind),
     tokenHash: session.tokenHash,
     pendingGuestClaimHashes: parseClaimHashList(session.pendingGuestClaimHashes),
+    inviteRuleIds: session.inviteRuleIds,
+    inviteFileIds: session.inviteFileIds,
   };
 }
 
+/** The login session. Null for an invitation session. */
+export async function getSession(): Promise<SessionInfo | null> {
+  const session = await readStoredSession();
+  return session?.kind === "login" ? session : null;
+}
+
+/** The logged-in person. Null for an invitation session. */
 export async function getSessionUser(): Promise<SessionUser | null> {
   const session = await getSession();
-  return session ? { ...session.user, sessionKind: session.kind } : null;
+  return session ? { ...session.user, sessionKind: "login" } : null;
+}
+
+/** For replacing an invitation session or naming its address, not for access. */
+export async function getInviteSession(): Promise<{
+  user: User;
+  ruleIds: string[];
+} | null> {
+  const session = await readStoredSession();
+  return session?.kind === "invite"
+    ? { user: session.user, ruleIds: session.inviteRuleIds }
+    : null;
+}
+
+/**
+ * Who is reading this one Rule: the logged-in person, or the invited person
+ * when the invitation was for this Rule.
+ *
+ * When `isInviteSession` and the Rule cannot be read, ask for a login whether
+ * or not the Rule exists. "Not found" would tell the two apart.
+ */
+export async function getRuleReader(
+  ruleId: string,
+): Promise<{ user: SessionUser | null; isInviteSession: boolean }> {
+  const session = await readStoredSession();
+  if (!session) return { user: null, isInviteSession: false };
+  const isInviteSession = session.kind === "invite";
+  const mayRead = !isInviteSession || session.inviteRuleIds.includes(ruleId);
+  return {
+    user: mayRead ? { ...session.user, sessionKind: session.kind } : null,
+    isInviteSession,
+  };
+}
+
+/**
+ * Lets this invitation session show these files. Pass only files it just
+ * copied: they open whatever Rule they belong to.
+ */
+export async function openFilesToInviteSession(
+  fileIds: string[],
+): Promise<void> {
+  if (fileIds.length === 0) return;
+  const tokenHash = await sessionTokenHashFromRequest();
+  if (!tokenHash) return;
+  try {
+    await prisma.session.updateMany({
+      where: { tokenHash, kind: "invite" },
+      data: { inviteFileIds: { push: fileIds } },
+    });
+  } catch (err) {
+    // The copy is saved. Failing here would have the person make a second one.
+    logger.warn("[session] could not open a copy's files", err);
+  }
+}
+
+export async function inviteSessionMayReadFile(
+  fileId: string,
+): Promise<boolean> {
+  const session = await readStoredSession();
+  return session?.kind === "invite" && session.inviteFileIds.includes(fileId);
 }
 
 /**
@@ -142,7 +222,8 @@ export async function pruneExpiredSessions(
 export async function createSessionForUser(
   userId: string,
   opts: {
-    kind?: SessionKind;
+    /** Makes an invitation session that opens these Rules and nothing else. */
+    inviteRuleIds?: string[];
     pendingGuestClaimHashes?: string[];
   } = {},
 ): Promise<{ token: string; expiresAt: Date }> {
@@ -151,24 +232,32 @@ export async function createSessionForUser(
   const tokenHash = hashSessionToken(token, pepper);
   const expiresAt = new Date(Date.now() + SESSION_MAX_AGE_SEC * 1000);
   const pending = parseClaimHashList(opts.pendingGuestClaimHashes);
+  // Read now: once the caller sets the new cookie, this one is gone.
+  const replacedTokenHash = await sessionTokenHashFromRequest();
 
   await prisma.session.create({
     data: {
       userId,
       tokenHash,
       expiresAt,
-      kind: opts.kind === "invite" ? "invite" : "login",
+      kind: opts.inviteRuleIds ? "invite" : "login",
+      inviteRuleIds: opts.inviteRuleIds ?? [],
       pendingGuestClaimHashes: pending.length > 0 ? pending : undefined,
     },
   });
 
   try {
+    if (replacedTokenHash) {
+      await prisma.session.deleteMany({
+        where: { tokenHash: replacedTokenHash, kind: "invite" },
+      });
+    }
     await pruneExpiredSessions({ userId });
     if (Math.random() < SESSION_GLOBAL_PRUNE_PROB) {
       await pruneExpiredSessions();
     }
   } catch (err) {
-    logger.warn("[session] expired-row cleanup failed", err);
+    logger.warn("[session] old-row cleanup failed", err);
   }
 
   return { token, expiresAt };
@@ -200,17 +289,9 @@ export async function clearSessionCookie(): Promise<void> {
 }
 
 export async function destroySessionFromRequest(): Promise<void> {
-  const token = (await cookies()).get(SESSION_COOKIE_NAME)?.value;
+  const tokenHash = await sessionTokenHashFromRequest();
   await clearSessionCookie();
-  if (!token) return;
+  if (!tokenHash) return;
 
-  let pepper: string;
-  try {
-    pepper = getSessionPepper();
-  } catch {
-    return;
-  }
-
-  const tokenHash = hashSessionToken(token, pepper);
   await prisma.session.deleteMany({ where: { tokenHash } });
 }
