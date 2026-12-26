@@ -63,6 +63,26 @@ describe("buildFinalReviewCategoriesFromState", () => {
     );
   });
 
+  it("lists values in the order of the values step, not last picked first", () => {
+    const rows = [
+      { id: "trust", label: "Trust" },
+      { id: "consent", label: "Consent" },
+      { id: "custom-one", label: "Tool care" },
+    ];
+    expect(
+      buildFinalReviewCategoriesFromState(
+        {
+          selectedCoreValueIds: rows.map(({ id }) => id),
+          coreValuesChipsSnapshot: rows.map((row) => ({
+            ...row,
+            state: "selected",
+          })),
+        },
+        NAMES,
+      ),
+    ).toEqual(rowsWith({ Values: ["Tool care", "Consent", "Trust"] }));
+  });
+
   it("drops unknown ids silently instead of inserting empty labels", () => {
     const state: CreateFlowState = {
       selectedCommunicationMethodIds: ["signal", "bogus-id"],

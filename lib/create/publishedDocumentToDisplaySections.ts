@@ -9,6 +9,7 @@ import {
   PUBLISH_FALLBACK_OVERVIEW_CATEGORY,
   parseDocumentSectionsForDisplay,
 } from "./documentSections";
+import { resolveCoreValueId } from "./idAliases";
 import { resolveMethodPresetIdFromLabel } from "./methodPresetFromLabel";
 import {
   communicationPresetFor,
@@ -27,6 +28,7 @@ import {
   sectionFromDecision,
   sectionFromMembership,
 } from "./ruleSectionsFromMethodSelections";
+import { inValuesStepOrder } from "./savedCoreValues";
 import {
   templateCategoryToGroupKey,
   type TemplateFacetGroupKey,
@@ -205,20 +207,29 @@ function sectionFromStoredCoreValues(
   raw: unknown,
 ): CommunityRuleSection | null {
   if (!Array.isArray(raw) || raw.length === 0) return null;
-  const entries: CommunityRuleEntry[] = [];
+  const values: Array<{ id: string; label: string; entry: CommunityRuleEntry }> =
+    [];
   for (const row of raw) {
     if (!row || typeof row !== "object") continue;
     const o = row as Record<string, unknown>;
     const label = nonEmptyTrimmed(o.label);
     if (!label) continue;
+    const id = nonEmptyTrimmed(o.chipId) ?? "";
     const meaning =
       typeof o.meaning === "string" ? o.meaning.trim() : "";
     const signals =
       typeof o.signals === "string" ? o.signals.trim() : "";
-    entries.push(valueEntry(label, meaning, signals));
+    values.push({
+      id: resolveCoreValueId(id) ?? id,
+      label,
+      entry: valueEntry(label, meaning, signals),
+    });
   }
-  if (entries.length === 0) return null;
-  return { categoryName: CAT_VALUES, entries };
+  if (values.length === 0) return null;
+  return {
+    categoryName: CAT_VALUES,
+    entries: inValuesStepOrder(values).map(({ entry }) => entry),
+  };
 }
 
 function parseMethodSelectionsLoose(

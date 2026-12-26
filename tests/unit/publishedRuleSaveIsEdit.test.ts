@@ -464,6 +464,28 @@ describe("a Rule stored before its lines and headings were printed as today", ()
     },
   );
 
+  it("is no edit when its values are in another order than people see them", () => {
+    const values = [
+      { id: "trust", label: "Trust" },
+      { id: "ecology", label: "Ecology" },
+      { id: "tool-care", label: "Tool care" },
+      { id: "consent", label: "Consent" },
+    ];
+    const rule = finished({
+      ...ownState,
+      selectedCoreValueIds: values.map(({ id }) => id),
+      coreValuesChipsSnapshot: values.map((value) => ({
+        ...value,
+        state: "selected",
+      })),
+    });
+    expect(isUntouched(rule)).toBe(true);
+    expect(save(rule).document).toMatchObject(rule.document);
+    expect(rule.document.coreValues).toMatchObject(
+      values.map(({ label }) => ({ label })),
+    );
+  });
+
   it("is no edit when its cards are in another order than the library's", () => {
     const { methodSelections } = own.document as {
       methodSelections: Record<string, unknown[]>;

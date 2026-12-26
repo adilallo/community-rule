@@ -36,7 +36,10 @@ import {
   putBackCoreValueInDraft,
 } from "../../../../../lib/create/coreValueChipFacet";
 import { duplicateMethodCardTitle } from "../../../../../lib/create/duplicateMethodCardModalDraft";
-import { isRetiredCoreValue } from "../../../../../lib/create/savedCoreValues";
+import {
+  inValuesStepOrder,
+  isRetiredCoreValue,
+} from "../../../../../lib/create/savedCoreValues";
 import { earlierValueMeanings } from "../../../../../lib/create/earlierLibraryWords";
 import {
   buildMethodCardWizardInitialValues,
@@ -135,15 +138,7 @@ export function CoreValuesSelectScreen() {
         option.state !== "custom" &&
         (option.state === "selected" || !isRetiredCoreValue(option.id)),
     );
-    const presetIds = new Set(presets.map((preset) => preset.id));
-    const ordered = [
-      ...options.filter((option) => !presetIds.has(option.id)),
-      ...options
-        .filter((option) => presetIds.has(option.id))
-        .sort((a, b) =>
-          a.label.localeCompare(b.label, "en", { sensitivity: "base" }),
-        ),
-    ];
+    const ordered = inValuesStepOrder(options);
     if (!picksFirst) return ordered;
     const picked = (state.selectedCoreValueIds ?? []).flatMap(
       (id) => ordered.find((option) => option.id === id) ?? [],

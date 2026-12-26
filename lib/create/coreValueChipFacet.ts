@@ -154,7 +154,7 @@ function insertBefore<T>(
 
 /**
  * Undoes a Deselect: the value gets its old place among the picks and in the
- * list, which is the order the finished Rule prints. Null when it is picked
+ * list, or an untouched Rule would save as changed. Null when it is picked
  * again or others have filled the Rule.
  */
 export function putBackCoreValueInDraft(
