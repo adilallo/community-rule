@@ -504,7 +504,7 @@ describe("a decision card saved from its dialog", () => {
     "keeps a consensus level of %i",
     (consensusLevel) => {
       const { document, card } = save({ consensusLevel });
-      expect(methodCardConsensusLevel(card)).toBe(consensusLevel);
+      expect(methodCardConsensusLevel(card)).toBe(consensusLevel || 100);
       expect(printed(document, "Consensus level")).toBe(
         consensusLevel === 0 || consensusLevel === 100
           ? "Every active member. Saying nothing counts as consent."

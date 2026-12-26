@@ -854,6 +854,43 @@ describe("the consensus level of a Rule opened again", () => {
   });
 });
 
+describe("the consensus level of Lazy consensus", () => {
+  const id = "lazy-consensus";
+  const inRule = (level: { consensusLevel?: number }): CreateFlowState => {
+    const { consensusLevel: _library, ...words } =
+      decisionApproachPresetFor(id);
+    return {
+      selectedDecisionApproachIds: [id],
+      decisionApproachDetailsById: { [id]: { ...words, ...level } },
+    };
+  };
+
+  it.each<[string, CreateFlowState]>([
+    ["before it is in the Rule", {}],
+    ["with 0 stored", inRule({ consensusLevel: 0 })],
+    ["with nothing stored", inRule({})],
+    ["with 100 stored", inRule({ consensusLevel: 100 })],
+  ])("opens at everyone %s, and that is no change", async (_name, draft) => {
+    openDeck(DecisionApproachesScreen, draft);
+    await openCard(id);
+    expect(button("Consensus level")).toHaveAccessibleDescription(
+      /Every active member\. Saying nothing counts as consent\./,
+    );
+    await press("Consensus level");
+    expect(within(dialog()).getByRole("slider")).toHaveAttribute(
+      "aria-valuetext",
+      "No one objects, 12 of 12 yes or silent",
+    );
+    expect(box()).toHaveValue("100");
+    expect(box()).toHaveAccessibleDescription(
+      /^Enter a number from 51 to 100\./,
+    );
+    await press("Done");
+    noButton("Save");
+    expect(dialog()).not.toHaveTextContent("You changed this agreement.");
+  });
+});
+
 describe("the scope of a conflict agreement", () => {
   it("comes back on the lines it was typed on", async () => {
     openDeck(ConflictManagementScreen, {

@@ -13,7 +13,10 @@ import {
   methodSectionsPinsFromPublishedHydratePatch,
 } from "./publishedDocumentToCreateFlowState";
 import { keepStoredTypeAndPlace } from "./publishedRuleAnalytics";
-import { withComparableLevelLines } from "./ruleSectionsFromMethodSelections";
+import {
+  silenceCountsAsYes,
+  withComparableLevelLines,
+} from "./ruleSectionsFromMethodSelections";
 
 function sortedIds(value: unknown): string {
   if (!Array.isArray(value)) return "";
@@ -92,6 +95,37 @@ function ownNamesAndSummaries(
   );
 }
 
+/** On Lazy consensus no number and everyone are the same level. */
+function comparableDetails(id: string, details: unknown): unknown {
+  if (!silenceCountsAsYes(id) || !details || typeof details !== "object") {
+    return details;
+  }
+  const { consensusLevel } = details as { consensusLevel?: unknown };
+  return { ...details, consensusLevel: consensusLevel || 100 };
+}
+
+function comparableDocument(
+  document: Record<string, unknown>,
+): Record<string, unknown> {
+  const withLines = withComparableLevelLines(document);
+  const selections = document.methodSelections as
+    | Record<string, unknown>
+    | null
+    | undefined;
+  const decisions = selections?.decisionApproaches;
+  if (!Array.isArray(decisions)) return withLines;
+  return {
+    ...withLines,
+    methodSelections: {
+      ...selections,
+      decisionApproaches: decisions.map((row) => ({
+        ...row,
+        sections: comparableDetails(row?.id, row?.sections),
+      })),
+    },
+  };
+}
+
 const SELECTION_KEYS = new Set<PropertyKey>(
   PUBLISHED_CUSTOM_RULE_SELECTION_KEYS,
 );
@@ -103,6 +137,14 @@ function comparable(key: string, value: unknown): unknown {
   if (key === "customMethodCardMetaById") {
     return ownNamesAndSummaries(
       value as CreateFlowState["customMethodCardMetaById"],
+    );
+  }
+  if (key === "decisionApproachDetailsById") {
+    return Object.fromEntries(
+      Object.entries(value ?? {}).map(([id, details]) => [
+        id,
+        comparableDetails(id, details),
+      ]),
     );
   }
   if (key === "howToSuggestChanges") return tidyHowToSuggestChanges(value);
@@ -141,8 +183,8 @@ export function publishedRuleWasMadeFrom(
       made.title === last.title.trim() &&
       trimmedText(made.summary) === trimmedText(last.summary) &&
       sameCopy(
-        withComparableLevelLines(made.document),
-        withComparableLevelLines(last.document),
+        comparableDocument(made.document),
+        comparableDocument(last.document),
       )
     );
   } catch {
@@ -200,7 +242,10 @@ export function publishedRuleSaveIsEdit(
     summary: trimmedText(summary),
     document:
       document && typeof document === "object"
-        ? { ...document, surfaceColor: undefined }
+        ? {
+            ...comparableDocument(document as Record<string, unknown>),
+            surfaceColor: undefined,
+          }
         : document,
   });
   if (sameCopy(content(stored), content(saved))) return false;

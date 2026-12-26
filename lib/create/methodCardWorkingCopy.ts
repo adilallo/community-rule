@@ -40,6 +40,7 @@ import { reorderCustomMethodCardFieldBlocks } from "./reorderCustomMethodCardFie
 import {
   isCardAtThreeQuarters,
   OWN_PART_LABELS,
+  silenceCountsAsYes,
 } from "./ruleSectionsFromMethodSelections";
 
 export type MethodCardDetails =
@@ -119,6 +120,8 @@ export function methodCardConsensusLevel({
 }: Pick<MethodCardWorkingCopy, "cardId" | "details">): number | undefined {
   const saved =
     "consensusLevel" in details ? details.consensusLevel : undefined;
+  // It names no number and passes when no one objects.
+  if (silenceCountsAsYes(cardId)) return saved || 100;
   return (
     saved ??
     (isCardAtThreeQuarters(cardId) ? CONSENSUS_DEFAULT_LEVEL : undefined)

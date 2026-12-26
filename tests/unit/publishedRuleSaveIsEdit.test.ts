@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import type { CreateFlowState } from "../../app/(app)/create/types";
 import {
   createFlowStateForEditingPublishedRule,
+  createFlowStateMatchesPublishedRule,
   publishedRuleSaveIsEdit,
+  publishedRuleWasMadeFrom,
 } from "../../lib/create/beginEditingPublishedRule";
 import { buildPublishPayload } from "../../lib/create/buildPublishPayload";
 import {
@@ -423,6 +425,84 @@ describe("publishedRuleSaveIsEdit", () => {
       expect(card.details).toMatchObject(words);
       expect(differsFromLibraryCard(card)).toBe(false);
     }
+  });
+
+  describe("with Lazy consensus", () => {
+    const id = "lazy-consensus";
+    const { consensusLevel: _library, ...library } =
+      decisionApproachPresetFor(id);
+    // The dialog ticks every scope of an untouched agreement.
+    const words = {
+      ...library,
+      selectedApplicableScope: library.applicableScope,
+    };
+    const draftAt = (consensusLevel?: number): CreateFlowState => ({
+      ...ownState,
+      selectedDecisionApproachIds: [id],
+      decisionApproachDetailsById: {
+        [id]:
+          consensusLevel === undefined ? words : { ...words, consensusLevel },
+      },
+      // Only a draft with this section stores the printed line in its Rule.
+      sections: [
+        {
+          categoryName: "Decision-making",
+          entries: [{ title: "Lazy consensus", body: "" }],
+        },
+      ],
+    });
+    const TODAY = "Every active member. Saying nothing counts as consent.";
+    const LINES = [
+      TODAY,
+      "Every active member. Silence counts as consent.",
+      "All of the members we ask. Saying nothing counts as a yes.",
+    ];
+    const ruleWith = (level: number | undefined, line: string): Rule => {
+      const rule = finished(draftAt(level));
+      const text = JSON.stringify(rule.document);
+      expect(text).toContain(`"body":"${TODAY}"`);
+      return {
+        ...rule,
+        document: JSON.parse(text.replaceAll(TODAY, line)),
+      };
+    };
+
+    it.each(
+      [0, undefined, 100].flatMap((level) =>
+        LINES.map((line) => [level, line] as const),
+      ),
+    )("finds nothing new at %s, printed as %s", (level, line) => {
+      const rule = ruleWith(level, line);
+      expect(publishedRuleSaveIsEdit(rule, save(rule))).toBe(false);
+      expect(publishedRuleSaveIsEdit(rule, save(rule, openAndSaveEach))).toBe(
+        false,
+      );
+      for (const other of [0, undefined, 100]) {
+        const last = { id: "r1", ...rule };
+        expect(publishedRuleSaveIsEdit(rule, finished(draftAt(other)))).toBe(
+          false,
+        );
+        expect(publishedRuleWasMadeFrom(draftAt(other), last)).toBe(true);
+        expect(
+          createFlowStateMatchesPublishedRule(
+            {
+              ...createFlowStateForEditingPublishedRule(last),
+              decisionApproachDetailsById:
+                draftAt(other).decisionApproachDetailsById,
+            },
+            last,
+          ),
+        ).toBe(true);
+      }
+    });
+
+    it("sees a new level", () => {
+      const rule = ruleWith(0, TODAY);
+      expect(publishedRuleSaveIsEdit(rule, finished(draftAt(75)))).toBe(true);
+      expect(publishedRuleWasMadeFrom(draftAt(75), { id: "r1", ...rule })).toBe(
+        false,
+      );
+    });
   });
 
   it("brings how to suggest changes back, and clears another draft's words", () => {

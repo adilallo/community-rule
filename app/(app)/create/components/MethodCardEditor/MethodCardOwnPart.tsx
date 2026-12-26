@@ -151,15 +151,17 @@ export function MethodCardOwnPart({
   };
 
   if (partId === "consensusLevel") {
+    const isLazy = silenceCountsAsYes(cardId);
     return (
       <ConsensusLevelPicker
         level={methodCardConsensusLevel(copy) ?? 0}
         onChange={onConsensusLevel}
         canBeEmpty={
-          (methodCardConsensusLevel(opened) ?? 0) <= 50 ||
-          decisionApproachPresetFor(cardId).consensusLevel === 0
+          !isLazy &&
+          ((methodCardConsensusLevel(opened) ?? 0) <= 50 ||
+            decisionApproachPresetFor(cardId).consensusLevel === 0)
         }
-        silenceCountsAsYes={silenceCountsAsYes(cardId)}
+        silenceCountsAsYes={isLazy}
       />
     );
   }
