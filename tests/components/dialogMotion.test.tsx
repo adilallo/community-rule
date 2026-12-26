@@ -1,6 +1,6 @@
 import { StrictMode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, fireEvent, screen } from "@testing-library/react";
+import { act, createEvent, fireEvent, screen } from "@testing-library/react";
 import "@testing-library/jest-dom/vitest";
 import { renderWithProviders } from "../utils/test-utils";
 import { mockReducedMotion } from "../utils/reducedMotion";
@@ -89,6 +89,66 @@ describe("A dialog that closes", () => {
     );
     unmount();
     expect(copies()).toHaveLength(0);
+  });
+});
+
+describe("A double tap on the button that opens a dialog", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  /** The frame stays in the page while it is closed, long before the tap. */
+  const openDialog = () => {
+    const onClose = vi.fn();
+    const words = (isOpen: boolean) => (
+      <Create isOpen={isOpen} onClose={onClose} title="Signal">
+        Our words
+      </Create>
+    );
+    const { rerender } = renderWithProviders(words(false));
+    act(() => vi.advanceTimersByTime(5000));
+    rerender(words(true));
+    return onClose;
+  };
+
+  const press = (pointerType: string) => {
+    const scrim = screen.getByRole("dialog").parentElement!;
+    for (const start of [createEvent.pointerDown, createEvent.pointerUp]) {
+      // jsdom has no PointerEvent, so the type of pointer has to be added.
+      const event = start(scrim);
+      Object.defineProperty(event, "pointerType", { value: pointerType });
+      fireEvent(scrim, event);
+    }
+    fireEvent.click(scrim, { detail: 1 });
+  };
+
+  it.each([false, true])(
+    "leaves it open, with reduced motion %s",
+    (reduced) => {
+      mockReducedMotion(reduced);
+      const onClose = openDialog();
+      act(() => vi.advanceTimersByTime(349));
+      press("touch");
+      expect(onClose).not.toHaveBeenCalled();
+      act(() => vi.advanceTimersByTime(1));
+      press("touch");
+      expect(onClose).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it("does not hold up a mouse, Escape or the close button", () => {
+    const onClose = openDialog();
+    press("mouse");
+    expect(onClose).toHaveBeenCalledTimes(1);
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(onClose).toHaveBeenCalledTimes(2);
+    fireEvent.click(screen.getByRole("button", { name: /close/i }));
+    expect(onClose).toHaveBeenCalledTimes(3);
   });
 });
 

@@ -15,6 +15,12 @@ export const COPIED_MS = 3000;
 /** How long a plain toast stays. A reading time, so reduced motion keeps it. */
 export const TOAST_MS = 8000;
 
+/**
+ * How long a second tap may follow the first and still belong to it. Reduced
+ * motion keeps it, because nobody taps faster for it.
+ */
+export const DOUBLE_TAP_MS = 350;
+
 export function prefersReducedMotion(): boolean {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }

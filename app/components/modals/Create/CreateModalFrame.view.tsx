@@ -21,6 +21,7 @@ const BACKDROP_CLASS = {
 export function CreateModalFrameView({
   isOpen,
   onOverlayClick,
+  isJustOpened,
   className = "",
   ariaLabel,
   ariaLabelledBy,
@@ -35,8 +36,8 @@ export function CreateModalFrameView({
   viewportOffsetTop,
 }: CreateModalFrameViewProps) {
   const overlayPointer = useMemo(
-    () => createOverlayPointerClose(onOverlayClick),
-    [onOverlayClick],
+    () => createOverlayPointerClose(onOverlayClick, isJustOpened),
+    [onOverlayClick, isJustOpened],
   );
 
   if (!isOpen || (usePortal && typeof document === "undefined")) return null;
