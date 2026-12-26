@@ -108,16 +108,16 @@ describe("pruneExpiredRecords", () => {
     expect(deleteUploadFiles).toHaveBeenCalledWith([]);
   });
 
-  it("deletes nothing at all without the upload folder", async () => {
+  it("without the upload folder, still deletes what has no file", async () => {
     vi.stubEnv("UPLOAD_ROOT", "");
     const mocks = store({ sessions: 2 });
     await expect(
       pruneExpiredRecords(mocks.db, new Date(), { deleteUploadFiles }),
     ).rejects.toThrow("UPLOAD_ROOT is not set");
-    expect(mocks.sessionDeleteMany).not.toHaveBeenCalled();
-    expect(mocks.magicLinkDeleteMany).not.toHaveBeenCalled();
-    expect(mocks.emailChangeDeleteMany).not.toHaveBeenCalled();
-    expect(mocks.workshopDeleteMany).not.toHaveBeenCalled();
+    expect(mocks.sessionDeleteMany).toHaveBeenCalledTimes(1);
+    expect(mocks.magicLinkDeleteMany).toHaveBeenCalledTimes(1);
+    expect(mocks.emailChangeDeleteMany).toHaveBeenCalledTimes(1);
+    expect(mocks.workshopDeleteMany).toHaveBeenCalledTimes(1);
     expect(mocks.queryRaw).not.toHaveBeenCalled();
     expect(deleteUploadFiles).not.toHaveBeenCalled();
   });

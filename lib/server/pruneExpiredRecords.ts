@@ -2,6 +2,7 @@ import { Prisma, type PrismaClient } from "@prisma/client";
 import { WORKSHOP_INQUIRY_RETENTION_MS } from "../privacyRetention";
 import { RULE_VISIBILITY } from "../ruleVisibility";
 import { GUEST_RULE_CLAIM_MAX_AGE_MS } from "./guestRuleClaim";
+import { isNamedNowhere } from "./uploads/namedNowhere";
 import { getUploadRootFromEnv } from "./uploads/uploadRoot";
 import { lockUploads } from "./uploads/uploadsLock";
 
@@ -63,17 +64,15 @@ export interface PruneExpiredOpts {
  * after the original link was used. Resend clears `acceptedAt` so the new
  * token is unused.
  *
- * Throws before the first delete when UPLOAD_ROOT is not set: once a row is
- * gone, nothing leads to its file any more.
+ * Throws when UPLOAD_ROOT is not set, after everything that has no file: a
+ * missing setting must not keep people's data longer than promised. Rules and
+ * uploads stay, because once a row is gone, nothing leads to its file any more.
  */
 export async function pruneExpiredRecords(
   db: PruneStore,
   now = new Date(),
   opts: PruneExpiredOpts,
 ): Promise<PruneExpiredResult> {
-  if (!getUploadRootFromEnv()) {
-    throw new Error("UPLOAD_ROOT is not set, so nothing was deleted");
-  }
   const sessions = await db.session.deleteMany({
     where: { expiresAt: { lt: now } },
   });
@@ -84,6 +83,12 @@ export async function pruneExpiredRecords(
     where: { expiresAt: { lt: now } },
   });
   const workshopInquiries = await deleteExpiredWorkshopInquiries(db, now);
+
+  if (!getUploadRootFromEnv()) {
+    throw new Error(
+      "UPLOAD_ROOT is not set, so guest Rules and uploads were kept",
+    );
+  }
   const unreachable = await deleteUnreachable(db, now);
   await opts.deleteUploadFiles(unreachable.uploads);
 
@@ -116,8 +121,7 @@ function isOldGuestRule(now: Date): Prisma.Sql {
 /**
  * `freed` are the files of guest Rules deleted just before. A draft keeps its
  * id from save to save, so a file stays linked to it after the person picks
- * another one. And a file has one link, but a copy of a Rule can show it too:
- * only the saved text says who still needs it.
+ * another one.
  */
 function isUnusedUpload(now: Date, freed: string[] = []): Prisma.Sql {
   return Prisma.sql`
@@ -129,15 +133,7 @@ function isUnusedUpload(now: Date, freed: string[] = []): Prisma.Sql {
       OR "draftId" IN (SELECT "id" FROM "RuleDraft"
         WHERE "updatedAt" < ${before(now, REPLACED_UPLOAD_MAX_AGE_MS)})
     )
-    AND "id" NOT IN (
-      SELECT lower(named[1])
-      FROM (
-        SELECT "document"::text AS body FROM "PublishedRule"
-        UNION ALL SELECT "payload"::text FROM "RuleDraft"
-        UNION ALL SELECT "draftPayload"::text FROM "MagicLinkToken"
-      ) AS saved,
-      LATERAL regexp_matches(saved.body, '/api/uploads/([0-9a-f-]{36})', 'gi') AS named
-    )`;
+    AND ${isNamedNowhere}`;
 }
 
 /** Guest Rules nobody can claim any more, and files nothing names. */

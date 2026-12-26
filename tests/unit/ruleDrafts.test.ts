@@ -71,7 +71,6 @@ describe("deleteRuleDraftForUser", () => {
       "draft deleted",
       "commit",
       "lock",
-      "lock",
       "commit",
       "disk",
     ]);

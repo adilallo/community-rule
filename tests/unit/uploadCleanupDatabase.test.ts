@@ -84,7 +84,7 @@ import { claimGuestRulesByHashes } from "../../lib/server/guestRuleClaim";
 import { pruneExpiredRecords } from "../../lib/server/pruneExpiredRecords";
 import { deleteDiskFilesForUploadIds } from "../../lib/server/uploads/deleteUploadedFiles";
 import { issueGuestUploadGrantCookie } from "../../lib/server/uploads/uploadGrantCookie";
-import { lockUploads } from "../../lib/server/uploads/uploadsLock";
+import { holdUploads, lockUploads } from "../../lib/server/uploads/uploadsLock";
 import { onThrowawayDatabase } from "../utils/throwawayDatabase";
 
 /**
@@ -465,6 +465,23 @@ describe.skipIf(databaseUrl === "")("The upload cleanup on Postgres", () => {
     expect(left.map((rule) => rule.id).sort()).toEqual(kept.sort());
   });
 
+  it("keeps a replaced logo that a Rule is being saved with while the draft is deleted", async () => {
+    const { old } = await draftWithReplacedLogo();
+    const userId = await accountId();
+    jar = account;
+    let deleting: Promise<Response> | undefined;
+    await prisma.$transaction(async (tx) => {
+      await holdUploads(tx);
+      await tx.publishedRule.create({
+        data: { userId, title: `Rule ${mark}`, document: documentWith(old) },
+      });
+      deleting = DELETE_DRAFT(request("DELETE", "/api/drafts/me"), undefined);
+      await endedOrWaiting(deleting);
+    });
+    expect((await deleting)?.status).toBe(200);
+    await expectKept(old, true);
+  });
+
   describe("a save waits while the cleanup deletes", () => {
     let ownRule = "";
     let othersRule = "";
@@ -602,15 +619,14 @@ describe.skipIf(databaseUrl === "")("The upload cleanup on Postgres", () => {
       });
     });
 
-    it("stops without the upload folder and deletes nothing", async () => {
+    it("without the upload folder, keeps Rules and uploads but not expired logins", async () => {
       const { old, current } = await draftWithReplacedLogo();
       const guestRule = await ruleWith({}, { createdAt: ago(31 * DAY) });
-      const expired = await prisma.magicLinkToken.create({
-        data: {
-          email,
-          tokenHash: `expired-${mark}`,
-          expiresAt: ago(DAY),
-        },
+      const picture = await logo(guest, { ruleId: guestRule.id });
+      const expired = { tokenHash: `expired-${mark}`, expiresAt: ago(DAY) };
+      await prisma.magicLinkToken.create({ data: { ...expired, email } });
+      await prisma.session.create({
+        data: { ...expired, userId: await accountId() },
       });
 
       await expect(dailyJob({})).rejects.toMatchObject({
@@ -620,10 +636,11 @@ describe.skipIf(databaseUrl === "")("The upload cleanup on Postgres", () => {
 
       await expectKept(old, true);
       await expectKept(current, true);
+      await expectKept(picture, true);
       expect(await ownerOf(guestRule.id)).toBeNull();
-      expect(
-        await prisma.magicLinkToken.count({ where: { id: expired.id } }),
-      ).toBe(1);
+      const where = { tokenHash: expired.tokenHash };
+      expect(await prisma.magicLinkToken.count({ where })).toBe(0);
+      expect(await prisma.session.count({ where })).toBe(0);
     });
   });
 });

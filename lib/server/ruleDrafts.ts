@@ -12,7 +12,8 @@ import { prisma } from "./db";
 import { savedRuleWithContent } from "./savedRules";
 import { deleteDiskFilesForUploadIds } from "./uploads/deleteUploadedFiles";
 import { extractUploadIdsFromUnknown } from "./uploads/extractUploadIds";
-import { holdUploads } from "./uploads/uploadsLock";
+import { isNamedNowhere } from "./uploads/namedNowhere";
+import { holdUploads, lockUploads } from "./uploads/uploadsLock";
 import { publishRuleBodySchema } from "./validation/createFlowSchemas";
 
 /**
@@ -100,22 +101,19 @@ async function removeDraft(
  * lock goes first, so its files are looked up here and not before.
  */
 async function deleteUnusedFiles(
-  userId: string,
   ids: string[],
   published: unknown,
 ): Promise<void> {
-  if (ids.length === 0) return;
+  const used = new Set(extractUploadIdsFromUnknown(published));
+  const candidates = ids.filter((id) => !used.has(id.toLowerCase()));
+  if (candidates.length === 0) return;
   const unused = await prisma.$transaction(
     async (tx) => {
-      const current = await lockedDraft(tx, userId);
-      const used = new Set(
-        extractUploadIdsFromUnknown([current?.payload, published]),
-      );
-      const candidates = ids.filter((id) => !used.has(id.toLowerCase()));
-      if (candidates.length === 0) return [];
+      await lockUploads(tx);
       return tx.$queryRaw<{ id: string }[]>`
         DELETE FROM "Upload"
         WHERE "id" = ANY(${candidates}) AND "draftId" IS NULL AND "ruleId" IS NULL
+          AND ${isNamedNowhere}
         RETURNING "id"`;
     },
     { timeout: DRAFT_TRANSACTION_TIMEOUT_MS },
@@ -140,7 +138,7 @@ export async function deleteRuleDraftForUser(
     },
     { timeout: DRAFT_TRANSACTION_TIMEOUT_MS },
   );
-  await deleteUnusedFiles(userId, files, published);
+  await deleteUnusedFiles(files, published);
 }
 
 /** True when Finish already made a Rule of exactly these answers. */
@@ -213,6 +211,6 @@ export async function saveRuleDraftForUser(
     },
     { timeout: DRAFT_TRANSACTION_TIMEOUT_MS },
   );
-  await deleteUnusedFiles(userId, files, payload);
+  await deleteUnusedFiles(files, payload);
   return result;
 }

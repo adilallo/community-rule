@@ -496,8 +496,10 @@ be used to join, and that hash is how the person requests a new link.
 It also deletes guest Rules nobody claimed within 30 days, uploads that
 nothing uses after one day, and replaced logos after 30 days, each with
 its file on disk. It needs `UPLOAD_ROOT` for that. Without it the job
-stops with exit code 1 and deletes nothing at all, sessions and login
-links included. The route below then answers `500`.
+still deletes everything in the paragraph above, then stops with exit
+code 1 and keeps the guest Rules and uploads. The route below also retries
+the workshop mail, then answers `500`. Both log a line that names
+`UPLOAD_ROOT`. Set it and run the job again.
 
 Manual runs:
 

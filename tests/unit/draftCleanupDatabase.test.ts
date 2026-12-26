@@ -235,6 +235,39 @@ describe.skipIf(databaseUrl === "")("Drafts after a finish on Postgres", () => {
     ).toMatchObject({ ruleId: rule.id, draftId: null });
   });
 
+  it.each(["finished", "deleted"])(
+    "keeps a file that another Rule shows when the draft is %s",
+    async (end) => {
+      const replaced = await uploadedPicture();
+      const picture = await uploadedPicture();
+      await save(answers({ communityAvatarUrl: replaced.url }));
+      const state = answers({ communityAvatarUrl: picture.url });
+      const { draft } = await save(state);
+      const other = await prisma.publishedRule.create({
+        data: {
+          title: "Harbor Repair Circle",
+          document: { communityAvatarUrl: replaced.url },
+        },
+      });
+      try {
+        const res =
+          end === "finished"
+            ? await finish(state, { revision: draft?.updatedAt })
+            : await deleteDraft();
+
+        expect(res.status).toBe(200);
+        expect(await reopen()).toBeNull();
+        await expectPicture(replaced.id, true);
+        expect(
+          await prisma.upload.findUnique({ where: { id: replaced.id } }),
+        ).toMatchObject({ ruleId: null, draftId: null });
+        await expectPicture(picture.id, end === "finished");
+      } finally {
+        await prisma.publishedRule.delete({ where: { id: other.id } });
+      }
+    },
+  );
+
   it("clears an unchanged draft after every mail failed", async () => {
     sendInviteMock.mockRejectedValue(new Error("refused"));
     const state = answers();

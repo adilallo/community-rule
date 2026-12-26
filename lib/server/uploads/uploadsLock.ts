@@ -17,7 +17,8 @@ export function holdUploads(
 }
 
 /**
- * For the cleanup: waits for saves under way and holds up new ones. It must be
+ * For deleting unused files: waits for saves under way and holds up new ones,
+ * so keep the transaction short. It takes no person's lock with it. It must be
  * a statement of its own, or the next one still sees the files as they were
  * before the wait.
  */

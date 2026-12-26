@@ -11,9 +11,23 @@ vi.mock("../../lib/server/env", () => ({
   getOpsPruneToken: () => getOpsPruneTokenMock(),
 }));
 
-vi.mock("../../lib/server/db", () => ({
-  prisma: { tag: "prisma" },
-}));
+const deleteManyMock = vi.fn();
+const queryRawMock = vi.fn();
+vi.mock("../../lib/server/db", () => {
+  const expired = {
+    deleteMany: (...args: unknown[]) => deleteManyMock(...args),
+  };
+  return {
+    prisma: {
+      tag: "prisma",
+      $queryRaw: (...args: unknown[]) => queryRawMock(...args),
+      session: expired,
+      magicLinkToken: expired,
+      emailChangeToken: expired,
+      workshopInquiry: expired,
+    },
+  };
+});
 
 vi.mock("../../lib/server/pruneExpiredRecords", () => ({
   pruneExpiredRecords: (...args: unknown[]) =>
@@ -26,6 +40,7 @@ vi.mock("../../lib/server/workshopSignup", () => ({
 }));
 
 import { POST } from "../../app/api/ops/prune/route";
+import { logger } from "../../lib/logger";
 
 function post(auth?: string) {
   return new NextRequest("https://x.test/api/ops/prune", {
@@ -71,16 +86,29 @@ describe("POST /api/ops/prune", () => {
     expect(pruneExpiredRecordsMock).not.toHaveBeenCalled();
   });
 
-  it("does nothing without the upload folder", async () => {
+  it("without the upload folder, retries mail and deletes what has no file, then answers 500", async () => {
     getOpsPruneTokenMock.mockReturnValue("secret");
     vi.stubEnv("UPLOAD_ROOT", "");
+    deleteManyMock.mockReset().mockResolvedValue({ count: 0 });
+    const { pruneExpiredRecords } = await vi.importActual<
+      typeof import("../../lib/server/pruneExpiredRecords")
+    >("../../lib/server/pruneExpiredRecords");
+    pruneExpiredRecordsMock.mockImplementation(pruneExpiredRecords);
+    const logged = vi.spyOn(logger, "error").mockImplementation(() => {});
+
     const res = await POST(post("Bearer secret"), undefined);
+
     expect(res.status).toBe(500);
-    expect(await res.json()).toMatchObject({
-      error: { code: "server_misconfigured" },
-    });
-    expect(retryPendingWorkshopInquiryMailMock).not.toHaveBeenCalled();
-    expect(pruneExpiredRecordsMock).not.toHaveBeenCalled();
+    expect(retryPendingWorkshopInquiryMailMock).toHaveBeenCalledTimes(1);
+    expect(deleteManyMock).toHaveBeenCalledTimes(4);
+    expect(queryRawMock).not.toHaveBeenCalled();
+    expect(logged).toHaveBeenCalledWith(
+      expect.objectContaining({
+        scope: "ops.prune",
+        message: expect.stringContaining("UPLOAD_ROOT is not set"),
+      }),
+    );
+    logged.mockRestore();
   });
 
   it("prunes expired rows when authorized", async () => {

@@ -15,17 +15,8 @@
 import { PrismaClient } from "@prisma/client";
 import { pruneExpiredRecords } from "../lib/server/pruneExpiredRecords";
 import { deleteDiskFilesForUploadIds } from "../lib/server/uploads/deleteUploadedFiles";
-import { getUploadRootFromEnv } from "../lib/server/uploads/uploadRoot";
 
 const prisma = new PrismaClient();
-
-/** Without the folder the rows must stay, or nothing leads to the files. */
-async function deleteUploadFiles(ids: string[]): Promise<void> {
-  if (!getUploadRootFromEnv()) {
-    throw new Error("UPLOAD_ROOT is not set, so uploaded files were kept");
-  }
-  await deleteDiskFilesForUploadIds(ids);
-}
 
 async function main() {
   const userId = process.argv[2];
@@ -57,7 +48,7 @@ async function main() {
   }
 
   const result = await pruneExpiredRecords(prisma, now, {
-    deleteUploadFiles,
+    deleteUploadFiles: deleteDiskFilesForUploadIds,
   });
   console.log(
     JSON.stringify(
