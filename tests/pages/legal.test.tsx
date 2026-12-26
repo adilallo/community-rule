@@ -111,6 +111,19 @@ describe("legal document pages", () => {
     );
   });
 
+  test("headings are 20, the text is 16 and links show the site's focus ring", async () => {
+    await renderLegalPage("privacy", messages.pages.privacy);
+
+    const heading = screen.getByRole("heading", { name: "What we collect" });
+    expect(heading).toHaveClass("text-x-small-heading");
+    expect(heading.closest(".text-medium-paragraph")).not.toBeNull();
+    for (const link of screen.getAllByRole("link")) {
+      expect(link).toHaveClass(
+        "focus-visible:shadow-[var(--shadow-focus-invert)]",
+      );
+    }
+  });
+
   test("terms page opens with what each side can expect and no licensing claim", async () => {
     const user = userEvent.setup();
     await renderLegalPage("terms", messages.pages.terms);
