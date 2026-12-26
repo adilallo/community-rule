@@ -304,17 +304,30 @@ describe("the tab the edit was started in", () => {
     localStorage.setItem(CREATE_FLOW_ANONYMOUS_KEY, JSON.stringify(EDIT));
   });
 
-  it("can save at once, also while the server does not answer", async () => {
-    vi.mocked(loadPublishedRuleDetail).mockReturnValue(new Promise(() => {}));
-    openPage();
-    await waitFor(() => expect(save()).toBeEnabled());
-    expect(stored().title).toBe("Fern Street Farm");
-  });
-
-  it("keeps the changes when the check fails", async () => {
-    vi.mocked(loadPublishedRuleDetail).mockResolvedValue(FAULT);
+  it("shows the changes at once, and saves only after the server's answer", async () => {
+    let answer: (_loaded: Loaded) => void = () => {};
+    vi.mocked(loadPublishedRuleDetail).mockReturnValueOnce(
+      new Promise((resolve) => {
+        answer = resolve;
+      }),
+    );
     openPage();
     await waitFor(() => expect(loadPublishedRuleDetail).toHaveBeenCalled());
+    expect(stored().title).toBe("Fern Street Farm");
+    expect(save()).toBeDisabled();
+    await act(async () => answer(answersWith(RULE.title)));
+    await waitFor(() => expect(save()).toBeEnabled());
+  });
+
+  it("keeps Save changes off and the changes safe when the check fails, until Try again", async () => {
+    vi.mocked(loadPublishedRuleDetail).mockResolvedValueOnce(FAULT);
+    openPage();
+    expect(await screen.findByText(copy.ruleNotLoadedTitle)).toBeVisible();
+    expect(save()).toBeDisabled();
+    expect(stored().title).toBe("Fern Street Farm");
+    await userEvent.click(
+      screen.getByRole("button", { name: copy.loadFailedRetry }),
+    );
     await waitFor(() => expect(save()).toBeEnabled());
     expect(screen.queryByText(copy.ruleNotLoadedTitle)).toBeNull();
     expect(stored().title).toBe("Fern Street Farm");
@@ -428,6 +441,34 @@ describe("a Rule somebody saved after the edit was started", () => {
     expect(warning()).toBeNull();
   });
 
+  it("says nothing when the first tab's copy still has a section of something not in the Rule", async () => {
+    const kept = {
+      ...RULE,
+      document: {
+        ...RULE.document,
+        customMethodCardFieldBlocksById: {
+          "tool-library": [
+            {
+              kind: "text",
+              id: "b-loans",
+              blockTitle: "Loans",
+              placeholderText: "Two weeks at a time.",
+            },
+          ],
+        },
+      },
+    };
+    const draft = {
+      ...createFlowStateForEditingPublishedRule(kept),
+      title: "Fern Street Farm",
+    };
+    vi.mocked(loadServerDraft).mockResolvedValue({ ok: true, draft });
+    openPage();
+    await waitFor(() => expect(save()).toBeEnabled());
+    expect(stored().title).toBe("Fern Street Farm");
+    expect(warning()).toBeNull();
+  });
+
   it("says nothing about a draft from before the version was kept", async () => {
     const { editingRuleVersion: _version, ...oldDraft } = EDIT;
     vi.mocked(loadServerDraft).mockResolvedValue({ ok: true, draft: oldDraft });
@@ -435,6 +476,22 @@ describe("a Rule somebody saved after the edit was started", () => {
     openPage();
     await waitFor(() => expect(save()).toBeEnabled());
     expect(warning()).toBeNull();
+  });
+
+  it("compares such a draft from then on with the Rule it was opened over", async () => {
+    const { editingRuleVersion: _version, ...oldDraft } = EDIT;
+    writeLastPublishedRule(RULE);
+    localStorage.setItem(CREATE_FLOW_ANONYMOUS_KEY, JSON.stringify(oldDraft));
+    vi.mocked(loadServerDraft).mockResolvedValue({ ok: true, draft: oldDraft });
+    openPage();
+    await waitFor(() => expect(save()).toBeEnabled());
+    await waitFor(() =>
+      expect(stored().editingRuleVersion).toBe(EDIT.editingRuleVersion),
+    );
+    vi.mocked(loadPublishedRuleDetail).mockResolvedValue(newer);
+    await userEvent.click(save());
+    await waitFor(() => expect(warning()).toBeVisible());
+    expect(updatePublishedRule).not.toHaveBeenCalled();
   });
 
   it("says nothing about the person's own save while the check was on its way", async () => {

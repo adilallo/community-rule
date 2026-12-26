@@ -41,6 +41,7 @@ import { PATCH as PATCH_SHARE } from "../../app/api/rules/[id]/share/route";
 import { POST } from "../../app/api/rules/route";
 import type { CreateFlowState } from "../../app/(app)/create/types";
 import { buildPublishPayload } from "../../lib/create/buildPublishPayload";
+import { createFlowStateFromPublishedRule } from "../../lib/create/publishedDocumentToCreateFlowState";
 import { publishedRuleVersion } from "../../lib/create/publishedRuleVersion";
 import { prisma } from "../../lib/server/db";
 
@@ -150,5 +151,36 @@ describe.skipIf(databaseUrl === "")("The version of a stored Rule", () => {
       communityAgreed: true,
     });
     expect(await storedVersion(ruleId)).toBe(saved);
+  });
+
+  it("is the same for a stored Rule with a section of something no longer in it", async () => {
+    const section = (id: string) => [
+      { kind: "text", id, blockTitle: "Loans", placeholderText: "Two weeks." },
+    ];
+    const rule = await prisma.publishedRule.create({
+      data: {
+        userId: owner.id,
+        title: "Fern Street Garden",
+        summary: "We grow food on a shared lot.",
+        document: {
+          coreValues: [
+            { chipId: "care", label: "Care", meaning: "", signals: "" },
+          ],
+          customMethodCardFieldBlocksById: {
+            care: section("b-care"),
+            "tool-library": section("b-tools"),
+          },
+        },
+      },
+    });
+    const { rule: answer } = await send(GET, rule.id, "GET");
+    expect(
+      Object.keys(answer.document.customMethodCardFieldBlocksById),
+    ).toEqual(["care"]);
+    for (const opened of [rule, answer]) {
+      expect(createFlowStateFromPublishedRule(opened).editingRuleVersion).toBe(
+        await storedVersion(rule.id),
+      );
+    }
   });
 });
