@@ -25,6 +25,10 @@ vi.mock("../../lib/server/db", async () => {
 
 vi.mock("../../lib/server/session", () => ({
   getSessionUser: () => getSessionUserMock(),
+  getRuleReader: async () => ({
+    user: await getSessionUserMock(),
+    isInviteSession: false,
+  }),
 }));
 
 vi.mock("next/headers", () => ({
