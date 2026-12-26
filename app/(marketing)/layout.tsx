@@ -13,17 +13,12 @@ export default function MarketingLayout({ children }: { children: ReactNode }) {
   return (
     <MessagesProvider messages={marketingMessages}>
       <AuthModalProvider>
-        {/*
-         * Same session-aware shell as `(app)` / `(admin)`: `ConditionalNavigation`
-         * reads the cookie behind Suspense so the static page shell can prerender
-         * while the header streams signed-in vs signed-out correctly.
-         */}
         <SkipToContent />
         <HashScroll />
         <PageFade />
-        <Suspense fallback={null}>
-          <ConditionalNavigation />
-        </Suspense>
+        {/* Not behind Suspense: the page would be painted first, without the
+            header, and then pushed down by it. */}
+        <ConditionalNavigation />
         <main
           id={MAIN_CONTENT_ID}
           tabIndex={-1}
