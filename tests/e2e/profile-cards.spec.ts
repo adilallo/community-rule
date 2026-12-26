@@ -138,7 +138,7 @@ test.describe("Profile cards", () => {
     page,
   }) => {
     await openProfile(page, 1440);
-    const link = cardOf(page, DRAFT).getByRole("button").first();
+    const link = cardOf(page, DRAFT).getByText("Continue", { exact: true });
     await link.hover();
     await expect(link).toHaveCSS("color", "rgb(70, 70, 70)");
   });

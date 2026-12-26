@@ -2,6 +2,11 @@ import { test, expect } from "@playwright/test";
 import { stubDestructiveApis } from "./helpers";
 
 const WIDTHS = [390, 768, 1024, 1280, 1440, 1920];
+const EXAMPLES = [
+  "food-not-bombs",
+  "mutual-aid-colorado",
+  "boulder-county-street-medics",
+];
 const LOGO_PATH = "/api/uploads/aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee";
 const LOGO =
   '<svg xmlns="http://www.w3.org/2000/svg" width="72" height="72"><rect width="72" height="72" fill="#c00"/></svg>';
@@ -55,6 +60,49 @@ test.describe("Finished Rule layout", () => {
           edge ?? -1,
           0,
         );
+      }
+    });
+  }
+
+  for (const slug of EXAMPLES) {
+    test(`${slug}'s Rule does not jump as it loads`, async ({ page }) => {
+      await page.addInitScript(() => {
+        const seen = { heights: [] as number[], shift: 0 };
+        Object.assign(window, { seen });
+        const look = () => {
+          const height = document
+            .querySelector("header")
+            ?.getBoundingClientRect().height;
+          if (height && !seen.heights.includes(height)) {
+            seen.heights.push(height);
+          }
+          requestAnimationFrame(look);
+        };
+        look();
+        // Only Chromium reports layout shifts.
+        if (!PerformanceObserver.supportedEntryTypes.includes("layout-shift")) {
+          return;
+        }
+        new PerformanceObserver((list) => {
+          for (const entry of list.getEntries()) {
+            seen.shift += (entry as unknown as { value: number }).value;
+          }
+        }).observe({ type: "layout-shift", buffered: true });
+      });
+      for (const width of [390, 1280]) {
+        await page.setViewportSize({ width, height: 844 });
+        await page.goto(`/use-cases/${slug}/rule`);
+        await page.waitForLoadState("networkidle");
+        const { heights, shift } = await page.evaluate(
+          () =>
+            (
+              window as unknown as {
+                seen: { heights: number[]; shift: number };
+              }
+            ).seen,
+        );
+        expect(heights, `header heights at ${width}`).toHaveLength(1);
+        expect(shift, `layout shift at ${width}`).toBe(0);
       }
     });
   }
