@@ -1,4 +1,9 @@
-import { expect, test as base, type Page } from "@playwright/test";
+import {
+  expect,
+  test as base,
+  type BrowserContext,
+  type Page,
+} from "@playwright/test";
 import upload from "../../messages/en/create/community/communityUpload.json";
 import completed from "../../messages/en/create/reviewAndComplete/completed.json";
 import question from "../../messages/en/components/draftQuestion.json";
@@ -36,9 +41,9 @@ const RULE = {
     ],
   },
   finishedAt: "2026-12-01T10:00:00.000Z",
-  // Only a copy has the button to invite members.
-  copiedFromTitle: "Oak Street Garden",
 };
+// Only a copy has the button to invite members, and it needs a login.
+const COPY = { ...RULE, copiedFromTitle: "Oak Street Garden" };
 
 type Draft = Record<string, unknown>;
 
@@ -57,26 +62,43 @@ const press = (page: Page, name: string) =>
 const nameBox = (page: Page) =>
   page.getByRole("textbox", { name: "Community name", exact: true });
 
+async function logIn(pages: Page | BrowserContext) {
+  await pages.route("**/api/auth/session", (route) =>
+    route.fulfill({
+      json: { user: { id: "u1", email: "ana@example.org" } },
+    }),
+  );
+  await pages.route("**/api/drafts/me*", (route) =>
+    route.fulfill({ json: { draft: null } }),
+  );
+}
+
 async function writeName(page: Page, title: string) {
   await nameBox(page).fill(title);
   await expect.poll(() => browserDraft(page)).toMatchObject({ title });
 }
 
-for (const [purpose, button, opened] of [
-  ["edit", "Edit", /\/create\/edit-rule/],
-  ["invite", completed.inviteYourMembers, /\/create\/confirm-stakeholders/],
+for (const [purpose, button, rule, opened] of [
+  ["edit", "Edit", RULE, /\/create\/edit-rule/],
+  [
+    "invite",
+    completed.inviteYourMembers,
+    COPY,
+    /\/create\/confirm-stakeholders/,
+  ],
 ] as const) {
   test(`${button} asks again about a draft another tab changed`, async ({
     page,
     context,
   }) => {
+    if (rule === COPY) await logIn(context);
     const other = await context.newPage();
     await other.goto("/create/community-name", { waitUntil: "networkidle" });
     await writeName(other, "Mill Lane Tenants");
 
     await page.addInitScript(
-      (rule) => sessionStorage.setItem("createFlow.lastPublished", rule),
-      JSON.stringify(RULE),
+      (stored) => sessionStorage.setItem("createFlow.lastPublished", stored),
+      JSON.stringify(rule),
     );
     await page.goto("/create/completed", { waitUntil: "networkidle" });
     const copy = question[purpose];
@@ -242,14 +264,7 @@ test("a logo still on its way up in another tab stays off the Rule", async ({
   await finishRule(page);
 
   const other = await context.newPage();
-  await other.route("**/api/auth/session", (route) =>
-    route.fulfill({
-      json: { user: { id: "u1", email: "ana@example.org" } },
-    }),
-  );
-  await other.route("**/api/drafts/me*", (route) =>
-    route.fulfill({ json: { draft: null } }),
-  );
+  await logIn(other);
   let end = () => {};
   await other.route("**/api/uploads", async (route) => {
     await new Promise<void>((resolve) => (end = resolve));
