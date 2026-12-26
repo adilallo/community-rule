@@ -26,6 +26,8 @@ export function ModalFooterView({
   nextButtonLoading = false,
   nextButtonLoadingText,
   cancelButtonDisabled = false,
+  cancelButtonLoading = false,
+  cancelButtonLoadingText,
   nextButtonForm,
   nextButtonAutoFocus = false,
   danger = false,
@@ -139,6 +141,8 @@ export function ModalFooterView({
               size="medium"
               onClick={onCancel}
               disabled={cancelButtonDisabled}
+              loading={cancelButtonLoading}
+              loadingText={cancelButtonLoadingText}
               className={OFF_LABEL}
             >
               {cancelButtonText}
