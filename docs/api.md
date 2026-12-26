@@ -75,7 +75,8 @@ redirects with 303. Keep links, tokens and cookies out of logs and reports.
   `public_and_featured` Rules appear in the public list.
 - Both upload routes need `UPLOAD_ROOT`. A file attached to a Rule follows
   its read policy, including link access for a shared-by-link Rule when
-  someone has the file URL. Draft files require the draft owner. Unattached
+  someone has the file URL. Only the owner can still read a file that the
+  Rule no longer shows. Draft files require the draft owner. Unattached
   files require the uploader's account or a signed-out browser with the
   grant. An invitation session also reads the files of a copy it made, though
   not the copy itself. Denied reads return 404.

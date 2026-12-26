@@ -55,11 +55,7 @@ describe("Step Component", () => {
     );
     expect(text).toHaveClass(
       "font-bricolage-grotesque",
-      "font-medium",
-      "text-[24px]",
-      "leading-[32px]",
-      "xl:text-[32px]",
-      "xl:leading-[36px]",
+      "text-x-small-heading",
     );
   });
 
@@ -76,10 +72,6 @@ describe("Step Component", () => {
   ])("draws the %s size", (size, classes) => {
     const { card, text } = renderCard({ size });
     expect(card).toHaveClass(...classes);
-    expect(text).toHaveClass(
-      ...(size === "xlarge"
-        ? ["text-[32px]", "leading-[36px]"]
-        : ["text-[24px]", "leading-[32px]"]),
-    );
+    expect(text).toHaveClass("text-x-small-heading");
   });
 });

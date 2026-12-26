@@ -1,6 +1,14 @@
 "use client";
 
-import { memo, useCallback, useEffect, useRef, useState } from "react";
+import {
+  memo,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
+import { searchDeckCards } from "../../../../lib/create/searchDeckCards";
 import { useMediaQuery } from "../../../hooks";
 import { CardStackView } from "./CardStack.view";
 import type { CardStackProps } from "./CardStack.types";
@@ -118,6 +126,20 @@ const CardStackContainer = memo<CardStackProps>(
             ? [controlledSelectedId]
             : []
           : internalSelectedIds;
+
+    // Undo can pick a card that the search hides. Before the browser paints,
+    // so the card is there for whoever gives it the focus.
+    const pickedRef = useRef(selectedIds);
+    useLayoutEffect(() => {
+      const before = pickedRef.current;
+      pickedRef.current = selectedIds;
+      const added = selectedIds.filter((id) => !before.includes(id));
+      if (!searchQuery || added.length === 0) return;
+      const found = searchDeckCards(cards, searchQuery);
+      if (added.some((id) => !found.some((card) => card.id === id))) {
+        handleSearchClose();
+      }
+    });
 
     const handleCardSelect = useCallback(
       (id: string) => {

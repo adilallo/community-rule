@@ -30,6 +30,24 @@ async function renderKitPage() {
 }
 
 describe("kit page", () => {
+  test("prints a closed pair of stars as bold and a lone one as typed", async () => {
+    const kit = messages.pages.kit;
+    const ui = await LegalDocumentPage({
+      slug: "kit",
+      path: legalPathForSlug("kit"),
+      page: { ...kit, intro: ["**Bring pens.** Rate it 4** out of 5."] },
+    });
+    render(ui);
+
+    expect(screen.getByText("Bring pens.").tagName).toBe("STRONG");
+    expect(screen.getByText(/Rate it/)).toHaveTextContent(
+      "Bring pens. Rate it 4** out of 5.",
+    );
+    expect(screen.getByText("List the keys people forget.").tagName).toBe(
+      "STRONG",
+    );
+  });
+
   test("covers the five meetings, the facilitator guide, and office hours", async () => {
     await renderKitPage();
     const page = messages.pages.kit;

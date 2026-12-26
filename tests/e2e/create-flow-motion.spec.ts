@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { recordPaintedTops } from "./helpers";
 
 /** Where things stand after a press while creating a Rule, and what a slow press says. */
 async function open(
@@ -59,21 +60,27 @@ for (const [width, height] of [
   }) => {
     await open(page, "membership-methods", width, height);
     await button(page, /^See all/).click();
-    const cards = page.locator("[data-card-id]");
+    const card = page.locator("[data-card-id]").last();
     await expect(button(page, "Search")).toBeVisible();
-    await cards.last().scrollIntoViewIfNeeded();
+    await card.scrollIntoViewIfNeeded();
     await standsStill(page);
-    const before = await cards.last().boundingBox();
+    const before = (await card.boundingBox())!.y;
+    const cardId = await card.getAttribute("data-card-id");
     expect(Math.max(...(await scrolledTo(page)))).toBeGreaterThan(0);
 
     await button(page, "Confirm").click();
     await expect(page).toHaveURL(/decision-approaches/);
+    // The card is only on the first step, so its first top is the first frame.
+    const paintedTops = await recordPaintedTops(
+      page,
+      `[data-card-id="${cardId}"]`,
+    );
     await button(page, "Back").click();
     await expect(page).toHaveURL(/membership-methods/);
-    await expect(async () => {
-      const after = await cards.last().boundingBox();
-      expect(Math.abs(after!.y - before!.y)).toBeLessThan(1);
-    }).toPass({ timeout: 3000 });
+    await expect(card).toBeVisible();
+    const tops = await paintedTops();
+    expect(tops.length).toBeGreaterThan(5);
+    for (const top of tops) expect(Math.abs(top - before)).toBeLessThan(1);
   });
 
   test(`the footer stays where it is from step to step at ${width}`, async ({
@@ -92,8 +99,15 @@ for (const [width, height] of [
         });
       });
     const before = await places();
+    await expect(page.locator("footer button").first()).toHaveText("Back");
+    const footerTops = await recordPaintedTops(page, "footer");
+    const backTops = await recordPaintedTops(page, "footer button");
     await button(page, "Confirm name").click();
     await expect(button(page, "Confirm description")).toBeVisible();
+    for (const tops of [await footerTops(), await backTops()]) {
+      expect(tops.length).toBeGreaterThan(5);
+      expect(Math.max(...tops) - Math.min(...tops)).toBeLessThan(1);
+    }
     expect(await places()).toEqual(before);
     await button(page, "Confirm description").click();
     await expect(page).not.toHaveURL(/community-context/);
@@ -130,24 +144,30 @@ for (const [width, height] of [
 }
 
 /**
- * Per frame until read: how far the heading is from the top, and each question
- * from the heading, which stays the same while the page glides.
+ * Per painted frame until read: how far the heading is from the top, and each
+ * question from the heading, which stays the same while the page glides.
  */
 async function recordQuestions(page: Page) {
   const frames = await page.evaluateHandle(() => {
     const seen: number[][] = [];
-    const read = () => {
-      const topOf = (box: Element) => box.getBoundingClientRect().top;
-      const title = topOf(document.querySelector("main h1")!);
-      seen.push([
-        title,
-        ...[...document.querySelectorAll("main fieldset")].map(
-          (box) => topOf(box) - title,
-        ),
-      ]);
-      requestAnimationFrame(read);
+    const topOf = (box: Element) => box.getBoundingClientRect().top;
+    const onFrame = () => {
+      const heading = document.querySelector("main h1")!;
+      // It measures as the last step before the paint, see recordPaintedTops.
+      const beforePaint = new IntersectionObserver(() => {
+        const title = topOf(heading);
+        seen.push([
+          title,
+          ...[...document.querySelectorAll("main fieldset")].map(
+            (box) => topOf(box) - title,
+          ),
+        ]);
+        beforePaint.disconnect();
+      });
+      beforePaint.observe(heading);
+      requestAnimationFrame(onFrame);
     };
-    requestAnimationFrame(read);
+    onFrame();
     return seen;
   });
   return () => frames.jsonValue();
