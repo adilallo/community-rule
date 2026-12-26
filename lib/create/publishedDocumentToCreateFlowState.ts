@@ -8,6 +8,7 @@ import {
 } from "./customRuleFacets";
 import type { PublishedMethodSelections } from "./buildPublishPayload";
 import {
+  cardsWithUnrecordedLibraryWords,
   withLibraryDecisionSteps,
   withLibraryMembershipSentences,
 } from "./finishedCardWording";
@@ -276,5 +277,7 @@ export function createFlowStateFromPublishedRule(
     storedCardIds: CUSTOM_RULE_FACETS.flatMap(({ kind, selectionIds }) =>
       kind === "method" ? selectionIds(opened) : [],
     ),
+    // Written even when empty, like the line on suggesting changes.
+    cardsKeepingStoredWords: cardsWithUnrecordedLibraryWords(opened, doc),
   };
 }

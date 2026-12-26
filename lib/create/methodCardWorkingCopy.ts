@@ -532,6 +532,25 @@ function withoutUntickedScopes(copy: MethodCardWorkingCopy): MethodCardDetails {
     : { ...details, applicableScope: [...selectedApplicableScope] };
 }
 
+/** A card that is changed, or added again, no longer keeps the words it was stored with. */
+function storedWordsPatch(
+  state: CreateFlowState,
+  copy: MethodCardWorkingCopy,
+): Partial<CreateFlowState> {
+  const { group, cardId } = copy;
+  const keeping = state.cardsKeepingStoredWords;
+  if (!keeping?.[cardId]) return {};
+  const untouched =
+    facetRow(group).selectionIds(state).includes(cardId) &&
+    !hasMethodCardChanged(
+      openMethodCardWorkingCopy(state, group, cardId),
+      copy,
+    );
+  return untouched
+    ? {}
+    : { cardsKeepingStoredWords: { ...keeping, [cardId]: false } };
+}
+
 /** Saves the copy into the Rule. A card not picked yet joins at the end. */
 export function commitMethodCard(
   state: CreateFlowState,
@@ -545,19 +564,22 @@ export function commitMethodCard(
     isCatalogMethodCardId(cardId) &&
     name === methodLabelFor(group, cardId) &&
     summary === methodSupportTextFor(group, cardId);
-  return cardPatch(
-    state,
-    {
-      group,
-      cardId,
-      details: withoutUntickedScopes(copy),
-      meta: keepsLibraryName
-        ? undefined
-        : { label: name, supportText: summary },
-      addedParts: addedParts.length > 0 ? [...addedParts] : undefined,
-    },
-    selectedIds.includes(cardId) ? selectedIds : [...selectedIds, cardId],
-  );
+  return {
+    ...cardPatch(
+      state,
+      {
+        group,
+        cardId,
+        details: withoutUntickedScopes(copy),
+        meta: keepsLibraryName
+          ? undefined
+          : { label: name, supportText: summary },
+        addedParts: addedParts.length > 0 ? [...addedParts] : undefined,
+      },
+      selectedIds.includes(cardId) ? selectedIds : [...selectedIds, cardId],
+    ),
+    ...storedWordsPatch(state, copy),
+  };
 }
 
 export function deselectMethodCard(

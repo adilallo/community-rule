@@ -251,6 +251,12 @@ export interface CreateFlowState {
    * is opened for editing. The library's order would move the cards about.
    */
   storedCardIds?: string[];
+  /**
+   * Cards whose text a finished Rule printed before open sentences were
+   * settled. While `true`, a save prints that text as it stands, because
+   * people have agreed to it. `false` once the card is changed or added again.
+   */
+  cardsKeepingStoredWords?: Record<string, boolean>;
   currentStep?: CreateFlowStep;
   /** Section drafts; structure will tighten as steps persist real shapes. */
   sections?: Record<string, unknown>[];

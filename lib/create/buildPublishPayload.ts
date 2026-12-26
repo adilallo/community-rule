@@ -186,16 +186,23 @@ export function buildPublishPayload(
       libraryWordingRecord({
         decisionApproaches: (methodSelections.decisionApproaches ?? [])
           .map(({ id }) => id)
-          .filter((id) =>
-            hasLibraryDecisionSteps(id, state.decisionApproachDetailsById?.[id]),
+          .filter(
+            (id) =>
+              !state.cardsKeepingStoredWords?.[id] &&
+              hasLibraryDecisionSteps(
+                id,
+                state.decisionApproachDetailsById?.[id],
+              ),
           ),
         membership: (methodSelections.membership ?? [])
           .map(({ id }) => id)
-          .filter((id) =>
-            hasLibraryMembershipSentences(
-              id,
-              state.membershipMethodDetailsById?.[id],
-            ),
+          .filter(
+            (id) =>
+              !state.cardsKeepingStoredWords?.[id] &&
+              hasLibraryMembershipSentences(
+                id,
+                state.membershipMethodDetailsById?.[id],
+              ),
           ),
       }),
     );
@@ -370,11 +377,14 @@ export function buildMethodSelectionsForDocument(
           id,
           state.customMethodCardMetaById,
         ),
-        sections: withFinishedMembershipWording(
-          id,
-          override ?? emptyMembershipDetails(),
-          memIds,
-        ),
+        sections:
+          override && state.cardsKeepingStoredWords?.[id]
+            ? override
+            : withFinishedMembershipWording(
+                id,
+                override ?? emptyMembershipDetails(),
+                memIds,
+              ),
         ...(supportText ? { supportText } : {}),
       };
     });
@@ -401,11 +411,13 @@ export function buildMethodSelectionsForDocument(
         ),
         sections: withoutUnpublishedDecisionConsensus(
           {
-            ...withFinishedDecisionWording(
-              id,
-              override ?? emptyDecisionApproachDetails(),
-              daIds,
-            ),
+            ...(override && state.cardsKeepingStoredWords?.[id]
+              ? override
+              : withFinishedDecisionWording(
+                  id,
+                  override ?? emptyDecisionApproachDetails(),
+                  daIds,
+                )),
           },
           isCatalogMethodCardId(id)
             ? undefined

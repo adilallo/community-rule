@@ -2,6 +2,7 @@ import jobsFile from "../../data/create/customRule/_jobs.json";
 import decisionApproachesMessages from "../../messages/en/create/customRule/decisionApproaches.json";
 import membershipMessages from "../../messages/en/create/customRule/membership.json";
 import type {
+  CreateFlowState,
   DecisionApproachDetailEntry,
   MembershipMethodDetailEntry,
 } from "../../app/(app)/create/types";
@@ -273,6 +274,41 @@ export function withLibraryMembershipSentences(
       ) ?? sections[part];
   }
   return restored;
+}
+
+/**
+ * Cards of an opened Rule that hold a whole library text no record names, so
+ * the Rule printed its open sentences as they stand. Settling them on the next
+ * save would put other words under the day people agreed.
+ */
+export function cardsWithUnrecordedLibraryWords(
+  opened: CreateFlowState,
+  document: Record<string, unknown>,
+): Record<string, boolean> | undefined {
+  const without = (key: string, ids: readonly string[] = []) => {
+    const recorded = document[key];
+    return Array.isArray(recorded)
+      ? ids.filter((id) => !recorded.includes(id))
+      : ids;
+  };
+  const ids = [
+    ...without(LIBRARY_WORDING_KEY, opened.selectedDecisionApproachIds).filter(
+      (id) =>
+        hasLibraryDecisionSteps(id, opened.decisionApproachDetailsById?.[id]),
+    ),
+    ...without(
+      LIBRARY_SENTENCES_KEY,
+      opened.selectedMembershipMethodIds,
+    ).filter((id) =>
+      hasLibraryMembershipSentences(
+        id,
+        opened.membershipMethodDetailsById?.[id],
+      ),
+    ),
+  ];
+  return ids.length > 0
+    ? Object.fromEntries(ids.map((id) => [id, true]))
+    : undefined;
 }
 
 /** Only the owner's editor needs the record. */

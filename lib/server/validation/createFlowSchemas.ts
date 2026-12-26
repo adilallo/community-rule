@@ -190,6 +190,7 @@ export const createFlowStateSchema = z
     templateReviewEntryFromCreateFlow: z.boolean().optional(),
     editingPublishedRuleId: z.string().max(200).optional(),
     storedCardIds: z.array(z.string()).max(800).optional(),
+    cardsKeepingStoredWords: z.record(z.boolean()).optional(),
     currentStep: createFlowStepSchema.optional(),
     serverDraftRevision: z.string().max(40).optional(),
     lastFinish: z.string().max(40).optional(),

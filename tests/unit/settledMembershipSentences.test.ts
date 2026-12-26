@@ -274,11 +274,12 @@ describe("a Rule finished before sentences were settled", () => {
     ).toContain(levelsSentence.sentence);
   });
 
-  it("is no edit when its owner saves it untouched", () => {
+  it("keeps them when its owner saves it untouched", () => {
     const saved = published(openForEditing(older));
-    expect(printed(saved, OPEN, "eligibility")).toContain(
-      levelsSentence.finished,
+    expect(saved.document.methodSelections).toEqual(
+      older.document.methodSelections,
     );
+    expect(saved.document[RECORD]).toBeUndefined();
     expect(publishedRuleSaveIsEdit(older, saved)).toBe(false);
   });
 });
