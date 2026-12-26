@@ -14,6 +14,12 @@ type UseCasesDetailMessages = typeof useCasesDetail;
 
 export type UseCaseDetailContentKey = keyof UseCasesDetailMessages;
 
+export type UseCaseDetailEntry =
+  UseCasesDetailMessages[UseCaseDetailContentKey] & {
+    /** The page color is too dark for the dark text of the other stories. */
+    hasWhiteText?: boolean;
+  };
+
 const SLUG_TO_CONTENT_KEY: Record<UseCaseDetailSlug, UseCaseDetailContentKey> = {
   "mutual-aid-colorado": "mutualAidColorado",
   "food-not-bombs": "foodNotBombs",
@@ -56,6 +62,6 @@ export function buildUseCaseSyntheticPost(
 export function getUseCaseDetailEntry(
   slug: UseCaseDetailSlug,
   detail: UseCasesDetailMessages,
-) {
+): UseCaseDetailEntry {
   return detail[useCaseContentKeyForSlug(slug)];
 }

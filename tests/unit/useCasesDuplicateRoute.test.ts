@@ -149,7 +149,8 @@ describe("POST /api/use-cases/[slug]/duplicate", () => {
       makeContext("mutual-aid-colorado"),
     );
     const { rule } = (await res.json()) as { rule: Record<string, unknown> };
-    expect(rule.copiedNameHit).toMatchObject({ categoryName: "Communication" });
+    expect(rule.copiedFromTitle).toBe("Mutual Aid Colorado");
+    expect(rule.copiedNameHit).toMatchObject({ categoryName: "Values" });
   });
 
   it("looks for the short name a group goes by in its Rule", async () => {
