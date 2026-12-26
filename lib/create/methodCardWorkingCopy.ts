@@ -25,6 +25,7 @@ import {
 } from "./finalReviewChipPresets";
 import { CONSENSUS_DEFAULT_LEVEL, stepsWithShare } from "./consensusShare";
 import { withoutDecisionApproachKeyResourceLabels } from "./decisionApproachKeyResources";
+import { isEarlierAgreementText } from "./earlierLibraryWords";
 import { finishedDecisionSteps } from "./finishedCardWording";
 import { foldCopiedOwnParts } from "./methodCardOwnParts";
 import {
@@ -116,7 +117,10 @@ export function methodCardConsensusLevel({
     "consensusLevel" in details ? details.consensusLevel : undefined;
   return (
     saved ??
-    (isCardAtThreeQuarters(cardId) ? CONSENSUS_DEFAULT_LEVEL : undefined)
+    ("stepByStepInstructions" in details &&
+    isCardAtThreeQuarters(cardId, details.stepByStepInstructions)
+      ? CONSENSUS_DEFAULT_LEVEL
+      : undefined)
   );
 }
 
@@ -441,10 +445,22 @@ export function resetMethodCard(
 
 /** Parts left empty are not changes: nothing in them differs from the library. */
 export function differsFromLibraryCard(copy: MethodCardWorkingCopy): boolean {
-  return (
-    isCatalogMethodCardId(copy.cardId) &&
-    hasMethodCardChanged(resetMethodCard(copy), draftMethodCardParts(copy))
+  if (!isCatalogMethodCardId(copy.cardId)) return false;
+  const library = resetMethodCard(copy);
+  const drafted = draftMethodCardParts(copy);
+  // Untouched text the library has changed since is not the community's change.
+  const untouched = Object.entries(library.details).filter(([field]) =>
+    isEarlierAgreementText(
+      copy.group,
+      copy.cardId,
+      field,
+      partValue(copy, field),
+    ),
   );
+  return hasMethodCardChanged(library, {
+    ...drafted,
+    details: { ...drafted.details, ...Object.fromEntries(untouched) },
+  });
 }
 
 function withEntry<V>(

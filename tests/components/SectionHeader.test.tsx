@@ -29,7 +29,10 @@ describe("SectionHeader layout", () => {
     const { container } = render(
       <SectionHeader title="Popular templates" subtitle="Start here." />,
     );
-    expect(container.firstElementChild).toHaveClass("lg:grid-cols-2");
+    expect(container.firstElementChild).toHaveClass(
+      "lg:grid-cols-2",
+      "lg:items-baseline",
+    );
     expect(screen.getByRole("heading", { level: 2 })).toHaveClass(
       "lg:max-w-[571px]",
     );
