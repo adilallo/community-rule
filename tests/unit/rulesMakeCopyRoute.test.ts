@@ -17,7 +17,10 @@ vi.mock("../../lib/server/env", () => ({
 }));
 
 vi.mock("../../lib/server/session", () => ({
-  getSessionUser: () => getSessionUserMock(),
+  getRuleReader: async () => ({
+    user: await getSessionUserMock(),
+    isInviteSession: false,
+  }),
 }));
 
 vi.mock("../../lib/server/rateLimit", () => ({

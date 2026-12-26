@@ -106,7 +106,7 @@ describe("community-save email", () => {
     renderSaveStep();
     expect(
       await screen.findByText(
-        /^This is optional\..* You can use a shared inbox\. Everyone who can open it can edit the Rule\.$/,
+        /^This is optional\..* We delete it thirty days after you finish unless you log in\. You can use a shared inbox\. Everyone who can open it can edit the Rule\.$/,
       ),
     ).toBeInTheDocument();
   });

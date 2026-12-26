@@ -1,5 +1,6 @@
 import type { CreateFlowState } from "../../app/(app)/create/types";
 import { canonicalJson } from "./canonicalJson";
+import { placeOf } from "./communityPlace";
 
 /**
  * Viewing / chrome writes that must not count as a draft in progress.
@@ -22,6 +23,8 @@ export function omitEphemeralCreateFlowDraftFields(
     if (EPHEMERAL_CREATE_FLOW_DRAFT_KEYS.has(key) || value === undefined) {
       continue;
     }
+    // The server drops a place left behind, so it is no difference either.
+    if (key === "communityPlace" && !placeOf(state)) continue;
     out[key] = value;
   }
   return out;
