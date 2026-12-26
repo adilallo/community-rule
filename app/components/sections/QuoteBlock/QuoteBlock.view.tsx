@@ -108,7 +108,7 @@ function QuoteBlockView({
                   <div
                     className={`flex items-center justify-center bg-[var(--color-gray-300)] rounded-full ${config.avatar} text-[var(--color-gray-600)] font-bold`}
                   >
-                    <span className="text-sm md:text-base lg:text-lg xl:text-xl">
+                    <span className="text-sm md:text-base lg:text-lg">
                       {author
                         .split(" ")
                         .map((n) => n[0])
@@ -134,7 +134,7 @@ function QuoteBlockView({
               </p>
             </blockquote>
           </div>
-          <footer className="flex flex-col gap-[var(--space-200)] md:gap-[var(--space-300)] xl:gap-[var(--space-500)]">
+          <footer className="flex flex-col gap-[var(--space-200)] md:gap-[var(--space-300)]">
             <cite
               id={authorId}
               className="text-medium-label text-[var(--color-content-invert-primary)] not-italic"

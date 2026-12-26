@@ -8,7 +8,9 @@ import {
 } from "../../lib/create/beginEditingPublishedRule";
 import { buildPublishPayload } from "../../lib/create/buildPublishPayload";
 import {
+  addCoreValueToDraft,
   deselectCoreValueInDraft,
+  keepCoreValueInDraft,
   putBackCoreValueInDraft,
 } from "../../lib/create/coreValueChipFacet";
 import {
@@ -23,6 +25,7 @@ import {
   conflictManagementPresetFor,
   decisionApproachPresetFor,
 } from "../../lib/create/finalReviewChipPresets";
+import type { StoredLastPublishedRule } from "../../lib/create/lastPublishedRule";
 import { stripCopiedRuleDocument } from "../../lib/create/copiedRuleDocument";
 import { normalizePublishedDocumentForEdit } from "../../lib/create/normalizePublishedDocumentForEdit";
 import { parsePublishedDocumentForCommunityRuleDisplay } from "../../lib/create/publishedDocumentToDisplaySections";
@@ -844,5 +847,105 @@ describe("publishedRuleSaveIsEdit", () => {
       document: { methodSelections: { communication: [null] } },
     };
     expect(publishedRuleSaveIsEdit(broken, own)).toBe(true);
+  });
+});
+
+describe("added sections of what is not in the Rule", () => {
+  const sections = [
+    { kind: "text", id: "t1", blockTitle: "Who", placeholderText: "Not yet" },
+    {
+      kind: "upload",
+      id: "u1",
+      blockTitle: "Plan",
+      fileName: "shed-plan.pdf",
+      assetUrl: "/api/uploads/550e8400-e29b-41d4-a716-446655440001",
+    },
+  ] as const;
+  const draft = {
+    ...ownState,
+    selectedCoreValueIds: ["ecology", "tools-first"],
+    coreValuesChipsSnapshot: [
+      ...ownState.coreValuesChipsSnapshot!,
+      { id: "tools-first", label: "Tools first", state: "selected" },
+    ],
+    customMethodCardFieldBlocksById: {
+      ...ownState.customMethodCardFieldBlocksById,
+      "tools-first": [...sections],
+    },
+  } as CreateFlowState;
+  const takenOut = {
+    ...draft,
+    ...deselectCoreValueInDraft(draft, "tools-first", true).patch,
+  };
+  const inDocument = ({ document }: Rule) =>
+    document.customMethodCardFieldBlocksById as Record<string, unknown>;
+
+  const words = {
+    label: "Tools first",
+    details: { meaning: "", signals: "" },
+    blocks: [...sections],
+  };
+  const onlyKept = {
+    ...ownState,
+    ...keepCoreValueInDraft(ownState, "tools-first", words),
+  };
+
+  it.each([
+    ["taken out", takenOut],
+    ["only kept", onlyKept],
+  ])(
+    "stay out with a value that was %s, and come with it when it is added",
+    (_, value) => {
+      expect(
+        value.customMethodCardFieldBlocksById?.["tools-first"],
+      ).toHaveLength(2);
+      const without = finished(value);
+      expect(Object.keys(inDocument(without))).toEqual(["shed-board"]);
+      expect(JSON.stringify(without)).not.toContain("shed-plan.pdf");
+
+      const added = {
+        ...value,
+        ...addCoreValueToDraft(value, "tools-first", words),
+      };
+      expect(inDocument(finished(added))["tools-first"]).toEqual(sections);
+    },
+  );
+
+  it("stay out with an agreement of one's own that is not picked, and come with it when it is", () => {
+    const { selectedCommunicationMethodIds, ...unpicked } = ownState;
+    expect(inDocument(finished(unpicked))).toBeUndefined();
+    expect(
+      Object.keys(
+        inDocument(finished({ ...unpicked, selectedCommunicationMethodIds })),
+      ),
+    ).toEqual(["shed-board"]);
+  });
+
+  it("go when an older Rule that holds them is saved, which is no edit", () => {
+    const older: Rule = {
+      ...own,
+      document: {
+        ...own.document,
+        customMethodCardFieldBlocksById: {
+          ...inDocument(own),
+          "tools-first": [...sections],
+        },
+      },
+    };
+    const saved = save(older);
+    expect(Object.keys(inDocument(saved))).toEqual(["shed-board"]);
+    expect(publishedRuleSaveIsEdit(older, saved)).toBe(false);
+    expect(publishedRuleSaveIsEdit(older, save(saved))).toBe(false);
+    expect(
+      publishedRuleWasMadeFrom(ownState, {
+        id: "r1",
+        ...older,
+      } as StoredLastPublishedRule),
+    ).toBe(true);
+
+    const changed = save(older, () => ({
+      customMethodCardFieldBlocksById: { "shed-board": [sections[0]] },
+    }));
+    expect(publishedRuleSaveIsEdit(older, changed)).toBe(true);
   });
 });
