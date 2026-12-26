@@ -109,7 +109,7 @@ for (const viewport of windows) {
         await press(page, cardOnDeck(page));
         await press(page, button(page, "Deselect"));
         await expect(
-          page.getByText(`${CARD} is not in your Rule now.`),
+          page.getByText(`${CARD} is out of your Rule.`),
         ).toBeVisible();
         await press(
           page,

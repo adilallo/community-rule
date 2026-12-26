@@ -348,7 +348,7 @@ describe("a card in the Rule", () => {
     expect(state.selectedCommunicationMethodIds).toEqual([]);
     expect(cardOnDeck("signal")).not.toHaveTextContent("SELECTED");
     expect(
-      screen.getByText("Signal is not in your Rule now."),
+      screen.getByText("Signal is out of your Rule."),
     ).toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "Close" }),
@@ -358,7 +358,7 @@ describe("a card in the Rule", () => {
     expect(cardOnDeck("signal")).toHaveTextContent("SELECTED");
     expect(cardOnDeck("signal")).toHaveFocus();
     expect(
-      screen.queryByText("Signal is not in your Rule now."),
+      screen.queryByText("Signal is out of your Rule."),
     ).not.toBeInTheDocument();
   });
 
