@@ -266,5 +266,11 @@ export function createFlowStateFromPublishedRule(
 
   /** Drop template `sections` so final-review uses `methodSelections` / selected ids (edit path). */
   out.sections = [];
-  return migrateSavedDeckIds(out);
+  const opened = migrateSavedDeckIds(out);
+  return {
+    ...opened,
+    storedCardIds: CUSTOM_RULE_FACETS.flatMap(({ kind, selectionIds }) =>
+      kind === "method" ? selectionIds(opened) : [],
+    ),
+  };
 }

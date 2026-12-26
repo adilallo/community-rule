@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import communitySave from "../../messages/en/create/community/communitySave.json";
+import chrome from "../../messages/en/components/controlsChrome.json";
 import topNav from "../../messages/en/create/topNav.json";
 import loginCopy from "../../messages/en/pages/login.json";
 
@@ -128,19 +129,23 @@ for (const { width, height } of [
   });
 }
 
-test("Keep writing stays on the step, before and after a link is sent", async ({
-  page,
-}) => {
+for (const { width, height } of [
+  { width: 390, height: 844 },
+  { width: 1280, height: 800 },
+]) {
+  test(`the X is the way back to the step at ${width}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    const dialog = await openDialog(page);
+    await expect(page.getByText("Keep writing")).toHaveCount(0);
+    await dialog.getByRole("button", { name: chrome.closeDialog }).click();
+    await expect(dialog).toBeHidden();
+    await expect(page).toHaveURL(/\/create\/review$/);
+  });
+}
+
+test("an address that got a link is not asked for again", async ({ page }) => {
   const asked = await answerLinks(page);
   const dialog = await openDialog(page);
-  const keepWriting = page
-    .getByRole("button", { name: loginCopy.keepWriting })
-    .filter({ visible: true });
-  await keepWriting.click();
-  await expect(dialog).toBeHidden();
-  await expect(page).toHaveURL(/\/create\/review$/);
-
-  await saveAndExit(page).click();
   await dialog.locator('input[type="email"]').fill(EMAIL);
   await dialog.getByRole("button", { name: loginCopy.sendMagicLink }).click();
   await expect(
@@ -151,11 +156,10 @@ test("Keep writing stays on the step, before and after a link is sent", async ({
     email: EMAIL,
     draft: { ...DRAFT, communitySaveEmail: EMAIL },
   });
-  await keepWriting.click();
-  await expect(page.getByRole("dialog")).toHaveCount(0);
-  await expect(page).toHaveURL(/\/create\/review$/);
+  await page.keyboard.press("Escape");
+  await expect(page).toHaveURL(/\/$/);
 
-  // The address is known now, so it is not asked for again.
+  await page.goto("/create/review");
   await saveAndExit(page).click();
   await expect(page).toHaveURL(/\/$/);
   expect(asked).toHaveLength(2);
@@ -176,9 +180,13 @@ test("closing the sent message goes home", async ({ page }) => {
 
 test.describe("a guest who gave an email on Save your progress", () => {
   async function giveEmail(page: Page) {
-    await seedDraft(page);
+    const stored = "maya@example.org";
+    await seedDraft(page, { ...DRAFT, communitySaveEmail: stored });
     await page.goto("/create/community-save");
-    await page.locator('input[type="email"]').fill(EMAIL);
+    const field = page.locator('input[type="email"]');
+    // The step fills this in itself once it runs. Text put in before can be lost.
+    await expect(field).toHaveValue(stored);
+    await field.fill(EMAIL);
     await page
       .getByRole("button", { name: "Send the link", exact: true })
       .click();

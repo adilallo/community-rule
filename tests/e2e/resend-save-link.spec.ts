@@ -154,6 +154,13 @@ for (const width of [640, 768, 1024, 1280]) {
   });
 }
 
+test("has no empty line at 390", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const { toast } = await openMessage(page, "alma@fernstreet.example.org");
+  await expect(toast).toContainText("Check your email");
+  expect((await toast.boundingBox())!.height).toBe(94);
+});
+
 test("is gone once the person leaves the card", async ({ page }) => {
   const { toast } = await openMessage(page);
   await page.goBack();

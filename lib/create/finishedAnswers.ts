@@ -16,6 +16,7 @@ const NOT_ANSWERS = new Set([
   "inviteAttempt",
   "methodSectionsPinCommitted",
   "pendingTemplateAction",
+  "storedCardIds",
   "templateReviewBackSlug",
   "templateReviewEntryFromCreateFlow",
 ]);

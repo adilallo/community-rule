@@ -37,6 +37,8 @@ type Props = {
   /** Native `required` (community name and save-progress email). */
   required?: boolean;
   showCharacterCount?: boolean;
+  /** Draws the namespace's `fieldHint` before the count. */
+  hasFieldHint?: boolean;
   autoFocus?: boolean;
 };
 
@@ -58,6 +60,7 @@ export function CreateFlowTextFieldScreen({
   multiline = false,
   required = false,
   showCharacterCount = true,
+  hasFieldHint = false,
   autoFocus = false,
 }: Props) {
   const { markCreateFlowInteraction, updateState, state } = useCreateFlow();
@@ -139,16 +142,19 @@ export function CreateFlowTextFieldScreen({
         : t("errorMessage")
       : (sendError ?? "");
 
-  const characterCount = value.length;
+  const characterCount =
+    !isEmail && showCharacterCount
+      ? t("characterCountTemplate")
+          .replace("{current}", String(value.length))
+          .replace("{max}", String(maxLength))
+      : false;
   const restingHint = isEmail
     ? t("skipHint")
-    : showCharacterCount === false
-      ? false
-      : t("characterCountTemplate")
-          .replace("{current}", String(characterCount))
-          .replace("{max}", String(maxLength));
+    : hasFieldHint
+      ? t("fieldHint")
+      : characterCount;
   // Without the hint's height the step would move when an error replaces it.
-  const hint =
+  const hintOrError =
     showFieldError && restingHint ? (
       <span className="grid *:[grid-area:1/1]">
         <span aria-hidden="true" className="invisible">
@@ -160,6 +166,17 @@ export function CreateFlowTextFieldScreen({
       errorCopy
     ) : (
       restingHint
+    );
+  const hint =
+    hasFieldHint && characterCount ? (
+      <span className="flex gap-[var(--space-300)]">
+        <span>{hintOrError}</span>
+        <span className="text-[color:var(--color-content-default-tertiary)]">
+          {characterCount}
+        </span>
+      </span>
+    ) : (
+      hintOrError
     );
 
   const mainItems =

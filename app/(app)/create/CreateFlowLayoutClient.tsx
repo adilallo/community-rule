@@ -32,6 +32,7 @@ import { useCommunityPlaceStep } from "./hooks/useCommunityPlaceStep";
 import { CommunityPlaceAnswerProvider } from "./context/CommunityPlaceAnswerContext";
 import { placeButton, type SavedPlace } from "./utils/placeAnswer";
 import { useCreateFlowExit } from "./hooks/useCreateFlowExit";
+import { useDeckDraft } from "./hooks/useDeckDraft";
 import { useSaveLinkMessage } from "./hooks/useSaveLinkMessage";
 import { useCreateFlowFinalize } from "./hooks/useCreateFlowFinalize";
 import { useTemplateReviewActions } from "./hooks/useTemplateReviewActions";
@@ -286,6 +287,7 @@ function CreateFlowLayoutContent({
     draftRead,
     draftSource,
   } = useCreateFlow();
+  const { state: storedOrShownState } = useDeckDraft();
   const onFirstStep = currentStep === FIRST_STEP;
   const hasDraft = createFlowStateHasAnswers(state);
   const draftStep = onFirstStep && hasDraft ? draftStepToContinue(state) : null;
@@ -596,6 +598,17 @@ function CreateFlowLayoutContent({
       shouldOfferCreateFlowSaveAndExit(
         currentStep,
         createFlowStateHasAnswers(state),
+      ));
+  /**
+   * The label only. `leave` waits for the draft itself, or it would save a page
+   * that is still empty.
+   */
+  const hasDraftToSave =
+    hasSomethingToSave ||
+    (!isDirectTemplateReviewEntry(pathname, searchParams) &&
+      shouldOfferCreateFlowSaveAndExit(
+        currentStep,
+        createFlowStateHasAnswers(storedOrShownState),
       ));
   /** Saving empties the page before the next one opens. Keep the label. */
   const [isLeaving, setIsLeaving] = useState(false);
@@ -1255,7 +1268,7 @@ function CreateFlowLayoutContent({
         hasExport={canShareFinishedRule}
         hasEdit={finishedRule !== null}
         hasExit={!isEditRuleStep && !isTemplateReviewRoute}
-        saveDraftOnExit={hasSomethingToSave || isLeaving}
+        saveDraftOnExit={hasDraftToSave || isLeaving}
         onShare={
           isCompletedStep ? () => void handleOpenCompletedShareModal() : undefined
         }

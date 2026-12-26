@@ -428,6 +428,46 @@ for (const [step, width, height] of [
   });
 }
 
+test("Get the kit stays clear of the bar at 1280 by 800", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/create/informational", { waitUntil: "networkidle" });
+  const kit = page
+    .getByRole("main")
+    .getByRole("link", { name: /get the kit/i });
+  const link = (await kit.boundingBox())!;
+  const main = (await page.getByRole("main").boundingBox())!;
+  expect(main.y + main.height - (link.y + link.height)).toBeGreaterThanOrEqual(
+    16,
+  );
+});
+
+for (const width of [390, 768, 1280]) {
+  test(`Add your own stands level with the kinds beside it at ${width}`, async ({
+    page,
+  }) => {
+    await open(page, "community-structure", width, 800);
+    const groups = page
+      .getByRole("main")
+      .locator("fieldset")
+      .filter({ has: page.getByRole("button", { name: /^Add your own/ }) });
+    await expect(groups).toHaveCount(2);
+    for (const group of await groups.all()) {
+      const add = await edges(
+        group.getByRole("button", { name: /^Add your own/ }),
+      );
+      const last = await edges(
+        group
+          .getByText(/^(Other|Collective)$/)
+          .last()
+          .locator("xpath=ancestor-or-self::button"),
+      );
+      expect(add.height).toBe(last.height);
+      const rows = Math.round((add.middle - last.middle) / 38);
+      expect(add.middle - last.middle).toBeCloseTo(rows * 38, 1);
+    }
+  });
+}
+
 for (const width of [360, 375, 390, 768, 1280]) {
   test(`the Invite buttons share one row at ${width}`, async ({ page }) => {
     await open(page, "confirm-stakeholders", width, 844);

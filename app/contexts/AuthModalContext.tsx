@@ -86,15 +86,13 @@ export function AuthModalProvider({ children }: { children: ReactNode }) {
         usePortal
         ariaLabelledBy={headingId}
         belowCard={
-          opts.variant === "invite" || opts.variant === "saveProgress" ? (
+          opts.variant === "invite" ? (
             <button
               type="button"
               onClick={closeLogin}
               className="cursor-pointer hover:opacity-90"
             >
-              {tLogin(
-                opts.variant === "invite" ? "backToYourRule" : "keepWriting",
-              )}
+              {tLogin("backToYourRule")}
             </button>
           ) : undefined
         }

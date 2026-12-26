@@ -91,7 +91,7 @@ function MultiSelectView({
             size={labelSize}
             palette={palette}
             tone="primary"
-            className={hint ? "md:w-auto" : ""}
+            className={`[&_p]:font-medium ${hint ? "md:w-auto" : ""}`}
           />
           {hint ? (
             <p

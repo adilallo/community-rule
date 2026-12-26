@@ -73,6 +73,7 @@ export function renderCreateFlowScreen(screenId: CreateFlowStep): ReactNode {
           stateField="title"
           maxLength={48}
           required
+          hasFieldHint
           autoFocus
         />
       );
