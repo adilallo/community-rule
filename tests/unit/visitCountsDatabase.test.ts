@@ -26,6 +26,7 @@ import {
   loadVisitCounts,
   NAMED_SITES_PER_WEEK,
 } from "../../lib/server/visitCounts";
+import { onThrowawayDatabase } from "../utils/throwawayDatabase";
 
 const SUNDAY_EVENING = "2031-02-09T23:30:00-07:00";
 const MONDAY_MORNING = "2031-02-10T00:30:00-07:00";
@@ -35,31 +36,11 @@ const MONDAY_MORNING = "2031-02-10T00:30:00-07:00";
  * (docs/testing-guide.md).
  */
 describe.skipIf(databaseUrl === "")("Visit totals on Postgres", () => {
-  /** Empties the tables, on one connection that first says where it is. */
-  const clear = async () => {
-    const { hostname, port, pathname, searchParams } = new URL(databaseUrl);
-    const refuse = () => {
-      throw new Error(
-        "TEST_DATABASE_URL must name a throwaway database on this machine, on a port other than 5432.",
-      );
-    };
-    if (
-      (hostname !== "127.0.0.1" && hostname !== "localhost") ||
-      searchParams.has("host") ||
-      // The port of the development database in docker-compose.yml.
-      port === "" ||
-      port === "5432"
-    ) {
-      refuse();
-    }
-    await prisma.$transaction(async (tx) => {
-      const [{ name }] = await tx.$queryRaw<{ name: string }[]>`
-        SELECT current_database()::text AS name`;
-      if (name !== pathname.slice(1)) refuse();
+  const clear = () =>
+    onThrowawayDatabase(prisma, databaseUrl, async (tx) => {
       await tx.pageVisitCount.deleteMany();
       await tx.outsideSiteCount.deleteMany();
     });
-  };
   const clock = (at: string) => vi.setSystemTime(new Date(at));
 
   beforeEach(async () => {

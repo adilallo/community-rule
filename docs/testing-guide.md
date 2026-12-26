@@ -64,7 +64,7 @@ shared database.** Use the pre-release command to give them a fresh one.
   arriving at once all add up. It deletes rows for weeks from 2030 on.
 - `visitCountsDatabase` checks the visit totals. It empties both the
   `PageVisitCount` and `OutsideSiteCount` tables. It requires a loopback
-  host, an explicit port other than 5432 and a matching database name.
+  host, an explicit port and a matching database name, and refuses port 5432.
 - `tests/unit/seedPilotRulesDatabase.test.ts` and
   `tests/unit/seedTeamRuleDatabase.test.ts` rewrite and delete Rules with
   a pilot’s name or the team Rule’s name. Each uses two connections to
