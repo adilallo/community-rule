@@ -17,7 +17,7 @@ function expectPlainRedWords(
 ) {
   expect(document.querySelector(ALERT)).toBeNull();
   const line = within(dialog).getByText(words);
-  expect(line.className).toContain("text-x-small-paragraph");
+  expect(line.className).toContain("text-small-paragraph");
   expect(line.className).toContain("--color-content-default-negative-primary");
   expect(control).toHaveAccessibleDescription(
     expect.stringMatching(words instanceof RegExp ? words : new RegExp(words)),
