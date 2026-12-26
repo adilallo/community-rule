@@ -59,6 +59,39 @@ export async function goBackInDialog(page: Page) {
   await page.goBack();
 }
 
+/**
+ * Notes where an element starts after each frame the browser paints. A plain
+ * read can fall between a change and its correction in the same frame, which
+ * nobody sees.
+ *
+ * @returns A function that waits half a second more and gives every top.
+ */
+export async function recordPaintedTops(
+  page: Page,
+  selector: string,
+): Promise<() => Promise<number[]>> {
+  const recorder = await page.evaluateHandle((target) => {
+    const tops: number[] = [];
+    const afterPaint = new MessageChannel();
+    afterPaint.port1.onmessage = () => {
+      tops.push(document.querySelector(target)!.getBoundingClientRect().top);
+    };
+    let frame = 0;
+    const onFrame = () => {
+      afterPaint.port2.postMessage(null);
+      frame = requestAnimationFrame(onFrame);
+    };
+    onFrame();
+    return { tops, stop: () => cancelAnimationFrame(frame) };
+  }, selector);
+  return () =>
+    recorder.evaluate(async ({ tops, stop }) => {
+      await new Promise((done) => setTimeout(done, 500));
+      stop();
+      return tops;
+    });
+}
+
 /** The server log of a local run with no mail server, where the links are written. */
 export const serverLog = process.env.E2E_SERVER_LOG?.trim() ?? "";
 

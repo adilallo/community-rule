@@ -21,6 +21,7 @@ export function CreateFlowDeckShell({
   return (
     <CreateFlowStepShell
       centered
+      titleSpace="deck"
       className={startsAtTop ? CREATE_FLOW_STARTS_AT_TOP_CLASS : ""}
     >
       <div
