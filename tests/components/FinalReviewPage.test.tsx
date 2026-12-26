@@ -1073,6 +1073,9 @@ describe("FinalReviewScreen — chip detail modal", () => {
     ]);
     expect(latest.communicationMethodDetailsById).toEqual(details);
     expect(screen.getByRole("button", { name: "Signal" })).toHaveFocus();
+    expect(screen.getByRole("button", { name: "Signal" })).toHaveClass(
+      "motion-fade",
+    );
     expect(
       screen.queryByRole("button", { name: "Undo" }),
     ).not.toBeInTheDocument();
