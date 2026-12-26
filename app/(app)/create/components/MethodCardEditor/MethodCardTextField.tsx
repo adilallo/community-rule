@@ -46,7 +46,7 @@ function MethodCardTextFieldComponent({
   const noteId = useId();
   const writerNoteId = useId();
   const t = useTranslation("create.draftField");
-  const { endLeftOut, boxProps } = useEndLeftOut(value, maxLength);
+  const { endLeftOut, lineRef, boxProps } = useEndLeftOut(value, maxLength);
   const grow = area === "l" ? "grow shrink-0" : "";
   const shownNote = endLeftOut ? undefined : note;
 
@@ -74,7 +74,9 @@ function MethodCardTextFieldComponent({
         />
       </div>
       {shownNote ? <FieldNote id={noteId}>{shownNote}</FieldNote> : null}
-      <FieldStatus>{endLeftOut ? t("endLeftOut") : null}</FieldStatus>
+      <FieldStatus ref={lineRef}>
+        {endLeftOut ? t("endLeftOut") : null}
+      </FieldStatus>
       {writerNote ? (
         <FieldNote id={writerNoteId}>{writerNote}</FieldNote>
       ) : null}

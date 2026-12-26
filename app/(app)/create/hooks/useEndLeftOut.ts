@@ -1,6 +1,8 @@
 "use client";
 
 import {
+  useEffect,
+  useRef,
   useState,
   type ClipboardEvent,
   type InputEvent,
@@ -16,6 +18,19 @@ import { CREATE_FLOW_CARD_PART_MAX_CHARS } from "../../../../lib/create/createFl
  */
 export function useEndLeftOut(value: string, maxLength: number) {
   const [ranOver, setRanOver] = useState(false);
+  const isAtEndRef = useRef(false);
+  const lineRef = useRef<HTMLParagraphElement>(null);
+  const endLeftOut =
+    ranOver &&
+    maxLength === CREATE_FLOW_CARD_PART_MAX_CHARS &&
+    value.length >= maxLength;
+
+  // Firefox leaves the line under the fold. Someone who types in the middle
+  // would lose their place to it.
+  useEffect(() => {
+    if (endLeftOut && isAtEndRef.current)
+      lineRef.current?.scrollIntoView?.({ block: "nearest" });
+  }, [endLeftOut]);
 
   const check = (
     { currentTarget: box }: SyntheticEvent<HTMLTextAreaElement>,
@@ -24,14 +39,13 @@ export function useEndLeftOut(value: string, maxLength: number) {
     const kept = box.value.length - (box.selectionEnd - box.selectionStart);
     // The box counts a line break as one character.
     const length = kept + added.replace(/\r\n/g, "\n").length;
+    isAtEndRef.current = box.selectionEnd === box.value.length;
     setRanOver(length > maxLength);
   };
 
   return {
-    endLeftOut:
-      ranOver &&
-      maxLength === CREATE_FLOW_CARD_PART_MAX_CHARS &&
-      value.length >= maxLength,
+    endLeftOut,
+    lineRef,
     boxProps: {
       onPaste: (event: ClipboardEvent<HTMLTextAreaElement>) =>
         check(event, event.clipboardData.getData("text")),

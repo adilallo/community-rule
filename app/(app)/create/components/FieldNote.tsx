@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 
 const NOTE_CLASS =
   "text-small-paragraph text-[color:var(--color-content-default-tertiary)]";
@@ -20,9 +20,15 @@ export function FieldNote({
 FieldNote.displayName = "FieldNote";
 
 /** Stays in the page while it is empty, or a screen reader would miss its first words. */
-export function FieldStatus({ children }: { children: ReactNode }) {
+export function FieldStatus({
+  ref,
+  children,
+}: {
+  ref?: Ref<HTMLParagraphElement>;
+  children: ReactNode;
+}) {
   return (
-    <p role="status" className={`${NOTE_CLASS} empty:absolute`}>
+    <p ref={ref} role="status" className={`${NOTE_CLASS} empty:absolute`}>
       {children}
     </p>
   );
