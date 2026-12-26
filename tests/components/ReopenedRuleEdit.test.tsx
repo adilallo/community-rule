@@ -15,10 +15,13 @@ import {
   updatePublishedRule,
 } from "../../lib/create/api";
 import { createFlowStateForEditingPublishedRule } from "../../lib/create/beginEditingPublishedRule";
+import { communicationPresetFor } from "../../lib/create/finalReviewChipPresets";
+import { pickedCardIdsInDeckOrder } from "../../lib/create/methodCardDisplayOrder";
 import {
   readLastPublishedRule,
   writeLastPublishedRule,
 } from "../../lib/create/lastPublishedRule";
+import { createFlowStateSchema } from "../../lib/server/validation/createFlowSchemas";
 import messages from "../../messages/en/index";
 import {
   act,
@@ -140,6 +143,56 @@ describe("a saved edit opened in a tab that does not hold its Rule", () => {
       expect.objectContaining({ title: "Fern Street Farm" }),
     );
     expect(vi.mocked(deleteServerDraft).mock.calls).toEqual([[SAVED_AT]]);
+  });
+
+  it("keeps the cards in the Rule's own order, not the library's", async () => {
+    const order = ["signal", "discourse-forum", "how-we-run-meetings"];
+    const rule = {
+      ...RULE,
+      document: {
+        ...RULE.document,
+        methodSelections: {
+          communication: order.map((id) => ({
+            id,
+            label: id,
+            sections: communicationPresetFor(id),
+          })),
+        },
+      },
+    };
+    const edit = {
+      ...createFlowStateForEditingPublishedRule(rule),
+      title: "Fern Street Farm",
+    };
+    const draft = createFlowStateSchema.parse(
+      JSON.parse(JSON.stringify(edit)),
+    ) as CreateFlowState;
+    vi.mocked(loadServerDraft).mockResolvedValue({ ok: true, draft });
+    vi.mocked(loadPublishedRuleDetail).mockResolvedValue({
+      ok: true,
+      detail: { viewerIsOwner: true, rule },
+    } as unknown as Loaded);
+    openPage();
+    await waitFor(() => expect(save()).toBeEnabled());
+    expect(stored().storedCardIds).toEqual(order);
+    expect(pickedCardIdsInDeckOrder(stored(), "communication")).toEqual(order);
+    expect(
+      pickedCardIdsInDeckOrder(
+        { ...stored(), storedCardIds: undefined },
+        "communication",
+      ),
+    ).not.toEqual(order);
+
+    await userEvent.click(save());
+    await waitFor(() => expect(updatePublishedRule).toHaveBeenCalled());
+    const [, saved] = vi.mocked(updatePublishedRule).mock.calls[0];
+    expect(
+      (
+        saved.document as {
+          methodSelections: { communication: Array<{ id: string }> };
+        }
+      ).methodSelections.communication.map(({ id }) => id),
+    ).toEqual(order);
   });
 
   it("keeps Save changes off and the changes safe when the Rule does not load, until Try again", async () => {
