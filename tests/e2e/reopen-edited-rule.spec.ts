@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import copy from "../../messages/en/create/draftHydration.json";
+import topNav from "../../messages/en/create/topNav.json";
 import loginCopy from "../../messages/en/pages/login.json";
 import { confirmLink, readLinkFor, serverLog } from "./helpers";
 
@@ -58,6 +59,21 @@ const browserDraft = (page: Page) =>
 
 const accountDraft = async (page: Page) =>
   (await api(page, "/api/drafts/me")).body.draft?.payload ?? null;
+
+/** Every request from this tab that changes the Rule or deletes the account's draft. */
+function changesSent(page: Page, ruleId: string): string[] {
+  const sent: string[] = [];
+  page.on("request", (request) => {
+    const what = `${request.method()} ${new URL(request.url()).pathname}`;
+    if (
+      what === `PATCH /api/rules/${ruleId}` ||
+      what === "DELETE /api/drafts/me"
+    ) {
+      sent.push(what);
+    }
+  });
+  return sent;
+}
 
 async function logIn(page: Page, email: string) {
   await page.goto("/login", { waitUntil: "networkidle" });
@@ -227,6 +243,88 @@ test.describe("coming back to changes to a finished Rule", () => {
     await expect(message(page, copy.ruleNewerTitle)).toHaveCount(0);
   });
 
+  test("Save and exit on the last step sends nothing until the Rule was checked", async ({
+    page,
+  }) => {
+    await logIn(page, email);
+    const ruleId = await startAnEdit(page);
+    await moveToAnotherDevice(page);
+    await continueFromProfile(page);
+    await expect(save(page)).toBeEnabled();
+    await settle(page);
+
+    const sent = changesSent(page, ruleId);
+    let asked = 0;
+    let giveUp = () => {};
+    const waiting = new Promise<void>((resolve) => {
+      giveUp = resolve;
+    });
+    await page.route(`**/api/rules/${ruleId}`, async (route) => {
+      asked += 1;
+      await waiting;
+      await route.fulfill({ status: 503, json: {} });
+    });
+    await page.goto("/create/final-review");
+    await expect(nameOnPage(page)).toBeVisible();
+    await expect.poll(() => asked).toBeGreaterThan(0);
+    await button(page, topNav.saveAndExit).click();
+    await page.waitForTimeout(1_000);
+    expect(sent).toEqual([]);
+
+    giveUp();
+    await expect(message(page, copy.ruleNotLoadedTitle)).toBeVisible();
+    await settle(page);
+    expect(sent).toEqual([]);
+    await expect(page).toHaveURL(/\/create\/final-review/);
+    expect(await accountDraft(page)).toMatchObject({ title: CHANGED });
+
+    await page.unroute(`**/api/rules/${ruleId}`);
+    await button(page, copy.loadFailedRetry).click();
+    await expect(message(page, copy.ruleNotLoadedTitle)).toHaveCount(0);
+    await settle(page);
+    expect(sent).toEqual([]);
+    await button(page, topNav.saveAndExit).click();
+    await expect(page).toHaveURL(/\/$/);
+    const { body } = await api(page, `/api/rules/${ruleId}`);
+    expect(body.rule.title).toBe(CHANGED);
+    await expect.poll(() => accountDraft(page)).toBeNull();
+    expect(sent).toEqual([
+      `PATCH /api/rules/${ruleId}`,
+      "DELETE /api/drafts/me",
+    ]);
+  });
+
+  test("a tab left open warns before it replaces what was saved on another device", async ({
+    page,
+  }) => {
+    await logIn(page, email);
+    const ruleId = await startAnEdit(page);
+    const nameOfRule = async () =>
+      (await api(page, `/api/rules/${ruleId}`)).body.rule.title;
+
+    // Not from a second tab: tabs of one browser take over each other's draft.
+    const { rule } = (await api(page, `/api/rules/${ruleId}`)).body;
+    const elsewhere = await api(page, `/api/rules/${ruleId}`, "PATCH", {
+      title: "Fern Street Beds",
+      summary: rule.summary,
+      document: rule.document,
+    });
+    expect(elsewhere.status).toBe(200);
+
+    const sent = changesSent(page, ruleId);
+    await expect(message(page, copy.ruleNewerTitle)).toHaveCount(0);
+    await save(page).click();
+    await expect(message(page, copy.ruleNewerTitle)).toBeVisible();
+    await settle(page);
+    expect(sent).toEqual([]);
+    expect(await nameOfRule()).toBe("Fern Street Beds");
+    await expect(nameOnPage(page)).toBeVisible();
+
+    await save(page).click();
+    await page.waitForURL(/\/create\/completed/);
+    expect(await nameOfRule()).toBe(CHANGED);
+  });
+
   test("a deleted Rule leaves the changes alone until they are used for a new one", async ({
     page,
   }) => {
@@ -268,6 +366,8 @@ test.describe("coming back to changes to a finished Rule", () => {
 
     // Another tab, so the tab with the edit stays as the person left it.
     const other = await context.newPage();
+    // One login mail in 20 seconds goes out per network address.
+    await other.setExtraHTTPHeaders({ "x-forwarded-for": `work-${email}` });
     await logIn(other, `work-${email}`);
     await other.close();
     await page.reload({ waitUntil: "networkidle" });
