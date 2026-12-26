@@ -64,17 +64,13 @@ export function ModalFooterView({
           className={
             errorBeside
               ? "-mt-[19px] min-h-10 flex-[1_1_150px]"
-              : "mb-6 min-h-4"
+              : "mb-5 min-h-5"
           }
         >
           {error ? (
             <p
               id={errorId}
-              className={`motion-fade text-[var(--color-content-default-negative-primary)] ${
-                errorBeside
-                  ? "measure-small text-small-paragraph"
-                  : "measure-x-small text-x-small-paragraph"
-              }`}
+              className="motion-fade measure-small text-small-paragraph text-[var(--color-content-default-negative-primary)]"
             >
               {error}
             </p>

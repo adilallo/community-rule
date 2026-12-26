@@ -419,7 +419,7 @@ export const ShareView = memo(function ShareView({
                         readOnly
                         value={shareUrlDisplay}
                         aria-label={copy.anyoneWithLink}
-                        className="h-[44px] min-w-0 flex-1 text-ellipsis rounded-[8px] border border-solid border-[var(--color-border-default-control)] bg-[var(--color-surface-default-secondary)] px-3 py-2.5 text-[16px] leading-[20px] text-[var(--color-content-default-primary)] outline-none focus-visible:shadow-[var(--shadow-focus-default)]"
+                        className="h-[44px] min-w-0 flex-1 text-ellipsis rounded-[8px] border border-solid border-[#636363] bg-[var(--color-surface-default-secondary)] px-3 py-2.5 text-[16px] leading-[20px] text-[var(--color-content-default-primary)] outline-none focus-visible:shadow-[var(--shadow-focus-default)]"
                       />
                       <CopyLinkButton
                         copyLabel={copy.copyLink}

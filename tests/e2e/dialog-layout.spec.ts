@@ -515,7 +515,7 @@ for (const view of windows) {
           getComputedStyle(el).lineHeight,
           getComputedStyle(el).color,
         ]),
-      ).toEqual(["12px", "16px", "rgb(255, 106, 98)"]);
+      ).toEqual(["14px", "20px", "rgb(255, 106, 98)"]);
     });
 
     test("Tab goes through the bottom buttons left to right and stays in", async ({

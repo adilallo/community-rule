@@ -632,9 +632,7 @@ describe("Share modal", () => {
     );
     expect(linkField).not.toBeDisabled();
     expect(linkField).toHaveAttribute("readonly");
-    expect(linkField).toHaveClass(
-      "border-[var(--color-border-default-control)]",
-    );
+    expect(linkField).toHaveClass("border-[#636363]");
     expect(linkField).toHaveClass("focus-visible:shadow-[var(--shadow-focus-default)]");
     expect(linkField).toHaveClass("text-[16px]");
     expect(linkField).toHaveClass("leading-[20px]");

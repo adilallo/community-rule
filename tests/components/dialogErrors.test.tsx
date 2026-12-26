@@ -14,11 +14,10 @@ function expectPlainRedWords(
   dialog: HTMLElement,
   control: HTMLElement,
   words: string | RegExp,
-  size = "text-x-small-paragraph",
 ) {
   expect(document.querySelector(ALERT)).toBeNull();
   const line = within(dialog).getByText(words);
-  expect(line.className).toContain(size);
+  expect(line.className).toContain("text-small-paragraph");
   expect(line.className).toContain("--color-content-default-negative-primary");
   expect(control).toHaveAccessibleDescription(
     expect.stringMatching(words instanceof RegExp ? words : new RegExp(words)),
@@ -79,7 +78,6 @@ describe("Red words instead of an alert", () => {
       dialog,
       within(dialog).getByRole("button", { name: "Save" }),
       /Check your connection and try again\./,
-      "text-small-paragraph",
     );
   });
 
@@ -104,7 +102,6 @@ describe("Red words instead of an alert", () => {
       dialog,
       within(dialog).getByRole("button", { name: "Delete account" }),
       words,
-      "text-small-paragraph",
     );
   });
 
