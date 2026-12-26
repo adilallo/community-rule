@@ -16,6 +16,8 @@
     "written": "Has words you have not opened yet.",
     "empty": "Nothing written yet."
   },
+  "scopeAnd": "and",
+  "mustSayYes": "{share} must say yes",
   "noNumber": "No number set",
   "noFile": "No file yet",
   "addSection": {

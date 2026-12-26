@@ -56,7 +56,7 @@ export function HelpTipView({
           role="tooltip"
           popover="manual"
           hidden={!open}
-          className="fixed inset-auto m-0 overflow-visible whitespace-normal rounded-[var(--radius-300)] border border-solid border-[var(--color-border-default-tertiary)] bg-[var(--color-surface-default-tertiary)] px-[var(--space-300)] py-[var(--space-200)] text-left text-x-small-paragraph text-[color:var(--color-content-default-primary)] before:absolute before:inset-x-0 before:-top-[11px] before:h-[10px] after:absolute after:inset-x-0 after:-bottom-[11px] after:h-[10px]"
+          className="fixed inset-auto m-0 overflow-visible whitespace-normal rounded-[var(--radius-300)] border border-solid border-[var(--color-border-default-tertiary)] bg-[var(--color-surface-default-tertiary)] px-[var(--space-300)] py-[var(--space-200)] text-left text-small-paragraph text-[color:var(--color-content-default-primary)] before:absolute before:inset-x-0 before:-top-[11px] before:h-[10px] after:absolute after:inset-x-0 after:-bottom-[11px] after:h-[10px]"
         >
           {tip}
         </span>

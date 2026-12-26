@@ -74,7 +74,8 @@ export function missingPartsFor(
     .map(([part]) => part);
 }
 
-function joinNames(names: readonly string[], word: string): string {
+/** "a, b and c", with `word` before the last one. */
+export function joinNames(names: readonly string[], word: string): string {
   if (names.length < 2) return names.join("");
   return `${names.slice(0, -1).join(", ")} ${word} ${names[names.length - 1]}`;
 }

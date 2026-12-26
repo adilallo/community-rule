@@ -83,7 +83,7 @@ function ApplicableScopeFieldComponent({
         <HelpTip
           name={label}
           tip={tip}
-          className="text-small-paragraph text-[color:var(--color-content-default-primary)]"
+          className="text-medium-label text-[color:var(--color-content-default-primary)]"
         >
           <span id={labelId}>{label}</span>
         </HelpTip>
@@ -92,8 +92,9 @@ function ApplicableScopeFieldComponent({
           id={labelId}
           label={label}
           size="s"
-          palette="default"
+          tone="primary"
           hasOptionalText={optional}
+          className="[&_p]:text-medium-label"
         />
       )}
       <div className="flex flex-wrap items-center gap-2">

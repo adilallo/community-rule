@@ -11,6 +11,7 @@ import type { CustomMethodCardFieldBlock } from "../../../../../lib/create/custo
 import { changeMethodCardPart } from "../../../../../lib/create/methodCardWorkingCopy";
 import { methodCardPartTitle } from "../../../../../lib/create/methodCardPartRows";
 import { CardPartRow } from "../CardPartRow";
+import { WholeWords } from "../WholeWords";
 import {
   CUSTOM_METHOD_CARD_WIZARD_MAX_DESCRIPTION_CHARS,
   CUSTOM_METHOD_CARD_WIZARD_MAX_FIELD_CHARS,
@@ -32,17 +33,17 @@ const NOTE_CLASS =
 function CardHeader({
   titleId,
   title,
-  summary,
-  editLabel,
-  editText,
-  onEdit,
+  text,
+  fit,
+  edit,
 }: {
   titleId: string;
   title: string;
-  summary: string;
-  editLabel: string;
-  editText: string;
-  onEdit: () => void;
+  /** The summary of a card, or the card a section is part of. */
+  text: string;
+  /** Why the card is recommended. */
+  fit?: string;
+  edit?: { label: string; text: string; onPress: () => void };
 }) {
   return (
     <div className="flex w-full min-w-0 flex-col gap-[var(--space-200)] text-left">
@@ -51,24 +52,27 @@ function CardHeader({
           id={titleId}
           className="min-w-0 whitespace-pre-wrap font-bricolage-grotesque text-medium-heading text-balance text-[color:var(--color-content-default-primary)] [overflow-wrap:anywhere]"
         >
-          {title}
+          <WholeWords text={title} />
         </h1>
-        <Button
-          id={EDIT_NAME_BUTTON_ID}
-          buttonType="ghost"
-          size="small"
-          ariaLabel={editLabel}
-          onClick={onEdit}
-          className="relative -my-[7px] -mr-[var(--space-250)] shrink-0 after:absolute after:-inset-[7px] after:content-['']"
-        >
-          {editText}
-        </Button>
+        {edit ? (
+          <Button
+            id={EDIT_NAME_BUTTON_ID}
+            buttonType="ghost"
+            size="small"
+            ariaLabel={edit.label}
+            onClick={edit.onPress}
+            className="relative -my-[7px] -mr-[var(--space-250)] shrink-0 after:absolute after:-inset-[7px] after:content-['']"
+          >
+            {edit.text}
+          </Button>
+        ) : null}
       </div>
-      {summary.trim() ? (
+      {text.trim() ? (
         <p className="min-w-0 whitespace-pre-wrap text-medium-paragraph text-[color:var(--color-content-default-tertiary)] [overflow-wrap:anywhere]">
-          {summary}
+          {text}
         </p>
       ) : null}
+      {fit ? <p className={NOTE_CLASS}>{fit}</p> : null}
     </div>
   );
 }
@@ -187,7 +191,7 @@ function OneTextForm(props: BodyProps) {
 }
 
 function CardList(props: BodyProps) {
-  const { words, libraryNote, reason, alternative } = props;
+  const { words, libraryNote, alternative } = props;
   return (
     <>
       <Rows {...props} />
@@ -209,21 +213,16 @@ function CardList(props: BodyProps) {
           </InlineTextButton>
         </p>
       ) : null}
-      {reason || alternative ? (
-        <div className={`flex flex-col gap-[var(--space-200)] ${NOTE_CLASS}`}>
-          {reason ? <p>{reason}</p> : null}
-          {alternative ? (
-            <p>
-              {alternative.label}{" "}
-              <InlineTextButton onClick={alternative.onOpen}>
-                {alternative.name}
-              </InlineTextButton>
-              {alternative.reason ? (
-                <span className="block">{alternative.reason}</span>
-              ) : null}
-            </p>
+      {alternative ? (
+        <p className={NOTE_CLASS}>
+          {alternative.label}{" "}
+          <InlineTextButton onClick={alternative.onOpen}>
+            {alternative.name}
+          </InlineTextButton>
+          {alternative.reason ? (
+            <span className="block">{alternative.reason}</span>
           ) : null}
-        </div>
+        </p>
       ) : null}
     </>
   );
@@ -304,10 +303,13 @@ function MethodCardEditorViewComponent({
             <CardHeader
               titleId={titleId}
               title={cardTitle}
-              summary={copy.summary}
-              editLabel={words.editLabel}
-              editText={words.edit}
-              onEdit={props.onOpenName}
+              text={copy.summary}
+              fit={props.reason}
+              edit={{
+                label: words.editLabel,
+                text: words.edit,
+                onPress: props.onOpenName,
+              }}
             />
           ),
         }),
@@ -340,8 +342,10 @@ function MethodCardEditorViewComponent({
         : words.addSection.pickTitle;
 
   const insideDialog: Partial<CreateProps> = {
-    title: heading,
-    description: cardTitle,
+    ariaLabelledBy: titleId,
+    headerContent: (
+      <CardHeader titleId={titleId} title={heading} text={cardTitle} />
+    ),
     onHeaderBack: props.onBack,
     backAriaLabel: words.backTo.replace("{card}", cardTitle),
     showNextButton: Boolean(props.onNext),
@@ -354,10 +358,7 @@ function MethodCardEditorViewComponent({
     removeButtonText: words.addSection.remove,
     onRemove: props.onRemovePart,
     startContent: (
-      <span
-        role="status"
-        className="text-x-small-paragraph text-[color:var(--color-content-default-tertiary)] empty:absolute"
-      >
+      <span role="status" className={`${NOTE_CLASS} empty:absolute`}>
         {props.draftSaved ? words.draftSaved : null}
       </span>
     ),

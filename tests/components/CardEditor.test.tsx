@@ -298,6 +298,25 @@ describe("a library card", () => {
     expect(button("Norms")).toHaveFocus();
   });
 
+  it("says under its summary why it fits, and in a section names only the agreement", async () => {
+    openDeck(CommunicationMethodsScreen, {
+      selectedOrganizationTypeIds: ["mutualAid"],
+      selectedCommunitySizeIds: ["thirteenToOneHundred"],
+    });
+    const id = document.querySelector<HTMLElement>("[data-card-id]")!.dataset
+      .cardId!;
+    await openCard(id);
+    const fit = within(dialog()).getByText(
+      "Recommended. Fits a mutual aid group of 13 to 100 people",
+    );
+    expect(cardOnDeck(id)).toHaveTextContent(
+      fit.previousElementSibling!.textContent!,
+    );
+    await press("How it works");
+    expect(dialog()).toHaveAccessibleName("How it works");
+    expect(within(dialog()).queryByText(/^Recommended/)).toBeNull();
+  });
+
   it("says under a section whose words it holds", async () => {
     openDeck(DecisionApproachesScreen);
     await openCard("weighted-voting");

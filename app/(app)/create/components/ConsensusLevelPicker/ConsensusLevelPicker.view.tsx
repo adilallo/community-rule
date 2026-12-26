@@ -244,7 +244,7 @@ export function ConsensusLevelPickerView({
       <HelpTip
         name={fieldLabel}
         tip={fieldTip}
-        className="text-small-paragraph text-[color:var(--color-content-default-primary)]"
+        className="text-medium-label text-[color:var(--color-content-default-primary)]"
       >
         <label id={`${fieldId}-label`} htmlFor={fieldId}>
           {fieldLabel}
@@ -273,7 +273,7 @@ export function ConsensusLevelPickerView({
       </div>
       <p
         id={`${fieldId}-line`}
-        className="mt-[var(--space-200)] text-x-small-paragraph text-[color:var(--color-content-default-tertiary)]"
+        className="mt-[var(--space-200)] text-small-paragraph text-[color:var(--color-content-default-tertiary)]"
       >
         {fieldLine}
       </p>

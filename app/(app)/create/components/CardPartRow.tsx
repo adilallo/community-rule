@@ -7,6 +7,7 @@
 
 import { memo, useId } from "react";
 import Icon from "../../../components/asset/icon";
+import { WholeWords } from "./WholeWords";
 
 export type CardPartRowProps = {
   /** Focus returns to the row by this id when its section closes. */
@@ -80,8 +81,12 @@ function CardPartRowComponent(props: CardPartRowProps) {
         </>
       )}
       <span className="flex min-w-0 flex-1 flex-col items-start gap-[var(--space-100)]">
-        <span className="w-full text-medium-paragraph text-[color:var(--color-content-default-primary)] [overflow-wrap:anywhere]">
-          {title}
+        <span
+          className={`w-full text-[color:var(--color-content-default-primary)] [overflow-wrap:anywhere] ${
+            isAdd ? "text-medium-label" : "text-medium-paragraph font-medium"
+          }`}
+        >
+          <WholeWords text={title} />
         </span>
         <span
           id={lineId}

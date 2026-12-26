@@ -122,6 +122,7 @@ function ModalTextAreaFieldComponent({
           label={label}
           hasHelpIcon={hasHelpIcon}
           tone="primary"
+          className="[&_label]:text-medium-label"
         />
       )}
       <TextArea
