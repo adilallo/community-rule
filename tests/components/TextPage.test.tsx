@@ -6,10 +6,16 @@ import {
   screen,
 } from "../utils/test-utils";
 import "@testing-library/jest-dom/vitest";
+import { CreateFlowScreenView } from "../../app/(app)/create/screens/CreateFlowScreenView";
 import { CreateFlowTextFieldScreen } from "../../app/(app)/create/screens/text/CreateFlowTextFieldScreen";
 import { useCreateFlow } from "../../app/(app)/create/context/CreateFlowContext";
+import {
+  CreateFlowContinueAttemptProvider,
+  useCreateFlowContinueAttempt,
+} from "../../app/(app)/create/context/CreateFlowContinueAttemptContext";
 import { CREATE_FLOW_COMMUNITY_SAVE_FORM_ID } from "../../app/(app)/create/utils/createFlowPaths";
 import { buildAppliedTemplateCreateFlowState } from "../../lib/create/applyTemplatePrefill";
+import messages from "../../messages/en/index";
 
 describe("CreateFlowTextFieldScreen (community name)", () => {
   it("renders main heading", () => {
@@ -44,6 +50,44 @@ describe("CreateFlowTextFieldScreen (community name)", () => {
     expect(input).toBeInTheDocument();
     expect(input).toHaveAttribute("placeholder", "Enter community name");
     expect(input).toBeRequired();
+  });
+});
+
+describe("the name step", () => {
+  function PressContinue() {
+    const { markAttempted } = useCreateFlowContinueAttempt();
+    return (
+      <button type="button" onClick={() => markAttempted()}>
+        Continue
+      </button>
+    );
+  }
+
+  it("says where the name shows beside the count, which an error leaves in place", () => {
+    render(
+      <CreateFlowContinueAttemptProvider>
+        <CreateFlowScreenView screenId="community-name" />
+        <PressContinue />
+      </CreateFlowContinueAttemptProvider>,
+    );
+    const input = screen.getByRole("textbox", { name: "Community name" });
+    expect(input).toHaveAccessibleDescription(
+      "This name shows at the top of your Rule. 0/48",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    expect(input).toHaveAccessibleDescription(
+      `${messages.create.community.communityName.errorMessage} 0/48`,
+    );
+    expect(input).toBeInvalid();
+  });
+
+  it("keeps the line under the title at 16 on 24", () => {
+    render(<CreateFlowScreenView screenId="community-name" />);
+    expect(
+      screen
+        .getByRole("heading", { level: 1 })
+        .closest("[class*='h1+*]:text-medium-paragraph']"),
+    ).not.toBeNull();
   });
 });
 

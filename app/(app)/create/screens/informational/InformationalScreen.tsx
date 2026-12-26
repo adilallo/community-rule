@@ -161,7 +161,7 @@ export function InformationalScreen() {
                 : copy.draftInBrowser
           }
           justification="left"
-          className="!pt-0 [&>p]:text-medium-paragraph [&>p]:max-w-[534px]!"
+          className="!pt-0 [&>p]:max-w-[534px]!"
         />
         <div
           className={`w-full ${
