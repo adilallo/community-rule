@@ -16,7 +16,7 @@ const YourTurnContainer = memo(() => {
   const { kit } = useEnabledPages();
   const [inquiryOpen, setInquiryOpen] = useState(false);
 
-  const { createRuleLink, draftQuestion } = useCreateRuleLink();
+  const { createRuleLink } = useCreateRuleLink();
 
   return (
     <>
@@ -41,7 +41,6 @@ const YourTurnContainer = memo(() => {
         isOpen={inquiryOpen}
         onClose={() => setInquiryOpen(false)}
       />
-      {draftQuestion}
     </>
   );
 });

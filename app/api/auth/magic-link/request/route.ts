@@ -36,6 +36,7 @@ import { magicLinkRequestBodySchema } from "../../../../../lib/server/validation
 import { readLimitedJson } from "../../../../../lib/server/validation/requestBody";
 import { jsonFromZodError } from "../../../../../lib/server/validation/zodHttp";
 import { MAGIC_LINK_TTL_MS } from "../../../../../lib/privacyRetention";
+import { countSaveLink } from "../../../../../lib/server/weeklyCounts";
 import { snapshotGuestClaimHashesFromCookie } from "../../../../../lib/server/guestRuleClaim";
 import { uploadIdsForLoginLink } from "../../../../../lib/server/uploads/linkUploads";
 import { isDraftReturnPath } from "../../../../(app)/create/utils/createFlowPaths";
@@ -179,6 +180,22 @@ export const POST = apiRoute(SCOPE, async (request: NextRequest, _ctx, { request
     // Nothing reached the person, so "try again" need not wait for the address.
     if (isSave) rateLimitKey(failedSaveKey, 0);
     return errorJson("mail_failed", "Could not send email", 502);
+  }
+
+  if (isSave) {
+    await countSaveLink(async () => {
+      const earlier = await prisma.magicLinkToken.findMany({
+        where: { email, id: { not: created.id } },
+        select: { nextPath: true, draftPayload: true },
+      });
+      return !earlier.some((link) =>
+        isSaveProgressRequest(
+          email,
+          link.nextPath,
+          link.draftPayload as { communitySaveEmail?: string } | undefined,
+        ),
+      );
+    });
   }
 
   // Older links go only once the new one is out, or a failed send would leave

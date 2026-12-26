@@ -8,6 +8,7 @@ import {
   createFlowStateHasKeys,
   createFlowStateHasProgress,
 } from "../../../lib/create/draftHydrationUtils";
+import { createFlowStateHasAnswers } from "../../../lib/create/finishedAnswers";
 import { mergeIntoAccountDraft } from "../../../lib/create/mergeIntoAccountDraft";
 import {
   hasTransferPendingFlag,
@@ -20,6 +21,7 @@ import messages from "../../../messages/en/index";
 import { CreateFlowToast } from "./context/CreateFlowToastContext";
 import { CREATE_ROUTES } from "./utils/createFlowPaths";
 import {
+  FIRST_STEP,
   isValidStep,
   isCreateFlowTemplatesPickerPath,
   parseCreateFlowScreenFromPathname,
@@ -73,6 +75,9 @@ export function SignedInDraftHydration({
     replaceState,
     interactionTouched,
     waitForAccountDraft,
+    setDraftSource,
+    accountDraftAttempt,
+    loadAccountDraft,
   } = useCreateFlow();
   const { openLogin } = useAuthModal();
   const touchedRef = useRef(interactionTouched);
@@ -80,7 +85,7 @@ export function SignedInDraftHydration({
 
   const [loadingHydration, setLoadingHydration] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
-  const [attempt, setAttempt] = useState(0);
+  const seenAttemptRef = useRef(accountDraftAttempt);
   const finishedUserIdRef = useRef<string | null>(null);
   const transferSeenRef = useRef(false);
   const stateRef = useRef(state);
@@ -109,10 +114,16 @@ export function SignedInDraftHydration({
     if (!sessionResolved) return;
     if (sessionUser == null || sessionUser === undefined) {
       finishedUserIdRef.current = null;
+      setDraftSource("browser");
+      setLoadFailed(false);
       return;
     }
 
     const userId = sessionUser.id;
+    if (seenAttemptRef.current !== accountDraftAttempt) {
+      seenAttemptRef.current = accountDraftAttempt;
+      finishedUserIdRef.current = null;
+    }
     if (finishedUserIdRef.current === userId) return;
 
     if (syncDraftParam === "1" || hasTransferPendingFlag()) {
@@ -143,8 +154,14 @@ export function SignedInDraftHydration({
     // already hydrated from localStorage at mount, so the user sees their
     // unsaved keystrokes immediately. Not so for answers given while an earlier
     // load was under way, unless they are changes to a finished Rule.
+    // The first step shows the draft, so there a copy without an answer must
+    // not hide the one in the account.
+    const urlStep = parseCreateFlowScreenFromPathname(pathname ?? null);
+    const onFirstStep = urlStep === FIRST_STEP;
     const browserDraft = readAnonymousCreateFlowState();
-    const hasBrowserDraft = createFlowStateHasProgress(browserDraft);
+    const hasBrowserDraft = onFirstStep
+      ? createFlowStateHasAnswers(browserDraft)
+      : createFlowStateHasProgress(browserDraft);
     if (
       hasBrowserDraft &&
       (!isAccountDraftUnread(userId) || browserDraft.editingPublishedRuleId)
@@ -153,7 +170,6 @@ export function SignedInDraftHydration({
       return;
     }
 
-    const urlStep = parseCreateFlowScreenFromPathname(pathname ?? null);
     /** Owner “view published rule” shell — never merge server draft or redirect to `currentStep`. */
     if (urlStep === "completed") {
       return;
@@ -183,6 +199,7 @@ export function SignedInDraftHydration({
         // Not finished: an empty step here does not mean the account has no draft.
         if (loaded.ok === false) {
           setLoadFailed(true);
+          setDraftSource("unread");
           // Without `syncDraft`: the step then loads the draft again and lays
           // the answers given meanwhile over it.
           if (loaded.loggedOut) {
@@ -195,6 +212,7 @@ export function SignedInDraftHydration({
         }
         // Saved, or started over, while this was on its way: it is out of date.
         if (!isAccountDraftUnread(userId)) {
+          setDraftSource("browser");
           finishedUserIdRef.current = userId;
           return;
         }
@@ -205,21 +223,24 @@ export function SignedInDraftHydration({
           const next = serverDraft as CreateFlowState;
           // On the page before the flag goes, or a press in between would save
           // the answers from before the load over this draft.
-          flushSync(() =>
+          flushSync(() => {
+            setDraftSource(hasNewAnswers ? "browser" : "account");
             replaceState((prev) =>
               hasNewAnswers
                 ? mergeIntoAccountDraft(next, prev, sessionUser.email)
                 : next,
-            ),
-          );
+            );
+          });
           const saved = next.currentStep;
-          // Someone answering here is not moved to another step.
-          if (!hasNewAnswers && saved && isValidStep(saved)) {
-            const urlStep = parseCreateFlowScreenFromPathname(pathname ?? null);
+          // Someone answering here is not moved to another step, and the first
+          // step shows the draft instead.
+          if (!hasNewAnswers && !onFirstStep && saved && isValidStep(saved)) {
             if (urlStep !== saved) {
               router.replace(`/create/${saved}`);
             }
           }
+        } else {
+          setDraftSource("browser");
         }
         clearAccountDraftUnread();
         finishedUserIdRef.current = userId;
@@ -243,21 +264,27 @@ export function SignedInDraftHydration({
     pathname,
     router,
     freshEntryPending,
-    attempt,
+    accountDraftAttempt,
     waitForAccountDraft,
+    setDraftSource,
     openLogin,
   ]);
 
   if (loadFailed) {
     const copy = messages.create.draftHydration;
+    // Without the draft the first step would look like a new Rule.
+    const mustRetry =
+      parseCreateFlowScreenFromPathname(pathname ?? null) === FIRST_STEP &&
+      !createFlowStateHasAnswers(state);
     return (
       <CreateFlowToast
         status="danger"
         title={copy.loadFailedTitle}
         description={copy.loadFailedDescription}
         actionLabel={copy.loadFailedRetry}
-        onAction={() => setAttempt((n) => n + 1)}
-        onClose={() => setLoadFailed(false)}
+        onAction={loadAccountDraft}
+        onClose={mustRetry ? undefined : () => setLoadFailed(false)}
+        hasTrailingIcon={!mustRetry}
       />
     );
   }

@@ -126,17 +126,19 @@ npx next build
 ```
 
 - Add tests alongside related cases under [tests/](tests/). Reuse
-  [test fixtures](tests/fixtures/) or make up new data. Database tests
-  need a separate, migrated, disposable local `TEST_DATABASE_URL`.
+  [test fixtures](tests/fixtures/) or make up new data. Leave
+  `TEST_DATABASE_URL` unset for the regular unit run.
+- Before release, run [`npm run test:pre-release`](docs/testing-guide.md#pre-release-checks)
+  with local Docker. Confirm every database and security suite ran with
+  zero skips. The command creates and removes its own Postgres database.
 - For UI changes, inspect `npm run storybook`. Run `npm run storybook:build`
   for story changes. For routes, auth or critical journeys, install browsers
   with `npx playwright install` and run `npm run e2e` against your own local
   server. See the testing guide for sign-in fixtures and browser limitations.
   Investigate visual differences before changing any baseline.
 - For `prisma/` changes, add a migration instead of editing one already
-  applied to a shared database. Run `npm run migrate:smoke` with Docker
-  in an isolated environment. The script removes the container with its
-  configured name, so check for conflicts first.
+  applied to a shared database. Run `npm run migrate:smoke` with local
+  Docker. The pre-release command includes this migration check.
 
 See the [documentation index](docs/README.md) for the API and guides,
 [create flow](docs/create-flow.md) for wizard behavior and

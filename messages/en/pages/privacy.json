@@ -14,7 +14,7 @@
       "heading": "What we collect",
       "paragraphs": [
         "Your email, to log you in, change your email, or invite the people in your community. In-progress drafts in your browser and, after you save, on our servers. Files you attach to a Rule. Messages you send through the organizer form, which go to MEDLab by email. Page performance metrics (URL, timing, and browser), which are written to our server logs and are not tied to your account. If you finish a Rule without logging in, a claim cookie on this browser so a later login can attach that Rule to your account.",
-        "Visit counts. We count visits to CommunityRule with Umami, which we run on our own servers beside CommunityRule. It sets no cookies and keeps only totals, such as how many visits a page had, with nothing that identifies you.",
+        "Counting visits. We count how many times each public page is opened in a day and how many visits come from each outside site in a week. We keep only these totals. The count keeps no record of a single visit and nothing that identifies you. We do not count pages that show a Rule. For other private pages we count the kind of page and never which one. The count runs on our own servers and sets no cookies. If your browser sends a Do Not Track signal we do not count your visit. Server logs, described above, are separate.",
         "We do not sell this information or use it for advertising. As a public university project, some records may be subject to the Colorado Open Records Act."
       ]
     },
