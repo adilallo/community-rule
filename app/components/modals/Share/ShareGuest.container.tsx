@@ -13,11 +13,10 @@ import {
 } from "../../../../lib/create/api";
 import type { GuestRuleShareSettings } from "../../../../lib/ruleShareTypes";
 import { RULE_VISIBILITY } from "../../../../lib/ruleVisibility";
+import { COPIED_MS } from "../../../../lib/motion";
 import { useCreateModalA11y } from "../Create/useCreateModalA11y";
 import { ShareGuestView } from "./ShareGuest.view";
 import type { ShareGuestProps } from "./ShareGuest.types";
-
-const COPIED_MS = 3000;
 
 function formatStopDate(iso: string): string {
   return new Date(iso).toLocaleDateString("en-GB", {
