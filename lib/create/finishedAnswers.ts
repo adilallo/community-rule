@@ -62,6 +62,13 @@ export function givenAnswers(state: CreateFlowState): Record<string, unknown> {
   return answers;
 }
 
+/** The address says where a login link went. It is no answer about a community. */
+export function withoutAddress(
+  answers: CreateFlowState | null,
+): CreateFlowState {
+  return { ...answers, communitySaveEmail: undefined };
+}
+
 /** True once a person has given an answer: only then is there a draft to lose. */
 export function createFlowStateHasAnswers(state: CreateFlowState): boolean {
   // A guest's logo can be no more than this name until they log in.
