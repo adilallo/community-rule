@@ -38,7 +38,7 @@ export function RadioButtonView({
           aria-label={ariaLabel}
           aria-labelledby={label && !ariaLabel ? labelId : undefined}
           aria-describedby={label && subtext ? subtextId : undefined}
-          className="absolute inset-0 z-[1] m-0 size-full cursor-inherit opacity-0"
+          className="absolute inset-0 z-[1] m-0 size-full cursor-[inherit] opacity-0"
         />
         <span
           aria-hidden="true"
