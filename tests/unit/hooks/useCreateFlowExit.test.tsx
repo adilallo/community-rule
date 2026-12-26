@@ -1,6 +1,7 @@
 import { renderHook, act } from "@testing-library/react";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import type { CreateFlowState } from "../../../app/(app)/create/types";
+import { publishedRuleVersion } from "../../../lib/create/publishedRuleVersion";
 import messages from "../../../messages/en/index";
 
 const deleteServerDraft = vi.fn();
@@ -564,6 +565,23 @@ describe("useCreateFlowExit", () => {
         expect(router.push).not.toHaveBeenCalled();
       },
     );
+
+    it("notes what the Rule says once it is saved and the page stays", async () => {
+      updatePublishedRule.mockResolvedValue({ ok: true });
+      const dialog = document.createElement("div");
+      dialog.setAttribute("role", "dialog");
+      dialog.setAttribute("aria-modal", "true");
+      document.body.append(dialog);
+      expect((await outcomeOf(edited, user)).outcome).toBe("writing");
+      dialog.remove();
+      expect(updateState).toHaveBeenCalledWith({
+        editingRuleVersion: publishedRuleVersion({
+          title: "T",
+          summary: "S",
+          document: {},
+        }),
+      });
+    });
 
     it("a saved Rule keeps what this browser knows about it, and nothing of another Rule", async () => {
       updatePublishedRule.mockResolvedValue({ ok: true });

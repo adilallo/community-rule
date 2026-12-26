@@ -23,6 +23,7 @@ import {
   markAccountDraftUnread,
 } from "../../../app/(app)/create/utils/unreadAccountDraft";
 import { answersVersion } from "../../../lib/create/finishedAnswers";
+import { publishedRuleVersion } from "../../../lib/create/publishedRuleVersion";
 import { CREATE_FLOW_ANONYMOUS_KEY } from "../../../app/(app)/create/utils/anonymousDraftStorage";
 import { emptyRuleAgreement } from "../../../lib/ruleAgreement";
 import { CREATE_FLOW_PENDING_KEEP_RULE_LOGIN_KEY } from "../../../lib/create/pendingKeepRuleLogin";
@@ -68,6 +69,11 @@ vi.mock("../../../lib/create/lastPublishedRule", async (importOriginal) => {
 });
 
 const emptyState = {} as CreateFlowState;
+const SAVED_VERSION = publishedRuleVersion({
+  title: "Published title",
+  summary: "Published summary",
+  document: {},
+});
 const savedAt = "2026-01-01T00:00:00.000Z";
 const signedIn = { id: "user-1", email: "owner@example.com" };
 const MAIL_REFUSED = {
@@ -670,6 +676,7 @@ describe("useCreateFlowFinalize", () => {
     expect(router.push).not.toHaveBeenCalled();
     expect(updateState).toHaveBeenCalledWith({
       editingPublishedRuleId: "new-rule-id",
+      editingRuleVersion: SAVED_VERSION,
       failedInviteEmails: ["a@example.com", "b@example.com"],
       inviteAttempt: {
         emails: ["a@example.com", "b@example.com"],
@@ -917,6 +924,39 @@ describe("useCreateFlowFinalize", () => {
         how: "Show of hands",
       },
       ownerEmail: "owner@example.com",
+    });
+  });
+
+  it("notes what the Rule says after a saved edit, and not after a refused one", async () => {
+    const finalizeEdit = async () => {
+      const { result } = renderHook(() =>
+        useCreateFlowFinalize({
+          state: {
+            editingPublishedRuleId: "existing-id",
+            editingRuleVersion: "before",
+          },
+          router,
+          openLogin,
+          updateState,
+          loginReturnPath: "/create/edit-rule",
+          sessionUser: signedIn,
+          onPublished,
+        }),
+      );
+      await act(() => result.current.finalize());
+    };
+    vi.mocked(updatePublishedRule).mockResolvedValue({
+      ok: false,
+      error: "x",
+      status: 500,
+    });
+    await finalizeEdit();
+    expect(updateState).not.toHaveBeenCalled();
+
+    vi.mocked(updatePublishedRule).mockResolvedValue({ ok: true });
+    await finalizeEdit();
+    expect(updateState).toHaveBeenCalledWith({
+      editingRuleVersion: SAVED_VERSION,
     });
   });
 

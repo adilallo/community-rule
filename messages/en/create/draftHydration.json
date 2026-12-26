@@ -9,6 +9,8 @@
   "ruleClosedTitle": "You cannot edit this Rule",
   "ruleClosedDescription": "It was deleted or belongs to another account. Your changes are safe.",
   "ruleClosedUseForNewRule": "Use them for a new Rule",
+  "ruleNewerTitle": "This Rule changed after you started editing",
+  "ruleNewerDescription": "If you save, your version replaces it.",
   "conflictPrompt": "You have progress saved in this browser and a draft on your account.\n\nChoose OK to load the account draft and discard the browser copy.\nChoose Cancel to keep this browser copy.",
   "tabConflictTitle": "This draft was updated in another tab",
   "tabConflictDescription": "Showing the latest version so that tab’s changes are not overwritten."

@@ -20,6 +20,7 @@ import {
   writeLastPublishedRule,
   type GuestCompletedBanner,
 } from "../../../../lib/create/lastPublishedRule";
+import { publishedRuleVersion } from "../../../../lib/create/publishedRuleVersion";
 import { emptyRuleAgreement } from "../../../../lib/ruleAgreement";
 import messages from "../../../../messages/en/index";
 import type { CreateFlowState } from "../types";
@@ -229,6 +230,12 @@ export function useCreateFlowFinalize({
         typeof state.editingPublishedRuleId === "string"
           ? state.editingPublishedRuleId.trim()
           : "";
+      const savedVersion = publishedRuleVersion({
+        title,
+        summary,
+        document: ruleDocument,
+      });
+      let ruleVersion = state.editingRuleVersion;
       const listedEmails = uniqueInviteEmails(state.stakeholderEmails).filter(
         (email) => email !== ownerEmail,
       );
@@ -261,6 +268,7 @@ export function useCreateFlowFinalize({
         } else {
           updateState({
             editingPublishedRuleId: undefined,
+            editingRuleVersion: undefined,
             ...(sendUnfinished
               ? { failedInviteEmails: [], inviteAttempt: undefined }
               : {}),
@@ -287,6 +295,7 @@ export function useCreateFlowFinalize({
       }) => {
         const attempt = (emails: string[]) => ({
           editingPublishedRuleId: saved.ruleId,
+          editingRuleVersion: ruleVersion,
           inviteAttempt: { emails, newRule: saved.newRule },
         });
         // Tied to the Rule, these answers would be replaced by what it holds.
@@ -385,6 +394,9 @@ export function useCreateFlowFinalize({
                 ? { guestBanner: GUEST_COMPLETED_BANNER.claimHint }
                 : {}),
             });
+            // Or the next edit would warn about this save.
+            ruleVersion = savedVersion;
+            updateState({ editingRuleVersion: savedVersion });
           }
           if (isGuest) onGuestPublished?.({ skippedInvites: false });
           await settleInvites({
@@ -452,6 +464,7 @@ export function useCreateFlowFinalize({
           ...(ownerEmail ? { ownerEmail } : {}),
           ...(guestBanner ? { guestBanner } : {}),
         });
+        ruleVersion = savedVersion;
         const saved = { ruleId: publishResult.id, newRule: true };
         if (publishResult.alreadySaved) {
           await settleInvites({ ...saved, send: stakeholderEmails.length > 0 });
@@ -465,6 +478,7 @@ export function useCreateFlowFinalize({
           setIsPublishing(false);
           updateState({
             editingPublishedRuleId: publishResult.id,
+            editingRuleVersion: savedVersion,
             failedInviteEmails: failedEmails,
             inviteAttempt: { emails: stakeholderEmails, newRule: true },
           });

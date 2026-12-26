@@ -18,6 +18,7 @@ import {
   writeLastPublishedRule,
 } from "../../../../lib/create/lastPublishedRule";
 import { openRuleForEdit } from "../../../../lib/create/openRuleForEdit";
+import { publishedRuleVersion } from "../../../../lib/create/publishedRuleVersion";
 import { useCreateFlow } from "../context/CreateFlowContext";
 import { CREATE_ROUTES, createFlowStepPath } from "../utils/createFlowPaths";
 
@@ -42,7 +43,9 @@ export type ReopenedRuleEditStatus =
  * @param isLeavingRef Set while the edit was saved or cancelled and the next
  * page has not opened yet.
  * @returns the status, a function that tries again, and one that makes the
- * changes to a closed Rule a draft for a new one and opens its last step.
+ * changes to a closed Rule a draft for a new one and opens its last step. And
+ * whether somebody saved the Rule after these changes were started, with a
+ * function for a person who has read that.
  *
  * @example
  * const { status, retry } = useReopenedRuleEdit({ isEditing, router, isLeavingRef });
@@ -59,14 +62,22 @@ export function useReopenedRuleEdit({
   status: ReopenedRuleEditStatus;
   retry: () => void;
   startNewRule: () => void;
+  isRuleNewer: boolean;
+  acceptNewerRule: () => void;
 } {
-  const { state, replaceState, draftRead, draftSource } = useCreateFlow();
+  const { state, updateState, replaceState, draftRead, draftSource } =
+    useCreateFlow();
   const editingId = state.editingPublishedRuleId?.trim() ?? "";
   const [settled, setSettled] = useState<{
     key: string;
     status: ReopenedRuleEditStatus;
   } | null>(null);
   const [attempt, setAttempt] = useState(0);
+  /** `startedFrom` goes stale when the person saves, and the warning with it. */
+  const [newerRule, setNewerRule] = useState<{
+    startedFrom: string;
+    version: string;
+  } | null>(null);
 
   const latestRef = useRef({ state, router });
   useLayoutEffect(() => {
@@ -88,6 +99,7 @@ export function useReopenedRuleEdit({
       isNewDraftRef.current = false;
       // eslint-disable-next-line react-hooks/set-state-in-effect -- the next edit is another one
       setSettled(null);
+      setNewerRule(null);
       return;
     }
     if (!draftRead || isUnread) return;
@@ -105,6 +117,14 @@ export function useReopenedRuleEdit({
     const settle = (status: ReopenedRuleEditStatus) => {
       setSettled({ key, status });
     };
+    const noteVersion = (version: string) => {
+      const startedFrom = latestRef.current.state.editingRuleVersion;
+      setNewerRule(
+        editingId && startedFrom && startedFrom !== version
+          ? { startedFrom, version }
+          : null,
+      );
+    };
     settle(hasRule ? "ready" : "loading");
     if (hasRule && openedRef.current === ruleId) return;
 
@@ -121,14 +141,25 @@ export function useReopenedRuleEdit({
         settle("closed");
         return;
       }
-      if (hasRule) return;
       if (result.outcome !== "open") {
-        settle(result.outcome);
+        if (!hasRule) settle(result.outcome);
         return;
       }
+      const version = publishedRuleVersion(result.rule);
+      if (hasRule && kept) {
+        const keptVersion = publishedRuleVersion(kept);
+        const now = readLastPublishedRule();
+        // Saved from here while this was on its way, so it may be out of date.
+        if (!now || publishedRuleVersion(now) !== keptVersion) return;
+        noteVersion(version);
+        if (version === keptVersion) return;
+      } else {
+        noteVersion(version);
+      }
       try {
-        writeLastPublishedRule(result.rule);
+        writeLastPublishedRule({ ...(hasRule ? kept : {}), ...result.rule });
       } catch {
+        if (hasRule) return;
         // Storage is full or blocked. Without the Rule the page cannot save.
         settle("failed");
         return;
@@ -168,13 +199,24 @@ export function useReopenedRuleEdit({
     })();
   }, [replaceState, isLeavingRef]);
 
+  const acceptNewerRule = useCallback(() => {
+    if (newerRule) updateState({ editingRuleVersion: newerRule.version });
+  }, [newerRule, updateState]);
+
+  const status = !isEditing
+    ? "ready"
+    : settled?.key === key
+      ? settled.status
+      : "loading";
   return {
-    status: !isEditing
-      ? "ready"
-      : settled?.key === key
-        ? settled.status
-        : "loading",
+    status,
     retry,
     startNewRule,
+    isRuleNewer:
+      isEditing &&
+      status === "ready" &&
+      newerRule !== null &&
+      state.editingRuleVersion === newerRule.startedFrom,
+    acceptNewerRule,
   };
 }

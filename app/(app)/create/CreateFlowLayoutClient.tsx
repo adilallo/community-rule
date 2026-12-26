@@ -390,6 +390,8 @@ function CreateFlowLayoutContent({
     status: reopenedStatus,
     retry: retryReopening,
     startNewRule: startNewRuleFromEdit,
+    isRuleNewer,
+    acceptNewerRule,
   } = useReopenedRuleEdit({
     isEditing: isEditingFinishedRule,
     router,
@@ -1093,6 +1095,15 @@ function CreateFlowLayoutContent({
           description: create.draftHydration.ruleClosedDescription,
           actionLabel: create.draftHydration.ruleClosedUseForNewRule,
           onAction: startNewRuleFromEdit,
+        }
+      : null,
+    isRuleNewer
+      ? {
+          key: "ruleNewer",
+          status: "warning" as const,
+          title: create.draftHydration.ruleNewerTitle,
+          description: create.draftHydration.ruleNewerDescription,
+          onClose: acceptNewerRule,
         }
       : null,
     draftSaveBannerMessage

@@ -18,6 +18,7 @@ import {
   readLastPublishedRule,
   writeLastPublishedRule,
 } from "../../../../lib/create/lastPublishedRule";
+import { publishedRuleVersion } from "../../../../lib/create/publishedRuleVersion";
 import { isBackendSyncEnabled } from "../../../../lib/create/backendSyncEnabled";
 import {
   createFlowStateHasProgress,
@@ -102,12 +103,16 @@ export function useCreateFlowExit({
     /** The account's draft from before this press, once it had to be fetched. */
     let accountDraft: CreateFlowState | null = null;
     let revision: string | undefined;
+    /** What the finished Rule says since this press saved it. */
+    let ruleVersion: string | undefined;
     /** The save this one may replace, once that is not the page's own. */
     let replaces: string | undefined;
 
     const stay = (outcome: CreateFlowExitOutcome, message: string | null) => {
       // Without it the next login would take this browser's copy for an older one.
       if (revision) updateState({ serverDraftRevision: revision });
+      // Not before the last save: a new value on the page asks for another one.
+      if (ruleVersion) updateState({ editingRuleVersion: ruleVersion });
       setDraftSaveBannerMessage?.(message);
       return outcome;
     };
@@ -172,6 +177,7 @@ export function useCreateFlowExit({
           summary: summary ?? null,
           document,
         });
+        ruleVersion = publishedRuleVersion({ title, summary, document });
         const { serverDraftRevision } = draftState;
         if (user && !accountDraftUnread && serverDraftRevision) {
           await deleteSavedDraft(serverDraftRevision);

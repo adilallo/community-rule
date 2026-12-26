@@ -70,6 +70,7 @@ export function draftFromClosedRule(
 ): CreateFlowState {
   const {
     editingPublishedRuleId: _id,
+    editingRuleVersion: _version,
     // Both belong to people invited to the old Rule.
     inviteAttempt: _attempt,
     failedInviteEmails: _failed,

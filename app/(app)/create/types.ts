@@ -246,6 +246,11 @@ export interface CreateFlowState {
    * rule (PATCH) instead of POSTing a new rule or only saving a draft.
    */
   editingPublishedRuleId?: string;
+  /**
+   * What that Rule said when these changes were started, from
+   * `publishedRuleVersion`. Missing on drafts from before this was kept.
+   */
+  editingRuleVersion?: string;
   currentStep?: CreateFlowStep;
   /** Section drafts; structure will tighten as steps persist real shapes. */
   sections?: Record<string, unknown>[];

@@ -2,12 +2,14 @@ import type { CreateFlowState } from "../../app/(app)/create/types";
 import { canonicalJson } from "./canonicalJson";
 import { EPHEMERAL_CREATE_FLOW_DRAFT_KEYS } from "./draftHydrationUtils";
 import { migrateLegacyCreateFlowState } from "./migrateLegacyCreateFlowState";
+import { shortHash } from "./shortHash";
 
 /** Written by the page on its own, so a change here is not a changed answer. */
 const NOT_ANSWERS = new Set([
   ...EPHEMERAL_CREATE_FLOW_DRAFT_KEYS,
   "communityAvatarFileName",
   "editingPublishedRuleId",
+  "editingRuleVersion",
   "failedInviteEmails",
   "inviteAttempt",
   "methodSectionsPinCommitted",
@@ -76,20 +78,6 @@ export function createFlowStateHasAnswers(state: CreateFlowState): boolean {
     Boolean(state.communityAvatarFileName?.trim()) ||
     Object.keys(givenAnswers(state)).length > 0
   );
-}
-
-/** 53 bits: enough to tell one person's versions apart, not a secret. */
-function shortHash(text: string): string {
-  let a = 0xdeadbeef;
-  let b = 0x41c6ce57;
-  for (let i = 0; i < text.length; i += 1) {
-    const code = text.charCodeAt(i);
-    a = Math.imul(a ^ code, 2654435761);
-    b = Math.imul(b ^ code, 1597334677);
-  }
-  a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909);
-  b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
-  return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36);
 }
 
 /**

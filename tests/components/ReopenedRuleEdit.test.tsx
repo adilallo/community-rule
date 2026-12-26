@@ -21,6 +21,7 @@ import {
 } from "../../lib/create/lastPublishedRule";
 import messages from "../../messages/en/index";
 import {
+  act,
   cleanup,
   renderWithProviders as render,
   screen,
@@ -313,4 +314,91 @@ it("says the same on the last step, where the press goes on without the old Rule
   );
   expect(stored()).not.toHaveProperty("editingPublishedRuleId");
   expect(stored().title).toBe("Fern Street Farm");
+});
+
+describe("a Rule somebody saved after the edit was started", () => {
+  const newer = {
+    ...answersWith(RULE.title),
+    detail: {
+      viewerIsOwner: true,
+      rule: { ...RULE, summary: "We grow food and flowers." },
+    },
+  } as unknown as Loaded;
+  const warning = () => screen.queryByText(copy.ruleNewerTitle);
+
+  it("warns in a new tab, and still saves", async () => {
+    vi.mocked(loadPublishedRuleDetail).mockResolvedValue(newer);
+    openPage();
+    expect(await screen.findByText(copy.ruleNewerTitle)).toBeVisible();
+    expect(screen.getByText(copy.ruleNewerDescription)).toBeVisible();
+    expect(stored().title).toBe("Fern Street Farm");
+    await userEvent.click(save());
+    await waitFor(() => expect(updatePublishedRule).toHaveBeenCalled());
+  });
+
+  it("warns in the tab the edit was started in, and not again once it was read", async () => {
+    writeLastPublishedRule(RULE);
+    localStorage.setItem(CREATE_FLOW_ANONYMOUS_KEY, JSON.stringify(EDIT));
+    vi.mocked(loadPublishedRuleDetail).mockResolvedValue(newer);
+    openPage();
+    expect(await screen.findByText(copy.ruleNewerTitle)).toBeVisible();
+    expect(readLastPublishedRule()?.summary).toBe("We grow food and flowers.");
+    await userEvent.click(
+      screen.getByRole("button", { name: /close|dismiss/i }),
+    );
+    await waitFor(() => expect(warning()).toBeNull());
+    expect(stored().title).toBe("Fern Street Farm");
+
+    cleanup();
+    vi.mocked(loadPublishedRuleDetail).mockClear();
+    openPage();
+    await waitFor(() => expect(loadPublishedRuleDetail).toHaveBeenCalled());
+    await waitFor(() => expect(save()).toBeEnabled());
+    expect(warning()).toBeNull();
+  });
+
+  it("says nothing when only the agreement or who can read it changed", async () => {
+    vi.mocked(loadPublishedRuleDetail).mockResolvedValue({
+      ok: true,
+      detail: {
+        viewerIsOwner: true,
+        rule: {
+          ...RULE,
+          updatedAt: "2026-12-25T10:00:00.000Z",
+          visibility: "shared_by_link",
+          agreement: { recorded: true, date: "25 April 2027", how: null },
+        },
+      },
+    } as unknown as Loaded);
+    openPage();
+    await waitFor(() => expect(save()).toBeEnabled());
+    expect(warning()).toBeNull();
+  });
+
+  it("says nothing about a draft from before the version was kept", async () => {
+    const { editingRuleVersion: _version, ...oldDraft } = EDIT;
+    vi.mocked(loadServerDraft).mockResolvedValue({ ok: true, draft: oldDraft });
+    vi.mocked(loadPublishedRuleDetail).mockResolvedValue(newer);
+    openPage();
+    await waitFor(() => expect(save()).toBeEnabled());
+    expect(warning()).toBeNull();
+  });
+
+  it("says nothing about the person's own save while the check was on its way", async () => {
+    writeLastPublishedRule(RULE);
+    localStorage.setItem(CREATE_FLOW_ANONYMOUS_KEY, JSON.stringify(EDIT));
+    let answer: (_loaded: Loaded) => void = () => {};
+    vi.mocked(loadPublishedRuleDetail).mockReturnValue(
+      new Promise((resolve) => {
+        answer = resolve;
+      }),
+    );
+    openPage();
+    await waitFor(() => expect(loadPublishedRuleDetail).toHaveBeenCalled());
+    const saved = { ...RULE, title: "Fern Street Farm" };
+    writeLastPublishedRule(saved);
+    await act(async () => answer(answersWith(RULE.title)));
+    expect(warning()).toBeNull();
+    expect(readLastPublishedRule()?.title).toBe("Fern Street Farm");
+  });
 });
