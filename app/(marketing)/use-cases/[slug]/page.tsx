@@ -147,10 +147,12 @@ export default async function UseCaseDetailPage({ params }: PageProps) {
           data-figma-node="22015:42622"
           className="page-container py-[var(--space-800)]"
         >
-          <div
-            className="use-case-body page-measure"
-            dangerouslySetInnerHTML={{ __html: syntheticPost.htmlContent }}
-          />
+          <div className="page-measure">
+            <div
+              className="use-case-body measure-medium"
+              dangerouslySetInnerHTML={{ __html: syntheticPost.htmlContent }}
+            />
+          </div>
         </article>
 
         <StoryActions
