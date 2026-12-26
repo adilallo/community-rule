@@ -141,6 +141,12 @@
   animation: motion-fade var(--motion-change) var(--ease-arrive) backwards;
 }
 
+/* The same, once the page has moved to them. */
+@utility motion-fade-after-move {
+  animation: motion-fade var(--motion-change) var(--ease-arrive)
+    var(--motion-arrive) backwards;
+}
+
 /* The next question of the create flow fades in where it stands. */
 @utility motion-step {
   animation: motion-fade var(--motion-arrive) var(--ease-arrive) backwards;

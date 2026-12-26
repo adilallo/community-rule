@@ -1377,7 +1377,10 @@ function CreateFlowLayoutContent({
             markAttempted();
             if (isCommunityNameStepBlocked(currentStep, state.title)) {
               const [nameField] = e.currentTarget.elements;
-              if (nameField instanceof HTMLInputElement) nameField.focus();
+              // Phones open the keyboard only for a focus during the press.
+              if (nameField instanceof HTMLInputElement) {
+                nameField.focus({ preventScroll: true });
+              }
               return;
             }
             if (

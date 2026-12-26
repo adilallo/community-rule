@@ -8,7 +8,10 @@ import { useCreateFlow } from "../../context/CreateFlowContext";
 import { useCreateFlowContinueAttempt } from "../../context/CreateFlowContinueAttemptContext";
 import { CreateFlowHeaderLockup } from "../../components/CreateFlowHeaderLockup";
 import { useCreateFlowMdUp } from "../../hooks/useCreateFlowMdUp";
+import { useShowMissingAnswer } from "../../hooks/useShowMissingAnswer";
 import { CreateFlowTwoColumnSelectShell } from "../../components/CreateFlowTwoColumnSelectShell";
+
+const SIZE_ID = "create-flow-size";
 
 function chipRowsFromLabels(
   rows: readonly { id?: string; label: string }[],
@@ -95,6 +98,8 @@ export function CommunitySizeSelectScreen() {
   const showSizeError =
     attempted && soleSizeId(state.selectedCommunitySizeIds) == null;
 
+  useShowMissingAnswer(showSizeError ? [SIZE_ID] : []);
+
   const errorHeight = showSizeError
     ? `calc(var(--space-300) + var(--text-${mdUp ? "medium" : "x-small"}-label--line-height))`
     : undefined;
@@ -126,7 +131,9 @@ export function CommunitySizeSelectScreen() {
         />
       }
     >
-      {multiSelectBlock}
+      <div id={SIZE_ID} className="w-full min-w-0">
+        {multiSelectBlock}
+      </div>
     </CreateFlowTwoColumnSelectShell>
   );
 }
