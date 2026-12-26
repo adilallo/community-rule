@@ -12,6 +12,7 @@ import {
   keepStoredTypeAndPlace,
   withoutPickedPlace,
 } from "./publishedRuleAnalytics";
+import { withoutExtraSections } from "./withoutExtraSections";
 
 function sortedIds(value: unknown): string {
   if (!Array.isArray(value)) return "";
@@ -112,7 +113,10 @@ export function publishedRuleWasMadeFrom(
       made.ok &&
       made.title === last.title.trim() &&
       trimmedText(made.summary) === trimmedText(last.summary) &&
-      sameCopy(made.document, withoutHowToSuggestChanges(last.document))
+      sameCopy(
+        made.document,
+        withoutHowToSuggestChanges(withoutExtraSections(last.document)),
+      )
     );
   } catch {
     return false;
@@ -170,7 +174,9 @@ export function publishedRuleSaveIsEdit(
     document:
       document && typeof document === "object"
         ? {
-            ...withoutHowToSuggestChanges(withoutPickedPlace(document)),
+            ...withoutHowToSuggestChanges(
+              withoutExtraSections(withoutPickedPlace(document)),
+            ),
             surfaceColor: undefined,
           }
         : document,

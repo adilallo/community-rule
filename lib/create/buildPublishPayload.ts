@@ -33,6 +33,7 @@ import { readableSurfaceColor } from "./previewSurfaceColor";
 import { publishedRuleAnalyticsFromState } from "./publishedRuleAnalytics";
 import { LAUNCH_SUPERMAJORITY_SHARE } from "./sharedTermsSection";
 import { templateCategoryToGroupKey } from "./templateReviewMapping";
+import { withoutExtraSections } from "./withoutExtraSections";
 
 export { isDocumentEntry } from "./documentEntryGuards";
 
@@ -232,7 +233,7 @@ export function buildPublishPayload(
     ok: true,
     title,
     ...(summary !== undefined ? { summary } : {}),
-    document,
+    document: withoutExtraSections(document),
     ...(communityPlace ? { communityPlace } : {}),
   };
 }
