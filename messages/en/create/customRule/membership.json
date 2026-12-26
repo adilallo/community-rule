@@ -147,14 +147,11 @@
     {
       "id": "ending-a-membership",
       "label": "Ending a membership",
-      "supportText": "A membership ends when a member leaves or when it lapses in a way written here. Otherwise we end one only as the last step of our conflict process, by at least three quarters of the active members who vote.",
+      "supportText": "We end a membership against someone’s will only as the last step of our conflict process.",
       "sections": {
         "eligibility": "A membership can lapse in the ways our governing documents set, such as when a job ends, a member works too few hours or a member share is paid back. A member who stops taking part can first go inactive, which pauses their vote until they ask to come back. They can also abstain or name a proxy, a member who votes for them. A member away longer than six months without taking leave gets a message asking how they are. If they do not reply within a month their membership ends. We remove a member only when they have done serious harm or repeatedly broken our commitments, our conflict process has run, and repair has failed or would not keep people safe. Disagreeing, raising concerns and who someone is are never grounds. We want to stay open to new people, so removal is the last step and never the first. Our conflict process can pause someone’s access at once, and a pause is not a finding.",
         "joiningProcess": "A proposal to remove a member comes only from our conflict process, with a short summary of what happened and what is disputed, without private details. The member hears the reasons and can answer in writing or in person with a friend present. The person harmed never has to attend or speak. The active members vote within two weeks, by secret ballot if anyone asks, and removal passes with at least three quarters of the active members who vote, if at least two members and half of active members vote, or a tenth in a group of more than a hundred. The member in question neither votes nor counts. We record only that it was decided, its date and the method.",
         "expectations": "A removed member hands back keys and equipment, and their access closes within a day. Any member share is repaid as our governing documents say. They can ask the members once to reconsider with new facts, and can ask to return after a year. If the vote fails, the case goes back to our conflict process. Where our governing documents set their own way to remove a member, we follow it. Where we employ people, we follow employment law and ask a lawyer first. Where we give aid, removal never cuts anyone off from it, and if distance is needed we find another way to get it to them. Where people live in our housing, ending a membership never ends their right to live there without the court process the law requires. Nobody there is locked out or has utilities cut."
-      },
-      "writerNotes": {
-        "joiningProcess": "If your Rule gives this decision to a named role, write here that the role decides after the same steps."
       }
     },
     {
