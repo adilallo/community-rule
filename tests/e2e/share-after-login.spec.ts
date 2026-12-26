@@ -91,6 +91,11 @@ async function openShare(page: Page) {
 }
 
 type Action = "Send invitations" | "Turn on link";
+/** Phones have room for the short name only. */
+const BUTTON: Record<Action, RegExp> = {
+  "Send invitations": /^(Send invitations|Invite)$/,
+  "Turn on link": /^Turn on link$/,
+};
 
 /** Types an address, presses `action`, and asks for a login link. */
 async function pressAndAskForLink(page: Page, action: Action) {
@@ -100,7 +105,7 @@ async function pressAndAskForLink(page: Page, action: Action) {
     await share(page).getByRole("button", { name: "Share by link" }).click();
     await share(page).getByRole("checkbox").check();
   }
-  await share(page).getByRole("button", { name: action }).click();
+  await share(page).getByRole("button", { name: BUTTON[action] }).click();
   const dialog = page.getByRole("dialog").filter({
     has: page.getByRole("button", { name: login.sendMagicLink }),
   });
@@ -138,7 +143,7 @@ for (const action of ["Send invitations", "Turn on link"] as const) {
     await page.waitForTimeout(500);
     expect(changes).toHaveLength(1);
     await tab.bringToFront();
-    await share(tab).getByRole("button", { name: action }).click();
+    await share(tab).getByRole("button", { name: BUTTON[action] }).click();
     await expect.poll(() => changes.length).toBe(2);
 
     await tab.reload({ waitUntil: "networkidle" });
