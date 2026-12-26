@@ -105,6 +105,7 @@ function ChipView(props: ChipViewProps) {
     type,
     selected,
     disabled,
+    pressableWhenDisabled,
     palette,
     size,
     className,
@@ -123,14 +124,19 @@ function ChipView(props: ChipViewProps) {
   return (
     <button
       type="button"
-      disabled={disabled}
+      disabled={disabled && !pressableWhenDisabled}
+      aria-disabled={(disabled && pressableWhenDisabled) || undefined}
       onClick={onClick}
       aria-label={ariaLabel}
       {...(role === "radio"
         ? { role, "aria-checked": selected }
         : { "aria-pressed": isToggle ? selected : undefined })}
-      className={`inline-flex max-w-full items-center justify-center rounded-[var(--radius-full)] ${EDGE_CLASS} transition-[background-color,outline-color,color,box-shadow] duration-200 ease-in-out ${
-        disabled ? "pointer-events-none" : "cursor-pointer"
+      className={`inline-flex max-w-full items-center justify-center rounded-[var(--radius-full)] ${EDGE_CLASS} motion-change ${
+        !disabled
+          ? "cursor-pointer"
+          : pressableWhenDisabled
+            ? "cursor-default forced-colors:text-[GrayText]"
+            : "pointer-events-none"
       } ${SIZE_CLASS[size]} ${paletteClass[look]} ${paletteClass.focus} ${
         selected ? "forced-colors:forced-selected" : ""
       } ${className}`}

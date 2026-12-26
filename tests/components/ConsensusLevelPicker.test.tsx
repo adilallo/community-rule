@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { describe, it, expect, vi } from "vitest";
-import { fireEvent, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, it, expect, vi } from "vitest";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import "@testing-library/jest-dom/vitest";
 import { axe } from "jest-axe";
@@ -13,6 +13,7 @@ import {
   pointOnArc,
 } from "../../app/(app)/create/components/ConsensusLevelPicker/consensusArc";
 import { arcPosition } from "../../lib/create/consensusShare";
+import { mockReducedMotion } from "../utils/reducedMotion";
 import messages from "../../messages/en/index";
 
 const copy = messages.create.customRule.consensusPicker;
@@ -281,6 +282,71 @@ describe("ConsensusLevelPicker", () => {
       expect(field()).toHaveAccessibleName(
         "How many of us have to agree? percent of the members who vote",
       );
+    });
+  });
+
+  describe("how the handle gets there", () => {
+    const placeFor = (level: number) =>
+      (pointOnArc(arcPosition(level), ARC_RADIUS).x / 344) * 100;
+    const place = () => parseFloat(slider().style.left);
+    const fadingSeats = () =>
+      document.querySelectorAll("circle.motion-change").length;
+
+    beforeEach(() => mockReducedMotion(false));
+    afterEach(() => mockReducedMotion(true));
+
+    it("travels along the arc after a press on a label, while the words change at once", async () => {
+      setup({ level: 51 });
+      const places: number[] = [];
+      const watcher = new MutationObserver(() => places.push(place()));
+      watcher.observe(slider(), { attributeFilter: ["style"] });
+      fireEvent.click(screen.getByText("Everyone"));
+      expect(place()).toBeCloseTo(placeFor(51), 1);
+      expect(slider()).toHaveAttribute("aria-valuenow", "100");
+      expect(screen.getByText("12 of 12")).toBeInTheDocument();
+      await waitFor(() => expect(place()).toBeCloseTo(placeFor(100), 1));
+      watcher.disconnect();
+      expect(places.length).toBeGreaterThan(2);
+      expect(places).toEqual([...places].sort((a, b) => a - b));
+    });
+
+    it("goes on from where it is when another label is pressed", async () => {
+      setup({ level: 51 });
+      fireEvent.click(screen.getByText("Everyone"));
+      await waitFor(() => expect(place()).toBeGreaterThan(placeFor(60)));
+      const between = place();
+      expect(between).toBeLessThan(placeFor(100));
+      fireEvent.click(screen.getByText("Over half"));
+      expect(place()).toBeCloseTo(between, 1);
+      await waitFor(() => expect(place()).toBeCloseTo(placeFor(51), 1));
+    });
+
+    it("jumps there with reduced motion", () => {
+      mockReducedMotion(true);
+      setup({ level: 51 });
+      fireEvent.click(screen.getByText("Everyone"));
+      expect(place()).toBeCloseTo(placeFor(100), 1);
+    });
+
+    it("is under the finger at once, also when it was still traveling", () => {
+      setup({ level: 51 });
+      fireEvent.click(screen.getByText("Everyone"));
+      pointer(arc(), "pointerdown", 67);
+      expect(place()).toBeCloseTo(placeFor(67), 1);
+      pointer(arc(), "pointermove", 80);
+      expect(place()).toBeCloseTo(placeFor(80), 1);
+      expect(fadingSeats()).toBe(0);
+      pointer(arc(), "pointerup", 80);
+      expect(fadingSeats()).toBe(12);
+    });
+
+    it("is at a typed number and at an arrow key's stop at once", async () => {
+      setup({ level: 51 });
+      await typeLevel("90");
+      expect(place()).toBeCloseTo(placeFor(90), 1);
+      press("End");
+      expect(place()).toBeCloseTo(placeFor(100), 1);
+      expect(fadingSeats()).toBe(12);
     });
   });
 

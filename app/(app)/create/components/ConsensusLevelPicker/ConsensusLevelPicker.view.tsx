@@ -1,7 +1,6 @@
 "use client";
 
 import HelpTip from "../../../../components/controls/HelpTip";
-import { arcPosition } from "../../../../../lib/create/consensusShare";
 import { ARC_RADIUS, ARC_WIDTH, pointOnArc } from "./consensusArc";
 import type { ConsensusLevelPickerViewProps } from "./ConsensusLevelPicker.types";
 
@@ -44,6 +43,8 @@ const LABEL_PLACE: Record<number, React.CSSProperties> = {
 export function ConsensusLevelPickerView({
   name,
   level,
+  position,
+  isHeld,
   title,
   line,
   allLines,
@@ -70,7 +71,6 @@ export function ConsensusLevelPickerView({
   onNumberChange,
   onNumberBlur,
 }: ConsensusLevelPickerViewProps) {
-  const position = arcPosition(level);
   const handle = pointOnArc(position, ARC_RADIUS);
   const hasLevel = level > 0;
   const lastYes = dots.lastIndexOf(true);
@@ -150,11 +150,11 @@ export function ConsensusLevelPickerView({
                   cy={dot.y}
                   r={dotSize * (hasLevel ? 1 + 0.22 * nearness : 1)}
                   strokeWidth={index === lastYes ? 2 : 0}
-                  className={
+                  className={`${isHeld ? "" : "motion-change"} ${
                     isYes
                       ? "fill-[var(--color-content-default-brand-primary)] stroke-[var(--color-content-default-primary)]"
                       : "fill-[var(--color-gray-500)]"
-                  }
+                  }`}
                 />
               );
             })}

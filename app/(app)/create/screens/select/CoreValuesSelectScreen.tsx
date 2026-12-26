@@ -27,6 +27,7 @@ import {
   isRetiredCoreValue,
 } from "../../../../../lib/create/savedCoreValues";
 import { isTemplateCreatePath } from "../../../../../lib/create/templatePath";
+import { useFullPicks } from "../../hooks/useFullPicks";
 import { useRemovedNotice } from "../../hooks/useRemovedNotice";
 import { useValueEditor } from "../../hooks/useValueEditor";
 import { CoreValuesTools, type CoreValuesField } from "./CoreValuesTools";
@@ -111,6 +112,7 @@ export function CoreValuesSelectScreen() {
     state.selectedCoreValueIds,
   ]);
 
+  const [removedId, setRemovedId] = useState<string | null>(null);
   const [field, setField] = useState<CoreValuesField | null>(null);
   const [fieldText, setFieldText] = useState("");
   const closeField = () => {
@@ -131,6 +133,7 @@ export function CoreValuesSelectScreen() {
       focusAfterRef.current = id;
       closeField();
     },
+    onDeselect: setRemovedId,
     // A search may hide the chip.
     onUndo: (id) => {
       if (!findChip(id)) closeField();
@@ -148,6 +151,10 @@ export function CoreValuesSelectScreen() {
     (option) => option.state === "selected",
   ).length;
   const atSelectionLimit = pickedCount >= MAX_SELECTED_CORE_VALUES;
+  const { isRestDim, isCountBright, onPressWhenFull } = useFullPicks(
+    atSelectionLimit,
+    cv.tools.limitReached,
+  );
   const visibleOptions =
     field === "search"
       ? matchCoreValues(coreValueOptions, fieldText)
@@ -158,12 +165,14 @@ export function CoreValuesSelectScreen() {
     typedName !== "" &&
     !findCoreValueByName(coreValueOptions, typedName);
 
-  const openOption = (option: ChipOption) =>
+  const openOption = (option: ChipOption) => {
+    setRemovedId(null);
     openValue({
       id: option.id,
       label: option.label,
       inRule: option.state === "selected",
     });
+  };
 
   const openTypedName = () => {
     if (!typedName) return;
@@ -180,6 +189,7 @@ export function CoreValuesSelectScreen() {
     <CreateFlowTwoColumnSelectShell
       lgVerticalAlign="center-heading"
       centeredBelowLg
+      titleSpace="values"
       header={
         <CreateFlowHeaderLockup
           title={cv.header.title}
@@ -202,11 +212,16 @@ export function CoreValuesSelectScreen() {
           countText={cv.tools.selectionCount
             .replace("{count}", String(pickedCount))
             .replace("{max}", String(MAX_SELECTED_CORE_VALUES))}
-          atLimit={atSelectionLimit}
+          isCountBright={isCountBright}
+          atLimit={isRestDim}
           field={field}
           text={fieldText}
           onTextChange={setFieldText}
           onOpen={(next) => {
+            if (next === "write" && atSelectionLimit) {
+              onPressWhenFull();
+              return;
+            }
             setHeldHeight(
               optionsRef.current?.getBoundingClientRect().height ?? 0,
             );
@@ -241,8 +256,17 @@ export function CoreValuesSelectScreen() {
                 <Chip
                   label={option.label}
                   selected={picked}
-                  disabled={!picked && atSelectionLimit}
+                  disabled={!picked && isRestDim}
+                  pressableWhenDisabled
+                  // A value just taken out loses its fill at once.
+                  className={
+                    !picked && option.id === removedId ? "!transition-none" : ""
+                  }
                   onClick={() => {
+                    if (!picked && atSelectionLimit) {
+                      onPressWhenFull();
+                      return;
+                    }
                     typedNameRef.current = false;
                     openOption(option);
                   }}

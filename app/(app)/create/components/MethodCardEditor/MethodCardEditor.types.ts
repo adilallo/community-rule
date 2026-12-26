@@ -45,6 +45,7 @@ export type MethodCardRow = {
   title: string;
   line: string;
   finished: boolean;
+  hasNewTick: boolean;
   stateText: string;
 };
 

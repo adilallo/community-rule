@@ -19,6 +19,7 @@ import {
   positionFromPoint,
 } from "./consensusArc";
 import { ConsensusLevelPickerView } from "./ConsensusLevelPicker.view";
+import { useArcTravel } from "./useArcTravel";
 import type { ConsensusLevelPickerProps } from "./ConsensusLevelPicker.types";
 
 /** More dots than this would touch each other. */
@@ -55,9 +56,13 @@ const ConsensusLevelPickerContainer = memo<ConsensusLevelPickerProps>(
      * until the person leaves it.
      */
     const isEmptied = useRef(false);
+    const [isHeld, setHeld] = useState(false);
 
     // An older card can hold half or less, which is no longer a level.
     const level = storedLevel > 50 ? Math.min(storedLevel, 100) : 0;
+    const { shownPosition, travelTo, stopTravel } = useArcTravel(
+      arcPosition(level),
+    );
     const [startedEmpty] = useState(level === 0);
     const mayBeEmpty = canBeEmpty ?? startedEmpty;
 
@@ -111,6 +116,7 @@ const ConsensusLevelPickerContainer = memo<ConsensusLevelPickerProps>(
 
     const moveTo = (next: number) => {
       forgetTyped();
+      stopTravel();
       if (next !== level) onChange(next);
     };
 
@@ -151,9 +157,11 @@ const ConsensusLevelPickerContainer = memo<ConsensusLevelPickerProps>(
       event.currentTarget.setPointerCapture?.(event.pointerId);
       // The focus leaves the field here, which must not empty the card first.
       forgetTyped();
+      stopTravel();
+      setHeld(true);
       handleRef.current?.focus({ preventScroll: true });
       const { x, y, scale } = placeOf(event);
-      const handle = pointOnArc(arcPosition(level), ARC_RADIUS);
+      const handle = pointOnArc(shownPosition, ARC_RADIUS);
       const isOnHandle =
         level > 0 &&
         Math.hypot(x - handle.x, y - handle.y) * scale <= HANDLE_REACH;
@@ -189,7 +197,9 @@ const ConsensusLevelPickerContainer = memo<ConsensusLevelPickerProps>(
       const next = Number(text);
       isEmptied.current = text === "" && mayBeEmpty;
       const isLevel = /^\d+$/.test(text) && next > 50 && next <= 100;
-      if (isLevel && next !== level) onChange(next);
+      if (!isLevel || next === level) return;
+      stopTravel();
+      onChange(next);
     };
 
     const handleNumberBlur = () => {
@@ -203,6 +213,8 @@ const ConsensusLevelPickerContainer = memo<ConsensusLevelPickerProps>(
       <ConsensusLevelPickerView
         name={copy.name}
         level={level}
+        position={shownPosition}
+        isHeld={isHeld}
         title={title}
         line={lineOf(level)}
         allLines={[0, ...CONSENSUS_STOPS].map(lineOf)}
@@ -246,10 +258,12 @@ const ConsensusLevelPickerContainer = memo<ConsensusLevelPickerProps>(
         }}
         onPointerEnd={() => {
           drag.current = null;
+          setHeld(false);
         }}
         onKeyDown={handleKeyDown}
         onPickLabel={(next) => {
           moveTo(next);
+          travelTo(arcPosition(next));
           handleRef.current?.focus({ preventScroll: true });
         }}
         onNumberChange={handleNumber}

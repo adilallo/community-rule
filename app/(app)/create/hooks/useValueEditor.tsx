@@ -93,17 +93,20 @@ function libraryValueId(id: string, label: string): string | null {
  * @param showRemoved - From the screen's `useRemovedNotice`.
  * @param findValue - The value's button on this screen.
  * @param onStays - Runs once a value has been added, saved or kept.
+ * @param onDeselect - Runs once a value has been taken out.
  * @param onUndo - Runs just before a deselected value goes back.
  */
 export function useValueEditor({
   showRemoved,
   findValue,
   onStays,
+  onDeselect,
   onUndo,
 }: {
   showRemoved: (_pick: RemovedPick) => void;
   findValue: (_id: string, _name: string) => HTMLElement | null | undefined;
   onStays?: (_id: string) => void;
+  onDeselect?: (_id: string) => void;
   onUndo?: (_id: string) => void;
 }): {
   openValue: (_value: OpenedValue) => void;
@@ -193,6 +196,7 @@ export function useValueEditor({
     replaceState((prev) => ({ ...prev, ...patch }));
     forgetKeptValue(ruleId, id);
     close();
+    onDeselect?.(id);
     showRemoved({
       name: opened.label,
       putBack: (now) => putBackCoreValueInDraft(now, removed),

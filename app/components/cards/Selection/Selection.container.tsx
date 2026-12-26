@@ -1,8 +1,28 @@
 "use client";
 
-import { memo, useId } from "react";
+import { memo, useId, useState } from "react";
 import { SelectionView } from "./Selection.view";
-import type { SelectionProps } from "./Selection.types";
+import type { SelectionProps, SelectionViewProps } from "./Selection.types";
+
+type SelectionLook = Pick<
+  SelectionViewProps,
+  "label" | "supportText" | "statusLine" | "selected"
+>;
+
+const LOOK_KEYS = ["label", "supportText", "statusLine", "selected"] as const;
+
+/**
+ * What fades in: whatever changed on a card that is picked. A card that is
+ * let go changes at once.
+ */
+function useNewOnCard(look: SelectionLook): SelectionViewProps["newOnCard"] {
+  const [shown, setShown] = useState({ look, isNew: [] as string[] });
+  const changed = LOOK_KEYS.filter((key) => look[key] !== shown.look[key]);
+  if (changed.length > 0) {
+    setShown({ look, isNew: look.selected ? changed : [] });
+  }
+  return shown.isNew;
+}
 
 /**
  * Figma: "Card / Selection" (16775:28761). A card that is picked or opened:
@@ -22,6 +42,12 @@ const SelectionContainer = memo<SelectionProps>(
   }) => {
     const statusLineId = useId();
     const tagId = useId();
+    const newOnCard = useNewOnCard({
+      label,
+      supportText,
+      statusLine,
+      selected,
+    });
 
     const handleClick = () => {
       if (!disabled) onClick?.();
@@ -44,6 +70,7 @@ const SelectionContainer = memo<SelectionProps>(
         statusLine={statusLine}
         statusLineId={statusLineId}
         tagId={tagId}
+        newOnCard={newOnCard}
         id={id}
         className={className}
         onClick={handleClick}

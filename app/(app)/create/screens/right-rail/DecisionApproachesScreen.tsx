@@ -103,6 +103,7 @@ export function DecisionApproachesScreen() {
         <CreateFlowTwoColumnSelectShell
           lgVerticalAlign="center-heading"
           centeredBelowLg
+          titleSpace="deck"
           header={header}
         >
           {deck}

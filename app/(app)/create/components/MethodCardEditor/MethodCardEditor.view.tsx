@@ -78,6 +78,20 @@ function CardHeader({
   );
 }
 
+function PartRows({
+  rows,
+  onOpenPart,
+}: Pick<MethodCardEditorViewProps, "rows" | "onOpenPart">) {
+  return rows.map(({ partId, ...row }) => (
+    <CardPartRow
+      key={partId}
+      id={partRowId(partId)}
+      {...row}
+      onClick={() => onOpenPart(partId)}
+    />
+  ));
+}
+
 function AddPartRow({
   words,
   canAddPart,
@@ -153,15 +167,7 @@ function OneTextForm(props: BodyProps) {
       ) : null}
       {rows.length > 0 ? (
         <div className="flex shrink-0 flex-col gap-[var(--space-200)]">
-          {rows.map(({ partId, title, line }) => (
-            <CardPartRow
-              key={partId}
-              id={partRowId(partId)}
-              title={title}
-              line={line}
-              onClick={() => props.onOpenPart(partId)}
-            />
-          ))}
+          <PartRows {...props} />
         </div>
       ) : null}
       {showsSummary ? (
@@ -196,14 +202,7 @@ function CardList(props: BodyProps) {
   return (
     <>
       <div className="flex shrink-0 flex-col gap-[var(--space-200)]">
-        {props.rows.map(({ partId, ...row }) => (
-          <CardPartRow
-            key={partId}
-            id={partRowId(partId)}
-            {...row}
-            onClick={() => props.onOpenPart(partId)}
-          />
-        ))}
+        <PartRows {...props} />
         <AddPartRow {...props} />
       </div>
       {libraryNote ? (
