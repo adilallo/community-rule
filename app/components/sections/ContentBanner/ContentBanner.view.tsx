@@ -199,7 +199,7 @@ function ContentBannerUseCaseView({
                 height={106}
                 draggable={false}
                 unoptimized={rulePreview.iconPath.endsWith(".svg")}
-                className="size-full object-contain"
+                className={`size-full object-contain ${rulePreview.iconWhite ? "print:invert" : ""}`.trimEnd()}
               />
             }
           />

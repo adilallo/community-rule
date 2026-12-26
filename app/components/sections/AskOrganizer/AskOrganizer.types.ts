@@ -7,6 +7,7 @@ export interface AskOrganizerProps {
   description?: string;
   buttonText?: string;
   className?: string;
+  buttonClassName?: string;
   /**
    * Figma `Palette`: `default` on black, `inverse` on a light page.
    * @default "default"
@@ -28,6 +29,7 @@ export interface AskOrganizerViewProps {
   buttonText: string;
   ctaAriaLabel: string;
   className: string;
+  buttonClassName: string;
   palette: AskOrganizerPaletteValue;
   labelledBy?: string;
   onContactClick: (

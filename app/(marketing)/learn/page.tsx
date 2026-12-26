@@ -123,7 +123,7 @@ export default function LearnPage() {
   });
 
   const caseStudyLinks = page.caseStudyTiles.links;
-  const caseStudySurfaces = ["lavender", "neutral", "rose"] as const;
+  const caseStudySurfaces = ["blue", "neutral", "rose"] as const;
   const caseStudyAlts = [
     page.caseStudyTiles.mutualAidColoradoAlt,
     page.caseStudyTiles.foodNotBombsAlt,
