@@ -322,9 +322,9 @@ persist across image updates unless changed:
 | `UPLOAD_ROOT` | `/app/data/uploads` on Cloudron — required for file uploads. |
 | `OPS_PRUNE_TOKEN` | Bearer token for `POST /api/ops/prune` and `GET /api/ops/rule-counts`. Unset hides prune. Optional for the daily scheduler, which runs prune inside the container without it. |
 | `WORKSHOP_INQUIRY_PURGE_TOKEN` | Bearer token for `POST /api/workshop-inquiries/purge`. Unset hides that route. |
+| `WORKSHOP_INQUIRY_ADMIN_TOKEN` | Shared password for `/workshop-inquiries`, its CSV export and `/weekly-counts`. Whoever has it can read both. Unset hides them. |
+| `WEEKLY_COUNTS_START` | When the weekly counts begin, as a full date and time with its zone, such as `2027-01-19T12:00:00-07:00`. Unset or without a zone: 19 January 2027, midnight in Denver (§9.1). |
 | `RULE_ADMIN_EMAILS` | Named admins. Comma-separated. Can open private Rules, `/rule-counts` and `/monitor` after logging in with a login link; opening an invitation email is not enough. Unset: nobody can open `/monitor`. Every admin read or change of a private Rule is logged. If the log row cannot be written, the admin gets an error and the Rule stays closed and unchanged. |
-| `NEXT_PUBLIC_UMAMI_SRC` | Umami script URL. Unset: no tracker. Pair with `NEXT_PUBLIC_UMAMI_WEBSITE_ID`. Read at request time. |
-| `NEXT_PUBLIC_UMAMI_WEBSITE_ID` | Umami website id for this hostname. |
 
 Full detail: [`ops-backend-deploy.md` §3](ops-backend-deploy.md#3-environment-variables).
 
@@ -365,7 +365,7 @@ cloudron env set --app <app> ENABLE_TERMS=true TERMS_LIVE_DATE=2027-02-18
 | Magic link not sent | Mail addon, `SMTP_FROM`, or SES DNS | Cloudron mail logs (`CLOUDRON_MAIL_SMTP_*`); inbox/spam; SPF/DKIM for SES (§8.1) |
 | Upload `server_misconfigured` | `UPLOAD_ROOT` unset | `cloudron env set --app <app> UPLOAD_ROOT=/app/data/uploads` |
 | `/api/ops/rule-counts` is 404 | Neither `RULE_ADMIN_EMAILS` nor `OPS_PRUNE_TOKEN` is set | Set at least one. Strangers then get 401; a named admin or the bearer token gets 200. |
-| No Umami script in the HTML | Tracker env unset, or cookies still on in Umami | Install Umami with `--no-sso` (§9.3), turn cookies off, set both `NEXT_PUBLIC_UMAMI_*` vars |
+| Visit totals stay at zero | The browser asks not to be tracked, or the count fails | Try a browser without that setting, then look in the log for the scopes `visits` and `visits.post` (§9.3) |
 | `/privacy`, `/terms`, `/kit` or `/press` is 404 | Its switch is not `true`, or its text still has square brackets | Check the setting, then the log (§7.1) |
 | No “Recommended” on method cards | Facet data may be missing | Check the catalog and follow the [seed safeguards](#34-seed-data-not-every-deploy). |
 | Rate limit too aggressive after deploy | Expected per §6.1 | Single instance only; limits reset on container restart |
@@ -453,6 +453,20 @@ Named admins can read finished-Rule counts (folded under five) at
 `/rule-counts`, or `GET /api/ops/rule-counts` with the same session or
 `Authorization: Bearer $OPS_PRUNE_TOKEN`.
 
+The team can read four totals a week at `/weekly-counts`, with the
+workshop password: Rules started, save links sent, Rules finished and, of
+those, Rules with a first invitation sent within seven days. Weeks begin on
+Monday in Denver. The `WeeklyCount` table holds only the numbers, so nothing
+in it can be corrected or traced back later:
+
+- Test Rules made after the start stay in the totals. Test before it, or
+  move `WEEKLY_COUNTS_START` to after the test.
+- A total never holds up or undoes what it counts. A log line with the scope
+  `weeklyCounts` means one event is missing from the total it names.
+- A log line with the scope `createFlow.started` means more than 200 Rules
+  were started in an hour, or someone is sending false ones. The rest of that
+  hour is not counted.
+
 ### 9.2 Logs
 
 App logs (stdout) and Cloudron request logs are deleted after **14
@@ -469,39 +483,44 @@ host for longer than 14 days.
 
 Sign-in mail failures log a request id, not the email address.
 
-### 9.3 Umami (site counts)
+### 9.3 Visit totals
 
-Umami is a **second Cloudron app**, not this image. Install the store
-package with Cloudron SSO off so logged-out visitors can load the
-tracker:
+The app counts visits itself and keeps only totals. The team reads them at
+`/weekly-counts`, below the four weekly totals, one week at a time:
 
-```bash
-cloudron install --appstore-id is.umami.cloudronapp \
-  --location analytics.communityrule.info --no-sso
-```
+- **Pages, by day.** Public pages count under their address. Other pages count
+  under their kind, such as `/create/`, or as `/other/`. Pages that show a Rule
+  (`/r/`, `/rules/`, `/invite/`) are not counted. A new page is counted as
+  `/other/` until it is added to `publicPagePaths()` in `lib/publicPages.ts`.
+- **Outside sites, by week.** Only the site's name. After 100 different names
+  in a week, new names count as "Other".
 
-Create a website for this app’s public origin (staging:
-`https://staging.communityrule.info`). Umami 3’s tracker **sets no
-cookies** by default; leave session replay off. Change the package
-default admin password on first login. Copy the website id.
+Days and weeks are in Denver time. Visits count from the first deploy, also on
+staging, so staging's totals move with its database to `communityrule.info`.
+Browsers that ask not to be tracked send nothing. Robots that open pages like a
+browser do count.
 
-Then on this CommunityRule app:
+- A log line with the scope `visits` means one visit is missing from the total
+  it names.
+- A log line with the scope `visits.post` means 20,000 visits were counted in
+  an hour. The rest of that hour is not counted. One network can add 1,000 an
+  hour, and beyond that is not counted either.
 
-```bash
-cloudron env set --app staging.communityrule.info \
-  NEXT_PUBLIC_UMAMI_SRC=https://analytics.communityrule.info/script.js
-cloudron env set --app staging.communityrule.info \
-  NEXT_PUBLIC_UMAMI_WEBSITE_ID=<website-id>
-```
+**Umami is no longer used.** The app loads nothing from
+`analytics.communityrule.info` any more. For the operator:
 
-The app reads those two names at request time. Unset both to ship no
-tracker. The app adds the tracker from the browser, together with a
-filter that hides private addresses and all page titles (see *Analytics*
-in [`../privacy-policy-facts.md`](../privacy-policy-facts.md)). Never
-paste Umami's own snippet into the page: without the filter it sends
-share links and group names. A new page is counted as `/other/` until it
-is added to `umamiPublicPaths()` in `lib/umami.ts`. The content security
-policy always allows `https://analytics.communityrule.info`.
+1. After the deploy, open a few public pages and check that their totals go up
+   at `/weekly-counts`.
+2. Remove the two old settings. They do nothing now:
+
+   ```bash
+   cloudron env unset --app staging.communityrule.info \
+     NEXT_PUBLIC_UMAMI_SRC NEXT_PUBLIC_UMAMI_WEBSITE_ID
+   ```
+
+3. Leave the Umami app and its data as they are. It holds one row for every
+   page view, so what happens to it is a separate decision: ask Dan before
+   turning it off or deleting anything.
 
 ### 9.4 Backups
 
