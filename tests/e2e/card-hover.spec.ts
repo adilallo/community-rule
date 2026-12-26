@@ -152,10 +152,11 @@ const center = (card: Locator) =>
   );
 
 async function open(page: Page, { path, open, find }: Kind) {
-  await page.addInitScript(
-    (value) => localStorage.setItem("create-flow-anonymous", value),
-    JSON.stringify(draft),
-  );
+  await page.addInitScript((value) => {
+    localStorage.setItem("create-flow-anonymous", value);
+    // A card left open would open again on the next load and cover the page.
+    sessionStorage.clear();
+  }, JSON.stringify(draft));
   await page.goto(path, { waitUntil: "networkidle" });
   await open?.(page);
   const card = find(page);
@@ -278,27 +279,41 @@ test("a finger that scrolls lets go of the card", async ({
   try {
     const page = await context.newPage();
     const card = await open(page, KINDS[0]!);
+    // The opened deck is still moving into place.
+    await card.tap({ trial: true });
     const fill = await fillOf(card);
     const { x, y, width, height } = (await card.boundingBox())!;
-    const finger = await context.newCDPSession(page);
-    const touch = (type: "touchStart" | "touchMove", up = 0) =>
-      finger.send("Input.dispatchTouchEvent", {
-        type,
-        touchPoints: [{ x: x + width / 2, y: y + height / 2 - up }],
+    const looks = await card.evaluateHandle((el) => {
+      const look = () => ({
+        fill: getComputedStyle(el).backgroundColor,
+        edge: getComputedStyle(el, "::before").borderTopColor,
+        top: el.getBoundingClientRect().y,
       });
-
-    await touch("touchStart");
-    await expect.poll(() => fillOf(card)).toBe(LIGHT_GRAY);
-    await expect.poll(() => edgeOf(card)).toBe(DARK);
-    for (const up of [20, 60, 120]) await touch("touchMove", up);
-    // The finger is still down here.
-    await expect.poll(() => fillOf(card)).toBe(fill);
-    await expect.poll(() => edgeOf(card)).toBe(NONE);
-    await finger.send("Input.dispatchTouchEvent", {
-      type: "touchEnd",
-      touchPoints: [],
+      const seen = { pressed: look(), lifted: look() };
+      const watch = () => {
+        if (el.matches(":active")) seen.pressed = look();
+        requestAnimationFrame(watch);
+      };
+      watch();
+      addEventListener("touchend", () => (seen.lifted = look()), true);
+      return seen;
     });
-    await expect.poll(() => fillOf(card)).toBe(fill);
+    const finger = await context.newCDPSession(page);
+    // Slow enough that the card counts as pressed before the page moves.
+    await finger.send("Input.synthesizeScrollGesture", {
+      x: x + width / 2,
+      y: y + height / 2,
+      yDistance: -100,
+      speed: 40,
+      preventFling: true,
+      gestureSourceType: "touch",
+    });
+    const { pressed, lifted } = await looks.jsonValue();
+    expect(pressed.fill).toBe(LIGHT_GRAY);
+    expect(pressed.edge).toBe(DARK);
+    expect(lifted.top).toBeLessThan(y - 40);
+    expect(lifted.fill).toBe(fill);
+    expect(lifted.edge).toBe(NONE);
   } finally {
     await context.close();
   }
@@ -353,13 +368,56 @@ test("the focus ring shows at once around a card under the mouse", async ({
   }
 });
 
-test("a Rule card that opens nothing has no line", async ({ page }) => {
-  await page.goto("/use-cases/mutual-aid-colorado/rule", {
-    waitUntil: "networkidle",
-  });
-  const card = node(page, "19706:12111").first();
-  await expect(card).toBeVisible();
-  expect(
-    await card.evaluate((el) => getComputedStyle(el, "::before").content),
-  ).toMatch(/^(none|normal)$/);
+test("the Rule on Home, where only the name opens, has no line", async ({
+  page,
+  isMobile,
+}) => {
+  const card = page
+    .getByRole("article")
+    .filter({ has: page.getByTestId("rule-title-edit") });
+  const look = () =>
+    card.evaluate((el) => {
+      const own = getComputedStyle(el);
+      const before = getComputedStyle(el, "::before");
+      const { x, y, width, height } = el.getBoundingClientRect();
+      return {
+        line: before.content,
+        edge: before.borderTopColor,
+        fill: own.backgroundColor,
+        cursor: own.cursor,
+        box: [x, y, width, height],
+        // Zero says that the values above are not on their way to others.
+        moving: el.getAnimations({ subtree: true }).length,
+      };
+    });
+  for (const width of isMobile ? [390] : [390, 1280]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto("/", { waitUntil: "networkidle" });
+    await center(card);
+    const rest = await look();
+    expect(rest.line).toMatch(/^(none|normal)$/);
+    expect(rest).toMatchObject({ cursor: "auto", moving: 0 });
+
+    // The strip above the name.
+    const position = { x: rest.box[2]! / 2, y: 6 };
+    if (isMobile) {
+      await card.tap({ position });
+      expect(await look()).toEqual(rest);
+    } else {
+      await card.hover({ position });
+      expect(await look()).toEqual(rest);
+      await page.mouse.down();
+      expect(await look()).toEqual(rest);
+      await page.mouse.up();
+    }
+    await expect(inDialog(page)).toHaveCount(0);
+
+    await expect(card.getByTestId("rule-title-edit")).toHaveRole("button");
+    expect(
+      await card.evaluate((el) => ({
+        wrapped: Boolean(el.closest("a, button, [role=button], [role=link]")),
+        line: el.classList.contains("card-edge"),
+      })),
+    ).toEqual({ wrapped: false, line: false });
+  }
 });
