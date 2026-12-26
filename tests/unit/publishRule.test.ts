@@ -28,6 +28,17 @@ describe("publishRule", () => {
     expect(result).toEqual({ ok: true, id: "r1", title: "T" });
   });
 
+  it("sends a guest's finish id", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(Response.json({ rule: { id: "r1", title: "T" } }));
+    globalThis.fetch = fetchMock;
+    await publishRule({ ...input, finishId: "finish-1" });
+    expect(JSON.parse(fetchMock.mock.lastCall?.[1].body)).toMatchObject({
+      finishId: "finish-1",
+    });
+  });
+
   it("passes createdAt when the API includes it", async () => {
     globalThis.fetch = vi.fn().mockResolvedValue(
       new Response(

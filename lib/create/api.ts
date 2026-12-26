@@ -358,6 +358,8 @@ export async function publishRule(input: {
   stakeholderEmails?: string[];
   /** The saved draft and the answers this Rule was made from. */
   draft?: { revision?: string; answers: string };
+  /** A guest's id for this draft, so a second press finds the first one's Rule. */
+  finishId?: string;
 }): Promise<
   | {
       ok: true;
@@ -392,6 +394,7 @@ export async function publishRule(input: {
         ...(input.stakeholderEmails?.length
           ? { stakeholderEmails: input.stakeholderEmails }
           : {}),
+        ...(input.finishId ? { finishId: input.finishId } : {}),
         ...(input.draft
           ? {
               draft: {

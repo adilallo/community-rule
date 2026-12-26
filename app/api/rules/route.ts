@@ -1,4 +1,4 @@
-import type { Prisma } from "@prisma/client";
+import { Prisma } from "@prisma/client";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "../../../lib/server/db";
 import { listListedPublishedRules } from "../../../lib/server/publishedRules";
@@ -10,6 +10,7 @@ import {
   hashSessionToken,
   hashRuleClaimToken,
   newSessionToken,
+  ruleClaimTokenForFinish,
 } from "../../../lib/server/hash";
 import {
   sendFirstInvite,
@@ -94,6 +95,30 @@ function ruleAlreadySaved(
 }
 
 /**
+ * A guest pressing Finish again when the first answer never arrived. The Rule
+ * takes the answers of this press, which may have changed since. Null when
+ * there is no such Rule, or an account has claimed it.
+ */
+async function updateGuestRuleFromEarlierFinish(
+  claimTokenHash: string,
+  data: Prisma.PublishedRuleUpdateManyMutationInput,
+) {
+  const { count } = await prisma.publishedRule.updateMany({
+    where: { claimTokenHash },
+    data,
+  });
+  return count > 0
+    ? prisma.publishedRule.findUnique({ where: { claimTokenHash } })
+    : null;
+}
+
+function isUniqueConflict(err: unknown): boolean {
+  return (
+    err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002"
+  );
+}
+
+/**
  * The rule is already saved. Retry clearing the source draft so Profile does
  * not keep showing it as in progress. A leftover draft is logged, not a
  * failed publish. The mails take minutes, so the person may have saved a newer
@@ -163,31 +188,13 @@ export const POST = apiRoute(
       return jsonFromZodError(validated.error);
     }
 
-    const { title, summary, document, stakeholderEmails, draft } =
+    const { title, summary, document, stakeholderEmails, draft, finishId } =
       validated.data;
     if (overReaderCap(stakeholderEmails, user?.email)) {
       return readerCapReached();
     }
 
     if (!user) {
-      const browserId = await anonymousPublishBrowserId();
-      const ip = clientIp(request);
-      const rlIp = rateLimitHits(
-        `publish-anonymous-ip:${ip}`,
-        ANONYMOUS_PUBLISH_IP_MAX_HITS,
-        ANONYMOUS_PUBLISH_IP_WINDOW_MS,
-      );
-      if (rlIp.ok === false) {
-        return rateLimited(rlIp.retryAfterMs);
-      }
-      const rlBrowser = rateLimitKey(
-        `publish-anonymous-browser:${browserId}`,
-        ANONYMOUS_PUBLISH_BROWSER_MIN_INTERVAL_MS,
-      );
-      if (rlBrowser.ok === false) {
-        return rateLimited(rlBrowser.retryAfterMs);
-      }
-
       let pepper: string;
       try {
         pepper = getSessionPepper();
@@ -198,19 +205,51 @@ export const POST = apiRoute(
         return serverMisconfigured();
       }
 
-      const claimToken = newSessionToken();
+      const claimToken = finishId
+        ? ruleClaimTokenForFinish(finishId, pepper)
+        : newSessionToken();
       const claimTokenHash = hashRuleClaimToken(claimToken, pepper);
+      const content = {
+        title,
+        summary,
+        document: document as Prisma.InputJsonValue,
+        ...publishedRuleAnalyticsColumns(document),
+      };
 
-      const rule = await prisma.publishedRule.create({
-        data: {
-          userId: null,
-          title,
-          summary,
-          document: document as Prisma.InputJsonValue,
-          claimTokenHash,
-          ...publishedRuleAnalyticsColumns(document),
-        },
-      });
+      // Before the limits: this press adds no Rule, so it does not count.
+      let rule = finishId
+        ? await updateGuestRuleFromEarlierFinish(claimTokenHash, content)
+        : null;
+      if (!rule) {
+        const browserId = await anonymousPublishBrowserId();
+        const ip = clientIp(request);
+        const rlIp = rateLimitHits(
+          `publish-anonymous-ip:${ip}`,
+          ANONYMOUS_PUBLISH_IP_MAX_HITS,
+          ANONYMOUS_PUBLISH_IP_WINDOW_MS,
+        );
+        if (rlIp.ok === false) {
+          return rateLimited(rlIp.retryAfterMs);
+        }
+        const rlBrowser = rateLimitKey(
+          `publish-anonymous-browser:${browserId}`,
+          ANONYMOUS_PUBLISH_BROWSER_MIN_INTERVAL_MS,
+        );
+        if (rlBrowser.ok === false) {
+          return rateLimited(rlBrowser.retryAfterMs);
+        }
+
+        try {
+          rule = await prisma.publishedRule.create({
+            data: { userId: null, claimTokenHash, ...content },
+          });
+        } catch (err) {
+          if (!isUniqueConflict(err)) throw err;
+          // The other press was saved between the look above and this write.
+          rule = await updateGuestRuleFromEarlierFinish(claimTokenHash, content);
+          if (!rule) throw err;
+        }
+      }
 
       try {
         await issueGuestRuleClaimCookie(claimToken);

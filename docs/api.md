@@ -30,7 +30,7 @@ grants only the access described below.
 | GET | `/api/templates` | Public. Repeat `facet.<group>=<value>` to rank templates. | JSON templates and optional scores. |
 | GET | `/api/templates/[slug]` | Public. Read one template. | JSON template with composition. |
 | POST | `/api/use-cases/[slug]/duplicate` | Session. Copy an available example Rule. | JSON copy summary. |
-| GET, POST | `/api/rules` | Public GET lists featured Rules. Guests can publish with a browser claim. Signed-in publishers can also invite readers. | JSON list or publication result. |
+| GET, POST | `/api/rules` | Public GET lists featured Rules. Guests can publish with a browser claim. A guest's `finishId` makes a repeated publish update the Rule the first one saved. Signed-in publishers can also invite readers. | JSON list or publication result. |
 | GET | `/api/rules/me` | Session. List owned Rules and those linked to the account as a stakeholder. | JSON list with roles. |
 | GET, PATCH, DELETE | `/api/rules/[id]` | GET follows Rule visibility below. Only the owner or guest claimant can edit or delete. | JSON Rule with owner-only email field, or write result. |
 | PATCH | `/api/rules/[id]/agreement` | Owner, guest claimant or admin. Record when and how the community agreed. | JSON agreement. |

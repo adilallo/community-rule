@@ -228,6 +228,8 @@ export const publishRuleBodySchema = z.object({
     }),
   document: publishedRuleDocumentSchema,
   stakeholderEmails: stakeholderEmailListSchema.optional(),
+  /** A guest sends the same one with every Finish of one draft. */
+  finishId: z.string().uuid().optional(),
   /** Which saved draft this Rule was made from. Without it no draft is cleared. */
   draft: z
     .object({

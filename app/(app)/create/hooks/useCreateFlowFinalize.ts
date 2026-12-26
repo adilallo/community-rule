@@ -34,6 +34,7 @@ import {
   readAnonymousCreateFlowStateUntracked,
 } from "../utils/anonymousDraftStorage";
 import { clearCoreValueDetailsLocalStorage } from "../utils/coreValueDetailsLocalStorage";
+import { guestFinishId } from "../utils/guestFinishId";
 import { isAccountDraftUnread } from "../utils/unreadAccountDraft";
 
 const DRAFT_DELETE_ATTEMPTS = 3;
@@ -61,24 +62,21 @@ function saveOutcomeUnknown({ status }: SaveRefusal): boolean {
   return !status || status === 502 || status === 504;
 }
 
-function saveRefusalCopy(
-  refusal: SaveRefusal,
-  isGuest: boolean,
-): { title: string; message: string } {
+function saveRefusalCopy(refusal: SaveRefusal): {
+  title: string;
+  message: string;
+} {
   const copy = messages.create.reviewAndComplete.publish;
   const { status, retryAfterMs, error } = refusal;
-  if (status === 429 && retryAfterMs === undefined) {
-    return { title: copy.notSavedTitle, message: error };
+  if (status === 429) {
+    return {
+      title: copy.notSavedTitle,
+      message: retryAfterMs === undefined ? error : copy.rateLimited,
+    };
   }
   const title = copy.publishBannerTitle;
   if (saveOutcomeUnknown(refusal)) {
     return { title, message: copy.saveUnanswered };
-  }
-  if (status === 429) {
-    return {
-      title,
-      message: isGuest ? copy.anonymousRateLimited : copy.invitesRateLimited,
-    };
   }
   if (status !== undefined && status >= 500) {
     return { title, message: copy.changesNotSaved };
@@ -424,7 +422,7 @@ export function useCreateFlowFinalize({
             });
             return;
           }
-          const copy = saveRefusalCopy(updateResult, isGuest);
+          const copy = saveRefusalCopy(updateResult);
           showBanner(copy.title, copy.message);
           return;
         }
@@ -440,6 +438,7 @@ export function useCreateFlowFinalize({
         summary,
         document: ruleDocument,
         ...(stakeholderEmails.length > 0 ? { stakeholderEmails } : {}),
+        ...(isGuest ? { finishId: guestFinishId() } : {}),
         ...(isGuest || draftUnread
           ? {}
           : { draft: { revision: sourceRevision, answers: finished } }),
@@ -512,7 +511,7 @@ export function useCreateFlowFinalize({
           },
         });
       }
-      const copy = saveRefusalCopy(publishResult, isGuest);
+      const copy = saveRefusalCopy(publishResult);
       showBanner(copy.title, copy.message);
     },
     [

@@ -7,6 +7,8 @@ const publishedRuleCreateMock = vi.fn();
 const publishedRuleDeleteMock = vi.fn();
 const publishedRuleFindManyMock = vi.fn();
 const publishedRuleCountMock = vi.fn();
+const publishedRuleUpdateManyMock = vi.fn();
+const publishedRuleFindUniqueMock = vi.fn();
 const stakeholderCountMock = vi.fn();
 const stakeholderCreateMock = vi.fn();
 const stakeholderUpdateManyMock = vi.fn();
@@ -64,6 +66,7 @@ vi.mock("../../lib/server/hash", () => ({
   newSessionToken: () => "x".repeat(32),
   hashSessionToken: (t: string) => `hashed-${t}`,
   hashRuleClaimToken: (t: string) => `claim-${t}`,
+  ruleClaimTokenForFinish: (id: string) => `finish-${id}`,
 }));
 
 vi.mock("../../lib/server/guestRuleClaim", () => ({
@@ -89,6 +92,8 @@ vi.mock("../../lib/server/db", () => ({
       delete: (...args: unknown[]) => publishedRuleDeleteMock(...args),
       findMany: (...args: unknown[]) => publishedRuleFindManyMock(...args),
       count: (...args: unknown[]) => publishedRuleCountMock(...args),
+      updateMany: (...args: unknown[]) => publishedRuleUpdateManyMock(...args),
+      findUnique: (...args: unknown[]) => publishedRuleFindUniqueMock(...args),
     },
     ruleStakeholder: {
       count: (...args: unknown[]) => stakeholderCountMock(...args),
@@ -124,6 +129,9 @@ beforeEach(() => {
   publishedRuleFindManyMock.mockResolvedValue([]);
   publishedRuleCountMock.mockReset();
   publishedRuleCountMock.mockResolvedValue(0);
+  publishedRuleUpdateManyMock.mockReset();
+  publishedRuleUpdateManyMock.mockResolvedValue({ count: 0 });
+  publishedRuleFindUniqueMock.mockReset();
   stakeholderCountMock.mockReset();
   stakeholderCountMock.mockResolvedValue(0);
   stakeholderCreateMock.mockReset();
@@ -745,6 +753,89 @@ describe("POST /api/rules", () => {
     const body = (await res.json()) as { rule: { id: string } };
     expect(body.rule.id).toBe("rule-guest");
     expect(deleteRuleDraftForUserMock).not.toHaveBeenCalled();
+  });
+
+  describe("a guest's Finish that is sent again", () => {
+    const finishId = "3f0e8f6a-52a5-4c0e-9a57-0f3a1f1f6b11";
+    const claimTokenHash = `claim-finish-${finishId}`;
+    const saved = {
+      id: "rule-guest",
+      title: "Changed name",
+      summary: null,
+      createdAt: new Date("2026-01-03T00:00:00.000Z"),
+    };
+    const finish = () =>
+      POST(
+        new NextRequest("https://x.test/api/rules", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            title: "Changed name",
+            summary: null,
+            document: {},
+            finishId,
+          }),
+        }),
+        undefined,
+      );
+
+    beforeEach(() => {
+      getSessionUserMock.mockResolvedValue(null);
+      issueGuestRuleClaimCookieMock.mockReset();
+    });
+
+    it("answers with the Rule the first press saved, before any limit", async () => {
+      publishedRuleUpdateManyMock.mockResolvedValue({ count: 1 });
+      publishedRuleFindUniqueMock.mockResolvedValue(saved);
+      rateLimitKeyMock.mockClear();
+      rateLimitHitsMock.mockClear();
+
+      const res = await finish();
+
+      expect(res.status).toBe(200);
+      const body = (await res.json()) as { rule: { id: string } };
+      expect(body.rule.id).toBe("rule-guest");
+      expect(publishedRuleUpdateManyMock).toHaveBeenCalledWith({
+        where: { claimTokenHash },
+        data: expect.objectContaining({ title: "Changed name" }),
+      });
+      expect(publishedRuleCreateMock).not.toHaveBeenCalled();
+      expect(rateLimitKeyMock).not.toHaveBeenCalled();
+      expect(rateLimitHitsMock).not.toHaveBeenCalled();
+      expect(issueGuestRuleClaimCookieMock).toHaveBeenCalledWith(
+        `finish-${finishId}`,
+      );
+    });
+
+    it("saves the first press under the id's own secret, and counts it", async () => {
+      publishedRuleCreateMock.mockResolvedValue(saved);
+      rateLimitKeyMock.mockClear();
+
+      expect((await finish()).status).toBe(200);
+
+      expect(publishedRuleCreateMock).toHaveBeenCalledWith({
+        data: expect.objectContaining({ userId: null, claimTokenHash }),
+      });
+      expect(rateLimitKeyMock).toHaveBeenCalledTimes(1);
+    });
+
+    it("refuses an id that is not one", async () => {
+      const res = await POST(
+        new NextRequest("https://x.test/api/rules", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            title: "T",
+            summary: null,
+            document: {},
+            finishId: "1",
+          }),
+        }),
+        undefined,
+      );
+      expect(res.status).toBe(400);
+      expect(publishedRuleCreateMock).not.toHaveBeenCalled();
+    });
   });
 
   it("rate-limits anonymous publish per browser", async () => {

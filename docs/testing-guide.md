@@ -62,6 +62,9 @@ expects a signed-out visitor's answer everywhere except the invited Rule.
 same setup. It runs the daily cleanup on the whole database, so give it one that
 holds nothing you need.
 
+**A guest's Finish sent twice** (`tests/unit/guestFinishDatabase.test.ts`): the
+same setup. Presses at the same time meet the database's own unique index.
+
 **Save your progress to Profile** (`tests/e2e/save-progress-to-profile.spec.ts`):
 the tests that open a real login link need a local server with a throwaway
 database and no `CLOUDRON_MAIL_SMTP_SERVER`, so the links go to its log. Without

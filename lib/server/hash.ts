@@ -13,6 +13,14 @@ export function hashRuleClaimToken(token: string, pepper: string): string {
   return sha256Hex(`${pepper}:rule-claim:${token}`);
 }
 
+/**
+ * The claim secret of a guest's Finish, the same for every press of one draft.
+ * Keyed with the pepper, so nobody can work it out from the id alone.
+ */
+export function ruleClaimTokenForFinish(finishId: string, pepper: string): string {
+  return hmacSha256Base64Url(`rule-finish:${finishId}`, pepper);
+}
+
 export function newSessionToken(): string {
   return randomBytes(32).toString("base64url");
 }

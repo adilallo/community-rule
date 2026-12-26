@@ -347,6 +347,7 @@ describe("useCreateFlowFinalize", () => {
       title: "Published title",
       summary: "Published summary",
       document: {},
+      finishId: expect.any(String),
     });
     expect(onGuestPublished).toHaveBeenCalledWith({ skippedInvites: true });
     expect(writeLastPublishedRule).toHaveBeenCalledWith(
@@ -406,6 +407,7 @@ describe("useCreateFlowFinalize", () => {
       title: "Published title",
       summary: "Published summary",
       document: { communityAvatarUrl: "/api/uploads/guest-logo" },
+      finishId: expect.any(String),
     });
     expect(updateState).toHaveBeenCalledWith({
       communityAvatarUrl: "/api/uploads/guest-logo",
@@ -467,6 +469,7 @@ describe("useCreateFlowFinalize", () => {
       title: "Published title",
       summary: "Published summary",
       document: {},
+      finishId: expect.any(String),
     });
     expect(onGuestPublished).toHaveBeenCalledWith({ skippedInvites: false });
     expect(writeLastPublishedRule).toHaveBeenCalledWith(
@@ -1027,6 +1030,54 @@ describe("useCreateFlowFinalize", () => {
     expect(router.push).not.toHaveBeenCalled();
   });
 
+  it("sends the same id with every Finish of a guest's draft", async () => {
+    vi.mocked(publishRule).mockResolvedValue({ ok: false, error: "No answer" });
+    const { result, rerender } = renderHook(
+      (state: CreateFlowState) =>
+        useCreateFlowFinalize({
+          state,
+          router,
+          openLogin,
+          updateState,
+          loginReturnPath: "/create/final-review",
+          sessionUser: null,
+          onGuestPublished,
+        }),
+      { initialProps: emptyState },
+    );
+    const press = () => act(() => result.current.finalize());
+    const sentId = () => vi.mocked(publishRule).mock.lastCall?.[0].finishId;
+
+    await press();
+    const first = sentId();
+    expect(first).toMatch(/^[0-9a-f-]{36}$/);
+    rerender({ summary: "Changed since" });
+    await press();
+    expect(sentId()).toBe(first);
+  });
+
+  it("sends no such id for an account, whose Rules the server knows", async () => {
+    vi.mocked(publishRule).mockResolvedValue({
+      ok: true,
+      id: "rule-1",
+      title: "Published title",
+    });
+    const { result } = renderHook(() =>
+      useCreateFlowFinalize({
+        state: emptyState,
+        router,
+        openLogin,
+        updateState,
+        loginReturnPath: "/create/final-review",
+        sessionUser: signedIn,
+      }),
+    );
+    await act(() => result.current.finalize());
+    expect(vi.mocked(publishRule).mock.lastCall?.[0]).not.toHaveProperty(
+      "finishId",
+    );
+  });
+
   it("tells a guest how long to wait when anonymous publish is limited", async () => {
     vi.mocked(publishRule).mockResolvedValue({
       ok: false,
@@ -1052,10 +1103,10 @@ describe("useCreateFlowFinalize", () => {
     });
 
     expect(result.current.publishBannerTitle).toBe(
-      messages.create.reviewAndComplete.publish.publishBannerTitle,
+      "Your Rule was not saved",
     );
     expect(result.current.publishBannerMessage).toBe(
-      messages.create.reviewAndComplete.publish.anonymousRateLimited,
+      "Wait a minute and try again.",
     );
     expect(router.push).not.toHaveBeenCalled();
   });
@@ -1599,10 +1650,8 @@ describe("useCreateFlowFinalize", () => {
         error: "Too many requests",
         retryAfterMs: 30_000,
       });
-      expect(shown.publishBannerTitle).toBe(publishCopy.publishBannerTitle);
-      expect(shown.publishBannerMessage).toBe(
-        "You can finish one Rule with invitations each minute. Wait a minute and try again. Your Rule is still here.",
-      );
+      expect(shown.publishBannerTitle).toBe(publishCopy.notSavedTitle);
+      expect(shown.publishBannerMessage).toBe("Wait a minute and try again.");
     });
 
     it.each([
