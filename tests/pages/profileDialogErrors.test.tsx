@@ -99,6 +99,29 @@ describe("Profile dialogs when the server refuses", () => {
     ).not.toBeInTheDocument();
   });
 
+  test("a Rule that is already gone says to reload the page", async () => {
+    const user = userEvent.setup();
+    signedInProfile();
+    api.deletePublishedRule.mockResolvedValueOnce({
+      ok: false,
+      error: "Not found",
+      status: 404,
+    });
+    render(<ProfilePageClient />);
+
+    await user.click(
+      await screen.findByRole("button", {
+        name: deleteNamed("Fern Street Garden"),
+      }),
+    );
+    await user.click(
+      screen.getByRole("button", { name: copy.deleteRuleConfirmCta }),
+    );
+
+    expect(await screen.findByText(copy.ruleGone)).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
   test("a draft that was not deleted stays, here and in the browser", async () => {
     const user = userEvent.setup();
     signedInProfile();
@@ -174,14 +197,16 @@ describe("Profile dialogs when the server refuses", () => {
       answer: () =>
         Promise.resolve({
           ok: false,
-          error: "That address is already in use.",
+          error: "The server's own words.",
+          status: 400,
+          isInUse: true,
         }),
-      words: "That address is already in use.",
+      words: copy.emailChangeInUse,
     },
     {
       name: "offline",
       answer: () => Promise.reject(new Error("offline")),
-      words: copy.actionError,
+      words: messages.pages.login.errors.network,
     },
   ])("an email change that is $name says so under the field", async (kase) => {
     const user = userEvent.setup();

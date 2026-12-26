@@ -400,26 +400,26 @@ export default function ProfilePageClient() {
     setEmailChangeBusy(true);
     const res = await requestEmailChange(trimmed).catch(() => ({
       ok: false as const,
-      error: t("actionError"),
       status: undefined,
-      retryAfterMs: undefined,
+      isInUse: false,
     }));
     if (generation !== emailChangeGeneration.current) return;
     setEmailChangeBusy(false);
     if (res.ok === false) {
       setEmailChangeRequestSent(false);
-      if (res.retryAfterMs != null && res.retryAfterMs > 0) {
-        const sec = Math.max(1, Math.ceil(res.retryAfterMs / 1000));
-        setEmailChangeModalError(
-          t("emailChangeRateLimited").replace(/\{\{seconds\}\}/g, String(sec)),
-        );
-      } else {
-        setEmailChangeModalError(
-          res.status !== undefined && res.status >= 500
-            ? tLogin("errors.sendFailed")
-            : res.error,
-        );
-      }
+      setEmailChangeModalError(
+        res.status === undefined
+          ? tLogin("errors.network")
+          : res.status === 429
+            ? t("emailChangeRateLimited")
+            : res.status === 401
+              ? t("emailChangeLoggedOut")
+              : res.isInUse
+                ? t("emailChangeInUse")
+                : res.status === 400
+                  ? tLogin("errors.emailInvalid")
+                  : tLogin("errors.sendFailed"),
+      );
     } else {
       setEmailChangeInput(trimmed);
       setEmailChangeRequestSent(true);
@@ -500,7 +500,7 @@ export default function ProfilePageClient() {
     }
     if (dismissed) return;
     if (res.status === 404) {
-      setActionError(t("notFound"));
+      setActionError(t("ruleGone"));
       setRuleDeleteTarget(null);
     } else if (res.status === 403) {
       setActionError(t("forbidden"));

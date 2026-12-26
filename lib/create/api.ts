@@ -121,7 +121,14 @@ type EmailedLinkResult =
       /** Missing when the server gave no answer. */
       status?: number;
       retryAfterMs?: number;
+      /** The address belongs to an account, this one or another. */
+      isInUse?: boolean;
     };
+
+function namesNewEmail(data: unknown): boolean {
+  const body = data as { details?: { field?: unknown } | null } | null;
+  return body?.details?.field === "newEmail";
+}
 
 /** Without a limit, a server that never answers leaves the field locked for good. */
 const EMAILED_LINK_TIMEOUT_MS = 20_000;
@@ -146,6 +153,7 @@ async function postEmailedLinkRequest(
       error: shownErrorMessage(res, data),
       status: res.status,
       retryAfterMs: retryAfterFromResponse(res, data),
+      isInUse: namesNewEmail(data),
     };
   } catch {
     return { ok: false, error: DRAFT_SAVE_NETWORK_ERROR };
