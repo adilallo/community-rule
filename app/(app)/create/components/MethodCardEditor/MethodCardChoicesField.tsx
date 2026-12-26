@@ -1,75 +1,77 @@
 "use client";
 
-import { memo, useId, useRef } from "react";
-import Icon from "../../../../components/asset/icon";
+import { memo, useId, useState } from "react";
+import Chip from "../../../../components/controls/Chip";
 import { MAX_PART_CHOICES } from "../../../../../lib/create/customMethodCardFieldBlocks";
 import { AddPill } from "../AddPill";
+import { FieldNote } from "../FieldNote";
 
-/** The choices of an added section. Pressing one takes it off the list. */
+/** The choices of an added section. */
 function MethodCardChoicesFieldComponent({
   label,
   addLabel,
-  removeLabel,
+  hint,
   choices,
   onChange,
 }: {
+  /** For screen readers, the row of chips has no words over it. */
   label: string;
   addLabel: string;
-  /** Holds `{choice}`. */
-  removeLabel: string;
+  hint: string;
   choices: readonly string[];
   onChange: (_choices: string[]) => void;
 }) {
-  const labelId = useId();
-  const rootRef = useRef<HTMLDivElement>(null);
+  const hintId = useId();
+  // A choice that is off is not stored. It keeps its place here until the
+  // section closes, so a wrong tap can be taken back.
+  const [seen, setSeen] = useState(choices);
+  const row = [...seen, ...choices.filter((choice) => !seen.includes(choice))];
+  const isFull = choices.length >= MAX_PART_CHOICES;
 
-  const focusButton = (index: number) => {
-    requestAnimationFrame(() => {
-      const buttons = rootRef.current?.querySelectorAll("button") ?? [];
-      buttons[Math.min(index, buttons.length - 1)]?.focus();
-    });
+  const pick = (picked: (_choice: string) => boolean, onRow = row) => {
+    setSeen(onRow);
+    onChange(onRow.filter(picked));
   };
 
   return (
     <div
-      ref={rootRef}
       role="group"
-      aria-labelledby={labelId}
-      className="flex flex-col gap-[var(--space-200)]"
+      aria-label={label}
+      aria-describedby={hintId}
+      className="flex flex-col gap-[var(--space-600)]"
     >
-      <p
-        id={labelId}
-        className="text-medium-label text-[color:var(--color-content-default-primary)]"
-      >
-        {label}
-      </p>
       <div className="flex flex-wrap items-center gap-[var(--space-200)]">
-        {choices.map((choice, index) => (
-          <button
-            key={choice}
-            type="button"
-            aria-label={removeLabel.replace("{choice}", choice)}
-            onClick={() => {
-              onChange(choices.filter((item) => item !== choice));
-              focusButton(index);
-            }}
-            className="inline-flex min-h-[44px] max-w-full cursor-pointer items-center gap-[var(--space-150)] rounded-[var(--radius-full)] bg-[var(--color-surface-default-secondary)] p-[var(--space-300)] text-left text-medium-label text-[color:var(--color-content-default-primary)] outline-none focus-visible:shadow-[var(--shadow-focus-default)]"
-          >
-            <span className="min-w-0 [overflow-wrap:anywhere]">{choice}</span>
-            <Icon name="close" size={16} className="shrink-0" />
-          </button>
-        ))}
-        {choices.length < MAX_PART_CHOICES ? (
+        {row.map((choice) => {
+          const isPicked = choices.includes(choice);
+          return (
+            <Chip
+              key={choice}
+              label={choice}
+              selected={isPicked}
+              disabled={isFull && !isPicked}
+              onClick={() =>
+                pick((item) =>
+                  item === choice ? !isPicked : choices.includes(item),
+                )
+              }
+              className="max-w-full"
+            />
+          );
+        })}
+        {isFull ? null : (
           <AddPill
             label={addLabel}
-            size="m"
-            className={choices.length === 0 ? "-ml-[var(--space-250)]" : ""}
-            onAdd={(choice) => {
-              if (!choices.includes(choice)) onChange([...choices, choice]);
-            }}
+            className={row.length === 0 ? "-ml-[var(--space-250)]" : ""}
+            onAdd={(added) =>
+              pick(
+                (item) => item === added || choices.includes(item),
+                row.includes(added) ? row : [...row, added],
+              )
+            }
           />
-        ) : null}
+        )}
       </div>
+      <FieldNote id={hintId}>{hint}</FieldNote>
     </div>
   );
 }

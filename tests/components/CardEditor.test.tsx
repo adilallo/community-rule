@@ -1156,7 +1156,26 @@ describe("adding a section", () => {
       await press(wizard.fieldModals.badges.addOptionLabel);
       await user.keyboard(`${choice}{Enter}`);
     }
-    await press("Remove Drivers");
+    expect(
+      within(dialog()).getByRole("heading", { name: "Choices" }),
+    ).toBeInTheDocument();
+    const choices = within(dialog()).getByRole("group", {
+      name: "Which choices do people have?",
+    });
+    expect(choices).toHaveAccessibleDescription(
+      "Selected choices go in your Rule. Tap one to leave it out.",
+    );
+    // Off and on again keeps its place, off leaves it out.
+    for (const choice of ["Keepers", "Keepers", "Drivers"]) {
+      await press(choice);
+    }
+    expect(button("Keepers")).toHaveAttribute("aria-pressed", "true");
+    expect(button("Drivers")).toHaveAttribute("aria-pressed", "false");
+    await press("Done");
+    await press("Who can add people");
+    expect(
+      within(dialog()).queryByRole("button", { name: "Drivers" }),
+    ).not.toBeInTheDocument();
     await press("Done");
 
     await addSection("Percentage", "How many answer");
@@ -1408,7 +1427,7 @@ describe("an agreement of the community's own", () => {
     expect(at("Text")).toBeGreaterThan(-1);
     expect(at("Add a summary line")).toBe(at("Text") + 1);
     expect(at("Add your own section")).toBe(at("Text") + 2);
-    expect(button("Text")).toHaveAccessibleDescription("Finished Any member");
+    expect(button("Text")).toHaveAccessibleDescription("Finished. Any member");
     expect(
       button("Text").querySelector('[data-mark="finished"]'),
     ).toBeInTheDocument();

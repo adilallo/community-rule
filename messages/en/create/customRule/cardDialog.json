@@ -27,6 +27,7 @@
     "nameLabel": "Name this section",
     "contentLabel": "What does your community do?",
     "choicesLabel": "Which choices do people have?",
+    "choicesHint": "Selected choices go in your Rule. Tap one to leave it out.",
     "fileLabel": "Which file belongs here?",
     "fileHint": "You can add an image or a PDF to this agreement.",
     "percentLabel": "Starting percentage",
@@ -41,8 +42,7 @@
       "badges": "Choices",
       "upload": "File",
       "proportion": "Percentage"
-    },
-    "removeChoice": "Remove {choice}"
+    }
   },
   "nameView": {
     "title": "Name and summary",

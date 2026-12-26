@@ -33,6 +33,16 @@ export function addedPartTitle(
   return part.blockTitle.trim() || kinds[part.kind];
 }
 
+/** The title over an open section. Choices keep theirs once they have a name. */
+export function openPartTitle(
+  part: CustomMethodCardFieldBlock,
+  words: Pick<MethodCardPartRowCopy["addSection"], "kinds">,
+): string {
+  return part.kind === "badges"
+    ? words.kinds.badges
+    : addedPartTitle(part, words);
+}
+
 export function methodCardPartTitle(
   copy: MethodCardWorkingCopy,
   partId: string,

@@ -59,7 +59,7 @@ function AddedPartContent({
         <MethodCardChoicesField
           label={words.choicesLabel}
           addLabel={wizard.fieldModals.badges.addOptionLabel}
-          removeLabel={words.removeChoice}
+          hint={words.choicesHint}
           choices={part.options}
           onChange={(options) => onPart({ options })}
         />

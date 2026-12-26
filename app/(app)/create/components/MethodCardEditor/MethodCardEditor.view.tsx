@@ -10,7 +10,10 @@ import type { CreateProps } from "../../../../components/modals/Create/Create.ty
 import { useMessages } from "../../../../contexts/MessagesContext";
 import type { CustomMethodCardFieldBlock } from "../../../../../lib/create/customMethodCardFieldBlocks";
 import { changeMethodCardPart } from "../../../../../lib/create/methodCardWorkingCopy";
-import { methodCardPartTitle } from "../../../../../lib/create/methodCardPartRows";
+import {
+  methodCardPartTitle,
+  openPartTitle,
+} from "../../../../../lib/create/methodCardPartRows";
 import { CardPartRow } from "../CardPartRow";
 import { WholeWords } from "../WholeWords";
 import {
@@ -350,9 +353,15 @@ function MethodCardEditorViewComponent({
         : {}),
   };
 
+  const openAdded =
+    place.view === "part"
+      ? copy.addedParts.find((part) => part.id === place.partId)
+      : undefined;
   const heading =
     place.view === "part"
-      ? methodCardPartTitle(copy, place.partId, words)
+      ? openAdded
+        ? openPartTitle(openAdded, words.addSection)
+        : methodCardPartTitle(copy, place.partId, words)
       : place.view === "name"
         ? words.nameView.title
         : words.addSection.pickTitle;
