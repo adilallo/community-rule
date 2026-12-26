@@ -232,6 +232,17 @@ function namedShares(words: string): NamedShare[] {
   });
 }
 
+/**
+ * Whether steps ask for three quarters of a vote. Saved Rules can still hold
+ * the older wording, which names the share without its number.
+ */
+export function namesThreeQuarters(steps: string): boolean {
+  return (
+    /\bsupermajority share\b/i.test(steps) ||
+    namedShares(steps).some(({ level }) => level === CONSENSUS_DEFAULT_LEVEL)
+  );
+}
+
 function capitalized(words: string): string {
   return words.charAt(0).toUpperCase() + words.slice(1);
 }

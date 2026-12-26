@@ -1029,6 +1029,29 @@ describe("adding a section", () => {
   });
 });
 
+describe("another way to do this", () => {
+  const SETUP: CreateFlowState = {
+    selectedOrganizationTypeIds: ["workersCoop"],
+    selectedScaleIds: ["regional"],
+    selectedCommunitySizeIds: ["thirteenToOneHundred"],
+    selectedMaturityIds: ["established"],
+  };
+
+  it("is offered in the opened agreement, and the card on the deck is one button", async () => {
+    openDeck(CommunicationMethodsScreen, SETUP);
+    expect(screen.queryByText(/Another way to do this/)).toBeNull();
+    expect(cardOnDeck("signal").querySelector("a, button")).toBeNull();
+
+    await openCard("signal");
+    const line = within(dialog()).getByText(/^Another way to do this/);
+    expect(line).toHaveTextContent(/^Another way to do this WhatsApp$/);
+    await user.click(within(line).getByRole("button", { name: "WhatsApp" }));
+    expect(
+      await screen.findByRole("dialog", { name: "WhatsApp" }),
+    ).toBeInTheDocument();
+  });
+});
+
 describe("an agreement of the community's own", () => {
   it("is written as a name and a text and opens again with both", async () => {
     openDeck(CommunicationMethodsScreen);
