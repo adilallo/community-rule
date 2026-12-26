@@ -832,6 +832,30 @@ test("the Undo message has only Undo and goes away when the person moves on", as
   await expect(message).toHaveCount(0);
 });
 
+test.describe("See all on a phone", () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  for (const deck of DECKS) {
+    test(`${deck.step} starts the first agreement's words at 309`, async ({
+      page,
+    }) => {
+      await openDeck(page, deck, null);
+      await seeAll(page);
+      const top = await page
+        .locator("[data-card-id]")
+        .first()
+        .evaluate((card) => {
+          const words = document.createRange();
+          words.selectNodeContents(
+            document.createTreeWalker(card, NodeFilter.SHOW_TEXT).nextNode()!,
+          );
+          return words.getBoundingClientRect().top;
+        });
+      expect(top).toBeCloseTo(309, 0);
+    });
+  }
+});
+
 test.describe("Decisions on a phone", () => {
   test.use({ viewport: { width: 390, height: 844 } });
 

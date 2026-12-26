@@ -185,7 +185,7 @@ export function CardStackView({
         ref={listRef}
         inert={isLoading}
         aria-hidden={isLoading || undefined}
-        className={`flex w-full min-w-0 flex-col gap-[var(--space-300)] ${
+        className={`flex w-full min-w-0 flex-col gap-[var(--space-600)] md:gap-[var(--space-300)] ${
           searchOpen ? "min-h-dvh [overflow-anchor:none]" : ""
         }`}
       >
