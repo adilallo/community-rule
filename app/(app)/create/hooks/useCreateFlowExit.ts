@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useLayoutEffect, useRef } from "react";
+import type { AsyncConfirmOptions } from "../../../hooks/useAsyncConfirm";
 import type {
   CreateFlowContextValue,
   CreateFlowState,
@@ -38,7 +39,8 @@ type AppRouterLike = { push: (_href: string) => void };
 const NOT_THEIR_RULE = new Set([401, 403, 404]);
 
 /**
- * `failed` stays on the step with a message. `refused` is a guest whose answers
+ * `failed` stays on the step with a message. `kept` stays because the person
+ * chose the other draft on their account. `refused` is a guest whose answers
  * have no account to go to, or a Rule this browser may no longer change.
  * `uploading`, `uploadFailed` and `writing` are saved but stay, for a picture on
  * its way up, for one that got lost and for a dialog whose words are only on the
@@ -47,6 +49,7 @@ const NOT_THEIR_RULE = new Set([401, 403, 404]);
 export type CreateFlowExitOutcome =
   | "left"
   | "failed"
+  | "kept"
   | "refused"
   | "uploading"
   | "uploadFailed"
@@ -58,6 +61,9 @@ export type CreateFlowExitOutcome =
  *
  * Fields stay open while a save runs, and leaving empties the browser's copy.
  * So it saves again until what is stored is what is on the page.
+ *
+ * The server refuses a save that would replace another draft. Only then does
+ * this ask, and the answer covers the one draft it was asked about.
  */
 export function useCreateFlowExit({
   state,
@@ -68,6 +74,7 @@ export function useCreateFlowExit({
   user,
   isUploading = false,
   hasUploadFailed,
+  requestConfirm,
   setDraftSaveBannerMessage,
 }: {
   state: CreateFlowState;
@@ -79,6 +86,7 @@ export function useCreateFlowExit({
   isUploading?: boolean;
   /** Whether a picture failed since the press. Asked after the save. */
   hasUploadFailed?: () => boolean;
+  requestConfirm: (_opts: AsyncConfirmOptions) => Promise<boolean>;
   /** Shown when a save fails. The person stays on the step and the browser copy is kept. */
   setDraftSaveBannerMessage?: (_message: string | null) => void;
 }): () => Promise<CreateFlowExitOutcome> {
@@ -93,6 +101,8 @@ export function useCreateFlowExit({
     /** The account's draft from before this press, once it had to be fetched. */
     let accountDraft: CreateFlowState | null = null;
     let revision: string | undefined;
+    /** The save this one may replace, once that is not the page's own. */
+    let replaces: string | undefined;
 
     const stay = (outcome: CreateFlowExitOutcome, message: string | null) => {
       // Without it the next login would take this browser's copy for an older one.
@@ -175,9 +185,30 @@ export function useCreateFlowExit({
         const result = await saveDraftToServer({
           ...stored,
           ...(currentStep ? { currentStep } : {}),
+          ...(replaces ? { serverDraftRevision: replaces } : {}),
         });
-        if (result.ok === false) return stay("failed", saveFailed);
+        if (result.ok === false) {
+          if (!result.anotherDraft) return stay("failed", saveFailed);
+          if (accountDraftUnread) {
+            // Saved since it was read above. Both go together again.
+            accountDraft = null;
+            replaces = undefined;
+            continue;
+          }
+          const { saveAndExit } = messages.draftQuestion;
+          const isReplacing = await requestConfirm({
+            title: saveAndExit.title,
+            description: saveAndExit.description,
+            proceedText: saveAndExit.proceed,
+            cancelText: saveAndExit.keep,
+            keepFirst: true,
+          });
+          if (!isReplacing) return stay("kept", null);
+          replaces = result.anotherDraft;
+          continue;
+        }
         savedDraft = true;
+        replaces = result.revision ?? replaces;
         // The page does not hold all of a merged save, so it may not claim it.
         revision = accountDraftUnread ? undefined : result.revision;
       }
@@ -206,6 +237,7 @@ export function useCreateFlowExit({
     router,
     user,
     hasUploadFailed,
+    requestConfirm,
     setDraftSaveBannerMessage,
   ]);
 }

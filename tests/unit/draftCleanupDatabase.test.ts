@@ -57,6 +57,7 @@ describe.skipIf(databaseUrl === "")("Drafts after a finish on Postgres", () => {
   let owner: { id: string; email: string };
   let uploads: string;
   let slowDelete: string;
+  let lastSave: string | undefined;
 
   function request(method: string, url: string, body?: unknown) {
     return new NextRequest(`https://x.test${url}`, {
@@ -66,16 +67,20 @@ describe.skipIf(databaseUrl === "")("Drafts after a finish on Postgres", () => {
     });
   }
 
+  /** The page names its last save. Without it the next one is refused. */
   async function save(state: CreateFlowState) {
+    const payload = { serverDraftRevision: lastSave, ...state };
     const res = await SAVE_DRAFT(
-      request("PUT", "/api/drafts/me", { payload: state }),
+      request("PUT", "/api/drafts/me", { payload }),
       undefined,
     );
     expect(res.status).toBe(200);
-    return (await res.json()) as {
+    const body = (await res.json()) as {
       draft: { updatedAt: string } | null;
       alreadyFinished?: boolean;
     };
+    lastSave = body.draft?.updatedAt ?? lastSave;
+    return body;
   }
 
   async function reopen(): Promise<CreateFlowState | null> {
@@ -161,6 +166,7 @@ describe.skipIf(databaseUrl === "")("Drafts after a finish on Postgres", () => {
     vi.stubEnv("CLOUDRON_POSTGRESQL_URL", databaseUrl);
     vi.stubEnv("SESSION_SECRET", "test-pepper-16chars");
     const suffix = randomUUID().slice(0, 8);
+    lastSave = undefined;
     slowDelete = `test_slow_${suffix}`;
     owner = { id: `owner-${suffix}`, email: `owner-${suffix}@example.org` };
     await prisma.user.create({ data: owner });

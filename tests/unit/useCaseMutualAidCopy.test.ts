@@ -30,6 +30,25 @@ describe("Mutual Aid Colorado story copy", () => {
     ).toBe("Boulder County Street Medics");
   });
 
+  it("tells every partner story in the third person, outside its quotes", () => {
+    for (const story of [
+      useCasesDetail.mutualAidColorado,
+      useCasesDetail.foodNotBombs,
+      useCasesDetail.boulderCountyStreetMedics,
+    ]) {
+      const words = [
+        story.banner.title,
+        story.banner.description,
+        story.ruleCard.description,
+        story.bodyMarkdown,
+      ]
+        .join("\n")
+        .replace(/“[^”]*”/g, "");
+      expect(words).not.toMatch(/\b(we|us|our|ours|I|my)\b/i);
+      expect(story.banner.author).toBe("CommunityRule Creative Team");
+    }
+  });
+
   it("stores a February 2027 calendar date for the byline", () => {
     const post = buildUseCaseSyntheticPost(
       "mutual-aid-colorado",

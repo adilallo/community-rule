@@ -265,19 +265,22 @@ export type SaveDraftResult =
       /** Missing when nothing was stored: these answers are a finished Rule. */
       revision?: string;
     }
-  | { ok: false; message: string; status?: number };
+  | {
+      ok: false;
+      message: string;
+      status?: number;
+      /**
+       * Nothing was saved, because it would replace this save of another draft.
+       * Sent back as `serverDraftRevision` it allows exactly that.
+       */
+      anotherDraft?: string;
+    };
 
-async function errorBodyMessage(res: Response): Promise<string> {
-  try {
-    const data: unknown = await res.json();
-    const msg = readApiErrorMessage(data);
-    if (msg !== "Request failed") return msg;
-  } catch {
-    /* non-JSON body */
-  }
-  const statusText = res.statusText?.trim();
-  if (statusText) return statusText;
-  return "Save failed";
+function anotherDraftFromBody(data: unknown): string | undefined {
+  const details = (data as { details?: { anotherDraft?: unknown } } | null)
+    ?.details;
+  const revision = details?.anotherDraft;
+  return typeof revision === "string" ? revision : undefined;
 }
 
 /**
@@ -304,6 +307,11 @@ export async function deleteServerDraft(revision?: string): Promise<boolean> {
   }
 }
 
+/**
+ * Save the account's draft. `state.serverDraftRevision` names the save these
+ * answers were made from. The server refuses to put them in the place of any
+ * other draft.
+ */
 export async function saveDraftToServer(
   state: CreateFlowState,
 ): Promise<SaveDraftResult> {
@@ -321,11 +329,17 @@ export async function saveDraftToServer(
       const revision = data?.draft?.updatedAt;
       return { ok: true as const, ...(revision ? { revision } : {}) };
     }
-    const message = await errorBodyMessage(res);
+    const data = await safeParseJsonResponse(res);
+    const message = readApiErrorMessage(data);
+    const anotherDraft = anotherDraftFromBody(data);
     return {
       ok: false as const,
-      message,
+      message:
+        message === "Request failed"
+          ? res.statusText?.trim() || "Save failed"
+          : message,
       status: res.status,
+      ...(anotherDraft ? { anotherDraft } : {}),
     };
   } catch {
     return {
