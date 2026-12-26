@@ -11,7 +11,7 @@ public/
     icons/              # UI chrome (close) + FeatureGrid card glyphs
     logos/              # Brand + social lockups
       partners/         # Logo wall partner SVGs (kebab org slug)
-    marketing/          # Hero, OG share images, feature panels, section numbers, avatars, banners, book cover, how-it-works product pictures
+    marketing/          # Hero, OG share images, feature panels, section numbers, avatars, banners, book cover
     case-study/         # CaseStudy card SVG artwork (canonical)
     shapes/             # Decorative ornaments (stats, quotes, unions, content shapes)
     vector/             # Use-case group marks
