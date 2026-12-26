@@ -65,7 +65,8 @@ export async function goBackInDialog(page: Page) {
  * in the same frame, which nobody sees. An intersection observer measures as
  * the last step before the paint.
  *
- * @param mayBeMissing Leaves out frames without the element. Otherwise the first one throws in the page and ends the recording.
+ * @param mayBeMissing Leaves out frames without the element. Otherwise one such
+ * frame makes the returned function throw.
  * @returns A function that waits half a second more and gives every top.
  */
 export async function recordPaintedTops(
@@ -73,30 +74,33 @@ export async function recordPaintedTops(
   selector: string,
   { mayBeMissing = false } = {},
 ): Promise<() => Promise<number[]>> {
-  const recorder = await page.evaluateHandle(
-    ([target, mayBeMissing]) => {
-      const tops: number[] = [];
-      let frame = 0;
-      const onFrame = () => {
-        const element = document.querySelector(target);
-        const beforePaint = new IntersectionObserver(([entry]) => {
-          tops.push(entry!.boundingClientRect.top);
-          beforePaint.disconnect();
-        });
-        if (element || !mayBeMissing) beforePaint.observe(element!);
-        frame = requestAnimationFrame(onFrame);
-      };
-      onFrame();
-      return { tops, stop: () => cancelAnimationFrame(frame) };
-    },
-    [selector, mayBeMissing] as const,
-  );
-  return () =>
-    recorder.evaluate(async ({ tops, stop }) => {
+  const recorder = await page.evaluateHandle((target) => {
+    const record = { tops: [] as number[], missing: 0, stop: () => {} };
+    const onFrame = () => {
+      const element = document.querySelector(target);
+      const beforePaint = new IntersectionObserver(([entry]) => {
+        record.tops.push(entry!.boundingClientRect.top);
+        beforePaint.disconnect();
+      });
+      if (element) beforePaint.observe(element);
+      else record.missing += 1;
+      const frame = requestAnimationFrame(onFrame);
+      record.stop = () => cancelAnimationFrame(frame);
+    };
+    onFrame();
+    return record;
+  }, selector);
+  return async () => {
+    const { tops, missing } = await recorder.evaluate(async (record) => {
       await new Promise((done) => setTimeout(done, 500));
-      stop();
-      return tops;
+      record.stop();
+      return { tops: record.tops, missing: record.missing };
     });
+    if (missing > 0 && !mayBeMissing) {
+      throw new Error(`"${selector}" was missing in ${missing} frames`);
+    }
+    return tops;
+  };
 }
 
 /** The server log of a local run with no mail server, where the links are written. */
