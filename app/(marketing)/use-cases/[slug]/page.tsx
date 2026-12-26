@@ -70,7 +70,8 @@ export default async function UseCaseDetailPage({ params }: PageProps) {
   const detail = messages.pages.useCasesDetail;
   const entry = getUseCaseDetailEntry(slug, detail);
   const syntheticPost = buildUseCaseSyntheticPost(slug, detail);
-  const { ruleCard, askOrganizer } = entry;
+  const { ruleCard, askOrganizer, hasWhiteText } = entry;
+  const filledButtonClass = hasWhiteText ? "button-white" : "";
   const { storyActions } = messages.pages.useCases;
 
   const structuredData = {
@@ -127,7 +128,7 @@ export default async function UseCaseDetailPage({ params }: PageProps) {
       />
 
       <div
-        className="section-tint min-h-screen"
+        className={`section-tint min-h-screen ${hasWhiteText ? "section-white-text" : ""}`.trimEnd()}
         style={{ "--section-surface": entry.pageBackground } as CSSProperties}
       >
         <ContentBanner
@@ -138,6 +139,7 @@ export default async function UseCaseDetailPage({ params }: PageProps) {
             description: ruleCard.description,
             backgroundColor: ruleCard.backgroundColor,
             iconPath: ruleCard.iconPath,
+            iconWhite: hasWhiteText,
             href: `/use-cases/${slug}/rule`,
           }}
         />
@@ -155,6 +157,7 @@ export default async function UseCaseDetailPage({ params }: PageProps) {
           ruleHref={`/use-cases/${slug}/rule`}
           readRule={storyActions.readRule}
           createRule={storyActions.createRule}
+          filledButtonClass={filledButtonClass}
         />
 
         <AskOrganizer
@@ -162,6 +165,7 @@ export default async function UseCaseDetailPage({ params }: PageProps) {
           subtitle={askOrganizer.subtitle}
           buttonText={askOrganizer.buttonText}
           palette="inverse"
+          buttonClassName={filledButtonClass}
         />
       </div>
     </>

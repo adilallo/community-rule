@@ -1,8 +1,10 @@
 {
   "mutualAidColorado": {
-    "pageBackground": "var(--color-surface-invert-brand-lavender)",
+    "pageBackground": "var(--color-surface-default-brand-mutual-aid)",
+    "hasWhiteText": true,
     "title": "Mutual Aid Colorado",
-    "summary": "Mutual Aid Colorado connects mutual aid groups across the state. Print shops and supply routes grew out of those connections and belong to the groups that run them.",
+    "shortName": "MAC",
+    "summary": "Mutual Aid Colorado connects people, groups and resources across the state.",
     "document": {
       "sections": [
         {
@@ -10,23 +12,27 @@
           "entries": [
             {
               "title": "Solidarity",
-              "body": "We stand with mutual aid groups across Colorado as equals, never as their boss or their charity. We share what we have across regions. It pulls against favoring the groups we already know."
+              "body": "We stand with mutual aid groups across Colorado and do not run them. A small core holds the keys, so power is uneven. We hand over what we can when groups want it. We are off track when we speak for a group without asking or when most of our help goes to two cities."
             },
             {
               "title": "Common ownership",
-              "body": "People should own and govern what they depend on together, from co-ops to community land trusts. What we help start belongs to the people who use it, never to MAC. It pulls against control."
+              "body": "People should govern what they depend on together. MAC looks after some of it for now. We do not sell it, lock it up or use it to get our way. We are off track when one person holds the only key to something or when a group cannot take its listing down and leave."
             },
             {
               "title": "Prefiguration",
-              "body": "We build the economy we want in how we work now. Our own money, meetings and decisions model the solidarity economy we are seeding. It pulls against shortcuts."
+              "body": "Prefiguration means practicing now the world we want. We do it where we can and we do not expect to get all the way there until everyone has enough. MAC is an interstitial organization, which means it works in the gaps of the world as it is, with laws, tools and money we did not choose. It is a vehicle and not a finished example. It has set roles and is not fully horizontal. Each step should leave groups more able to run things without us. We are off track when a step makes groups need us more, when we decide in a side chat, when something temporary has no date or when we use “we are not there yet” as an excuse."
             },
             {
               "title": "Trust",
-              "body": "Our network runs on relationships built over time. We keep our word, admit mistakes quickly and give people time to earn a place. It pulls against growing fast."
+              "body": "We keep our word, admit mistakes quickly and give people time to earn a place. We are off track when we share a private place or a name without a yes or when someone waits past their year without an answer."
             },
             {
               "title": "Joy",
-              "body": "Parties, shared meals and trips are part of the work, not a break from it. We gather across regions and celebrate what groups build. It pulls against urgency."
+              "body": "Parties, shared meals and trips are part of the work. We are off track when three months go by and we only met to fix things or when someone works sick."
+            },
+            {
+              "title": "What never waits",
+              "body": "We will miss some steps. Four things never wait. We ask before we share, keep people safe, tell the truth and let anyone leave. The log lists what we have not built yet, each with a next step and a date. After a second missed date we take on nothing new until it is done."
             }
           ]
         },
@@ -34,19 +40,80 @@
           "categoryName": "Communication",
           "entries": [
             {
-              "title": "Signal",
+              "title": "Day to day talk",
+              "body": "We use Signal. One chat is for the core and probationary members. A second one adds one or two people from each member group.",
               "blocks": [
                 {
-                  "label": "Core principle and scope",
-                  "body": "All communication for Mutual Aid Colorado happens on Signal. We keep our talk on Signal to protect the groups in the network."
+                  "label": "What stays out",
+                  "body": "Private matters about a person stay out of both chats."
+                }
+              ]
+            },
+            {
+              "title": "Our record",
+              "body": "We write decisions down in a log. Big decisions, changes to the shared work and safety steps go in the same week.",
+              "blocks": [
+                {
+                  "label": "What it says",
+                  "body": "The date, what we decided, who agreed and why. Private matters are logged with no names. The log never holds a password, a home address, a donor’s name, a bank detail or why someone needed help. Safety steps count at once and are logged after."
                 },
                 {
-                  "label": "How it works",
-                  "body": "We maintain highly structured channels to keep our digital workspace organized. The Announcements channel holds our agreements and how we share resources. Day-to-day management of regional supply chains (moving physical goods, coordinating print shop shifts, handling logistical emergencies) happens in specific, encrypted group chats or shared platforms."
+                  "label": "Who can read what",
+                  "body": "Anyone can read this Rule. Member groups also get the group operating manual and can read the shared log at any time. The shared log has changes to the shared work, budget rounds and big decisions that affect groups. A group that asks gets a true answer. If we cannot keep a date in this Rule we say why in the log and set one new one. We never move a date about danger, harm, a group’s own listing, a group’s say or a person waiting for an answer."
+                }
+              ]
+            },
+            {
+              "title": "Meetings",
+              "body": "The core meets once a month.",
+              "blocks": [
+                {
+                  "label": "Twice a year",
+                  "body": "Every sixth meeting we also check the keys, read this Rule and ask how everyone is doing. Member groups are welcome at that one and nobody has to come."
+                }
+              ]
+            },
+            {
+              "title": "People who write to us",
+              "body": "We look at the mail at least every two days and the log says whose turn it is. Someone answers within a week.",
+              "blocks": [
+                {
+                  "label": "Who sees it",
+                  "body": "Only the core and the people doing that job can read what people send. We delete it and our copies within thirty days after the request is finished unless the law makes us keep it."
+                }
+              ]
+            },
+            {
+              "title": "What we publish",
+              "body": "A group’s listing stays in its own words. We start from what the group already made public and we say if the group has confirmed it.",
+              "blocks": [
+                {
+                  "label": "Private places and names",
+                  "body": "A home, a private place or anything that could put someone at risk stays off until someone who speaks for the group says yes to the exact words. The group can take that yes back at any time."
                 },
                 {
-                  "label": "Norms",
-                  "body": "Tactical channels must be kept absolutely clear of policy debates or social chatter. This ensures drivers and logistics volunteers can quickly access the real-time information they need to keep people safe and supplied."
+                  "label": "Taking things down",
+                  "body": "We take a listing down within two days of seeing the message from the group. We hide anything dangerous as soon as we see the message. Once a year we ask each group if its words are still right and safe."
+                }
+              ]
+            },
+            {
+              "title": "Names and credit",
+              "body": "The work a group does is its own. MAC can talk about what its members do. We do not speak for a group.",
+              "blocks": [
+                {
+                  "label": "Using MAC’s name",
+                  "body": "A member group can say it is a member at any time. It cannot say it speaks for MAC. It asks before it uses the MAC logo or names MAC as a host or a partner and the core answers within a week."
+                }
+              ]
+            },
+            {
+              "title": "If police or a court asks",
+              "body": "We ask for a copy of the paper and call a lawyer the same day. If there is no paper or no judge signed it we say we do not agree. A subpoena may not have a judge on it and still counts, so we take it and note the date. If a judge signed a search warrant or officers go ahead anyway we do not get in the way. We write down what they take. We never lie or hide anything and we give only what the law makes us give.",
+              "blocks": [
+                {
+                  "label": "Telling the group",
+                  "body": "We ask the lawyer before we tell a group it touches and tell it as soon as the law allows. When a legal demand arrives or we can see one coming we stop deleting what it could cover. That includes chats that delete themselves."
                 }
               ]
             }
@@ -56,36 +123,90 @@
           "categoryName": "Membership",
           "entries": [
             {
-              "title": "Membership agreement",
+              "title": "The core",
+              "body": "The people who make the big decisions. Any one of them can stop one. We keep it very small and close so we can say hard things early. There is no set number. We offer work to groups before we add a person.",
               "blocks": [
                 {
-                  "label": "Eligibility and philosophy",
-                  "body": "We are a small, experimental group building civic infrastructure to connect mutual aid groups across Colorado. Access to shared physical infrastructure (like the print shop and supply vehicles) comes with the responsibility of stewardship."
+                  "label": "How it starts",
+                  "body": "The people who start the core did not do a probationary year. This Rule starts the day the core agrees to it. The group chat and notices start with the first member group and from then on groups hear before anything big is decided."
                 },
                 {
-                  "label": "Joining process",
-                  "body": "Groups and core organizers who use the shared tools agree to follow these agreements."
+                  "label": "Who joins after that",
+                  "body": "A person can join after about a year as a probationary member. The core posts it like any big decision and they join after fourteen days if nobody in the core objects."
                 },
                 {
-                  "label": "Expectations and removal",
-                  "body": "Members are expected to actively steward and maintain these shared assets. This ensures that the equipment remains in good working order for the next autonomous group that needs it."
+                  "label": "What it asks",
+                  "body": "A core member comes to the monthly meeting, holds at least one job and shares every key. They say what hours they can give and say early when they cannot finish something. After three missed meetings in a row we ask what would help and if they want to step back. We never ask for money, work while sick or answers at all hours."
+                },
+                {
+                  "label": "Stepping back",
+                  "body": "Anyone in the core can step back for up to six months without giving a reason. Two or more who are left can still decide but nobody joins the core meanwhile. After that they come back or leave. They can be invited again."
+                },
+                {
+                  "label": "When we are close",
+                  "body": "Being friends is fine. If a decision gives money or work to one of us or to our partner, family, housemate, business or group that person says so and stays out of it. A close friend steps out if anyone in the core asks. If that leaves one person they decide and tell member groups why."
                 }
               ]
             },
             {
-              "title": "Join by contributing",
+              "title": "Probationary members",
+              "body": "Someone we invited to work with us for about a year before the core decides. We invite people and do not take requests.",
               "blocks": [
                 {
-                  "label": "Eligibility and philosophy",
-                  "body": "The core is invitation only and takes years to join. Provisional core members are part of every core meeting and proposal and can raise any concern, but they cannot block a decision."
+                  "label": "The invitation",
+                  "body": "Groups can point us to someone. A core member works with them first and then suggests them. The whole core agrees before anyone asks them. We tell others only when that person says it is fine."
                 },
                 {
-                  "label": "Joining process",
-                  "body": "A full core member who has worked with someone proposes inviting them, and the full core agrees by lazy consensus. The person becomes a provisional core member once they have read this manual and said yes to it. The path to full core lasts at least two years, and in that time they hold a regional relationship, co-lead a project and come to most core meetings."
+                  "label": "The first week",
+                  "body": "We write down together what their job is, what they want to learn and what we hope to see. They run that job but do not have the last word on big things this year. The year starts that day and the date goes in the log."
                 },
                 {
-                  "label": "Expectations and removal",
-                  "body": "A full core member who misses three core meetings in a row without taking leave stops counting as active until they come to one. Any core member can step back for up to six months without losing their place."
+                  "label": "The year",
+                  "body": "They can come to every core meeting, read the log and propose anything. Their objections are written down and answered. Every three months core members take turns to ask how we are doing and say how they are doing. If we have a doubt we say it then."
+                },
+                {
+                  "label": "The answer",
+                  "body": "The core answers in person within thirty days after the year ends and gives its reason. It says yes, no or asks once for up to six more months. If the answer is late the core says why and gives it within fourteen days. They can leave at any time."
+                }
+              ]
+            },
+            {
+              "title": "Member groups",
+              "body": "A group that said yes to being one. It runs itself and MAC has no say in how. If we ever hold its money we agree in writing on what we answer for. A listing does not make a group a member.",
+              "blocks": [
+                {
+                  "label": "Joining",
+                  "body": "Any mutual aid group in Colorado can apply. It reads the group operating manual first. If nobody in the core objects in fourteen days both sides sign a short agreement. It names one or two people who can speak for it and can change them at any time. Nobody in the core or on probation speaks for a group."
+                },
+                {
+                  "label": "What we ask",
+                  "body": "It follows the group operating manual when it does MAC work and tells us when something listed in its area is wrong. There are no dues and no meetings. The core can end the membership of a group that does not take part and its listing stays up."
+                },
+                {
+                  "label": "Leaving",
+                  "body": "A group can leave at any time and take its words with it. Its listing stays or goes as it wishes. If a group splits both parts can stay and we hide the old listing until each part gives us its own words."
+                }
+              ]
+            },
+            {
+              "title": "People in member groups",
+              "body": "They are welcome at our open meetings and events. We keep no list of them and they owe us nothing."
+            },
+            {
+              "title": "When only one core member is active",
+              "body": "Everyone else has stepped back, has left or is not answering. Everything big waits and so do changes to the shared work and to this Rule.",
+              "blocks": [
+                {
+                  "label": "Keeping things running",
+                  "body": "The active person runs the directory, the calendar and the mail, pays the bills that keep those online and takes things down for safety. Someone who is resting is not replaced."
+                },
+                {
+                  "label": "When the core is down to one",
+                  "body": "Everyone else has left or died, has not come back after a break or has not answered for sixty days. The one who is left looks for a second person within ninety days and asks a probationary member first. They tell member groups who it is and answer any concern first."
+                },
+                {
+                  "label": "The second person",
+                  "body": "They decide together for a year and then join in the usual way. This is the only way anyone joins early. If nobody is found we offer the work to member groups or close well."
                 }
               ]
             }
@@ -95,48 +216,77 @@
           "categoryName": "Decision-making",
           "entries": [
             {
-              "title": "Consensus decision-making",
+              "title": "Big decisions",
+              "body": "The core does not count votes. It asks member groups, listens and then decides unless this Rule says something is theirs.",
               "blocks": [
                 {
-                  "label": "Core principle",
-                  "body": "We make the big decisions together. For strategic changes, the core organizing team takes the time to have deep conversations and build genuine agreement. This ensures our infrastructure is guided by our collective values, rather than just being driven by whoever speaks the loudest."
+                  "label": "Which part to use",
+                  "body": "If more than one part fits use the first that fits. Safety, a group’s own request about its own listing, big decisions, the shared work, everyday work. Calling something a big decision never takes away a group’s no on the shared work."
                 },
                 {
-                  "label": "Applicable scope",
-                  "body": "Strategic decisions, shared network values, and organization-wide policy changes."
+                  "label": "Big decisions",
+                  "body": "We use lazy consent. Someone in the core posts a plan and it goes ahead after fourteen days if nobody in the core objects. Silence counts as a yes once everyone in the core who is not on a break has seen the post. This covers what MAC is for, money, legal papers, who joins the core, who becomes a member group, new projects, public positions and closing. We tell probationary members the same day. We tell member groups when it affects them, answer what they say and then decide. If part of it cannot wait everyone in the core can say yes to doing that part now and we tell them that day. A public position never speaks for member groups. An objection stops the plan while we talk. If we do not agree after two meetings things stay as they are."
                 },
                 {
-                  "label": "Consensus level",
-                  "body": "100%"
+                  "label": "What yes and no mean",
+                  "body": "Silence means I can live with this. Not yet is a fair answer and it counts as an objection. Whoever objects also says what would change it. Anyone can say I will not help but I will not stop it."
                 },
                 {
-                  "label": "Step-by-step instructions",
-                  "body": "Core members openly discuss strategic issues and collaboratively shape proposals. Once a proposal is drafted, it is presented to the full core organizing team. We deliberate, address concerns, and refine the proposal together until every core member can consent to its adoption."
-                },
-                {
-                  "label": "Objections and deadlocks",
-                  "body": "If a core member objects to a proposal, the group must make a good faith effort to resolve their concerns and modify the plan. However, we do not let the perfect be the enemy of the good. If multiple good faith attempts to find consensus fail, and a decision must be made to keep the infrastructure functioning, we trigger a fallback mechanism: the proposal passes with three quarters of the core organizing team."
+                  "label": "What stays with the core",
+                  "body": "Money, who belongs, conflict and harm, legal papers, this Rule and what MAC is for. Member groups are asked when something affects them. They cannot overrule the core or take its place."
                 }
               ]
             },
             {
-              "title": "Delegated Do-ocracy",
+              "title": "The shared work",
               "blocks": [
                 {
-                  "label": "Core principle",
-                  "body": "To manage a statewide logistics operation without bottlenecks, authority must be distributed. Working groups decide inside their own area so goods keep moving."
+                  "label": "What groups run together",
+                  "body": "Member groups decide how they share supplies and skills. Any of them can post an idea in the group chat and it goes ahead after fourteen days if no group says no. If one does the idea changes or goes ahead without that group. It waits if someone could be harmed. The core does not have to propose it or pass it. It cannot spend money from MAC, speak in the name of MAC or give a group work it did not agree to."
                 },
                 {
-                  "label": "Applicable scope",
-                  "body": "Statewide logistics, specialized operational domains, and day-to-day physical infrastructure (e.g., operating the print shop, driving supply routes, managing the warehouse floor)."
+                  "label": "The shared work",
+                  "body": "This covers what a listing has to have, when one comes off and what goes on the calendar. The core posts a change in the group chat and the log fourteen days before it starts. Each post ends with the same line. If this does not work for your group tell us by this date and it waits. If we hear nothing it starts."
                 },
                 {
-                  "label": "Step-by-step instructions",
-                  "body": "We explicitly map our arenas of operation so specialized working groups have full authority over their specific domains. Within these domains, individual volunteers are empowered to make immediate operational choices (like organizing inventory or adjusting a supply route) to keep goods moving efficiently, without waiting for a statewide assembly’s approval."
+                  "label": "When a group says no",
+                  "body": "Anyone who speaks for the group can say it and only has to tell us what does not work. We talk within fourteen days and look first for a way that leaves that group out. If we have not worked it out in thirty days the change is dropped. If the group stops answering in that time it goes ahead. A group that missed the post has thirty days after the change starts to say no and we pause it for that group. What the law or someone’s safety needs can start at once and we talk after."
                 },
                 {
-                  "label": "Objections and deadlocks",
-                  "body": "Authority has limits based on impact. If an individual’s logistical experiment is irreversible, highly costly, or could permanently alter the shared infrastructure, they must pause and seek guidance from the relevant Working Group. If a Working Group’s decision will have a material, network-wide impact or disrupt another team, they must coordinate with the affected groups or escalate to a broader coordination body."
+                  "label": "When consensus is abused",
+                  "body": "A no that stops a change for everyone is a block. It is a principled objection when the change would harm people or go against what MAC is for. Blocking again and again to stall things or gain leverage is obstruction. It lets one group rule over all the others."
+                },
+                {
+                  "label": "Who proposes",
+                  "body": "Only people in the core chat propose changes to the shared work. That is the core and probationary members. A group that wants to propose one needs someone the core has invited."
+                }
+              ]
+            },
+            {
+              "title": "Everyday work",
+              "body": "Whoever does a job decides how when it is small and easy to undo. That covers fixing a listing, adding a dated event, ordinary posts and answering mail. Taking a political side is a public position. One core member decides alone how the website looks and works until 30 June 2027 unless the core agrees to keep it. That does not cover what a listing has to have, what we promise people or who holds keys.",
+              "blocks": [
+                {
+                  "label": "Money",
+                  "body": "Today we hold no shared money and take no gifts. That changes only when the core agrees a money plan, everything the plan needs first is done and the log says so. Until then we can introduce a giver to a group that says yes. Nobody spends for MAC and expects it back unless the core agreed first."
+                },
+                {
+                  "label": "Safety",
+                  "body": "Anyone in the core can hide a listing, an event or a page at once when someone could get hurt. They tell the rest of the core and the group within a day. It comes back when the danger is gone and the group says yes. If the core and the group do not agree within fourteen days the core decides. A private place or a name never comes back without the group’s yes."
+                },
+                {
+                  "label": "Keys",
+                  "body": "At least two people can open everything we depend on. That means the domain, site, code, mail, forms, chats, social accounts, log and this Rule. Until that is true it is our first job. Having a key does not give anyone the right to decide. Nobody locks out another core member or moves an account unless the core agreed. Each person uses their own login where they can. When someone leaves we change the passwords that week. If a phone is taken or an account is broken into we sign it out that day and help the person back in safely. Big decisions wait for them."
+                }
+              ]
+            },
+            {
+              "title": "Changing this Rule",
+              "body": "Anyone in the core or a probationary member can propose a change. Everyone gets the words and the reason fourteen days ahead. It passes by lazy consent like any big decision and we answer every concern in the log. Member groups hear about a change that affects them but cannot stop it. No change can take away a group’s control of its own words, its private places and its name or its right to leave. A group we have asked to leave still counts until it has left.",
+              "blocks": [
+                {
+                  "label": "Legal papers",
+                  "body": "Member groups hear thirty days before if they change anything for groups. The papers carry the powers in this Rule as far as the law allows. We say which promises they cannot carry and why."
                 }
               ]
             }
@@ -146,46 +296,66 @@
           "categoryName": "Conflict management",
           "entries": [
             {
-              "title": "Conflict ladder",
+              "title": "Talk first",
+              "body": "Talk to each other. If it is still stuck you are welcome to ask the core for support. It does not promise to help and may refer you to someone who can. If someone was harmed skip this and go to the next part."
+            },
+            {
+              "title": "When someone is harmed",
+              "body": "If someone is in danger now do not wait for us. Tell anyone in the core or someone your group trusts. We aim to reply within two days. Anyone can go to the police or to court at any time.",
               "blocks": [
                 {
-                  "label": "Core principle",
-                  "body": "Most trouble is a disagreement about the work, and it climbs a ladder one step at a time."
+                  "label": "If a child may be abused or neglected",
+                  "body": "We do not look into it ourselves. We call the Colorado child abuse hotline or the police right away."
                 },
                 {
-                  "label": "Applicable scope",
-                  "body": "Disagreements about the work. Harm takes other paths, and conflicts between other groups stay theirs to settle."
+                  "label": "Mediation",
+                  "body": "We never suggest it when it is about violence, sexual harm or a child."
                 },
                 {
-                  "label": "Process protocol",
-                  "body": "The two people talk one on one. If that fails, each brings a friend, and the friends try to settle it on their behalf. If that fails, a mediator hears both sides and proposes what happens next."
+                  "label": "Who handles it",
+                  "body": "Not the person it is about and nobody close to them. We can ask someone to stay out of our spaces while we work it out. We ask the person who was harmed before we tell anyone else. If people in a group may be at risk we tell the group what it needs to keep them safe."
                 },
                 {
-                  "label": "Restoration and fallbacks",
-                  "body": "A big gap in power between the two people skips the first step. A case never moves back down the ladder."
+                  "label": "If it is about someone in the core",
+                  "body": "Tell another core member in private, not through the shared mail. They hear it and decide what to do if anything. A report on its own changes nothing. They can look into it. If the two are close they say so. The core does not arrange an outside service. Nobody loses their place for raising something honestly or going to the police, a court or an agency."
+                },
+                {
+                  "label": "Their group",
+                  "body": "What one person did does not end their group’s membership."
                 }
               ]
             },
             {
-              "title": "Mediation",
+              "title": "When the trouble is with the core",
+              "body": "A member group or a probationary member can tell anyone in the core. The core answers in writing within fourteen days."
+            },
+            {
+              "title": "Asking a person to leave",
+              "body": "We ask someone in the core or on probation to leave only after the steps above and only when everyone else in the core agrees.",
               "blocks": [
                 {
-                  "label": "Core principle",
-                  "body": "At four or five people we are too few to hear our own hard cases, so an outside mediator both sides accept hears them."
+                  "label": "When someone is close to them",
+                  "body": "Their partner, family or housemate does not count in that. If that leaves only one person the next part applies."
                 },
                 {
-                  "label": "Applicable scope",
-                  "body": "When the friends cannot settle it, a mediator hears both sides and proposes what happens next."
-                },
-                {
-                  "label": "Process protocol",
-                  "body": "Our list of outside help names two mediators. If the two sides cannot agree on one within fourteen days, the full core members who are not involved choose one. MAC pays for mediation within our spending limits or by a decision of the full core."
-                },
-                {
-                  "label": "Restoration and fallbacks",
-                  "body": "After every trip, gathering and big project we debrief within a week. We ask what went well, what to change and who needs care, and we note the changes in our records."
+                  "label": "If it comes down to two people",
+                  "body": "Neither can remove the other. If they are still stuck after thirty days the core stops making new decisions, they both keep their keys and everything keeps running. The core can ask an outside mediation service to help. If it is stuck after sixty more we split the work or end it fairly. The name, the domain and the directory go to whoever will keep them open for the groups."
                 }
               ]
+            },
+            {
+              "title": "Ending a group’s membership",
+              "body": "Talking comes first. The core can end a membership when a group went against the group operating manual, put someone at risk, keeps MAC from working or does not take part. One honest no is never a reason. If a group uses consensus to stop MAC from working the core can end its membership on its own. A group that wants another one out makes the case to the core in private, with the story and what shows it. The other group hears it and can answer first unless that would put someone at risk.",
+              "blocks": [
+                {
+                  "label": "How it happens",
+                  "body": "Everyone in the core has to agree and it can happen the same day. We give the group a short written reason and give it back its own words. Other member groups hear after that it has left."
+                }
+              ]
+            },
+            {
+              "title": "If MAC closes",
+              "body": "We tell member groups sixty days before. Each group gets its own listing back. We offer them the directory and the calendar first, as far as the law allows. Nothing left over goes to the core."
             }
           ]
         }
