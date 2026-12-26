@@ -63,7 +63,7 @@ export default function SketchSheet({
         aria-hidden={hidden}
         className="flex flex-col gap-[var(--space-400)] px-[var(--space-500)] pt-[var(--space-800)] pb-[var(--space-400)]"
       >
-        <p className="font-bricolage-grotesque text-medium-heading">
+        <p className="font-bricolage-grotesque text-medium-heading wrap-anywhere">
           {name.map((line) => (
             <span key={line} className="block">
               {line}

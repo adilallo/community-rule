@@ -47,7 +47,7 @@ const Logo = memo<LogoProps>(
         iconSize: "w-[27px] h-[27px]",
       },
       footer: {
-        containerHeight: "h-[41px] md:h-[56px] lg:h-[82px]",
+        containerHeight: "min-h-[41px] flex-wrap md:min-h-[56px] lg:min-h-[82px]",
         gap: "gap-[6.21px] md:gap-[8.49px] lg:gap-[12.43px]",
         textSize:
           "text-[22.75px] md:text-[31.08px] lg:text-[45.51px]",
