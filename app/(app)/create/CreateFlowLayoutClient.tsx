@@ -420,12 +420,15 @@ function CreateFlowLayoutContent({
 
   const sendInvitations = () => {
     if (!sessionResolved) return;
-    if (!takeTypedAddress()) return;
+    const stakeholderEmails = takeTypedAddress();
+    if (!stakeholderEmails) return;
     if (sessionUser === null) {
+      // Another tab can change the draft while the login is open.
+      const pressed = { ...state, stakeholderEmails };
       openLogin({
         variant: "invite",
         nextPath: createFlowStepPathWithSyncDraft("confirm-stakeholders"),
-        onSent: (_email, sent) => sent && setInvitesPending(sent),
+        onSent: (_email, sent) => sent && setInvitesPending(pressed, sent),
       });
       return;
     }

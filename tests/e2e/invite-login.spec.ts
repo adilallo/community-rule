@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import inviteCopy from "../../messages/en/create/reviewAndComplete/confirmStakeholders.json";
 import loginCopy from "../../messages/en/pages/login.json";
@@ -115,6 +116,72 @@ test.describe("inviting with a login by email", () => {
     await readLinkFor(typed);
   });
 
+  test("a person another tab adds before the link is asked for is not invited without a new press", async ({
+    page,
+    context,
+  }, testInfo) => {
+    const stamp = `${testInfo.project.name}-${Date.now()}`.toLowerCase();
+    const [added, typed, late, email] = [
+      "ana-2",
+      "sam-2",
+      "kim-2",
+      "maya-2",
+    ].map((name) => `${name}-${stamp}@example.org`);
+    await page.setExtraHTTPHeaders({ "x-forwarded-for": `e2e-t-${stamp}` });
+    await openInviteStep(page);
+    await addressBox(page).fill(added);
+    await button(page, inviteCopy.add).click();
+    await expect(page.getByText(added)).toBeVisible();
+    await addressBox(page).fill(typed);
+    await button(page, inviteCopy.sendInvitations).click();
+    await expect(
+      page.getByRole("dialog", { name: loginCopy.inviteTitle }),
+    ).toBeVisible();
+
+    const other = await context.newPage();
+    await other.goto("/create/confirm-stakeholders", {
+      waitUntil: "networkidle",
+    });
+    await expect(other.getByText(typed)).toBeVisible();
+    await addressBox(other).fill(late);
+    await button(other, inviteCopy.add).click();
+    await expect(other.getByText(late)).toBeVisible();
+    await expect
+      .poll(() =>
+        page.evaluate(() =>
+          window.localStorage.getItem("create-flow-anonymous"),
+        ),
+      )
+      .toContain(late);
+    await other.close();
+
+    await askForLink(page, email);
+    const published: string[][] = [];
+    page.on("request", (request) => {
+      if (request.method() !== "POST") return;
+      if (!request.url().endsWith("/api/rules")) return;
+      published.push(request.postDataJSON().stakeholderEmails);
+    });
+    await confirmLink(page, await readLinkFor(email));
+    await expect(page).toHaveURL(/\/create\/confirm-stakeholders$/);
+    for (const person of [added, typed, late]) {
+      await expect(page.getByText(person)).toBeVisible();
+    }
+    const send = button(page, inviteCopy.sendInvitations);
+    await expect(send).toBeEnabled();
+    await page.waitForLoadState("networkidle");
+    expect(published).toEqual([]);
+    const log = readFileSync(serverLog, "utf8");
+    expect(
+      [added, typed, late].filter((person) => log.includes(` for ${person}: `)),
+    ).toEqual([]);
+
+    await send.click();
+    await expect(page).toHaveURL(/\/create\/completed/, { timeout: 20_000 });
+    expect(published).toEqual([[added, typed, late]]);
+    await readLinkFor(late);
+  });
+
   testWithStoredFiles(
     "a changed value and a logo waiting for the login need no second press",
     async ({ page }, testInfo) => {
@@ -140,11 +207,15 @@ test.describe("inviting with a login by email", () => {
         .first()
         .click();
       const value = page.getByRole("dialog");
-      await value.getByRole("button", { name: /We tend the soil/ }).click();
+      await value
+        .getByRole("button", {
+          name: "What does this value mean to your community?",
+        })
+        .click();
       await value.getByRole("textbox").fill(meaning);
       await button(page, "Save").click();
       await expect(value.getByText(meaning)).toBeVisible();
-      await page.keyboard.press("Escape");
+      await button(page, "Save").click();
       await expect(value).toHaveCount(0);
 
       await stageLogo(page);

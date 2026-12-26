@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { useEffect } from "react";
 import userEvent from "@testing-library/user-event";
 import "@testing-library/jest-dom/vitest";
 import CreateFlowLayoutClient from "../../app/(app)/create/CreateFlowLayoutClient";
@@ -349,7 +350,10 @@ describe("the first step with a draft", () => {
     it("keeps a logo that is still uploading off the new Rule", async () => {
       let upload!: ReturnType<typeof useCommunityAvatarUpload>;
       function Upload() {
-        upload = useCommunityAvatarUpload();
+        const hook = useCommunityAvatarUpload();
+        useEffect(() => {
+          upload = hook;
+        });
         return null;
       }
       let finish = () => {};
