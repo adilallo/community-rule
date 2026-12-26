@@ -14,7 +14,10 @@ import { CREATE_FLOW_ANONYMOUS_KEY } from "../../app/(app)/create/utils/anonymou
 import { CORE_VALUE_DETAILS_STORAGE_KEY } from "../../app/(app)/create/utils/coreValueDetailsLocalStorage";
 import { componentTestSuite } from "../utils/componentTestSuite";
 
-const { pushMock } = vi.hoisted(() => ({ pushMock: vi.fn() }));
+const { pushMock, pathname } = vi.hoisted(() => ({
+  pushMock: vi.fn(),
+  pathname: { current: "/" },
+}));
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({
@@ -25,7 +28,7 @@ vi.mock("next/navigation", () => ({
     forward: vi.fn(),
     refresh: vi.fn(),
   }),
-  usePathname: () => "/",
+  usePathname: () => pathname.current,
   useSearchParams: () => new URLSearchParams(),
 }));
 
@@ -110,14 +113,6 @@ describe('Top "Create rule" link', () => {
     expect(
       window.localStorage.getItem(CORE_VALUE_DETAILS_STORAGE_KEY),
     ).not.toBeNull();
-  });
-
-  it("pads the standard header to hug Create rule", () => {
-    renderWithProviders(<Top folderTop={false} />);
-    const nav = screen.getByRole("navigation", { name: "Main navigation" });
-    expect(nav.className).toContain("py-[var(--space-200)]");
-    expect(nav.className).toContain("lg:py-[var(--space-400)]");
-    expect(nav.className).not.toContain("min-h-[var(--space-1000)]");
   });
 
   it("uses a filled Create rule button on the standard header", () => {
@@ -286,6 +281,18 @@ describe("Top header chrome", () => {
     });
   });
 
+  it("leaves Profile out on Profile and keeps its room", () => {
+    pathname.current = "/profile";
+    try {
+      renderWithProviders(<Top folderTop={false} loggedIn />);
+      const auth = document.querySelector("[data-top='auth'] a");
+      expect(auth).toHaveTextContent("Profile");
+      expect(auth).toHaveClass("invisible");
+    } finally {
+      pathname.current = "/";
+    }
+  });
+
   it("hides Log in or Profile when asked", () => {
     const { rerender } = renderWithProviders(
       <Top folderTop={false} hasLogIn={false} />,
@@ -299,49 +306,36 @@ describe("Top header chrome", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("keeps the standard logo and nav in separate columns", () => {
-    renderWithProviders(<Top folderTop={false} loggedIn />);
-    const logo = document.querySelector("[data-top='logo']");
-    const nav = document.querySelector("[data-top='nav']");
-    const headerNav = document.querySelector("header nav");
-    expect(logo?.className).not.toMatch(/\bz-20\b/);
-    expect(nav?.className).not.toMatch(/\babsolute\b/);
-    expect(headerNav?.className).toContain("flex");
-    expect(headerNav?.className).toContain(
-      "lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]",
-    );
+  it("gives Home the same boxes as every other page, plus the yellow tab", () => {
+    const draw = (folderTop: boolean) => {
+      const { container, unmount } = renderWithProviders(
+        <Top folderTop={folderTop} />,
+      );
+      const boxes = [...container.querySelectorAll("nav, [data-top]")].map(
+        (element) => element.className,
+      );
+      const tab = container.querySelectorAll(
+        "nav [class*='bg-[var(--color-surface-invert-brand-primary)]']",
+      );
+      unmount();
+      return { boxes, tab: tab.length };
+    };
+    const home = draw(true);
+    const other = draw(false);
+    expect(home.boxes).toEqual(other.boxes);
+    expect(home.tab).toBeGreaterThan(0);
+    expect(other.tab).toBe(0);
   });
 
-  it("puts the home links at the tab's end below md and centers them on the page from md", () => {
-    renderWithProviders(<Top folderTop />);
-    const nav = document.querySelector("[data-top='nav']");
-    expect(nav?.className).toContain("max-md:justify-self-end");
-    expect(nav?.className).toContain("md:absolute");
-    expect(nav?.className).toContain("md:left-1/2");
-    expect(nav?.className).toContain("md:-translate-x-1/2");
-  });
-
-  it("keeps a single home nav cluster and hides the folder wordmark below md", () => {
-    renderWithProviders(<Top folderTop />);
-    expect(
-      screen.getAllByRole("link", {
-        name: /navigate to workshops page/i,
-        hidden: true,
-      }),
-    ).toHaveLength(1);
-    const wordmark = screen.getByText("CommunityRule");
-    expect(wordmark.className).toMatch(/\bhidden\b/);
-    expect(wordmark.className).toContain("md:block");
-  });
-
-  it("steps the folder Create rule through the drawn button sizes", () => {
-    renderWithProviders(<Top folderTop />);
-    const link = screen.getByRole("link", { name: /^create rule/i });
-    expect(link).toHaveClass(
-      "button-xs",
-      "md:button-s",
-      "lg:button-l",
-      "xl:button-xl",
-    );
+  it("steps Create rule through the drawn button sizes on every page", () => {
+    for (const folderTop of [false, true]) {
+      const { unmount } = renderWithProviders(<Top folderTop={folderTop} />);
+      expect(screen.getByRole("link", { name: /^create rule/i })).toHaveClass(
+        "button-xs",
+        "lg:button-l",
+        "xl:button-xl",
+      );
+      unmount();
+    }
   });
 });

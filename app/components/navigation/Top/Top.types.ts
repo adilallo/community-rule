@@ -24,6 +24,8 @@ export interface TopLink {
   label: string;
   ariaLabel: string;
   selected: boolean;
+  /** Keeps the link's room without the link, so the others stay in place. */
+  placeholder?: boolean;
   onClick?: (_event: React.MouseEvent<HTMLAnchorElement>) => void;
 }
 

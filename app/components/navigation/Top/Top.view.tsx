@@ -8,50 +8,26 @@ import Menu from "../Menu";
 import MenuItem from "../MenuItem";
 import type { TopLink, TopViewProps } from "./Top.types";
 
-/** Each control is drawn once; the size and palette change with the viewport. */
-const STANDARD = {
-  // Workshops gives up 2px a side below 640 so the row fits beside the
-  // wordmark at 430.
-  item: "max-md:first:px-0.5 lg:menu-item-l xl:menu-item-xl",
-  auth: "lg:menu-item-l xl:menu-item-xl",
-  create: "lg:button-l xl:button-xl",
-  avatars:
-    "max-sm:hidden md:h-4 md:-space-x-[9px] lg:h-auto lg:-space-x-[13px] xl:-space-x-4",
-  avatar: "sm:size-4 md:size-[18px] lg:size-8 lg:border-2",
-} as const;
-
-const FOLDER_ITEM =
-  "md:menu-item-m md:text-[length:var(--text-label-xs)] md:leading-[var(--text-label-xs--line-height)] lg:menu-item-l lg:text-[length:var(--text-label-m)] lg:leading-[var(--text-label-m--line-height)] xl:menu-item-xl xl:text-[length:var(--text-label-xl)] xl:leading-[var(--text-label-xl--line-height)]";
-
-const FOLDER = {
-  item: `md:max-lg:first:px-0.5 ${FOLDER_ITEM}`,
-  // The auth link sits on the yellow tab on phones and on black beside it
-  // from 640.
-  auth: `${FOLDER_ITEM} md:menu-item-default`,
-  create: "md:button-s lg:button-l xl:button-xl",
-  avatars:
-    "max-sm:hidden md:h-4 md:-space-x-[9px] lg:h-auto lg:-space-x-[10px] xl:-space-x-[13px]",
-  avatar: "sm:size-4 md:size-[18px] lg:size-6 xl:size-8 xl:border-2",
-} as const;
+const TAB_FILL = "bg-[var(--color-surface-invert-brand-primary)]";
 
 function TopMenuItem({
   link,
-  folderTop,
-  className,
+  inverse,
+  className = "",
 }: {
   link: TopLink;
-  folderTop: boolean;
-  className: string;
+  inverse: boolean;
+  className?: string;
 }) {
   return (
     <MenuItem
       href={link.href}
       size="X Small"
-      palette={folderTop ? "inverse" : "default"}
+      palette={inverse ? "inverse" : "default"}
       selected={link.selected}
       ariaLabel={link.ariaLabel}
       onClick={link.onClick}
-      className={className}
+      className={`lg:menu-item-l ${className}`}
     >
       {link.label}
     </MenuItem>
@@ -62,11 +38,7 @@ function CreateRuleLink({
   folderTop,
   createRule,
   avatarSources,
-  className = "",
-}: Pick<TopViewProps, "folderTop" | "createRule" | "avatarSources"> & {
-  className?: string;
-}) {
-  const styles = folderTop ? FOLDER : STANDARD;
+}: Pick<TopViewProps, "folderTop" | "createRule" | "avatarSources">) {
   return (
     <Button
       href={createRule.href}
@@ -74,16 +46,19 @@ function CreateRuleLink({
       buttonType={folderTop ? "ghost" : "filled"}
       onClick={createRule.onClick}
       ariaLabel={createRule.ariaLabel}
-      className={`${styles.create} ${className}`}
+      className="self-center lg:button-l xl:button-xl xl:text-[length:var(--text-label-m)] xl:leading-[var(--text-label-m--line-height)]"
     >
-      <AvatarContainer size="small" className={styles.avatars}>
+      <AvatarContainer
+        size="small"
+        className="max-sm:hidden md:h-4 md:-space-x-[9px] lg:h-auto lg:-space-x-[13px] xl:-space-x-4"
+      >
         {avatarSources.map((src) => (
           <Avatar
             key={src}
             src={src}
             alt=""
             size="small"
-            className={styles.avatar}
+            className="sm:size-4 md:size-[18px] lg:size-8 lg:border-2"
           />
         ))}
       </AvatarContainer>
@@ -92,34 +67,53 @@ function CreateRuleLink({
   );
 }
 
-function FolderTab() {
+/**
+ * Home's yellow tab lies behind the links in pieces, one to a cell, so it keeps
+ * to the links when their text is enlarged. The pieces overlap: two that only
+ * met inside a pixel would show a hairline.
+ */
+function TabPiece({ className }: { className: string }) {
   return (
     <div
       aria-hidden
-      className="pointer-events-none relative col-start-1 col-end-4 row-start-1 h-full rounded-t-[var(--radius-400)] bg-[var(--color-surface-invert-brand-primary)] sm:rounded-t-[var(--radius-500)] md:col-end-3"
+      className={`pointer-events-none absolute bottom-0 top-[var(--space-200)] -z-10 lg:top-[var(--space-400)] ${TAB_FILL} ${className}`}
+    />
+  );
+}
+
+/** The tab's right end: its round corner and the curve into the hero. */
+function TabEnd({ className }: { className: string }) {
+  return (
+    <div
+      aria-hidden
+      className={`pointer-events-none absolute bottom-0 top-[var(--space-200)] -z-10 rounded-tr-[var(--radius-400)] sm:rounded-tr-[var(--radius-500)] lg:top-[var(--space-400)] ${TAB_FILL} ${className}`}
     >
       {/* eslint-disable-next-line @next/next/no-img-element -- decorative SVG, not content */}
       <img
         src={getAssetPath(ASSETS.UNION_XSM)}
         alt=""
-        className="forced-colors:hidden absolute -bottom-[3px] -right-[52px] h-[24px] w-[61px] sm:hidden"
+        className="forced-colors:hidden absolute -bottom-[3px] -right-[52px] h-[24px] w-[61px] max-w-none sm:hidden"
       />
       {/* eslint-disable-next-line @next/next/no-img-element -- decorative SVG */}
       <img
         src={getAssetPath(ASSETS.UNION_SM_MD_LG)}
         alt=""
-        className="forced-colors:hidden absolute -bottom-[3.7px] -right-[53px] hidden h-[31.5px] w-[61px] sm:block xl:hidden"
+        className="forced-colors:hidden absolute -bottom-[3.7px] -right-[53px] hidden h-[31.5px] w-[61px] max-w-none sm:block xl:hidden"
       />
       {/* eslint-disable-next-line @next/next/no-img-element -- decorative SVG */}
       <img
         src={getAssetPath(ASSETS.UNION_XLG)}
         alt=""
-        className="forced-colors:hidden absolute -bottom-[6px] -right-[94px] hidden h-[53px] w-[105px] xl:block"
+        className="forced-colors:hidden absolute -bottom-[6px] -right-[94px] hidden h-[53px] w-[105px] max-w-none xl:block"
       />
     </div>
   );
 }
 
+/**
+ * One layout for every page. Home only changes the colors and adds the tab, so
+ * nothing moves on the way there and back.
+ */
 function TopView({
   folderTop,
   headerLabel,
@@ -130,112 +124,70 @@ function TopView({
   avatarSources,
   schemaData,
 }: TopViewProps) {
-  const jsonLd = (
-    <script
-      type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(schemaData) }}
-    />
-  );
-
-  if (folderTop) {
-    return (
-      <>
-        {jsonLd}
-        <header
-          className="w-full bg-transparent"
-          role="banner"
-          aria-label={headerLabel}
-          data-figma-node="5944-17779"
-        >
-          <nav
-            className="relative mx-auto grid max-w-[1440px] grid-cols-[auto_1fr_auto_auto] grid-rows-[40px] items-center pt-[var(--space-250)] pl-[var(--space-200)] pr-[var(--space-500)] sm:grid-rows-[52px] sm:pl-[var(--space-250)] md:pt-[var(--space-400)] md:pl-[var(--space-400)] md:pr-[var(--space-800)] lg:pl-[var(--space-600)] lg:pr-[var(--space-1800)] xl:grid-rows-[64px] xl:pt-[var(--space-600)]"
-            aria-label={navLabel}
-          >
-            <FolderTab />
-            <div className="relative col-start-1 row-start-1 pl-[var(--space-300)] sm:pl-[var(--space-250)] md:pl-[var(--space-400)] lg:pl-[var(--space-1000)]">
-              <Logo size="topNavFolderTop" wordmark palette="inverse" />
-            </div>
-            <Menu
-              size="X Small"
-              className="max-md:col-start-2 max-md:row-start-1 max-md:justify-self-end max-md:gap-0 max-md:relative max-md:pr-0 md:absolute md:bottom-0 md:left-1/2 md:h-[52px] md:-translate-x-1/2 xl:h-[64px] md:gap-[var(--space-100)] xl:gap-[var(--space-300)]"
-              data-top="nav"
-            >
-              {links.map((link) => (
-                <TopMenuItem
-                  key={link.href}
-                  link={link}
-                  folderTop
-                  className={FOLDER.item}
-                />
-              ))}
-            </Menu>
-            <div
-              className="relative col-start-3 row-start-1 flex pr-[var(--space-400)] sm:mr-[var(--space-200)] sm:pr-[var(--space-500)] md:mr-0 md:ml-[var(--space-300)] md:pr-[var(--space-100)] lg:ml-[var(--space-600)] xl:ml-[var(--space-800)] xl:pr-[var(--space-300)]"
-              data-top="auth"
-            >
-              {authLink ? (
-                <TopMenuItem
-                  link={authLink}
-                  folderTop
-                  className={FOLDER.auth}
-                />
-              ) : null}
-            </div>
-            <CreateRuleLink
-              folderTop
-              createRule={createRule}
-              avatarSources={avatarSources}
-              className="relative col-start-4 row-start-1"
-            />
-          </nav>
-        </header>
-      </>
-    );
-  }
-
   return (
     <>
-      {jsonLd}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(schemaData) }}
+      />
       <header
-        className="relative z-50 w-full bg-[var(--color-surface-default-primary)]"
+        className={`relative z-50 w-full ${folderTop ? "bg-transparent" : "bg-[var(--color-surface-default-primary)]"}`}
         role="banner"
         aria-label={headerLabel}
         data-figma-node="5944-17779"
       >
+        {/* Enlarged links that no longer fit on a phone go to a row above, so
+            the tab always meets the hero. */}
         <nav
-          className="mx-auto flex max-w-[1440px] items-center gap-[var(--space-200)] px-[var(--space-500)] py-[var(--space-200)] max-sm:min-h-[44px] sm:gap-[var(--space-100)] smd:gap-[var(--space-400)] md:px-[var(--space-800)] lg:grid lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] lg:gap-0 lg:px-[var(--space-1800)] lg:py-[var(--space-400)]"
+          className="isolate mx-auto flex min-h-11 max-w-[1440px] flex-wrap-reverse justify-end overflow-x-clip pl-[var(--space-500)] max-md:mr-[var(--space-200)] max-md:pr-[var(--space-300)] md:grid md:min-h-12 md:grid-cols-[minmax(24px,auto)_minmax(max-content,1fr)_auto] md:px-[var(--space-800)] lg:min-h-[88px] lg:grid-cols-[minmax(32px,1fr)_auto_minmax(max-content,1fr)] lg:px-[var(--space-1800)] xl:min-h-24"
           aria-label={navLabel}
         >
-          <div className="mr-auto shrink-0" data-top="logo">
-            <Logo size="topNavHeader" wordmark />
+          <div
+            className="relative flex min-h-11 min-w-0 items-center max-md:grow"
+            data-top="logo"
+          >
+            {folderTop ? (
+              <TabPiece className="-left-[var(--space-300)] right-0 rounded-tl-[var(--radius-400)] sm:rounded-tl-[var(--radius-500)] md:-left-[var(--space-400)] lg:-left-[var(--space-1000)]" />
+            ) : null}
+            <Logo
+              size="topNav"
+              wordmark
+              palette={folderTop ? "inverse" : "default"}
+            />
           </div>
           <Menu
             size="X Small"
-            className="shrink-0 max-md:p-0 max-sm:gap-0 sm:max-md:gap-0.5 lg:gap-[var(--space-300)]"
+            className="relative justify-center max-md:gap-0 max-md:p-0 md:pl-[var(--space-400)] lg:gap-[var(--space-300)] lg:px-0"
             data-top="nav"
           >
+            {folderTop ? (
+              <TabPiece className="-left-0.5 right-0 md:right-6" />
+            ) : null}
             {links.map((link) => (
-              <TopMenuItem
-                key={link.href}
-                link={link}
-                folderTop={false}
-                className={STANDARD.item}
-              />
+              <TopMenuItem key={link.href} link={link} inverse={folderTop} />
             ))}
           </Menu>
-          <div
-            className="-ml-[var(--space-200)] flex shrink-0 items-center gap-[var(--space-200)] sm:-ml-0.5 sm:gap-[var(--space-100)] smd:-ml-3.5 smd:gap-[var(--space-400)] md:ml-0 md:gap-[var(--space-150)] lg:gap-[var(--space-300)] lg:justify-self-end xl:gap-[var(--space-400)]"
-            data-top="auth"
-          >
-            {authLink ? (
-              <TopMenuItem
-                link={authLink}
-                folderTop={false}
-                className={STANDARD.auth}
-              />
-            ) : null}
+          <div className="flex min-h-11 max-md:contents">
+            <div className="relative grow max-md:hidden">
+              {folderTop ? <TabEnd className="-left-8 right-0" /> : null}
+            </div>
+            <div
+              className={`relative flex min-h-11 items-center pr-[var(--space-300)] md:pr-1.5 lg:pr-[var(--space-300)] ${authLink ? "md:pl-[var(--space-300)] lg:pl-[18px] xl:pl-8" : "md:pl-1.5 lg:pl-[var(--space-300)]"}`}
+              data-top="auth"
+            >
+              {folderTop ? (
+                <TabEnd className="-left-8 right-1.5 md:hidden" />
+              ) : null}
+              {authLink ? (
+                <TopMenuItem
+                  link={authLink}
+                  inverse={folderTop}
+                  className={`md:menu-item-default ${authLink.placeholder ? "invisible" : ""}`}
+                />
+              ) : null}
+            </div>
             <CreateRuleLink
-              folderTop={false}
+              folderTop={folderTop}
               createRule={createRule}
               avatarSources={avatarSources}
             />

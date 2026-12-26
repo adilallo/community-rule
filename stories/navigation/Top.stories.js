@@ -8,7 +8,7 @@ export default {
     docs: {
       description: {
         component:
-          "Unified navigation component that supports two variants: folderTop (home page style with yellow tab container) and standard (dark header). Supports all props from Figma design: loggedIn, folderTop, hasProfile, and hasLogIn.",
+          "The site header. Home (folderTop) and every other page share one layout; Home changes the colors and adds the yellow tab. Supports all props from Figma design: loggedIn, folderTop, hasProfile, and hasLogIn.",
       },
     },
   },
@@ -16,7 +16,7 @@ export default {
     folderTop: {
       control: "boolean",
       description:
-        "When true, renders the home page variant with yellow tab container. When false, renders the standard header variant.",
+        "Home's colors and yellow tab. The layout stays the same.",
     },
     loggedIn: {
       control: "boolean",

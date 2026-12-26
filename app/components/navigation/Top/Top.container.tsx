@@ -89,6 +89,7 @@ const TopContainer = memo<TopProps>(
         label: t("buttons.profile"),
         ariaLabel: t("ariaLabels.goToProfile"),
         selected: selectedHref === "/profile",
+        placeholder: pathname === "/profile",
         onClick: markPressed("/profile"),
       };
     } else if (!loggedIn && hasLogIn) {
