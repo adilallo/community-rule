@@ -381,16 +381,15 @@ const TEMPLATE_CONFLICT = {
   selectedConflictManagementIds: templateChips.conflictManagement,
 };
 
-/** The five membership agreements in the design. */
+/**
+ * The answers that recommend the five membership agreements in the design. On a
+ * template its own agreements would stand in the deck too.
+ */
 const DRAWN_MEMBERSHIP = {
-  ...PATHS[1]!.draft,
-  selectedMembershipMethodIds: [
-    "open-admission",
-    "equal-membership",
-    "companions",
-    "leave-and-return",
-    "ending-a-membership",
-  ],
+  title: "Tern Street Tool Library",
+  selectedCommunitySizeIds: ["sixToTwelve"],
+  selectedOrganizationTypeIds: ["mutualAid"],
+  selectedMaturityIds: ["earlyStage"],
 };
 
 /**
