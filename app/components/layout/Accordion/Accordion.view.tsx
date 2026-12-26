@@ -46,7 +46,7 @@ function AccordionView({
             ) : null}
           </span>
           <span
-            className={`flex size-6 shrink-0 items-center justify-center transition-transform ${isOpen ? "-rotate-90" : "rotate-90"}`}
+            className={`flex size-6 shrink-0 items-center justify-center ${isOpen ? "-rotate-90" : "rotate-90"}`}
             aria-hidden
           >
             <Icon name="chevron_right" size={24} />
