@@ -28,6 +28,7 @@ export default function PressFacts() {
           buttonType="outline"
           palette="default"
           size="large"
+          className="max-md:whitespace-normal"
         >
           {release.button}
         </Button>

@@ -204,11 +204,19 @@ describe("QuoteBlock Component", () => {
     expect(quoteElement).toHaveClass("font-bricolage-grotesque", "font-medium");
   });
 
+  test("hangs only the opening mark outside the text", () => {
+    render(<QuoteBlock quote="Test quote" author="Test Author" />);
+
+    const quoteElement = screen.getByText("Test quote");
+    expect(quoteElement).toHaveClass("before:absolute", "before:right-full");
+    expect(quoteElement.className).not.toMatch(/indent|(^| )pl-/);
+  });
+
   test("renders with proper author styling", () => {
     render(<QuoteBlock quote="Test quote" author="Test Author" />);
 
     const authorElement = screen.getByText("Test Author");
-    expect(authorElement).toHaveClass("font-medium");
+    expect(authorElement).toHaveClass("text-medium-label");
   });
 
   test("applies responsive text sizing", () => {

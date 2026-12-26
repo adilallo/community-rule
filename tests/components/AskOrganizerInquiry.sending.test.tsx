@@ -8,7 +8,6 @@ import { FORM_SEND_LIMIT_MS } from "../../lib/sendForm";
 import messages from "../../messages/en/marketing";
 
 const copy = messages.modals.askOrganizerInquiry;
-const discard = messages.create.customRule.modalKebabMenu;
 const EMAIL = "person@example.org";
 const QUESTION = "How do we begin with six people?";
 
@@ -87,7 +86,7 @@ describe("Ask an organizer when the answer never comes", () => {
     await wait(0);
     expect(
       screen.queryByRole("button", {
-        name: discard.discardUnsavedCustomizeChangesProceed,
+        name: copy.leaveProceed,
       }),
     ).not.toBeInTheDocument();
 
@@ -95,7 +94,7 @@ describe("Ask an organizer when the answer never comes", () => {
     fireEvent.click(closeButton());
     fireEvent.click(
       await screen.findByRole("button", {
-        name: discard.discardUnsavedCustomizeChangesProceed,
+        name: copy.leaveProceed,
       }),
     );
     await wait(0);

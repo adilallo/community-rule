@@ -17,13 +17,26 @@ const contentTopBelowMdClass: Record<CreateFlowContentTopBelowMd, string> = {
 };
 
 /**
- * Two spaces that share what is left, so a step that fits is centered. The one
- * above never gets smaller than what puts the title 115 from the top of the
+ * Two spaces that share what is left, so a step that fits is centered, with
+ * the space above its title's words (`--title-space`) as part of it. The upper
+ * one never gets smaller than what puts the title 115 from the top of the
  * screen (93 under 640), so a longer step starts there and scrolls. An error
  * takes its height from the space under the step only.
  */
 const CENTERED_CLASS =
-  "min-h-[calc(100%+var(--create-flow-notices-height,0px))] before:min-h-[39px] before:flex-[1_0_calc(var(--create-flow-error-height,0px)/2)] md:before:min-h-[43px] after:-mb-[calc(var(--create-flow-error-height,0px)/2)] after:min-h-[calc(var(--space-600)+var(--create-flow-error-height,0px)/2)] after:flex-[1_0_0px]";
+  "min-h-[calc(100%+var(--create-flow-notices-height,0px))] before:min-h-[39px] before:flex-[1_0_calc(var(--title-space,0px)+var(--create-flow-error-height,0px)/2)] md:before:min-h-[43px] after:-mb-[calc(var(--create-flow-error-height,0px)/2)] after:min-h-[calc(var(--space-600)+var(--create-flow-error-height,0px)/2)] after:flex-[1_0_0px]";
+
+/**
+ * The design's title box has room above its words, and the box is what it
+ * centers. A step too long to center has no use for it.
+ */
+export type CreateFlowTitleSpace = "none" | "deck" | "values";
+
+const titleSpaceClass: Record<CreateFlowTitleSpace, string> = {
+  none: "",
+  deck: "[--title-space:var(--space-200)] md:[--title-space:var(--space-300)]",
+  values: "[--title-space:var(--space-100)]",
+};
 
 /**
  * A message above the footer makes the step shorter. The step keeps its height
@@ -53,6 +66,8 @@ interface CreateFlowStepShellProps {
    * would count as content.
    */
   centered?: boolean;
+  /** With `centered`: the space above the title that counts as content. */
+  titleSpace?: CreateFlowTitleSpace;
   /**
    * With `centered`: what comes and goes under the content, such as matches or
    * an error. It takes no part in the centering, so the title stays in place.
@@ -75,13 +90,14 @@ interface CreateFlowStepShellProps {
 export function CreateFlowStepShell({
   children,
   centered = false,
+  titleSpace = "none",
   below,
   errorHeight,
   contentTopBelowMd = "none",
   className = "",
 }: CreateFlowStepShellProps) {
   const top = centered
-    ? CENTERED_CLASS
+    ? `${CENTERED_CLASS} ${titleSpaceClass[titleSpace]}`
     : contentTopBelowMdClass[contentTopBelowMd];
   return (
     <div

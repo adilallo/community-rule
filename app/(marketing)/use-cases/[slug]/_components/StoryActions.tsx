@@ -16,7 +16,7 @@ export default function StoryActions({
       data-figma-node="26635:298014"
       className="page-container pb-[var(--space-800)]"
     >
-      <div className="page-measure flex flex-wrap gap-[var(--space-300)]">
+      <div className="page-measure flex flex-wrap gap-[var(--space-300)] md:max-lg:justify-center">
         <Button href={ruleHref} size="large" palette="inverse">
           {readRule}
         </Button>

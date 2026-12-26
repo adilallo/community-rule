@@ -25,9 +25,9 @@ const AVATAR_SOURCES = [
 ] as const;
 
 const NAV_LINKS = [
-  { href: "/workshops", labelKey: "navigation.workshops" },
-  { href: "/learn", labelKey: "navigation.learn" },
-  { href: "/about", labelKey: "navigation.about" },
+  { href: "/workshops", word: "workshops" },
+  { href: "/learn", word: "learn" },
+  { href: "/about", word: "about" },
 ] as const;
 
 const TopContainer = memo<TopProps>(
@@ -71,35 +71,44 @@ const TopContainer = memo<TopProps>(
       if (isPlainClick(event)) setPressed({ href, from: pathname });
     };
 
-    const links: TopLink[] = NAV_LINKS.map(({ href, labelKey }) => {
-      const label = t(labelKey);
+    const links: TopLink[] = NAV_LINKS.map(({ href, word }) => {
+      const label = t(`navigation.${word}`);
       return {
         href,
         label,
+        labelWidth: t(`wordWidths.${word}`),
         ariaLabel: t("ariaLabels.navigateToPage").replace("{text}", label),
         selected: selectedHref === href,
         onClick: markPressed(href),
       };
     });
 
-    let authLink: TopLink | null = null;
-    if (loggedIn && hasProfile) {
-      authLink = {
-        href: "/profile",
-        label: t("buttons.profile"),
-        ariaLabel: t("ariaLabels.goToProfile"),
-        selected: selectedHref === "/profile",
-        onClick: markPressed("/profile"),
-      };
-    } else if (!loggedIn && hasLogIn) {
-      authLink = {
-        href: "/login",
-        label: t("buttons.logIn"),
-        ariaLabel: t("ariaLabels.logInToAccount"),
-        selected: selectedHref === "/login",
-        onClick: handleLogInClick,
-      };
-    }
+    const authWidths = {
+      logIn: t("wordWidths.logIn"),
+      profile: t("wordWidths.profile"),
+    };
+    const logIn: TopLink | null =
+      !loggedIn && hasLogIn
+        ? {
+            href: "/login",
+            label: t("buttons.logIn"),
+            labelWidth: authWidths.logIn,
+            ariaLabel: t("ariaLabels.logInToAccount"),
+            selected: selectedHref === "/login",
+            onClick: handleLogInClick,
+          }
+        : null;
+    const profile: TopLink | null =
+      loggedIn && hasProfile && pathname !== "/profile"
+        ? {
+            href: "/profile",
+            label: t("buttons.profile"),
+            labelWidth: authWidths.profile,
+            ariaLabel: t("ariaLabels.goToProfile"),
+            selected: selectedHref === "/profile",
+            onClick: markPressed("/profile"),
+          }
+        : null;
 
     return (
       <TopView
@@ -111,9 +120,12 @@ const TopContainer = memo<TopProps>(
         }
         navLabel={t("ariaLabels.mainNavigation")}
         links={links}
-        authLink={authLink}
+        logIn={logIn}
+        profile={profile}
+        authWidths={authWidths}
         createRule={{
           label: t("buttons.createRule"),
+          labelWidth: t("wordWidths.createRule"),
           ariaLabel: t("ariaLabels.createNewRule"),
           ...createRuleLink,
         }}
