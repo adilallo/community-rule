@@ -80,6 +80,12 @@ export const PUT = apiRoute("drafts.me.put", async (request: NextRequest) => {
       "This save would replace a fuller saved draft with an empty one.",
     );
   }
+  if (result.status === "anotherDraft") {
+    return conflict(
+      "This save would replace another draft. To replace it, send its time as serverDraftRevision.",
+      { anotherDraft: result.revision },
+    );
+  }
   if (result.status === "alreadyFinished") {
     return NextResponse.json({ draft: null, alreadyFinished: true });
   }
