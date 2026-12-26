@@ -143,14 +143,19 @@ const LEVEL_SENTENCE_BY_ID: ReadonlyMap<string, string> = new Map(
   ),
 );
 
+/** Lazy consensus is the only card where saying nothing counts as a yes. */
+export function silenceCountsAsYes(methodId: string | undefined): boolean {
+  return methodId === "lazy-consensus";
+}
+
 function consensusLevelBody(
   value: unknown,
   whenMissing: string | null,
   methodId?: string,
 ): string | null {
   const copy = decisionApproachesMessages.consensusLevelDisplay;
-  const isLazy = methodId === "lazy-consensus";
-  if (isLazy && !value) return copy.lazyConsensus;
+  const isLazy = silenceCountsAsYes(methodId);
+  if (isLazy && (!value || value === 100)) return copy.lazyConsensus;
   if (typeof value !== "number" || Number.isNaN(value)) return whenMissing;
   // A Rule from the old slider can hold half or less, which has no words here.
   if (value > 0 && value <= 50) return `${value}%`;
@@ -167,18 +172,23 @@ const OLD_THREE_QUARTERS_LINES: readonly string[] = [
   "Our supermajority share",
   "At least three quarters of those who vote",
 ];
-const OLD_LAZY_CONSENSUS_LINE =
-  "Every active member. Silence counts as consent.";
+const OLD_LAZY_CONSENSUS_LINES: readonly string[] = [
+  "Every active member. Silence counts as consent.",
+  consensusSentence(100, true),
+];
 
 /**
  * Each line a level has now or had before, with the one line that stands for
  * it when two Rules are compared.
  */
 const COMPARABLE_LEVEL_LINES: ReadonlyMap<string, string> = new Map([
-  [
-    OLD_LAZY_CONSENSUS_LINE,
-    decisionApproachesMessages.consensusLevelDisplay.lazyConsensus,
-  ] as const,
+  ...OLD_LAZY_CONSENSUS_LINES.map(
+    (line) =>
+      [
+        line,
+        decisionApproachesMessages.consensusLevelDisplay.lazyConsensus,
+      ] as const,
+  ),
   ...OLD_THREE_QUARTERS_LINES.map(
     (line) =>
       [
@@ -232,7 +242,10 @@ export function readPrintedConsensusLevel(
   const number = /^(\d+)\s*%?$/.exec(words);
   if (number && Number(number[1]) <= 100) return { level: Number(number[1]) };
   if (words === OLD_NO_NUMBER_LINE) return { level: 0 };
-  if (methodId === "lazy-consensus" && words === OLD_LAZY_CONSENSUS_LINE) {
+  if (
+    silenceCountsAsYes(methodId) &&
+    OLD_LAZY_CONSENSUS_LINES.includes(words)
+  ) {
     return { level: 0 };
   }
   if (

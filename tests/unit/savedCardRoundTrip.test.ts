@@ -317,8 +317,9 @@ describe("a finished Rule stored only as text", () => {
         },
       });
       const reopened = edit(asTextOnly(finished));
+      // Everyone and no number print the same line there.
       expect(reopened.decisionApproachDetailsById?.[id].consensusLevel).toBe(
-        consensusLevel,
+        id === "lazy-consensus" && consensusLevel === 100 ? 0 : consensusLevel,
       );
       expect(reopened.customMethodCardFieldBlocksById).toBeUndefined();
       expect(printedLevels(finished, title)).toHaveLength(1);
@@ -370,8 +371,10 @@ describe("a finished Rule stored only as text", () => {
     },
   );
 
-  it("reads the older line of Lazy consensus, on that agreement only", () => {
-    const older = "Every active member. Silence counts as consent.";
+  it.each([
+    "Every active member. Silence counts as consent.",
+    "All of the members we ask. Saying nothing counts as a yes.",
+  ])("reads this older line on Lazy consensus only: %s", (older) => {
     const lazy = edit(decisionInText("Lazy consensus", older));
     expect(
       lazy.decisionApproachDetailsById?.["lazy-consensus"].consensusLevel,
@@ -503,7 +506,7 @@ describe("a decision card saved from its dialog", () => {
       const { document, card } = save({ consensusLevel });
       expect(methodCardConsensusLevel(card)).toBe(consensusLevel);
       expect(printed(document, "Consensus level")).toBe(
-        consensusLevel === 0
+        consensusLevel === 0 || consensusLevel === 100
           ? "Every active member. Saying nothing counts as consent."
           : consensusSentence(consensusLevel, true),
       );

@@ -12,12 +12,12 @@ import {
   decisionApproachPresetFor,
   writerNotesFor,
 } from "../../../../../lib/create/finalReviewChipPresets";
-import { silenceCountsAsYes } from "../../../../../lib/create/methodCardPartRows";
 import {
   methodCardConsensusLevel,
   type MethodCardDetails,
   type MethodCardWorkingCopy,
 } from "../../../../../lib/create/methodCardWorkingCopy";
+import { silenceCountsAsYes } from "../../../../../lib/create/ruleSectionsFromMethodSelections";
 import ApplicableScopeField from "../ApplicableScopeField";
 import ConsensusLevelPicker from "../ConsensusLevelPicker";
 import { MethodCardTextField } from "./MethodCardTextField";

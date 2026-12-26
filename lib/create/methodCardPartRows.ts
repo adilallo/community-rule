@@ -14,11 +14,6 @@ export type MethodCardPartRowCopy = {
   addSection: { kinds: Record<CustomMethodCardFieldBlock["kind"], string> };
 };
 
-/** Lazy consensus is the only card where saying nothing counts as a yes. */
-export function silenceCountsAsYes(cardId: string): boolean {
-  return cardId === "lazy-consensus";
-}
-
 /** A section nobody named yet goes by what it holds. */
 export function addedPartTitle(
   part: CustomMethodCardFieldBlock,
