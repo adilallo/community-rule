@@ -178,7 +178,6 @@ export function useReopenedRuleEdit({
       setNewerRule(startedFrom === version ? null : { startedFrom, version });
     };
     if (openedRef.current === `${ruleId}|${attempt}`) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- the page was filled from the answer
       setSettled((now) => (now?.key === key ? now : { key, status: "ready" }));
       return;
     }

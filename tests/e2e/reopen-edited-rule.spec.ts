@@ -294,24 +294,23 @@ test.describe("coming back to changes to a finished Rule", () => {
     ]);
   });
 
-  test("a tab left open warns before it replaces what another tab saved", async ({
+  test("a tab left open warns before it replaces what was saved on another device", async ({
     page,
-    context,
   }) => {
     await logIn(page, email);
     const ruleId = await startAnEdit(page);
     const nameOfRule = async () =>
       (await api(page, `/api/rules/${ruleId}`)).body.rule.title;
 
-    const second = await context.newPage();
-    await second.goto("/create/edit-rule", { waitUntil: "networkidle" });
-    await expect(save(second)).toBeEnabled();
-    await rename(second, CHANGED, "Fern Street Beds");
-    await save(second).click();
-    await second.waitForURL(/\/create\/completed/);
-    expect(await nameOfRule()).toBe("Fern Street Beds");
+    // Not from a second tab: tabs of one browser take over each other's draft.
+    const { rule } = (await api(page, `/api/rules/${ruleId}`)).body;
+    const elsewhere = await api(page, `/api/rules/${ruleId}`, "PATCH", {
+      title: "Fern Street Beds",
+      summary: rule.summary,
+      document: rule.document,
+    });
+    expect(elsewhere.status).toBe(200);
 
-    await page.bringToFront();
     const sent = changesSent(page, ruleId);
     await expect(message(page, copy.ruleNewerTitle)).toHaveCount(0);
     await save(page).click();
