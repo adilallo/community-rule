@@ -81,36 +81,52 @@
       {
         "title": "Say who you are",
         "body": "Your answers sort the agreements and are never published.",
-        "picture": {
-          "slug": "who-you-are",
-          "alt": "A CommunityRule screen asks what kind of community you are, and Mutual aid is picked."
-        }
+        "alt": "A sheet of paper with the name CommunityRule Creative Team."
       },
       {
         "title": "Name your values",
         "body": "Pick up to six. Keep a value only if your community can say what breaking it looks like.",
-        "picture": {
-          "slug": "values",
-          "alt": "A list of values such as Autonomy, Consensus and Dignity, with Accountability picked."
-        }
+        "alt": "The same sheet with five values under the name."
       },
       {
         "title": "Answer the four questions",
         "body": "Each question has its own screen of agreements. Pick what is closest to what you do now and change the words.",
-        "picture": {
-          "slug": "four-questions",
-          "alt": "Two agreements for how a community decides, Lazy consensus and When to ask the group, with Lazy consensus tagged Recommended."
-        }
+        "alt": "The same sheet with the four questions in four colors."
       },
       {
         "title": "Read it through",
         "body": "You see your whole Rule in one place. Open any part to change it. This Rule belongs to the people who build CommunityRule.",
-        "picture": {
-          "slug": "team-rule",
-          "alt": "The Rule of the CommunityRule Creative Team on one yellow card, with its values as the first part."
-        }
+        "alt": "The same sheet with an answer under each question."
       }
     ],
+    "sheet": {
+      "name": ["CommunityRule", "Creative Team"],
+      "values": [
+        "Craft",
+        "Forkability",
+        "Documentation",
+        "Invention",
+        "Choice"
+      ],
+      "questions": [
+        {
+          "question": "How we talk",
+          "answer": "One team call a week"
+        },
+        {
+          "question": "Who belongs",
+          "answer": "Dani, Andy and Nathan"
+        },
+        {
+          "question": "How we decide",
+          "answer": "3 working days to object"
+        },
+        {
+          "question": "What happens when we disagree",
+          "answer": "Talk to each other first"
+        }
+      ]
+    },
     "settleFirst": "Six things to settle first",
     "privacy": "Rules stay private until you share them."
   },
