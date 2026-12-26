@@ -1,0 +1,105 @@
+import { NextRequest } from "next/server";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const isDatabaseConfiguredMock = vi.fn();
+const createMock = vi.fn();
+const findFirstMock = vi.fn();
+const getSessionUserMock = vi.fn();
+
+vi.mock("../../lib/server/env", () => ({
+  isDatabaseConfigured: () => isDatabaseConfiguredMock(),
+}));
+
+vi.mock("../../lib/server/db", () => ({
+  prisma: {
+    publishedRule: {
+      create: (...args: unknown[]) => createMock(...args),
+      findFirst: (...args: unknown[]) => findFirstMock(...args),
+      count: vi.fn().mockResolvedValue(0),
+    },
+  },
+}));
+
+vi.mock("../../lib/server/session", () => ({
+  getSessionUser: () => getSessionUserMock(),
+}));
+
+import { TEAM_RULE_SECTIONS } from "../../lib/create/teamRule";
+import { parsePublishedDocumentForCommunityRuleDisplay } from "../../lib/create/publishedDocumentToDisplaySections";
+import { POST } from "../../app/api/team-rule/duplicate/route";
+
+function post(title = "Cedar Tenants") {
+  return POST(
+    new NextRequest("https://x.test/api/team-rule/duplicate", {
+      method: "POST",
+      body: JSON.stringify({ title }),
+      headers: { "content-type": "application/json" },
+    }),
+    undefined as never,
+  );
+}
+
+beforeEach(() => {
+  vi.resetAllMocks();
+  isDatabaseConfiguredMock.mockReturnValue(true);
+  getSessionUserMock.mockResolvedValue({ id: "u1", email: "a@b.c" });
+  findFirstMock.mockResolvedValue(null);
+  createMock.mockImplementation(async ({ data }) => ({ ...data, id: "r-new" }));
+});
+
+describe("POST /api/team-rule/duplicate", () => {
+  it("returns 401 when not signed in", async () => {
+    getSessionUserMock.mockResolvedValue(null);
+    expect((await post()).status).toBe(401);
+    expect(createMock).not.toHaveBeenCalled();
+  });
+
+  it("asks for a name before it makes a copy", async () => {
+    expect((await post("   ")).status).toBe(400);
+    expect(createMock).not.toHaveBeenCalled();
+  });
+
+  it("copies the built-in Rule word for word when none is stored", async () => {
+    const res = await post(" Cedar Tenants ");
+    expect(res.status).toBe(200);
+    const { data } = createMock.mock.calls[0][0];
+    expect(data).toMatchObject({
+      userId: "u1",
+      title: "Cedar Tenants",
+      summary: null,
+      uneditedCopy: true,
+    });
+    expect(
+      parsePublishedDocumentForCommunityRuleDisplay(data.document),
+    ).toEqual(TEAM_RULE_SECTIONS);
+    const { rule } = await res.json();
+    expect(rule).toMatchObject({
+      id: "r-new",
+      copiedFromTitle: "CommunityRule Creative Team",
+      copiedNameHit: {
+        entryTitle: "Who does what",
+        lines: 3,
+        namesPeople: true,
+      },
+    });
+  });
+
+  it("copies the stored Rule that Home shows, without its logo or color", async () => {
+    const sections = [
+      {
+        categoryName: "Values",
+        entries: [{ title: "Care", body: "We care." }],
+      },
+    ];
+    findFirstMock.mockResolvedValue({
+      document: {
+        sections,
+        surfaceColor: "#ffffff",
+        communityAvatarUrl: "/api/uploads/x",
+      },
+    });
+    const res = await post();
+    expect(createMock.mock.calls[0][0].data.document).toEqual({ sections });
+    expect((await res.json()).rule.copiedNameHit).toBeNull();
+  });
+});

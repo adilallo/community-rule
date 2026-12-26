@@ -1,13 +1,6 @@
-import type { Prisma } from "@prisma/client";
-import { NextResponse } from "next/server";
 import messages from "../../../../../messages/en/index";
-import { prisma } from "../../../../../lib/server/db";
 import { isDatabaseConfigured } from "../../../../../lib/server/env";
-import {
-  ACCOUNT_RULE_CAP_MESSAGE,
-  capReached,
-  consumeAccountNewRule,
-} from "../../../../../lib/server/accountCaps";
+import { saveExampleCopy } from "../../../../../lib/server/exampleRuleCopy";
 import {
   dbUnavailable,
   notFound,
@@ -19,9 +12,6 @@ import { resolveUseCaseCompletedRule } from "../../../../../lib/useCaseCompleted
 import { isUseCaseDetailSlug } from "../../../../../lib/useCaseSyntheticPost";
 import { normalizePublishedDocumentForEdit } from "../../../../../lib/create/normalizePublishedDocumentForEdit";
 import { findCopiedNameHit } from "../../../../../lib/create/copiedRuleDocument";
-import { readLimitedJson } from "../../../../../lib/server/validation/requestBody";
-import { jsonFromZodError } from "../../../../../lib/server/validation/zodHttp";
-import { makeCopyRuleBodySchema } from "../../../../../lib/server/validation/createFlowSchemas";
 
 type RouteContext = { params: Promise<{ slug: string }> };
 
@@ -50,42 +40,16 @@ export const POST = apiRoute<RouteContext>(
       return notFound();
     }
 
-    const body = await readLimitedJson(request);
-    if (body.ok === false) return body.response;
-    const parsed = makeCopyRuleBodySchema.safeParse(body.value);
-    if (!parsed.success) return jsonFromZodError(parsed.error);
-
-    if (!(await consumeAccountNewRule(user.id))) {
-      return capReached(ACCOUNT_RULE_CAP_MESSAGE);
-    }
-
     const { fixture } = resolved;
     const document = normalizePublishedDocumentForEdit(fixture.document);
-    const newRule = await prisma.publishedRule.create({
-      data: {
-        userId: user.id,
-        title: parsed.data.title,
-        summary: null,
-        document: document as Prisma.InputJsonValue,
-        uneditedCopy: true,
-      },
-    });
-
-    return NextResponse.json({
-      rule: {
-        id: newRule.id,
-        title: newRule.title,
-        summary: newRule.summary,
+    return saveExampleCopy(request, user.id, {
+      document,
+      copiedFromTitle: fixture.title,
+      copiedNameHit: findCopiedNameHit(
         document,
-        copiedFromTitle: fixture.title,
-        copiedNameHit: findCopiedNameHit(
-          document,
-          fixture.title,
-          fixture.shortName,
-        ),
-        createdAt: newRule.createdAt,
-        updatedAt: newRule.updatedAt,
-      },
+        fixture.title,
+        fixture.shortName,
+      ),
     });
   },
 );

@@ -121,6 +121,10 @@ export function readLastPublishedRule(): StoredLastPublishedRule | null {
         copiedNameHit = {
           categoryName: hit.categoryName,
           entryTitle: hit.entryTitle,
+          ...(typeof hit.lines === "number" ? { lines: hit.lines } : {}),
+          ...(typeof hit.name === "string" ? { name: hit.name } : {}),
+          isOneEntry: hit.isOneEntry === true,
+          namesPeople: hit.namesPeople === true,
         };
       }
     }

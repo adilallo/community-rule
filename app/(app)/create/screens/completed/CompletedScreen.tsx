@@ -25,6 +25,7 @@ import {
   fetchPublishedRuleDetail,
   patchRuleAgreement,
 } from "../../../../../lib/create/api";
+import { copiedNameNotice } from "../../../../../lib/create/copiedNameNotice";
 import { communityLogoUrl } from "../../../../../lib/create/communityLogoUrl";
 import { formatInviteLastChanged } from "../../../../../lib/create/inviteLastChanged";
 import { ruleSurfaceColor } from "../../../../../lib/create/previewSurfaceColor";
@@ -376,13 +377,11 @@ export function CompletedScreen() {
                   {copiedNameHit && copiedFromTitle ? (
                     <Alert
                       status="neutral"
-                      title={completed.copyNameHitTitle.replace(
-                        "{name}",
+                      {...copiedNameNotice(
+                        copiedNameHit,
                         copiedFromTitle,
+                        completed,
                       )}
-                      description={completed.copyNameHitDescription
-                        .replace("{entry}", copiedNameHit.entryTitle)
-                        .replace("{category}", copiedNameHit.categoryName)}
                       hasTrailingIcon={false}
                       className="w-full"
                     />

@@ -180,6 +180,8 @@ describe("POST /api/use-cases/[slug]/duplicate", () => {
     expect(rule.copiedNameHit).toEqual({
       categoryName: "Values",
       entryTitle: "Care",
+      lines: 1,
+      isOneEntry: true,
     });
   });
 });

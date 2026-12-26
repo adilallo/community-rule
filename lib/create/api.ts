@@ -4,6 +4,7 @@ import type {
   RuleShareSettings,
 } from "../ruleShareTypes";
 import { isRuleVisibility } from "../ruleVisibility";
+import type { CopiedNameHit } from "./copiedRuleDocument";
 import { noteCopiedRuleId } from "./copiedRuleIds";
 import { migrateLegacyCreateFlowState } from "./migrateLegacyCreateFlowState";
 import { finishTimeLimitMs } from "./stakeholderLimits";
@@ -856,10 +857,7 @@ export type MakeCopyRuleResult =
       summary: string | null;
       document: Record<string, unknown>;
       copiedFromTitle: string;
-      copiedNameHit: {
-        categoryName: string;
-        entryTitle: string;
-      } | null;
+      copiedNameHit: CopiedNameHit | null;
     }
   | { ok: false; error: string; status: number };
 
@@ -868,6 +866,10 @@ export function makeCopyPublishedRule(
   title: string,
 ): Promise<MakeCopyRuleResult> {
   return requestCopy(`/api/rules/${encodeURIComponent(id)}/make-copy`, title);
+}
+
+export function copyTeamRule(title: string): Promise<MakeCopyRuleResult> {
+  return requestCopy("/api/team-rule/duplicate", title);
 }
 
 export function duplicateUseCaseTemplate(
@@ -898,10 +900,7 @@ async function requestCopy(
         summary?: string | null;
         document?: Record<string, unknown>;
         copiedFromTitle?: string;
-        copiedNameHit?: {
-          categoryName: string;
-          entryTitle: string;
-        } | null;
+        copiedNameHit?: CopiedNameHit | null;
       };
     } | null;
     const rule = data && typeof data === "object" ? data.rule : undefined;
