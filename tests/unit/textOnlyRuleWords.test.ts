@@ -87,7 +87,7 @@ function missingSentences(
     return sentences(words)
       .map((sentence) =>
         isLazy && sentence === "100%"
-          ? "All of the members we ask. Saying nothing counts as a yes."
+          ? "Every active member. Saying nothing counts as consent."
           : (LEVELS_AS_SENTENCES[sentence] ?? sentence),
       )
       .filter((sentence) => !there.includes(sentence))
@@ -185,6 +185,48 @@ describe("a Rule stored only as text, copied and finished without a change", () 
       expect(finish(edit(once))).toEqual(once);
     },
   );
+});
+
+/** What a reader sees from top to bottom, wherever the words are stored. */
+const printedLines = (sections: CommunityRuleSection[]) =>
+  sections.flatMap(({ categoryName, entries }) => [
+    categoryName,
+    ...entries.flatMap(({ title, body, blocks }) =>
+      [
+        title,
+        body,
+        ...(blocks ?? []).flatMap((block) => [block.label, block.body]),
+      ]
+        .flatMap((text) => text.split("\n"))
+        .filter((line) => line.trim()),
+    ),
+  ]);
+
+describe("a copy beside the Rule it came from", () => {
+  const line = (document: StoredDocument) => printedLines(print(document));
+
+  it("reads the same from the first line to the last for the medics", () => {
+    const { document } = useCases.boulderCountyStreetMedics;
+    const original = line(document);
+    expect(original.length).toBeGreaterThan(50);
+    expect(line(normalizePublishedDocumentForEdit(document))).toEqual(original);
+    expect(line(copyThenFinish(document))).toEqual(original);
+  });
+
+  it.each([
+    ["Food Not Bombs", useCases.foodNotBombs.document],
+    ["Mutual Aid Colorado", useCases.mutualAidColorado.document],
+  ])("adds no heading to the values of %s", (_name, document) => {
+    const values = (stored: StoredDocument) =>
+      printedLines(
+        print(stored).filter(({ categoryName }) => categoryName === "Values"),
+      );
+    expect(values(document)).not.toContain("Signals of violation");
+    expect(values(normalizePublishedDocumentForEdit(document))).toEqual(
+      values(document),
+    );
+    expect(values(copyThenFinish(document))).toEqual(values(document));
+  });
 });
 
 describe("Boulder Food Not Bombs’ own agreements", () => {
