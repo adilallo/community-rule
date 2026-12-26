@@ -192,7 +192,11 @@ describe("PUT /api/drafts/me", () => {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          payload: { title: "Garden coop", selectedCoreValueIds: ["solidarity"] },
+          payload: {
+            title: "Garden coop",
+            selectedCoreValueIds: ["solidarity"],
+            serverDraftRevision: "2026-01-01T00:00:00.000Z",
+          },
         }),
       }),
       undefined,
@@ -200,6 +204,50 @@ describe("PUT /api/drafts/me", () => {
 
     expect(res.status).toBe(200);
     expect(upsertMock).toHaveBeenCalled();
+  });
+
+  it("refuses a save that would replace another draft, and says which one", async () => {
+    isDatabaseConfiguredMock.mockReturnValue(true);
+    getSessionUserMock.mockResolvedValue({ id: "u1", email: "x@y.test" });
+    const updatedAt = new Date("2026-01-01T00:00:00Z");
+    findUniqueMock.mockResolvedValue({
+      payload: { title: "Mill Lane", communitySaveEmail: "x@y.test" },
+      updatedAt,
+    });
+    upsertMock.mockResolvedValue({ id: "draft-1", payload: {}, updatedAt });
+    const save = (payload: unknown) =>
+      PUT(
+        new NextRequest("https://x.test/api/drafts/me", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ payload }),
+        }),
+        undefined,
+      );
+
+    for (const revision of [undefined, "2025-12-31T00:00:00.000Z"]) {
+      const res = await save({
+        title: "Oak Street",
+        serverDraftRevision: revision,
+      });
+      expect(res.status).toBe(409);
+      expect(await res.json()).toMatchObject({
+        error: { code: "conflict" },
+        details: { anotherDraft: updatedAt.toISOString() },
+      });
+    }
+    expect(upsertMock).not.toHaveBeenCalled();
+    expect(linkUploadsToDraftMock).not.toHaveBeenCalled();
+
+    // The same answers, wherever they were written.
+    const same = await save({ title: "Mill Lane", currentStep: "review" });
+    expect(same.status).toBe(200);
+    const named = await save({
+      title: "Oak Street",
+      serverDraftRevision: updatedAt.toISOString(),
+    });
+    expect(named.status).toBe(200);
+    expect(upsertMock).toHaveBeenCalledTimes(2);
   });
 
   it("refuses a draft with 301 people to invite, and says why", async () => {

@@ -75,13 +75,23 @@ describe.skipIf(databaseUrl === "")("Emailed links on Postgres", () => {
     );
   }
 
-  const openLoginLink = async (
-    token: string,
-    choice?: Record<string, string>,
-  ) =>
-    (
-      await post(OPEN_LOGIN_LINK, "/api/auth/magic-link/verify", token, choice)
-    ).headers.get("location");
+  /** The save a link names must be the one the account holds. */
+  async function openLoginLink(token: string, choice?: Record<string, string>) {
+    const res = await post(
+      OPEN_LOGIN_LINK,
+      "/api/auth/magic-link/verify",
+      token,
+      choice,
+    );
+    const [path, revision] = (res.headers.get("location") ?? "").split(
+      "&draftRevision=",
+    );
+    if (revision) {
+      const draft = await prisma.ruleDraft.findUnique({ where: { userId } });
+      expect(decodeURIComponent(revision)).toBe(draft?.updatedAt.toISOString());
+    }
+    return path;
+  }
 
   const openEmailChangeLink = async (token: string) =>
     (

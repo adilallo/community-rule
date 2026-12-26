@@ -13,6 +13,7 @@ import {
 import { useCreateFlow } from "./context/CreateFlowContext";
 import {
   CREATE_FLOW_DRAFT_SAVE_QUERY,
+  CREATE_FLOW_LINK_REVISION_QUERY,
   CREATE_FLOW_SYNC_DRAFT_QUERY,
   CREATE_FLOW_SYNC_DRAFT_VALUE,
 } from "./utils/createFlowPaths";
@@ -41,8 +42,7 @@ function buildPayloadWithStep(
   base: CreateFlowState,
   pathname: string | null,
 ): CreateFlowState {
-  const step =
-    parseCreateFlowScreenFromPathname(pathname ?? null) ?? undefined;
+  const step = parseCreateFlowScreenFromPathname(pathname ?? null) ?? undefined;
   return {
     ...base,
     ...(step ? { currentStep: step } : {}),
@@ -55,20 +55,22 @@ function buildPayloadWithStep(
  * the browser draft is the newer copy of what the link carried. A flag alone
  * proves nothing: it can wait for another link, sent to another address. Any
  * other mix of two different drafts keeps both, because an account holds one
- * draft and saving here would erase it.
+ * draft and saving here would erase it. The server has the last word: another
+ * device can save between the link and this.
  */
 export function PostLoginDraftTransfer({
   sessionUser,
 }: {
   sessionUser: { id: string; email: string } | null | undefined;
 }) {
-  const { replaceState, interactionTouched, waitForAccountDraft } =
+  const { replaceState, updateState, interactionTouched, waitForAccountDraft } =
     useCreateFlow();
   const pathname = usePathname();
   const router = useRouter();
   const searchParams = useSearchParams();
   const syncDraft = searchParams.get(CREATE_FLOW_SYNC_DRAFT_QUERY);
   const saveId = searchParams.get(CREATE_FLOW_DRAFT_SAVE_QUERY);
+  const linkRevision = searchParams.get(CREATE_FLOW_LINK_REVISION_QUERY);
   const [hasSaveFailed, setHasSaveFailed] = useState(false);
   const [isLoadingAccount, setIsLoadingAccount] = useState(false);
   const attemptedRef = useRef(false);
@@ -123,6 +125,7 @@ export function PostLoginDraftTransfer({
       }
       params.delete(CREATE_FLOW_SYNC_DRAFT_QUERY);
       params.delete(CREATE_FLOW_DRAFT_SAVE_QUERY);
+      params.delete(CREATE_FLOW_LINK_REVISION_QUERY);
       const q = params.toString();
       latest.router.replace(q ? `${latest.pathname}?${q}` : latest.pathname);
     };
@@ -133,17 +136,19 @@ export function PostLoginDraftTransfer({
       latestRef.current.router.replace("/profile");
     };
 
+    const keepBoth = () => {
+      clearTransferPendingFlag();
+      // Continue on Profile asks before it replaces the browser draft.
+      if (isFromLink) goToProfile();
+    };
+
     const transfer = async () => {
       const stored = readAnonymousCreateFlowState();
       const local = createFlowStateHasProgress(stored) ? stored : null;
       let account: CreateFlowState | null = null;
+      const isOwnLink = isFromLink && isPendingTransfer(saveId);
 
-      if (
-        !local ||
-        !isFromLink ||
-        !isPendingTransfer(saveId) ||
-        isAccountDraftUnread(userId)
-      ) {
+      if (!local || !isOwnLink || isAccountDraftUnread(userId)) {
         setIsLoadingAccount(true);
         if (!local) markAccountDraftUnread(userId);
         const loaded = await loadServerDraft();
@@ -163,9 +168,7 @@ export function PostLoginDraftTransfer({
             : null;
 
         if (local && account && !sameCreateFlowDraftSnapshot(local, account)) {
-          clearTransferPendingFlag();
-          // Continue on Profile asks before it replaces the browser draft.
-          if (isFromLink) goToProfile();
+          keepBoth();
           return;
         }
       }
@@ -190,6 +193,13 @@ export function PostLoginDraftTransfer({
         // The step already shows this draft, so it need not wait for the save.
         stopWaiting();
         const logoDraft = readLogoDraft();
+        // Another Rule was opened meanwhile. Neither this draft, its logo nor
+        // the revision it replaces may go onto that Rule.
+        const hasMovedOn = () => {
+          if (readLogoDraft() === logoDraft) return false;
+          stripSyncDraft();
+          return true;
+        };
         const flushed = await flushPendingCommunityAvatar();
         if (!mountedRef.current) return;
         hasStagedAvatar = flushed.status === "failed";
@@ -198,21 +208,30 @@ export function PostLoginDraftTransfer({
         }
 
         if (isBackendSyncEnabled()) {
-          const saveResult = await saveDraftToServer(transferred);
-          if (!mountedRef.current) return;
+          const replaces =
+            account?.serverDraftRevision ??
+            (isOwnLink ? linkRevision : null) ??
+            local.serverDraftRevision;
+          const saveResult = await saveDraftToServer({
+            ...transferred,
+            serverDraftRevision: replaces,
+          });
+          if (!mountedRef.current || hasMovedOn()) return;
           if (saveResult.ok === false) {
+            if (saveResult.anotherDraft) {
+              keepBoth();
+              return;
+            }
+            // The link leaves the address with the next step. Save and exit
+            // would then take the link's own save for another draft.
+            updateState({ serverDraftRevision: replaces });
             setHasSaveFailed(true);
             attemptedRef.current = false;
             return;
           }
           serverDraftRevision = saveResult.revision;
         }
-        // Another Rule was opened meanwhile. This draft is in the account now,
-        // and neither it nor its logo may go onto that Rule.
-        if (readLogoDraft() !== logoDraft) {
-          stripSyncDraft();
-          return;
-        }
+        if (hasMovedOn()) return;
       }
 
       setHasSaveFailed(false);
@@ -251,7 +270,9 @@ export function PostLoginDraftTransfer({
     pathname,
     syncDraft,
     saveId,
+    linkRevision,
     replaceState,
+    updateState,
     waitForAccountDraft,
   ]);
 

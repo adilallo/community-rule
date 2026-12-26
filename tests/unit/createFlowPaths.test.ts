@@ -9,6 +9,7 @@ import {
   createFlowStepPathWithSyncDraft,
   isDraftReturnPath,
   withDraftSaveId,
+  withLinkRevision,
 } from "../../app/(app)/create/utils/createFlowPaths";
 import {
   CREATE_FLOW_MANAGE_STAKEHOLDERS_QUERY,
@@ -44,6 +45,7 @@ describe("createFlowPaths (CR-92 §2)", () => {
   it("withDraftSaveId leaves a path that moves no draft as it is", () => {
     for (const path of ["/", "/learn", "/learn?a=b%20c", "/create/review?syncDraft=0"]) {
       expect(withDraftSaveId(path, "b")).toBe(path);
+      expect(withLinkRevision(path, "b")).toBe(path);
     }
   });
 

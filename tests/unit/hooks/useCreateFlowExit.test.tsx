@@ -49,6 +49,7 @@ describe("useCreateFlowExit", () => {
   const router = { push: vi.fn() };
   const clearState = vi.fn();
   const updateState = vi.fn();
+  const requestConfirm = vi.fn();
   const user = { id: "u1", email: "a@b.c" };
 
   beforeEach(async () => {
@@ -67,6 +68,7 @@ describe("useCreateFlowExit", () => {
     router.push.mockReset();
     clearState.mockReset();
     updateState.mockReset();
+    requestConfirm.mockReset();
   });
 
   afterEach(() => {
@@ -88,6 +90,7 @@ describe("useCreateFlowExit", () => {
         currentStep: "edit-rule",
         clearState,
         updateState,
+        requestConfirm,
         router,
         user,
       }),
@@ -119,6 +122,7 @@ describe("useCreateFlowExit", () => {
         currentStep: "final-review",
         clearState,
         updateState,
+        requestConfirm,
         router,
         user,
       }),
@@ -149,6 +153,7 @@ describe("useCreateFlowExit", () => {
           currentStep: "community-structure",
           clearState,
           updateState,
+          requestConfirm,
           router,
           user,
           setDraftSaveBannerMessage,
@@ -243,6 +248,7 @@ describe("useCreateFlowExit", () => {
                 currentStep: "community-structure",
                 clearState,
                 updateState,
+                requestConfirm,
                 router,
                 user,
               }),
@@ -286,6 +292,49 @@ describe("useCreateFlowExit", () => {
         });
       });
 
+      it("lays the answers over the newer draft when the account's was saved in between", async () => {
+        await markUnread(user.id);
+        loadServerDraft
+          .mockResolvedValueOnce({
+            ok: true,
+            draft: { communityLocation: "Leeds", serverDraftRevision: "one" },
+          })
+          .mockResolvedValueOnce({
+            ok: true,
+            draft: { communityLocation: "York", serverDraftRevision: "two" },
+          });
+        saveDraftToServer
+          .mockResolvedValueOnce({
+            ok: false,
+            message: "",
+            anotherDraft: "two",
+          })
+          .mockResolvedValueOnce({ ok: true, revision: "three" });
+        const { useCreateFlowExit } = await loadExitHook();
+        const { result } = renderHook(() =>
+          useCreateFlowExit({
+            state: draft,
+            currentStep: "community-structure",
+            clearState,
+            updateState,
+            requestConfirm,
+            router,
+            user,
+          }),
+        );
+        await act(() => result.current());
+
+        expect(requestConfirm).not.toHaveBeenCalled();
+        expect(saveDraftToServer).toHaveBeenCalledTimes(2);
+        expect(saveDraftToServer).toHaveBeenLastCalledWith({
+          ...draft,
+          communityLocation: "York",
+          serverDraftRevision: "two",
+          currentStep: "community-structure",
+        });
+        expect(router.push).toHaveBeenCalledWith("/profile");
+      });
+
       describe("and the person writes on while it saves", () => {
         async function saveTwice(second: { ok: boolean }) {
           await markUnread(user.id);
@@ -301,6 +350,7 @@ describe("useCreateFlowExit", () => {
                 currentStep: "community-structure",
                 clearState,
                 updateState,
+                requestConfirm,
                 router,
                 user,
               }),
@@ -324,6 +374,7 @@ describe("useCreateFlowExit", () => {
             title: "Maple Court Flats",
             communityLocation: "Leeds",
             currentStep: "community-structure",
+            serverDraftRevision: "first",
           });
           expect(clearState).toHaveBeenCalledTimes(1);
           expect(router.push).toHaveBeenCalledWith("/profile");
@@ -356,6 +407,7 @@ describe("useCreateFlowExit", () => {
             currentStep: "community-name",
             clearState,
             updateState,
+            requestConfirm,
             router,
             user,
           }),
@@ -438,6 +490,7 @@ describe("useCreateFlowExit", () => {
           currentStep: "edit-rule",
           clearState,
           updateState,
+          requestConfirm,
           router,
           user: who,
           setDraftSaveBannerMessage,

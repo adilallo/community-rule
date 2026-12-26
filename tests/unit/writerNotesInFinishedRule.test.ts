@@ -208,6 +208,26 @@ describe("how Changing this Rule finishes", () => {
     expect(changeSteps(state)).toBe(finished[branch]);
   });
 
+  it.each([
+    ["noMethod", "when-to-ask-the-group", false],
+    ["noVote", "consensus-decision-making", false],
+    ["vote", "general-meeting", true],
+    ["either", "00000000-0000-4000-8000-000000000450", true],
+  ] as const)(
+    "names three quarters beside the %s branch only when its steps do",
+    (branch, method, isPrinted) => {
+      const state = coop([]);
+      state.selectedDecisionApproachIds = [method, CHANGING];
+      expect(changeSteps(state)).toBe(finished[branch]);
+      for (const [name, text] of Object.entries(finishedOutputs(state))) {
+        expect(
+          text.includes("At least three quarters of those who vote"),
+          name,
+        ).toBe(isPrinted);
+      }
+    },
+  );
+
   it("picks the branch again when a published Rule changes its method", () => {
     const first = coop(["majority-rule"]);
     expect(changeSteps(first)).toBe(finished.vote);

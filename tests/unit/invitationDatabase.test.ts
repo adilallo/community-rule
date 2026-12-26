@@ -77,13 +77,20 @@ describe.skipIf(databaseUrl === "")("Invitations on Postgres", () => {
     );
   }
 
-  function saveDraft(stakeholderEmails: string[]) {
+  function saveDraft(
+    stakeholderEmails: string[],
+    serverDraftRevision?: string,
+  ) {
     return SAVE(
       new NextRequest("https://x.test/api/drafts/me", {
         method: "PUT",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
-          payload: { title: "Juniper Street", stakeholderEmails },
+          payload: {
+            title: "Juniper Street",
+            stakeholderEmails,
+            serverDraftRevision,
+          },
         }),
       }),
       undefined,
@@ -250,7 +257,8 @@ describe.skipIf(databaseUrl === "")("Invitations on Postgres", () => {
       new NextRequest("https://x.test/api/drafts/me"),
       undefined,
     );
-    const { stakeholderEmails } = (await restored.json()).draft.payload;
+    const { payload, updatedAt } = (await restored.json()).draft;
+    const { stakeholderEmails } = payload;
 
     const { added, overLimit } = parseInvitePaste(
       "last@example.org, one-more@example.org",
@@ -262,7 +270,7 @@ describe.skipIf(databaseUrl === "")("Invitations on Postgres", () => {
     expect(overLimit).toEqual(["one-more@example.org"]);
 
     const list = [...stakeholderEmails, ...added];
-    expect((await saveDraft(list)).status).toBe(200);
+    expect((await saveDraft(list, updatedAt)).status).toBe(200);
     const res = await publish(list);
 
     expect(res.status).toBe(200);
@@ -374,7 +382,10 @@ describe.skipIf(databaseUrl === "")("Invitations on Postgres", () => {
       expect(await statuses(second.rule.id)).toEqual({
         "rosa@example.org": "pending",
       });
-      expect(mailedTo().sort()).toEqual(["dev@example.org", "rosa@example.org"]);
+      expect(mailedTo().sort()).toEqual([
+        "dev@example.org",
+        "rosa@example.org",
+      ]);
     });
 
     it("saves one Rule when two presses arrive together", async () => {
@@ -469,14 +480,20 @@ describe.skipIf(databaseUrl === "")("Invitations on Postgres", () => {
       });
 
     await markedAgo(30_000);
-    expect(await statuses(rule.id)).toEqual({ "reader-0@example.org": "sending" });
+    expect(await statuses(rule.id)).toEqual({
+      "reader-0@example.org": "sending",
+    });
     expect((await invite(rule.id, "reader-0@example.org")).status).toBe(409);
 
     await markedAgo(61_000);
-    expect(await statuses(rule.id)).toEqual({ "reader-0@example.org": "unsent" });
+    expect(await statuses(rule.id)).toEqual({
+      "reader-0@example.org": "unsent",
+    });
     expect((await invite(rule.id, "reader-0@example.org")).status).toBe(201);
 
-    expect(await statuses(rule.id)).toEqual({ "reader-0@example.org": "pending" });
+    expect(await statuses(rule.id)).toEqual({
+      "reader-0@example.org": "pending",
+    });
     expect(sendInviteMock).toHaveBeenCalledTimes(1);
   });
 
