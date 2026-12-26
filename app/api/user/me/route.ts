@@ -6,7 +6,6 @@ import { getPublicOrigin } from "../../../../lib/server/publicOrigin";
 import { logRouteError } from "../../../../lib/server/requestId";
 import {
   dbUnavailable,
-  forbidden,
   internalError,
   unauthorized,
 } from "../../../../lib/server/responses";
@@ -25,11 +24,6 @@ export const DELETE = apiRoute(SCOPE, async (request: NextRequest, _ctx, { reque
   const session = await getSession();
   if (!session) {
     return unauthorized();
-  }
-  if (session.kind === "invite") {
-    return forbidden(
-      "Use a login link sent to your current email to delete this account.",
-    );
   }
   const user = session.user;
 

@@ -27,7 +27,10 @@ for new database-backed routes. The examples below follow the PUT handler.
 
    Use `getSessionUser` from `lib/server/session` and `unauthorized` from
    `lib/server/responses`. Check access to the requested resource separately.
-   Never read session cookies or tokens directly.
+   Never read session cookies or tokens directly. Someone who only opened an
+   invitation gets `null` here. Do not work around that: a route that must
+   answer them uses `getRuleReader` and is listed in
+   `tests/unit/inviteSessionAccess.test.ts`.
 
 3. **Body parsing + validation (POST/PUT/PATCH).**
 

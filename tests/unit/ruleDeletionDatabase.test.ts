@@ -39,6 +39,11 @@ vi.mock("../../lib/server/session", () => ({
     const user = await getSessionUserMock();
     return user ? { kind: "login", user } : null;
   },
+  getInviteSession: async () => null,
+  getRuleReader: async () => ({
+    user: await getSessionUserMock(),
+    isInviteSession: false,
+  }),
   clearSessionCookie: async () => {},
   createSessionForUser: async () => ({ token: "t", expiresAt: new Date() }),
   setSessionCookie: async () => {},

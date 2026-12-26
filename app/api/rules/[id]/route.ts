@@ -16,13 +16,14 @@ import {
 import { getPublicOrigin } from "../../../../lib/server/publicOrigin";
 import { deleteFinishedRule } from "../../../../lib/server/ruleDeletion";
 import { getReadablePublishedRule } from "../../../../lib/server/publishedRules";
-import { getSessionUser } from "../../../../lib/server/session";
+import { getRuleReader, getSessionUser } from "../../../../lib/server/session";
 import { apiRoute } from "../../../../lib/server/apiRoute";
 import { linkUploadsToRule } from "../../../../lib/server/uploads/linkUploads";
 import { publishRuleBodySchema } from "../../../../lib/server/validation/createFlowSchemas";
 import { readLimitedJson } from "../../../../lib/server/validation/requestBody";
 import { jsonFromZodError } from "../../../../lib/server/validation/zodHttp";
 import { publishedRuleAnalyticsColumns } from "../../../../lib/server/publishedRulePersist";
+import { rulePlaceColumn } from "../../../../lib/server/rulePlace";
 import { publishedRuleSaveIsEdit } from "../../../../lib/create/beginEditingPublishedRule";
 import {
   isOlderDuplicate,
@@ -39,7 +40,7 @@ export const GET = apiRoute<RouteContext>(
     }
 
     const { id } = await context.params;
-    const user = await getSessionUser();
+    const { user, isInviteSession } = await getRuleReader(id);
     const resolved = await getReadablePublishedRule({
       idOrSlug: id,
       user,
@@ -47,7 +48,7 @@ export const GET = apiRoute<RouteContext>(
       requestPath: request.nextUrl.pathname,
     });
     if (!resolved) {
-      return notFound();
+      return isInviteSession ? unauthorized() : notFound();
     }
 
     return NextResponse.json({
@@ -79,6 +80,7 @@ export const PATCH = apiRoute<RouteContext>(
         document: true,
         orgType: true,
         communityLocation: true,
+        communityPlace: true,
         uneditedCopy: true,
       },
     });
@@ -112,12 +114,17 @@ export const PATCH = apiRoute<RouteContext>(
       return jsonFromZodError(validated.error);
     }
 
-    const { title, summary } = validated.data;
+    const { title, summary, communityPlace } = validated.data;
     const document = keepStoredTypeAndPlace(
       validated.data.document,
       row.document,
     );
 
+    const placeColumn = await rulePlaceColumn(
+      document,
+      communityPlace,
+      row.communityPlace,
+    );
     const saved = await writeUnlessDeleted(() =>
       prisma.publishedRule.update({
         where: { id: row.id, deletingSince: null },
@@ -126,6 +133,7 @@ export const PATCH = apiRoute<RouteContext>(
           summary,
           document: document as Prisma.InputJsonValue,
           ...publishedRuleAnalyticsColumns(document),
+          ...placeColumn,
           ...(row.uneditedCopy || isOlderDuplicate(row)
             ? {
                 uneditedCopy: !publishedRuleSaveIsEdit(row, {

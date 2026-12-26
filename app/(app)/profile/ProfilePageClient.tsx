@@ -100,11 +100,12 @@ export default function ProfilePageClient() {
   const router = useRouter();
   const { openLogin } = useAuthModal();
   const { requestConfirm, confirmDialog } = useAsyncConfirm();
-  const { openCreateRule, draftQuestion } = useCreateRuleLink();
+  const { openCreateRule } = useCreateRuleLink();
   const [sessionLoaded, setSessionLoaded] = useState(false);
   const [sessionFailed, setSessionFailed] = useState(false);
   const [loggedOut, setLoggedOut] = useState(false);
   const [user, setUser] = useState<{ id: string; email: string } | null>(null);
+  const [invitedEmail, setInvitedEmail] = useState<string>();
   const [rules, setRules] = useState<MyPublishedRule[]>([]);
   const [rulesLoaded, setRulesLoaded] = useState(false);
   const [rulesError, setRulesError] = useState(false);
@@ -220,6 +221,7 @@ export default function ProfilePageClient() {
     const {
       user: u,
       pendingGuestRules: pending,
+      invitedEmail: invited,
       failed,
     } = await fetchAuthSession();
     if (generation !== loadGeneration.current) return failed ? null : u;
@@ -231,6 +233,7 @@ export default function ProfilePageClient() {
     }
     setSessionFailed(false);
     setUser(u);
+    setInvitedEmail(invited);
     setSessionLoaded(true);
     setPendingGuestRules(u ? (pending ?? []) : []);
     if (!u) {
@@ -239,6 +242,7 @@ export default function ProfilePageClient() {
       setRulesError(false);
       setDraft(null);
       setDraftError(false);
+      if (invited) openLogin({ nextPath: "/profile", email: invited });
       return null;
     }
     const [r, d] = await Promise.all([
@@ -282,7 +286,7 @@ export default function ProfilePageClient() {
       });
     }
     return u;
-  }, []);
+  }, [openLogin]);
 
   useEffect(() => {
     void load();
@@ -769,7 +773,9 @@ export default function ProfilePageClient() {
         {logoutStatus}
         <ProfilePageSignedOutView
           profileLgUp={isProfileLgUp}
-          onSignIn={() => openLogin({ nextPath: "/profile" })}
+          onSignIn={() =>
+            openLogin({ nextPath: "/profile", email: invitedEmail })
+          }
         />
       </>
     );
@@ -860,7 +866,6 @@ export default function ProfilePageClient() {
         onStartNewCustomRule={openCreateRule}
       />
       {confirmDialog}
-      {draftQuestion}
     </>
   );
 }
