@@ -34,6 +34,10 @@ vi.mock("../../lib/create/api", async (importOriginal) => {
   return {
     ...actual,
     fetchAuthSession: vi.fn(async () => ({ user: null })),
+    loadPublishedRuleDetail: vi.fn(async () => ({
+      ok: true as const,
+      detail: { viewerIsOwner: true, rule },
+    })),
     updatePublishedRule: vi.fn(async () => ({ ok: true as const })),
   };
 });

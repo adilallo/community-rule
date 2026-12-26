@@ -2,6 +2,7 @@
 
 import { useMemo } from "react";
 import { createPortal } from "react-dom";
+import LiveRegions from "../../../_components/LiveRegions";
 import { createOverlayPointerClose } from "./overlayPointerClose";
 import type { CreateModalFrameViewProps } from "./CreateModalFrame.types";
 
@@ -70,6 +71,7 @@ export function CreateModalFrameView({
         } md:my-auto ${belowCard ? "md:mb-0" : ""} md:h-auto md:max-h-[752px] md:w-[560px] md:max-w-full md:rounded-[var(--radius-500)] group-data-short/dialog:overflow-y-auto ${className}`}
       >
         {children}
+        <LiveRegions />
       </div>
       {belowCard ? (
         <div

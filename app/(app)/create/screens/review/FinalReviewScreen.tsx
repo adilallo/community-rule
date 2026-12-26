@@ -5,7 +5,10 @@ import { useRouter } from "next/navigation";
 import Rule, { type Category } from "../../../../components/cards/Rule";
 import Alert from "../../../../components/modals/Alert";
 import { TemplateChipDetailModal } from "../../../../components/cards/TemplateReviewCard/TemplateChipDetailModal";
-import { useMessages, useTranslation } from "../../../../contexts/MessagesContext";
+import {
+  useMessages,
+  useTranslation,
+} from "../../../../contexts/MessagesContext";
 import { useCreateFlow } from "../../context/CreateFlowContext";
 import type { CreateFlowState } from "../../types";
 import { useCreateFlowMdUp } from "../../hooks/useCreateFlowMdUp";
@@ -40,7 +43,7 @@ import { usePreviewSurfaceColor } from "../../hooks/usePreviewSurfaceColor";
 import { useCreateFlowNavigation } from "../../hooks/useCreateFlowNavigation";
 import { CREATE_ROUTES } from "../../utils/createFlowPaths";
 import { hasBrowserCreateFlowDraft } from "../../utils/createRuleEntry";
-import { useMethodCardEditor } from "../../hooks/useMethodCardEditor";
+import { findCard, useMethodCardEditor } from "../../hooks/useMethodCardEditor";
 import { createFlowStepForFacetGroup } from "../../utils/facetGroupToCreateFlowStep";
 import { createFlowStateHasProgress } from "../../../../../lib/create/draftHydrationUtils";
 import { isPreviewSurfaceColor } from "../../../../../lib/create/previewSurfaceColor";
@@ -82,7 +85,8 @@ export function FinalReviewScreen({
 }: {
   variant?: "default" | "editPublished";
 } = {}) {
-  const { state, updateState, replaceState, markCreateFlowInteraction } = useCreateFlow();
+  const { state, updateState, replaceState, markCreateFlowInteraction } =
+    useCreateFlow();
   const router = useRouter();
   const { goToStep } = useCreateFlowNavigation();
   const [openedWithDraft] = useState(() => createFlowStateHasProgress(state));
@@ -107,7 +111,7 @@ export function FinalReviewScreen({
    * ({@link useMethodCardEditor}), and an entry no card or value matches the
    * read-only {@link TemplateChipDetailModal}.
    */
-  const { openCard, dialogs } = useMethodCardEditor("review");
+  const { openCard, showRemoved, dialogs } = useMethodCardEditor("review");
   const [activeEditTarget, setActiveEditTarget] =
     useState<FinalReviewChipEditTarget | null>(null);
   const [activeReadOnlyDetail, setActiveReadOnlyDetail] =
@@ -138,7 +142,9 @@ export function FinalReviewScreen({
     const cats: Category[] = rowsToRender.map((row) => {
       const effectiveGroupKey: TemplateFacetGroupKey | null = row.groupKey;
       const reviewReturn =
-        variant === "editPublished" ? ("edit-rule" as const) : ("final-review" as const);
+        variant === "editPublished"
+          ? ("edit-rule" as const)
+          : ("final-review" as const);
       const isEmpty = row.entries.length === 0;
       const flag =
         isEmpty && effectiveGroupKey === "coreValues"
@@ -262,8 +268,7 @@ export function FinalReviewScreen({
   const rawCommunityContextForModal =
     typeof state.communityContext === "string" ? state.communityContext : "";
 
-  const rawTitleForModal =
-    typeof state.title === "string" ? state.title : "";
+  const rawTitleForModal = typeof state.title === "string" ? state.title : "";
 
   const descriptionEmptyHint = t("communityContextEditModal.emptyHint");
 
@@ -373,10 +378,7 @@ export function FinalReviewScreen({
         descriptionEmptyHint={descriptionEmptyHint}
         descriptionEditAriaLabel={t(
           "communityContextEditModal.ariaEditDescription",
-        ).replace(
-          "{description}",
-          ruleCardDescription ?? descriptionEmptyHint,
-        )}
+        ).replace("{description}", ruleCardDescription ?? descriptionEmptyHint)}
         size={mdUp ? "L" : "M"}
         expanded={true}
         backgroundColor="bg-transparent"
@@ -394,6 +396,9 @@ export function FinalReviewScreen({
         state={state}
         onSave={handleSave}
         replaceState={replaceState}
+        onRemoved={(pick) =>
+          showRemoved({ ...pick, find: () => findCard("", pick.name) })
+        }
         onInteract={markCreateFlowInteraction}
         onEditTargetChange={setActiveEditTarget}
       />

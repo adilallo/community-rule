@@ -23,6 +23,7 @@ vi.mock("../../lib/server/session", () => ({
 }));
 
 import messages from "../../messages/en/index";
+import * as completedRule from "../../lib/useCaseCompletedRule";
 import {
   USE_CASE_DETAIL_SLUGS,
   useCaseContentKeyForSlug,
@@ -148,6 +149,38 @@ describe("POST /api/use-cases/[slug]/duplicate", () => {
       makeContext("mutual-aid-colorado"),
     );
     const { rule } = (await res.json()) as { rule: Record<string, unknown> };
-    expect(rule.copiedNameHit).toMatchObject({ categoryName: "Communication" });
+    expect(rule.copiedFromTitle).toBe("Mutual Aid Colorado");
+    expect(rule.copiedNameHit).toMatchObject({ categoryName: "Values" });
+  });
+
+  it("looks for the short name a group goes by in its Rule", async () => {
+    vi.spyOn(completedRule, "resolveUseCaseCompletedRule").mockReturnValueOnce({
+      fixture: {
+        title: "Fern Street Repair Network",
+        shortName: "FSRN",
+        document: {
+          sections: [
+            {
+              categoryName: "Values",
+              entries: [{ title: "Care", body: "FSRN lends its tools." }],
+            },
+          ],
+        },
+      },
+    } as unknown as ReturnType<
+      typeof completedRule.resolveUseCaseCompletedRule
+    >);
+    isDatabaseConfiguredMock.mockReturnValue(true);
+    getSessionUserMock.mockResolvedValue({ id: "u1", email: "a@b.c" });
+    createMock.mockImplementationOnce(async ({ data }) => data);
+    const res = await POST(
+      makeRequest("food-not-bombs"),
+      makeContext("food-not-bombs"),
+    );
+    const { rule } = (await res.json()) as { rule: Record<string, unknown> };
+    expect(rule.copiedNameHit).toEqual({
+      categoryName: "Values",
+      entryTitle: "Care",
+    });
   });
 });

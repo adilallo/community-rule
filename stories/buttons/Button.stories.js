@@ -44,7 +44,12 @@ export default {
     },
     loading: {
       control: { type: "boolean" },
-      description: "Figma State=Loading: a spinner before the label",
+      description:
+        "Figma State=Loading: another word, or a spinner without loadingText",
+    },
+    loadingText: {
+      control: { type: "text" },
+      description: "The word after 300 ms of loading",
     },
     href: {
       control: { type: "text" },
@@ -176,6 +181,11 @@ export const Loading = {
       ))}
     </div>
   ),
+};
+
+/** Turn `loading` on and off: the width stays the same. */
+export const Working = {
+  args: { loading: true, loadingText: "Sending", children: "Send" },
 };
 
 export const Icons = {

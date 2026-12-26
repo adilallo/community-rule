@@ -22,6 +22,8 @@ export interface TopProps {
 export interface TopLink {
   href: string;
   label: string;
+  /** The label's width in the site's font, in em. */
+  labelWidth: string;
   ariaLabel: string;
   selected: boolean;
   onClick?: (_event: React.MouseEvent<HTMLAnchorElement>) => void;
@@ -32,11 +34,14 @@ export interface TopViewProps {
   headerLabel: string;
   navLabel: string;
   links: TopLink[];
-  /** Log in or Profile, or null when neither shows. */
-  authLink: TopLink | null;
+  logIn: TopLink | null;
+  profile: TopLink | null;
+  /** Both words' widths in em; the header keeps room for either. */
+  authWidths: { logIn: string; profile: string };
   createRule: {
     href: string;
     label: string;
+    labelWidth: string;
     ariaLabel: string;
     onClick: (
       _event: React.MouseEvent<HTMLButtonElement | HTMLAnchorElement>,

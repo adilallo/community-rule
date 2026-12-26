@@ -15,6 +15,8 @@ export type AsyncConfirmOptions = {
    * they are is filled and comes first, and the other one is outlined.
    */
   keepFirst?: boolean;
+  /** The same two buttons, with the filled one last. */
+  keepLast?: boolean;
 };
 
 /**
@@ -55,6 +57,18 @@ export function useAsyncConfirm() {
     resolve?.(proceed);
   }, []);
 
+  const keepButton = (
+    <Button size="medium" onClick={() => close(false)}>
+      {options?.cancelText}
+    </Button>
+  );
+  const proceedButton = (
+    <Button buttonType="outline" size="medium" onClick={() => close(true)}>
+      {options?.proceedText}
+    </Button>
+  );
+  const keepFilled = Boolean(options?.keepFirst || options?.keepLast);
+
   const confirmDialog =
     open && options ? (
       <Create
@@ -64,21 +78,13 @@ export function useAsyncConfirm() {
         description={options.description}
         presentation="bottomSheet"
         showBackButton={false}
-        showNextButton={!options.keepFirst}
-        showCancelButton={!options.keepFirst}
+        showNextButton={!keepFilled}
+        showCancelButton={!keepFilled}
         footerContent={
-          options.keepFirst ? (
+          keepFilled ? (
             <>
-              <Button size="medium" onClick={() => close(false)}>
-                {options.cancelText}
-              </Button>
-              <Button
-                buttonType="outline"
-                size="medium"
-                onClick={() => close(true)}
-              >
-                {options.proceedText}
-              </Button>
+              {options.keepLast ? proceedButton : keepButton}
+              {options.keepLast ? keepButton : proceedButton}
             </>
           ) : undefined
         }

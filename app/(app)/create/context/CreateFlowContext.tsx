@@ -13,6 +13,7 @@ import type {
   CreateFlowMethodCardFacetSection,
   CreateFlowState,
   CreateFlowContextValue,
+  CreateFlowDraftSource,
   CreateFlowStep,
 } from "../types";
 import {
@@ -88,6 +89,9 @@ export function CreateFlowProvider({
   const [interactionTouched, setInteractionTouched] = useState(false);
   const [draftRead, setDraftRead] = useState(false);
   const [accountDraftWaits, setAccountDraftWaits] = useState(0);
+  const [draftSource, setDraftSource] =
+    useState<CreateFlowDraftSource>("browser");
+  const [accountDraftAttempt, setAccountDraftAttempt] = useState(0);
   const [currentStep] = useState<CreateFlowStep | null>(initialStep);
   const prevPersistRef = useRef(enableLocalDraftMirroring);
   const persistWriteSkipRef = useRef(true);
@@ -256,14 +260,17 @@ export function CreateFlowProvider({
   useEffect(() => {
     if (!enableLocalDraftMirroring) return;
 
-    const applyStoredDraft = () => {
+    const applyStoredDraft = (isFromOtherTab = false) => {
       const typed = typedBeforeReadRef.current;
       typedBeforeReadRef.current = {};
       const hasTyped = Object.keys(typed).length > 0;
       const from = readAnonymousCreateFlowState();
       const storedDetails = readCoreValueDetailsFromLocalStorage();
       const detailsEmpty = Object.keys(storedDetails).length === 0;
-      if (!createFlowStateHasProgress(from) && detailsEmpty) {
+      // The details of the values have a key of their own, which can outlast the
+      // draft another tab just took away. Alone they would empty this page.
+      const isTakenAway = isFromOtherTab && !createFlowStateHasProgress(from);
+      if (isTakenAway || (!createFlowStateHasProgress(from) && detailsEmpty)) {
         // A new object, so the typed words are written now, not at the next change.
         if (hasTyped) setState((prev) => ({ ...prev }));
         return;
@@ -271,6 +278,7 @@ export function CreateFlowProvider({
       appliedFromStorageRef.current = !hasTyped;
       persistWriteSkipRef.current = !hasTyped;
       setState(() => mergeStoredDraftIntoState(from, typed, storedDetails));
+      setDraftSource("browser");
     };
 
     const onStorage = (event: StorageEvent) => {
@@ -281,27 +289,27 @@ export function CreateFlowProvider({
       ) {
         return;
       }
-      applyStoredDraft();
+      applyStoredDraft(true);
     };
+    const onSeeded = () => applyStoredDraft();
 
     applyStoredDraft();
     storedDraftReadRef.current = true;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- must land in the same paint as the draft
     setDraftRead(true);
-    window.addEventListener(CREATE_FLOW_DRAFT_SEEDED_EVENT, applyStoredDraft);
+    window.addEventListener(CREATE_FLOW_DRAFT_SEEDED_EVENT, onSeeded);
     window.addEventListener("storage", onStorage);
     return () => {
       storedDraftReadRef.current = false;
-      window.removeEventListener(
-        CREATE_FLOW_DRAFT_SEEDED_EVENT,
-        applyStoredDraft,
-      );
+      window.removeEventListener(CREATE_FLOW_DRAFT_SEEDED_EVENT, onSeeded);
       window.removeEventListener("storage", onStorage);
     };
   }, [enableLocalDraftMirroring]);
 
   const markCreateFlowInteraction = useCallback(() => {
     setInteractionTouched(true);
+    // The new answer is only in this browser until Save and exit.
+    setDraftSource((from) => (from === "account" ? "browser" : from));
   }, []);
 
   const setMethodSectionsPinCommitted = useCallback(
@@ -358,6 +366,7 @@ export function CreateFlowProvider({
       typedBeforeReadRef.current = {};
       setState({});
       setInteractionTouched(false);
+      setDraftSource("browser");
       clearAnonymousCreateFlowStorage(options);
       clearCoreValueDetailsLocalStorage();
     },
@@ -383,6 +392,10 @@ export function CreateFlowProvider({
     };
   }, []);
 
+  const loadAccountDraft = useCallback(() => {
+    setAccountDraftAttempt((n) => n + 1);
+  }, []);
+
   const contextValue: CreateFlowContextValue = {
     state,
     currentStep,
@@ -395,6 +408,10 @@ export function CreateFlowProvider({
     markCreateFlowInteraction,
     draftRead: draftRead && accountDraftWaits === 0,
     waitForAccountDraft,
+    draftSource,
+    setDraftSource,
+    accountDraftAttempt,
+    loadAccountDraft,
   };
 
   return (

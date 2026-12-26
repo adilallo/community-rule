@@ -5,6 +5,7 @@
  * including step types, state management, and context interfaces.
  */
 
+import type { CommunityPlace } from "../../../lib/create/communityPlace";
 import type { CustomMethodCardFieldBlock } from "../../../lib/create/customMethodCardFieldBlocks";
 import type { MethodFacetApiSectionId } from "../../../lib/create/customRuleFacets";
 
@@ -115,6 +116,8 @@ export interface CreateFlowState {
   communityContext?: string;
   /** Optional city or region from the description step. */
   communityLocation?: string;
+  /** The place picked for that text. Read it with `placeOf`. */
+  communityPlace?: CommunityPlace;
   /** Email collected on the “Save your progress” step (Figma Flow — Text `20097:14948`). */
   communitySaveEmail?: string;
   /**
@@ -246,6 +249,16 @@ export interface CreateFlowState {
    * rule (PATCH) instead of POSTing a new rule or only saving a draft.
    */
   editingPublishedRuleId?: string;
+  /**
+   * What that Rule said when these changes were started, from
+   * `publishedRuleVersion`. Missing on drafts from before this was kept.
+   */
+  editingRuleVersion?: string;
+  /**
+   * Every card of a finished Rule in the order it holds them, set when the Rule
+   * is opened for editing. The library's order would move the cards about.
+   */
+  storedCardIds?: string[];
   currentStep?: CreateFlowStep;
   /** Section drafts; structure will tighten as steps persist real shapes. */
   sections?: Record<string, unknown>[];
@@ -271,6 +284,12 @@ export interface CreateFlowState {
   /** Extra step-specific fields (must be JSON-serializable for server draft sync). */
   [key: string]: unknown;
 }
+
+/**
+ * Where the draft on the page was read. `unread`: the account may hold one that
+ * could not be loaded.
+ */
+export type CreateFlowDraftSource = "browser" | "account" | "unread";
 
 /**
  * Context value interface for CreateFlowContext
@@ -335,4 +354,10 @@ export interface CreateFlowContextValue {
    * releases only its own wait: two loads can overlap when the address changes.
    */
   waitForAccountDraft: () => () => void;
+  draftSource: CreateFlowDraftSource;
+  setDraftSource: (_source: CreateFlowDraftSource) => void;
+  /** Goes up with each {@link loadAccountDraft}. */
+  accountDraftAttempt: number;
+  /** Reads the account's draft again, after a load that failed. */
+  loadAccountDraft: () => void;
 }

@@ -19,10 +19,11 @@ import {
   CREATE_FLOW_COMPLETED_CELEBRATE_QUERY,
   CREATE_FLOW_COMPLETED_CELEBRATE_VALUE,
 } from "../../app/(app)/create/utils/flowSteps";
-import { createRuleEntryPath } from "../../app/(app)/create/utils/createRuleEntry";
+import { CREATE_ROUTES } from "../../app/(app)/create/utils/createFlowPaths";
 import { CREATE_FLOW_ANONYMOUS_KEY } from "../../app/(app)/create/utils/anonymousDraftStorage";
 import { formatInviteLastChanged } from "../../lib/create/inviteLastChanged";
 import { ruleSurfaceColor } from "../../lib/create/previewSurfaceColor";
+import useCasesCompletedRules from "../../messages/en/pages/useCasesCompletedRules.json";
 import { testRouter } from "../mocks/navigation";
 
 const LOGO_URL = "/api/uploads/11111111-1111-4111-8111-111111111111";
@@ -36,6 +37,9 @@ vi.mock("../../lib/create/api", () => ({
     fetchPublishedRuleDetail(...args),
   patchRuleAgreement: (...args: unknown[]) => patchRuleAgreement(...args),
   loadServerDraft: () => loadServerDraft(),
+  fetchAuthSession: async () => ({
+    user: { id: "u1", email: "maker@example.org" },
+  }),
 }));
 
 const storedRuleFixture = {
@@ -104,12 +108,14 @@ describe("CompletedScreen", () => {
     expect(headings[0]).toHaveTextContent("No finished Rule here yet");
     fireEvent.click(screen.getByRole("link", { name: "Create rule" }));
     await waitFor(() => {
-      expect(testRouter.push).toHaveBeenCalledWith(createRuleEntryPath());
+      expect(testRouter.push).toHaveBeenCalledWith(
+        CREATE_ROUTES.createFirstStep,
+      );
     });
     expect(testRouter.replace).not.toHaveBeenCalled();
   });
 
-  it("asks before a draft in the account is deleted for a new Rule", async () => {
+  it("opens the first step, which shows a draft in the account", async () => {
     vi.stubEnv("NEXT_PUBLIC_ENABLE_BACKEND_SYNC", "true");
     loadServerDraft.mockResolvedValue({
       ok: true,
@@ -117,12 +123,8 @@ describe("CompletedScreen", () => {
     });
     render(<CompletedScreen />);
     fireEvent.click(screen.getByRole("link", { name: "Create rule" }));
-    expect(
-      await screen.findByRole("dialog", {
-        name: "Delete your draft and start a new Rule?",
-      }),
-    ).toBeVisible();
-    expect(testRouter.push).not.toHaveBeenCalled();
+    expect(testRouter.push).toHaveBeenCalledWith(CREATE_ROUTES.createFirstStep);
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     vi.unstubAllEnvs();
   });
 
@@ -133,7 +135,9 @@ describe("CompletedScreen", () => {
     );
     render(<CompletedScreen />);
     await waitFor(() => {
-      expect(testRouter.replace).toHaveBeenCalledWith(createRuleEntryPath());
+      expect(testRouter.replace).toHaveBeenCalledWith(
+        CREATE_ROUTES.createFirstStep,
+      );
     });
   });
 
@@ -378,6 +382,22 @@ describe("CompletedScreen", () => {
       expect(
         screen.queryByRole("link", { name: "Values" }),
       ).not.toBeInTheDocument();
+    });
+
+    it("of a Rule with its own dark color is lavender with dark text", () => {
+      const { title, document } =
+        useCasesCompletedRules.mutualAidColorado;
+      storeRule({ ...copy, copiedFromTitle: title, document });
+      const { container } = render(<CompletedScreen />);
+      expect(screen.getAllByText("Big decisions").length).toBeGreaterThan(0);
+      expect(
+        container
+          .querySelector<HTMLElement>(".section-tint")
+          ?.style.getPropertyValue("--section-surface"),
+      ).toBe("var(--color-surface-invert-brand-lavender)");
+      expect(
+        container.querySelector(".section-white-text, .button-white"),
+      ).toBeNull();
     });
 
     it("takes the copy to the invitation step", async () => {

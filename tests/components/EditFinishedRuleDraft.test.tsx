@@ -53,6 +53,7 @@ const OTHER: CreateFlowState = {
 const NEWER: CreateFlowState = { title: "River Repair Club" };
 const PURPOSES = ["edit", "invite"] as const;
 const outcome = vi.fn();
+const LOGIN_TITLE = messages.pages.login.title;
 
 function Page() {
   const { state, updateState } = useCreateFlow();
@@ -265,5 +266,78 @@ describe.each(PURPOSES)("opening a finished Rule to %s", (purpose) => {
     renderWithStoredDraft(<Page />);
     await click(purpose);
     expect(await question()).toBeVisible();
+  });
+});
+
+describe.each(PURPOSES)("opening a copy to %s", (purpose) => {
+  const session = vi.fn<() => Promise<Response>>();
+  const click = (name: string) =>
+    userEvent.click(screen.getByRole("button", { name, hidden: true }));
+  const login = () => screen.findByRole("dialog", { name: LOGIN_TITLE });
+  const opened = () => outcome.mock.calls.map(([isOpened]) => isOpened);
+
+  beforeEach(() => {
+    session.mockReset();
+    vi.stubGlobal("fetch", session);
+    writeLastPublishedRule({ ...RULE, copiedFromTitle: "Elm Street Garden" });
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("asks for a login to the invited address, and loads nothing", async () => {
+    session.mockResolvedValue(
+      Response.json({ user: null, invitedEmail: "ro@example.org" }),
+    );
+    renderWithStoredDraft(<Page />);
+    await click(purpose);
+    expect(within(await login()).getByRole("textbox")).toHaveValue(
+      "ro@example.org",
+    );
+    expect(opened()).toEqual([false]);
+    expect(stored()).toBeNull();
+  });
+
+  it("does not ask someone who is logged in", async () => {
+    session.mockResolvedValue(
+      Response.json({ user: { id: "u1", email: "ana@example.org" } }),
+    );
+    renderWithStoredDraft(<Page />);
+    await click(purpose);
+    await waitFor(() => expect(opened()).toEqual([true]));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(onScreen()).toEqual(EDIT);
+  });
+
+  it.each<[string, () => Promise<Response>]>([
+    ["has no connection", () => Promise.reject(new TypeError("offline"))],
+    ["is refused", async () => new Response(null, { status: 503 })],
+  ])("still opens when the login check %s", async (_what, answer) => {
+    session.mockImplementation(answer);
+    renderWithStoredDraft(<Page />);
+    await click(purpose);
+    await waitFor(() => expect(opened()).toEqual([true]));
+    expect(onScreen()).toEqual(EDIT);
+  });
+
+  it("opens no login on the next page when this one was left", async () => {
+    let answer: (_response: Response) => void = () => {};
+    session.mockReturnValue(
+      new Promise((resolve) => {
+        answer = resolve;
+      }),
+    );
+    const { rerender } = renderWithStoredDraft(<Page />);
+    await click(purpose);
+    rerender(<p>Next page</p>);
+    answer(Response.json({ user: null }));
+    await waitFor(() => expect(opened()).toEqual([false]));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("does not check the login for a Rule that is no copy", async () => {
+    writeLastPublishedRule(RULE);
+    renderWithStoredDraft(<Page />);
+    await click(purpose);
+    await waitFor(() => expect(opened()).toEqual([true]));
+    expect(session).not.toHaveBeenCalled();
   });
 });

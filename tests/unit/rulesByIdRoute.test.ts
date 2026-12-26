@@ -22,6 +22,10 @@ vi.mock("../../lib/server/db", () => ({
 
 vi.mock("../../lib/server/session", () => ({
   getSessionUser: () => getSessionUserMock(),
+  getRuleReader: async () => ({
+    user: await getSessionUserMock(),
+    isInviteSession: false,
+  }),
 }));
 
 vi.mock("../../lib/server/guestRuleClaim", () => ({
@@ -108,6 +112,19 @@ describe("GET /api/rules/[id]", () => {
     );
   });
 
+  it("returns 500, not a missing Rule, when the lookup fails", async () => {
+    isDatabaseConfiguredMock.mockReturnValue(true);
+    findUniqueMock.mockRejectedValueOnce(new Error("connection lost"));
+    const res = await GET(
+      new NextRequest("https://x.test/api/rules/rule-1"),
+      makeContext("rule-1"),
+    );
+    expect(res.status).toBe(500);
+    expect(await res.json()).toMatchObject({
+      error: { code: "internal_error" },
+    });
+  });
+
   it("forwards an incoming x-request-id on the response", async () => {
     isDatabaseConfiguredMock.mockReturnValue(true);
     findUniqueMock.mockResolvedValueOnce(null);
@@ -118,16 +135,6 @@ describe("GET /api/rules/[id]", () => {
       makeContext("missing"),
     );
     expect(res.headers.get("x-request-id")).toBe("req_test-1");
-  });
-
-  it("returns 404 when the query throws (swallowed by helper)", async () => {
-    isDatabaseConfiguredMock.mockReturnValue(true);
-    findUniqueMock.mockRejectedValueOnce(new Error("db down"));
-    const res = await GET(
-      new NextRequest("https://x.test/api/rules/broken"),
-      makeContext("broken"),
-    );
-    expect(res.status).toBe(404);
   });
 
   it("returns 404 for a private Rule when the viewer is anonymous", async () => {

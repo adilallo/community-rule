@@ -10,6 +10,7 @@ import type { PublishedMethodSelections } from "./buildPublishPayload";
 import { withLibraryDecisionSteps } from "./finishedCardWording";
 import { tidyHowToSuggestChanges } from "./howToSuggestChanges";
 import type { StoredLastPublishedRule } from "./lastPublishedRule";
+import { publishedRuleVersion } from "./publishedRuleVersion";
 import { normalizePublishedDocumentForEdit } from "./normalizePublishedDocumentForEdit";
 import { methodLabelFor, methodSupportTextFor } from "./finalReviewChipPresets";
 import { migrateSavedDeckIds, resolveMethodId } from "./idAliases";
@@ -149,6 +150,7 @@ export function createFlowStateFromPublishedRule(
   const out: Partial<CreateFlowState> = {
     title: rule.title,
     editingPublishedRuleId: rule.id,
+    editingRuleVersion: publishedRuleVersion(rule),
   };
   const sum = typeof rule.summary === "string" ? rule.summary.trim() : "";
   if (sum.length > 0) {
@@ -264,5 +266,11 @@ export function createFlowStateFromPublishedRule(
 
   /** Drop template `sections` so final-review uses `methodSelections` / selected ids (edit path). */
   out.sections = [];
-  return migrateSavedDeckIds(out);
+  const opened = migrateSavedDeckIds(out);
+  return {
+    ...opened,
+    storedCardIds: CUSTOM_RULE_FACETS.flatMap(({ kind, selectionIds }) =>
+      kind === "method" ? selectionIds(opened) : [],
+    ),
+  };
 }

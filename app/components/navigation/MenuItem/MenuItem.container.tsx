@@ -27,10 +27,10 @@ const PALETTE_CLASS: Record<MenuItemPaletteValue, string> = {
 
 // `after:` keeps the target 24px tall under the 16px X Small label.
 const BASE_CLASS =
-  "relative inline-flex shrink-0 items-center justify-center whitespace-nowrap rounded-[var(--radius-full)] font-inter text-[var(--menu-item-label)] outline-solid outline-[length:var(--menu-item-edge)] outline-offset-[var(--menu-item-edge-offset)] transition-[transform,background-color,box-shadow] duration-150 ease-out after:absolute after:inset-x-0 after:top-1/2 after:h-full after:min-h-6 after:-translate-y-1/2 after:content-['']";
+  "relative inline-flex shrink-0 items-center justify-center whitespace-nowrap rounded-[var(--radius-full)] font-inter text-[var(--menu-item-label)] outline-solid outline-[length:var(--menu-item-edge)] outline-offset-[var(--menu-item-edge-offset)] motion-control after:absolute after:inset-x-0 after:top-1/2 after:h-full after:min-h-6 after:-translate-y-1/2 after:content-['']";
 
 const LINK_CLASS =
-  "cursor-pointer hover:bg-[var(--menu-item-fill)] focus-visible:shadow-[var(--menu-item-ring)] active:scale-[0.98]";
+  "cursor-pointer hover:bg-[var(--menu-item-fill)] focus-visible:shadow-[var(--menu-item-ring)] active:bg-[var(--menu-item-fill)]";
 
 const MenuItemContainer = memo<MenuItemProps>(
   ({

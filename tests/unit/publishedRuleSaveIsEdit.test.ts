@@ -3,10 +3,23 @@ import type { CreateFlowState } from "../../app/(app)/create/types";
 import {
   createFlowStateForEditingPublishedRule,
   publishedRuleSaveIsEdit,
+  publishedRuleWasMadeFrom,
 } from "../../lib/create/beginEditingPublishedRule";
 import { buildPublishPayload } from "../../lib/create/buildPublishPayload";
+import {
+  addCoreValueToDraft,
+  deselectCoreValueInDraft,
+  putBackCoreValueInDraft,
+} from "../../lib/create/coreValueChipFacet";
+import {
+  deselectMethodCard,
+  putBackMethodCard,
+} from "../../lib/create/methodCardWorkingCopy";
 import { stripCopiedRuleDocument } from "../../lib/create/copiedRuleDocument";
+import { decisionApproachPresetFor } from "../../lib/create/finalReviewChipPresets";
+import type { StoredLastPublishedRule } from "../../lib/create/lastPublishedRule";
 import { normalizePublishedDocumentForEdit } from "../../lib/create/normalizePublishedDocumentForEdit";
+import { parsePublishedDocumentForCommunityRuleDisplay } from "../../lib/create/publishedDocumentToDisplaySections";
 import { keepStoredTypeAndPlace } from "../../lib/create/publishedRuleAnalytics";
 import useCases from "../../messages/en/pages/useCasesCompletedRules.json";
 import decisionApproaches from "../../messages/en/create/customRule/decisionApproaches.json";
@@ -55,7 +68,7 @@ function finished(state: CreateFlowState): Rule {
   return throughDatabase({ title, summary, document });
 }
 
-const own = finished({
+const ownState = {
   title: "Fern Street Pantry",
   communityContext: "We share food.",
   communityLocation: "Boulder, CO",
@@ -79,7 +92,8 @@ const own = finished({
       { kind: "text", id: "b1", blockTitle: "Where", placeholderText: "Shed" },
     ],
   },
-} as CreateFlowState);
+} as CreateFlowState;
+const own = finished(ownState);
 
 const supermajority = decisionApproaches.methods.find(
   ({ id }) => id === "supermajority-rule",
@@ -150,10 +164,60 @@ describe.each(copies)("saving a copy made with %s", (_name, copy) => {
     expect(publishedRuleSaveIsEdit(first, second)).toBe(false);
   });
 
+  it("is not an edit when the save drops a picked place from the document", () => {
+    const stored = {
+      ...copy,
+      document: { ...copy.document, communityPlace: { id: 4711 } },
+    };
+    expect(publishedRuleSaveIsEdit(stored, copy)).toBe(false);
+    expect(publishedRuleSaveIsEdit(stored, save(stored))).toBe(false);
+  });
+
   it("is not an edit when only the title changed", () => {
     const renamed = save(copy, () => ({ title: "Another name" }));
     expect(renamed.title).toBe("Another name");
     expect(publishedRuleSaveIsEdit(copy, renamed)).toBe(false);
+  });
+
+  it("is not an edit when each value and agreement was taken out and put back", () => {
+    let count = 0;
+    const saved = save(copy, (opened) => {
+      let state = opened;
+      for (const id of opened.selectedCoreValueIds ?? [])
+        for (const staysInList of [true, false]) {
+          const { patch, removed } = deselectCoreValueInDraft(
+            state,
+            id,
+            staysInList,
+          );
+          state = { ...state, ...patch };
+          state = { ...state, ...putBackCoreValueInDraft(state, removed) };
+          count += 1;
+        }
+      for (const id of opened.selectedCommunicationMethodIds ?? []) {
+        const { patch, removed } = deselectMethodCard(
+          state,
+          "communication",
+          id,
+        );
+        state = { ...state, ...patch };
+        state = { ...state, ...putBackMethodCard(state, removed!) };
+        count += 1;
+      }
+      return state;
+    });
+    expect(count).toBeGreaterThan(2);
+    expect(publishedRuleSaveIsEdit(copy, saved)).toBe(false);
+  });
+
+  it("is an edit when a value was taken out", () => {
+    const saved = save(
+      copy,
+      (state) =>
+        deselectCoreValueInDraft(state, state.selectedCoreValueIds![0], false)
+          .patch,
+    );
+    expect(publishedRuleSaveIsEdit(copy, saved)).toBe(true);
   });
 
   it.each<[string, (_state: CreateFlowState) => Partial<CreateFlowState>]>([
@@ -177,6 +241,101 @@ describe.each(copies)("saving a copy made with %s", (_name, copy) => {
     ],
   ])("is an edit when the owner changes %s", (_part, change) => {
     expect(publishedRuleSaveIsEdit(copy, save(copy, change))).toBe(true);
+  });
+});
+
+describe("a Rule stored before its lines and headings were printed as today", () => {
+  const isUntouched = (stored: Rule) =>
+    !publishedRuleSaveIsEdit(stored, save(stored));
+
+  it.each([
+    ["noMethod", []],
+    ["noVote", ["consensus-decision-making"]],
+  ])(
+    "is no edit without the three quarters line it showed (%s)",
+    (_ending, methods) => {
+      const id = "changing-this-rule";
+      const rule = finished({
+        title: "Fern Street Pantry",
+        selectedDecisionApproachIds: [...methods, id],
+        decisionApproachDetailsById: { [id]: decisionApproachPresetFor(id) },
+      });
+      const oldLine = {
+        label: "Consensus level",
+        body: "At least three quarters of those who vote",
+      };
+      // The line was never stored, so it is gone without a save as well.
+      const shown = ({ document }: Rule) =>
+        parsePublishedDocumentForCommunityRuleDisplay(document);
+      for (const version of [rule, save(rule)]) {
+        expect(JSON.stringify(version)).not.toContain('"consensusLevel"');
+        expect(JSON.stringify(shown(version))).toContain("Changing this Rule");
+        expect(JSON.stringify(shown(version))).not.toContain(oldLine.body);
+      }
+      expect(isUntouched(rule)).toBe(true);
+
+      const sections = shown(rule);
+      sections
+        .flatMap(({ entries }) => entries)
+        .find(({ title }) => title === "Changing this Rule")!
+        .blocks!.push(oldLine);
+      const asText = { ...rule, document: { sections } };
+      expect(isUntouched(asText)).toBe(true);
+      expect(JSON.stringify(save(asText))).toContain(oldLine.body);
+    },
+  );
+
+  it.each(Object.entries(useCases))(
+    "is no edit when it is a copy of %s with the added headings",
+    (_key, { title, document }) => {
+      const copy = normalizePublishedDocumentForEdit(document) as {
+        coreValues: Array<{ meaning: string; signals: string }>;
+        methodSelections: Record<
+          string,
+          Array<{ id: string; sections: Record<string, unknown> }>
+        >;
+        customMethodCardFieldBlocksById?: Record<
+          string,
+          Array<{ blockTitle: string; placeholderText: string }>
+        >;
+      };
+      for (const value of copy.coreValues) {
+        const [meaning, ...rest] = value.meaning.split("\n\n");
+        Object.assign(value, { meaning, signals: rest.join("\n\n") });
+      }
+      const added = copy.customMethodCardFieldBlocksById ?? {};
+      for (const { id, sections } of Object.values(
+        copy.methodSelections,
+      ).flat()) {
+        if (added[id]?.[0].blockTitle !== "") continue;
+        const [opening, ...others] = added[id];
+        sections[Object.keys(sections)[0]] = opening.placeholderText;
+        if (others.length > 0) added[id] = others;
+        else delete added[id];
+      }
+      expect(
+        isUntouched(throughDatabase({ title, summary: null, document: copy })),
+      ).toBe(true);
+    },
+  );
+
+  it("is no edit when its cards are in another order than the library's", () => {
+    const { methodSelections } = own.document as {
+      methodSelections: Record<string, unknown[]>;
+    };
+    const document = {
+      ...own.document,
+      methodSelections: {
+        ...methodSelections,
+        communication: [...methodSelections.communication].reverse(),
+      },
+    };
+    const stored = { ...own, document };
+    expect(isUntouched(stored)).toBe(true);
+    expect(
+      (save(stored).document.methodSelections as typeof methodSelections)
+        .communication,
+    ).toEqual(document.methodSelections.communication);
   });
 });
 
@@ -251,5 +410,93 @@ describe("publishedRuleSaveIsEdit", () => {
       document: { methodSelections: { communication: [null] } },
     };
     expect(publishedRuleSaveIsEdit(broken, own)).toBe(true);
+  });
+});
+
+describe("added sections of what is not in the Rule", () => {
+  const sections = [
+    { kind: "text", id: "t1", blockTitle: "Who", placeholderText: "Not yet" },
+    {
+      kind: "upload",
+      id: "u1",
+      blockTitle: "Plan",
+      fileName: "shed-plan.pdf",
+      assetUrl: "/api/uploads/550e8400-e29b-41d4-a716-446655440001",
+    },
+  ] as const;
+  const draft = {
+    ...ownState,
+    selectedCoreValueIds: ["ecology", "tools-first"],
+    coreValuesChipsSnapshot: [
+      ...ownState.coreValuesChipsSnapshot!,
+      { id: "tools-first", label: "Tools first", state: "selected" },
+    ],
+    customMethodCardFieldBlocksById: {
+      ...ownState.customMethodCardFieldBlocksById,
+      "tools-first": [...sections],
+    },
+  } as CreateFlowState;
+  const takenOut = {
+    ...draft,
+    ...deselectCoreValueInDraft(draft, "tools-first", true).patch,
+  };
+  const inDocument = ({ document }: Rule) =>
+    document.customMethodCardFieldBlocksById as Record<string, unknown>;
+
+  it("stay out with a value that was taken out, and come with it when it is added", () => {
+    expect(
+      takenOut.customMethodCardFieldBlocksById?.["tools-first"],
+    ).toHaveLength(2);
+    const without = finished(takenOut);
+    expect(Object.keys(inDocument(without))).toEqual(["shed-board"]);
+    expect(JSON.stringify(without)).not.toContain("shed-plan.pdf");
+
+    const added = {
+      ...takenOut,
+      ...addCoreValueToDraft(takenOut, {
+        id: "tools-first",
+        label: "Tools first",
+        details: { meaning: "", signals: "" },
+      }),
+    };
+    expect(inDocument(finished(added))["tools-first"]).toEqual(sections);
+  });
+
+  it("stay out with an agreement of one's own that is not picked, and come with it when it is", () => {
+    const { selectedCommunicationMethodIds, ...unpicked } = ownState;
+    expect(inDocument(finished(unpicked))).toBeUndefined();
+    expect(
+      Object.keys(
+        inDocument(finished({ ...unpicked, selectedCommunicationMethodIds })),
+      ),
+    ).toEqual(["shed-board"]);
+  });
+
+  it("go when an older Rule that holds them is saved, which is no edit", () => {
+    const older: Rule = {
+      ...own,
+      document: {
+        ...own.document,
+        customMethodCardFieldBlocksById: {
+          ...inDocument(own),
+          "tools-first": [...sections],
+        },
+      },
+    };
+    const saved = save(older);
+    expect(Object.keys(inDocument(saved))).toEqual(["shed-board"]);
+    expect(publishedRuleSaveIsEdit(older, saved)).toBe(false);
+    expect(publishedRuleSaveIsEdit(older, save(saved))).toBe(false);
+    expect(
+      publishedRuleWasMadeFrom(ownState, {
+        id: "r1",
+        ...older,
+      } as StoredLastPublishedRule),
+    ).toBe(true);
+
+    const changed = save(older, () => ({
+      customMethodCardFieldBlocksById: { "shed-board": [sections[0]] },
+    }));
+    expect(publishedRuleSaveIsEdit(older, changed)).toBe(true);
   });
 });

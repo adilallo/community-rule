@@ -20,7 +20,7 @@ export const Default = {
   render: () => (
     <UseCasesOrgs>
       <CaseStudy
-        surface="lavender"
+        surface="blue"
         imageAlt="Mutual Aid Colorado logo"
       />
       <CaseStudy surface="neutral" imageAlt="Food Not Bombs logo" />
