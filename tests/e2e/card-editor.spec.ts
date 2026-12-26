@@ -123,6 +123,24 @@ for (const viewport of windows) {
       });
     }
 
+    test("Deselect is plain text and Remove is red", async ({ page }) => {
+      const clear = "rgba(0, 0, 0, 0)";
+      await openDeck(page, byMouse);
+      await cardOnDeck(page).click();
+      await button(page, "Add to Rule").click();
+      await cardOnDeck(page).click();
+      const deselect = button(page, "Deselect");
+      await expect(deselect).toHaveCSS("color", "rgb(255, 255, 255)");
+      await expect(deselect).toHaveCSS("outline-color", clear);
+      await expect(deselect).toHaveCSS("background-color", clear);
+
+      await button(page, "Add your own section").click();
+      await button(page, "Text").click();
+      const remove = button(page, "Remove");
+      await expect(remove).toHaveCSS("color", "rgb(255, 106, 98)");
+      await expect(remove).toHaveCSS("outline-color", "rgb(255, 106, 98)");
+    });
+
     test("Escape leaves the section, then asks before new words are lost", async ({
       page,
     }) => {

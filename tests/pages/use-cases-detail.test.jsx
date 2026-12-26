@@ -54,7 +54,7 @@ describe("UseCaseDetailPage", () => {
     window.localStorage.clear();
   });
 
-  test("Create rule asks before it replaces a draft", async () => {
+  test("Create rule opens the first step and leaves the draft", async () => {
     const draft = JSON.stringify({ title: "Oak Court" });
     window.localStorage.setItem("create-flow-anonymous", draft);
     const user = userEvent.setup();
@@ -65,11 +65,9 @@ describe("UseCaseDetailPage", () => {
     );
 
     await user.click(screen.getByRole("link", { name: "Create rule" }));
-    const { createRule, keep } = messages.draftQuestion;
-    await screen.findByRole("dialog", { name: createRule.title });
-    await user.click(screen.getByRole("button", { name: keep }));
 
-    expect(push).not.toHaveBeenCalled();
+    expect(push).toHaveBeenCalledWith("/create/informational");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(window.localStorage.getItem("create-flow-anonymous")).toBe(draft);
   });
 
@@ -124,7 +122,7 @@ describe("UseCaseDetailPage", () => {
           ? /The network grew on relationships/
           : slug === "food-not-bombs"
             ? /Boulder Food Not Bombs says it runs without bosses/
-            : /We share more of the decisions as people do the work/;
+            : /They share more of the decisions as people do the work/;
       expect(screen.getByText(bodySnippet)).toBeInTheDocument();
 
       expect(

@@ -3,6 +3,7 @@ import { readInviteLogo } from "./inviteLogo";
 import { sendRuleStakeholderInviteEmail } from "./mail";
 import { logRouteError } from "./requestId";
 import type { InviteAgreement } from "./ruleStakeholderInviteMail";
+import { countFirstInvite } from "./weeklyCounts";
 
 const SENDING_REFRESH_MS = 15_000;
 /** Several refreshes missed: the server that was sending is gone. */
@@ -113,6 +114,7 @@ export async function sendMarkedInvite(opts: {
     });
     return "failed";
   }
+  void countFirstInvite(opts.id);
 
   let lastError: unknown;
   for (let attempt = 0; attempt < CLEAR_ATTEMPTS; attempt += 1) {

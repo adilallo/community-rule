@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
+  FIRST_STEP,
   FLOW_STEP_ORDER,
   buildTemplateReviewHref,
   getNextStep,
@@ -12,6 +13,8 @@ import {
   resolveCreateFlowBackTarget,
   shouldOfferCreateFlowSaveAndExit,
   templatePathSkippedCommunityRedirect,
+  draftStepToContinue,
+  draftStepToKeep,
   isDirectTemplateReviewEntry,
   isCreateFlowTemplatesPickerPath,
   createFlowStepUsesDeckLayout,
@@ -169,6 +172,31 @@ describe("flowSteps", () => {
     expect(
       templatePathSkippedCommunityRedirect("community-save", "customize"),
     ).toBeNull();
+    expect(
+      templatePathSkippedCommunityRedirect(FIRST_STEP, "customize"),
+    ).toBeNull();
+  });
+
+  it("continues a draft on the step it was left on", () => {
+    expect(draftStepToContinue({ currentStep: "community-size" })).toBe(
+      "community-size",
+    );
+    expect(
+      draftStepToContinue({
+        currentStep: "core-values",
+        editingPublishedRuleId: "rule-1",
+      }),
+    ).toBe("edit-rule");
+    for (const currentStep of [undefined, FIRST_STEP, "completed"] as const) {
+      expect(draftStepToContinue({ currentStep })).toBeNull();
+    }
+  });
+
+  it("keeps a draft's step while the first step only shows it", () => {
+    const draft = { currentStep: "core-values" } as const;
+    expect(draftStepToKeep(FIRST_STEP, draft)).toBe("core-values");
+    expect(draftStepToKeep("community-size", draft)).toBe("community-size");
+    expect(draftStepToKeep(FIRST_STEP, {})).toBe(FIRST_STEP);
   });
 
   it("templatePathMode composes with skipCommunitySave", () => {
@@ -295,7 +323,7 @@ describe("flowSteps", () => {
 
   it("offers Save and exit on every step once there is an answer", () => {
     for (const step of FLOW_STEP_ORDER) {
-      if (step === "completed") continue;
+      if (step === "completed" || step === FIRST_STEP) continue;
       expect(shouldOfferCreateFlowSaveAndExit(step, true)).toBe(true);
       expect(shouldOfferCreateFlowSaveAndExit(step, false)).toBe(
         step === "edit-rule",
@@ -306,7 +334,8 @@ describe("flowSteps", () => {
     expect(shouldOfferCreateFlowSaveAndExit(null, false)).toBe(false);
   });
 
-  it("offers it on an edited Rule, and Exit on a finished one", () => {
+  it("offers it on an edited Rule, and Exit on a finished one and on the first step", () => {
+    expect(shouldOfferCreateFlowSaveAndExit(FIRST_STEP, true)).toBe(false);
     expect(shouldOfferCreateFlowSaveAndExit("edit-rule", false)).toBe(true);
     expect(shouldOfferCreateFlowSaveAndExit("completed", true)).toBe(false);
   });

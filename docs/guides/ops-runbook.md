@@ -122,6 +122,29 @@ If migration fails, stop the rollout. Review the failed migration with the
 database operator. Follow the [migration policy](../README.md#prisma-migrations)
 for any correction. Rolling back code does not reverse a migration.
 
+#### Once: end every session after `session_invite_rule_ids`
+
+An opened invitation now reaches only its own Rule. Browsers that opened one
+before `Session.kind` existed are stored as a normal login and would keep the
+whole account for up to 30 days. After the first deploy with the migration
+`20261225180000_session_invite_rule_ids`, end every session in that app:
+
+```bash
+cloudron exec --app staging.communityrule.info -- node -e '
+  const { PrismaClient } = require("@prisma/client");
+  new PrismaClient().session.deleteMany().then(({ count }) => console.log("Sessions ended:", count));
+'
+```
+
+It worked if it prints `Sessions ended:` and a number, `0` included. If it
+prints an error instead, run it again. Nothing else depends on this step and
+running it twice does no harm, but until it works those older sessions keep the
+whole account.
+
+Everyone logs in again, named admins too. Rules, saved drafts, login links and
+unopened invitations are untouched. Someone who had already opened an
+invitation now logs in with that address to read the Rule.
+
 ### 3.4 Seed data (not every deploy)
 
 The [full seed](../../prisma/seed.ts) writes templates and facets and also
@@ -202,6 +225,70 @@ Require the [connected health result](#health-check) before proceeding.
 Use the [smoke checklist](ops-backend-deploy.md#smoke-checklist)
 for the approved target. Obtain explicit permission for test mail and
 writes. Never use the live smoke procedure on a restored copy.
+
+### 3.6 Load the list of places
+
+The place question searches the `Place` table. The data comes from
+[GeoNames](https://www.geonames.org/) and is not in the repository, so load it
+once per database, and again when you want a newer list. Until then the search
+answers 503 and people can keep the place as they typed it.
+
+```bash
+cloudron exec --app staging.communityrule.info -- \
+  node --max-old-space-size=160 load-places.bundle.cjs
+```
+
+It downloads four files from `download.geonames.org` and prints how many places
+are new or changed.
+
+- **Memory: check first.** The load needs about 335 MB beside the running site,
+  and the app's limit is 768 MB for both. Choose a quiet hour and have the
+  operator look at the app's memory graph in Cloudron. With less than 400 MB
+  free, do not start: the app could be stopped for lack of memory.
+- **Disk.** The list takes about 53 MB in the database after the first load. A
+  reload once a year writes the changed rows anew, and Postgres uses the space
+  of the old ones again. With every row changed it grew to 137 MB and stayed
+  there through further reloads. There is nothing to clean up. A backup grows by
+  the list, not by the old rows.
+
+The new list replaces the old one in one step. After any error, a lost
+connection or a stop half way, the old list stays in use and you can run it
+again. A second run with the same data changes nothing. It never touches Rules
+or drafts. A place that a newer list no longer has is not offered any more, but
+its row stays for drafts that hold its number.
+
+- **The site cannot be reached.** Download `cities500.zip`,
+  `admin1CodesASCII.txt`, `admin2Codes.txt` and `countryInfo.txt` from
+  <https://download.geonames.org/export/dump/> elsewhere, copy them to a folder
+  under `/tmp` in the container and add `--from /tmp/<folder>`.
+- **The new list is much shorter.** The script refuses a list with less than
+  80% of the places in use, because a file may be incomplete. Compare the two
+  numbers it prints. Add `--allow-smaller` only if the shorter list is right.
+
+### 3.7 Match the places people typed before the list
+
+Rules finished before the list existed hold only typed words, so they count as
+"Not on the list". This step gives a Rule its place when exactly one place in
+the list fits the words. Load the list first ([3.6](#36-load-the-list-of-places)).
+
+1. **Look first, always.** This changes nothing and prints how many Rules have
+   a place, are already matched, fit one place, fit several and fit none. It
+   never prints what people typed.
+
+   ```bash
+   cloudron exec --app staging.communityrule.info -- \
+     node --max-old-space-size=160 match-places.bundle.cjs
+   ```
+
+2. **Back up.** Have the operator make a fresh backup of the app and confirm
+   that it succeeded.
+3. **Write.** Run the same command with `--write` at the end.
+
+Only the matched place is added. The typed words, the finished Rule and its
+last-changed date stay as they are. "Boulder" fits several places and is left
+alone; "Boulder, CO" fits one. A name without a state or country is matched
+only when nothing else in the list begins with it. After an error or a stop half way, run it again: Rules already matched are
+skipped. Drafts are not touched.
 
 ## 4. Roll back (code-only)
 
@@ -289,6 +376,7 @@ process memory. Limits apply **per container**, not globally across instances.
 | Publish with stakeholder invites | per IP | 60 s |
 | Stakeholder add / resend | per IP / invite | 60 s |
 | File upload | per user | 5 s |
+| Place search | per IP | 2,000 an hour, counted in the route itself without times |
 
 Before horizontal scale-out, replace with a shared store (e.g. Redis) or edge
 rate limits.
@@ -322,9 +410,9 @@ persist across image updates unless changed:
 | `UPLOAD_ROOT` | `/app/data/uploads` on Cloudron — required for file uploads. |
 | `OPS_PRUNE_TOKEN` | Bearer token for `POST /api/ops/prune` and `GET /api/ops/rule-counts`. Unset hides prune. Optional for the daily scheduler, which runs prune inside the container without it. |
 | `WORKSHOP_INQUIRY_PURGE_TOKEN` | Bearer token for `POST /api/workshop-inquiries/purge`. Unset hides that route. |
+| `WORKSHOP_INQUIRY_ADMIN_TOKEN` | Shared password for `/workshop-inquiries`, its CSV export and `/weekly-counts`. Whoever has it can read both. Unset hides them. |
+| `WEEKLY_COUNTS_START` | When the weekly counts begin, as a full date and time with its zone, such as `2027-01-19T12:00:00-07:00`. Unset or without a zone: 19 January 2027, midnight in Denver (§9.1). |
 | `RULE_ADMIN_EMAILS` | Named admins. Comma-separated. Can open private Rules, `/rule-counts` and `/monitor` after logging in with a login link; opening an invitation email is not enough. Unset: nobody can open `/monitor`. Every admin read or change of a private Rule is logged. If the log row cannot be written, the admin gets an error and the Rule stays closed and unchanged. |
-| `NEXT_PUBLIC_UMAMI_SRC` | Umami script URL. Unset: no tracker. Pair with `NEXT_PUBLIC_UMAMI_WEBSITE_ID`. Read at request time. |
-| `NEXT_PUBLIC_UMAMI_WEBSITE_ID` | Umami website id for this hostname. |
 
 Full detail: [`ops-backend-deploy.md` §3](ops-backend-deploy.md#3-environment-variables).
 
@@ -365,7 +453,7 @@ cloudron env set --app <app> ENABLE_TERMS=true TERMS_LIVE_DATE=2027-02-18
 | Magic link not sent | Mail addon, `SMTP_FROM`, or SES DNS | Cloudron mail logs (`CLOUDRON_MAIL_SMTP_*`); inbox/spam; SPF/DKIM for SES (§8.1) |
 | Upload `server_misconfigured` | `UPLOAD_ROOT` unset | `cloudron env set --app <app> UPLOAD_ROOT=/app/data/uploads` |
 | `/api/ops/rule-counts` is 404 | Neither `RULE_ADMIN_EMAILS` nor `OPS_PRUNE_TOKEN` is set | Set at least one. Strangers then get 401; a named admin or the bearer token gets 200. |
-| No Umami script in the HTML | Tracker env unset, or cookies still on in Umami | Install Umami with `--no-sso` (§9.3), turn cookies off, set both `NEXT_PUBLIC_UMAMI_*` vars |
+| Visit totals stay at zero | The browser asks not to be tracked, or the count fails | Try a browser without that setting, then look in the log for the scopes `visits` and `visits.post` (§9.3) |
 | `/privacy`, `/terms`, `/kit` or `/press` is 404 | Its switch is not `true`, or its text still has square brackets | Check the setting, then the log (§7.1) |
 | No “Recommended” on method cards | Facet data may be missing | Check the catalog and follow the [seed safeguards](#34-seed-data-not-every-deploy). |
 | Rate limit too aggressive after deploy | Expected per §6.1 | Single instance only; limits reset on container restart |
@@ -451,7 +539,23 @@ node --env-file=.env --import tsx scripts/send-rule-follow-up.ts
 
 Named admins can read finished-Rule counts (folded under five) at
 `/rule-counts`, or `GET /api/ops/rule-counts` with the same session or
-`Authorization: Bearer $OPS_PRUNE_TOKEN`.
+`Authorization: Bearer $OPS_PRUNE_TOKEN`. Places count by their number in the
+list. All places written in someone's own words count together as "Not on the
+list".
+
+The team can read four totals a week at `/weekly-counts`, with the
+workshop password: Rules started, save links sent, Rules finished and, of
+those, Rules with a first invitation sent within seven days. Weeks begin on
+Monday in Denver. The `WeeklyCount` table holds only the numbers, so nothing
+in it can be corrected or traced back later:
+
+- Test Rules made after the start stay in the totals. Test before it, or
+  move `WEEKLY_COUNTS_START` to after the test.
+- A total never holds up or undoes what it counts. A log line with the scope
+  `weeklyCounts` means one event is missing from the total it names.
+- A log line with the scope `createFlow.started` means more than 200 Rules
+  were started in an hour, or someone is sending false ones. The rest of that
+  hour is not counted.
 
 ### 9.2 Logs
 
@@ -469,39 +573,44 @@ host for longer than 14 days.
 
 Sign-in mail failures log a request id, not the email address.
 
-### 9.3 Umami (site counts)
+### 9.3 Visit totals
 
-Umami is a **second Cloudron app**, not this image. Install the store
-package with Cloudron SSO off so logged-out visitors can load the
-tracker:
+The app counts visits itself and keeps only totals. The team reads them at
+`/weekly-counts`, below the four weekly totals, one week at a time:
 
-```bash
-cloudron install --appstore-id is.umami.cloudronapp \
-  --location analytics.communityrule.info --no-sso
-```
+- **Pages, by day.** Public pages count under their address. Other pages count
+  under their kind, such as `/create/`, or as `/other/`. Pages that show a Rule
+  (`/r/`, `/rules/`, `/invite/`) are not counted. A new page is counted as
+  `/other/` until it is added to `publicPagePaths()` in `lib/publicPages.ts`.
+- **Outside sites, by week.** Only the site's name. After 100 different names
+  in a week, new names count as "Other".
 
-Create a website for this app’s public origin (staging:
-`https://staging.communityrule.info`). Umami 3’s tracker **sets no
-cookies** by default; leave session replay off. Change the package
-default admin password on first login. Copy the website id.
+Days and weeks are in Denver time. Visits count from the first deploy, also on
+staging, so staging's totals move with its database to `communityrule.info`.
+Browsers that ask not to be tracked send nothing. Robots that open pages like a
+browser do count.
 
-Then on this CommunityRule app:
+- A log line with the scope `visits` means one visit is missing from the total
+  it names.
+- A log line with the scope `visits.post` means 20,000 visits were counted in
+  an hour. The rest of that hour is not counted. One network can add 1,000 an
+  hour, and beyond that is not counted either.
 
-```bash
-cloudron env set --app staging.communityrule.info \
-  NEXT_PUBLIC_UMAMI_SRC=https://analytics.communityrule.info/script.js
-cloudron env set --app staging.communityrule.info \
-  NEXT_PUBLIC_UMAMI_WEBSITE_ID=<website-id>
-```
+**Umami is no longer used.** The app loads nothing from
+`analytics.communityrule.info` any more. For the operator:
 
-The app reads those two names at request time. Unset both to ship no
-tracker. The app adds the tracker from the browser, together with a
-filter that hides private addresses and all page titles (see *Analytics*
-in [`../privacy-policy-facts.md`](../privacy-policy-facts.md)). Never
-paste Umami's own snippet into the page: without the filter it sends
-share links and group names. A new page is counted as `/other/` until it
-is added to `umamiPublicPaths()` in `lib/umami.ts`. The content security
-policy always allows `https://analytics.communityrule.info`.
+1. After the deploy, open a few public pages and check that their totals go up
+   at `/weekly-counts`.
+2. Remove the two old settings. They do nothing now:
+
+   ```bash
+   cloudron env unset --app staging.communityrule.info \
+     NEXT_PUBLIC_UMAMI_SRC NEXT_PUBLIC_UMAMI_WEBSITE_ID
+   ```
+
+3. Leave the Umami app and its data as they are. It holds one row for every
+   page view, so what happens to it is a separate decision: ask Dan before
+   turning it off or deleting anything.
 
 ### 9.4 Backups
 
