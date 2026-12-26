@@ -61,15 +61,33 @@ describe("words of a Rule stored only as text", () => {
       sections: [{ categoryName, entries: [{ body: "", ...entry }] }],
     }).methodSelections as PublishedMethodSelections;
 
-  it("keeps membership words that were stored as one text", () => {
-    const ms = selectionsFrom("Membership", {
-      title: "Open admission",
-      body: "Anyone on the street can join.",
+  it("keeps membership words that were stored as one text without a heading", () => {
+    const document = normalizePublishedDocumentForEdit({
+      sections: [
+        {
+          categoryName: "Membership",
+          entries: [
+            { title: "Open admission", body: "Anyone on the street can join." },
+          ],
+        },
+      ],
     });
-    expect(ms.membership?.[0]?.sections).toEqual({
-      eligibility: "Anyone on the street can join.",
+    const { membership } =
+      document.methodSelections as PublishedMethodSelections;
+    expect(membership?.[0]?.sections).toEqual({
+      eligibility: "",
       joiningProcess: "",
       expectations: "",
+    });
+    expect(document.customMethodCardFieldBlocksById).toEqual({
+      "open-admission": [
+        {
+          kind: "text",
+          id: "added-1",
+          blockTitle: "",
+          placeholderText: "Anyone on the street can join.",
+        },
+      ],
     });
   });
 

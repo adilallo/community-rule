@@ -78,7 +78,11 @@ export const POST = apiRoute<RouteContext>(
         summary: newRule.summary,
         document,
         copiedFromTitle: fixture.title,
-        copiedNameHit: findCopiedNameHit(document, fixture.title),
+        copiedNameHit: findCopiedNameHit(
+          document,
+          fixture.title,
+          fixture.shortName,
+        ),
         createdAt: newRule.createdAt,
         updatedAt: newRule.updatedAt,
       },
