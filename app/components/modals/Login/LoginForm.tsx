@@ -23,6 +23,7 @@ import { EMAIL_MAX_LEN } from "../../../../lib/create/isValidCreateFlowSaveEmail
 import { buildCreateFlowDraftPayload } from "../../../../lib/create/buildCreateFlowDraftPayload";
 import { MAGIC_LINK_TTL_MINUTES } from "../../../../lib/privacyRetention";
 import { safeInternalPath } from "../../../../lib/safeInternalPath";
+import type { CreateFlowState } from "../../../(app)/create/types";
 import type { WrongInviteAccount } from "../../../../lib/create/confirmLinkPaths";
 import {
   clearTransferPendingFlag,
@@ -123,8 +124,8 @@ export type LoginFormProps = {
   wrongAccount?: WrongInviteAccount | null;
   /** The way on without an email. Its button shows only when this is given. */
   onDismiss?: () => void;
-  /** A link went to this address. */
-  onSent?: (_email: string) => void;
+  /** A link went to this address, and carried this draft if there was one. */
+  onSent?: (_email: string, _draft?: CreateFlowState) => void;
   /** Sent-state Close, and the dialog chrome close. */
   onClose?: () => void;
   /** Unique heading id shared with the dialog `aria-labelledby`. */
@@ -255,7 +256,7 @@ export default function LoginForm({
       writeLastLoginEmail(trimmed);
       setLinkExpired(false);
       setSent(true);
-      onSent?.(trimmed);
+      onSent?.(trimmed, draft);
       startResendWait();
     } catch {
       setSent(false);

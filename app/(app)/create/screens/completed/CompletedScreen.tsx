@@ -30,10 +30,9 @@ import { formatInviteLastChanged } from "../../../../../lib/create/inviteLastCha
 import { ruleSurfaceColor } from "../../../../../lib/create/previewSurfaceColor";
 import { parsePublishedDocumentForCommunityRuleDisplay } from "../../../../../lib/create/publishedDocumentToDisplaySections";
 import {
-  finishedAtIso,
   GUEST_COMPLETED_BANNER,
+  storedRuleFromDetail,
   writeLastPublishedRule,
-  type StoredLastPublishedRule,
 } from "../../../../../lib/create/lastPublishedRule";
 import { emptyRuleAgreement } from "../../../../../lib/ruleAgreement";
 import { ASK_ORGANIZER_HASH } from "../../../../../lib/sharePaths";
@@ -43,11 +42,8 @@ import { useCompletedNotice } from "../../context/CompletedNoticeContext";
 import { CreateFlowToast } from "../../context/CreateFlowToastContext";
 import { CreateFlowHeaderLockup } from "../../components/CreateFlowHeaderLockup";
 import { CREATE_FLOW_SCROLL_REGION_CLASS } from "../../components/createFlowLayoutTokens";
-import { createFlowStepPath } from "../../utils/createFlowPaths";
-import {
-  createRuleEntryPath,
-  hasBrowserCreateFlowDraft,
-} from "../../utils/createRuleEntry";
+import { CREATE_ROUTES, createFlowStepPath } from "../../utils/createFlowPaths";
+import { hasBrowserCreateFlowDraft } from "../../utils/createRuleEntry";
 import {
   CREATE_FLOW_COMPLETED_CELEBRATE_QUERY,
   CREATE_FLOW_COMPLETED_CELEBRATE_VALUE,
@@ -128,7 +124,7 @@ export function CompletedScreen() {
 
   useEffect(() => {
     if (!showNoRule || !hasBrowserCreateFlowDraft()) return;
-    router.replace(createRuleEntryPath());
+    router.replace(CREATE_ROUTES.createFirstStep);
   }, [router, showNoRule]);
 
   useEffect(() => {
@@ -137,38 +133,17 @@ export function CompletedScreen() {
     void (async () => {
       const detail = await fetchPublishedRuleDetail(ruleIdParam);
       if (cancelled) return;
+      const loaded = detail?.viewerIsOwner
+        ? storedRuleFromDetail(detail.rule)
+        : null;
       if (
-        !detail ||
-        !detail.viewerIsOwner ||
-        detail.rule.document === null ||
-        typeof detail.rule.document !== "object" ||
-        Array.isArray(detail.rule.document)
+        !loaded ||
+        parsePublishedDocumentForCommunityRuleDisplay(loaded.document)
+          .length === 0
       ) {
         router.replace(`/rules/${encodeURIComponent(ruleIdParam)}`);
         return;
       }
-      const doc = detail.rule.document as Record<string, unknown>;
-      if (parsePublishedDocumentForCommunityRuleDisplay(doc).length === 0) {
-        router.replace(`/rules/${encodeURIComponent(ruleIdParam)}`);
-        return;
-      }
-      const finishedAt = finishedAtIso(detail.rule.createdAt);
-      const nextAgreement = detail.rule.agreement ?? emptyRuleAgreement();
-      const nextOwner =
-        typeof detail.rule.ownerEmail === "string"
-          ? detail.rule.ownerEmail
-          : detail.rule.ownerEmail === null
-            ? null
-            : undefined;
-      const loaded: StoredLastPublishedRule = {
-        id: detail.rule.id,
-        title: detail.rule.title,
-        summary: detail.rule.summary,
-        document: doc,
-        ...(finishedAt ? { finishedAt } : {}),
-        ...(nextOwner !== undefined ? { ownerEmail: nextOwner } : {}),
-        agreement: nextAgreement,
-      };
       writeLastPublishedRule(loaded);
       window.history.replaceState(null, "", "/create/completed");
     })();

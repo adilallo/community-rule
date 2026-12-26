@@ -6,6 +6,7 @@ import {
   type RuleVisibility,
 } from "../publishedRuleAccess";
 import { communityLogoUrl } from "../create/communityLogoUrl";
+import { withoutTypeAndPlace } from "../create/publishedRuleAnalytics";
 import { withoutLibraryWordingRecord } from "../create/finishedCardWording";
 import { withoutHowToSuggestChanges } from "../create/howToSuggestChanges";
 import { readableSurfaceColor } from "../create/previewSurfaceColor";
@@ -105,6 +106,11 @@ function toPublicRule(row: {
   };
 }
 
+/** The document as anyone but its owner may receive it. */
+function documentForReader<T>(document: T): T {
+  return withoutTypeAndPlace(withoutLibraryWordingRecord(document));
+}
+
 async function resolveAccessForRow(opts: {
   row: {
     id: string;
@@ -144,7 +150,7 @@ async function resolveAccessForRow(opts: {
         : {
             ...row,
             document: withoutHowToSuggestChanges(
-              withoutLibraryWordingRecord(row.document),
+              documentForReader(row.document),
             ),
           },
     ),
@@ -170,8 +176,10 @@ async function resolveAccessForRow(opts: {
  * count as readers (file URLs on a shared Rule). Shared-by-link strangers
  * opening the Rule itself must use the rotating slug so turning the link off
  * invalidates it. Returns `null` for missing rows, denied readers, and failed
- * lookups — callers render the same 404 as a missing Rule. Throws when a named
- * admin's visit cannot be logged, so callers show an error instead of the Rule.
+ * lookups — callers render the same 404 as a missing Rule. With
+ * `throwOnFailedLookup` a failed lookup throws instead, for callers that act on
+ * a Rule being gone. Throws when a named admin's visit cannot be logged, so
+ * callers show an error instead of the Rule.
  */
 export const SHARE_LOOKUP_MISS_INTERVAL_MS = 1_000;
 
@@ -181,6 +189,7 @@ export async function getReadablePublishedRule(opts: {
   viaShareSlug: boolean;
   requestPath: string;
   lookup?: "id" | "shareSlug";
+  throwOnFailedLookup?: boolean;
   /** Client IP (or similar) used to slow failed `/r/{slug}` guesses. */
   failedLookupKey?: string;
 }): Promise<ReadablePublishedRule | null> {
@@ -210,7 +219,8 @@ export async function getReadablePublishedRule(opts: {
             where: { id: idOrSlug },
             select: RULE_ACCESS_SELECT,
           });
-  } catch {
+  } catch (error) {
+    if (opts.throwOnFailedLookup) throw error;
     return null;
   }
   if (!row) {
@@ -450,7 +460,7 @@ export async function getAcceptedStakeholderInviteView(opts: {
       ruleId: row.rule.id,
       title: row.rule.title,
       summary: row.rule.summary,
-      document: withoutLibraryWordingRecord(document),
+      document: documentForReader(document),
       updatedAt: row.rule.updatedAt.toISOString(),
       inviterEmail: row.invitedBy?.email ?? null,
       ownerEmail: row.rule.user?.email.trim().toLowerCase() ?? null,

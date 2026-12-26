@@ -687,6 +687,51 @@ describe("CreateFlowContext — another tab’s draft", () => {
     });
   });
 
+  it("keeps what this tab shows when another tab takes the draft away and only value details are left", async () => {
+    render(
+      <CreateFlowProvider enableLocalDraftMirroring>
+        <Harness />
+      </CreateFlowProvider>,
+    );
+    act(() => {
+      getUpdateState()({
+        title: "Tern Street Tool Library",
+        selectedCoreValueIds: ["solidarity"],
+      });
+    });
+    await waitFor(() => {
+      expect(
+        window.localStorage.getItem(CREATE_FLOW_ANONYMOUS_KEY),
+      ).toContain("Tern Street Tool Library");
+    });
+
+    act(() => {
+      window.localStorage.setItem(
+        CORE_VALUE_DETAILS_STORAGE_KEY,
+        JSON.stringify({
+          solidarity: { meaning: "We lend first.", signals: "" },
+        }),
+      );
+      window.localStorage.removeItem(CREATE_FLOW_ANONYMOUS_KEY);
+      window.dispatchEvent(
+        new StorageEvent("storage", {
+          key: CREATE_FLOW_ANONYMOUS_KEY,
+          newValue: null,
+        }),
+      );
+    });
+    await act(async () => {
+      await new Promise((resolve) => {
+        setTimeout(resolve, 50);
+      });
+    });
+
+    expect(screen.getByTestId("title").textContent).toBe(
+      "Tern Street Tool Library",
+    );
+    expect(screen.getByTestId("core").textContent).toBe("solidarity");
+  });
+
   it("does not write-loop after one pick when another tab applies the same draft", async () => {
     const writes: string[] = [];
     const originalSetItem = Storage.prototype.setItem;

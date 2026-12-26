@@ -68,8 +68,11 @@ export function forbidden(message = "Forbidden"): NextResponse {
   return errorJson("forbidden", message, 403);
 }
 
-export function conflict(message = "Conflict"): NextResponse {
-  return errorJson("conflict", message, 409);
+export function conflict(
+  message = "Conflict",
+  details?: unknown,
+): NextResponse {
+  return errorJson("conflict", message, 409, { details });
 }
 
 export function rateLimited(retryAfterMs: number): NextResponse {

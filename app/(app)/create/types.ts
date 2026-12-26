@@ -249,6 +249,11 @@ export interface CreateFlowState {
    * rule (PATCH) instead of POSTing a new rule or only saving a draft.
    */
   editingPublishedRuleId?: string;
+  /**
+   * What that Rule said when these changes were started, from
+   * `publishedRuleVersion`. Missing on drafts from before this was kept.
+   */
+  editingRuleVersion?: string;
   currentStep?: CreateFlowStep;
   /** Section drafts; structure will tighten as steps persist real shapes. */
   sections?: Record<string, unknown>[];
@@ -274,6 +279,12 @@ export interface CreateFlowState {
   /** Extra step-specific fields (must be JSON-serializable for server draft sync). */
   [key: string]: unknown;
 }
+
+/**
+ * Where the draft on the page was read. `unread`: the account may hold one that
+ * could not be loaded.
+ */
+export type CreateFlowDraftSource = "browser" | "account" | "unread";
 
 /**
  * Context value interface for CreateFlowContext
@@ -338,4 +349,10 @@ export interface CreateFlowContextValue {
    * releases only its own wait: two loads can overlap when the address changes.
    */
   waitForAccountDraft: () => () => void;
+  draftSource: CreateFlowDraftSource;
+  setDraftSource: (_source: CreateFlowDraftSource) => void;
+  /** Goes up with each {@link loadAccountDraft}. */
+  accountDraftAttempt: number;
+  /** Reads the account's draft again, after a load that failed. */
+  loadAccountDraft: () => void;
 }
