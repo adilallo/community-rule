@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import decisionApproaches from "../../messages/en/create/customRule/decisionApproaches.json";
 import { decisionApproachPresetFor } from "../../lib/create/finalReviewChipPresets";
 import {
   communityRuleEntryFromMethodChip,
@@ -114,7 +115,7 @@ describe("sectionFromDecision", () => {
     ]);
   });
 
-  it.each<[string, string, number | undefined, string]>([
+  it.each<[string, string, number, string]>([
     [
       "a named share",
       "supermajority-rule",
@@ -134,12 +135,6 @@ describe("sectionFromDecision", () => {
       "No number set. It depends on how each decision is made.",
     ],
     ["half or less from the old slider", "majority-rule", 40, "40%"],
-    [
-      "a card that never had a number",
-      "supermajority-rule",
-      undefined,
-      "At least three quarters of those who vote",
-    ],
     [
       "lazy consensus with a number",
       "lazy-consensus",
@@ -202,37 +197,78 @@ describe("sectionFromDecision", () => {
     expect(section?.entries[0]?.body).toBe("We vote in person.");
   });
 
-  it("names three quarters only on cards whose steps ask for it", () => {
-    const written = {
-      corePrinciple: "We agree first.",
-      applicableScope: [],
-      selectedApplicableScope: [],
-      stepByStepInstructions: "",
-      objectionsDeadlocks: "",
-    };
-    const consensusLine = (id: string) =>
+  describe("on the cards that store no level", () => {
+    const consensusLine = (id: string, stepByStepInstructions: string) =>
       sectionFromDecision([
-        { id, label: id, sections: written },
+        {
+          id,
+          label: id,
+          sections: {
+            corePrinciple: "We agree first.",
+            applicableScope: [],
+            selectedApplicableScope: [],
+            stepByStepInstructions,
+            objectionsDeadlocks: "",
+          },
+        },
       ])?.entries[0]?.blocks?.find((b) => b.label === "Consensus level")?.body;
-
-    for (const id of [
+    const LINE = "At least three quarters of those who vote";
+    const CARDS = [
       "modified-consensus",
       "emergency-decisions",
       "changing-this-rule",
       "supermajority-rule",
       "closing-the-group",
-    ]) {
-      expect(consensusLine(id), id).toBe(
-        "At least three quarters of those who vote",
+    ];
+    const libraryMethods: Array<{
+      id: string;
+      sections: { stepByStepInstructions: string };
+      finishedSections?: { stepByStepInstructions: Record<string, string> };
+    }> = decisionApproaches.methods;
+
+    it("prints the line in every ending whose steps name the share", () => {
+      const lines = libraryMethods
+        .filter(({ id }) => CARDS.includes(id))
+        .flatMap(({ id, sections, finishedSections }) =>
+          Object.entries(
+            finishedSections?.stepByStepInstructions ?? {
+              library: sections.stepByStepInstructions,
+            },
+          ).map(([ending, steps]) => [id, ending, consensusLine(id, steps)]),
+        );
+      expect(lines).toHaveLength(8);
+      expect(lines).toEqual(
+        expect.arrayContaining([
+          ["modified-consensus", "library", LINE],
+          ["emergency-decisions", "library", LINE],
+          ["changing-this-rule", "noMethod", undefined],
+          ["changing-this-rule", "vote", LINE],
+          ["changing-this-rule", "noVote", undefined],
+          ["changing-this-rule", "either", LINE],
+          ["supermajority-rule", "library", LINE],
+          ["closing-the-group", "library", LINE],
+        ]),
       );
-      expect(
-        decisionApproachPresetFor(id).stepByStepInstructions,
-        id,
-      ).toContain("at least three quarters of the active members who vote");
-    }
-    expect(consensusLine("majority-rule")).toBeUndefined();
-    expect(
-      consensusLine("00000000-0000-4000-8000-000000000003"),
-    ).toBeUndefined();
+    });
+
+    it.each([
+      ["the older wording", "It needs at least our supermajority share.", LINE],
+      ["a number", "It passes with 75% of the votes.", LINE],
+      ["another share", "It passes with two thirds of the votes.", undefined],
+      ["no vote", "Post a deadline.", undefined],
+      ["nothing", "", undefined],
+    ])("reads %s in the steps", (_name, steps, line) => {
+      for (const id of CARDS) expect(consensusLine(id, steps), id).toBe(line);
+    });
+
+    it("prints no line on any other card, whatever its steps say", () => {
+      const steps = decisionApproachPresetFor(CARDS[0]).stepByStepInstructions;
+      for (const id of [
+        "majority-rule",
+        "00000000-0000-4000-8000-000000000003",
+      ]) {
+        expect(consensusLine(id, steps), id).toBeUndefined();
+      }
+    });
   });
 });

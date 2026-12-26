@@ -124,10 +124,10 @@ describe("Red words instead of an alert", () => {
 
   it("the shared error line is there, empty, before anything fails", () => {
     renderWithProviders(<AskOrganizerInquiryModal isOpen onClose={vi.fn()} />);
-    const live = screen
-      .getByRole("dialog")
-      .querySelectorAll('[role="alert"], [aria-live="assertive"]');
-    expect(live).toHaveLength(1);
-    expect(live[0]).toBeEmptyDOMElement();
+    const dialog = screen.getByRole("dialog");
+    expect(dialog.querySelectorAll('[role="alert"]')).toHaveLength(1);
+    dialog
+      .querySelectorAll('[role="alert"], [aria-live]')
+      .forEach((region) => expect(region).toBeEmptyDOMElement());
   });
 });

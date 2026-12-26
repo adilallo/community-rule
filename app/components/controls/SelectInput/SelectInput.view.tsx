@@ -83,7 +83,7 @@ export function SelectInputView({
         <Icon
           name="expand_more"
           size={20}
-          className={`shrink-0 transition-transform duration-200 ${isOpen ? "rotate-180" : ""}`}
+          className={`shrink-0 ${isOpen ? "rotate-180" : ""}`}
         />
       </button>
       {isOpen && menuStyle && typeof document !== "undefined"

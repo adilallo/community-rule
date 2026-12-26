@@ -41,7 +41,8 @@ function hasCommunityAvatarUrl(url: string | undefined): boolean {
 export function CommunityUploadScreen() {
   const m = useMessages();
   const u = m.create.community.communityUpload;
-  const { markCreateFlowInteraction, state, updateState } = useCreateFlow();
+  const { draftRead, markCreateFlowInteraction, state, updateState } =
+    useCreateFlow();
   const { setBusy: setUploadBusy } = useCreateFlowUploadBusy();
   const tUpload = useTranslation("create.upload");
 
@@ -111,7 +112,8 @@ export function CommunityUploadScreen() {
           return objectUrl;
         });
         setLocalFileName(file.name);
-        if (!state.communityAvatarFileName) {
+        // Set before the draft is read, the name is never written to it.
+        if (draftRead && !state.communityAvatarFileName) {
           updateState({ communityAvatarFileName: file.name });
         }
       } catch {
@@ -121,7 +123,7 @@ export function CommunityUploadScreen() {
     return () => {
       cancelled = true;
     };
-  }, [state.communityAvatarFileName, updateState]);
+  }, [draftRead, state.communityAvatarFileName, updateState]);
 
   const resolveUploadError = useCallback(
     (err: unknown) => {

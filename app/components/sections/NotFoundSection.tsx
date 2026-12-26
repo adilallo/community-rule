@@ -92,7 +92,7 @@ export default function NotFoundSection() {
           <li key={entry.slug}>
             <Link
               href={`/create/review-template/${entry.slug}`}
-              className={`${entry.backgroundColor} inline-flex h-[37px] items-center rounded-full px-[15px] font-bricolage-grotesque text-xx-small-heading text-[var(--color-content-invert-primary)] transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-border-invert-primary)]`}
+              className={`${entry.backgroundColor} inline-flex h-[37px] items-center rounded-full px-[15px] font-bricolage-grotesque text-xx-small-heading text-[var(--color-content-invert-primary)] motion-control hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-border-invert-primary)]`}
             >
               {entry.title}
             </Link>

@@ -23,9 +23,7 @@ describe("AskOrganizerInquiryModal", () => {
       ok: true,
       json: async () => ({ ok: true }),
     });
-    renderWithProviders(
-      <AskOrganizerInquiryModal isOpen onClose={vi.fn()} />,
-    );
+    renderWithProviders(<AskOrganizerInquiryModal isOpen onClose={vi.fn()} />);
 
     await waitFor(() => {
       expect(screen.getByRole("dialog")).toHaveClass("h-full", "md:h-auto");
@@ -66,9 +64,7 @@ describe("AskOrganizerInquiryModal", () => {
   it("keeps the question and says so in red when send fails", async () => {
     const user = userEvent.setup();
     fetchMock.mockRejectedValue(new Error("network"));
-    renderWithProviders(
-      <AskOrganizerInquiryModal isOpen onClose={vi.fn()} />,
-    );
+    renderWithProviders(<AskOrganizerInquiryModal isOpen onClose={vi.fn()} />);
 
     await user.type(
       screen.getByRole("textbox", { name: /email address/i }),
@@ -81,16 +77,12 @@ describe("AskOrganizerInquiryModal", () => {
     await user.click(screen.getByRole("button", { name: /send question/i }));
 
     expect(
-      await screen.findByText(
-        "We could not send that. Try again in a moment.",
-      ),
+      await screen.findByText("We could not send that. Try again in a moment."),
     ).toBeInTheDocument();
-    expect(
-      screen.getByRole("textbox", { name: /email address/i }),
-    ).toHaveValue("rosa@example.org");
-    expect(
-      screen.getByRole("textbox", { name: /your question/i }),
-    ).toHaveValue(
+    expect(screen.getByRole("textbox", { name: /email address/i })).toHaveValue(
+      "rosa@example.org",
+    );
+    expect(screen.getByRole("textbox", { name: /your question/i })).toHaveValue(
       "How do we decide who holds the keys to our shared accounts?",
     );
     expect(
@@ -100,9 +92,7 @@ describe("AskOrganizerInquiryModal", () => {
 
   it("shows field hints for an invalid email and a short question, then clears them on edit", async () => {
     const user = userEvent.setup();
-    renderWithProviders(
-      <AskOrganizerInquiryModal isOpen onClose={vi.fn()} />,
-    );
+    renderWithProviders(<AskOrganizerInquiryModal isOpen onClose={vi.fn()} />);
 
     await user.type(
       screen.getByRole("textbox", { name: /email address/i }),
@@ -115,7 +105,9 @@ describe("AskOrganizerInquiryModal", () => {
     await user.click(screen.getByRole("button", { name: /send question/i }));
 
     expect(
-      await screen.findByText("That address has no @ in it. Enter one like name@example.org."),
+      await screen.findByText(
+        "That address has no @ in it. Enter one like name@example.org.",
+      ),
     ).toBeInTheDocument();
     expect(fetchMock).not.toHaveBeenCalled();
 
@@ -137,7 +129,7 @@ describe("AskOrganizerInquiryModal", () => {
     await user.click(screen.getByRole("button", { name: /send question/i }));
 
     expect(
-      await screen.findByText("Please enter at least 10 characters."),
+      await screen.findByText("Write your question in a sentence or two."),
     ).toBeInTheDocument();
 
     await user.type(
@@ -145,7 +137,7 @@ describe("AskOrganizerInquiryModal", () => {
       " more",
     );
     expect(
-      screen.queryByText("Please enter at least 10 characters."),
+      screen.queryByText("Write your question in a sentence or two."),
     ).not.toBeInTheDocument();
   });
 });

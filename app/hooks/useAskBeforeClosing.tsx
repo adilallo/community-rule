@@ -30,7 +30,7 @@ export function useAskBeforeClosing(
 ) {
   const copy = useMessages().create.customRule.modalKebabMenu;
   const { requestConfirm, confirmDialog } = useAsyncConfirm();
-  const { title, description, proceedText, cancelText, ariaLabel } =
+  const { title, description, proceedText, cancelText, ariaLabel, keepLast } =
     words ?? {};
 
   const requestClose = useCallback(async () => {
@@ -42,6 +42,7 @@ export function useAskBeforeClosing(
         proceedText: proceedText ?? copy.discardUnsavedCustomizeChangesProceed,
         cancelText: cancelText ?? copy.discardUnsavedCustomizeChangesCancel,
         ariaLabel,
+        keepLast,
       });
       if (!discard) return;
     }
@@ -52,6 +53,7 @@ export function useAskBeforeClosing(
     changed,
     copy,
     description,
+    keepLast,
     onClose,
     proceedText,
     requestConfirm,

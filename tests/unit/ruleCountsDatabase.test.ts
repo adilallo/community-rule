@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { randomInt, randomUUID } from "node:crypto";
 import { NextRequest } from "next/server";
 import {
   afterAll,
@@ -32,6 +32,7 @@ import { PATCH } from "../../app/api/rules/[id]/route";
 import { POST as DUPLICATE } from "../../app/api/rules/[id]/duplicate/route";
 import { createFlowStateForEditingPublishedRule } from "../../lib/create/beginEditingPublishedRule";
 import { buildPublishPayload } from "../../lib/create/buildPublishPayload";
+import type { CommunityPlace } from "../../lib/create/communityPlace";
 import { prisma } from "../../lib/server/db";
 import { publishedRuleAnalyticsColumns } from "../../lib/server/publishedRulePersist";
 import { loadRuleLaunchCounts } from "../../lib/server/ruleLaunchCounts";
@@ -43,6 +44,8 @@ import { loadRuleLaunchCounts } from "../../lib/server/ruleLaunchCounts";
 describe.skipIf(databaseUrl === "")("Launch counts on Postgres", () => {
   let accounts: Array<{ id: string; email: string }>;
   let place: string;
+  /** Not in the `Place` table: another test file empties it. */
+  let listed: CommunityPlace;
 
   async function finishedRule(userId: string) {
     const payload = buildPublishPayload({
@@ -60,6 +63,7 @@ describe.skipIf(databaseUrl === "")("Launch counts on Postgres", () => {
         title: payload.title,
         summary: payload.summary,
         document,
+        communityPlace: listed,
         ...publishedRuleAnalyticsColumns(document),
       },
     });
@@ -114,7 +118,10 @@ describe.skipIf(databaseUrl === "")("Launch counts on Postgres", () => {
   /** The cell for this test's place, or undefined while it is folded. */
   async function cell() {
     const { cells } = await loadRuleLaunchCounts();
-    return cells.find((shown) => shown.place === place);
+    return cells.find(
+      (shown) =>
+        typeof shown.place === "object" && shown.place?.id === listed.id,
+    );
   }
 
   beforeEach(async () => {
@@ -131,6 +138,14 @@ describe.skipIf(databaseUrl === "")("Launch counts on Postgres", () => {
       email: `account-${i}-${suffix}@example.org`,
     }));
     await prisma.user.createMany({ data: accounts });
+    listed = {
+      id: randomInt(2_000_000_000, 2_100_000_000),
+      label: place,
+      name: `Testville ${suffix}`,
+      county: null,
+      state: "Colorado",
+      country: "United States",
+    };
   });
 
   afterEach(async () => {
@@ -163,7 +178,7 @@ describe.skipIf(databaseUrl === "")("Launch counts on Postgres", () => {
     await save(copy.id, { communityContext: "We share food and tools." });
     expect(await cell()).toEqual({
       orgType: "mutualAid",
-      place,
+      place: { id: listed.id, label: place },
       count: 5,
       folded: false,
     });
