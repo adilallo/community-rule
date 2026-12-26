@@ -267,7 +267,7 @@ export function CardStackView({
           <button
             type="button"
             onClick={onToggleExpand}
-            className={`cursor-pointer rounded-full px-[var(--space-400)] py-[9px] text-x-small-label text-[color:var(--color-content-default-primary)] underline outline-none focus-visible:shadow-[var(--shadow-focus-default)] ${
+            className={`cursor-pointer rounded-full px-[var(--space-400)] py-[9px] text-small-paragraph text-[color:var(--color-content-default-primary)] underline outline-none focus-visible:shadow-[var(--shadow-focus-default)] ${
               isLoading ? "invisible" : ""
             }`}
           >
