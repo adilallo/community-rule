@@ -467,6 +467,56 @@ for (const {
   });
 }
 
+for (const width of [320, 390, 640, 768, 1024, 1280]) {
+  test(`has room for words at twice their size at ${width}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    const check = async (auth: string) => {
+      await open(page, "/");
+      const links = [WORDS.about, auth, header.ariaLabels.createNewRule];
+      await expect(
+        page.getByRole("banner").getByRole("link", { name: auth }),
+      ).toBeVisible();
+      await page.getByRole("banner").evaluate((banner) => {
+        // The sizes are in px, so a larger root size alone changes nothing.
+        const sizes = [...banner.querySelectorAll<HTMLElement>("*")].map(
+          (element) => {
+            const { fontSize, lineHeight } = getComputedStyle(element);
+            return { element, fontSize, lineHeight };
+          },
+        );
+        for (const { element, fontSize, lineHeight } of sizes) {
+          element.style.fontSize = `calc(${fontSize} * 2)`;
+          if (lineHeight !== "normal")
+            element.style.lineHeight = `calc(${lineHeight} * 2)`;
+        }
+      });
+      expect
+        .soft(
+          await page.evaluate(() => document.documentElement.scrollWidth),
+          `width with ${auth}`,
+        )
+        .toBeLessThanOrEqual(width);
+      const boxes = [];
+      for (const name of links) boxes.push(await linkBox(page, name));
+      for (const [at, box] of boxes.entries()) {
+        for (const [later, next] of [...boxes.entries()].slice(at + 1)) {
+          const apart =
+            box.x + box.width <= next.x + 0.5 ||
+            next.x + next.width <= box.x + 0.5 ||
+            box.y + box.height <= next.y + 0.5 ||
+            next.y + next.height <= box.y + 0.5;
+          expect.soft(apart, `${links[at]} and ${links[later]}`).toBe(true);
+        }
+      }
+    };
+    await check(header.ariaLabels.logInToAccount);
+    await signIn(page);
+    await check(header.ariaLabels.goToProfile);
+  });
+}
+
 for (const width of [320, 390]) {
   test(`every header link is 24 by 24 to a finger at ${width}`, async ({
     page,
