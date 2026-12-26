@@ -59,9 +59,14 @@ for (const width of [1280, 390, 320]) {
       );
     }
     const [first, second] = await rows(page).all();
-    // However long the meaning, its row shows two lines of it.
+    // However long the meaning, its row shows all of it.
+    const meaning = first.getByText(long.trim(), { exact: true });
+    await expect(meaning).toBeVisible();
+    expect(
+      await meaning.evaluate((el) => el.scrollHeight <= el.clientHeight),
+    ).toBe(true);
     if (width === 1280)
-      expect(Math.round((await first.boundingBox())!.height)).toBe(100);
+      expect(Math.round((await first.boundingBox())!.height)).toBe(188);
     // A phone has no pointer to hover with and no Tab key.
     if (isMobile) return;
     await first.hover();
@@ -246,7 +251,7 @@ test("a value step returns to its row and asks about changed words", async ({
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(rows(page).nth(1)).toBeFocused();
   await expect(rows(page).nth(1)).toContainText("Empty sheds.");
-  expect(Math.round((await rows(page).nth(1).boundingBox())!.height)).toBe(76);
+  expect(Math.round((await rows(page).nth(1).boundingBox())!.height)).toBe(68);
 });
 
 for (const late of [false, true]) {

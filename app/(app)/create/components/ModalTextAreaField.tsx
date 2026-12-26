@@ -98,7 +98,7 @@ function ModalTextAreaFieldComponent({
     words === draftSource || Boolean(earlierDraftTexts?.includes(words));
   const hintWhenFilled = (isFirstDraft && draftedHint) || filledHint;
   const showFilledHint = filled && Boolean(hintWhenFilled) && !locked;
-  const { endLeftOut, boxProps } = useEndLeftOut(value, maxLength);
+  const { endLeftOut, lineRef, boxProps } = useEndLeftOut(value, maxLength);
   const offersDraft =
     !showFilledHint && draftSource.length > 0 && Boolean(generateDraftLabel);
   // The meaning and signals steps open on a full-height field.
@@ -184,7 +184,9 @@ function ModalTextAreaFieldComponent({
       {showFilledHint && !endLeftOut ? (
         <FieldNote id={`${fieldId}-filled-hint`}>{hintWhenFilled}</FieldNote>
       ) : null}
-      <FieldStatus>{endLeftOut ? tDraft("endLeftOut") : null}</FieldStatus>
+      <FieldStatus ref={lineRef}>
+        {endLeftOut ? tDraft("endLeftOut") : null}
+      </FieldStatus>
       {writerNote ? (
         <FieldNote id={writerNoteId}>{writerNote}</FieldNote>
       ) : null}

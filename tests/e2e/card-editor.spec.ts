@@ -351,6 +351,26 @@ for (const viewport of windows) {
   });
 }
 
+test.describe("a section at its 8,000 characters", () => {
+  test.use({ viewport: { width: 1280, height: 800 } });
+
+  test("typing past the end shows the line that says so", async ({ page }) => {
+    await openDeck(page, byMouse);
+    await cardOnDeck(page).click();
+    await button(page, "Norms").click();
+    await box(page).fill("Ask one of us first. ".repeat(400).slice(0, 8000));
+    // By hand, because a phone has no End key.
+    await box(page).evaluate((el) => {
+      const field = el as HTMLTextAreaElement;
+      field.setSelectionRange(field.value.length, field.value.length);
+    });
+    await box(page).pressSequentially("a");
+    await expect(
+      dialogOf(page).getByText("The end of your text was left out."),
+    ).toBeInViewport({ ratio: 1 });
+  });
+});
+
 test.describe("a list that scrolls", () => {
   test.use({ viewport: { width: 1280, height: 560 } });
 
@@ -371,9 +391,11 @@ test.describe("a list that scrolls", () => {
     }
 
     await button(page, "Norms").scrollIntoViewIfNeeded();
-    await button(page, "Norms").hover();
-    await page.mouse.wheel(0, 40);
-    await expect.poll(() => scrolled("Norms")).toBeGreaterThan(0);
+    // Not with the wheel: Firefox glides on after it, and a phone has none.
+    await button(page, "Norms").evaluate((el) =>
+      el.closest(".overflow-y-auto")!.scrollBy(0, 40),
+    );
+    expect(await scrolled("Norms")).toBeGreaterThan(0);
     const place = await scrolled("Norms");
     await button(page, "Norms").click();
     expect(

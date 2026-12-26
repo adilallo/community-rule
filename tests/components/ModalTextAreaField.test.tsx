@@ -439,6 +439,21 @@ describe("ModalTextAreaField behavior", () => {
       expect(line()).toHaveTextContent(draftField.endLeftOut);
     });
 
+    it.each([
+      ["brings the line into view for someone at the end", 7995, 1],
+      ["keeps the place of someone who pastes in the middle", 5, 0],
+    ])("%s", async (_name, caret, times) => {
+      const user = userEvent.setup();
+      renderWithProviders(<Box start={"x".repeat(7995)} />);
+      const scrollIntoView = vi.fn();
+      line().scrollIntoView = scrollIntoView;
+      await user.click(field());
+      (field() as HTMLTextAreaElement).setSelectionRange(caret, caret);
+      await user.paste("ten letters");
+      expect(line()).toHaveTextContent(draftField.endLeftOut);
+      expect(scrollIntoView).toHaveBeenCalledTimes(times);
+    });
+
     it("stays quiet in a box that holds less than a section", async () => {
       const user = userEvent.setup();
       renderWithProviders(<Box start="abc" maxLength={5} />);
