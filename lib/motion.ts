@@ -38,7 +38,7 @@ export function afterMotion(
 }
 
 /** `--ease-arrive`: the height of `cubic-bezier(0, 0, .2, 1)` at `progress`. */
-function easeArrive(progress: number): number {
+export function easeArrive(progress: number): number {
   let low = 0;
   let high = 1;
   for (let step = 0; step < 20; step += 1) {
