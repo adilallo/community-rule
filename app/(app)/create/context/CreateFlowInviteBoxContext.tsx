@@ -9,8 +9,11 @@ import {
   type ReactNode,
 } from "react";
 
-/** Adds what is in the invite box. False when something in it cannot be sent to. */
-type TakeTypedAddress = () => boolean;
+/**
+ * Adds what is in the invite box and gives everyone who is then on the list.
+ * Null when something in the box cannot be sent to.
+ */
+type TakeTypedAddress = () => string[] | null;
 
 type CreateFlowInviteBox = {
   setTakeTypedAddress: (_take: TakeTypedAddress | null) => void;
@@ -19,7 +22,7 @@ type CreateFlowInviteBox = {
 
 const CreateFlowInviteBoxContext = createContext<CreateFlowInviteBox>({
   setTakeTypedAddress: () => {},
-  takeTypedAddress: () => true,
+  takeTypedAddress: () => [],
 });
 
 /**
@@ -35,7 +38,10 @@ export function CreateFlowInviteBoxProvider({
   const setTakeTypedAddress = useCallback((take: TakeTypedAddress | null) => {
     takeRef.current = take;
   }, []);
-  const takeTypedAddress = useCallback(() => takeRef.current?.() ?? true, []);
+  const takeTypedAddress = useCallback(
+    () => (takeRef.current ? takeRef.current() : []),
+    [],
+  );
   const value = useMemo(
     () => ({ setTakeTypedAddress, takeTypedAddress }),
     [setTakeTypedAddress, takeTypedAddress],

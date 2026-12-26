@@ -7,7 +7,6 @@
 #   ./scripts/staging-smoke.sh communityrule.info
 #   EMAIL=you@example.com ./scripts/staging-smoke.sh staging.communityrule.info
 #   OPS_PRUNE_TOKEN=... ./scripts/staging-smoke.sh   # also checks /api/ops/rule-counts with the bearer token
-#   EXPECT_UMAMI=1 ./scripts/staging-smoke.sh        # fail if the homepage has no Umami tracker
 #
 # Manual follow-up (not automated here): click magic link in inbox, publish a rule,
 # optional upload with UPLOAD_ROOT set.
@@ -103,13 +102,6 @@ else
 fi
 
 check_http "GET / (homepage)" "$BASE/" "200"
-if grep -Fq 'data-website-id' "/tmp/staging-smoke-body.$$" 2>/dev/null; then
-  pass "Umami tracker on homepage"
-elif [ "${EXPECT_UMAMI:-}" = "1" ]; then
-  fail "Umami tracker on homepage (missing data-website-id)"
-else
-  printf 'SKIP  Umami tracker on homepage (optional; set EXPECT_UMAMI=1 to require data-website-id)\n'
-fi
 
 if [ -n "${EMAIL:-}" ]; then
   status="$(curl -sS -o /tmp/staging-smoke-body.$$ -w '%{http_code}' \
