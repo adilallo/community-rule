@@ -16,8 +16,8 @@ import { afterMotion, type MotionTime } from "../../lib/motion";
  * };
  */
 export function useAfterMotion(): (
-  time: MotionTime,
-  callback: () => void,
+  _time: MotionTime,
+  _callback: () => void,
 ) => () => void {
   const cancelRef = useRef<() => void>(() => {});
 
