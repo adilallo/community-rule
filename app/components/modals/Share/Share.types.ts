@@ -68,7 +68,9 @@ export type ShareCopy = {
   confirmBody: string;
   communityAgreed: string;
   turnOnLink: string;
+  turningOnLink: string;
   turnOffLink: string;
+  turningOffLink: string;
   turnOffTitle: string;
   turnOffBody: string;
   turnOffKeep: string;
@@ -83,6 +85,7 @@ export type ShareCopy = {
   loadFailed: string;
   retry: string;
   remove: string;
+  removing: string;
   removeTitle: string;
   removeBody: string;
   removeCancel: string;

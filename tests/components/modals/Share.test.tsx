@@ -758,6 +758,40 @@ describe("Share modal", () => {
     expect(await screen.findByText(words)).toBeInTheDocument();
   });
 
+  it.each([
+    ["Turn on link", "Turning on"],
+    ["Turn off link", "Turning off"],
+    ["Remove", "Removing"],
+    ["Send invitations", "Sending"],
+  ])("%s says %s while it works and keeps focus", async (name, working) => {
+    const never = () => new Promise<never>(() => undefined);
+    vi.mocked(patchRuleShare).mockImplementation(never);
+    vi.mocked(deleteRuleStakeholder).mockImplementation(never);
+    vi.mocked(addRuleStakeholder).mockImplementation(never);
+    const user = userEvent.setup();
+    render(
+      <Share
+        isOpen
+        onClose={vi.fn()}
+        ruleId="rule-1"
+        previewSettings={
+          name === "Turn off link" ? sharedSettings : previewSettings
+        }
+      />,
+    );
+    if (name === "Turn on link") {
+      await user.click(screen.getByRole("button", { name: "Share by link" }));
+      await user.click(screen.getByRole("checkbox"));
+    } else if (name === "Send invitations") {
+      await user.type(screen.getByRole("textbox"), "pat@example.org");
+    } else await user.click(screen.getByRole("button", { name }));
+    const button = screen.getByRole("button", { name });
+    await user.click(button);
+    expect(button).toHaveAttribute("aria-busy", "true");
+    await waitFor(() => expect(button).toHaveAccessibleName(working));
+    expect(button).toHaveFocus();
+  });
+
   it("says beside Remove that it failed and keeps the question open", async () => {
     vi.mocked(deleteRuleStakeholder).mockResolvedValueOnce({
       ok: false,

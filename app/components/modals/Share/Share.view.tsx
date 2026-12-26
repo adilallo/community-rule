@@ -183,6 +183,7 @@ export const ShareView = memo(function ShareView({
   communityAgreed,
   onCommunityAgreedChange,
   onTurnOnLink,
+  turnOnBusy,
   turnOnError,
   showSaveError,
   linkCopied,
@@ -309,6 +310,7 @@ export const ShareView = memo(function ShareView({
                   size="large"
                   className={`shrink-0 ${OFF_LABEL}`}
                   loading={inviteBusy}
+                  loadingText={copy.inviteSending}
                   disabled={controlsDisabled || inviteValue.trim() === ""}
                   aria-describedby={inviteMessage ? inviteMessageId : undefined}
                   onClick={onInvite}
@@ -465,6 +467,8 @@ export const ShareView = memo(function ShareView({
           danger
           cancelButtonText={copy.removeCancel}
           nextButtonText={copy.remove}
+          nextButtonLoading={removeBusy}
+          nextButtonLoadingText={copy.removing}
           cancelButtonDisabled={removeBusy}
           error={showRemoveError ? copy.removeFailed : null}
           errorPlace="beside"
@@ -478,6 +482,8 @@ export const ShareView = memo(function ShareView({
           danger
           cancelButtonText={copy.turnOffKeep}
           nextButtonText={copy.turnOffLink}
+          nextButtonLoading={turnOffBusy}
+          nextButtonLoadingText={copy.turningOffLink}
           cancelButtonDisabled={turnOffBusy}
           error={showSaveError ? copy.saveFailed : null}
           errorPlace="beside"
@@ -488,6 +494,8 @@ export const ShareView = memo(function ShareView({
         <ModalFooter
           showNextButton
           nextButtonText={copy.turnOnLink}
+          nextButtonLoading={turnOnBusy}
+          nextButtonLoadingText={copy.turningOnLink}
           onNext={onTurnOnLink}
           error={turnOnError}
           errorPlace="beside"

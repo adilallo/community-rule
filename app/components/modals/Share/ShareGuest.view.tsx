@@ -31,6 +31,7 @@ export function ShareGuestView({
   worksUntil,
   communityAgreed,
   onCommunityAgreedChange,
+  turnOnBusy,
   turnOnError,
   onTurnOnLink,
   linkAddress,
@@ -101,6 +102,7 @@ export function ShareGuestView({
                     size="medium"
                     className="-my-[3px] -mr-3 shrink-0"
                     loading={turnOffBusy}
+                    loadingText={copy.turningOffLink}
                     aria-describedby={turnOffFailed ? linkErrorId : undefined}
                     onClick={onTurnOffLink}
                   >
@@ -205,6 +207,8 @@ export function ShareGuestView({
         <ModalFooter
           showNextButton
           nextButtonText={copy.turnOnLink}
+          nextButtonLoading={turnOnBusy}
+          nextButtonLoadingText={copy.turningOnLink}
           onNext={onTurnOnLink}
           error={turnOnError}
           errorPlace="beside"
