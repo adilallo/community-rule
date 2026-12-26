@@ -39,6 +39,8 @@ import CreateFlowTopNav from "../../components/navigation/CreateFlowTopNav";
 import {
   CREATE_FLOW_MANAGE_STAKEHOLDERS_QUERY,
   CREATE_FLOW_MANAGE_STAKEHOLDERS_VALUE,
+  CREATE_FLOW_COMPLETED_SHARE_QUERY,
+  CREATE_FLOW_COMPLETED_SHARE_VALUE,
   getNextStep,
   parseReviewReturnSearchParam,
   templatePathSkippedCommunityRedirect,
@@ -56,6 +58,7 @@ import {
   CREATE_FLOW_SYNC_DRAFT_QUERY,
   CREATE_FLOW_SYNC_DRAFT_VALUE,
   CREATE_ROUTES,
+  createCompletedPath,
   createFlowStepPath,
   createFlowStepPathAfterStrippingReviewReturn,
   createFlowStepPathWithSyncDraft,
@@ -308,11 +311,14 @@ function CreateFlowLayoutContent({
     },
     [],
   );
+  const [shareModalOpen, setShareModalOpen] = useState(false);
   const completedNotice = useMemo(
-    () => ({ showNotice: showCompletedNotice }),
+    () => ({
+      showNotice: showCompletedNotice,
+      openShare: () => setShareModalOpen(true),
+    }),
     [showCompletedNotice],
   );
-  const [shareModalOpen, setShareModalOpen] = useState(false);
   const [tabConflictBanner, setTabConflictBanner] = useState(0);
   const { requestConfirm, confirmDialog } = useAsyncConfirm();
   const editFinishedRule = useEditFinishedRule(requestConfirm);
@@ -1075,6 +1081,23 @@ function CreateFlowLayoutContent({
 
   const lastPublishedRuleId = readLastPublishedRule()?.id ?? null;
 
+  // Share loads its details again whenever one of these two changes.
+  const handleCloseShare = useCallback(() => setShareModalOpen(false), []);
+  const handleShareLogin = useCallback(
+    () =>
+      openLogin({
+        // The mail opens a new tab, which does not know the Rule.
+        nextPath: lastPublishedRuleId
+          ? createCompletedPath({
+              ruleId: lastPublishedRuleId,
+              [CREATE_FLOW_COMPLETED_SHARE_QUERY]:
+                CREATE_FLOW_COMPLETED_SHARE_VALUE,
+            })
+          : CREATE_ROUTES.completed,
+      }),
+    [lastPublishedRuleId, openLogin],
+  );
+
   return (
     <div
       className={`${CREATE_FLOW_VIEWPORT_FRAME_CLASS} bg-black`}
@@ -1088,7 +1111,7 @@ function CreateFlowLayoutContent({
       </Suspense>
       {shareModalOpen && sessionUser === null && lastPublishedRuleId ? (
         <ShareGuest
-          onClose={() => setShareModalOpen(false)}
+          onClose={handleCloseShare}
           ruleId={lastPublishedRuleId}
           onRequestLogin={() => openLogin({ nextPath: pathname })}
           onLogInToInvite={() =>
@@ -1102,16 +1125,9 @@ function CreateFlowLayoutContent({
       ) : (
         <Share
           isOpen={shareModalOpen}
-          onClose={() => setShareModalOpen(false)}
+          onClose={handleCloseShare}
           ruleId={lastPublishedRuleId}
-          onRequestLogin={() =>
-            openLogin({
-              // The mail opens a new tab, which does not know the Rule.
-              nextPath: lastPublishedRuleId
-                ? `${pathname}?ruleId=${encodeURIComponent(lastPublishedRuleId)}`
-                : pathname,
-            })
-          }
+          onRequestLogin={handleShareLogin}
         />
       )}
       {confirmDialog}

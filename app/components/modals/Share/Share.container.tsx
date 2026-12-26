@@ -26,6 +26,11 @@ import {
   inviteOutcomeUnknown,
   watchInvites,
 } from "../../../../lib/create/inviteSync";
+import {
+  forgetKeptShare,
+  keepShare,
+  takeKeptShare,
+} from "../../../../lib/create/keptShare";
 import { MAX_STAKEHOLDER_EMAILS } from "../../../../lib/create/stakeholderLimits";
 import {
   formatInviteCountWord,
@@ -108,7 +113,7 @@ function toReader(email: string): SharePerson {
 const ShareContainer = memo<ShareProps>((props) => {
   const {
     isOpen,
-    onClose,
+    onClose: closeShare,
     ruleId = null,
     previewSettings,
     onRequestLogin,
@@ -158,6 +163,27 @@ const ShareContainer = memo<ShareProps>((props) => {
 
   const part: SharePart =
     phase === "remove" || phase === "turnOff" ? phase : "share";
+
+  const onClose = useCallback(() => {
+    forgetKeptShare();
+    closeShare();
+  }, [closeShare]);
+
+  /** The login link opens a new tab, so what stands here now is kept for it. */
+  const askToLogIn = useCallback(
+    (invite: string) => {
+      if (ruleId && settings) {
+        keepShare(ruleId, settings.ownerEmail, {
+          invite,
+          question: phase === "idle" ? null : phase,
+          communityAgreed,
+          removing: removingReader?.email ?? null,
+        });
+      }
+      onRequestLogin?.();
+    },
+    [communityAgreed, onRequestLogin, phase, removingReader, ruleId, settings],
+  );
 
   useCreateModalA11y(isOpen, onClose, dialogRef);
   useHeaderBackFocus(isOpen, part !== "share", dialogRef);
@@ -210,6 +236,20 @@ const ShareContainer = memo<ShareProps>((props) => {
       }
       setLoadFailed(false);
       setSettings(res.share);
+      const kept = takeKeptShare(ruleId, res.share.ownerEmail);
+      if (!kept) return;
+      const removing = res.share.readers.find((r) => r.email === kept.removing);
+      const linkIsOff = res.share.visibility === RULE_VISIBILITY.private;
+      setInviteValue(kept.invite);
+      if (kept.question === "remove" && removing) {
+        setRemovingReader(removing);
+        setPhase("remove");
+      } else if (kept.question === "confirm" && linkIsOff) {
+        setCommunityAgreed(kept.communityAgreed);
+        setPhase("confirm");
+      } else if (kept.question === "turnOff" && !linkIsOff) {
+        setPhase("turnOff");
+      }
     })();
     return () => {
       cancelled = true;
@@ -241,6 +281,7 @@ const ShareContainer = memo<ShareProps>((props) => {
   }, [settings]);
 
   const applySettings = useCallback((next: RuleShareSettings) => {
+    forgetKeptShare();
     setSettings(next);
     setPhase("idle");
     setCommunityAgreed(false);
@@ -283,7 +324,7 @@ const ShareContainer = memo<ShareProps>((props) => {
     const res = await patchRuleShare(ruleId, "shared_by_link", true);
     setTurnOnBusy(false);
     if (res.ok === false) {
-      if (res.status === 401 && onRequestLogin) onRequestLogin();
+      if (res.status === 401 && onRequestLogin) askToLogIn(inviteValue);
       else setTurnOnError(copy.turnOnFailed);
       return;
     }
@@ -291,8 +332,10 @@ const ShareContainer = memo<ShareProps>((props) => {
     applySettings(res.share);
   }, [
     applySettings,
+    askToLogIn,
     communityAgreed,
     copy,
+    inviteValue,
     onRequestLogin,
     ruleId,
     settings,
@@ -322,9 +365,17 @@ const ShareContainer = memo<ShareProps>((props) => {
       return;
     }
     if (res.ok === false && res.status === 401 && onRequestLogin) {
-      onRequestLogin();
+      askToLogIn(inviteValue);
     } else setSaveFailed(true);
-  }, [applySettings, onRequestLogin, ruleId, settings, turnOffBusy]);
+  }, [
+    applySettings,
+    askToLogIn,
+    inviteValue,
+    onRequestLogin,
+    ruleId,
+    settings,
+    turnOffBusy,
+  ]);
 
   const handleInvite = useCallback(async () => {
     if (!settings || inviteBusy || inviteValue.trim() === "") return;
@@ -399,10 +450,11 @@ const ShareContainer = memo<ShareProps>((props) => {
       });
     }
     setJustInvited(sent);
+    if (sent.length > 0) forgetKeptShare();
     const left = [...added.slice(tried), ...invalid, ...overLimit];
     if (loggedOut) {
       setInviteValue(left.join(", "));
-      onRequestLogin?.();
+      askToLogIn(left.join(", "));
       return;
     }
 
@@ -438,7 +490,15 @@ const ShareContainer = memo<ShareProps>((props) => {
       kind: refusal ? "send" : left.length > 0 ? "field" : "sent",
       text: [...sentWords(copy, sent.length), ...reason].join(" "),
     });
-  }, [copy, inviteBusy, inviteValue, onRequestLogin, ruleId, settings]);
+  }, [
+    askToLogIn,
+    copy,
+    inviteBusy,
+    inviteValue,
+    onRequestLogin,
+    ruleId,
+    settings,
+  ]);
 
   const handleInvitePaste = useCallback(
     (event: ClipboardEvent<HTMLElement>) => {
@@ -506,7 +566,7 @@ const ShareContainer = memo<ShareProps>((props) => {
     if (removal?.ok === false && removal.status === 401) loggedOut = true;
     if (loggedOut && onRequestLogin) {
       setRemoveBusy(false);
-      onRequestLogin();
+      askToLogIn(inviteValue);
       return;
     }
     // 404: an earlier try that lost its answer already removed them.
@@ -515,6 +575,7 @@ const ShareContainer = memo<ShareProps>((props) => {
       setRemoveFailed(true);
       return;
     }
+    forgetKeptShare();
     const next = await fetchRuleShare(ruleId);
     setRemoveBusy(false);
     if (next.ok === false) {
@@ -530,7 +591,15 @@ const ShareContainer = memo<ShareProps>((props) => {
     setRemovingReader(null);
     setRemoveFailed(false);
     setPhase("idle");
-  }, [onRequestLogin, removeBusy, removingReader, ruleId, settings]);
+  }, [
+    askToLogIn,
+    inviteValue,
+    onRequestLogin,
+    removeBusy,
+    removingReader,
+    ruleId,
+    settings,
+  ]);
 
   const handleCopyLink = useCallback(async () => {
     if (!settings) return;

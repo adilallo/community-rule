@@ -560,9 +560,11 @@ describe("Share modal", () => {
     });
     fireEvent.click(retry);
     expect(await screen.findByText("Juniper Street Food Share")).toBeInTheDocument();
-    expect(
-      screen.getByRole("textbox", { name: "Add people by email" }),
-    ).toHaveFocus();
+    await waitFor(() =>
+      expect(
+        screen.getByRole("textbox", { name: "Add people by email" }),
+      ).toHaveFocus(),
+    );
     expect(
       screen.queryByRole("button", { name: "Try again" }),
     ).not.toBeInTheDocument();
@@ -1130,6 +1132,118 @@ describe("Share modal", () => {
       await user.click(screen.getByRole("button", { name: "Turn off link" }));
       await user.click(screen.getByRole("button", { name: "Turn off link" }));
       await expectLoginAndNoFailure();
+    });
+
+    /** The login link opens a new tab, which starts with a new Share. */
+    async function openAfterLogin(settings: RuleShareSettings) {
+      cleanup();
+      vi.mocked(fetchRuleShare).mockReset();
+      vi.mocked(fetchRuleShare).mockResolvedValue({
+        ok: true,
+        share: settings,
+      });
+      render(<Share isOpen onClose={onClose} ruleId="rule-1" />);
+      return screen.findByRole("heading", { level: 1 });
+    }
+    const field = () =>
+      screen.getByRole("textbox", { name: "Add people by email" });
+    const typeAddress = () =>
+      fireEvent.change(field(), { target: { value: "sam@example.com" } });
+
+    it("has the typed address again after it", async () => {
+      vi.mocked(addRuleStakeholder).mockResolvedValueOnce(loggedOut);
+      const user = openLoggedOut(previewSettings);
+      typeAddress();
+      await user.click(screen.getByRole("button", { name: "Send invitations" }));
+      await expectLoginAndNoFailure();
+      await openAfterLogin(previewSettings);
+      await waitFor(() => expect(field()).toHaveValue("sam@example.com"));
+    });
+
+    it("has the checked box and the typed address again after it", async () => {
+      vi.mocked(patchRuleShare).mockResolvedValueOnce(loggedOut);
+      const user = openLoggedOut(previewSettings);
+      typeAddress();
+      await user.click(screen.getByRole("button", { name: "Share by link" }));
+      await user.click(screen.getByRole("checkbox"));
+      await user.click(screen.getByRole("button", { name: "Turn on link" }));
+      await expectLoginAndNoFailure();
+      await openAfterLogin(previewSettings);
+      expect(await screen.findByRole("checkbox")).toBeChecked();
+      expect(field()).toHaveValue("sam@example.com");
+    });
+
+    it("asks about the same person again after it", async () => {
+      vi.mocked(deleteRuleStakeholder).mockResolvedValueOnce(loggedOut);
+      const user = openLoggedOut(previewSettings);
+      await user.click(screen.getByRole("button", { name: "Remove" }));
+      await user.click(screen.getByRole("button", { name: "Remove" }));
+      await expectLoginAndNoFailure();
+      await openAfterLogin(previewSettings);
+      await waitFor(() =>
+        expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+          "Remove rosa@example.org?",
+        ),
+      );
+    });
+
+    it("asks nothing after it when the link is off already", async () => {
+      vi.mocked(patchRuleShare).mockResolvedValueOnce(loggedOut);
+      const user = openLoggedOut(sharedSettings);
+      await user.click(screen.getByRole("button", { name: "Turn off link" }));
+      await user.click(screen.getByRole("button", { name: "Turn off link" }));
+      await expectLoginAndNoFailure();
+      await openAfterLogin(previewSettings);
+      expect(
+        await screen.findByRole("button", { name: "Share by link" }),
+      ).toBeEnabled();
+    });
+
+    it("sends nothing by coming back, and keeps nothing once it is sent", async () => {
+      vi.mocked(addRuleStakeholder).mockResolvedValueOnce(loggedOut);
+      const user = openLoggedOut(previewSettings);
+      typeAddress();
+      await user.click(screen.getByRole("button", { name: "Send invitations" }));
+      await expectLoginAndNoFailure();
+      expect(localStorage).toHaveLength(1);
+      vi.mocked(addRuleStakeholder).mockClear();
+
+      // The first tab, after the login in the second: it waits for a press too.
+      vi.mocked(addRuleStakeholder).mockResolvedValue({ ok: true });
+      expect(addRuleStakeholder).not.toHaveBeenCalled();
+      await user.click(screen.getByRole("button", { name: "Send invitations" }));
+      await waitFor(() => expect(localStorage).toHaveLength(0));
+      expect(addRuleStakeholder).toHaveBeenCalledTimes(1);
+
+      await openAfterLogin(previewSettings);
+      await screen.findByText("rosa@example.org");
+      expect(field()).toHaveValue("");
+      expect(addRuleStakeholder).toHaveBeenCalledTimes(1);
+    });
+
+    it("shows another owner nothing", async () => {
+      vi.mocked(addRuleStakeholder).mockResolvedValueOnce(loggedOut);
+      const user = openLoggedOut(previewSettings);
+      typeAddress();
+      await user.click(screen.getByRole("button", { name: "Send invitations" }));
+      await expectLoginAndNoFailure();
+      await openAfterLogin({ ...previewSettings, ownerEmail: "kim@example.org" });
+      await screen.findByText("rosa@example.org");
+      expect(field()).toHaveValue("");
+      expect(localStorage).toHaveLength(0);
+    });
+
+    it("keeps nothing once Share is closed", async () => {
+      vi.mocked(addRuleStakeholder).mockResolvedValueOnce(loggedOut);
+      const user = openLoggedOut(previewSettings);
+      typeAddress();
+      await user.click(screen.getByRole("button", { name: "Send invitations" }));
+      await expectLoginAndNoFailure();
+      await user.click(screen.getByRole("button", { name: "Done" }));
+      expect(onClose).toHaveBeenCalledTimes(1);
+      await openAfterLogin(previewSettings);
+      await screen.findByText("rosa@example.org");
+      expect(field()).toHaveValue("");
     });
   });
 
