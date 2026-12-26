@@ -42,6 +42,7 @@ const AskOrganizerInquiryModalContainer = memo<AskOrganizerInquiryModalProps>(
         questionLabel: t("questionLabel"),
         questionPlaceholder: t("questionPlaceholder"),
         submitButton: t("submitButton"),
+        submitting: t("submitting"),
         closeAfterSuccess: t("closeAfterSuccess"),
         successTitle: t("successTitle"),
         successDescription: t("successDescription"),
