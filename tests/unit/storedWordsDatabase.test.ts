@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { Prisma } from "@prisma/client";
+import type { Prisma, PrismaClient } from "@prisma/client";
 import { NextRequest } from "next/server";
 import {
   afterAll,
@@ -60,6 +60,95 @@ import {
   whoCanJoin,
   type FinishedRule,
 } from "../fixtures/olderFinishedRule";
+import { onThrowawayDatabase } from "../utils/throwawayDatabase";
+
+const suffix = randomUUID().slice(0, 8);
+const ruleId = `rule-${suffix}`;
+const shareSlug = `slug-${suffix}`;
+const owner = { id: `owner-${suffix}`, email: `owner-${suffix}@example.org` };
+const reader = {
+  id: `reader-${suffix}`,
+  email: `reader-${suffix}@example.org`,
+};
+const older = olderFinishedRule();
+const agreement = {
+  agreementRecordedAt: new Date("2026-11-02T12:00:00.000Z"),
+  agreementDate: "1 November 2026",
+  agreementHow: "At our yearly meeting",
+};
+
+function ruleRow(
+  rule: FinishedRule,
+  id: string,
+  more: Partial<Prisma.PublishedRuleUncheckedCreateInput> = {},
+): Prisma.PublishedRuleUncheckedCreateInput {
+  return {
+    id,
+    userId: owner.id,
+    title: rule.title,
+    summary: rule.summary,
+    document: rule.document as Prisma.InputJsonValue,
+    ...agreement,
+    ...more,
+  };
+}
+
+/** False after a refusal, so the cleanup leaves that database alone too. */
+let peopleStored = false;
+
+async function storePeopleAndRule(client: PrismaClient, url: string) {
+  await onThrowawayDatabase(client, url, async (tx) => {
+    await tx.user.createMany({ data: [owner, reader] });
+    await tx.publishedRule.create({
+      data: ruleRow(older, ruleId, {
+        visibility: "shared_by_link",
+        shareSlug,
+        stakeholders: {
+          create: {
+            email: reader.email,
+            userId: reader.id,
+            acceptedAt: new Date(),
+          },
+        },
+      }),
+    });
+  });
+  peopleStored = true;
+}
+
+/** Their Rules go with them. */
+async function removePeople(client: PrismaClient, url: string) {
+  if (!peopleStored) return;
+  await onThrowawayDatabase(client, url, (tx) =>
+    tx.user.deleteMany({ where: { id: { in: [owner.id, reader.id] } } }),
+  );
+  peopleStored = false;
+}
+
+describe("Setting up on a database that is not a throwaway one", () => {
+  it.each([
+    ["the development port", "postgresql://127.0.0.1:5432/made_up"],
+    ["another machine", "postgresql://db.example.org:5650/made_up"],
+    ["another database", "postgresql://127.0.0.1:5650/made_up"],
+  ])("writes and deletes nothing on %s", async (_name, url) => {
+    const write = vi.fn();
+    const tables = {
+      $queryRaw: async () => [{ name: "something_else" }],
+      user: { createMany: write, deleteMany: write },
+      publishedRule: { create: write },
+    };
+    const client = {
+      ...tables,
+      $transaction: (work: (_tx: typeof tables) => unknown) => work(tables),
+    } as unknown as PrismaClient;
+
+    await expect(storePeopleAndRule(client, url)).rejects.toThrow(
+      "throwaway database",
+    );
+    await removePeople(client, url);
+    expect(write).not.toHaveBeenCalled();
+  });
+});
 
 /**
  * People agreed to the words a Rule had on the day it names, so these save
@@ -67,21 +156,6 @@ import {
  * unless TEST_DATABASE_URL is set (docs/testing-guide.md).
  */
 describe.skipIf(databaseUrl === "")("Saving a Rule people agreed to", () => {
-  const suffix = randomUUID().slice(0, 8);
-  const ruleId = `rule-${suffix}`;
-  const shareSlug = `slug-${suffix}`;
-  const owner = { id: `owner-${suffix}`, email: `owner-${suffix}@example.org` };
-  const reader = {
-    id: `reader-${suffix}`,
-    email: `reader-${suffix}@example.org`,
-  };
-  const older = olderFinishedRule();
-  const agreement = {
-    agreementRecordedAt: new Date("2026-11-02T12:00:00.000Z"),
-    agreementDate: "1 November 2026",
-    agreementHow: "At our yearly meeting",
-  };
-
   const params = (id: string) => ({ params: Promise.resolve({ id }) });
 
   function storedRow(id = ruleId) {
@@ -90,20 +164,12 @@ describe.skipIf(databaseUrl === "")("Saving a Rule people agreed to", () => {
 
   async function storeRule(
     rule: FinishedRule,
-    id = ruleId,
-    more: Partial<Prisma.PublishedRuleUncheckedCreateInput> = {},
+    id: string,
+    more?: Partial<Prisma.PublishedRuleUncheckedCreateInput>,
   ) {
-    await prisma.publishedRule.create({
-      data: {
-        id,
-        userId: owner.id,
-        title: rule.title,
-        summary: rule.summary,
-        document: rule.document as Prisma.InputJsonValue,
-        ...agreement,
-        ...more,
-      },
-    });
+    await onThrowawayDatabase(prisma, databaseUrl, (tx) =>
+      tx.publishedRule.create({ data: ruleRow(rule, id, more) }),
+    );
   }
 
   async function openAsOwner(
@@ -182,34 +248,17 @@ describe.skipIf(databaseUrl === "")("Saving a Rule people agreed to", () => {
   }
 
   beforeEach(async () => {
-    const { hostname } = new URL(databaseUrl);
-    if (hostname !== "127.0.0.1" && hostname !== "localhost") {
-      throw new Error("TEST_DATABASE_URL must point at this machine.");
-    }
     vi.stubEnv("CLOUDRON_POSTGRESQL_URL", databaseUrl);
     vi.stubEnv("SESSION_SECRET", PEPPER);
     // A PDF names the second it was made.
     vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-01T12:00Z") });
-    await prisma.user.createMany({ data: [owner, reader] });
-    await storeRule(older, ruleId, {
-      visibility: "shared_by_link",
-      shareSlug,
-      stakeholders: {
-        create: {
-          email: reader.email,
-          userId: reader.id,
-          acceptedAt: new Date(),
-        },
-      },
-    });
+    await storePeopleAndRule(prisma, databaseUrl);
   });
 
   afterEach(async () => {
-    await prisma.user.deleteMany({
-      where: { id: { in: [owner.id, reader.id] } },
-    });
     vi.useRealTimers();
     vi.unstubAllEnvs();
+    await removePeople(prisma, databaseUrl);
   });
 
   afterAll(() => prisma.$disconnect());
