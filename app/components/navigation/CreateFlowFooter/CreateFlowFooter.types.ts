@@ -44,6 +44,12 @@ export interface CreateFlowFooterProps {
    */
   backDisabled?: boolean;
   /**
+   * With `backDisabled`, keeps Back's own color, for a wait the person should
+   * be able to read through.
+   * @default false
+   */
+  isBackReadable?: boolean;
+  /**
    * Additional CSS classes
    */
   className?: string;

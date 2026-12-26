@@ -109,8 +109,11 @@ test.describe("inviting with a login by email", () => {
       invited = request.postDataJSON().stakeholderEmails;
     });
     await confirmLink(page, await readLinkFor(email));
-    await expect(page).toHaveURL(/\/create\/completed/, { timeout: 20_000 });
-    expect(invited).toEqual([added, typed]);
+    await expect(button(page, inviteCopy.done)).toBeVisible({
+      timeout: 20_000,
+    });
+    await expect(page.getByText(inviteCopy.onTheirWay)).toBeVisible();
+    expect(invited).toEqual([typed, added]);
     await readLinkFor(added);
     await readLinkFor(typed);
   });
@@ -140,11 +143,13 @@ test.describe("inviting with a login by email", () => {
         .first()
         .click();
       const value = page.getByRole("dialog");
-      await value.getByRole("button", { name: /We tend the soil/ }).click();
+      await value
+        .getByRole("button", { name: /^What does this value mean/ })
+        .click();
       await value.getByRole("textbox").fill(meaning);
       await button(page, "Save").click();
       await expect(value.getByText(meaning)).toBeVisible();
-      await page.keyboard.press("Escape");
+      await button(page, "Save").click();
       await expect(value).toHaveCount(0);
 
       await stageLogo(page);
@@ -167,7 +172,9 @@ test.describe("inviting with a login by email", () => {
         published.push(request.postData() ?? "");
       });
       await confirmLink(page, await readLinkFor(email));
-      await expect(page).toHaveURL(/\/create\/completed/, { timeout: 20_000 });
+      await expect(button(page, inviteCopy.done)).toBeVisible({
+        timeout: 20_000,
+      });
       expect(published).toHaveLength(1);
       expect(JSON.parse(published[0]).stakeholderEmails).toEqual([sam]);
       expect(published[0]).toContain(meaning);

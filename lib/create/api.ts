@@ -782,36 +782,6 @@ export async function deleteRuleStakeholder(
   }
 }
 
-export async function resendRuleStakeholderInvite(
-  ruleId: string,
-  stakeholderId: string,
-): Promise<RuleStakeholderMutationResult> {
-  const limit = timeLimit(REQUEST_TIMEOUT_MS);
-  try {
-    const res = await fetch(
-      `/api/rules/${encodeURIComponent(ruleId)}/stakeholders/${encodeURIComponent(stakeholderId)}/resend`,
-      { method: "POST", credentials: "include", signal: limit.signal },
-    );
-    if (res.ok) return { ok: true };
-    const data = await safeParseJsonResponse(res);
-    return {
-      ok: false as const,
-      error: readApiErrorMessage(data),
-      status: res.status,
-      retryAfterMs: retryAfterFromResponse(res, data),
-      ...mailFailedFrom(data),
-    };
-  } catch {
-    return {
-      ok: false as const,
-      error: DRAFT_SAVE_NETWORK_ERROR,
-      status: 0,
-    };
-  } finally {
-    limit.clear();
-  }
-}
-
 export type DeleteRuleResult =
   | {
       ok: true;

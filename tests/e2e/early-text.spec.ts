@@ -145,23 +145,23 @@ test("Confirm description takes early text along", async ({ page }) => {
 });
 
 for (const width of [390, 1280]) {
-  test(`Invite keeps how to suggest changes typed early at ${width}`, async ({
-    page,
-  }) => {
+  test(`Invite keeps a message typed early at ${width}`, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });
-    const suggest = page
-      .getByLabel("How people can suggest changes, optional")
+    const message = page
+      .getByLabel("Message to everyone")
       .filter({ visible: true });
     await openAndType(page, INVITE, () =>
       expect(async () => {
-        await suggest.fill("Email Maya");
-        await expect(suggest).toHaveValue("Email Maya", { timeout: 500 });
+        await message.fill("We meet on Sunday.");
+        await expect(message).toHaveValue("We meet on Sunday.", {
+          timeout: 500,
+        });
       }).toPass(),
     );
-    await expect(suggest).toHaveValue("Email Maya");
+    await expect(message).toHaveValue("We meet on Sunday.");
     await expect
-      .poll(async () => (await saved(page)).howToSuggestChanges)
-      .toBe("Email Maya");
+      .poll(async () => (await saved(page)).inviteMessage)
+      .toBe("We meet on Sunday.");
   });
 }
 
@@ -194,8 +194,8 @@ for (const last of [false, true]) {
       await expect(page.getByText(email, { exact: true })).toBeVisible();
     }
     expect((await saved(page)).stakeholderEmails).toEqual([
-      ...invited,
       "ana@example.org",
+      ...invited,
     ]);
   });
 }

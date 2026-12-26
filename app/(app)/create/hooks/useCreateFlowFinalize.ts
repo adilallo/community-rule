@@ -100,6 +100,8 @@ type SessionUser = { id: string; email: string };
 export type FinalizeOptions = {
   /** When true, finish without sending the current email list. */
   skipInvites?: boolean;
+  /** Invites to a Rule whose answers are not open for changes here. */
+  invitesOnly?: boolean;
 };
 
 export type UseCreateFlowFinalizeResult = {
@@ -120,6 +122,7 @@ export function useCreateFlowFinalize({
   sessionUser,
   onGuestPublished,
   onPublished,
+  onInvitesSent,
 }: {
   state: CreateFlowState;
   router: AppRouterLike;
@@ -140,6 +143,11 @@ export function useCreateFlowFinalize({
    * Invite your members.
    */
   onPublished?: () => void;
+  /**
+   * Every invitation of this send went out. Called instead of `onPublished`,
+   * and the page stays where it is.
+   */
+  onInvitesSent?: (_sent: { ruleId: string; emails: string[] }) => void;
 }): UseCreateFlowFinalizeResult {
   const [publishBannerTitle, setPublishBannerTitle] = useState<string | null>(
     null,
@@ -255,7 +263,11 @@ export function useCreateFlowFinalize({
       const sendUnfinished =
         state.inviteAttempt !== undefined || failedBefore.length > 0;
 
-      const finish = async (landing: { newRule: boolean; ruleId: string }) => {
+      const finish = async (landing: {
+        newRule: boolean;
+        ruleId: string;
+        invited: string[];
+      }) => {
         // Saving an edit leaves /api/drafts/me alone: it is not a publish of
         // the account's in-progress draft.
         if (landing.newRule && !isGuest && sourceRevision) {
@@ -270,6 +282,10 @@ export function useCreateFlowFinalize({
           return;
         }
         setIsPublishing(false);
+        if (onInvitesSent && landing.invited.length > 0) {
+          onInvitesSent({ ruleId: landing.ruleId, emails: landing.invited });
+          return;
+        }
         if (onPublished) {
           onPublished();
         } else {
@@ -299,9 +315,9 @@ export function useCreateFlowFinalize({
         newRule: boolean;
         send: boolean;
       }) => {
-        const attempt = (emails: string[]) => ({
+        const attempt = (emails: string[], sent: string[]) => ({
           editingPublishedRuleId: saved.ruleId,
-          inviteAttempt: { emails, newRule: saved.newRule },
+          inviteAttempt: { emails, newRule: saved.newRule, sent },
         });
         // Tied to the Rule, these answers would be replaced by what it holds.
         const mustStayApart = () =>
@@ -326,7 +342,9 @@ export function useCreateFlowFinalize({
             return;
           }
           setIsPublishing(false);
-          if (unmailedRows.length === 0) updateState(attempt(attempted));
+          if (unmailedRows.length === 0) {
+            updateState(attempt(attempted, state.inviteAttempt?.sent ?? []));
+          }
           if (result.reason === "loggedOut") {
             openLogin({ variant: "default", nextPath: loginReturnPath });
             return;
@@ -347,9 +365,11 @@ export function useCreateFlowFinalize({
             return;
           }
           setIsPublishing(false);
+          const unsent = [...result.failedEmails, ...result.unknownEmails];
           updateState({
             ...attempt(
               attempted.filter((email) => listedEmails.includes(email)),
+              listedEmails.filter((email) => !unsent.includes(email)),
             ),
             failedInviteEmails: result.failedEmails,
           });
@@ -365,8 +385,13 @@ export function useCreateFlowFinalize({
           showInvitesNotSentBanner(result.failedEmails, result.limitMessage);
           return;
         }
-        await finish(saved);
+        await finish({ ...saved, invited: saved.send ? listedEmails : [] });
       };
+
+      if (opts?.invitesOnly && editingId.length > 0) {
+        await settleInvites({ ruleId: editingId, newRule: false, send: true });
+        return;
+      }
 
       if (editingId.length > 0) {
         const previous = readLastPublishedRule();
@@ -484,7 +509,13 @@ export function useCreateFlowFinalize({
           updateState({
             editingPublishedRuleId: publishResult.id,
             failedInviteEmails: failedEmails,
-            inviteAttempt: { emails: stakeholderEmails, newRule: true },
+            inviteAttempt: {
+              emails: stakeholderEmails,
+              newRule: true,
+              sent: stakeholderEmails.filter(
+                (email) => !failedEmails.includes(email),
+              ),
+            },
           });
           showInvitesNotSentBanner(failedEmails);
           return;
@@ -492,7 +523,7 @@ export function useCreateFlowFinalize({
         if (isGuest) {
           onGuestPublished?.({ skippedInvites: skippedGuestInvites });
         }
-        await finish(saved);
+        await finish({ ...saved, invited: stakeholderEmails });
         return;
       }
       setIsPublishing(false);
@@ -531,6 +562,7 @@ export function useCreateFlowFinalize({
       sessionUser,
       onGuestPublished,
       onPublished,
+      onInvitesSent,
       showBanner,
       showInvitesNotSentBanner,
     ],

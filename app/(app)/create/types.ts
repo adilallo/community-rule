@@ -272,8 +272,9 @@ export interface CreateFlowState {
    * Everyone this draft's Send has tried, kept while the send is unfinished so
    * that taking a person off the list also takes back their invitation.
    * `newRule` is false when the send followed an edit of a finished Rule.
+   * `sent` names those whose mail certainly went out.
    */
-  inviteAttempt?: { emails: string[]; newRule: boolean };
+  inviteAttempt?: { emails: string[]; newRule: boolean; sent?: string[] };
   /** `updatedAt` of the saved draft these answers came from or went into. */
   serverDraftRevision?: string;
   /** `answersVersion` when Finish was last pressed for a new Rule. */

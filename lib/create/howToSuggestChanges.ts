@@ -14,27 +14,6 @@ export function onOneLine(value: string): string {
     .trim();
 }
 
-/**
- * One line of text, or `""`. Anyone can send any document to the server, so
- * readers go through this too, not only the field.
- */
-export function tidyHowToSuggestChanges(value: unknown): string {
-  if (typeof value !== "string") return "";
-  return onOneLine(value)
-    .slice(0, HOW_TO_SUGGEST_CHANGES_MAX)
-    .replace(/[\uD800-\uDBFF]$/, "")
-    .trim();
-}
-
-/** The stored words as a sentence, or `""` when the community wrote none. */
-export function howToSuggestChangesSentence(document: unknown): string {
-  if (!document || typeof document !== "object") return "";
-  const words = tidyHowToSuggestChanges(
-    (document as Record<string, unknown>)[HOW_TO_SUGGEST_CHANGES_KEY],
-  );
-  return words === "" || /[.!?…]["'”’)]*$/.test(words) ? words : `${words}.`;
-}
-
 export function withoutHowToSuggestChanges<T>(document: T): T {
   if (
     !document ||

@@ -6,25 +6,39 @@ import {
   useContext,
   useMemo,
   useRef,
+  useState,
   type ReactNode,
 } from "react";
 
 /** Adds what is in the invite box. False when something in it cannot be sent to. */
 type TakeTypedAddress = () => boolean;
 
+/** The last send in which every invitation went out. */
+export type SentInvites = { ruleId: string; emails: string[] };
+
 type CreateFlowInviteBox = {
   setTakeTypedAddress: (_take: TakeTypedAddress | null) => void;
   takeTypedAddress: TakeTypedAddress;
+  /** Whether the invite box holds anything, so Done cannot drop it unseen. */
+  hasTypedAddress: boolean;
+  setHasTypedAddress: (_hasTyped: boolean) => void;
+  /** Not in the draft: the step shows it until the person leaves. */
+  sentInvites: SentInvites | null;
+  setSentInvites: (_sent: SentInvites | null) => void;
 };
 
 const CreateFlowInviteBoxContext = createContext<CreateFlowInviteBox>({
   setTakeTypedAddress: () => {},
   takeTypedAddress: () => true,
+  hasTypedAddress: false,
+  setHasTypedAddress: () => {},
+  sentInvites: null,
+  setSentInvites: () => {},
 });
 
 /**
- * Filled by the invite step and used by Send invitations in the footer, so an
- * address nobody pressed Add for is not left out.
+ * Between the invite step and the footer's buttons: an address nobody pressed
+ * Add for is not left out, and a finished send shows on the step.
  */
 export function CreateFlowInviteBoxProvider({
   children,
@@ -36,9 +50,18 @@ export function CreateFlowInviteBoxProvider({
     takeRef.current = take;
   }, []);
   const takeTypedAddress = useCallback(() => takeRef.current?.() ?? true, []);
+  const [hasTypedAddress, setHasTypedAddress] = useState(false);
+  const [sentInvites, setSentInvites] = useState<SentInvites | null>(null);
   const value = useMemo(
-    () => ({ setTakeTypedAddress, takeTypedAddress }),
-    [setTakeTypedAddress, takeTypedAddress],
+    () => ({
+      setTakeTypedAddress,
+      takeTypedAddress,
+      hasTypedAddress,
+      setHasTypedAddress,
+      sentInvites,
+      setSentInvites,
+    }),
+    [setTakeTypedAddress, takeTypedAddress, hasTypedAddress, sentInvites],
   );
   return (
     <CreateFlowInviteBoxContext.Provider value={value}>
