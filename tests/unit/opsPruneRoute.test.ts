@@ -49,6 +49,7 @@ beforeEach(() => {
     ownerlessRules: 0,
   });
   retryPendingWorkshopInquiryMailMock.mockResolvedValue(1);
+  vi.stubEnv("UPLOAD_ROOT", "/data/uploads");
 });
 
 afterEach(() => {
@@ -67,6 +68,18 @@ describe("POST /api/ops/prune", () => {
     getOpsPruneTokenMock.mockReturnValue("secret");
     const res = await POST(post("Bearer other"), undefined);
     expect(res.status).toBe(401);
+    expect(pruneExpiredRecordsMock).not.toHaveBeenCalled();
+  });
+
+  it("does nothing without the upload folder", async () => {
+    getOpsPruneTokenMock.mockReturnValue("secret");
+    vi.stubEnv("UPLOAD_ROOT", "");
+    const res = await POST(post("Bearer secret"), undefined);
+    expect(res.status).toBe(500);
+    expect(await res.json()).toMatchObject({
+      error: { code: "server_misconfigured" },
+    });
+    expect(retryPendingWorkshopInquiryMailMock).not.toHaveBeenCalled();
     expect(pruneExpiredRecordsMock).not.toHaveBeenCalled();
   });
 

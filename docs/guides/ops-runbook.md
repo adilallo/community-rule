@@ -493,6 +493,12 @@ tokens and the drafts they carry, and workshop inquiries older than 12
 months. It leaves invitation token hashes in place: an expired link cannot
 be used to join, and that hash is how the person requests a new link.
 
+It also deletes guest Rules nobody claimed within 30 days, uploads that
+nothing uses after one day, and replaced logos after 30 days, each with
+its file on disk. It needs `UPLOAD_ROOT` for that. Without it the job
+stops with exit code 1 and deletes nothing at all, sessions and login
+links included. The route below then answers `500`.
+
 Manual runs:
 
 ```bash
@@ -511,6 +517,8 @@ Local:
 ```bash
 node --env-file=.env --import tsx scripts/prune-sessions.ts
 ```
+
+`.env` needs `UPLOAD_ROOT` here too.
 
 If the scheduler addon is missing after an image update, add the same
 command under the app **Cron** tab (`20 7 * * *`, UTC).

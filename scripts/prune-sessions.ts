@@ -1,7 +1,8 @@
 /**
  * Prune expired sessions, unused login/save-progress/email-change tokens
- * (and any draft they carry), and old workshop inquiries. Invitation token
- * hashes are left in place so an expired link can still request a new one.
+ * (and any draft they carry), old workshop inquiries, and uploaded files and
+ * guest Rules nobody can reach any more. Invitation token hashes are left in
+ * place so an expired link can still request a new one.
  *
  * Usage (from repo root):
  *   node --env-file=.env --import tsx scripts/prune-sessions.ts            # global sweep
@@ -13,8 +14,18 @@
  */
 import { PrismaClient } from "@prisma/client";
 import { pruneExpiredRecords } from "../lib/server/pruneExpiredRecords";
+import { deleteDiskFilesForUploadIds } from "../lib/server/uploads/deleteUploadedFiles";
+import { getUploadRootFromEnv } from "../lib/server/uploads/uploadRoot";
 
 const prisma = new PrismaClient();
+
+/** Without the folder the rows must stay, or nothing leads to the files. */
+async function deleteUploadFiles(ids: string[]): Promise<void> {
+  if (!getUploadRootFromEnv()) {
+    throw new Error("UPLOAD_ROOT is not set, so uploaded files were kept");
+  }
+  await deleteDiskFilesForUploadIds(ids);
+}
 
 async function main() {
   const userId = process.argv[2];
@@ -45,7 +56,9 @@ async function main() {
     return;
   }
 
-  const result = await pruneExpiredRecords(prisma, now);
+  const result = await pruneExpiredRecords(prisma, now, {
+    deleteUploadFiles,
+  });
   console.log(
     JSON.stringify(
       {

@@ -67,8 +67,10 @@ describe("deleteRuleDraftForUser", () => {
 
     expect(steps).toEqual([
       "lock",
+      "lock",
       "draft deleted",
       "commit",
+      "lock",
       "lock",
       "commit",
       "disk",

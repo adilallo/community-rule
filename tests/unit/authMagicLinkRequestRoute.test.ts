@@ -16,6 +16,8 @@ vi.mock("../../lib/server/env", () => ({
 
 vi.mock("../../lib/server/db", () => ({
   prisma: {
+    $executeRaw: async () => 1,
+    $transaction: (writes: unknown[]) => Promise.all(writes),
     magicLinkToken: {
       deleteMany: (...args: unknown[]) => deleteManyMock(...args),
       create: (...args: unknown[]) => createMock(...args),

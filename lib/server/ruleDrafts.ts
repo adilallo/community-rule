@@ -12,6 +12,7 @@ import { prisma } from "./db";
 import { savedRuleWithContent } from "./savedRules";
 import { deleteDiskFilesForUploadIds } from "./uploads/deleteUploadedFiles";
 import { extractUploadIdsFromUnknown } from "./uploads/extractUploadIds";
+import { holdUploads } from "./uploads/uploadsLock";
 import { publishRuleBodySchema } from "./validation/createFlowSchemas";
 
 /**
@@ -23,11 +24,12 @@ export type DraftVersion = { revision?: Date; answers?: string };
 /** A save can wait behind a cleanup, and a cleanup behind a save. */
 export const DRAFT_TRANSACTION_TIMEOUT_MS = 15_000;
 
-/** Everything that decides about a draft holds this lock. */
+/** Everything that decides about a draft holds these two locks. */
 export async function lockedDraft(
   tx: Prisma.TransactionClient,
   userId: string,
 ): Promise<RuleDraft | null> {
+  await holdUploads(tx);
   await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${userId}, 1))`;
   return tx.ruleDraft.findUnique({ where: { userId } });
 }

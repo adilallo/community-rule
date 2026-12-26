@@ -1,0 +1,629 @@
+import { execFile } from "node:child_process";
+import { randomUUID } from "node:crypto";
+import { existsSync } from "node:fs";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { promisify } from "node:util";
+import type { PrismaClient } from "@prisma/client";
+import { NextRequest } from "next/server";
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
+
+const databaseUrl = process.env.TEST_DATABASE_URL?.trim() ?? "";
+const DAY = 24 * 3_600_000;
+type Browser = Map<string, string>;
+type Step = (() => Promise<unknown>) | null;
+
+/** The cookies of the browser that sends the next request. */
+let jar: Browser = new Map();
+const sentLinks: string[] = [];
+/** Runs once, right after a Finish has written its Rule. */
+let afterRuleIsWritten: Step = null;
+
+vi.mock("../../lib/server/db", async () => {
+  const { PrismaClient } = await import("@prisma/client");
+  return {
+    prisma: new PrismaClient({
+      datasourceUrl: process.env.TEST_DATABASE_URL?.trim() || undefined,
+      log: [],
+    }).$extends({
+      query: {
+        publishedRule: {
+          async create({ args, query }) {
+            const written = await query(args);
+            const step = afterRuleIsWritten;
+            afterRuleIsWritten = null;
+            await step?.();
+            return written;
+          },
+        },
+      },
+    }),
+  };
+});
+
+vi.mock("next/headers", () => ({
+  cookies: async () => ({
+    get: (name: string) =>
+      jar.has(name) ? { name, value: jar.get(name) } : undefined,
+    set: (name: string, value: string) => void jar.set(name, value),
+    delete: (name: string) => jar.delete(name),
+  }),
+}));
+
+vi.mock("../../lib/server/mail", () => ({
+  sendMagicLinkEmail: async (_to: string, url: string) => {
+    sentLinks.push(url);
+  },
+  sendSaveProgressEmail: async ({ verifyUrl }: { verifyUrl: string }) => {
+    sentLinks.push(verifyUrl);
+  },
+}));
+
+import { POST as ASK_FOR_LINK } from "../../app/api/auth/magic-link/request/route";
+import { POST as OPEN_LINK } from "../../app/api/auth/magic-link/verify/route";
+import {
+  DELETE as DELETE_DRAFT,
+  PUT as SAVE_DRAFT,
+} from "../../app/api/drafts/me/route";
+import { PATCH as SAVE_RULE } from "../../app/api/rules/[id]/route";
+import { POST as DUPLICATE } from "../../app/api/rules/[id]/duplicate/route";
+import { POST as MAKE_COPY } from "../../app/api/rules/[id]/make-copy/route";
+import { POST as FINISH } from "../../app/api/rules/route";
+import { prisma } from "../../lib/server/db";
+import { claimGuestRulesByHashes } from "../../lib/server/guestRuleClaim";
+import { pruneExpiredRecords } from "../../lib/server/pruneExpiredRecords";
+import { deleteDiskFilesForUploadIds } from "../../lib/server/uploads/deleteUploadedFiles";
+import { issueGuestUploadGrantCookie } from "../../lib/server/uploads/uploadGrantCookie";
+import { lockUploads } from "../../lib/server/uploads/uploadsLock";
+import { onThrowawayDatabase } from "../utils/throwawayDatabase";
+
+/**
+ * What the daily cleanup may delete, with another step placed between its first
+ * look and its delete. It runs on the whole database: use a throwaway one.
+ * Skipped unless TEST_DATABASE_URL is set (docs/testing-guide.md).
+ */
+describe.skipIf(databaseUrl === "")("The upload cleanup on Postgres", () => {
+  let mark = "";
+  let email = "";
+  let uploads = "";
+  let requests = 0;
+  let guest: Browser;
+  let account: Browser;
+  let made: string[] = [];
+  let removed: string[] = [];
+  /** Rows still there when their files were to be removed. */
+  let rowsLeft = 0;
+
+  function request(method: string, url: string, body?: unknown) {
+    requests += 1;
+    return new NextRequest(`https://x.test${url}`, {
+      method,
+      headers: {
+        "content-type": "application/json",
+        "x-forwarded-for": `10.9.${requests >> 8}.${requests & 255}`,
+      },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    });
+  }
+
+  const params = (id: string) => ({ params: Promise.resolve({ id }) });
+  const fileOf = (id: string) => path.join(uploads, `${id}.png`);
+  const urlOf = (id: string) => `/api/uploads/${id}`;
+  const ago = (ms: number) => new Date(Date.now() - ms);
+  const draftOf = () =>
+    prisma.ruleDraft.findFirstOrThrow({ where: { user: { email } } });
+  const accountId = async () => (await draftOf()).userId;
+
+  /** A picture old enough for the cleanup, as this browser uploaded it. */
+  async function logo(browser: Browser, over: { ruleId?: string } = {}) {
+    const id = randomUUID();
+    made.push(id);
+    await writeFile(fileOf(id), "picture");
+    await prisma.upload.create({
+      data: {
+        id,
+        mimeType: "image/png",
+        byteLength: 7,
+        purpose: "communityAvatar",
+        createdAt: ago(3 * DAY),
+        ...over,
+      },
+    });
+    jar = browser;
+    await issueGuestUploadGrantCookie(id);
+    return id;
+  }
+
+  const draftWith = (id: string) => ({
+    title: `Juniper Street ${mark}`,
+    communityContext: "We share meals.",
+    currentStep: "review",
+    communityAvatarUrl: urlOf(id),
+  });
+
+  const documentWith = (id: string) => ({
+    sections: [
+      { categoryName: "Values", entries: [{ title: "Care", body: "" }] },
+    ],
+    communityAvatarUrl: urlOf(id),
+  });
+
+  async function askForLink(browser: Browser, id: string, address = email) {
+    jar = browser;
+    const response = await ASK_FOR_LINK(
+      request("POST", "/api/auth/magic-link/request", {
+        email: address,
+        next: "/create/review?syncDraft=1",
+        draft: draftWith(id),
+      }),
+      undefined,
+    );
+    expect(response.status).toBe(200);
+    return new URL(sentLinks.at(-1)!).searchParams.get("token")!;
+  }
+
+  async function openLink(browser: Browser, token: string) {
+    jar = browser;
+    const body = new FormData();
+    body.set("token", token);
+    const response = await OPEN_LINK(
+      new NextRequest("https://x.test/api/auth/magic-link/verify", {
+        method: "POST",
+        body,
+      }),
+    );
+    expect(response.headers.get("location")).toContain("/create/review");
+  }
+
+  async function saveDraft(id: string) {
+    jar = account;
+    const response = await SAVE_DRAFT(
+      request("PUT", "/api/drafts/me", {
+        payload: {
+          ...draftWith(id),
+          serverDraftRevision: (await draftOf()).updatedAt.toISOString(),
+        },
+      }),
+      undefined,
+    );
+    expect(response.status).toBe(200);
+  }
+
+  async function finish(browser: Browser, id: string) {
+    jar = browser;
+    const response = await FINISH(
+      request("POST", "/api/rules", {
+        title: `Finished ${mark}`,
+        summary: null,
+        document: documentWith(id),
+      }),
+      undefined,
+    );
+    expect(response.status).toBe(200);
+    return (await response.json()).rule.id as string;
+  }
+
+  const ruleWith = (
+    document: object,
+    over: {
+      userId?: string;
+      createdAt?: Date;
+      claimTokenHash?: string;
+      seeded?: boolean;
+      visibility?: "private" | "shared_by_link" | "public_and_featured";
+    } = {},
+  ) =>
+    prisma.publishedRule.create({
+      data: { title: `Rule ${mark}`, document, ...over },
+    });
+
+  const deleteUploadFiles = async (ids: string[]) => {
+    rowsLeft += await prisma.upload.count({ where: { id: { in: ids } } });
+    removed.push(...ids);
+    await deleteDiskFilesForUploadIds(ids);
+  };
+
+  /** One cleanup. `step` runs once, right after its first look. */
+  function cleanUp(step: Step = null, look = "Upload") {
+    let next = step;
+    const db = prisma.$extends({
+      query: {
+        async $allOperations({ model, operation, args, query }) {
+          const found = await query(args);
+          const looked =
+            operation === "$queryRaw" ||
+            (model === look && operation === "findMany");
+          if (looked && next) {
+            const run = next;
+            next = null;
+            await run();
+          }
+          return found;
+        },
+      },
+    }) as unknown as PrismaClient;
+    return pruneExpiredRecords(db, new Date(), { deleteUploadFiles }).finally(
+      () => expect(next).toBeNull(),
+    );
+  }
+
+  async function expectKept(id: string, kept: boolean) {
+    const row = await prisma.upload.findUnique({ where: { id } });
+    expect(Boolean(row)).toBe(kept);
+    expect(existsSync(fileOf(id))).toBe(kept);
+  }
+
+  /** Until `work` has ended or somebody waits for a lock in this database. */
+  async function endedOrWaiting(work: Promise<unknown>) {
+    let ended = false;
+    const end = () => void (ended = true);
+    work.then(end, end);
+    for (let turn = 0; turn < 400; turn += 1) {
+      const [{ waiting }] = await prisma.$queryRaw<{ waiting: number }[]>`
+        SELECT count(*)::int AS waiting FROM pg_stat_activity
+        WHERE datname = current_database() AND wait_event_type = 'Lock'`;
+      if (ended || waiting > 0) return ended ? "ended" : "waiting";
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    }
+    throw new Error("It neither ended nor waited.");
+  }
+
+  // Refuses before a test writes or deletes anything.
+  beforeAll(() => onThrowawayDatabase(prisma, databaseUrl, async () => {}));
+
+  beforeEach(async () => {
+    uploads = await mkdtemp(path.join(tmpdir(), "upload-cleanup-"));
+    vi.stubEnv("UPLOAD_ROOT", uploads);
+    vi.stubEnv("CLOUDRON_POSTGRESQL_URL", databaseUrl);
+    vi.stubEnv("SESSION_SECRET", "test-pepper-16chars");
+    mark = randomUUID().slice(0, 8);
+    email = `person-${mark}@example.org`;
+    guest = new Map();
+    account = new Map();
+    sentLinks.length = 0;
+    afterRuleIsWritten = null;
+    // What other tests left behind would change the counts.
+    await cleanUp();
+    made = [];
+    removed = [];
+    rowsLeft = 0;
+  });
+
+  afterEach(async () => {
+    const mine = { email: { contains: mark } };
+    await prisma.magicLinkToken.deleteMany({ where: mine });
+    await prisma.publishedRule.deleteMany({
+      where: { title: { contains: mark } },
+    });
+    await prisma.upload.deleteMany({ where: { id: { in: made } } });
+    await prisma.user.deleteMany({ where: mine });
+    await rm(uploads, { recursive: true, force: true });
+    vi.unstubAllEnvs();
+  });
+
+  afterAll(() => prisma.$disconnect());
+
+  /** An account whose draft shows `current`, after it had shown `old`. */
+  async function draftWithReplacedLogo() {
+    const old = await logo(account);
+    await openLink(account, await askForLink(account, old));
+    const current = await logo(account);
+    await saveDraft(current);
+    await prisma.ruleDraft.update({
+      where: { id: (await draftOf()).id },
+      data: { updatedAt: ago(31 * DAY) },
+    });
+    return { old, current };
+  }
+
+  it("keeps a logo that is put back into the draft", async () => {
+    const { old, current } = await draftWithReplacedLogo();
+    await cleanUp(() => saveDraft(old));
+    await expectKept(old, true);
+    await expectKept(current, true);
+  });
+
+  it("keeps the logo of a Rule whose Finish has not committed yet", async () => {
+    await openLink(account, await askForLink(account, await logo(account)));
+    const picked = await logo(account);
+    let cleaning: Promise<unknown> = Promise.resolve();
+    afterRuleIsWritten = async () => {
+      cleaning = cleanUp(async () => {});
+      await endedOrWaiting(cleaning);
+    };
+    const ruleId = await finish(account, picked);
+    await cleaning;
+    await expectKept(picked, true);
+    expect(
+      await prisma.upload.findUnique({ where: { id: picked } }),
+    ).toMatchObject({ ruleId });
+  });
+
+  it("keeps the logo of a finished Rule that is not linked to it yet", async () => {
+    const picked = await logo(guest);
+    afterRuleIsWritten = () => cleanUp();
+    const ruleId = await finish(guest, picked);
+    await expectKept(picked, true);
+    expect(
+      await prisma.upload.findUnique({ where: { id: picked } }),
+    ).toMatchObject({ ruleId });
+  });
+
+  it("keeps a logo that a new login link carries", async () => {
+    const waiting = await logo(guest);
+    await cleanUp(() => askForLink(guest, waiting));
+    await expectKept(waiting, true);
+  });
+
+  it("removes only files whose row was deleted, and after that", async () => {
+    const unused = await logo(guest);
+    const waiting = await logo(guest);
+    const result = await cleanUp(() => askForLink(guest, waiting));
+    await expectKept(unused, false);
+    await expectKept(waiting, true);
+    expect(removed).toEqual([unused]);
+    expect(rowsLeft).toBe(0);
+    expect(result.unlinkedUploads).toBe(1);
+  });
+
+  async function oldGuestRule() {
+    const claimTokenHash = `claim-hash-${mark}`;
+    const rule = await ruleWith(
+      {},
+      { createdAt: ago(31 * DAY), claimTokenHash },
+    );
+    const picture = await logo(guest, { ruleId: rule.id });
+    await openLink(account, await askForLink(account, await logo(account)));
+    return { rule, picture, claimTokenHash, userId: await accountId() };
+  }
+
+  const ownerOf = async (id: string) =>
+    (await prisma.publishedRule.findUnique({ where: { id } }))?.userId;
+
+  it("keeps a guest Rule that is claimed, and its logo", async () => {
+    const { rule, picture, claimTokenHash, userId } = await oldGuestRule();
+    await cleanUp(
+      () => claimGuestRulesByHashes(userId, [claimTokenHash]),
+      "PublishedRule",
+    );
+    expect(await ownerOf(rule.id)).toBe(userId);
+    await expectKept(picture, true);
+  });
+
+  it("waits for a claim under way", async () => {
+    const { rule, picture, userId } = await oldGuestRule();
+    let cleaning: Promise<unknown> = Promise.resolve();
+    await prisma.$transaction(async (tx) => {
+      await tx.publishedRule.update({
+        where: { id: rule.id },
+        data: { userId },
+      });
+      cleaning = cleanUp(async () => {}, "PublishedRule");
+      await endedOrWaiting(cleaning);
+    });
+    await cleaning;
+    expect(await ownerOf(rule.id)).toBe(userId);
+    await expectKept(picture, true);
+  });
+
+  it("keeps a file of a deleted guest Rule that another Rule or a draft shows", async () => {
+    const rule = await ruleWith({}, { createdAt: ago(31 * DAY) });
+    const [own, inRule, inDraft] = [
+      await logo(guest, { ruleId: rule.id }),
+      await logo(guest, { ruleId: rule.id }),
+      await logo(guest, { ruleId: rule.id }),
+    ];
+    await ruleWith({
+      logo: urlOf(inRule).toUpperCase().replace("/API/UPLOADS", "/api/uploads"),
+    });
+    await openLink(account, await askForLink(account, inDraft));
+
+    const result = await cleanUp();
+    await expectKept(own, false);
+    await expectKept(inRule, true);
+    await expectKept(inDraft, true);
+    expect(await ownerOf(rule.id)).toBeUndefined();
+    expect(removed).toEqual([own]);
+    expect(result).toMatchObject({ ownerlessRules: 1, unlinkedUploads: 1 });
+
+    // They are old and without a Rule from now on, on every later day.
+    await cleanUp();
+    await expectKept(inRule, true);
+    await expectKept(inDraft, true);
+  });
+
+  it("deletes only guest Rules past the claim, never seeded or featured ones", async () => {
+    const createdAt = ago(31 * DAY);
+    await openLink(account, await askForLink(account, await logo(account)));
+    const old = await ruleWith({}, { createdAt });
+    const shared = await ruleWith(
+      {},
+      { createdAt, visibility: "shared_by_link" },
+    );
+    const kept = [
+      await ruleWith({}, { createdAt: ago(29 * DAY) }),
+      await ruleWith({}, { createdAt, seeded: true }),
+      await ruleWith({}, { createdAt, visibility: "public_and_featured" }),
+      await ruleWith({}, { createdAt, userId: await accountId() }),
+    ].map((rule) => rule.id);
+
+    expect(await cleanUp()).toMatchObject({ ownerlessRules: 2 });
+    const left = await prisma.publishedRule.findMany({
+      where: { id: { in: [old.id, shared.id, ...kept] } },
+      select: { id: true },
+    });
+    expect(left.map((rule) => rule.id).sort()).toEqual(kept.sort());
+  });
+
+  describe("a save waits while the cleanup deletes", () => {
+    let ownRule = "";
+    let othersRule = "";
+    let picked = "";
+    let token = "";
+
+    beforeEach(async () => {
+      await openLink(account, await askForLink(account, await logo(account)));
+      const userId = await accountId();
+      ownRule = (await ruleWith({ sections: [] }, { userId })).id;
+      othersRule = (await ruleWith({ sections: [] })).id;
+      await prisma.ruleStakeholder.create({
+        data: { ruleId: othersRule, email, userId },
+      });
+      picked = await logo(guest);
+      token = await askForLink(guest, picked, `second-${email}`);
+      jar = account;
+      await issueGuestUploadGrantCookie(picked);
+    });
+
+    const saves: Array<[string, () => Promise<unknown>]> = [
+      ["a guest's Finish", () => finish(guest, picked)],
+      ["an account's Finish", () => finish(account, picked)],
+      ["a draft save", () => saveDraft(picked)],
+      [
+        "a draft delete",
+        () => {
+          jar = account;
+          return DELETE_DRAFT(request("DELETE", "/api/drafts/me"), undefined);
+        },
+      ],
+      [
+        "an edited Rule",
+        () => {
+          jar = account;
+          return SAVE_RULE(
+            request("PATCH", `/api/rules/${ownRule}`, {
+              title: `Edited ${mark}`,
+              summary: null,
+              document: documentWith(picked),
+            }),
+            params(ownRule),
+          );
+        },
+      ],
+      [
+        "Duplicate",
+        () => {
+          jar = account;
+          return DUPLICATE(
+            request("POST", `/api/rules/${ownRule}/duplicate`),
+            params(ownRule),
+          );
+        },
+      ],
+      [
+        "Make a copy",
+        () => {
+          jar = account;
+          return MAKE_COPY(
+            request("POST", `/api/rules/${othersRule}/make-copy`, {
+              title: `Copied ${mark}`,
+            }),
+            params(othersRule),
+          );
+        },
+      ],
+      [
+        "asking for a login link",
+        () => askForLink(guest, picked, `third-${email}`),
+      ],
+      ["opening a login link", () => openLink(guest, token)],
+    ];
+
+    it.each(saves)("%s", async (_name, save) => {
+      let saving: Promise<unknown> = Promise.resolve();
+      const seen = await prisma.$transaction(
+        async (tx) => {
+          await lockUploads(tx);
+          saving = save();
+          return endedOrWaiting(saving);
+        },
+        { timeout: 20_000 },
+      );
+      const answer = await saving;
+      expect(seen).toBe("waiting");
+      if (answer instanceof Response) expect(answer.status).toBe(200);
+    });
+  });
+
+  describe("as the daily job runs it", () => {
+    const run = promisify(execFile);
+    let bundle = "";
+
+    beforeAll(async () => {
+      bundle = await mkdtemp(path.join(tmpdir(), "daily-job-"));
+      // As in the Dockerfile.
+      await run("./node_modules/.bin/esbuild", [
+        "scripts/prune-sessions.ts",
+        "--bundle",
+        "--platform=node",
+        "--format=cjs",
+        `--outfile=${path.join(bundle, "prune.cjs")}`,
+        "--external:@prisma/client",
+      ]);
+    });
+
+    afterAll(() => rm(bundle, { recursive: true, force: true }));
+
+    const dailyJob = (env: Record<string, string>) =>
+      run(process.execPath, [path.join(bundle, "prune.cjs")], {
+        cwd: bundle,
+        env: {
+          NODE_ENV: "production",
+          NODE_PATH: path.resolve("node_modules"),
+          CLOUDRON_POSTGRESQL_URL: databaseUrl,
+          ...env,
+        },
+      });
+
+    it("removes a logo replaced long ago, row and file, and keeps the current one", async () => {
+      const { old, current } = await draftWithReplacedLogo();
+      const guestRule = await ruleWith({}, { createdAt: ago(31 * DAY) });
+      const picture = await logo(guest, { ruleId: guestRule.id });
+
+      const { stdout } = await dailyJob({ UPLOAD_ROOT: uploads });
+
+      await expectKept(old, false);
+      await expectKept(picture, false);
+      await expectKept(current, true);
+      expect(JSON.parse(stdout)).toMatchObject({
+        scope: "global",
+        unlinkedUploads: 2,
+        ownerlessRules: 1,
+      });
+    });
+
+    it("stops without the upload folder and deletes nothing", async () => {
+      const { old, current } = await draftWithReplacedLogo();
+      const guestRule = await ruleWith({}, { createdAt: ago(31 * DAY) });
+      const expired = await prisma.magicLinkToken.create({
+        data: {
+          email,
+          tokenHash: `expired-${mark}`,
+          expiresAt: ago(DAY),
+        },
+      });
+
+      await expect(dailyJob({})).rejects.toMatchObject({
+        code: 1,
+        stderr: expect.stringContaining("UPLOAD_ROOT is not set"),
+      });
+
+      await expectKept(old, true);
+      await expectKept(current, true);
+      expect(await ownerOf(guestRule.id)).toBeNull();
+      expect(
+        await prisma.magicLinkToken.count({ where: { id: expired.id } }),
+      ).toBe(1);
+    });
+  });
+});
