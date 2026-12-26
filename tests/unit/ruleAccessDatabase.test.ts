@@ -1,6 +1,17 @@
 import { randomUUID } from "node:crypto";
+import type { Prisma } from "@prisma/client";
 import { NextRequest } from "next/server";
-import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
+import { onThrowawayDatabase } from "../utils/throwawayDatabase";
 
 const PEPPER = "test-pepper-16chars";
 const databaseUrl = process.env.TEST_DATABASE_URL?.trim() ?? "";
@@ -48,17 +59,20 @@ describe.skipIf(databaseUrl === "")("Rule access writes on Postgres", () => {
   const fault = `test_fault_${suffix}`;
 
   async function failWrites(table: string, event: string, column: string) {
-    await prisma.$executeRawUnsafe(
-      `CREATE FUNCTION ${fault}() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'injected failure'; END $$`,
-    );
-    await prisma.$executeRawUnsafe(
-      `CREATE TRIGGER ${fault} BEFORE ${event} ON "${table}" FOR EACH ROW WHEN (NEW."${column}" = '${ruleId}') EXECUTE FUNCTION ${fault}()`,
-    );
+    await onThrowawayDatabase(prisma, databaseUrl, async (tx) => {
+      await tx.$executeRawUnsafe(
+        `CREATE FUNCTION ${fault}() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'injected failure'; END $$`,
+      );
+      await tx.$executeRawUnsafe(
+        `CREATE TRIGGER ${fault} BEFORE ${event} ON "${table}" FOR EACH ROW WHEN (NEW."${column}" = '${ruleId}') EXECUTE FUNCTION ${fault}()`,
+      );
+    });
   }
 
-  async function allowWrites() {
-    await prisma.$executeRawUnsafe(`DROP FUNCTION IF EXISTS ${fault}() CASCADE`);
-  }
+  const dropFault = (tx: Prisma.TransactionClient) =>
+    tx.$executeRawUnsafe(`DROP FUNCTION IF EXISTS ${fault}() CASCADE`);
+
+  const allowWrites = () => onThrowawayDatabase(prisma, databaseUrl, dropFault);
 
   function storedRule() {
     return prisma.publishedRule.findUniqueOrThrow({
@@ -110,45 +124,52 @@ describe.skipIf(databaseUrl === "")("Rule access writes on Postgres", () => {
     return prisma.adminRuleReadLog.count({ where: { ruleId } });
   }
 
-  beforeEach(async () => {
-    const { hostname } = new URL(databaseUrl);
-    if (hostname !== "127.0.0.1" && hostname !== "localhost") {
-      throw new Error("TEST_DATABASE_URL must point at this machine.");
-    }
+  beforeAll(async () => {
+    await onThrowawayDatabase(prisma, databaseUrl, async () => {});
+  });
+
+  beforeEach(async ({ onTestFinished }) => {
     vi.stubEnv("CLOUDRON_POSTGRESQL_URL", databaseUrl);
     vi.stubEnv("SESSION_SECRET", PEPPER);
     vi.stubEnv("RULE_ADMIN_EMAILS", admin.email);
-    await prisma.user.create({ data: owner });
-    await prisma.publishedRule.create({
-      data: {
-        id: ruleId,
-        userId: owner.id,
-        title: "Garden Norms",
-        document: { sections: [] },
-        stakeholders: {
-          create: { id: readerId, email: `reader-${suffix}@example.org` },
+    await onThrowawayDatabase(prisma, databaseUrl, async (tx) => {
+      await tx.user.create({ data: owner });
+      await tx.publishedRule.create({
+        data: {
+          id: ruleId,
+          userId: owner.id,
+          title: "Garden Norms",
+          document: { sections: [] },
+          stakeholders: {
+            create: { id: readerId, email: `reader-${suffix}@example.org` },
+          },
         },
-      },
+      });
     });
+
+    onTestFinished(() =>
+      onThrowawayDatabase(prisma, databaseUrl, async (tx) => {
+        await dropFault(tx);
+        await tx.adminRuleReadLog.deleteMany({ where: { ruleId } });
+        await tx.user.deleteMany({ where: { id: owner.id } });
+      }),
+    );
   });
 
-  afterEach(async () => {
-    await allowWrites();
-    await prisma.adminRuleReadLog.deleteMany({ where: { ruleId } });
-    await prisma.user.deleteMany({ where: { id: owner.id } });
-    vi.unstubAllEnvs();
-  });
+  afterEach(() => vi.unstubAllEnvs());
 
   afterAll(() => prisma.$disconnect());
 
   it("lists every Rule an account made, however many", async () => {
-    await prisma.publishedRule.createMany({
-      data: Array.from({ length: 120 }, (_, i) => ({
-        userId: owner.id,
-        title: `Rule ${i}`,
-        document: { sections: [] },
-      })),
-    });
+    await onThrowawayDatabase(prisma, databaseUrl, (tx) =>
+      tx.publishedRule.createMany({
+        data: Array.from({ length: 120 }, (_, i) => ({
+          userId: owner.id,
+          title: `Rule ${i}`,
+          document: { sections: [] },
+        })),
+      }),
+    );
     getSessionUserMock.mockResolvedValue(owner);
     const res = await LIST_MINE(
       new NextRequest("https://x.test/api/rules/me"),
