@@ -398,6 +398,28 @@ describe("Profile: New email", () => {
 });
 
 describe("Profile: New email, waiting and closing", () => {
+  it("says Sending on the button while the link is sent, and keeps focus there", async () => {
+    let answer = () => {};
+    replies["POST /api/user/email-change/request"] = () =>
+      new Promise((resolve) => {
+        answer = () => resolve(Response.json({ ok: true }));
+      });
+    const { user } = await openAndType("bo@example.org");
+    const button = screen.getByRole("button", { name: copy.emailChangeSubmit });
+    await user.click(button);
+
+    expect(button).toHaveAttribute("aria-busy", "true");
+    await waitFor(() => expect(button).toHaveAccessibleName("Sending"));
+    await user.click(button);
+    expect(sent("POST /api/user/email-change/request")).toHaveLength(1);
+
+    answer();
+    await waitFor(() =>
+      expect(button).toHaveAccessibleName(copy.emailChangeConfirmationClose),
+    );
+    expect(button).toHaveFocus();
+  });
+
   async function openAndType(address: string) {
     const user = await openProfile();
     await user.click(
