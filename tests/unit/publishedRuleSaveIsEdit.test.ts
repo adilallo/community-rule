@@ -304,6 +304,15 @@ describe.each(copies)("saving a copy made with %s", (_name, copy) => {
     expect(publishedRuleSaveIsEdit(first, second)).toBe(false);
   });
 
+  it("is not an edit when the save drops a picked place from the document", () => {
+    const stored = {
+      ...copy,
+      document: { ...copy.document, communityPlace: { id: 4711 } },
+    };
+    expect(publishedRuleSaveIsEdit(stored, copy)).toBe(false);
+    expect(publishedRuleSaveIsEdit(stored, save(stored))).toBe(false);
+  });
+
   it("is not an edit when only the title changed", () => {
     const renamed = save(copy, () => ({ title: "Another name" }));
     expect(renamed.title).toBe("Another name");
@@ -604,6 +613,24 @@ describe("publishedRuleSaveIsEdit", () => {
       expect(publishedRuleWasMadeFrom(draftAt(75), { id: "r1", ...rule })).toBe(
         false,
       );
+    });
+
+    it("sees a new level, and only that, when the save drops a picked place", () => {
+      for (const level of [0, undefined, 100]) {
+        const rule = ruleWith(level, TODAY);
+        const stored = {
+          ...rule,
+          document: { ...rule.document, communityPlace: { id: 4711 } },
+        };
+        for (const other of [0, undefined, 100]) {
+          expect(
+            publishedRuleSaveIsEdit(stored, finished(draftAt(other))),
+          ).toBe(false);
+        }
+        expect(publishedRuleSaveIsEdit(stored, finished(draftAt(75)))).toBe(
+          true,
+        );
+      }
     });
   });
 

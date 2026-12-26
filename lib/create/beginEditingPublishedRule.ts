@@ -13,7 +13,10 @@ import {
   createFlowStateFromPublishedRule,
   methodSectionsPinsFromPublishedHydratePatch,
 } from "./publishedDocumentToCreateFlowState";
-import { keepStoredTypeAndPlace } from "./publishedRuleAnalytics";
+import {
+  keepStoredTypeAndPlace,
+  withoutPickedPlace,
+} from "./publishedRuleAnalytics";
 import {
   silenceCountsAsYes,
   withComparableLevelLines,
@@ -249,7 +252,9 @@ export function publishedRuleSaveIsEdit(
     document:
       document && typeof document === "object"
         ? {
-            ...comparableDocument(document as Record<string, unknown>),
+            ...comparableDocument(
+              withoutPickedPlace(document) as Record<string, unknown>,
+            ),
             surfaceColor: undefined,
           }
         : document,

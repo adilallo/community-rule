@@ -106,8 +106,10 @@ function startServer() {
         ...(failedEmails.length > 0 ? { failedEmails } : {}),
       });
     }
-    if (method === "PATCH" && path === `/api/rules/${RULE.id}`) {
-      return json({ rule: RULE });
+    if (path === `/api/rules/${RULE.id}`) {
+      return method === "PATCH"
+        ? json({ rule: RULE })
+        : json({ rule: { ...RULE, document: {} }, viewerIsOwner: true });
     }
     if (path === `/api/rules/${RULE.id}/share`) {
       return json({ share: shareSettings(server.rows) });
