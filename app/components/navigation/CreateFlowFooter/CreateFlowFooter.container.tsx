@@ -3,6 +3,7 @@
 import { memo } from "react";
 import { useTranslation } from "../../../contexts/MessagesContext";
 import { CreateFlowFooterView } from "./CreateFlowFooter.view";
+import { useFooterLine } from "./useFooterLine";
 import type { CreateFlowFooterProps } from "./CreateFlowFooter.types";
 
 /**
@@ -25,12 +26,18 @@ const CreateFlowFooterContainer = memo<CreateFlowFooterProps>(
   }) => {
     const t = useTranslation("controlsChrome");
     const tCommon = useTranslation("common");
+    // The bar is somewhere else on every step.
+    const { line, leavingLine } = useFooterLine(
+      message,
+      shortMessage,
+      `${proportionBarProgress}`,
+    );
 
     return (
       <CreateFlowFooterView
         secondButton={secondButton}
-        message={message}
-        shortMessage={shortMessage}
+        line={line}
+        leavingLine={leavingLine}
         messageId={messageId}
         hasProgressBar={hasProgressBar}
         proportionBarProgress={proportionBarProgress}
