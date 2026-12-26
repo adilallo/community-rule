@@ -79,6 +79,30 @@ describe("RuleDocumentScrollRegion", () => {
       expect(region.scrollBy).toHaveBeenCalledOnce();
     });
 
+    it("scrolls from a header button, where a closed dialog leaves focus", () => {
+      const region = setup();
+      const share = screen.getByRole("button", { name: "Share" });
+      share.focus();
+      expect(fireEvent.keyDown(share, { key: "PageDown" })).toBe(false);
+      expect(region.scrollBy).toHaveBeenCalledWith({ top: 700 });
+    });
+
+    it.each(["dialog", "menu", "listbox"])(
+      "leaves the keys to an open %s",
+      (role) => {
+        const region = setup();
+        const share = screen.getByRole("button", { name: "Share" });
+        share.parentElement!.insertAdjacentHTML(
+          "afterbegin",
+          `<div role="${role}"><button>Inside</button></div>`,
+        );
+        const inside = screen.getByText("Inside");
+        inside.focus();
+        expect(fireEvent.keyDown(inside, { key: "End" })).toBe(true);
+        expect(region.scrollBy).not.toHaveBeenCalled();
+      },
+    );
+
     it("leaves other keys, shortcuts and a focused control alone", () => {
       const region = setup();
       fireEvent.keyDown(document.body, { key: "a" });
