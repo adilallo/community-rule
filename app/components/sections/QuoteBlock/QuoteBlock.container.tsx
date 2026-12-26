@@ -13,14 +13,14 @@ import type {
 const PORTRAIT: VariantConfig = {
   figmaNode: "18463-8351",
   container: "md:page-container md:section-space",
-  card: "px-[var(--space-500)] py-[var(--space-1800)] md:rounded-[var(--radius-300)] md:px-[var(--space-1200)] lg:rounded-[var(--radius-400)] lg:pl-[120px] lg:pr-[320px] xl:rounded-[20px]",
+  card: "px-[var(--space-500)] py-[var(--space-1800)] md:rounded-[var(--radius-300)] md:px-[var(--space-1200)] lg:rounded-[var(--radius-400)] lg:pl-[120px] lg:pr-[320px]",
   surface: "bg-[var(--color-surface-invert-brand-secondary)]",
   decor: "text-[color:var(--color-surface-invert-brand-primary)]",
-  gap: "gap-[var(--space-600)] md:gap-[var(--space-1200)] lg:gap-[var(--space-1800)] xl:gap-[105px]",
-  avatarGap: "gap-[var(--space-500)] lg:gap-[18px] xl:gap-[var(--space-800)]",
-  avatar: "size-[64px] md:size-[120px] lg:size-[150px] xl:size-[200px]",
+  gap: "gap-[var(--space-600)] md:gap-[var(--space-1200)] lg:gap-[var(--space-1800)]",
+  avatarGap: "gap-[var(--space-500)] lg:gap-[18px]",
+  avatar: "size-[64px] md:size-[120px] lg:size-[150px]",
   quote:
-    "text-xx-small-display md:text-small-display lg:text-large-display xl:text-x-large-display",
+    "text-xx-small-display md:text-small-display lg:text-large-display",
   shapes: "portrait",
   hasAvatar: true,
 };

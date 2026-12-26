@@ -39,6 +39,21 @@ describe("stripCopiedRuleDocument", () => {
       },
     ]);
   });
+
+  it("drops added sections of what is not in the Rule", () => {
+    const text = (id: string) => [
+      { kind: "text", id, blockTitle: "Who", placeholderText: "Everyone" },
+    ];
+    const out = stripCopiedRuleDocument({
+      sections: [],
+      coreValues: [{ chipId: "care", label: "Care" }],
+      customMethodCardFieldBlocksById: {
+        care: text("a"),
+        "tools-first": text("b"),
+      },
+    });
+    expect(out.customMethodCardFieldBlocksById).toEqual({ care: text("a") });
+  });
 });
 
 describe("findCopiedNameHit", () => {

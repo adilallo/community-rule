@@ -27,15 +27,6 @@ const CARD_CLASSES: Record<StepSizeValue | "responsive", string> = {
     "flex-col items-end gap-[var(--space-400)] p-[var(--space-500)] sm:flex-row sm:items-center sm:gap-[var(--space-800)] sm:p-[var(--space-800)] lg:min-h-[238px] lg:flex-col lg:items-end lg:justify-between lg:gap-[22px]",
 };
 
-const TEXT_CLASSES: Record<StepSizeValue | "responsive", string> = {
-  small: "text-[24px] leading-[32px]",
-  medium: "text-[24px] leading-[32px]",
-  large: "text-[24px] leading-[32px]",
-  xlarge: "text-[32px] leading-[36px]",
-  responsive:
-    "text-[24px] leading-[32px] sm:max-lg:flex-1 xl:text-[32px] xl:leading-[36px]",
-};
-
 const Step = memo<StepProps>(({ number, text, size }) => {
   const layout = size ?? "responsive";
 
@@ -48,7 +39,7 @@ const Step = memo<StepProps>(({ number, text, size }) => {
         <SectionNumber number={number} />
       </div>
       <p
-        className={`w-full min-w-0 font-bricolage-grotesque font-medium text-[color:var(--color-content-invert-secondary)] ${TEXT_CLASSES[layout]}`}
+        className={`w-full min-w-0 font-bricolage-grotesque text-x-small-heading text-[color:var(--color-content-invert-secondary)] ${size ? "" : "sm:max-lg:flex-1"}`.trim()}
       >
         {text}
       </p>

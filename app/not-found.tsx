@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import messages from "../messages/en/index";
 import { NO_INDEX_ROBOTS, routeMetadata } from "../lib/siteMetadata";
 import { MAIN_CONTENT_ID } from "../lib/mainContent";
@@ -25,9 +24,7 @@ export default function NotFound() {
     <MessagesProvider messages={marketingMessages}>
       <AuthModalProvider>
         <SkipToContent />
-        <Suspense fallback={null}>
-          <ConditionalNavigation />
-        </Suspense>
+        <ConditionalNavigation />
         <main
           id={MAIN_CONTENT_ID}
           tabIndex={-1}
