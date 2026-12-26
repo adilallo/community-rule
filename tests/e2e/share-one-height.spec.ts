@@ -1,5 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 
+// A dialog that is still moving in has no fixed place to measure.
+test.use({ contextOptions: { reducedMotion: "reduce" } });
+
 const DRAFT_KEY = "create-flow-anonymous";
 const draft = {
   title: "Fern Street Garden",
