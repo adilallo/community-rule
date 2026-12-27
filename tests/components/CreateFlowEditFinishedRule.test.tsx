@@ -12,13 +12,24 @@ import {
   writeLastPublishedRule,
 } from "../../lib/create/lastPublishedRule";
 import { readLogoDraft } from "../../lib/create/logoDraft";
+import {
+  createFlowStateFromPublishedRule,
+  createFlowStateOpenedWithTodaysWords,
+} from "../../lib/create/publishedDocumentToCreateFlowState";
 import type { CreateFlowState } from "../../app/(app)/create/types";
+import {
+  changingSteps,
+  finishedRule as finishedRuleFrom,
+  olderDecisionsRule,
+} from "../fixtures/olderFinishedRule";
 import {
   act,
   cleanup,
   renderWithProviders as render,
   screen,
 } from "../utils/test-utils";
+
+const loadPublishedRuleDetail = vi.hoisted(() => vi.fn());
 
 const nav = vi.hoisted(() => ({
   pathname: "/create/edit-rule",
@@ -39,11 +50,14 @@ vi.mock("next/navigation", () => ({
 vi.mock("../../lib/create/api", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../lib/create/api")>()),
   fetchAuthSession: vi.fn(async () => ({ user: null })),
-  loadPublishedRuleDetail: vi.fn(async () => ({
-    ok: true,
-    detail: { viewerIsOwner: true, rule: readLastPublishedRule() },
-  })),
+  loadPublishedRuleDetail,
 }));
+
+const ruleInThisTab = async () => ({
+  ok: true,
+  detail: { viewerIsOwner: true, rule: readLastPublishedRule() },
+});
+loadPublishedRuleDetail.mockImplementation(ruleInThisTab);
 
 const OWN_CARD = "b7c0a9f3-0000-4000-8000-000000000001";
 
@@ -176,6 +190,89 @@ describe.each(["edit-rule", "final-review"])(
     );
   },
 );
+
+describe("a draft opened before finished Rules kept their words", () => {
+  const older = olderDecisionsRule(0);
+
+  beforeEach(() => {
+    window.localStorage.clear();
+    sessionStorage.clear();
+    resetAnonymousDraftWriteTracking();
+    writeLastPublishedRule(older);
+    window.localStorage.setItem(
+      CREATE_FLOW_ANONYMOUS_KEY,
+      JSON.stringify({
+        ...createFlowStateOpenedWithTodaysWords(older),
+        title: "Elm Street Pantry",
+      }),
+    );
+  });
+
+  afterEach(() => {
+    cleanup();
+    window.localStorage.clear();
+    sessionStorage.clear();
+  });
+
+  // Save & exit saves the Rule from any step.
+  it.each([
+    "edit-rule",
+    "final-review",
+    "decision-approaches",
+    "informational",
+  ])("gets the Rule's own words back on %s", async (step) => {
+    nav.pathname = `/create/${step}`;
+    await renderFlow();
+    const saved = finishedRuleFrom(onScreen());
+    const kept = finishedRuleFrom(
+      createFlowStateFromPublishedRule(older) as CreateFlowState,
+    );
+    expect(saved.title).toBe("Elm Street Pantry");
+    expect(saved.document).toEqual(kept.document);
+    expect(changingSteps(saved)).toBe(changingSteps(older));
+    expect(storedDraft()).toHaveProperty("cardsKeepingStoredWords");
+  });
+});
+
+describe("a draft opened before that, in a tab that has no copy of the Rule", () => {
+  const older = olderDecisionsRule(0);
+
+  beforeEach(() => {
+    window.localStorage.clear();
+    sessionStorage.clear();
+    resetAnonymousDraftWriteTracking();
+    nav.pathname = "/create/decision-approaches";
+    window.localStorage.setItem(
+      CREATE_FLOW_ANONYMOUS_KEY,
+      JSON.stringify(createFlowStateOpenedWithTodaysWords(older)),
+    );
+  });
+
+  afterEach(() => {
+    cleanup();
+    loadPublishedRuleDetail.mockImplementation(ruleInThisTab);
+    window.localStorage.clear();
+  });
+
+  it("gets the Rule's own words from the server", async () => {
+    loadPublishedRuleDetail.mockResolvedValue({
+      ok: true,
+      detail: { rule: older, viewerIsOwner: true },
+    });
+    await renderFlow();
+    expect(loadPublishedRuleDetail).toHaveBeenCalledWith(older.id);
+    expect(changingSteps(finishedRuleFrom(onScreen()))).toBe(
+      changingSteps(older),
+    );
+  });
+
+  it("stays as it is while the Rule cannot be read", async () => {
+    loadPublishedRuleDetail.mockResolvedValue({ ok: false, reason: "failed" });
+    await renderFlow();
+    expect(onScreen().editingPublishedRuleId).toBe(older.id);
+    expect(onScreen()).not.toHaveProperty("cardsKeepingStoredWords");
+  });
+});
 
 describe("opening Edit your Rule without a stored draft", () => {
   it("fills everything in from the finished Rule", async () => {

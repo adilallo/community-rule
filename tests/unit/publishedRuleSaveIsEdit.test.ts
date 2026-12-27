@@ -16,13 +16,24 @@ import {
   putBackMethodCard,
 } from "../../lib/create/methodCardWorkingCopy";
 import { stripCopiedRuleDocument } from "../../lib/create/copiedRuleDocument";
+import type { DeckId } from "../../lib/create/deckTypes";
 import { decisionApproachPresetFor } from "../../lib/create/finalReviewChipPresets";
+import {
+  resolveCoreValueId,
+  resolveMethodId,
+} from "../../lib/create/idAliases";
 import type { StoredLastPublishedRule } from "../../lib/create/lastPublishedRule";
+import { migrateLegacyCreateFlowState } from "../../lib/create/migrateLegacyCreateFlowState";
 import { normalizePublishedDocumentForEdit } from "../../lib/create/normalizePublishedDocumentForEdit";
 import { parsePublishedDocumentForCommunityRuleDisplay } from "../../lib/create/publishedDocumentToDisplaySections";
 import { keepStoredTypeAndPlace } from "../../lib/create/publishedRuleAnalytics";
+import { withoutExtraSections } from "../../lib/create/withoutExtraSections";
+import idAliases from "../../data/create/customRule/_idAliases.json";
 import useCases from "../../messages/en/pages/useCasesCompletedRules.json";
+import conflictManagement from "../../messages/en/create/customRule/conflictManagement.json";
+import coreValues from "../../messages/en/create/customRule/coreValues.json";
 import decisionApproaches from "../../messages/en/create/customRule/decisionApproaches.json";
+import membership from "../../messages/en/create/customRule/membership.json";
 import earlier from "../fixtures/earlierLibraryWords.json";
 
 type Rule = {
@@ -95,6 +106,41 @@ const ownState = {
 } as CreateFlowState;
 const own = finished(ownState);
 
+/** A DAO's Rule from when Weighted voting printed its share of members and was marked for DAOs. */
+const olderDao = (() => {
+  const { title, summary, document } = finished({
+    ...ownState,
+    selectedOrganizationTypeIds: ["dao"],
+    selectedDecisionApproachIds: ["weighted-voting"],
+    decisionApproachDetailsById: {
+      "weighted-voting": decisionApproachPresetFor("weighted-voting"),
+    },
+    sections: [
+      {
+        categoryName: "Communication",
+        entries: [{ title: "Signal", body: "" }],
+      },
+      {
+        categoryName: "Decision-making",
+        entries: [{ title: "Weighted voting", body: "" }],
+      },
+    ],
+  });
+  const today = '"More than half of the weight cast"';
+  const stored = JSON.stringify(document);
+  if (!stored.includes(today)) throw new Error("no printed level");
+  return {
+    title,
+    summary,
+    document: JSON.parse(
+      stored.replaceAll(
+        today,
+        '"More than half of the active members who vote"',
+      ),
+    ) as Record<string, unknown>,
+  };
+})();
+
 const supermajority = decisionApproaches.methods.find(
   ({ id }) => id === "supermajority-rule",
 )!;
@@ -129,9 +175,69 @@ const earlierDraft = {
 } as unknown as CreateFlowState;
 const earlierRule = finished(earlierDraft);
 
+const sectionsOf = <T extends { id: string; sections: object }>(
+  methods: readonly T[],
+  id: string,
+): T["sections"] => methods.find((method) => method.id === id)!.sections;
+
+/** The same for agreements, one of them renamed, with the value Fair pay. */
+const earlierAgreementsDraft = (fairPayMeaning: string) =>
+  ({
+    title: "Fern Street Pantry",
+    communityContext: "We share food.",
+    selectedCoreValueIds: ["fair-pay"],
+    coreValuesChipsSnapshot: [
+      { id: "fair-pay", label: "Fair pay", state: "selected" },
+    ],
+    coreValueDetailsByChipId: {
+      "fair-pay": { meaning: fairPayMeaning, signals: "" },
+    },
+    selectedCommunicationMethodIds: ["signal"],
+    selectedMembershipMethodIds: ["ending-a-membership"],
+    selectedDecisionApproachIds: [
+      "emergency-decisions",
+      "petition-and-referendum",
+    ],
+    selectedConflictManagementIds: ["safety-lead"],
+    customMethodCardMetaById: {
+      "ending-a-membership": {
+        label: "Goodbyes",
+        supportText: earlier.endingAMembershipSummary,
+      },
+    },
+    membershipMethodDetailsById: {
+      "ending-a-membership": sectionsOf(
+        membership.methods,
+        "ending-a-membership",
+      ),
+    },
+    decisionApproachDetailsById: {
+      "emergency-decisions": {
+        ...sectionsOf(decisionApproaches.methods, "emergency-decisions"),
+        applicableScope: earlier.emergencyScopes,
+        selectedApplicableScope: earlier.emergencyScopes,
+      },
+      "petition-and-referendum": {
+        ...sectionsOf(decisionApproaches.methods, "petition-and-referendum"),
+        stepByStepInstructions: earlier.petitionSteps,
+      },
+    },
+    conflictManagementDetailsById: {
+      "safety-lead": {
+        ...sectionsOf(conflictManagement.methods, "safety-lead"),
+        corePrinciple: earlier.safetyLeadCorePrinciple,
+      },
+    },
+  }) as unknown as CreateFlowState;
+const earlierAgreementsRules = earlier.fairPayMeanings.map((meaning) =>
+  finished(earlierAgreementsDraft(meaning)),
+);
+
 const copies: Array<[string, Rule]> = [
   ["A Profile copy", { ...own, title: `${own.title} 2` }],
   ["the library's earlier words", earlierRule],
+  ["earlier agreements and the first Fair pay", earlierAgreementsRules[0]],
+  ["earlier agreements and the second Fair pay", earlierAgreementsRules[1]],
   ["An older Profile copy", { ...own, title: `${own.title} (Copy)` }],
   [
     "Make a copy",
@@ -140,6 +246,26 @@ const copies: Array<[string, Rule]> = [
       summary: null,
       document: throughDatabase(
         stripCopiedRuleDocument(own.document) as Record<string, unknown>,
+      ),
+    },
+  ],
+  ["A Profile copy of an older DAO Rule", olderDao],
+  [
+    "Make a copy of an older DAO Rule",
+    {
+      ...olderDao,
+      summary: null,
+      document: throughDatabase(
+        stripCopiedRuleDocument(olderDao.document) as Record<string, unknown>,
+      ),
+    },
+  ],
+  [
+    "A copy of an older DAO Rule stored only as text",
+    {
+      ...olderDao,
+      document: (({ methodSelections: _cards, ...text }) => text)(
+        olderDao.document,
       ),
     },
   ],
@@ -270,7 +396,12 @@ describe("a Rule stored before its lines and headings were printed as today", ()
       for (const version of [rule, save(rule)]) {
         expect(JSON.stringify(version)).not.toContain('"consensusLevel"');
         expect(JSON.stringify(shown(version))).toContain("Changing this Rule");
-        expect(JSON.stringify(shown(version))).not.toContain(oldLine.body);
+        for (const line of [
+          oldLine.body,
+          decisionApproaches.consensusLevelDisplay.supermajorityShare,
+        ]) {
+          expect(JSON.stringify(shown(version))).not.toContain(line);
+        }
       }
       expect(isUntouched(rule)).toBe(true);
 
@@ -380,8 +511,126 @@ describe("publishedRuleSaveIsEdit", () => {
     });
   });
 
+  it.each([0, 1])(
+    "finishes and saves earlier agreements with Fair pay text %i as they were",
+    (i) => {
+      const rule = earlierAgreementsRules[i];
+      for (const { document } of [rule, save(rule)]) {
+        const text = JSON.stringify(document);
+        for (const words of [
+          earlier.fairPayMeanings[i],
+          earlier.petitionSteps,
+          earlier.safetyLeadCorePrinciple,
+        ]) {
+          expect(text).toContain(JSON.stringify(words));
+        }
+        for (const words of [
+          earlier.fairPayMeanings[1 - i],
+          sectionsOf(decisionApproaches.methods, "petition-and-referendum")
+            .stepByStepInstructions,
+          sectionsOf(conflictManagement.methods, "safety-lead").corePrinciple,
+        ]) {
+          expect(text).not.toContain(JSON.stringify(words));
+        }
+        const { methodSelections } = document as {
+          methodSelections: Record<string, Array<Record<string, unknown>>>;
+        };
+        const emergency = methodSelections.decisionApproaches.find(
+          ({ id }) => id === "emergency-decisions",
+        )!.sections as Record<string, unknown>;
+        expect(emergency.selectedApplicableScope).toEqual(
+          earlier.emergencyScopes,
+        );
+      }
+    },
+  );
+
+  it("prints no summary for a renamed agreement that kept the library's", () => {
+    const row = (supportText: string) => {
+      const draft = earlierAgreementsDraft(earlier.fairPayMeanings[0]);
+      const { document } = finished({
+        ...draft,
+        customMethodCardMetaById: {
+          "ending-a-membership": { label: "Goodbyes", supportText },
+        },
+      });
+      const { methodSelections } = document as {
+        methodSelections: { membership: Array<Record<string, unknown>> };
+      };
+      return methodSelections.membership[0];
+    };
+    const today = membership.methods.find(
+      ({ id }) => id === "ending-a-membership",
+    )!.supportText;
+    expect(row(today).label).toBe("Goodbyes");
+    expect(row(today)).not.toHaveProperty("supportText");
+    expect(row(earlier.endingAMembershipSummary)).toEqual(row(today));
+    const own = `${earlier.endingAMembershipSummary} Ours.`;
+    expect(row(own).supportText).toBe(own);
+  });
+
+  it("keeps a value that left the list, in a copy and after Edit too", () => {
+    const [retired] = coreValues.retiredValues;
+    const rule = finished({
+      ...ownState,
+      selectedCoreValueIds: ["ecology", retired.id],
+      coreValuesChipsSnapshot: [
+        { id: "ecology", label: "Ecology", state: "selected" },
+        { id: retired.id, label: retired.label, state: "selected" },
+      ],
+      coreValueDetailsByChipId: {
+        ecology: { meaning: "We waste less.", signals: "" },
+        [retired.id]: { meaning: retired.meaning, signals: retired.signals },
+      },
+    });
+    const row = {
+      chipId: "leadership",
+      label: "Leadership",
+      meaning: retired.meaning,
+      signals: retired.signals,
+    };
+    expect(rule.document.coreValues).toContainEqual(row);
+    const saved = save(rule);
+    expect(saved.document.coreValues).toEqual(rule.document.coreValues);
+    expect(publishedRuleSaveIsEdit(rule, saved)).toBe(false);
+
+    const copy = {
+      ...rule,
+      document: throughDatabase(
+        stripCopiedRuleDocument(rule.document) as Record<string, unknown>,
+      ),
+    };
+    expect(save(copy).document.coreValues).toContainEqual(row);
+
+    const asText = normalizePublishedDocumentForEdit({
+      sections: [
+        {
+          categoryName: "Values",
+          entries: [{ title: retired.label, body: retired.meaning }],
+        },
+      ],
+    });
+    expect(asText.coreValues).toEqual([{ ...row, signals: "" }]);
+  });
+
   it("is not an edit when the stored Rule is sent back as it is", () => {
     expect(publishedRuleSaveIsEdit(own, throughDatabase(own))).toBe(false);
+  });
+
+  it("keeps Weighted voting and its level in an older DAO Rule, and sees a new level", () => {
+    const opened = createFlowStateForEditingPublishedRule({
+      id: "r1",
+      ...olderDao,
+    });
+    expect(opened.selectedDecisionApproachIds).toEqual(["weighted-voting"]);
+    const details = opened.decisionApproachDetailsById!["weighted-voting"];
+    expect(details.consensusLevel).toBe(51);
+    const moved = save(olderDao, () => ({
+      decisionApproachDetailsById: {
+        "weighted-voting": { ...details, consensusLevel: 67 },
+      },
+    }));
+    expect(publishedRuleSaveIsEdit(olderDao, moved)).toBe(true);
   });
 
   it("changes nothing in the stored document when nobody touched it", () => {
@@ -498,5 +747,110 @@ describe("added sections of what is not in the Rule", () => {
       customMethodCardFieldBlocksById: { "shed-board": [sections[0]] },
     }));
     expect(publishedRuleSaveIsEdit(older, changed)).toBe(true);
+  });
+});
+
+describe("added sections of what is stored under its old id", () => {
+  const section = (text: string) => [
+    {
+      kind: "text" as const,
+      id: "s1",
+      blockTitle: "Who",
+      placeholderText: text,
+    },
+  ];
+  const SELECTED = {
+    communication: "selectedCommunicationMethodIds",
+    membership: "selectedMembershipMethodIds",
+    decisionApproaches: "selectedDecisionApproachIds",
+    conflictManagement: "selectedConflictManagementIds",
+  } as const;
+  const inDocument = ({ document }: Rule) =>
+    document.customMethodCardFieldBlocksById;
+
+  /** A draft from before the ids changed, with one agreement or value picked. */
+  const draftWith = (
+    deck: DeckId | null,
+    id: string,
+    blocks: Record<string, unknown> = { [id]: section("Everyone") },
+  ) =>
+    ({
+      title: "Fern Street Pantry",
+      communityContext: "We share food.",
+      selectedCommunicationMethodIds: ["signal"],
+      ...(deck
+        ? { [SELECTED[deck]]: [id] }
+        : {
+            selectedCoreValueIds: [id],
+            coreValuesChipsSnapshot: [{ id, label: "Care", state: "selected" }],
+          }),
+      customMethodCardFieldBlocksById: blocks,
+    }) as unknown as CreateFlowState;
+
+  const renamed: Array<[DeckId | null, string, string]> = [
+    ...Object.entries(idAliases.methods).flatMap(([deck, ids]) =>
+      Object.keys(ids).flatMap((id): Array<[DeckId, string, string]> => {
+        const next = resolveMethodId(deck as DeckId, id);
+        return next ? [[deck as DeckId, id, next.id]] : [];
+      }),
+    ),
+    ...Object.keys(idAliases.coreValues.oldPositionToNewId).flatMap(
+      (id): Array<[null, string, string]> => {
+        const next = resolveCoreValueId(id);
+        return next ? [[null, id, next]] : [];
+      },
+    ),
+  ];
+
+  it.each(renamed)("stay through Edit and save, %s: %s", (deck, id, newId) => {
+    const draft = draftWith(deck, id);
+    const stored = finished(draft);
+    expect(inDocument(stored)).toEqual({ [id]: section("Everyone") });
+    expect(withoutExtraSections(stored.document)).toEqual(stored.document);
+    expect(
+      publishedRuleWasMadeFrom(draft, {
+        id: "r1",
+        ...stored,
+      } as StoredLastPublishedRule),
+    ).toBe(true);
+
+    expect(inDocument(finished(migrateLegacyCreateFlowState(draft)))).toEqual({
+      [newId]: section("Everyone"),
+    });
+    // One whose card moved to another deck stays as the community's own.
+    const isKeptApart = deck && resolveMethodId(deck, id)!.deck !== deck;
+    const savedId = isKeptApart ? "custom-custom-method" : newId;
+    const kept = { [savedId]: section("Everyone") };
+    const saved = save(stored);
+    expect(inDocument(saved)).toEqual(kept);
+    expect(inDocument(save(saved))).toEqual(kept);
+    expect(publishedRuleSaveIsEdit(stored, saved)).toBe(false);
+
+    const changed = save(stored, () => ({
+      customMethodCardFieldBlocksById: { [savedId]: section("Members") },
+    }));
+    expect(publishedRuleSaveIsEdit(stored, changed)).toBe(true);
+  });
+
+  it("do not give way to those of an agreement that is not in the Rule", () => {
+    const stored = finished(
+      draftWith("conflictManagement", "ad-hoc-arbitration"),
+    );
+    const older: Rule = {
+      ...stored,
+      document: {
+        ...stored.document,
+        customMethodCardFieldBlocksById: {
+          "ad-hoc-arbitration": section("Everyone"),
+          "non-binding-arbitration": section("Nobody"),
+        },
+      },
+    };
+    const saved = save(older);
+    expect(inDocument(saved)).toEqual({
+      "non-binding-arbitration": section("Everyone"),
+    });
+    expect(publishedRuleSaveIsEdit(older, saved)).toBe(false);
+    expect(publishedRuleSaveIsEdit(older, save(stored))).toBe(false);
   });
 });
