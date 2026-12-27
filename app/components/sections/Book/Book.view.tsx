@@ -1,7 +1,6 @@
 "use client";
 
 import { memo } from "react";
-import { ASSETS, getAssetPath } from "../../../../lib/assetUtils";
 import Button from "../../buttons/Button";
 import ContentLockup from "../../type/ContentLockup";
 import type { BookViewProps } from "./Book.types";
@@ -19,9 +18,6 @@ function BookView({
   headingId,
   className = "",
 }: BookViewProps) {
-  const coverSrc =
-    imageSrc ?? getAssetPath(ASSETS.STRUCTURE_BEFORE_CRISIS_COVER);
-
   return (
     <section aria-labelledby={headingId} className={className}>
       <div className="page-container section-space">
@@ -29,7 +25,7 @@ function BookView({
           <div className="relative aspect-[375/580] w-full shrink-0 overflow-hidden rounded-[4px] shadow-[0_0_24px_rgba(0,0,0,0.25)] md:aspect-auto md:h-[495px] md:w-[320px]">
             {/* eslint-disable-next-line @next/next/no-img-element -- marketing cover art */}
             <img
-              src={coverSrc}
+              src={imageSrc}
               alt={imageAlt ?? ""}
               className="size-full object-cover"
             />

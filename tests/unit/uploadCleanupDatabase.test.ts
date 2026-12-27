@@ -1,5 +1,5 @@
 import { execFile } from "node:child_process";
-import { randomUUID } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
 import { chmod, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -28,6 +28,8 @@ let jar: Browser = new Map();
 const sentLinks: string[] = [];
 /** Runs once, right after a Finish has written its Rule. */
 let afterRuleIsWritten: Step = null;
+/** Runs once, when a saved Rule is about to take its files. */
+let beforeFilesAreLinked: Step = null;
 
 vi.mock("../../lib/server/db", async () => {
   const { PrismaClient } = await import("@prisma/client");
@@ -44,6 +46,14 @@ vi.mock("../../lib/server/db", async () => {
             afterRuleIsWritten = null;
             await step?.();
             return written;
+          },
+        },
+        upload: {
+          async updateMany({ args, query }) {
+            const step = beforeFilesAreLinked;
+            beforeFilesAreLinked = null;
+            await step?.();
+            return query(args);
           },
         },
       },
@@ -202,13 +212,18 @@ describe.skipIf(databaseUrl === "")("The upload cleanup on Postgres", () => {
     expect(response.status).toBe(200);
   }
 
-  async function finish(browser: Browser, id: string) {
+  const newFinishId = () => randomBytes(32).toString("hex");
+
+  let pressed = 0;
+
+  async function finish(browser: Browser, id: string, finishId?: string) {
     jar = browser;
     const response = await FINISH(
       request("POST", "/api/rules", {
         title: `Finished ${mark}`,
         summary: null,
         document: documentWith(id),
+        ...(finishId ? { finishId, finishPressedAt: (pressed += 1) } : {}),
       }),
       undefined,
     );
@@ -297,6 +312,7 @@ describe.skipIf(databaseUrl === "")("The upload cleanup on Postgres", () => {
     account = new Map();
     sentLinks.length = 0;
     afterRuleIsWritten = null;
+    beforeFilesAreLinked = null;
     beforeFilesGo = null;
     // What other tests left behind would change the counts.
     await cleanUp();
@@ -338,25 +354,31 @@ describe.skipIf(databaseUrl === "")("The upload cleanup on Postgres", () => {
     await expectKept(current, true);
   });
 
-  it("keeps the logo of a Rule whose Finish has not committed yet", async () => {
-    await openLink(account, await askForLink(account, await logo(account)));
-    const picked = await logo(account);
-    let cleaning: Promise<unknown> = Promise.resolve();
-    afterRuleIsWritten = async () => {
-      cleaning = cleanUp(async () => {});
-      await endedOrWaiting(cleaning);
-    };
-    const ruleId = await finish(account, picked);
-    await cleaning;
-    await expectKept(picked, true);
-    expect(
-      await prisma.upload.findUnique({ where: { id: picked } }),
-    ).toMatchObject({ ruleId });
-  });
+  it.each(["an account", "a guest"])(
+    "keeps the logo of a Rule whose Finish by %s has not committed yet",
+    async (who) => {
+      const browser = who === "a guest" ? guest : account;
+      if (browser === account) {
+        await openLink(account, await askForLink(account, await logo(account)));
+      }
+      const picked = await logo(browser);
+      let cleaning: Promise<unknown> = Promise.resolve();
+      afterRuleIsWritten = async () => {
+        cleaning = cleanUp(async () => {});
+        await endedOrWaiting(cleaning);
+      };
+      const ruleId = await finish(browser, picked);
+      await cleaning;
+      await expectKept(picked, true);
+      expect(
+        await prisma.upload.findUnique({ where: { id: picked } }),
+      ).toMatchObject({ ruleId });
+    },
+  );
 
   it("keeps the logo of a finished Rule that is not linked to it yet", async () => {
     const picked = await logo(guest);
-    afterRuleIsWritten = () => cleanUp();
+    beforeFilesAreLinked = () => cleanUp();
     const ruleId = await finish(guest, picked);
     await expectKept(picked, true);
     expect(
@@ -501,6 +523,7 @@ describe.skipIf(databaseUrl === "")("The upload cleanup on Postgres", () => {
     let othersRule = "";
     let picked = "";
     let token = "";
+    let finishedBefore = "";
 
     beforeEach(async () => {
       await openLink(account, await askForLink(account, await logo(account)));
@@ -514,10 +537,20 @@ describe.skipIf(databaseUrl === "")("The upload cleanup on Postgres", () => {
       token = await askForLink(guest, picked, `second-${email}`);
       jar = account;
       await issueGuestUploadGrantCookie(picked);
+      finishedBefore = newFinishId();
+      await finish(new Map(), await logo(guest), finishedBefore);
     });
 
     const saves: Array<[string, () => Promise<unknown>]> = [
       ["a guest's Finish", () => finish(guest, picked)],
+      [
+        "a guest's Finish that names itself",
+        () => finish(guest, picked, newFinishId()),
+      ],
+      [
+        "a guest's Finish that is sent again",
+        () => finish(guest, picked, finishedBefore),
+      ],
       ["an account's Finish", () => finish(account, picked)],
       ["a draft save", () => saveDraft(picked)],
       [
