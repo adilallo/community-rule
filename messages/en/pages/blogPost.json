@@ -21,7 +21,6 @@
   },
   "writeIn": {
     "blank": "blank",
-    "blankDate": "blank for a date",
     "cell": "{column}, line {line}",
     "month": "{label}, month",
     "day": "{label}, day",
