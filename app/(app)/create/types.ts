@@ -93,6 +93,11 @@ export type DecisionApproachDetailEntry = {
    * the author adds a proportion field or edits consensus in the facet form.
    */
   consensusLevel?: number;
+  /**
+   * The words a finished Rule prints for its level. Left out when they are the
+   * ones from before the lines were reworded, so an older Rule stays as it is.
+   */
+  consensusLevelLine?: string;
   objectionsDeadlocks: string;
 };
 
@@ -259,6 +264,13 @@ export interface CreateFlowState {
    * is opened for editing. The library's order would move the cards about.
    */
   storedCardIds?: string[];
+  /**
+   * Cards whose text a finished Rule printed in words today's library would
+   * replace. While `true`, a save prints that text as it stands, because
+   * people have agreed to it. `false` once the card is changed or added again.
+   * A finished Rule always opens with this, also when it is empty.
+   */
+  cardsKeepingStoredWords?: Record<string, boolean>;
   currentStep?: CreateFlowStep;
   /** Section drafts; structure will tighten as steps persist real shapes. */
   sections?: Record<string, unknown>[];

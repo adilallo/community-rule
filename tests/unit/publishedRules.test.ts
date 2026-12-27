@@ -681,7 +681,7 @@ describe("how to suggest changes", () => {
   });
 });
 
-describe("the record of which steps came from the library", () => {
+describe("the record of which words came from the library", () => {
   const document = {
     sections: [],
     decisionCardsWithLibrarySteps: ["changing-this-rule"],

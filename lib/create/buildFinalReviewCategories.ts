@@ -1,10 +1,15 @@
 import type { CreateFlowState } from "../../app/(app)/create/types";
-import { readMethodPresetsForFacetGroup } from "./customRuleFacets";
 import {
   buildCoreValuesForDocument,
   parseSectionsFromCreateFlowState,
 } from "./buildPublishPayload";
 import { pickedCardIdsInDeckOrder } from "./methodCardDisplayOrder";
+import {
+  methodsForGroup,
+  overrideKeyForLabel,
+  resolveMethodPresetIdFromLabel,
+  type MethodPreset,
+} from "./methodPresetFromLabel";
 import {
   templateCategoryToGroupKey,
   type TemplateFacetGroupKey,
@@ -101,8 +106,6 @@ export function ensureCanonicalFinalReviewRows(
   });
 }
 
-type MethodPreset = { id: string; label: string };
-
 /**
  * Resolve an ordered list of preset ids to `{label, id}` entries, filtering
  * missing/duplicate labels. The id is returned alongside so callers can key
@@ -131,30 +134,6 @@ function entriesFromIds(
   return out;
 }
 
-/**
- * Reverse-lookup a preset id by label for the template-sections path, where
- * chips carry entry titles rather than ids. Used to recover an overrideKey
- * for chips the user sees on a "Use without changes" template review.
- */
-function overrideKeyForLabel(
-  label: string,
-  methods: readonly MethodPreset[],
-): string | null {
-  const normalized = label.trim().toLowerCase();
-  if (normalized.length === 0) return null;
-  for (const m of methods) {
-    if (m.label.trim().toLowerCase() === normalized) return m.id;
-  }
-  return null;
-}
-
-function methodsForGroup(
-  groupKey: TemplateFacetGroupKey | null,
-): readonly MethodPreset[] {
-  if (groupKey == null) return [];
-  return readMethodPresetsForFacetGroup(groupKey);
-}
-
 /** Mirrors {@link buildPublishPayload}'s `pickMethodIds` — state wins when set. */
 function pickMethodIdsForReview(
   fromState: string[] | undefined,
@@ -162,18 +141,6 @@ function pickMethodIdsForReview(
 ): string[] {
   if (fromState && fromState.length > 0) return [...fromState];
   return [...derived];
-}
-
-/**
- * Resolve a preset method id from a chip label (template sections / display
- * enrichment where entries carry titles but not stable ids).
- */
-export function resolveMethodPresetIdFromLabel(
-  label: string,
-  groupKey: TemplateFacetGroupKey,
-): string | null {
-  if (groupKey === "coreValues") return null;
-  return overrideKeyForLabel(label, methodsForGroup(groupKey));
 }
 
 /**
