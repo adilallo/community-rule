@@ -2052,19 +2052,28 @@
  * line. A page that sets its own size or width drifts from the others.
  */
 @utility page-title {
-  @apply font-bricolage-grotesque text-small-display;
+  @apply font-display text-small-display;
+  font-variation-settings:
+    "opsz" 14,
+    "wdth" 100;
   @variant md {
     @apply text-x-large-display;
   }
 }
 @utility section-title {
-  @apply font-bricolage-grotesque text-medium-heading;
+  @apply font-display text-medium-heading;
+  font-variation-settings:
+    "opsz" 14,
+    "wdth" 100;
   @variant md {
     @apply text-x-large-heading;
   }
 }
 @utility part-title {
-  @apply font-bricolage-grotesque text-x-small-heading;
+  @apply font-display text-x-small-heading;
+  font-variation-settings:
+    "opsz" 14,
+    "wdth" 100;
 }
 @utility body-text {
   @apply measure-medium text-medium-paragraph;
