@@ -125,7 +125,9 @@ describe("shares and turnout in card text", () => {
         text.match(
           /a tenth (is enough|in a group|in a network|of it)|a quarter of active members must vote/g,
         ) ?? [];
-      expect(turnouts, id).toHaveLength(1);
+      // This one also says how many must take part in the token vote itself.
+      const questions = id === "token-votes-for-big-decisions" ? 2 : 1;
+      expect(turnouts, id).toHaveLength(questions);
     }
   });
 });

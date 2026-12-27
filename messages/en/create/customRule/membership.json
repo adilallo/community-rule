@@ -19,6 +19,29 @@
         "eligibility": "Anyone who agrees to follow this Rule can be a member. We make it easy to join because the people who come to us, for help or to give it, can run this group with us. If we give aid, it never depends on joining, and everyone who gets it is welcome to join. If our Rule has levels of membership, people who join here start at the first level. If our Rule has another way to admit voting members, we use that to decide who votes. Anyone can still take part in our work.",
         "joiningProcess": "A person joins by coming to the work, a meeting or one of our channels and telling a member they want to take part. That member explains what we do, shares this Rule and asks if they agree to follow it. Once they say yes they are a member and can start on the work that day. The member adds them to our roster with only a name or nickname and one way to reach them. Only the two members the group names to keep the roster can see it.",
         "expectations": "Members follow this Rule and can leave at any time. Nobody is turned away for who they are. When anyone can join, it is harder to keep people safe and to keep our culture as we grow. It stops working when newcomers outnumber the members who can explain how we work. If that happens we slow down and bring people in by crews, or we set a separate way to get a vote. We do not close this way of joining. If someone may make others unsafe, we can pause their access at once under our conflict process."
+      },
+      "finishedSentences": {
+        "eligibility": [
+          {
+            "sentence": "If our Rule has levels of membership, people who join here start at the first level.",
+            "ruleHas": [
+              "volunteers-and-core-members",
+              "contributors-and-maintainers"
+            ],
+            "finished": "People who join here start at the first level.",
+            "otherwise": ""
+          },
+          {
+            "sentence": "If our Rule has another way to admit voting members, we use that to decide who votes. Anyone can still take part in our work.",
+            "ruleHas": [
+              "members-approve-new-members",
+              "application-and-review",
+              "join-by-contributing"
+            ],
+            "finished": "Another part of this Rule says how we admit voting members, and we use that to decide who votes. Anyone can still take part in our work.",
+            "otherwise": ""
+          }
+        ]
       }
     },
     {
@@ -42,6 +65,16 @@
         "eligibility": "We use this when doing the work together is the best way to know each other, as in a crew that runs shifts or an open source project that reviews contributions. Anyone can start without asking. Every kind of work counts, including shifts, admin, care for other members, writing, design, code and working group meetings. If our Rule also keeps our work open to everyone, we use this to decide who becomes a member.",
         "joiningProcess": "A newcomer picks up an open task, a shift or a first contribution marked for newcomers, with a member nearby to answer questions. After two shifts, or two contributions a member has reviewed and accepted, within three months, the newcomer can ask any member to add them as a member. That member checks the work happened, adds them to our roster and posts it where every member will see it. A member with a safety concern raises it within three days, and the person waits while two members look into it. The person hears the concern and can answer it. If that does not settle it, the whole group decides.",
         "expectations": "Members keep taking part in some way. A member who has taken no part for six months and does not answer a friendly message within a month becomes a former member and can come back by asking. People become members by contributing. They get more say only through the levels our Rule sets, on the same terms for everyone. Joining by work favors people with free time, so we count every kind of work and keep tasks small enough for people with jobs, children or disabilities. If we ever need to remove a member we use our conflict process."
+      },
+      "finishedSentences": {
+        "eligibility": [
+          {
+            "sentence": "If our Rule also keeps our work open to everyone, we use this to decide who becomes a member.",
+            "ruleHas": ["open-admission"],
+            "finished": "Our work stays open to everyone, and we use this to decide who becomes a member.",
+            "otherwise": ""
+          }
+        ]
       }
     },
     {
@@ -52,6 +85,16 @@
         "eligibility": "Our members are the people who hold our token, a record on a public blockchain that shows who belongs. Anyone who holds at least one token is a member. Tokens can be bought and sold, so people with money can buy more say in the group. We accept that only within the written limits below. People can also earn tokens by working for the group instead of paying. Our Rule’s methods for deciding set how much each token counts in a decision. Aid never depends on a token.",
         "joiningProcess": "A person becomes a member when they hold a token in a wallet, an account on the blockchain. They can buy one where tokens are offered or earn tokens for work the members approve. We ask a lawyer before offering tokens for sale, since selling tokens can bring them under investment law. A member we name sends each new holder a short welcome and this Rule. Holdings are visible to anyone, so members who need privacy use a wallet that is not tied to their name. If our work is open to everyone, anyone can take part in our work and discussions, and only holders vote. If our Rule lets people join by contributing, that work earns a newcomer their first token.",
         "expectations": "No holder can cast more than one tenth of the votes on any decision, and wallets we can tie to one person count as one holder. Every member can see every holding, vote and payment from shared funds and can raise a concern through our conflict process. Decisions can be undone the way they were made. Members can leave at any time by giving up their tokens. A holder we remove under our conflict process loses their roles, their votes and their access to our spaces where our token terms allow. They can sell us their tokens."
+      },
+      "finishedSentences": {
+        "joiningProcess": [
+          {
+            "sentence": "If our Rule lets people join by contributing, that work earns a newcomer their first token.",
+            "ruleHas": ["join-by-contributing"],
+            "finished": "When a newcomer joins by contributing, that work earns them their first token.",
+            "otherwise": ""
+          }
+        ]
       }
     },
     {
@@ -62,6 +105,19 @@
         "eligibility": "We have two kinds of members. Volunteers are everyone who takes part, and they can do any open task, join working groups and speak at any meeting. Core members are volunteers who have taken on more. They hold keys and logins, can see private channels and make the group’s big decisions. Core membership is a job, not a status, and every core member has one vote. In this Rule active members are core members who are not on leave.",
         "joiningProcess": "A volunteer who has taken part for one season of three months can ask to join the core. The request is posted where every core member will see it. The volunteer joins if no core member raises a reasoned concern within fifteen days. If a concern is not settled, the core votes. The volunteer joins if at least three quarters of the core members who vote say yes. At least half of the core members not on leave must vote. If we have two or more, at least two must vote. With more than a hundred, a tenth is enough. If our Rule sets another way to approve members, we use that for this step instead. Core members do at least one shift or task for the group each month, and admin, care for members and working group meetings count. At the start of each month two members who keep our roster check who did, looking only at the month just ended.",
         "expectations": "The roster keepers message any core member who missed the month, asking how they are and offering leave. They have two weeks to take leave and can backdate it if they wish. If they do not, they go back to being a volunteer for now and hand back keys. That way we are never short of a quorum because some core members had a quiet month. They can rejoin the core by asking after one month of doing at least one shift or task. They do not need to be approved again. Having two kinds of members can turn into a ranking, so the core is open to every volunteer on the same terms. If we ever need to remove a member we use our conflict process."
+      },
+      "finishedSentences": {
+        "joiningProcess": [
+          {
+            "sentence": "If our Rule sets another way to approve members, we use that for this step instead.",
+            "ruleHas": [
+              "members-approve-new-members",
+              "application-and-review"
+            ],
+            "finished": "Another part of this Rule says how we approve members, and we use that for this step instead.",
+            "otherwise": ""
+          }
+        ]
       }
     },
     {
@@ -72,6 +128,16 @@
         "eligibility": "Our project has three steps. Contributors are anyone who has had work accepted. Reviewers can approve work in the areas they know. Maintainers accept work into the main project, publish releases, hold the project’s accounts and decide changes to this Rule, so in this Rule active members are maintainers not on leave. Each step is a job open to everyone on the same written terms, and every maintainer has one vote. If our Rule also has core members, maintainers are the core.",
         "joiningProcess": "A contributor who has had at least five pieces of work accepted over three months can be nominated as a reviewer by any maintainer or can nominate themselves. A reviewer who has reviewed work steadily for six months can be nominated as a maintainer the same way. A nomination is posted where every maintainer will see it and passes if no maintainer raises a reasoned concern within fifteen days. If a concern is not settled, maintainers vote. The nomination passes if at least three quarters of those who vote say yes. At least half of the maintainers not on leave must vote. If we have two or more, at least two must vote. With more than a hundred, a tenth is enough. Our records say what each step can do and who holds each step.",
         "expectations": "Maintainers review work within two weeks or say they cannot. A reviewer or maintainer who has not taken part for six months and does not answer a message within a month becomes a former maintainer. They keep their credit, give back their access and can return by asking. Having steps makes us less equal and favors people paid to work on the project. So every kind of work counts, including docs, design, support and sorting reports. Each year we look at who has moved up. If we ever need to remove a member we use our conflict process."
+      },
+      "finishedSentences": {
+        "eligibility": [
+          {
+            "sentence": "If our Rule also has core members, maintainers are the core.",
+            "ruleHas": ["volunteers-and-core-members"],
+            "finished": "Maintainers are the core.",
+            "otherwise": ""
+          }
+        ]
       }
     },
     {
@@ -212,6 +278,16 @@
         "eligibility": "Every new member has a first season of three months. From the first day they can do the work and have a say in how it is run. When the season ends they also get a say in changes to this Rule, in who joins and in spending over $500, on the same terms as everyone else. When people have to wait longer than that to speak, they learn to stay quiet. If our Rule has core members, new members can join the core after this season.",
         "joiningProcess": "During the first season the new member works beside other members and has a companion if our Rule names one. They do not count toward thresholds for decisions they cannot take part in yet. Near the end of the season the new member and two members talk about how it has gone, what the new member has noticed that the rest of us miss and what they still want to learn. The season then ends and the member has every right members have, unless a member raises a reasoned concern. The new member hears the concern and can answer it, and the season can be extended once by three months.",
         "expectations": "New members are never on trial for who they are. A concern must be about our commitments or safety. If a concern is still not settled at the end of an extension, the active members vote on whether the person gets a say in this Rule. That takes a yes from at least three quarters of those who vote. At least half of active members must vote. If we have two or more, at least two must vote. In a group of more than a hundred, a tenth is enough. Either way they keep doing the work, and if turned down they can ask again after three months. People do not have an equal say while they wait, so the season is extended once at most. If we ever need to remove a member we use our conflict process."
+      },
+      "finishedSentences": {
+        "eligibility": [
+          {
+            "sentence": "If our Rule has core members, new members can join the core after this season.",
+            "ruleHas": ["volunteers-and-core-members"],
+            "finished": "New members can join the core after this season.",
+            "otherwise": ""
+          }
+        ]
       }
     },
     {
@@ -222,6 +298,16 @@
         "eligibility": "We use this when membership carries real power, such as a vote on this Rule, keys or access to shared money, and every member should have a say in who joins. Anyone who agrees to this Rule can ask to join. We judge everyone against the same written commitments and never by whether they are like us. If our Rule also keeps our work open to everyone, we use this to decide who becomes a member.",
         "joiningProcess": "The person tells any member they want to join and meets members at a meeting or on a call any member can join. Members ask only the questions we agreed on in advance about our commitments and the work. The questions are the same for everyone. The person can ask questions too. A member then posts the request where every member will see it and raises it at the next meeting. If no member raises a concern within fifteen days, the person is a member. A concern must give a reason tied to our commitments or to safety. We tell the person what the concern is without private details and they can answer it. If it is not settled, the active members vote and the person joins if at least three quarters of the active members who vote say yes. At least half of active members must vote. If we have two or more, at least two must vote. In a group of more than a hundred, a tenth is enough.",
         "expectations": "If someone is not approved we tell them why in plain words and they can ask again after three months. Nobody can block a new member over dislike, a disagreement outside our commitments or who the person is. Approving members takes time and can let a few longtime members control who gets in, so once a year we review who asked to join and who was turned away. New members join on the same terms as everyone else. If we ever need to remove a member we use our conflict process."
+      },
+      "finishedSentences": {
+        "eligibility": [
+          {
+            "sentence": "If our Rule also keeps our work open to everyone, we use this to decide who becomes a member.",
+            "ruleHas": ["open-admission"],
+            "finished": "Our work stays open to everyone, and we use this to decide who becomes a member.",
+            "otherwise": ""
+          }
+        ]
       }
     },
     {
@@ -232,6 +318,16 @@
         "eligibility": "We use this when places are limited, roles need particular skills or more people ask to join than members can meet, as in housing co-ops, fellowships and hiring. Anyone can apply. We say what we look for before anyone applies, judge everyone against the same criteria and ask only for what the decision needs. A referral from a member never replaces the review. In a worker co-op this governs hiring, and new hires then follow our path to ownership.",
         "joiningProcess": "The members name a working group of two to five members for a one-year term. It writes a short application and the criteria, and every application gets a reply within a month. Two of its members read each application and talk with the applicant, asking everyone the same questions. They score it against the criteria and recommend a decision. If our Rule has the members approve new members, the recommendation goes to them. Otherwise it takes effect when no member raises a concern within fifteen days, and if a concern is not settled the whole group decides. If we turn an applicant down we tell them why, and they can apply again after six months.",
         "expectations": "The working group keeps applications private, shares only its recommendation and reasons with the members and after a year deletes the applications of people who did not join. It cannot add criteria on its own. Only the whole group can change the criteria. Written applications favor people who write well, so we accept spoken applications and help with forms. If replies take longer than a month, the members name new people to the working group."
+      },
+      "finishedSentences": {
+        "joiningProcess": [
+          {
+            "sentence": "If our Rule has the members approve new members, the recommendation goes to them. Otherwise it takes effect when no member raises a concern within fifteen days, and if a concern is not settled the whole group decides.",
+            "ruleHas": ["members-approve-new-members"],
+            "finished": "The recommendation goes to the members to approve.",
+            "otherwise": "It takes effect when no member raises a concern within fifteen days, and if a concern is not settled the whole group decides."
+          }
+        ]
       }
     },
     {
@@ -272,6 +368,16 @@
         "eligibility": "Our counts of active members work only if our roster is current. Two members keep it for a term of one year. The roster holds only what the work needs, a name or nickname, one way to reach each member, their tier and any leave. It never holds addresses, legal names or why someone stepped back. We keep it where only the roster keepers can see it, never in a shared document or a public channel.",
         "joiningProcess": "In the first week of each month the roster keepers look only at the month just ended. They add new members, mark leaves and returns, and note who took no part. If our Rule sets a monthly minimum for a tier, they use this check to see who met it. A member who has taken no part for six months and is not on leave gets a friendly message saying we miss them, they are welcome back and they can take leave. With no reply within a month, they become a former member. The roster keepers post how many members are active where every member will see it. They never post who is not active.",
         "expectations": "Becoming a former member is not removal, and we do not judge anyone for it. Former members can come back by asking and pick up where they left off. Roster keepers never share the roster outside the group and delete former members’ details after two years. A roster holds private details, so we keep only what we need for the count. If the roster keepers fall behind two months running, the members name new ones. Disputes about the roster go to our conflict process."
+      },
+      "finishedSentences": {
+        "joiningProcess": [
+          {
+            "sentence": "If our Rule sets a monthly minimum for a tier, they use this check to see who met it.",
+            "ruleHas": ["volunteers-and-core-members"],
+            "finished": "They use this check to see which core members met the monthly minimum.",
+            "otherwise": ""
+          }
+        ]
       }
     },
     {
@@ -302,6 +408,16 @@
         "eligibility": "Our members share a common bond, such as living in our neighborhood or building, working in our trade or using our shop. Until we name it, the bond is living or working in the area where we do most of our work. The bond makes it clear who gets to decide and never limits who we help. This part says who can join, and the rest of our Rule says how they join. If our Rule lets anyone join, anyone who shares our bond can join that way.",
         "joiningProcess": "A person who wants to join tells a member that they share our bond. We take their word for it and never ask for proof such as ID, a lease or a pay stub, unless the law requires it, as for a credit union account or income-limited housing. They then join the way our Rule says. A member who moves away or leaves the trade can stay a member for a year and then becomes a former member unless the members agree to widen the bond. The whole group decides on any change to the bond. We announce it where every member will see it at least fifteen days ahead.",
         "expectations": "Members tell us when they no longer share the bond. Having a bond limits who can join. It can also shut out people we mean to include without our noticing, such as neighbors without a fixed address. So we describe the bond in plain words and write it to include them. Every year we check who the bond leaves out. Doubts about whether someone shares the bond are settled by two members who know the person, never by documents. If we ever need to remove a member we use our conflict process."
+      },
+      "finishedSentences": {
+        "eligibility": [
+          {
+            "sentence": "If our Rule lets anyone join, anyone who shares our bond can join that way.",
+            "ruleHas": ["open-admission"],
+            "finished": "Anyone who shares our bond can join.",
+            "otherwise": ""
+          }
+        ]
       }
     },
     {

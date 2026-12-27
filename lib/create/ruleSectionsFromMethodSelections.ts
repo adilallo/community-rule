@@ -7,7 +7,11 @@ import type { PublishedMethodSelections } from "./buildPublishPayload";
 import type { CustomMethodCardFieldBlock } from "./customMethodCardFieldBlocks";
 import decisionApproachesMessages from "../../messages/en/create/customRule/decisionApproaches.json";
 import { decisionApproachScopeForPublish } from "./decisionApproachKeyResources";
-import { consensusSentence, namesThreeQuarters } from "./consensusShare";
+import {
+  CONSENSUS_STOPS,
+  consensusSentence,
+  namesThreeQuarters,
+} from "./consensusShare";
 import { isCatalogMethodCardId } from "./customRuleFacets";
 import {
   COPIED_CONSENSUS_LEVEL_ID,
@@ -136,6 +140,15 @@ export const OWN_PART_LABELS = {
   conflictManagement: CM_LABELS,
 } as const;
 
+/** Agreements that count something other than members, such as tokens. */
+const LEVEL_SENTENCE_BY_ID: ReadonlyMap<string, string> = new Map(
+  decisionApproachesMessages.methods.flatMap((method) =>
+    "levelSentence" in method && method.levelSentence
+      ? [[method.id, method.levelSentence] as const]
+      : [],
+  ),
+);
+
 function consensusLevelBody(
   value: unknown,
   whenMissing: string | null,
@@ -147,7 +160,11 @@ function consensusLevelBody(
   if (typeof value !== "number" || Number.isNaN(value)) return whenMissing;
   // A Rule from the old slider can hold half or less, which has no words here.
   if (value > 0 && value <= 50) return `${value}%`;
-  return consensusSentence(value, isLazy);
+  return consensusSentence(
+    value,
+    isLazy,
+    methodId === undefined ? undefined : LEVEL_SENTENCE_BY_ID.get(methodId),
+  );
 }
 
 // Rules finished before the share was printed in words still hold these lines.
@@ -158,6 +175,9 @@ const OLD_THREE_QUARTERS_LINES: readonly string[] = [
 ];
 const OLD_LAZY_CONSENSUS_LINE =
   "Every active member. Silence counts as consent.";
+
+/** Counted in members before it had a sentence of its own. */
+const CARD_ONCE_COUNTED_IN_MEMBERS = "weighted-voting";
 
 /**
  * Each line a level has now or had before, with the one line that stands for
@@ -174,6 +194,15 @@ const COMPARABLE_LEVEL_LINES: ReadonlyMap<string, string> = new Map([
         line,
         decisionApproachesMessages.consensusLevelDisplay.supermajorityShare,
       ] as const,
+  ),
+  ...[...LEVEL_SENTENCE_BY_ID.values()].flatMap((sentence) =>
+    Array.from({ length: 101 - CONSENSUS_STOPS[0] }, (_, index) => {
+      const level = CONSENSUS_STOPS[0] + index;
+      return [
+        consensusSentence(level, false, sentence),
+        consensusSentence(level),
+      ] as const;
+    }),
   ),
 ]);
 
@@ -241,6 +270,13 @@ export function readPrintedConsensusLevel(
   }
   for (let level = 0; level <= 100; level++) {
     if (consensusLevelBody(level, null, methodId) === words) return { level };
+    // Rules finished before this agreement had a sentence of its own.
+    if (
+      LEVEL_SENTENCE_BY_ID.has(methodId) &&
+      consensusSentence(level) === words
+    ) {
+      return { level };
+    }
   }
   return null;
 }
@@ -494,7 +530,13 @@ function levelLines(
   if (typeof value !== "number" || Number.isNaN(value)) {
     return { today, older: OLD_THREE_QUARTERS_LINES[1] };
   }
-  return { today, older: today };
+  return {
+    today,
+    older:
+      methodId === CARD_ONCE_COUNTED_IN_MEMBERS && value > 50
+        ? consensusSentence(value)
+        : today,
+  };
 }
 
 /** How a finished Rule prints one decision card. */
