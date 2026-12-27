@@ -629,6 +629,56 @@ test.describe("Emailed links to Profile", () => {
     }
   });
 
+  test("the link opens the last step reached in the browser that asked for it, and Here is your community in another", async ({
+    page,
+    browser,
+  }, testInfo) => {
+    const stamp = `${testInfo.project.name}-${Date.now()}`;
+    const email = `last-step-${stamp}@example.org`;
+    await openPhotoStepAsGuest(page);
+    await sendSaveLink(page, email);
+    await page.goto("/create/communication-methods");
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () =>
+            JSON.parse(localStorage.getItem("create-flow-anonymous") ?? "{}")
+              .currentStep,
+        ),
+      )
+      .toBe("communication-methods");
+
+    await confirmLink(page, await readLinkFor(email));
+    await expect(page).toHaveURL(/\/create\/communication-methods$/);
+    await expectOneDraftInAccount(page);
+    expect(await pendingSave(page)).toBeNull();
+    await page.reload();
+    await expect(page).toHaveURL(/\/create\/communication-methods$/);
+
+    const other = `last-step-other-${stamp}@example.org`;
+    const guest = await browser.newContext({
+      extraHTTPHeaders: { "x-forwarded-for": `e2e-asks-${stamp}` },
+    });
+    const elsewhere = await browser.newContext({
+      extraHTTPHeaders: { "x-forwarded-for": `e2e-opens-${stamp}` },
+    });
+    try {
+      const asks = await guest.newPage();
+      await openPhotoStepAsGuest(asks);
+      await sendSaveLink(asks, other);
+      await asks.goto("/create/communication-methods");
+      const opens = await elsewhere.newPage();
+      await confirmLink(opens, await readLinkFor(other));
+      await expect(
+        opens.getByRole("heading", { name: "Here is your community" }),
+      ).toBeVisible();
+      await expect(opens).toHaveURL(/\/create\/review$/);
+    } finally {
+      await guest.close();
+      await elsewhere.close();
+    }
+  });
+
   test("answers changed after the link was asked for reach the account", async ({
     page,
   }, testInfo) => {
