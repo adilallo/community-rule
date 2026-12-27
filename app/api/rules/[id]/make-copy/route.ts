@@ -33,6 +33,7 @@ import {
 } from "../../../../../lib/create/copiedRuleDocument";
 import { copyNamedUploadsForRule } from "../../../../../lib/server/uploads/copyNamedUploads";
 import { extractUploadIdsFromUnknown } from "../../../../../lib/server/uploads/extractUploadIds";
+import { holdUploads } from "../../../../../lib/server/uploads/uploadsLock";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
@@ -95,15 +96,18 @@ export const POST = apiRoute<RouteContext>(
       stakeholder.rule.title,
     );
 
-    const newRule = await prisma.publishedRule.create({
-      data: {
-        userId: user.id,
-        title: parsed.data.title,
-        summary: null,
-        document: documentParsed.data as Prisma.InputJsonValue,
-        uneditedCopy: true,
-      },
-    });
+    const [, newRule] = await prisma.$transaction([
+      holdUploads(prisma),
+      prisma.publishedRule.create({
+        data: {
+          userId: user.id,
+          title: parsed.data.title,
+          summary: null,
+          document: documentParsed.data as Prisma.InputJsonValue,
+          uneditedCopy: true,
+        },
+      }),
+    ]);
     let document: unknown;
     try {
       document = await copyNamedUploadsForRule({

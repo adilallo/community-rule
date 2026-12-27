@@ -261,6 +261,12 @@ export function CreateFlowTextFieldScreen({
             />
           )}
         </div>
+        {/* After Enter the focus is already in the field, so nothing else would read the error. */}
+        {required && !isEmail && !multiline ? (
+          <p role="status" className="sr-only">
+            {nameError ? errorCopy : ""}
+          </p>
+        ) : null}
       </div>
     </CreateFlowStepShell>
   );

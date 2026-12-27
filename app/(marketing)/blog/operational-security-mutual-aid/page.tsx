@@ -246,7 +246,9 @@ export default function WhoHoldsTheKeys() {
             Prosecutors dropped the money laundering counts in September 2024,
             and a judge dismissed the racketeering charges on 30 December 2025.
             Georgia’s attorney general appealed, and in February 2026 the
-            Georgia Court of Appeals agreed to hear the case.
+            Georgia Court of Appeals agreed to hear the case. In April 2026 the
+            three asked a court to throw out the charity fraud charge too. When
+            we checked in December 2026 we had found no ruling on either.
           </p>
           <p>
             Your group keeps records too. Many groups keep theirs on group chats
@@ -757,18 +759,37 @@ export default function WhoHoldsTheKeys() {
               Write down now who the group will call, a lawyer first and then
               the Access Now Digital Security Helpline.
             </p>
+            <p>
+              A letter asking for records may not be an order, but show it to a
+              lawyer before you answer. A subpoena orders whoever holds the
+              records to hand them over. Call the lawyer the day it comes,
+              because the time to object can be two weeks or less.
+            </p>
+            <p>
+              A search warrant from a court lets police search and seize. Ask to
+              see it, but do not stand in the way. Say you do not consent to
+              anything beyond it, then call the lawyer.
+            </p>
           </div>
-          <p className="mt-[14.4px] lg:col-span-6 lg:mt-[79px]">
-            A letter asking for records is not an order. A subpoena orders you
-            to hand records over, but you can wait for a lawyer as long as you
-            do not let its date pass. A warrant lets police search and seize,
-            and you cannot refuse it or stand in the way. Say you do not consent
-            to anything beyond it, then call the lawyer. Once legal paper
-            arrives or a lawsuit or investigation looks likely, turn off
-            disappearing messages and stop every scheduled deletion until the
-            lawyer says otherwise. Deleting records to keep them from a case can
-            be a crime even before any paper comes.
-          </p>
+          <div className={`mt-[14.4px] lg:col-span-6 lg:mt-[79px] ${TEXT}`}>
+            <p>
+              ICE also writes warrants and subpoenas that no judge signed. Those
+              alone do not make you open your home or hand over records that
+              day, but they still need a lawyer’s answer. ICE has claimed it can
+              force its way in with some of them and courts have not settled it.
+              If agents come in anyway, step back, say you do not consent and
+              never lie.
+            </p>
+            <p>
+              Once legal paper arrives, or a lawsuit, an arrest, an immigration
+              case or an investigation looks likely, turn off disappearing
+              messages and stop every scheduled deletion until the lawyer says
+              otherwise. Do not delete the app. Do not hide or move records.
+              Destroying or hiding them to keep them from a case can be a crime
+              even before any paper comes, and even if the case is about someone
+              else.
+            </p>
+          </div>
         </ZineGrid>
       </div>
 

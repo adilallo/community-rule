@@ -161,11 +161,15 @@ const spaces = (page: Page) =>
     const shows = [...main.querySelectorAll("*")].filter((el) => {
       if (el.closest(".sr-only") || el.getBoundingClientRect().height <= 1)
         return false;
-      const { borderBottomWidth, backgroundColor } = getComputedStyle(el);
+      const clear = "rgba(0, 0, 0, 0)";
+      const style = getComputedStyle(el);
       return (
         !el.children.length ||
-        borderBottomWidth !== "0px" ||
-        backgroundColor !== "rgba(0, 0, 0, 0)"
+        style.borderBottomWidth !== "0px" ||
+        style.backgroundColor !== clear ||
+        (style.outlineStyle !== "none" &&
+          style.outlineWidth !== "0px" &&
+          style.outlineColor !== clear)
       );
     });
     const title = main.querySelector("h1")!.getBoundingClientRect().top;

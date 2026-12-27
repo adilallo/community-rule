@@ -10,11 +10,16 @@ import {
 import { mockReducedMotion } from "../utils/reducedMotion";
 import { renderWithProviders as render, screen } from "../utils/test-utils";
 
-type Shown = { title: string; status?: "danger" | "positive" | "warning" };
+type Shown = {
+  title: string;
+  status?: "danger" | "positive" | "warning";
+  comesBack?: boolean;
+};
 
 const COPIED: Shown = { title: "Link copied", status: "positive" };
 const OFFLINE: Shown = { title: "You are offline", status: "warning" };
 const ONLINE: Shown = { title: "Back online", status: "positive" };
+const CHECK_EMAIL: Shown = { title: "Check your email", comesBack: true };
 const NOT_SAVED: Shown = { title: "Draft not saved", status: "danger" };
 const NOT_FINISHED: Shown = { title: "Rule not finished", status: "danger" };
 
@@ -27,7 +32,7 @@ const toasts = (...shown: Shown[]) => (
 );
 
 const titles = () =>
-  [COPIED, OFFLINE, ONLINE, NOT_SAVED, NOT_FINISHED]
+  [COPIED, OFFLINE, ONLINE, CHECK_EMAIL, NOT_SAVED, NOT_FINISHED]
     .map(({ title }) => title)
     .filter((title) => screen.queryByText(title));
 
@@ -49,6 +54,25 @@ describe("Create flow toasts", () => {
     expect(titles()).toEqual(["Draft not saved"]);
     rerender(toasts(ONLINE));
     expect(titles()).toEqual(["Back online"]);
+  });
+
+  it("shows Check your email again after the connection dropped and came back", () => {
+    const { rerender } = render(toasts(CHECK_EMAIL));
+    rerender(toasts(CHECK_EMAIL, OFFLINE));
+    expect(titles()).toEqual(["You are offline"]);
+    rerender(toasts(CHECK_EMAIL, ONLINE));
+    expect(titles()).toEqual(["Back online"]);
+    rerender(toasts(CHECK_EMAIL));
+    expect(titles()).toEqual(["Check your email"]);
+  });
+
+  it("does not show Check your email again once it is gone", () => {
+    const { rerender } = render(toasts(CHECK_EMAIL));
+    rerender(toasts(CHECK_EMAIL, ONLINE));
+    rerender(toasts(ONLINE));
+    expect(titles()).toEqual(["Back online"]);
+    rerender(toasts());
+    expect(titles()).toEqual([]);
   });
 
   it("shows a newer error first and the older one after it is closed", () => {

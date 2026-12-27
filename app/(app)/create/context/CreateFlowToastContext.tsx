@@ -16,7 +16,12 @@ import Alert, { type AlertProps } from "../../../components/modals/Alert";
 import { useAfterMotion } from "../../../hooks";
 import { TOAST_MS } from "../../../../lib/motion";
 
-type Toast = { id: string; isError: boolean; isReplaced?: boolean };
+type Toast = {
+  id: string;
+  isError: boolean;
+  comesBack: boolean;
+  isReplaced?: boolean;
+};
 type ToastAction =
   | { type: "arrive"; toast: Toast }
   | { type: "leave"; id: string };
@@ -33,7 +38,7 @@ function toastReducer(toasts: Toast[], action: ToastAction): Toast[] {
   const errors = others.filter((toast) => toast.isError);
   const replaced = others
     .filter((toast) => !toast.isError)
-    .map((toast) => ({ ...toast, isReplaced: true }));
+    .map((toast) => ({ ...toast, isReplaced: !toast.comesBack }));
   return action.toast.isError
     ? [...replaced, ...errors, action.toast]
     : [...replaced, action.toast, ...errors];
@@ -61,15 +66,19 @@ export function CreateFlowToastProvider({ children }: { children: ReactNode }) {
 interface CreateFlowToastProps extends Omit<AlertProps, "type"> {
   /** For a plain message that waits for an answer, such as a link in its words. */
   staysUntilClosed?: boolean;
+  /** Shows again once the message that replaced it is gone. */
+  comesBack?: boolean;
 }
 
 /**
  * Every toast in the create flow, whichever component draws it. Only the newest
- * is on screen. One that was replaced does not come back, unless it is an error.
- * A plain one closes by itself, but never under the pointer or the focus.
+ * is on screen. One that was replaced does not come back, unless it is an error
+ * or `comesBack` is set. A plain one closes by itself, but never under the
+ * pointer or the focus.
  */
 export function CreateFlowToast({
   staysUntilClosed = false,
+  comesBack = false,
   className = "",
   onClose,
   ...props
@@ -83,9 +92,9 @@ export function CreateFlowToast({
   const afterMotion = useAfterMotion();
 
   useLayoutEffect(() => {
-    dispatch?.({ type: "arrive", toast: { id, isError } });
+    dispatch?.({ type: "arrive", toast: { id, isError, comesBack } });
     return () => dispatch?.({ type: "leave", id });
-  }, [dispatch, id, isError]);
+  }, [dispatch, id, isError, comesBack]);
 
   const front = slot?.toasts.findLast((toast) => !toast.isReplaced);
   const isListed = slot?.toasts.some((toast) => toast.id === id);

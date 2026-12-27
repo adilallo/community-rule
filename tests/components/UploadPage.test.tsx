@@ -209,6 +209,23 @@ describe("CommunityUploadScreen", () => {
     expect(storePendingCommunityAvatarFile).not.toHaveBeenCalled();
   });
 
+  it("keeps the logo in the draft when its picture cannot load", async () => {
+    vi.mocked(uploadCreateFlowFile).mockResolvedValue(stored);
+    render(
+      <>
+        <CommunityUploadScreen />
+        <LogoInState />
+      </>,
+    );
+    fireEvent.change(fileInput(), { target: { files: [logoFile()] } });
+    await shownName(copy.replace);
+    fireEvent.error(screen.getByRole("img", { name: copy.previewAlt }));
+
+    expect(await shownName(copy.upload)).toBeInTheDocument();
+    expect(screen.queryByRole("img", { name: copy.previewAlt })).toBeNull();
+    expect(document.querySelector("output")).toHaveTextContent(stored.url);
+  });
+
   it.each([
     ["an empty file", new File([], "empty.png", { type: "image/png" })],
     [
