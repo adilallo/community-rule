@@ -14,6 +14,7 @@ import {
   resetAnonymousDraftWriteTracking,
 } from "../../app/(app)/create/utils/anonymousDraftStorage";
 import * as unreadDraft from "../../app/(app)/create/utils/unreadAccountDraft";
+import { AuthModalProvider } from "../../app/contexts/AuthModalContext";
 import { MessagesProvider } from "../../app/contexts/MessagesContext";
 import { loadServerDraft } from "../../lib/create/api";
 import messages from "../../messages/en/index";
@@ -53,16 +54,20 @@ const nameStep = (
 );
 
 /** What each request to the account answers with, once told to. */
-let answers: ((_draft: CreateFlowState | null | "failed") => Promise<void>)[];
+let answers: ((
+  _draft: CreateFlowState | null | "failed" | "loggedOut",
+) => Promise<void>)[];
 
 function openStep(step = nameStep) {
   return render(
     <MessagesProvider messages={messages}>
-      <CreateFlowProvider enableLocalDraftMirroring>
-        <SignedInDraftHydration sessionUser={sessionUser} sessionResolved />
-        <StateProbe />
-        {step}
-      </CreateFlowProvider>
+      <AuthModalProvider>
+        <CreateFlowProvider enableLocalDraftMirroring>
+          <SignedInDraftHydration sessionUser={sessionUser} sessionResolved />
+          <StateProbe />
+          {step}
+        </CreateFlowProvider>
+      </AuthModalProvider>
     </MessagesProvider>,
   );
 }
@@ -91,7 +96,11 @@ describe("SignedInDraftHydration", () => {
             answers.push((draft) =>
               act(async () =>
                 resolve(
-                  draft === "failed" ? { ok: false } : { ok: true, draft },
+                  draft === "failed"
+                    ? { ok: false }
+                    : draft === "loggedOut"
+                      ? { ok: false, loggedOut: true }
+                      : { ok: true, draft },
                 ),
               ),
             );
@@ -129,6 +138,24 @@ describe("SignedInDraftHydration", () => {
 
     expect(shown()).toEqual(saved);
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("asks for a login when it has ended, and keeps the answers given meanwhile", async () => {
+    openStep();
+    typeName("River");
+    await answers[0]("loggedOut");
+
+    expect(
+      screen.getByRole("dialog", { name: messages.pages.login.title }),
+    ).toBeInTheDocument();
+    expect(stored().title).toBe("River");
+    expect(unreadDraft.isAccountDraftUnread(sessionUser.id)).toBe(true);
+  });
+
+  it("asks for no login when the draft did not load for another reason", async () => {
+    openStep();
+    await answers[0]("failed");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
   it("keeps a name typed while the draft was on its way, with the rest of the draft", async () => {

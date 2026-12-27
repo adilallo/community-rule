@@ -242,7 +242,7 @@ export const draftRevisionSchema = z
   .datetime()
   .transform((value) => new Date(value));
 
-export const publishRuleBodySchema = z.object({
+const publishRuleFieldsSchema = z.object({
   title: z
     .string()
     .max(48)
@@ -262,6 +262,19 @@ export const publishRuleBodySchema = z.object({
   // A place the page got wrong must not cost the person their Rule.
   communityPlace: communityPlaceSchema.optional().catch(undefined),
   stakeholderEmails: stakeholderEmailListSchema.optional(),
+  /** A guest sends the same one with every Finish of one draft. */
+  finishId: z
+    .string()
+    .regex(/^[0-9a-f]{64}$/, "Invalid finishId")
+    .optional(),
+  /** Milliseconds, up to the last year the database client can write: 9999. */
+  finishPressedAt: z
+    .number()
+    .int()
+    .positive()
+    .max(253402300799999)
+    .transform((ms) => new Date(ms))
+    .optional(),
   /** Which saved draft this Rule was made from. Without it no draft is cleared. */
   draft: z
     .object({
@@ -270,6 +283,14 @@ export const publishRuleBodySchema = z.object({
     })
     .optional(),
 });
+
+export const publishRuleBodySchema = publishRuleFieldsSchema.refine(
+  (body) => body.finishId === undefined || body.finishPressedAt !== undefined,
+  {
+    message: "finishPressedAt required with finishId",
+    path: ["finishPressedAt"],
+  },
+);
 
 export type PublishRuleBody = z.infer<typeof publishRuleBodySchema>;
 

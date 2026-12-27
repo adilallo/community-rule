@@ -28,6 +28,39 @@ describe("publishRule", () => {
     expect(result).toEqual({ ok: true, id: "r1", title: "T" });
   });
 
+  it("sends a guest's finish id and the time of the press", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(Response.json({ rule: { id: "r1", title: "T" } }));
+    globalThis.fetch = fetchMock;
+    await publishRule({ ...input, finishId: "finish-1", finishPressedAt: 2 });
+    expect(JSON.parse(fetchMock.mock.lastCall?.[1].body)).toMatchObject({
+      finishId: "finish-1",
+      finishPressedAt: 2,
+    });
+  });
+
+  it("passes on the saved Rule when a guest's answers did not replace it", async () => {
+    const kept = {
+      summary: "Edited",
+      document: { answer: "edited" },
+      agreement: { recorded: true, date: "25 April 2027", how: null },
+    };
+    globalThis.fetch = vi
+      .fn()
+      .mockResolvedValue(
+        Response.json({ rule: { id: "r1", title: "T2", ...kept }, kept: true }),
+      );
+    expect(
+      await publishRule({ ...input, finishId: "finish-1", finishPressedAt: 2 }),
+    ).toEqual({
+      ok: true,
+      id: "r1",
+      title: "T2",
+      kept,
+    });
+  });
+
   it("passes createdAt when the API includes it", async () => {
     globalThis.fetch = vi.fn().mockResolvedValue(
       new Response(

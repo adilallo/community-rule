@@ -626,6 +626,82 @@ describe("what is written while Save and exit is still saving", () => {
       expect(drafts().at(-1).title).toBe("Oak Street Garden North");
     });
 
+    describe("once the login has ended", () => {
+      const ended = saveAnswer({ error: { code: "unauthorized" } }, 401);
+
+      it.each([
+        ["a draft", DRAFT],
+        [
+          "changes to a finished Rule",
+          { ...DRAFT, editingPublishedRuleId: "rule-1" },
+        ],
+      ])("asks for a login and takes %s along", async (_what, draft) => {
+        saveDraft = ended;
+        patchRule = ended;
+        const user = openStep(draft);
+        await user.click(await saveButton());
+
+        const dialog = await screen.findByRole("dialog", { name: login.title });
+        expect(screen.queryByText(saveFailed)).not.toBeInTheDocument();
+        expect(router.push).not.toHaveBeenCalled();
+        expect(storedDraft()).toMatchObject(draft);
+
+        await user.type(
+          within(dialog).getByRole("textbox", { name: login.emailLabel }),
+          `${EMAIL}{Enter}`,
+        );
+        await waitFor(() => expect(linksAsked()).toHaveLength(1));
+        expect(linksAsked()[0]).toMatchObject({
+          next: expect.stringMatching(
+            /^\/create\/community-name\?syncDraft=1&/,
+          ),
+          draft: expect.objectContaining(draft),
+        });
+      });
+
+      it("takes changes to a finished Rule along while the account's draft is unread", async () => {
+        patchRule = ended;
+        localStorage.setItem("create-flow-account-draft-unread", ANA.id);
+        const edited = { ...DRAFT, editingPublishedRuleId: "rule-1" };
+        const user = openStep(edited);
+        await user.click(await saveButton());
+
+        const dialog = await screen.findByRole("dialog", { name: login.title });
+        await user.type(
+          within(dialog).getByRole("textbox", { name: login.emailLabel }),
+          `${EMAIL}{Enter}`,
+        );
+        await waitFor(() => expect(linksAsked()).toHaveLength(1));
+        expect(linksAsked()[0]).toMatchObject({
+          next: expect.stringContaining("syncDraft=1"),
+          draft: expect.objectContaining(edited),
+        });
+      });
+
+      it("leaves the page's few answers in the browser while the account's draft is unread", async () => {
+        vi.mocked(fetch).mockImplementation(async (input) =>
+          String(input).includes("session")
+            ? Response.json({ user: ANA })
+            : String(input).includes("magic-link")
+              ? Response.json({ ok: true })
+              : ended(),
+        );
+        localStorage.setItem("create-flow-account-draft-unread", ANA.id);
+        const user = openStep();
+
+        const dialog = await screen.findByRole("dialog", { name: login.title });
+        await user.type(
+          within(dialog).getByRole("textbox", { name: login.emailLabel }),
+          `${EMAIL}{Enter}`,
+        );
+        await waitFor(() => expect(linksAsked()).toHaveLength(1));
+        expect(linksAsked()[0].next).toMatch(/^\/create\/community-name(\?|$)/);
+        expect(linksAsked()[0].next).not.toContain("syncDraft");
+        expect(linksAsked()[0].draft).toBeUndefined();
+        expect(storedDraft()).toMatchObject(DRAFT);
+      });
+    });
+
     it("saves later changes to a finished Rule too", async () => {
       const saves = hold();
       patchRule = saves.request;
