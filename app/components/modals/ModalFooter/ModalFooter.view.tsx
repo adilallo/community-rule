@@ -62,10 +62,11 @@ export function ModalFooterView({
         <div
           role="alert"
           // The place for two lines reaches into the space over the buttons, so the dialog keeps
-          // its size when words come. Under 150 wide it goes above them.
+          // its size when words come. Under 150 wide it goes above them. One line stands at the
+          // bottom of that place: at the top it would push the buttons up.
           className={
             errorBeside
-              ? "-mt-[19px] min-h-10 flex-[1_1_150px]"
+              ? "-mt-[19px] flex min-h-10 flex-[1_1_150px] flex-col justify-end"
               : "mb-5 min-h-5"
           }
         >
