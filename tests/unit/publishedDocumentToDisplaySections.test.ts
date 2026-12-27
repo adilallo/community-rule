@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { CustomMethodCardFieldBlock } from "../../lib/create/customMethodCardFieldBlocks";
 import { parsePublishedDocumentForCommunityRuleDisplay } from "../../lib/create/publishedDocumentToDisplaySections";
 
 describe("parsePublishedDocumentForCommunityRuleDisplay", () => {
@@ -305,5 +306,135 @@ describe("parsePublishedDocumentForCommunityRuleDisplay", () => {
         body: "Anyone can start a thread.",
       },
     ]);
+  });
+});
+
+describe("the sections people add to a value", () => {
+  const FILE = "/api/uploads/11111111-1111-4111-8111-111111111111";
+  const text = (
+    id: string,
+    blockTitle: string,
+    placeholderText: string,
+  ): CustomMethodCardFieldBlock => ({
+    kind: "text",
+    id,
+    blockTitle,
+    placeholderText,
+  });
+  const upload = (fileName: string): CustomMethodCardFieldBlock => ({
+    kind: "upload",
+    id: fileName,
+    blockTitle: "Sign for the gate",
+    fileName,
+    assetUrl: FILE,
+  });
+  const added: CustomMethodCardFieldBlock[] = [
+    text("b1", "How we welcome people", " Two people greet everyone. "),
+    {
+      kind: "badges",
+      id: "b2",
+      blockTitle: "Where this applies",
+      options: ["Sunday share", "Home deliveries"],
+    },
+    upload("everyone-eats.pdf"),
+    {
+      kind: "proportion",
+      id: "b4",
+      blockTitle: "Food saved for people who cannot come",
+      defaultPercent: 10,
+    },
+  ];
+  const shown = [
+    { label: "How we welcome people", body: "Two people greet everyone." },
+    { label: "Where this applies", body: "Sunday share, Home deliveries" },
+    { label: "Sign for the gate", body: "everyone-eats.pdf", fileUrl: FILE },
+    { label: "Food saved for people who cannot come", body: "10%" },
+  ];
+  const signals = {
+    label: "Signals of violation",
+    body: "Someone is asked for ID.",
+  };
+
+  const solidarity = (
+    blocks: CustomMethodCardFieldBlock[],
+    words: { meaning?: string; signals?: string } = {},
+    blocksId = "solidarity",
+  ) =>
+    parsePublishedDocumentForCommunityRuleDisplay({
+      coreValues: [
+        {
+          chipId: "solidarity",
+          label: "Solidarity",
+          meaning: "Everyone eats.",
+          signals: signals.body,
+          ...words,
+        },
+      ],
+      customMethodCardFieldBlocksById: { [blocksId]: blocks },
+    });
+  const values = (entry: object) => [
+    { categoryName: "Values", entries: [{ title: "Solidarity", ...entry }] },
+  ];
+
+  it("stand below its signals in their own order", () => {
+    expect(solidarity(added)).toEqual(
+      values({ body: "Everyone eats.", blocks: [signals, ...shown] }),
+    );
+    expect(solidarity([...added].reverse())).toEqual(
+      values({
+        body: "Everyone eats.",
+        blocks: [signals, ...[...shown].reverse()],
+      }),
+    );
+  });
+
+  it("stand below its meaning when it has no signals", () => {
+    expect(solidarity(added, { signals: "" })).toEqual(
+      values({ body: "Everyone eats.", blocks: shown }),
+    );
+  });
+
+  it("are all there is when nothing else was written", () => {
+    expect(solidarity(added, { meaning: "", signals: "" })).toEqual(
+      values({ body: "", blocks: shown }),
+    );
+  });
+
+  it("show a picture as a picture", () => {
+    expect(solidarity([upload("gate.png")], { signals: "" })).toEqual(
+      values({
+        body: "Everyone eats.",
+        blocks: [{ label: "Sign for the gate", body: "", imageUrl: FILE }],
+      }),
+    );
+  });
+
+  it("do not show while they are empty", () => {
+    expect(
+      solidarity(
+        [
+          text("b1", "How we welcome people", "  "),
+          { kind: "badges", id: "b2", blockTitle: "Where", options: [] },
+          { kind: "upload", id: "b3", blockTitle: "Sign" },
+        ],
+        { signals: "" },
+      ),
+    ).toEqual(values({ body: "Everyone eats." }));
+  });
+
+  it("print meaning and signals once, though Customize saved them there too", () => {
+    expect(
+      solidarity([
+        text("b1", "How we welcome people", "Two people greet everyone."),
+        text("facet-signals", "Signals of violation", signals.body),
+        text("facet-meaning", "What it means", "Everyone eats."),
+      ]),
+    ).toEqual(values({ body: "Everyone eats.", blocks: [signals, shown[0]] }));
+  });
+
+  it("do not show when their value is not in the Rule", () => {
+    expect(solidarity(added, {}, "care")).toEqual(
+      values({ body: "Everyone eats.", blocks: [signals] }),
+    );
   });
 });
