@@ -18,9 +18,11 @@ import {
   CREATE_FLOW_LINK_REVISION_QUERY,
   CREATE_FLOW_SYNC_DRAFT_QUERY,
   CREATE_FLOW_SYNC_DRAFT_VALUE,
+  createFlowStepPath,
 } from "./utils/createFlowPaths";
 import { trackDraftTransfer } from "./utils/draftTransferRun";
 import {
+  draftStepAfterLink,
   draftStepToKeep,
   parseCreateFlowScreenFromPathname,
 } from "./utils/flowSteps";
@@ -67,6 +69,8 @@ function buildPayloadWithStep(
  * other mix of two different drafts keeps both, because an account holds one
  * draft and saving here would erase it. The server has the last word: another
  * device can save between the link and this.
+ *
+ * The browser that asked for the link goes on to the last step reached there.
  */
 export function PostLoginDraftTransfer({
   sessionUser,
@@ -118,6 +122,12 @@ export function PostLoginDraftTransfer({
     };
   }, []);
 
+  /** Path of the step the draft goes on at, until that page is open. */
+  const movingToRef = useRef<string | null>(null);
+  useEffect(() => {
+    movingToRef.current = null;
+  }, [pathname]);
+
   /** Set while this page is on its way to Profile. */
   const stopWaitingRef = useRef<(() => void) | null>(null);
   useEffect(
@@ -145,14 +155,13 @@ export function PostLoginDraftTransfer({
     const stripSyncDraft = () => {
       const latest = latestRef.current;
       const params = new URLSearchParams(latest.searchParams.toString());
-      if (!latest.pathname || !params.has(CREATE_FLOW_SYNC_DRAFT_QUERY)) {
-        return;
-      }
+      const path = movingToRef.current ?? latest.pathname;
+      if (!path || !params.has(CREATE_FLOW_SYNC_DRAFT_QUERY)) return;
       params.delete(CREATE_FLOW_SYNC_DRAFT_QUERY);
       params.delete(CREATE_FLOW_DRAFT_SAVE_QUERY);
       params.delete(CREATE_FLOW_LINK_REVISION_QUERY);
       const q = params.toString();
-      latest.router.replace(q ? `${latest.pathname}?${q}` : latest.pathname);
+      latest.router.replace(q ? `${path}?${q}` : path);
     };
 
     const goToProfile = () => {
@@ -167,7 +176,23 @@ export function PostLoginDraftTransfer({
       if (isFromLink) goToProfile();
     };
 
+    const openLastStep = (stored: CreateFlowState) => {
+      const latest = latestRef.current;
+      if (latest.pathname !== pathname || latest.interactionTouched) return;
+      const step = draftStepAfterLink(
+        parseCreateFlowScreenFromPathname(pathname),
+        stored,
+      );
+      if (!step) return;
+      movingToRef.current = createFlowStepPath(step);
+      // With the link's marker, so a failed save can be tried again there.
+      latest.router.replace(
+        createFlowStepPath(step, Object.fromEntries(latest.searchParams)),
+      );
+    };
+
     const transfer = async () => {
+      // Read before the page writes its own step into the draft.
       const stored = readAnonymousCreateFlowState();
       const local = createFlowStateHasProgress(stored) ? stored : null;
       let account: CreateFlowState | null = null;
@@ -207,6 +232,8 @@ export function PostLoginDraftTransfer({
         }
       }
 
+      if (local && isOwnLink) openLastStep(local);
+
       const source = local ?? account;
       if (!source) {
         clearTransferPendingFlag();
@@ -218,7 +245,7 @@ export function PostLoginDraftTransfer({
 
       let transferred = buildPayloadWithStep(
         source,
-        latestRef.current.pathname,
+        movingToRef.current ?? latestRef.current.pathname,
       );
       let hasStagedAvatar = false;
       let uploadedLogo: string | null = null;
