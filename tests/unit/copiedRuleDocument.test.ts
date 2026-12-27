@@ -59,6 +59,28 @@ describe("stripCopiedRuleDocument", () => {
 });
 
 describe("findCopiedNameHit", () => {
+  it("does not look in the file name of a picture, which the page does not show", () => {
+    expect(
+      findCopiedNameHit(
+        {
+          coreValues: [{ chipId: "care", label: "Care" }],
+          customMethodCardFieldBlocksById: {
+            care: [
+              {
+                kind: "upload",
+                id: "b1",
+                blockTitle: "Sign",
+                fileName: "Juniper Street Food Share.png",
+                assetUrl: "/api/uploads/11111111-1111-4111-8111-111111111111",
+              },
+            ],
+          },
+        },
+        "Juniper Street Food Share",
+      ),
+    ).toBeNull();
+  });
+
   it("returns the first entry that still names the original group", () => {
     expect(
       findCopiedNameHit(

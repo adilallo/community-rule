@@ -34,7 +34,7 @@ export type RuleExportFormat = "pdf" | "markdown" | "print";
 function lineMarkdown(line: RuleExportLine): string {
   // Two spaces keep the writer's own line break; Markdown joins the lines without them.
   const body = line.body.replace(/\s*\n/g, "  \n");
-  return line.lead ? `**${line.lead}** ${body}` : body;
+  return line.lead ? `**${line.lead}** ${body}`.trimEnd() : body;
 }
 
 export function ruleExportDocumentToMarkdown(doc: RuleExportDocument): string {

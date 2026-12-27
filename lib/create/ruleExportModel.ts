@@ -87,13 +87,13 @@ function entryLines(entry: CommunityRuleEntry): RuleExportLine[] {
     (body) => ({ body }),
   );
   for (const block of entry.blocks ?? []) {
-    const [first, ...rest] = splitParagraphs(
+    const [first = block.imageName?.trim() ?? "", ...rest] = splitParagraphs(
       block.label === APPLICABLE_SCOPE_LABEL
         ? block.body.trim().replace(/\s*\n\s*/g, ", ")
         : block.body,
     );
-    if (!first) continue;
     const lead = leadIn(block.label);
+    if (!first && !(block.imageUrl && lead)) continue;
     lines.push(lead.length > 0 ? { lead, body: first } : { body: first });
     lines.push(...rest.map((body) => ({ body })));
   }

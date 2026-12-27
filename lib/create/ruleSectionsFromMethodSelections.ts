@@ -16,6 +16,12 @@ import {
 import { RULE_SECTION_CATEGORY } from "./ruleSectionCategory";
 import { templateCategoryToGroupKey } from "./templateReviewMapping";
 
+/**
+ * Given to a picture that was saved without a name, so that it still shows as
+ * a picture. Nobody chose it, so it is never printed.
+ */
+export const UNNAMED_PICTURE = "image.png";
+
 /** Uses filename extension and/or URL path so uploads render as `<img>` vs file link on read-only surfaces. */
 export function wizardUploadDisplaysAsImage(
   fileName: string | null,
@@ -57,6 +63,7 @@ export function labeledBlocksFromCustomMethodCardFieldBlocks(
               label: b.blockTitle,
               body: "",
               imageUrl: url,
+              ...(name && name !== UNNAMED_PICTURE ? { imageName: name } : {}),
             });
           } else {
             out.push({
