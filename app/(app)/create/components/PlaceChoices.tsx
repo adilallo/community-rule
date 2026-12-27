@@ -20,9 +20,12 @@ export interface PlaceChoicesProps {
 
 const LINE =
   "measure-small text-small-paragraph text-[color:var(--color-content-default-tertiary)] [overflow-wrap:anywhere]";
-/** Reaches 44 high around a 30 high chip without moving anything. */
+/**
+ * Reaches 44 high around a 30 high chip without moving anything. `card-edge`
+ * draws the chip's line with `::before`.
+ */
 const PRESS_AREA =
-  "relative before:absolute before:inset-x-0 before:-inset-y-[7px]";
+  "relative after:absolute after:inset-x-0 after:-inset-y-[7px]";
 
 /**
  * Whether own words can also be kept while places match. Without it someone
