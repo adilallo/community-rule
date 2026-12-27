@@ -170,7 +170,10 @@ describe("useCreateFlowFinalize", () => {
 
   it.each([
     ["a new Rule", {}],
-    ["a changed Rule", { editingPublishedRuleId: "existing-id" }],
+    [
+      "a changed Rule",
+      { editingPublishedRuleId: "existing-id", cardsKeepingStoredWords: {} },
+    ],
   ])("sends the picked place beside %s, not inside it", async (_name, state) => {
     vi.mocked(buildPublishPayload).mockReturnValueOnce({
       ok: true,
