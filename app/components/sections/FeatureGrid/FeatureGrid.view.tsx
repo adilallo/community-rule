@@ -75,7 +75,7 @@ function FeatureGridView({
                   <Link
                     key={feature.title}
                     href={feature.href}
-                    className={`${tileClassName} no-underline touch-manipulation [-webkit-tap-highlight-color:transparent] hover:opacity-90 focus-visible:outline-none focus-visible:shadow-[var(--shadow-focus-invert)]`}
+                    className={`${tileClassName} no-underline touch-manipulation [-webkit-tap-highlight-color:transparent] card-edge focus-visible:outline-none focus-visible:shadow-[var(--shadow-focus-invert)]`}
                   >
                     <FeatureTileBody feature={feature} />
                   </Link>

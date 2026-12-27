@@ -17,8 +17,6 @@ const INK = "text-[color:var(--color-content-invert-primary)]";
 const TITLE = `w-full min-w-0 break-words font-bricolage-grotesque text-[length:var(--rule-title)] font-bold leading-[var(--rule-title-line)] ${INK}`;
 const TEXT = `w-full max-w-[640px] min-w-0 break-words text-[length:var(--rule-text)] font-[number:var(--rule-text-weight)] leading-[var(--rule-text-line)] ${INK}`;
 const SECTION_NAME = `w-full min-w-0 break-words [font-family:var(--rule-section-font)] text-[length:var(--rule-section)] font-[number:var(--rule-section-weight)] leading-[var(--rule-section-line)] ${INK}`;
-const HOVER_EDGE =
-  "outline-2 -outline-offset-2 outline-transparent outline-solid hover:outline-[var(--color-border-invert-brand-primary)]";
 const FOCUS_RING =
   "focus-visible:shadow-[var(--shadow-focus-default)] focus-visible:outline-none";
 /** As wide as the words, so a press beside a short name does nothing. */
@@ -79,7 +77,7 @@ export function RuleView({
     size === "L" ? "rule-l" : "rule-m",
     "relative flex w-full flex-col items-start shadow-[0px_0px_48px_0px_rgba(0,0,0,0.1)] print:shadow-none print:outline print:-outline-offset-1 print:outline-[var(--color-content-invert-primary)]",
     interactive
-      ? `cursor-pointer ${HOVER_EDGE} focus-visible:shadow-[var(--shadow-focus-default)]`
+      ? "cursor-pointer card-edge focus-visible:shadow-[var(--shadow-focus-default)]"
       : "",
     isLinkCard ? "text-inherit no-underline" : "",
     className,
