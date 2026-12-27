@@ -2,16 +2,14 @@ const BAR_CLASS =
   "max-w-full shrink-0 bg-[var(--color-border-default-tertiary)] rounded-[var(--radius-200)]";
 
 /** A fast answer comes before the shapes do. */
-const WAIT_CLASS =
-  "transition-opacity delay-200 duration-150 starting:opacity-0 motion-reduce:duration-0";
+const WAIT_CLASS = "motion-fade [animation-delay:var(--motion-wait)]";
 
 /** Holds still after five seconds. */
 const BREATH_CLASS =
   "animate-pulse [animation-duration:2500ms] [animation-iteration-count:2] motion-reduce:animate-none";
 
 /** On what takes the place of the shapes. */
-export const PROFILE_CONTENT_FADE_CLASS =
-  "transition-opacity duration-150 starting:opacity-0 motion-reduce:transition-none";
+export const PROFILE_CONTENT_FADE_CLASS = "motion-fade";
 
 /*
  * Each row is as tall as the line of text it stands for, so nothing moves when
