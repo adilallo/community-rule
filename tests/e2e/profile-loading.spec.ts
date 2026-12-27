@@ -75,16 +75,19 @@ test.describe("Profile while it loads", () => {
   }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await openWaitingProfile(page, 390);
-    const moving = await page
-      .getByTestId("profile-shapes")
-      .evaluateAll(
-        (shapes) =>
-          shapes.flatMap((shape) =>
-            shape
-              .getAnimations({ subtree: true })
-              .filter((one) => one instanceof CSSAnimation),
-          ).length,
-      );
+    const moving = await page.getByTestId("profile-shapes").evaluateAll(
+      (shapes) =>
+        shapes.flatMap((shape) =>
+          shape
+            .getAnimations({ subtree: true })
+            // The shapes still wait to appear, with a fade that takes no time.
+            .filter(
+              (one) =>
+                one instanceof CSSAnimation &&
+                Number(one.effect?.getComputedTiming().duration) > 0,
+            ),
+        ).length,
+    );
     expect(moving).toBe(0);
   });
 });
