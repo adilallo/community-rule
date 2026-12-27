@@ -1,5 +1,6 @@
 "use client";
 
+import { onEnterKey } from "../../../../lib/onEnterKey";
 import TextInput from "../TextInput";
 import type { InputWithCounterProps } from "./InputWithCounter.types";
 
@@ -13,6 +14,7 @@ export function InputWithCounterView({
   hasHelpIcon = false,
   className = "",
   inputClassName = "",
+  onEnter,
 }: InputWithCounterProps) {
   return (
     <div className={className}>
@@ -27,6 +29,7 @@ export function InputWithCounterView({
           }
         }}
         maxLength={maxLength}
+        onKeyDown={onEnter ? onEnterKey(onEnter) : undefined}
         hasHelpIcon={hasHelpIcon}
         textHint={`${value.length}/${maxLength}`}
         className={inputClassName}

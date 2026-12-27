@@ -57,6 +57,7 @@ export function CreateFlowSaveLinkAlert({
   return (
     <div ref={rootRef}>
       <CreateFlowToast
+        comesBack
         status={failed ? "danger" : "default"}
         leadingIconName={failed ? undefined : "mail"}
         title={
