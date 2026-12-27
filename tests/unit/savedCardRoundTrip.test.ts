@@ -5,6 +5,7 @@ import { withoutLibraryWordingRecord } from "../../lib/create/finishedCardWordin
 import { methodSupportTextFor } from "../../lib/create/finalReviewChipPresets";
 import { customMethodCardFieldBlocksByIdSchema } from "../../lib/create/customMethodCardFieldBlocks";
 import { consensusSentence } from "../../lib/create/consensusShare";
+import { printedConsensusLevel } from "../../lib/create/ruleSectionsFromMethodSelections";
 import {
   commitMethodCard,
   decisionStepsWithShare,
@@ -341,6 +342,30 @@ describe("a finished Rule stored only as text", () => {
     ).toBe(level);
     expect(printedLevels(finish(reopened), "Majority rule")).toEqual([line]);
   });
+
+  it.each([
+    ["weighted-voting", "Weighted voting"],
+    [
+      "token-votes-for-everyday-decisions",
+      "Token votes for everyday decisions",
+    ],
+    ["token-votes-for-big-decisions", "Token votes for big decisions"],
+  ])(
+    "reads every level of %s back from its own line and the older one",
+    (id, title) => {
+      for (const level of [0, 51, 67, 72, 75, 100]) {
+        const own = printedConsensusLevel(level, id)!;
+        for (const line of [own, consensusSentence(level)]) {
+          const reopened = edit(decisionInText(title, line));
+          expect(
+            reopened.decisionApproachDetailsById?.[id].consensusLevel,
+            line,
+          ).toBe(level);
+          expect(printedLevels(finish(reopened), title)).toEqual([line]);
+        }
+      }
+    },
+  );
 
   it("reads the older line of Lazy consensus, on that agreement only", () => {
     const older = "Every active member. Silence counts as consent.";
