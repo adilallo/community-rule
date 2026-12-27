@@ -83,8 +83,8 @@ function resolveChipContent(
   if (!detail.groupKey) return noPreset;
 
   if (detail.groupKey === "coreValues") {
-    const { values, detailModal } = custom.coreValues;
-    const preset = findCoreValuePreset(values, title);
+    const { values, retiredValues, detailModal } = custom.coreValues;
+    const preset = findCoreValuePreset([...values, ...retiredValues], title);
     if (!preset) return noPreset;
     return {
       title,

@@ -74,7 +74,7 @@ export const TEAM_RULE_SECTIONS: CommunityRuleSection[] = [
     entries: [
       {
         title: "Lazy consensus",
-        body: "This is how we make every big decision. A proposal goes to all three of us and passes after three working days if none of us objects. If one of us is away we wait up to ten. An objection stops it even if it comes late and we talk it through.",
+        body: "This is how we make every big decision. A proposal goes to all three of us and passes after three working days if none of us objects. If one of us is away we wait up to ten. An objection stops it even if it comes late. Then we talk it through.",
       },
       {
         title: "Do-ocracy",

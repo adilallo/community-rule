@@ -57,8 +57,8 @@ describe("stepsWithShare", () => {
     [
       "weighted-voting",
       [
-        "at least 80 percent of the weight cast, if holders of half of all weight",
-        "at least three quarters of the weight cast",
+        "at least 80 percent of the weight cast, as long as members who hold",
+        "at least three quarters of the weight cast.",
         "at least three quarters of the members who vote",
       ],
     ],

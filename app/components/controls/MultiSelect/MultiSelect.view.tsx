@@ -13,7 +13,7 @@ import type { MultiSelectViewProps } from "./MultiSelect.types";
  * Button's own ghost colors would win over plain ones.
  */
 const COMPACT_ADD_CLASS =
-  "gap-[var(--space-100)] max-md:[--button-icon:12px] enabled:text-[color:var(--color-content-default-brand-primary)] enabled:outline-[var(--color-border-default-control)] enabled:hover:outline-[var(--color-border-default-brand-primary)] enabled:hover:[--edge:1.5px]";
+  "gap-[var(--space-100)] max-md:[--button-icon:12px] enabled:text-[color:var(--color-content-default-brand-primary)] enabled:outline-[var(--color-border-default-control)] enabled:hover:outline-[var(--color-border-default-brand-primary)]";
 
 function MultiSelectView({
   label,

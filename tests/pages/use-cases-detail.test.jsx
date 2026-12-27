@@ -121,7 +121,7 @@ describe("UseCaseDetailPage", () => {
 
       const bodySnippet =
         slug === "mutual-aid-colorado"
-          ? /It keeps a directory, a calendar and the Atelier/
+          ? /It keeps a directory and a calendar for mutual aid groups/
           : slug === "food-not-bombs"
             ? /Boulder Food Not Bombs says it runs without bosses/
             : /They share more of the decisions as people do the work/;
@@ -212,7 +212,7 @@ describe("UseCaseDetailPage", () => {
     ).toBeInTheDocument();
     expect(
       screen.getByText(
-        /If someone was harmed they skip that step/,
+        /Someone who was harmed does not have to talk it out first/,
       ),
     ).toBeInTheDocument();
     expect(

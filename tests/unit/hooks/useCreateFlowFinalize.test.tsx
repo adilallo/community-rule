@@ -248,6 +248,7 @@ describe("useCreateFlowFinalize", () => {
         state: {
           ...emptyState,
           editingPublishedRuleId: "existing-id",
+          cardsKeepingStoredWords: {},
         },
         router,
         openLogin,
@@ -276,6 +277,7 @@ describe("useCreateFlowFinalize", () => {
         state: {
           ...emptyState,
           editingPublishedRuleId: "existing-id",
+          cardsKeepingStoredWords: {},
           serverDraftRevision: savedAt,
         },
         router,
@@ -307,6 +309,7 @@ describe("useCreateFlowFinalize", () => {
         state: {
           ...emptyState,
           editingPublishedRuleId: "existing-id",
+          cardsKeepingStoredWords: {},
           serverDraftRevision: "2026-12-20T10:00:00.000Z",
         },
         router,
@@ -969,6 +972,7 @@ describe("useCreateFlowFinalize", () => {
         state: {
           ...emptyState,
           editingPublishedRuleId: "  existing-id  ",
+          cardsKeepingStoredWords: {},
         },
         router,
         openLogin,
@@ -1033,6 +1037,7 @@ describe("useCreateFlowFinalize", () => {
         state: {
           ...emptyState,
           editingPublishedRuleId: "existing-id",
+          cardsKeepingStoredWords: {},
         },
         router,
         openLogin,
@@ -1068,6 +1073,7 @@ describe("useCreateFlowFinalize", () => {
           checkBeforeSave: ruleIsUnchanged,
           state: {
             editingPublishedRuleId: "existing-id",
+            cardsKeepingStoredWords: {},
             editingRuleVersion: "before",
           },
           router,
@@ -1104,6 +1110,7 @@ describe("useCreateFlowFinalize", () => {
         state: {
           ...emptyState,
           editingPublishedRuleId: "guest-rule-1",
+          cardsKeepingStoredWords: {},
         },
         router,
         openLogin,
@@ -1167,6 +1174,7 @@ describe("useCreateFlowFinalize", () => {
         state: {
           ...emptyState,
           editingPublishedRuleId: "stale-rule",
+          cardsKeepingStoredWords: {},
         },
         router,
         openLogin,
@@ -1213,6 +1221,7 @@ describe("useCreateFlowFinalize", () => {
     const edit: CreateFlowState = {
       editingPublishedRuleId: "copy-1",
       title: "Cedar Tenants, changed",
+      cardsKeepingStoredWords: {},
     };
 
     async function saveTwice(
@@ -1320,6 +1329,7 @@ describe("useCreateFlowFinalize", () => {
         state: {
           ...emptyState,
           editingPublishedRuleId: "guest-rule-1",
+          cardsKeepingStoredWords: {},
         },
         router,
         openLogin,
