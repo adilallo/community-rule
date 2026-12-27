@@ -455,7 +455,11 @@ export function doOcracy(frame: Frame): Score {
     ],
     places: [
       fromLeft(margin, bottom + 14, phone ? 86 : tablet ? 150 : 240),
-      fromCenter(pause, bottom + 14, phone ? 90 : tablet ? 150 : 220),
+      fromCenter(
+        frame === 320 ? pause + 8 : pause,
+        bottom + 14,
+        phone ? 90 : tablet ? 150 : 220,
+      ),
       fromRight(at(1), bottom + 14, phone ? 100 : 240),
     ],
   };
@@ -604,7 +608,11 @@ export function circles(frame: Frame): Score {
       fromLeft(margin, phone || tablet ? above : bottom + 12, 160),
       fromCenter(second.x, second.y - 10, 80),
       fromCenter(inner.x, inner.y - 10, 80),
-      fromRight(at(1), phone ? third.y + three + 8 : bottom + 12, 120),
+      fromRight(
+        at(1),
+        phone ? third.y + three + (frame === 320 ? 14 : 8) : bottom + 12,
+        frame === 320 ? 60 : 120,
+      ),
     ],
   };
 }
