@@ -20,10 +20,15 @@ export default function WriteItDown({
       className={`page-container relative z-10 text-[var(--color-content-invert-primary)] ${className}`}
     >
       <div className="page-measure flex flex-col items-start gap-[var(--space-400)] rounded-[var(--radius-500)] border border-[var(--color-border-default-primary)] p-[var(--space-600)] md:p-[var(--space-800)]">
-        <h2 id="write-it-down" className="section-title">
+        <h2
+          id="write-it-down"
+          className="font-bricolage-grotesque text-x-small-heading md:text-large-heading"
+        >
           {heading}
         </h2>
-        <p className="body-text">{line}</p>
+        <p className="text-medium-paragraph md:text-x-large-paragraph">
+          {line}
+        </p>
         <CreateRuleButton href={href} size="large" palette={palette}>
           {button}
         </CreateRuleButton>
