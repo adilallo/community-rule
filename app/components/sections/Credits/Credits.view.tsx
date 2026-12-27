@@ -26,7 +26,7 @@ function CreditsView({ heading, rows }: CreditsViewProps) {
               <dt className="text-small-paragraph text-[var(--color-content-default-tertiary)]">
                 {row.role}
               </dt>
-              <dd className="m-0 text-medium-label text-[var(--color-content-default-primary)]">
+              <dd className="measure-medium m-0 text-medium-label text-[var(--color-content-default-primary)]">
                 {row.name}
               </dd>
             </div>
