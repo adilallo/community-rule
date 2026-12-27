@@ -437,6 +437,8 @@ for (const width of WIDTHS) {
 }
 
 const LONG_WORD = "kitchencommittee".repeat(4);
+/** Two figures, such as hours, stay on one line. */
+const ROOM_TO_WRITE = 24;
 
 for (const path of [
   CONFLICTS,
@@ -452,62 +454,73 @@ for (const path of [
     await open(page, path, 1280);
     const boxes = page.getByRole("main").locator("textarea:visible");
     expect(await boxes.count()).toBeGreaterThan(0);
+    const narrowest = await boxes.evaluateAll((empty) =>
+      Math.min(...empty.map((box) => box.getBoundingClientRect().width)),
+    );
+    expect(narrowest).toBeGreaterThan(ROOM_TO_WRITE);
     for (const box of await boxes.all()) await box.fill(`Rosa ${LONG_WORD}`);
 
     for (const width of [1280, 1100, 1024, 768, 640, 390, 360, 320]) {
       await page.setViewportSize({ width, height: 800 });
-      const faults = await page.evaluate((word) => {
-        const main = document.querySelector("main")!;
-        const found: string[] = [];
-        const leaves = ({ left, right }: DOMRect) =>
-          left < 0 || right > document.documentElement.clientWidth;
+      const faults = () =>
+        page.evaluate(
+          ([word, room]) => {
+            const main = document.querySelector("main")!;
+            const found: string[] = [];
+            const leaves = ({ left, right }: DOMRect) =>
+              left < 0 || right > document.documentElement.clientWidth;
 
-        const fields = [
-          ...main.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(
-            "textarea, input:not([type]), input[type=text]",
-          ),
-        ]
-          .filter((field) => field.getClientRects().length > 0)
-          .map((field) => ({
-            field,
-            name: field.getAttribute("aria-label") ?? field.id,
-            box: field.getBoundingClientRect(),
-          }));
-        fields.forEach(({ field, name, box }, index) => {
-          if (leaves(box)) found.push(`${name} leaves the page`);
-          // Some lines are a few pixels taller than the box they are drawn in.
-          if (
-            field.tagName === "TEXTAREA" &&
-            field.scrollHeight > field.clientHeight + 8
-          )
-            found.push(`${name} hides a line`);
-          for (const other of fields.slice(index + 1))
-            if (
-              Math.min(box.right, other.box.right) -
-                Math.max(box.left, other.box.left) >
-                1 &&
-              Math.min(box.bottom, other.box.bottom) -
-                Math.max(box.top, other.box.top) >
-                1
-            )
-              found.push(`${name} lies on ${other.name}`);
-        });
+            const fields = [
+              ...main.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(
+                "textarea, input:not([type]), input[type=text]",
+              ),
+            ]
+              .filter((field) => field.getClientRects().length > 0)
+              .map((field) => ({
+                field,
+                name: field.getAttribute("aria-label") ?? field.id,
+                box: field.getBoundingClientRect(),
+              }));
+            fields.forEach(({ field, name, box }, index) => {
+              if (leaves(box)) found.push(`${name} leaves the page`);
+              if (field.tagName === "TEXTAREA" && box.width <= room)
+                found.push(`${name} has no room to write`);
+              // Some lines are a few pixels taller than the box they are drawn in.
+              if (
+                field.tagName === "TEXTAREA" &&
+                field.scrollHeight > field.clientHeight + 8
+              )
+                found.push(`${name} hides a line`);
+              for (const other of fields.slice(index + 1))
+                if (
+                  Math.min(box.right, other.box.right) -
+                    Math.max(box.left, other.box.left) >
+                    1 &&
+                  Math.min(box.bottom, other.box.bottom) -
+                    Math.max(box.top, other.box.top) >
+                    1
+                )
+                  found.push(`${name} lies on ${other.name}`);
+            });
 
-        // What is typed also stands elsewhere, on the card of zine 005.
-        const texts = document.createTreeWalker(main, NodeFilter.SHOW_TEXT);
-        while (texts.nextNode()) {
-          const text = texts.currentNode;
-          if (!text.textContent?.includes(word)) continue;
-          const range = document.createRange();
-          range.selectNodeContents(text);
-          if (leaves(range.getBoundingClientRect()))
-            found.push(
-              `the word leaves the page in ${text.parentElement!.tagName}`,
-            );
-        }
-        return found;
-      }, LONG_WORD);
-      expect(faults, `at ${width}`).toEqual([]);
+            // What is typed also stands elsewhere, on the card of zine 005.
+            const texts = document.createTreeWalker(main, NodeFilter.SHOW_TEXT);
+            while (texts.nextNode()) {
+              const text = texts.currentNode;
+              if (!text.textContent?.includes(word)) continue;
+              const range = document.createRange();
+              range.selectNodeContents(text);
+              if (leaves(range.getBoundingClientRect()))
+                found.push(
+                  `the word leaves the page in ${text.parentElement!.tagName}`,
+                );
+            }
+            return found;
+          },
+          [LONG_WORD, ROOM_TO_WRITE] as const,
+        );
+      // WebKit moves the fields a moment after the window has changed.
+      await expect.poll(faults, `at ${width}`).toEqual([]);
     }
   });
 }
