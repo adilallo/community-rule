@@ -244,7 +244,9 @@ const dialogs: Dialogs[] = [
     heading: "When and how you agreed",
     open: async (page) => {
       await finished(page);
-      await page.getByRole("button", { name: "Add when you agreed" }).click();
+      await page
+        .getByRole("button", { name: "Add the date you agreed" })
+        .click();
     },
   },
   {

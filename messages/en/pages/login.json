@@ -7,7 +7,7 @@
   "keepRuleTitle": "Log in to keep this Rule on your profile",
   "keepRuleSubtitle": "Enter your email and we will send you a login link. Open it on this device or another and this Rule joins your account. You can also continue without saving.",
   "inviteTitle": "Log in to invite your members",
-  "inviteSubtitle": "Only a logged-in person can invite. Enter your email and we will send you a login link.",
+  "inviteSubtitle": "You need to log in to invite people. Enter your email and we will send you a login link.",
   "inviteEmailHint": "You can use a shared inbox. Everyone who can open it can edit the Rule.",
   "wrongAccountTitle": "This invitation is for another email",
   "wrongAccountBody": "This invitation was sent to {invited}. You are logged in as {signedIn}. Log out to open it, or log in with the invited email.",

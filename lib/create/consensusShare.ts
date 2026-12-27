@@ -390,10 +390,13 @@ export function stepsWithShare(
       (sentence) => moved.get(sameSpaces(sentence)) ?? sentence,
     );
   }
-  // Half or less is a turnout, not a share that settles a question.
+  // Half or less is a turnout, not a share that settles a question. "When
+  // three or fewer members vote, all of them" is the same share, counted out.
   const isOneQuestion =
     moved.size > 0 &&
     library.steps
+      .flatMap((text) => text.match(SENTENCE) ?? [])
+      .filter((sentence) => !/\bor fewer\b/i.test(sentence))
       .flatMap(namedShares)
       .every(({ level }) => level === library.level || level <= 50);
   const mentions = namedShares(steps).filter(

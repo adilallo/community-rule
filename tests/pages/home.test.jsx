@@ -23,7 +23,7 @@ describe("Page", () => {
     expect(screen.getAllByText("before you need it").length).toBeGreaterThan(0);
     expect(
       screen.getAllByText(
-        "Settle four things early. Agree how you talk, who belongs, how you decide and what happens when you disagree. Write yours down together.",
+        "Settle four things early. Agree how you talk, who belongs, how you decide and what happens when you disagree. Write your answers down together.",
       ).length,
     ).toBeGreaterThan(0);
 
@@ -70,7 +70,7 @@ describe("Page", () => {
     expect(screen.getAllByText("before you need it").length).toBeGreaterThan(0);
     expect(
       screen.getAllByText(
-        "Settle four things early. Agree how you talk, who belongs, how you decide and what happens when you disagree. Write yours down together.",
+        "Settle four things early. Agree how you talk, who belongs, how you decide and what happens when you disagree. Write your answers down together.",
       ).length,
     ).toBeGreaterThan(0);
     expect(
@@ -265,7 +265,7 @@ describe("Page", () => {
     // Check main description (using getAllByText since there are multiple instances)
     expect(
       screen.getAllByText(
-        "Settle four things early. Agree how you talk, who belongs, how you decide and what happens when you disagree. Write yours down together.",
+        "Settle four things early. Agree how you talk, who belongs, how you decide and what happens when you disagree. Write your answers down together.",
       ).length,
     ).toBeGreaterThan(0);
 

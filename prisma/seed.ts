@@ -187,7 +187,7 @@ const COMPOSITION_BY_SLUG: Record<
   "benevolent-dictator": {
     decisionMaking: "One person decides, Hierarchical decision-making",
     membership: "Join by contributing, Contributors and maintainers",
-    values: "Reliability, Stewardship, Leadership",
+    values: "Reliability, Stewardship",
     communication: "Email distribution list, GitHub / GitLab",
     conflict: "Conflict ladder, Managerial decision",
   },
@@ -236,7 +236,7 @@ const TEMPLATES: {
     title: "Circles",
     category: "Governance pattern",
     description:
-      "Small circles decide the work in their own area. A council of their delegates settles what crosses between them.",
+      "Small circles decide the work in their own area. Each circle sends a delegate to a council that decides what affects more than one circle.",
     sortOrder: 0,
     featured: false,
     body: bodyFromSlugComposition("consensus-clusters"),
@@ -276,7 +276,7 @@ const TEMPLATES: {
     title: "Solidarity Network",
     category: "Governance pattern",
     description:
-      "Each cell decides for itself. A hub passes resources between cells and gives none of them orders.",
+      "Each local group decides for itself. A hub passes resources between groups but does not give them orders.",
     sortOrder: 4,
     featured: true,
     body: bodyFromSlugComposition("solidarity-network"),
@@ -316,7 +316,7 @@ const TEMPLATES: {
     title: "Quadratic Governance",
     category: "Governance pattern",
     description:
-      "Each member gets a budget of votes. A second vote on one question costs four. A majority cannot easily outvote a minority that cares more.",
+      "Each member gets a budget of votes. One vote on a question uses one and two votes use four. A majority cannot easily outvote a minority that cares more.",
     sortOrder: 8,
     featured: false,
     body: bodyFromSlugComposition("quadratic-governance"),
@@ -346,7 +346,7 @@ const TEMPLATES: {
     title: "Benevolent Dictator",
     category: "Governance pattern",
     description:
-      "One person decides, with a review each year. When it ends a majority picks the next way to decide.",
+      "One person decides, with a review each year. When that person’s time is up a majority picks how to decide next.",
     sortOrder: 11,
     featured: false,
     body: bodyFromSlugComposition("benevolent-dictator"),
