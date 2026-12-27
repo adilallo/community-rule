@@ -33,6 +33,7 @@ import { STAKEHOLDER_INVITE_TTL_MS } from "../../../lib/server/ruleStakeholders"
 import { getSessionUser } from "../../../lib/server/session";
 import { issueGuestRuleClaimCookie } from "../../../lib/server/guestRuleClaim";
 import { linkUploadsToRule } from "../../../lib/server/uploads/linkUploads";
+import { holdUploads } from "../../../lib/server/uploads/uploadsLock";
 import { invitedPeople } from "../../../lib/create/parseInviteEmails";
 import { apiRoute } from "../../../lib/server/apiRoute";
 import { getPublicOrigin } from "../../../lib/server/publicOrigin";
@@ -43,6 +44,7 @@ import {
 import { readLimitedJson } from "../../../lib/server/validation/requestBody";
 import { jsonFromZodError } from "../../../lib/server/validation/zodHttp";
 import { publishedRuleAnalyticsColumns } from "../../../lib/server/publishedRulePersist";
+import { rulePlaceColumn } from "../../../lib/server/rulePlace";
 import {
   deleteRuleDraftForUser,
   type DraftVersion,
@@ -58,6 +60,7 @@ import {
   overReaderCap,
   readerCapReached,
 } from "../../../lib/server/accountCaps";
+import { countFinishedRule } from "../../../lib/server/weeklyCounts";
 
 /** One anonymous publish per browser per minute. */
 const ANONYMOUS_PUBLISH_BROWSER_MIN_INTERVAL_MS = 60_000;
@@ -163,8 +166,14 @@ export const POST = apiRoute(
       return jsonFromZodError(validated.error);
     }
 
-    const { title, summary, document, stakeholderEmails, draft } =
-      validated.data;
+    const {
+      title,
+      summary,
+      document,
+      communityPlace,
+      stakeholderEmails,
+      draft,
+    } = validated.data;
     if (overReaderCap(stakeholderEmails, user?.email)) {
       return readerCapReached();
     }
@@ -201,16 +210,20 @@ export const POST = apiRoute(
       const claimToken = newSessionToken();
       const claimTokenHash = hashRuleClaimToken(claimToken, pepper);
 
-      const rule = await prisma.publishedRule.create({
-        data: {
-          userId: null,
-          title,
-          summary,
-          document: document as Prisma.InputJsonValue,
-          claimTokenHash,
-          ...publishedRuleAnalyticsColumns(document),
-        },
-      });
+      const guestRule = {
+        userId: null,
+        title,
+        summary,
+        document: document as Prisma.InputJsonValue,
+        claimTokenHash,
+        ...publishedRuleAnalyticsColumns(document),
+        ...(await rulePlaceColumn(document, communityPlace)),
+      };
+      const [, rule] = await prisma.$transaction([
+        holdUploads(prisma),
+        prisma.publishedRule.create({ data: guestRule }),
+      ]);
+      await countFinishedRule(rule.id);
 
       try {
         await issueGuestRuleClaimCookie(claimToken);
@@ -304,9 +317,11 @@ export const POST = apiRoute(
       }
     }
 
+    const placeColumn = await rulePlaceColumn(document, communityPlace);
     const expiresAt = new Date(Date.now() + STAKEHOLDER_INVITE_TTL_MS);
     const stored = await prisma.$transaction(
       async (tx) => {
+        await holdUploads(tx);
         // Two presses close together both pass the look above.
         await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${user.id}, 0))`;
         const twin = await ruleAlreadySaved(tx, user.id, {
@@ -323,6 +338,7 @@ export const POST = apiRoute(
             summary,
             document: document as Prisma.InputJsonValue,
             ...publishedRuleAnalyticsColumns(document),
+            ...placeColumn,
           },
         });
         const toSend: { id: string; email: string; token: string }[] = [];
@@ -346,6 +362,7 @@ export const POST = apiRoute(
     );
     if ("twin" in stored) return alreadySavedResponse(stored.twin);
     const { rule, invites } = stored;
+    await countFinishedRule(rule.id);
 
     // Before the mails, which can take minutes: a server that stops halfway
     // must not leave the files without their Rule.

@@ -5,6 +5,7 @@ import type {
   RuleShareSettings,
 } from "../ruleShareTypes";
 import { isRuleVisibility } from "../ruleVisibility";
+import type { CommunityPlace } from "./communityPlace";
 import type { CopiedNameHit } from "./copiedRuleDocument";
 import { noteCopiedRuleId } from "./copiedRuleIds";
 import { migrateLegacyCreateFlowState } from "./migrateLegacyCreateFlowState";
@@ -80,6 +81,8 @@ export type PendingGuestRuleForClient = {
 export async function fetchAuthSession(): Promise<{
   user: { id: string; email: string } | null;
   pendingGuestRules?: PendingGuestRuleForClient[];
+  /** Only an opened invitation in this browser. Never store or log it. */
+  invitedEmail?: string;
   /** The session could not be read, so `user: null` does not mean logged out. */
   failed?: true;
 }> {
@@ -241,11 +244,6 @@ export async function loadServerDraft(): Promise<LoadServerDraftResult> {
   }
 }
 
-export async function fetchDraftFromServer(): Promise<CreateFlowState | null> {
-  const result = await loadServerDraft();
-  return result.ok ? result.draft : null;
-}
-
 const PUBLISH_FAILED_FALLBACK =
   "Something went wrong. Check your connection or try again.";
 
@@ -355,6 +353,7 @@ export async function publishRule(input: {
   title: string;
   summary?: string;
   document: Record<string, unknown>;
+  communityPlace?: CommunityPlace;
   stakeholderEmails?: string[];
   /** The saved draft and the answers this Rule was made from. */
   draft?: { revision?: string; answers: string };
@@ -389,6 +388,7 @@ export async function publishRule(input: {
         title: input.title,
         summary: input.summary,
         document: input.document,
+        communityPlace: input.communityPlace,
         ...(input.stakeholderEmails?.length
           ? { stakeholderEmails: input.stakeholderEmails }
           : {}),
@@ -455,6 +455,7 @@ export async function updatePublishedRule(
     title: string;
     summary?: string | null;
     document: Record<string, unknown>;
+    communityPlace?: CommunityPlace;
   },
 ): Promise<
   | { ok: true; agreementChanged: boolean }
@@ -471,6 +472,7 @@ export async function updatePublishedRule(
         title: input.title,
         summary: input.summary ?? null,
         document: input.document,
+        communityPlace: input.communityPlace,
       }),
     });
     const data = await safeParseJsonResponse(res);
@@ -561,18 +563,32 @@ export type FetchPublishedRuleDetailResult = {
 };
 
 /**
- * Fetches a published rule for the browser (credentials included).
- * Returns `null` on network failure or non-OK response.
+ * `notFound` is only the server's own answer: the Rule was deleted, or this
+ * person may not read it. Anything else that went wrong is `failed`.
  */
-export async function fetchPublishedRuleDetail(
+export type LoadPublishedRuleDetailResult =
+  | { ok: true; detail: FetchPublishedRuleDetailResult }
+  | { ok: false; reason: "notFound" | "failed" };
+
+/** Loads a published Rule for the browser (credentials included). */
+export async function loadPublishedRuleDetail(
   id: string,
-): Promise<FetchPublishedRuleDetailResult | null> {
+): Promise<LoadPublishedRuleDetailResult> {
+  const failed = { ok: false, reason: "failed" } as const;
   try {
     const res = await fetch(`/api/rules/${encodeURIComponent(id)}`, {
       credentials: "include",
       cache: "no-store",
     });
-    if (!res.ok) return null;
+    if (res.status === 404) {
+      const body = (await safeParseJsonResponse(res)) as {
+        error?: { code?: unknown };
+      } | null;
+      return body?.error?.code === "not_found"
+        ? { ok: false, reason: "notFound" }
+        : failed;
+    }
+    if (!res.ok) return failed;
     const data = (await safeParseJsonResponse(res)) as {
       rule?: PublishedRuleDetailForClient;
       viewerIsOwner?: unknown;
@@ -584,7 +600,7 @@ export async function fetchPublishedRuleDetail(
       typeof data.rule.title !== "string" ||
       typeof data.viewerIsOwner !== "boolean"
     ) {
-      return null;
+      return failed;
     }
     const ownerEmailRaw = data.rule.ownerEmail;
     const ownerEmail =
@@ -595,16 +611,27 @@ export async function fetchPublishedRuleDetail(
           : undefined;
     const agreement = parseRuleAgreement(data.rule.agreement);
     return {
-      rule: {
-        ...data.rule,
-        ...(ownerEmail !== undefined ? { ownerEmail } : {}),
-        ...(agreement ? { agreement } : {}),
+      ok: true,
+      detail: {
+        rule: {
+          ...data.rule,
+          ...(ownerEmail !== undefined ? { ownerEmail } : {}),
+          ...(agreement ? { agreement } : {}),
+        },
+        viewerIsOwner: data.viewerIsOwner,
       },
-      viewerIsOwner: data.viewerIsOwner,
     };
   } catch {
-    return null;
+    return failed;
   }
+}
+
+/** {@link loadPublishedRuleDetail} for callers that treat every failure alike. */
+export async function fetchPublishedRuleDetail(
+  id: string,
+): Promise<FetchPublishedRuleDetailResult | null> {
+  const loaded = await loadPublishedRuleDetail(id);
+  return loaded.ok ? loaded.detail : null;
 }
 
 /** `unsent`: the server stopped before the mail went out. */

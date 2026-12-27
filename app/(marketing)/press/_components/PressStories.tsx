@@ -8,8 +8,8 @@ const { stories } = messages.pages.press;
 const ART: Record<string, { src: string; tile: string; fit: string }> = {
   "mutual-aid-colorado": {
     src: "/assets/case-study/case-study-mutual-aid.svg",
-    tile: "bg-[var(--color-surface-invert-brand-lavender)]",
-    fit: "object-contain",
+    tile: "bg-[var(--color-surface-default-brand-mutual-aid)]",
+    fit: "object-contain px-[13.1%]",
   },
   "food-not-bombs": {
     src: "/assets/case-study/case-study-food-not-bombs.svg",

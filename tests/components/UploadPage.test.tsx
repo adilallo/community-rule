@@ -5,9 +5,13 @@ import {
   screen,
   fireEvent,
   cleanup,
+  waitFor,
 } from "../utils/test-utils";
 import "@testing-library/jest-dom/vitest";
-import { useCreateFlow } from "../../app/(app)/create/context/CreateFlowContext";
+import {
+  CreateFlowProvider,
+  useCreateFlow,
+} from "../../app/(app)/create/context/CreateFlowContext";
 import { CommunityUploadScreen } from "../../app/(app)/create/screens/upload/CommunityUploadScreen";
 import { startNextLogoDraft } from "../../lib/create/logoDraft";
 import {
@@ -116,6 +120,28 @@ describe("CommunityUploadScreen", () => {
     expect(screen.getByText("avatar.png")).toBeInTheDocument();
   });
 
+  it("writes a waiting photo's name to the draft when the photo is read before the draft", async () => {
+    localStorage.clear();
+    vi.mocked(readPendingCommunityAvatarFile).mockResolvedValue(
+      new File([pngBytes], "avatar.png", { type: "image/png" }),
+    );
+    const screenWith = (sessionKnown: boolean) => (
+      <CreateFlowProvider enableLocalDraftMirroring={sessionKnown}>
+        <CommunityUploadScreen />
+      </CreateFlowProvider>
+    );
+
+    const { rerender } = render(screenWith(false));
+    await screen.findByRole("img", { name: copy.previewAlt });
+    rerender(screenWith(true));
+
+    await waitFor(() =>
+      expect(localStorage.getItem("create-flow-anonymous") ?? "").toContain(
+        "avatar.png",
+      ),
+    );
+  });
+
   it("previews the chosen image while uploading and does not show the file name", async () => {
     let resolveUpload: (_value: {
       url: string;
@@ -194,6 +220,34 @@ describe("CommunityUploadScreen", () => {
       "communityAvatar",
     );
     expect(storePendingCommunityAvatarFile).not.toHaveBeenCalled();
+  });
+
+  it("keeps the logo in the draft when its picture cannot load", async () => {
+    const url = "/api/uploads/11111111-1111-4111-8111-111111111111";
+    vi.mocked(uploadCreateFlowFile).mockResolvedValue({
+      url,
+      id: "11111111-1111-4111-8111-111111111111",
+      mimeType: "image/png",
+      byteLength: pngBytes.byteLength,
+    });
+    render(
+      <>
+        <CommunityUploadScreen />
+        <LogoInState />
+      </>,
+    );
+    await act(async () => {
+      fireEvent.change(fileInput(), {
+        target: {
+          files: [new File([pngBytes], "logo.png", { type: "image/png" })],
+        },
+      });
+    });
+    const picture = await screen.findByRole("img", { name: copy.previewAlt });
+    await waitFor(() => expect(picture).toHaveAttribute("src", url));
+    fireEvent.error(picture);
+    expect(screen.queryByRole("img", { name: copy.previewAlt })).toBeNull();
+    expect(document.querySelector("output")).toHaveTextContent(url);
   });
 
   it("rejects an empty file with a clear error and does not stage it", async () => {

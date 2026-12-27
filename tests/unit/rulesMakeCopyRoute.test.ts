@@ -17,7 +17,10 @@ vi.mock("../../lib/server/env", () => ({
 }));
 
 vi.mock("../../lib/server/session", () => ({
-  getSessionUser: () => getSessionUserMock(),
+  getRuleReader: async () => ({
+    user: await getSessionUserMock(),
+    isInviteSession: false,
+  }),
 }));
 
 vi.mock("../../lib/server/rateLimit", () => ({
@@ -29,6 +32,8 @@ vi.mock("../../lib/server/rateLimit", () => ({
 
 vi.mock("../../lib/server/db", () => ({
   prisma: {
+    $executeRaw: async () => 1,
+    $transaction: (writes: unknown[]) => Promise.all(writes),
     ruleStakeholder: {
       findFirst: (...args: unknown[]) => findFirstStakeholderMock(...args),
     },

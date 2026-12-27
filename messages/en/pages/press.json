@@ -1,13 +1,12 @@
 {
-  "_comment": "Press page at /press. Figma: Press / Embargoed (24810:39764). Every page sends this file to the browser, so no embargo date goes in it until the page may show one. Left out until each exists or is settled: the press kit, image and screenshot files, the launch zine, the signals card and the party's venue. When the embargo lifts, the second sentence of the Metagov row goes.",
+  "_comment": "Press page at /press. Figma: Press / Embargoed (24810:39764). Every page sends this file to the browser, so no embargo date goes in it until the page may show one. Left out until each exists or is settled: the press kit, the launch zine and the signals card. When the embargo lifts, the second sentence of the Metagov row goes.",
   "contact": {
-    "name": "Nathan Schneider",
-    "email": "medlab@colorado.edu"
+    "email": "hello@communityrule.info"
   },
   "header": {
     "title": "Press",
     "body": "The words and share images on this page are licensed CC BY-SA 4.0. Use them. Logos and portraits belong to the people and communities they show.",
-    "contact": "One contact for press is {name} at {email}."
+    "contact": "One contact for press is {email}."
   },
   "release": {
     "title": "The release",
@@ -23,7 +22,7 @@
       },
       {
         "label": "Boulder launch party",
-        "value": "Saturday 20 February 2027. Snow date Saturday 27 February 2027."
+        "value": "Saturday 20 February 2027 at Trident Booksellers and Cafe in Boulder. Snow date Saturday 27 February 2027."
       },
       {
         "label": "Metagov",
@@ -57,7 +56,7 @@
         "slug": "mutual-aid-colorado",
         "kind": "A statewide mutual aid network",
         "name": "Mutual Aid Colorado",
-        "body": "Connects independent mutual aid groups across Colorado."
+        "body": "Connects people, groups and resources across the state."
       },
       {
         "slug": "food-not-bombs",
@@ -75,21 +74,73 @@
     "note": "Groups from the winter beta join this page as each one agrees in writing."
   },
   "people": {
-    "title": "Who we are"
+    "title": "Who we are",
+    "andy": {
+      "id": "andy",
+      "name": "Andy DiLallo",
+      "bio": "Andy DiLallo built the new version of CommunityRule in the open and helped design it.",
+      "image": "/assets/marketing/press/andy-dilallo.webp",
+      "imageAlt": ""
+    }
   },
   "images": {
     "title": "Images",
     "body": "Free to use under CC BY-SA 4.0. Credit CommunityRule and the Media Economies Design Lab.",
-    "label": "Share images",
-    "finding": {
-      "text": "Build the structure before you need it.",
-      "mark": "CommunityRule",
-      "caption": "The finding"
+    "download": "Download all images",
+    "shareImages": {
+      "label": "Share images",
+      "items": [
+        {
+          "slug": "share-1-the-finding",
+          "caption": "The finding, 1200 by 630",
+          "alt": "Build the structure before you need it. CommunityRule."
+        },
+        {
+          "slug": "share-2-a-template",
+          "caption": "A template card",
+          "alt": "Consensus, with its mark of eight dots in a ring."
+        },
+        {
+          "slug": "share-3-a-signal",
+          "caption": "A signals card",
+          "alt": "Documentation pulls against speed. Signal. A term ends and nobody can say why a decision was made."
+        }
+      ]
     },
-    "template": {
-      "slug": "consensus",
-      "text": "Consensus",
-      "caption": "A template card"
+    "screenshots": {
+      "label": "Screenshots",
+      "items": [
+        {
+          "slug": "start-from-a-template",
+          "caption": "Start from a template",
+          "alt": "The Templates page shows cards for Consensus, Do-ocracy, Devolution and Quadratic Governance."
+        },
+        {
+          "slug": "choose-your-values",
+          "caption": "Choose your values",
+          "alt": "Accountability, Solidarity and Sustainability are picked from a long list of values."
+        },
+        {
+          "slug": "agreements-from-the-library",
+          "caption": "Agreements from the library",
+          "alt": "Agreements about decisions fill two columns and Lazy consensus is marked Recommended."
+        },
+        {
+          "slug": "recommended-agreements",
+          "caption": "Recommended agreements for your community",
+          "alt": "Four of five agreements about how a community talks and meets are marked Recommended."
+        },
+        {
+          "slug": "final-review",
+          "caption": "Final review",
+          "alt": "The draft Rule of Boulder Food Not Bombs lists its values and agreements on one card."
+        },
+        {
+          "slug": "a-finished-rule",
+          "caption": "A finished Rule",
+          "alt": "The finished Rule of Boulder Food Not Bombs opens with its values, starting with Solidarity Forever."
+        }
+      ]
     }
   },
   "questions": {
@@ -108,18 +159,14 @@
         "answer": "Only the people you share it with. Every Rule starts private. A Rule is public and featured only when a community asks us in writing."
       },
       {
-        "title": "Does CommunityRule use AI?",
-        "answer": "No. When you choose community details such as size or organization type, we use those answers to reorder templates and methods. Ranking is a matching table we maintain. It is not an AI or machine-learning model, it does not train on your drafts, and we do not send your data to an AI service."
-      },
-      {
         "title": "Who can we interview?",
-        "answer": "Write to {email}. We can put you in touch with a pilot community."
+        "answer": "Nathan Schneider and Dani Shipley. We can also ask Boulder Food Not Bombs and Mutual Aid Colorado. Write to {email} and we will set it up."
       }
     ]
   },
   "closing": {
     "title": "Writing about CommunityRule?",
-    "body": "Write to {name} at {email}. We can put you in touch with a pilot community.",
+    "body": "Write to {email}. We can put you in touch with a pilot community.",
     "button": "Email the press contact"
   }
 }

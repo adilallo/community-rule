@@ -5,12 +5,15 @@ import { wouldEmptyCreateFlowDraft } from "../create/draftHydrationUtils";
 import {
   answersVersion,
   createFlowStateHasAnswers,
+  withoutAddress,
 } from "../create/finishedAnswers";
 import { migrateLegacyCreateFlowState } from "../create/migrateLegacyCreateFlowState";
 import { prisma } from "./db";
 import { savedRuleWithContent } from "./savedRules";
 import { deleteDiskFilesForUploadIds } from "./uploads/deleteUploadedFiles";
 import { extractUploadIdsFromUnknown } from "./uploads/extractUploadIds";
+import { isNamedNowhere } from "./uploads/namedNowhere";
+import { holdUploads, lockUploads } from "./uploads/uploadsLock";
 import { publishRuleBodySchema } from "./validation/createFlowSchemas";
 
 /**
@@ -22,11 +25,12 @@ export type DraftVersion = { revision?: Date; answers?: string };
 /** A save can wait behind a cleanup, and a cleanup behind a save. */
 export const DRAFT_TRANSACTION_TIMEOUT_MS = 15_000;
 
-/** Everything that decides about a draft holds this lock. */
+/** Everything that decides about a draft holds these two locks. */
 export async function lockedDraft(
   tx: Prisma.TransactionClient,
   userId: string,
 ): Promise<RuleDraft | null> {
+  await holdUploads(tx);
   await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${userId}, 1))`;
   return tx.ruleDraft.findUnique({ where: { userId } });
 }
@@ -50,13 +54,6 @@ function isVersion(draft: RuleDraft, version: DraftVersion): boolean {
     version.answers !== undefined &&
     answersVersion(stored) === version.answers
   );
-}
-
-/** The address says where a login link went. It is no answer about a community. */
-export function withoutAddress(
-  answers: CreateFlowState | null,
-): CreateFlowState {
-  return { ...answers, communitySaveEmail: undefined };
 }
 
 /**
@@ -104,27 +101,27 @@ async function removeDraft(
  * lock goes first, so its files are looked up here and not before.
  */
 async function deleteUnusedFiles(
-  userId: string,
   ids: string[],
   published: unknown,
 ): Promise<void> {
-  if (ids.length === 0) return;
-  const unused = await prisma.$transaction(
+  const used = new Set(extractUploadIdsFromUnknown(published));
+  const candidates = ids.filter((id) => !used.has(id.toLowerCase()));
+  if (candidates.length === 0) return;
+  await prisma.$transaction(
     async (tx) => {
-      const current = await lockedDraft(tx, userId);
-      const used = new Set(
-        extractUploadIdsFromUnknown([current?.payload, published]),
-      );
-      const candidates = ids.filter((id) => !used.has(id.toLowerCase()));
-      if (candidates.length === 0) return [];
-      return tx.$queryRaw<{ id: string }[]>`
-        DELETE FROM "Upload"
+      await lockUploads(tx);
+      const unused = await tx.$queryRaw<{ id: string }[]>`
+        SELECT "id" FROM "Upload"
         WHERE "id" = ANY(${candidates}) AND "draftId" IS NULL AND "ruleId" IS NULL
-        RETURNING "id"`;
+          AND ${isNamedNowhere}`;
+      // A row left here goes with the daily cleanup.
+      const gone = await deleteDiskFilesForUploadIds(
+        unused.map((row) => row.id),
+      );
+      await tx.upload.deleteMany({ where: { id: { in: gone } } });
     },
     { timeout: DRAFT_TRANSACTION_TIMEOUT_MS },
   );
-  await deleteDiskFilesForUploadIds(unused.map((row) => row.id));
 }
 
 /**
@@ -144,7 +141,7 @@ export async function deleteRuleDraftForUser(
     },
     { timeout: DRAFT_TRANSACTION_TIMEOUT_MS },
   );
-  await deleteUnusedFiles(userId, files, published);
+  await deleteUnusedFiles(files, published);
 }
 
 /** True when Finish already made a Rule of exactly these answers. */
@@ -217,6 +214,6 @@ export async function saveRuleDraftForUser(
     },
     { timeout: DRAFT_TRANSACTION_TIMEOUT_MS },
   );
-  await deleteUnusedFiles(userId, files, payload);
+  await deleteUnusedFiles(files, payload);
   return result;
 }

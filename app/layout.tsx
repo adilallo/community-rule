@@ -1,8 +1,7 @@
 import { Inter, Bricolage_Grotesque } from "next/font/google";
 import type { Metadata, Viewport } from "next";
-import { Suspense, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { headers } from "next/headers";
-import { connection } from "next/server";
 import messages from "../messages/en/index";
 import { ASSETS, getAssetPath } from "../lib/assetUtils";
 import { enabledPages } from "../lib/pageSwitches";
@@ -11,14 +10,14 @@ import {
   originFromHost,
   resolveRequestHost,
 } from "../lib/siteMetadata";
-import { umamiPublicPaths, umamiTracker } from "../lib/umami";
-import UmamiScript from "./_components/UmamiScript";
+import LiveRegions from "./_components/LiveRegions";
+import PageFocus from "./_components/PageFocus";
+import VisitCounter from "./_components/VisitCounter";
 import { EnabledPagesProvider } from "./contexts/EnabledPagesContext";
 import "./globals.css";
 
 // Session chrome (`ConditionalNavigation`) lives in `(marketing)`, `(app)`, and
-// `(admin)` layouts, behind `<Suspense>`, so the static shell can prerender while
-// the header streams with the request cookie.
+// `(admin)` layouts, where it reads the request cookie.
 //
 // MessagesProvider + AuthModalProvider are mounted per route group (Phase 4b):
 // `(marketing)` gets a trimmed slice without `create.*` (~41 KB gzipped saved
@@ -130,26 +129,13 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-async function Umami() {
-  await connection();
-  const umami = umamiTracker();
-  if (!umami) return null;
-  return (
-    <UmamiScript
-      src={umami.src}
-      data-website-id={umami.websiteId}
-      publicPaths={umamiPublicPaths()}
-    />
-  );
-}
-
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" className="font-sans">
       <body className={`${inter.variable} ${bricolageGrotesque.variable}`}>
-        <Suspense fallback={null}>
-          <Umami />
-        </Suspense>
+        <VisitCounter />
+        <LiveRegions />
+        <PageFocus />
         <div className="mx-auto flex min-h-screen w-full max-w-[1920px] flex-col">
           <EnabledPagesProvider pages={enabledPages()}>
             {children}

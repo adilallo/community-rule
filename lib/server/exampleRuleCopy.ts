@@ -8,6 +8,7 @@ import {
   consumeAccountNewRule,
 } from "./accountCaps";
 import { prisma } from "./db";
+import { holdUploads } from "./uploads/uploadsLock";
 import { makeCopyRuleBodySchema } from "./validation/createFlowSchemas";
 import { readLimitedJson } from "./validation/requestBody";
 import { jsonFromZodError } from "./validation/zodHttp";
@@ -35,15 +36,18 @@ export async function saveExampleCopy(
     return capReached(ACCOUNT_RULE_CAP_MESSAGE);
   }
 
-  const newRule = await prisma.publishedRule.create({
-    data: {
-      userId,
-      title: parsed.data.title,
-      summary: null,
-      document: document as Prisma.InputJsonValue,
-      uneditedCopy: true,
-    },
-  });
+  const [, newRule] = await prisma.$transaction([
+    holdUploads(prisma),
+    prisma.publishedRule.create({
+      data: {
+        userId,
+        title: parsed.data.title,
+        summary: null,
+        document: document as Prisma.InputJsonValue,
+        uneditedCopy: true,
+      },
+    }),
+  ]);
 
   return NextResponse.json({
     rule: {
