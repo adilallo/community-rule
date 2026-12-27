@@ -69,6 +69,13 @@ shared database.** Use the pre-release command to give them a fresh one.
 - `inviteSessionDatabase` calls every route under `app/api` with an opened
   invitation and expects a signed-out visitor's answer everywhere except for
   the invited Rule.
+- `loginLinkUploadsDatabase` checks who can open a guest's logo once a login
+  link carries their draft. It runs the daily cleanup on the whole database.
+- `uploadCleanupDatabase` checks that the daily cleanup keeps a logo or a
+  guest Rule that is saved or claimed while it runs. It also bundles
+  `scripts/prune-sessions.ts` and runs it with a temporary upload folder,
+  without one, and with a file that cannot be deleted.
+  It needs a loopback host, an explicit port and a matching database name.
 - `tests/unit/seedPilotRulesDatabase.test.ts` and
   `tests/unit/seedTeamRuleDatabase.test.ts` rewrite and delete Rules with
   a pilot’s name or the team Rule’s name. Each uses two connections to
@@ -96,6 +103,9 @@ E2E_SERVER_LOG=/tmp/dev.log BASE_URL=http://127.0.0.1:3140 \
   tests/e2e/invite-login.spec.ts tests/e2e/reopen-edited-rule.spec.ts \
   --project=chromium
 ```
+
+**A guest's logo on the save link** (`tests/e2e/save-link-logo.spec.ts`): the
+same server and `E2E_SERVER_LOG`, with `UPLOAD_ROOT` set to a throwaway folder.
 
 **An invitation in the browser** (`tests/e2e/opened-invitation.spec.ts`): what
 someone can do with an opened invitation and no login. The tests add their own
