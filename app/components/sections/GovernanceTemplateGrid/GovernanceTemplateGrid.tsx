@@ -23,7 +23,6 @@ export interface GovernanceTemplateGridProps {
    */
   hasSize?: boolean;
   className?: string;
-  cardClassName?: string;
 }
 
 /** Two cards across from 640, large cards from 1024. */
@@ -34,7 +33,6 @@ export function GovernanceTemplateGrid({
   titleAs,
   hasSize = true,
   className = "",
-  cardClassName = "",
 }: GovernanceTemplateGridProps) {
   return (
     <div
@@ -49,7 +47,7 @@ export function GovernanceTemplateGrid({
           sizeLabel={hasSize ? card.size : undefined}
           size="M"
           titleAs={titleAs}
-          className={`h-full select-none lg:rule-l ${cardClassName}`.trim()}
+          className="h-full select-none lg:rule-l"
           icon={
             <Image
               src={getAssetPath(card.iconPath)}
