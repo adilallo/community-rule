@@ -20,7 +20,6 @@ function LogoUploadView({
   communityName,
   groupRef,
   fileInputRef,
-  fileInputLabel,
   accept,
   pictureSrc,
   pictureAlt,
@@ -75,10 +74,8 @@ function LogoUploadView({
       <input
         ref={fileInputRef}
         type="file"
-        className="sr-only"
-        tabIndex={-1}
+        hidden
         accept={accept}
-        aria-label={fileInputLabel}
         onChange={onFileChange}
       />
       <div
