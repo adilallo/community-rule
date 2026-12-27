@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { PrismaClient, type Prisma } from "@prisma/client";
-import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import {
   TEAM_RULE_DRAFT_TITLE,
   TEAM_RULE_TITLE,
@@ -8,6 +8,7 @@ import {
 } from "../../lib/create/teamRule";
 import { RULE_VISIBILITY } from "../../lib/ruleVisibility";
 import { seedTeamRule } from "../../prisma/seed/teamRule";
+import { onThrowawayDatabase } from "../utils/throwawayDatabase";
 
 const databaseUrl = process.env.TEST_DATABASE_URL?.trim() ?? "";
 
@@ -26,35 +27,53 @@ describe.skipIf(databaseUrl === "")("Team Rule seed on Postgres", () => {
     title: { in: [TEAM_RULE_DRAFT_TITLE, TEAM_RULE_TITLE] },
   };
 
+  let hasFixtures = false;
+
+  beforeAll(async () => {
+    await onThrowawayDatabase(seeder, databaseUrl, async () => {});
+    await onThrowawayDatabase(visitor, databaseUrl, async () => {});
+  });
+
   beforeEach(async () => {
-    await visitor.publishedRule.deleteMany({ where: named });
-    await visitor.user.upsert({
-      where: { id: member },
-      create: { id: member, email: `${member}@example.org` },
-      update: {},
+    await onThrowawayDatabase(visitor, databaseUrl, async (tx) => {
+      await tx.publishedRule.deleteMany({ where: named });
+      await tx.user.upsert({
+        where: { id: member },
+        create: { id: member, email: `${member}@example.org` },
+        update: {},
+      });
     });
+    hasFixtures = true;
   });
 
   afterAll(async () => {
-    await visitor.publishedRule.deleteMany({ where: named });
-    await visitor.user.deleteMany({ where: { id: member } });
-    await Promise.all([seeder.$disconnect(), visitor.$disconnect()]);
+    try {
+      if (!hasFixtures) return;
+      await onThrowawayDatabase(visitor, databaseUrl, async (tx) => {
+        await tx.publishedRule.deleteMany({ where: named });
+        await tx.user.deleteMany({ where: { id: member } });
+      });
+    } finally {
+      await Promise.all([seeder.$disconnect(), visitor.$disconnect()]);
+    }
   });
 
   const addClaimed = (
     data: Partial<Prisma.PublishedRuleUncheckedCreateInput> = {},
   ) =>
-    visitor.publishedRule.create({
-      data: {
-        title: TEAM_RULE_TITLE,
-        summary: "Ours",
-        document: {},
-        seeded: true,
-        visibility: RULE_VISIBILITY.public_and_featured,
-        claimTokenHash: randomUUID(),
-        ...data,
-      },
-    });
+    onThrowawayDatabase(visitor, databaseUrl, (tx) =>
+      tx.publishedRule.create({
+        data: {
+          title: TEAM_RULE_TITLE,
+          summary: "Ours",
+          document: {},
+          seeded: true,
+          visibility: RULE_VISIBILITY.public_and_featured,
+          claimTokenHash: randomUUID(),
+          ...data,
+        },
+      }),
+    );
   const stored = (id: string) =>
     visitor.publishedRule.findUniqueOrThrow({ where: { id } });
 
@@ -68,10 +87,12 @@ describe.skipIf(databaseUrl === "")("Team Rule seed on Postgres", () => {
             async updateMany({ args, query }) {
               if (!taken) {
                 taken = true;
-                await visitor.publishedRule.update({
-                  where: { id },
-                  data: { userId: member, claimTokenHash: null },
-                });
+                await onThrowawayDatabase(visitor, databaseUrl, (tx) =>
+                  tx.publishedRule.update({
+                    where: { id },
+                    data: { userId: member, claimTokenHash: null },
+                  }),
+                );
               }
               return query(args);
             },

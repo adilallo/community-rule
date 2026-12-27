@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { fireEvent } from "@testing-library/react";
+import { fireEvent, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import "@testing-library/jest-dom/vitest";
 import { renderWithProviders as render, screen } from "../utils/test-utils";
@@ -55,43 +55,94 @@ describe("TemplateCustomizeDialog", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("asks to discard unsaved words when the overlay is dismissed", async () => {
-    const user = userEvent.setup();
-    const onClose = vi.fn();
-    render(
-      <TemplateCustomizeDialog
-        isOpen
-        templateTitle="Consensus"
-        valuesCount={3}
-        cardsCount={10}
-        initialTitle=""
-        initialDescription=""
-        initialLocation=""
-        onClose={onClose}
-        onContinue={() => undefined}
-      />,
-    );
+  describe("leaving", () => {
+    function open(onClose: () => void) {
+      render(
+        <TemplateCustomizeDialog
+          isOpen
+          templateTitle="Consensus"
+          valuesCount={3}
+          cardsCount={10}
+          initialTitle=""
+          initialDescription=""
+          initialLocation=""
+          onClose={onClose}
+          onContinue={() => undefined}
+        />,
+      );
+    }
+    const nameField = () =>
+      screen.getByRole("textbox", { name: /what is your community called/i });
+    const question = () =>
+      screen.queryByRole("dialog", { name: "Leave Customize without saving?" });
+    const pressOutside = () => {
+      const overlay = screen.getByRole("dialog").parentElement!;
+      fireEvent.pointerDown(overlay);
+      fireEvent.pointerUp(overlay);
+    };
 
-    await user.type(
-      screen.getByRole("textbox", { name: /what is your community called/i }),
-      "Juniper Street",
-    );
-    const overlay = screen.getByRole("dialog").parentElement;
-    expect(overlay).not.toBeNull();
-    fireEvent.pointerDown(overlay!);
-    fireEvent.pointerUp(overlay!);
+    it.each([
+      ["Escape", () => userEvent.keyboard("{Escape}")],
+      [
+        "Close",
+        () => userEvent.click(screen.getByRole("button", { name: /close/i })),
+      ],
+      ["a press outside", async () => pressOutside()],
+    ])("asks on %s once something is typed", async (_way, leave) => {
+      const user = userEvent.setup();
+      const onClose = vi.fn();
+      open(onClose);
+      await user.type(nameField(), "Juniper Street");
+      await leave();
 
-    expect(
-      await screen.findByRole("heading", {
-        name: "Discard unsaved changes?",
-      }),
-    ).toBeInTheDocument();
-    expect(onClose).not.toHaveBeenCalled();
-    await user.click(screen.getByRole("button", { name: "Keep editing" }));
-    expect(onClose).not.toHaveBeenCalled();
-    expect(
-      screen.getByRole("textbox", { name: /what is your community called/i }),
-    ).toHaveValue("Juniper Street");
+      const asked = within(question()!);
+      expect(
+        asked.getByText("The answers you typed will be lost."),
+      ).toBeInTheDocument();
+      expect(
+        asked
+          .getAllByRole("button")
+          .map((button) => button.textContent)
+          .slice(-2),
+      ).toEqual(["Leave", "Keep writing"]);
+      expect(onClose).not.toHaveBeenCalled();
+
+      await user.click(asked.getByRole("button", { name: "Keep writing" }));
+      expect(question()).toBeNull();
+      expect(onClose).not.toHaveBeenCalled();
+      expect(nameField()).toHaveValue("Juniper Street");
+
+      await leave();
+      await user.click(
+        within(question()!).getByRole("button", { name: "Leave" }),
+      );
+      expect(onClose).toHaveBeenCalledOnce();
+    });
+
+    it("keeps the answers on Escape in the question", async () => {
+      const user = userEvent.setup();
+      const onClose = vi.fn();
+      open(onClose);
+      await user.type(nameField(), "Juniper Street");
+      await user.keyboard("{Escape}");
+      expect(question()).not.toBeNull();
+      await user.keyboard("{Escape}");
+      expect(question()).toBeNull();
+      expect(onClose).not.toHaveBeenCalled();
+      expect(nameField()).toHaveValue("Juniper Street");
+      expect(nameField()).toHaveFocus();
+    });
+
+    it("does not ask when nothing changed", async () => {
+      const user = userEvent.setup();
+      const onClose = vi.fn();
+      open(onClose);
+      await user.type(nameField(), "J");
+      await user.clear(nameField());
+      await user.keyboard("{Escape}");
+      expect(question()).toBeNull();
+      expect(onClose).toHaveBeenCalledOnce();
+    });
   });
 
   it("shows Cancel until there is a name, then Continue", async () => {

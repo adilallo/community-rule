@@ -325,6 +325,54 @@ for (const width of [1280, 390]) {
 }
 
 for (const width of [1280, 390]) {
+  test(`leaving Customize asks about typed answers by keyboard at ${width}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 800 });
+    await page.goto("/create/review-template/consensus", {
+      waitUntil: "networkidle",
+    });
+    const open = page.getByRole("button", { name: "Customize", exact: true });
+    const name = page
+      .getByRole("dialog")
+      .getByRole("textbox", { name: /what is your community called/i });
+    const question = page.getByRole("dialog", {
+      name: "Leave Customize without saving?",
+    });
+
+    await open.click();
+    await expect(name).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+
+    await open.click();
+    await name.fill("Fern Street Garden");
+    await page.keyboard.press("Escape");
+    await expect(question).toBeVisible();
+    const leave = question.getByRole("button", { name: "Leave" });
+    const keep = question.getByRole("button", { name: "Keep writing" });
+    const [leaveBox, keepBox] = [
+      (await leave.boundingBox())!,
+      (await keep.boundingBox())!,
+    ];
+    expect(leaveBox.x + leaveBox.width).toBeLessThanOrEqual(keepBox.x);
+    expect(keepBox.x + keepBox.width).toBeLessThanOrEqual(width);
+
+    await keep.focus();
+    await page.keyboard.press("Enter");
+    await expect(question).toHaveCount(0);
+    await expect(name).toHaveValue("Fern Street Garden");
+    await expect(name).toBeFocused();
+
+    await page.keyboard.press("Escape");
+    await leave.focus();
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(page).toHaveURL(/\/create\/review-template\/consensus/);
+  });
+}
+
+for (const width of [1280, 390]) {
   test(`one-line fields are 44 tall at ${width}`, async ({ page }) => {
     await page.setViewportSize({ width, height: width === 390 ? 844 : 800 });
     await page.goto("/create/community-name", { waitUntil: "networkidle" });
