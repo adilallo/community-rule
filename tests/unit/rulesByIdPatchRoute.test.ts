@@ -14,6 +14,8 @@ vi.mock("../../lib/server/env", () => ({
 
 vi.mock("../../lib/server/db", () => ({
   prisma: {
+    $executeRaw: async () => 1,
+    $transaction: (writes: unknown[]) => Promise.all(writes),
     publishedRule: {
       findUnique: (...args: unknown[]) => findUniqueMock(...args),
       update: (...args: unknown[]) => updateMock(...args),

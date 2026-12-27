@@ -74,6 +74,7 @@ export interface UploadViewProps {
   uploadButtonLabel: string;
   previewSrc?: string;
   previewAlt: string;
+  onPreviewError: () => void;
   fileName?: string;
   onClick?: () => void;
   onDragOver: (_event: React.DragEvent<HTMLDivElement>) => void;
