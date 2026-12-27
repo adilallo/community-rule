@@ -1,18 +1,15 @@
 import { act, render, screen } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import "@testing-library/jest-dom/vitest";
+import PageFocus from "../../app/_components/PageFocus";
 
 const nav = vi.hoisted(() => ({ pathname: "/learn" }));
 vi.mock("next/navigation", () => ({ usePathname: () => nav.pathname }));
 
-async function openSite(path: string) {
-  // A fresh module stands for a fresh document.
-  vi.resetModules();
-  const { default: PageHeadingFocus } =
-    await import("../../app/(marketing)/_components/PageHeadingFocus");
+function openSite(path: string) {
   const page = () => (
     <>
-      <PageHeadingFocus />
+      <PageFocus />
       <main id="main-content">
         <h1 key={nav.pathname}>{nav.pathname}</h1>
       </main>
@@ -32,15 +29,9 @@ async function openSite(path: string) {
   };
 }
 
-describe("PageHeadingFocus", () => {
-  beforeEach(() => {
-    vi.spyOn(performance, "getEntriesByType").mockReturnValue([
-      { name: "http://localhost:3000/learn" } as PerformanceEntry,
-    ]);
-  });
-
-  it("leaves focus alone on a first load, then moves it to each new heading", async () => {
-    const follow = await openSite("/learn");
+describe("focus on the page heading", () => {
+  it("leaves focus alone on a first load, then moves it to each new heading", () => {
+    const follow = openSite("/learn");
     expect(document.body).toHaveFocus();
     follow("/about");
     expect(screen.getByRole("heading", { name: "/about" })).toHaveFocus();
@@ -48,13 +39,14 @@ describe("PageHeadingFocus", () => {
     expect(screen.getByRole("heading", { name: "/learn" })).toHaveFocus();
   });
 
-  it("moves focus on the first public page reached from another part of the site", async () => {
-    await openSite("/about");
+  it("moves focus on the first public page reached from another part of the site", () => {
+    const follow = openSite("/profile");
+    follow("/about");
     expect(screen.getByRole("heading", { name: "/about" })).toHaveFocus();
   });
 
-  it("leaves Back and links to a heading alone", async () => {
-    const follow = await openSite("/learn");
+  it("leaves Back and links to a heading alone", () => {
+    const follow = openSite("/learn");
     follow("/about", true);
     expect(document.body).toHaveFocus();
     follow("/workshops#sign-up");

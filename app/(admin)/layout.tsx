@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Suspense, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import ConditionalNavigation from "../components/navigation/ConditionalNavigation";
 import SkipToContent from "../components/navigation/SkipToContent";
 import { MessagesProvider } from "../contexts/MessagesContext";
@@ -24,9 +24,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
     <MessagesProvider messages={messages}>
       <AuthModalProvider>
         <SkipToContent />
-        <Suspense fallback={null}>
-          <ConditionalNavigation />
-        </Suspense>
+        <ConditionalNavigation />
         <main
           id={MAIN_CONTENT_ID}
           tabIndex={-1}

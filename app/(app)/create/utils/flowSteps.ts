@@ -276,10 +276,17 @@ export function isValidStep(
   );
 }
 
-/** Resume a saved draft on the screen it was left on. */
+/**
+ * Resume a saved draft on the screen it was left on. An edit of a finished Rule
+ * opens on that Rule, because the questions would offer to finish a new one.
+ */
 export function resumeCreateFlowStep(
-  state: { currentStep?: CreateFlowStep } | null | undefined,
+  state:
+    | Pick<CreateFlowState, "currentStep" | "editingPublishedRuleId">
+    | null
+    | undefined,
 ): CreateFlowStep {
+  if (state?.editingPublishedRuleId?.trim()) return "edit-rule";
   const step = state?.currentStep;
   if (step && isValidStep(step)) return step;
   return FIRST_STEP;

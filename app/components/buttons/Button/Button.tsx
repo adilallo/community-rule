@@ -1,4 +1,5 @@
 import { memo } from "react";
+import WorkingLabel from "./WorkingLabel";
 import type {
   SizeValue,
   ButtonTypeValue,
@@ -47,11 +48,17 @@ interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
    */
   hasText?: boolean;
   /**
-   * Figma `State=Loading`: a spinner before the label, in the resting colors.
-   * The button ignores clicks but keeps focus.
+   * Figma `State=Loading`. The button ignores clicks but keeps focus. With
+   * `loadingText` it stays in the pressed gray and its word changes, else a
+   * spinner stands before the label.
    * @default false
    */
   loading?: boolean;
+  /**
+   * The word after 300 ms of `loading`, for example "Sending". Always pass it,
+   * not only while loading: the button keeps room for it from the start.
+   */
+  loadingText?: string;
   className?: string;
   disabled?: boolean;
   type?: "button" | "submit" | "reset";
@@ -92,7 +99,7 @@ type ButtonVariant =
   | "danger-inverse";
 
 const VARIANT_CLASS: Record<ButtonVariant, string> = {
-  filled: `bg-[var(--color-surface-invert-primary)] text-[var(--button-label,var(--color-content-invert-primary))] outline-transparent hover:text-[var(--color-content-invert-brand-primary)] hover:outline-[var(--color-border-invert-brand-primary)] hover:[--edge:var(--button-edge-filled-hover)] active:bg-[var(--color-surface-invert-brand-primary)] active:text-[var(--color-content-invert-primary)] active:outline-[var(--color-border-invert-brand-primary)] ${FOCUS_DEFAULT} ${DISABLED_DEFAULT}`,
+  filled: `bg-[var(--color-surface-invert-primary)] text-[var(--button-label,var(--color-content-invert-primary))] outline-transparent hover:text-[var(--color-content-invert-brand-primary)] hover:outline-[var(--color-border-invert-brand-primary)] hover:[--edge:var(--button-edge-filled-hover)] active:bg-[var(--color-gray-150)] active:text-[var(--color-content-invert-primary)] active:outline-transparent ${FOCUS_DEFAULT} ${DISABLED_DEFAULT}`,
   "filled-inverse": `bg-[var(--color-surface-default-secondary)] text-[var(--button-inverse-label,var(--color-content-default-primary))] outline-transparent hover:text-[var(--button-inverse-label-hover,var(--color-content-default-brand-primary))] hover:outline-[var(--color-border-default-brand-primary)] hover:[--edge:var(--button-edge-filled-hover)] active:bg-[var(--color-surface-default-brand-primary)] active:text-[var(--color-content-default-primary)] active:outline-[var(--color-border-default-brand-primary)] ${FOCUS_INVERSE} ${DISABLED_INVERSE}`,
   outline: `bg-transparent text-[var(--color-content-default-primary)] outline-[var(--color-border-invert-primary)] hover:text-[var(--color-content-default-brand-primary)] hover:outline-[var(--color-border-default-brand-primary)] active:text-[var(--color-content-default-primary)] active:outline-[var(--color-border-default-brand-primary)] ${FOCUS_DEFAULT} ${DISABLED_DEFAULT}`,
   "outline-inverse": `bg-transparent text-[var(--color-content-invert-primary)] outline-[var(--color-border-default-primary)] hover:text-[var(--color-content-invert-brand-primary)] hover:outline-[var(--color-border-invert-brand-primary)] active:text-[var(--color-content-invert-primary)] active:outline-[var(--color-border-invert-brand-primary)] ${FOCUS_INVERSE} ${DISABLED_INVERSE}`,
@@ -102,10 +109,11 @@ const VARIANT_CLASS: Record<ButtonVariant, string> = {
   "danger-inverse": `bg-transparent text-[var(--color-content-invert-negative-primary)] outline-[var(--color-border-invert-negative-primary)] active:bg-[var(--color-surface-default-negative-primary)] active:text-[var(--color-content-default-primary)] active:outline-[var(--color-border-default-negative-primary)] ${FOCUS_INVERSE} ${DISABLED_INVERSE}`,
 };
 
-// Hover and focus change color and edge only. Scale is for the press alone:
-// on hover it blurs the label.
+const FILLED_WORKING =
+  "aria-busy:bg-[var(--color-gray-150)] aria-busy:text-[var(--color-content-invert-primary)] aria-busy:outline-transparent";
+
 const BASE_CLASS =
-  "inline-flex items-center justify-center box-border whitespace-nowrap shrink-0 touch-manipulation [-webkit-tap-highlight-color:transparent] rounded-[var(--radius-full)] font-inter cursor-pointer [--edge:var(--button-edge)] active:[--edge:var(--button-edge-active)] outline-solid outline-[length:var(--edge)] outline-offset-[calc(var(--edge)*-1)] transition-[transform,color,background-color,outline-color,box-shadow] duration-150 ease-out active:scale-[0.98] disabled:outline-transparent disabled:cursor-not-allowed disabled:active:scale-100";
+  "inline-flex items-center justify-center box-border whitespace-nowrap shrink-0 touch-manipulation [-webkit-tap-highlight-color:transparent] rounded-[var(--radius-full)] font-inter cursor-pointer [--edge:var(--button-edge)] active:[--edge:var(--button-edge-active)] outline-solid outline-[length:var(--edge)] outline-offset-[calc(var(--edge)*-1)] motion-control disabled:outline-transparent disabled:cursor-not-allowed";
 
 const ICON_CLASS =
   "flex size-[var(--button-icon)] shrink-0 items-center justify-center [&>svg]:size-full [&>img]:size-full";
@@ -123,6 +131,7 @@ const Button = memo<ButtonProps>(
     hasTrailingIcon = Boolean(trailingIcon),
     hasText = true,
     loading = false,
+    loadingText,
     className = "",
     disabled = false,
     type: htmlType = "button",
@@ -137,11 +146,13 @@ const Button = memo<ButtonProps>(
     const variant: ButtonVariant =
       palette === "inverse" ? `${base}-inverse` : base;
 
-    const combinedStyles = `${BASE_CLASS} ${SIZE_CLASS[size]} ${VARIANT_CLASS[variant]} ${className}`;
+    const workingClass =
+      variant === "filled" && loadingText ? FILLED_WORKING : "";
+    const combinedStyles = `${BASE_CLASS} ${SIZE_CLASS[size]} ${VARIANT_CLASS[variant]} ${workingClass} ${className}`;
 
     const sharedA11y = {
       ...(ariaLabel && { "aria-label": ariaLabel }),
-      ...((disabled || loading) && { "aria-disabled": true }),
+      ...(disabled && { "aria-disabled": true }),
       ...(loading && { "aria-busy": true }),
       tabIndex: disabled ? -1 : 0,
     };
@@ -152,7 +163,7 @@ const Button = memo<ButtonProps>(
 
     const content = (
       <>
-        {loading ? (
+        {loading && !loadingText ? (
           <span
             aria-hidden
             className="size-[var(--button-spinner)] shrink-0 animate-spin rounded-full border-2 border-current border-r-transparent"
@@ -162,7 +173,15 @@ const Button = memo<ButtonProps>(
             {leadingIcon}
           </span>
         ) : null}
-        {hasText ? children : null}
+        {hasText && loadingText ? (
+          <WorkingLabel
+            label={children}
+            workingLabel={loadingText}
+            working={loading}
+          />
+        ) : hasText ? (
+          children
+        ) : null}
         {hasTrailingIcon && trailingIcon ? (
           <span aria-hidden className={ICON_CLASS}>
             {trailingIcon}

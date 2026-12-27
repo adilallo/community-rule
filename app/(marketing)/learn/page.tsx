@@ -51,10 +51,10 @@ const GUIDE_CARD = { cover: "guide-card-poster.webp", color: "#D1BDF3" };
 
 const CASE_STUDY_LINK_CLASS = [
   CASE_STUDY_TILE_RADIUS_CLASS,
-  "block max-w-full cursor-pointer outline-none transition-[opacity,transform] duration-200",
+  "block max-w-full cursor-pointer outline-none motion-control",
   "hover:opacity-95",
   "focus-visible:shadow-[var(--shadow-focus-default)]",
-  "active:scale-[0.98]",
+  "active:opacity-90",
 ].join(" ");
 
 const GROUP_MARKS = [
@@ -123,7 +123,7 @@ export default function LearnPage() {
   });
 
   const caseStudyLinks = page.caseStudyTiles.links;
-  const caseStudySurfaces = ["lavender", "neutral", "rose"] as const;
+  const caseStudySurfaces = ["blue", "neutral", "rose"] as const;
   const caseStudyAlts = [
     page.caseStudyTiles.mutualAidColoradoAlt,
     page.caseStudyTiles.foodNotBombsAlt,
