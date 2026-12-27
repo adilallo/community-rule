@@ -85,6 +85,32 @@ describe("findCopiedNameHit", () => {
     });
   });
 
+  it("finds the name in a section added to a value", () => {
+    expect(
+      findCopiedNameHit(
+        {
+          coreValues: [{ chipId: "care", label: "Care", meaning: "We care." }],
+          customMethodCardFieldBlocksById: {
+            care: [
+              {
+                kind: "text",
+                id: "b1",
+                blockTitle: "How we welcome people",
+                placeholderText: "Say hello from Juniper Street Food Share.",
+              },
+            ],
+          },
+        },
+        "Juniper Street Food Share",
+      ),
+    ).toEqual({
+      categoryName: "Values",
+      entryTitle: "Care",
+      lines: 1,
+      isOneEntry: true,
+    });
+  });
+
   it("returns null when the name is gone", () => {
     expect(
       findCopiedNameHit(

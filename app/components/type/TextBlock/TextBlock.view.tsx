@@ -95,7 +95,7 @@ function TextBlockView({
 
   return (
     <article
-      className={`flex min-w-0 flex-col gap-2 ${className}`.trim()}
+      className={`flex min-w-0 flex-col gap-2 wrap-anywhere ${className}`.trim()}
       data-name="TextBlock"
     >
       <h3

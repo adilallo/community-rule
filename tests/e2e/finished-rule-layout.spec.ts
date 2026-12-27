@@ -142,6 +142,55 @@ test.describe("Finished Rule layout", () => {
     });
   }
 
+  test("long names in a value's added section stay beside the Rule's line", async ({
+    page,
+  }) => {
+    const name = "Doors_and_keys_".repeat(5);
+    const fileName = `${"everyone_eats_".repeat(6)}2026.pdf`;
+    await page.addInitScript(
+      ({ rule, block }) =>
+        sessionStorage.setItem(
+          "createFlow.lastPublished",
+          JSON.stringify({
+            ...rule,
+            document: {
+              coreValues: [{ chipId: "care", label: "Care", meaning: "" }],
+              customMethodCardFieldBlocksById: { care: [block] },
+            },
+          }),
+        ),
+      {
+        rule: FINISHED_RULE,
+        block: {
+          kind: "upload",
+          id: "gate",
+          blockTitle: name,
+          fileName,
+          assetUrl: "/api/uploads/bbbbbbbb-cccc-4ddd-8eee-ffffffffffff",
+        },
+      },
+    );
+    for (const width of [390, 1280]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto("/create/completed");
+      const card = page.getByRole("article").filter({ hasText: name });
+      const { right } = await card.evaluate((node) =>
+        node.getBoundingClientRect().toJSON(),
+      );
+      for (const words of [
+        card.getByRole("heading", { name }),
+        card.getByRole("link", { name: fileName }),
+      ]) {
+        const end = await words.evaluate((node) => {
+          const text = document.createRange();
+          text.selectNodeContents(node);
+          return text.getBoundingClientRect().right;
+        });
+        expect(end, `right edge at ${width}`).toBeLessThanOrEqual(right);
+      }
+    }
+  });
+
   test("the uploaded logo takes the Rule's color and text stops at 560", async ({
     page,
   }) => {
