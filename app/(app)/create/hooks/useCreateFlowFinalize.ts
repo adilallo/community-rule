@@ -226,7 +226,7 @@ export function useCreateFlowFinalize({
           messages.create.upload.errors.generic,
         );
       };
-      const logo = await settledLogo?.();
+      const logo = settledLogo && (await settledLogo());
       if (logo?.ok === false) {
         showLogoFailure();
         return;

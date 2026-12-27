@@ -608,6 +608,7 @@ describe("useCreateFlowFinalize", () => {
     });
     expect(result.current.isPublishing).toBe(true);
     expect(buildPublishPayload).not.toHaveBeenCalled();
+    const { finishPressedAt: newer } = pressGuestFinish();
     await act(async () => {
       finish();
       await finalizing;
@@ -615,6 +616,9 @@ describe("useCreateFlowFinalize", () => {
     expect(buildPublishPayload).toHaveBeenCalledWith(
       expect.objectContaining({ communityAvatarUrl: "/api/uploads/late" }),
     );
+    expect(
+      vi.mocked(publishRule).mock.lastCall![0].finishPressedAt,
+    ).toBeLessThan(newer);
   });
 
   it("stops with a message when that logo fails", async () => {
