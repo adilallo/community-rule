@@ -118,7 +118,7 @@ for (const width of [1280, 390, 320]) {
     await icon.click();
     const tip = dialog.getByRole("tooltip");
     await expect(tip).toHaveText(
-      "These are the signs that the value is slipping. Write things anyone could see and name.",
+      "These are signs that members are not living up to the value. Write things anyone could see and name.",
     );
     const box = (await tip.boundingBox())!;
     const edges = (await dialog.boundingBox())!;

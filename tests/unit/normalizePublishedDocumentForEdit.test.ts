@@ -146,6 +146,7 @@ describe("words of a Rule stored only as text", () => {
         "Step-by-Step Instructions",
       ),
       consensusLevel: 100,
+      consensusLevelLine: textOf("Decision-Making", "Consensus Level"),
       objectionsDeadlocks: textOf("Decision-Making", "Objections & Deadlocks"),
     });
     const conflictScope = [textOf("Conflict Management", "Applicable Scope")];

@@ -5,7 +5,7 @@ import type {
 import coreValuesMessages from "../../messages/en/create/customRule/coreValues.json";
 import decisionApproachesMessages from "../../messages/en/create/customRule/decisionApproaches.json";
 import type { PublishedMethodSelections } from "./buildPublishPayload";
-import { parseDocumentSectionsForDisplay } from "./buildPublishPayload";
+import { parseDocumentSectionsForDisplay } from "./documentSections";
 import type { CustomMethodCardFieldBlock } from "./customMethodCardFieldBlocks";
 import { CUSTOM_METHOD_CARD_WIZARD_MAX_DESCRIPTION_CHARS } from "./customMethodCardWizardConstants";
 import {
@@ -13,17 +13,18 @@ import {
   isCardAtThreeQuarters,
   readPrintedConsensusLevel,
   wizardUploadDisplaysAsImage,
+  withPrintedLevelLine,
 } from "./ruleSectionsFromMethodSelections";
-import { resolveMethodPresetIdFromLabel } from "./buildFinalReviewCategories";
+import { resolveMethodPresetIdFromLabel } from "./methodPresetFromLabel";
 import { withDecisionApproachKeyResourceScopes } from "./decisionApproachKeyResources";
 import {
   emptyCommunicationDetails,
   emptyConflictManagementDetails,
   emptyDecisionApproachDetails,
   emptyMembershipDetails,
-  methodSupportTextFor,
   resolveCoreValueChipIdFromLabel,
 } from "./finalReviewChipPresets";
+import { isLibrarySummary } from "./isLibrarySummary";
 import { enrichDisplaySection } from "./publishedDocumentToDisplaySections";
 import { templateCategoryToGroupKey } from "./templateReviewMapping";
 import type { TemplateFacetGroupKey } from "./templateReviewMapping";
@@ -222,7 +223,7 @@ function cardFromEntry(
   const isSummary =
     (filled.size > 0 || (!isLibraryCard && added.length > 0)) &&
     intro.length <= CUSTOM_METHOD_CARD_WIZARD_MAX_DESCRIPTION_CHARS &&
-    intro !== methodSupportTextFor(groupKey, methodId);
+    !isLibrarySummary(groupKey, methodId, intro);
   if (intro && !isSummary) {
     if (filled.size === 0) {
       added.unshift({ label: "", body: intro });
@@ -247,12 +248,20 @@ function cardFromEntry(
     added.splice(level.place, 0, level.block);
   }
 
+  const addedParts = added
+    .flatMap(addedPartsFromBlock)
+    .map((part, index) => ({ ...part, id: `added-${index + 1}` }));
   return {
-    sections,
+    sections:
+      level && printsLevelAgain
+        ? withPrintedLevelLine(
+            methodId,
+            { ...sections, consensusLevelLine: level.block.body.trim() },
+            addedParts,
+          )
+        : sections,
     ...(intro && isSummary ? { supportText: intro } : {}),
-    addedParts: added
-      .flatMap(addedPartsFromBlock)
-      .map((part, index) => ({ ...part, id: `added-${index + 1}` })),
+    addedParts,
   };
 }
 

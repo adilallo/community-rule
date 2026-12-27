@@ -1,8 +1,13 @@
 import type { CreateFlowState } from "../../app/(app)/create/types";
 import { buildPublishPayload } from "./buildPublishPayload";
-import { PUBLISHED_CUSTOM_RULE_SELECTION_KEYS } from "./customRuleFacets";
+import {
+  METHOD_FACET_API_SECTION_IDS,
+  PUBLISHED_CUSTOM_RULE_SELECTION_KEYS,
+} from "./customRuleFacets";
+import { methodLabelFor } from "./finalReviewChipPresets";
 import { createFlowStateHasAnswers, givenAnswers } from "./finishedAnswers";
 import { tidyHowToSuggestChanges } from "./howToSuggestChanges";
+import { isLibrarySummary } from "./isLibrarySummary";
 import type { StoredLastPublishedRule } from "./lastPublishedRule";
 import {
   createFlowStateFromPublishedRule,
@@ -12,6 +17,10 @@ import {
   keepStoredTypeAndPlace,
   withoutPickedPlace,
 } from "./publishedRuleAnalytics";
+import {
+  withComparableLevelLines,
+  withoutConsensusLevelLine,
+} from "./ruleSectionsFromMethodSelections";
 import { withoutExtraSections } from "./withoutExtraSections";
 
 function sortedIds(value: unknown): string {
@@ -71,6 +80,26 @@ function pickedValues(rows: unknown): unknown {
     .sort();
 }
 
+/**
+ * Names and summaries the community wrote. A finished Rule does not hold the
+ * library's own summary, so it comes back as today's, whatever the draft holds.
+ */
+function ownNamesAndSummaries(
+  meta: CreateFlowState["customMethodCardMetaById"],
+): unknown {
+  return Object.fromEntries(
+    Object.entries(meta ?? {}).flatMap(([id, { label, supportText }]) => {
+      const deck = METHOD_FACET_API_SECTION_IDS.find((group) =>
+        methodLabelFor(group, id),
+      );
+      if (!deck || !isLibrarySummary(deck, id, supportText)) {
+        return [[id, { label, supportText }]];
+      }
+      return label === methodLabelFor(deck, id) ? [] : [[id, { label }]];
+    }),
+  );
+}
+
 const SELECTION_KEYS = new Set<PropertyKey>(
   PUBLISHED_CUSTOM_RULE_SELECTION_KEYS,
 );
@@ -79,6 +108,18 @@ const SELECTION_KEYS = new Set<PropertyKey>(
 function comparable(key: string, value: unknown): unknown {
   if (SELECTION_KEYS.has(key)) return sortedIds(value);
   if (key === "coreValuesChipsSnapshot") return pickedValues(value);
+  if (key === "customMethodCardMetaById") {
+    return ownNamesAndSummaries(
+      value as CreateFlowState["customMethodCardMetaById"],
+    );
+  }
+  if (key === "decisionApproachDetailsById" && value) {
+    return Object.fromEntries(
+      Object.entries(
+        value as NonNullable<CreateFlowState["decisionApproachDetailsById"]>,
+      ).map(([id, details]) => [id, withoutConsensusLevelLine(details)]),
+    );
+  }
   if (key === "howToSuggestChanges") return tidyHowToSuggestChanges(value);
   return typeof value === "string" ? value.trim() : value;
 }
@@ -114,7 +155,10 @@ export function publishedRuleWasMadeFrom(
       made.ok &&
       made.title === last.title.trim() &&
       trimmedText(made.summary) === trimmedText(last.summary) &&
-      sameCopy(made.document, withoutExtraSections(last.document))
+      sameCopy(
+        withComparableLevelLines(made.document),
+        withComparableLevelLines(withoutExtraSections(last.document)),
+      )
     );
   } catch {
     return false;

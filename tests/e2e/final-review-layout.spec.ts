@@ -140,7 +140,7 @@ test.describe("Final review layout", () => {
 
     const warning = await page
       .getByRole("alert")
-      .filter({ hasText: "These still need words" })
+      .filter({ hasText: "These are still empty" })
       .boundingBox();
     const at = await middles(page);
     expect(warning!.y).toBeGreaterThanOrEqual(at.region);

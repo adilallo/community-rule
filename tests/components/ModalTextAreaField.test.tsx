@@ -6,7 +6,7 @@ import "@testing-library/jest-dom/vitest";
 import ModalTextAreaField from "../../app/(app)/create/components/ModalTextAreaField";
 import { componentTestSuite } from "../utils/componentTestSuite";
 import { renderWithProviders } from "../utils/test-utils";
-import { earlierValueMeanings } from "../../lib/create/earlierLibraryWords";
+import { isEarlierValueText } from "../../lib/create/earlierLibraryWords";
 import { SAVED_CORE_VALUES } from "../../lib/create/savedCoreValues";
 import earlier from "../fixtures/earlierLibraryWords.json";
 
@@ -83,7 +83,12 @@ describe("ModalTextAreaField behavior", () => {
 
   it("disables the textarea when disabled is true", () => {
     renderWithProviders(
-      <ModalTextAreaField label="Notes" value="" onChange={() => {}} disabled />,
+      <ModalTextAreaField
+        label="Notes"
+        value=""
+        onChange={() => {}}
+        disabled
+      />,
     );
 
     expect(screen.getByRole("textbox", { name: /Notes/i })).toBeDisabled();
@@ -148,9 +153,9 @@ describe("ModalTextAreaField behavior", () => {
       />,
     );
 
-    expect(screen.getByRole("textbox", { name: /Core principle/i })).toHaveValue(
-      "",
-    );
+    expect(
+      screen.getByRole("textbox", { name: /Core principle/i }),
+    ).toHaveValue("");
     expect(
       screen.getByText("Get a first draft for this section"),
     ).toBeInTheDocument();
@@ -310,7 +315,9 @@ describe("ModalTextAreaField behavior", () => {
             value={value}
             onChange={() => {}}
             generateDraftText={meaningNow.get(id)}
-            earlierDraftTexts={earlierValueMeanings(id)}
+            isEarlierDraftText={(text) =>
+              isEarlierValueText(id, "meaning", text)
+            }
             filledHint="These are your community's words."
             draftedHint="A first draft."
             showCount={false}
