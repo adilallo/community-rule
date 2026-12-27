@@ -8,11 +8,15 @@ import {
 } from "next/font/google";
 import type { CSSProperties, ReactNode } from "react";
 import AlsoInAnthology from "../_components/AlsoInAnthology";
-import { Blank, WriteInLines } from "../_components/WriteIn";
+import messages from "../../../../messages/en/index";
+import PrintPart from "../_components/PrintPart";
 import ZineArt from "../_components/ZineArt";
 import { ZineGrid } from "../_components/ZineLayout";
 import ZineLink from "../_components/ZineLink";
 import ZinePage, { zineMetadata } from "../_components/ZinePage";
+import { Line, Tick } from "./_components/Fields";
+import RuledField from "./_components/RuledField";
+import { MONO } from "./_components/styles";
 
 const body = IM_Fell_DW_Pica({
   subsets: ["latin"],
@@ -57,8 +61,12 @@ const CANON =
 const BLACK =
   "font-[family-name:var(--font-archivo)] font-black italic [font-stretch:125%] tracking-[-0.045em]";
 const SANS = "font-[family-name:var(--font-arimo)]";
-const MONO = "font-[family-name:var(--font-courier)]";
 const BAND = "bg-[#111111] text-white";
+/** The outline sits inside, because the words have the color of the page. */
+const SOLID = `cursor-pointer px-[18px] py-[13px] text-[16px] leading-5 font-bold whitespace-nowrap -outline-offset-4! hover:bg-[#3b3b3b] ${BAND} ${SANS}`;
+const WRITING = "border-b-[1.5px] px-0.5 py-1 text-[18px] leading-6";
+const PLEDGE =
+  "border-b-[3px] px-0.5 py-1 align-[calc(0.3775em+7px)] text-[length:max(18px,0.5em)] leading-[1.2] lg:px-1.5 lg:py-0 lg:align-[calc(0.3775em+3px)]";
 const CAPTION = `text-[14px] leading-[19px] lg:text-[length:max(12px,calc(14*var(--px)))] lg:leading-[max(16px,calc(19*var(--px)))] ${SANS}`;
 const HEAD =
   "font-[family-name:var(--font-double)] text-balance text-[27px] leading-[27.5px] tracking-[-0.02em] lg:text-[length:calc(36*var(--px))] lg:leading-[1.02]";
@@ -72,6 +80,8 @@ const HEADING = `text-[34px] leading-[1.02] lg:text-[length:calc(46*var(--px))] 
 const PASS = "max-lg:mt-[22px] max-lg:mr-[var(--r)]";
 const LINK =
   "underline decoration-1 underline-offset-[0.2em] focus-visible:outline-2 focus-visible:outline-current";
+
+const { forms } = messages.pages.blogPost;
 
 const ERROR = "error message";
 
@@ -528,15 +538,18 @@ function Section({
 
 /** Between `lg` and `lg2` this zine shrinks with the window, margins too. */
 function Columns({
+  id,
   className = "",
   children,
 }: {
+  id?: string;
   className?: string;
   children: ReactNode;
 }) {
   return (
     <ZineGrid
-      className={`max-lg:pr-9 md:max-lg:pl-[var(--m)] lg:max-lg2:px-16 ${className}`}
+      id={id}
+      className={`max-md:pr-9 md:max-lg:pr-9 md:max-lg:pl-[var(--m)] lg:max-lg2:px-16 print:p-0 ${className}`}
     >
       {children}
     </ZineGrid>
@@ -583,42 +596,45 @@ function Placed({
   );
 }
 
-function Slip() {
+function Slip({ number }: { number: number }) {
   return (
     <div
-      className={`relative rounded-t-[14px] border border-current bg-white px-4 pt-[23px] pb-[26px] text-[15px] leading-[19px] lg:px-[calc(26*var(--px))] lg:pt-[calc(27*var(--px))] lg:pb-[calc(34*var(--px))] lg:text-[length:max(12px,calc(16*var(--px)))] lg:leading-5 ${SANS}`}
+      role="group"
+      aria-label={forms.slip.replace("{number}", String(number))}
+      className={`relative rounded-t-[14px] border border-current bg-white px-4 pt-[23px] pb-[26px] print:break-inside-avoid print:px-[10pt] print:pt-[8pt] print:pb-[14pt] text-[15px] leading-[19px] lg:px-[calc(26*var(--px))] lg:pt-[calc(27*var(--px))] lg:pb-[calc(34*var(--px))] lg:text-[length:max(12px,calc(16*var(--px)))] lg:leading-5 ${SANS}`}
     >
-      <h4 className="flex items-end gap-3 font-[family-name:var(--font-double)] text-[26px] leading-7 tracking-[-0.02em]">
+      <label className="flex items-end gap-3 font-[family-name:var(--font-double)] text-[26px] leading-7 tracking-[-0.02em]">
         Caller
-        <Blank className="grow" />
-      </h4>
+        <Line className={`w-0 grow ${WRITING}`} />
+      </label>
       <ol>
         {[1, 2, 3].map((person) => (
-          <li key={person} className="mt-[18px] flex lg:mt-5">
+          <li key={person} className="mt-[18px] flex print:mt-[6pt] lg:mt-5">
             <span
               aria-hidden="true"
               className={`w-[34px] shrink-0 text-[27px] leading-[0.9] ${BLACK}`}
             >
               {person}
             </span>
-            <span className="grid grow gap-[5px] pt-[5px]">
+            <span
+              role="group"
+              aria-label={forms.person.replace("{number}", String(person))}
+              className="grid grow gap-[5px] pt-[5px]"
+            >
               {["First name", "Phone", "Language"].map((field) => (
                 <span
                   key={field}
                   className="flex items-end gap-2.5 whitespace-nowrap max-[375px]:flex-wrap max-[375px]:last:-mt-[5px]"
                 >
-                  <span className="flex h-[33px] grow items-end gap-2.5 max-[375px]:w-full">
+                  <label className="flex h-[33px] grow items-end gap-2.5 max-[375px]:w-full">
                     {field}
-                    <Blank className="grow" />
-                  </span>
+                    <Line className={`w-0 grow ${WRITING}`} />
+                  </label>
                   {field === "Language" ? (
-                    <span className="flex items-center gap-2.5">
+                    <label className="flex items-center gap-2.5">
                       No answer
-                      <span
-                        aria-hidden="true"
-                        className="size-6 border border-current bg-white"
-                      />
-                    </span>
+                      <Tick />
+                    </label>
                   ) : null}
                 </span>
               ))}
@@ -1820,6 +1836,7 @@ export default function CouldWeLeaveTomorrow() {
             </p>
           </div>
           <ul
+            id="the-count-form"
             className={`mt-[22px] grid border border-current bg-white px-[18px] pt-[22px] pb-1 text-[15px] leading-[19px] font-bold max-lg:mr-[calc(var(--m)-36px)] lg:col-span-full lg:mt-[calc(61*var(--px))] lg:h-[calc(252*var(--px))] lg:grid-cols-3 lg:grid-rows-[calc(105*var(--px))_1fr] lg:px-4 lg:pt-[calc(34*var(--px))] lg:pb-0 lg:text-[length:max(12px,calc(16*var(--px)))] lg:leading-5 ${SANS}`}
           >
             {COUNT.map((label) => (
@@ -1827,11 +1844,25 @@ export default function CouldWeLeaveTomorrow() {
                 key={label}
                 className="max-lg:h-[74px] lg:px-[calc(15*var(--px))]"
               >
-                {label}
-                <Blank className="block! h-[33px]! lg:h-[calc(46*var(--px))]!" />
+                <label>
+                  {label}
+                  <Line
+                    className={`block h-[33px] w-full lg:h-[calc(46*var(--px))] lg:pt-3 lg:pb-1.5 lg:text-[length:calc(24*var(--px))] ${WRITING}`}
+                  />
+                </label>
               </li>
             ))}
           </ul>
+          <p className="mt-[22px] max-lg:mr-[var(--r)] lg:col-span-9 lg:mt-1 lg:max-w-[calc(820*var(--px))]">
+            Nothing you write in the forms on this page is stored or sent. It is
+            gone when you close the page so print it first.
+          </p>
+          <PrintPart
+            target="the-count-form"
+            className={`mt-[22px] justify-self-end max-lg:mr-[var(--r)] lg:col-span-3 lg:mt-1 lg:self-start ${SOLID}`}
+          >
+            Print the count
+          </PrintPart>
         </Columns>
       </Section>
 
@@ -1845,7 +1876,7 @@ export default function CouldWeLeaveTomorrow() {
         small={2591.2}
         className="bg-[#dcebcb] pb-px lg:pb-9"
       >
-        <Columns className="pt-[30px] lg:pt-10">
+        <Columns id="four-slips" className="pt-[30px] lg:pt-10">
           <h3
             className={`text-[44px] leading-[0.88] lg:col-span-9 lg:text-[length:calc(58*var(--px))] lg:leading-none ${DOUBLE}`}
           >
@@ -1855,9 +1886,15 @@ export default function CouldWeLeaveTomorrow() {
           <p className="mt-[22px] max-lg:mr-[var(--r)] lg:order-1 lg:col-span-full lg:mt-6">
             A tree of forty needs thirteen slips. Print it four times.
           </p>
-          <div className="relative mt-[22px] grid gap-[34px] max-md:-mr-5 md:max-lg:mr-[calc(var(--m)-36px)] md:max-lg:grid-cols-2 md:max-lg:gap-x-5 md:max-lg:gap-y-7 lg:order-2 lg:col-span-full lg:mt-[calc(31*var(--px))] lg:grid-cols-2 lg:gap-16 lg:before:absolute lg:before:top-[calc(50%+11px)] lg:before:left-1/2 lg:before:w-[100cqw] lg:before:-translate-x-1/2 lg:before:border-t-[3px] lg:before:border-dashed lg:before:border-[#ff603c] lg:after:absolute lg:after:-top-1 lg:after:-bottom-[calc(76*var(--px))] lg:after:left-[calc(50%-2px)] lg:after:border-l-[3px] lg:after:border-dashed lg:after:border-[#ff603c]">
+          <PrintPart
+            target="four-slips"
+            className={`mt-[22px] justify-self-end max-lg:mr-[var(--r)] lg:col-span-3 lg:mt-5 lg:self-start ${SOLID}`}
+          >
+            Print the slips
+          </PrintPart>
+          <div className="relative mt-[22px] grid gap-[34px] max-md:-mr-5 md:max-lg:mr-[calc(var(--m)-36px)] md:max-lg:grid-cols-2 md:max-lg:gap-x-5 md:max-lg:gap-y-7 print:mt-[8pt] print:mr-0 print:grid-cols-2 print:gap-x-[18pt] print:gap-y-[14pt] lg:order-2 lg:col-span-full lg:mt-[calc(31*var(--px))] lg:grid-cols-2 lg:gap-16 lg:before:absolute lg:before:top-[calc(50%+11px)] lg:before:left-1/2 lg:before:w-[100cqw] lg:before:-translate-x-1/2 lg:before:border-t-[3px] lg:before:border-dashed lg:before:border-[#ff603c] lg:after:absolute lg:after:-top-1 lg:after:-bottom-[calc(76*var(--px))] lg:after:left-[calc(50%-2px)] lg:after:border-l-[3px] lg:after:border-dashed lg:after:border-[#ff603c]">
             {[1, 2, 3, 4].map((slip) => (
-              <Slip key={slip} />
+              <Slip key={slip} number={slip} />
             ))}
           </div>
         </Columns>
@@ -2298,11 +2335,20 @@ export default function CouldWeLeaveTomorrow() {
               who comes looking for help should find an empty room.
             </p>
           </div>
-          <ol className="mt-[22px] grid grid-cols-2 border-t border-l border-current md:grid-cols-3 max-lg:mr-[calc(var(--m)-36px)] lg:col-span-full lg:mt-[calc(21*var(--px))] lg:grid-cols-6">
+          <PrintPart
+            target="twelve-weeks"
+            className={`mt-[22px] justify-self-end max-lg:mr-[var(--r)] lg:col-span-3 lg:mb-[calc(31*var(--px))] lg:self-end ${SOLID}`}
+          >
+            Print the twelve weeks
+          </PrintPart>
+          <ol
+            id="twelve-weeks"
+            className="mt-[22px] grid grid-cols-2 border-t border-l border-current md:grid-cols-3 print:m-0 print:grid-cols-4 max-lg:mr-[calc(var(--m)-36px)] lg:col-span-full lg:mt-[calc(21*var(--px))] lg:grid-cols-6"
+          >
             {Array.from({ length: 12 }, (_, week) => (
               <li
                 key={week}
-                className={`relative h-[215px] border-r border-b border-current px-3 pt-[46px] md:h-[211px] md:pt-2.5 text-[14px] leading-[18px] lg:h-[calc(271*var(--px))] lg:px-4 lg:pt-3.5 lg:text-[length:max(12px,calc(16*var(--px)))] lg:leading-5 ${SANS}`}
+                className={`relative min-h-[215px] print:min-h-0 print:break-inside-avoid border-r border-b border-current px-3 pt-2.5 text-[14px] leading-[18px] md:min-h-[211px] lg:min-h-[calc(271*var(--px))] lg:px-4 lg:pt-3.5 lg:text-[length:max(12px,calc(16*var(--px)))] lg:leading-5 ${SANS}`}
               >
                 <ZineArt
                   name={`008-week-${(week % 4) + 1}`}
@@ -2316,16 +2362,15 @@ export default function CouldWeLeaveTomorrow() {
                   {week + 1}
                 </span>
                 Date
-                <Blank className="block! h-[33px]!" />
-                <span
-                  aria-hidden="true"
-                  className="absolute inset-x-3 top-[138px] grid gap-[30px] md:top-[134px] lg:inset-x-4 lg:top-[calc(163*var(--px))] [&>span]:h-px [&>span]:bg-current"
-                >
-                  <span />
-                  <span />
-                  <span />
-                  <span className="max-lg2:hidden" />
-                </span>
+                <Line
+                  label={forms.date.replace("{week}", String(week + 1))}
+                  className={`block h-[33px] w-full ${WRITING}`}
+                />
+                <RuledField
+                  label={forms.notes.replace("{week}", String(week + 1))}
+                  lines="min-h-[93px] lg2:min-h-[124px] print:min-h-[124px]"
+                  className="mt-3 md:mt-2 lg:mt-[calc(13*var(--px))]"
+                />
               </li>
             ))}
           </ol>
@@ -2357,10 +2402,13 @@ export default function CouldWeLeaveTomorrow() {
             phone={[390, 259.2]}
           />
         </div>
-        <Columns className="pt-3 lg:pt-[calc(27*var(--px))]">
+        <Columns
+          id="questions-and-pledge"
+          className="pt-3 lg:pt-[calc(27*var(--px))]"
+        >
           <h2
             id="the-questions"
-            className={`whitespace-nowrap text-[length:min(calc(64*var(--px)),126px)] leading-[0.82] lg:col-span-full lg:-ml-[calc(18*var(--px))] lg:text-[length:calc(196*var(--px))] ${CANON}`}
+            className={`whitespace-nowrap text-[length:min(calc(64*var(--px)),126px)] leading-[0.82] print:text-[30pt] print:leading-none lg:col-span-full lg:-ml-[calc(18*var(--px))] lg:text-[length:calc(196*var(--px))] ${CANON}`}
           >
             Bring this to <br />
             the meeting
@@ -2369,11 +2417,17 @@ export default function CouldWeLeaveTomorrow() {
             Give it an hour or two. One person writes. Use initials for people.
             Do not photograph the page. Keep it with the list.
           </p>
-          <ol className="mt-[22px] grid gap-7 max-lg:mr-[calc(var(--m)-36px)] md:max-lg:grid-cols-2 md:max-lg:gap-x-6 lg:col-span-full lg:mt-[calc(46*var(--px))] lg:grid-flow-col lg:grid-cols-2 lg:grid-rows-4 lg:gap-x-14 lg:gap-y-0">
+          <PrintPart
+            target="questions-and-pledge"
+            className={`mt-[22px] justify-self-end max-lg:mr-[var(--r)] lg:col-span-3 lg:mt-[calc(38*var(--px))] lg:self-start ${SOLID}`}
+          >
+            Print the questions
+          </PrintPart>
+          <ol className="mt-[22px] grid gap-[26px] md:max-lg:gap-y-7 print:mt-[8pt] print:mr-0 print:grid-cols-2 print:gap-y-[3pt] max-lg:mr-[calc(var(--m)-36px)] md:max-lg:grid-cols-2 md:max-lg:gap-x-6 lg:col-span-full lg:mt-[calc(46*var(--px))] lg:grid-flow-col lg:grid-cols-2 lg:grid-rows-4 lg:gap-x-14 lg:gap-y-0">
             {QUESTIONS.map((question, index) => (
               <li
                 key={index}
-                className="text-[23px] leading-[25px] md:max-lg:flex md:max-lg:flex-col md:max-lg:justify-between lg:min-h-[calc(197*var(--px))] lg:text-[length:calc(31*var(--px))] lg:leading-[calc(33*var(--px))]"
+                className="text-[23px] leading-[25px] print:break-inside-avoid print:text-[14pt] print:leading-[15pt] md:max-lg:flex md:max-lg:flex-col md:max-lg:justify-between lg:min-h-[calc(197*var(--px))] lg:text-[length:calc(31*var(--px))] lg:leading-[calc(33*var(--px))]"
               >
                 <div className="grid grid-cols-[42px_1fr] lg:min-h-[calc(69*var(--px))] lg:grid-cols-[calc(66*var(--px))_1fr]">
                   <span
@@ -2382,28 +2436,44 @@ export default function CouldWeLeaveTomorrow() {
                   >
                     {index + 1}
                   </span>
-                  <span className="font-[family-name:var(--font-double)] tracking-[-0.016em] text-balance">
+                  <label
+                    htmlFor={`question-${index + 1}`}
+                    className="font-[family-name:var(--font-double)] tracking-[-0.016em] text-balance"
+                  >
                     {question}
-                  </span>
+                  </label>
                 </div>
-                <div className="pt-0.5 text-[15.5px] lg:-mt-px lg:pt-0 lg:max-lg2:[&>span>span:last-child]:hidden">
-                  <WriteInLines count={3} />
-                </div>
+                <RuledField
+                  id={`question-${index + 1}`}
+                  lines="min-h-[93px] lg:max-lg2:min-h-[62px] print:min-h-[62px]"
+                  className="mt-1 lg:mt-px"
+                />
               </li>
             ))}
           </ol>
           <p
-            className={`mt-[38px] text-wrap text-[length:calc(52*var(--px))] leading-[1.12] md:max-lg:mt-[35px] md:max-lg:text-[66px] md:max-lg:leading-[1.25] max-lg:mr-[calc(var(--m)-36px)] lg:col-span-full lg:mt-0 lg:-ml-1.5 lg:text-[length:calc(104*var(--px))] lg:leading-[1.1] ${DOUBLE}`}
+            className={`mt-[38px] text-wrap text-[length:calc(52*var(--px))] leading-[1.12] md:max-lg:mt-[35px] md:max-lg:text-[66px] md:max-lg:leading-[1.25] max-lg:mr-[calc(var(--m)-36px)] print:mt-[8pt] print:mr-0 print:text-[20pt] print:leading-[1.3] lg:col-span-full lg:mt-0 lg:-ml-1.5 lg:text-[length:calc(104*var(--px))] lg:leading-[1.1] ${DOUBLE}`}
           >
             We leave{" "}
-            <Blank className="w-full border-b-[3px]! md:w-[2.8em] lg:w-[4.52em]" />{" "}
+            <Line
+              label={forms.what}
+              className={`w-full md:w-[5.6em] lg:w-[9.04em] print:w-[36%] ${PLEDGE}`}
+            />{" "}
             on{" "}
-            <Blank className="w-full border-b-[3px]! md:w-[1.6em] lg:w-[1.92em]" />{" "}
+            <Line
+              label={forms.when}
+              className={`w-full md:w-[3.2em] lg:w-[3.84em] print:w-[26%] ${PLEDGE}`}
+            />{" "}
             <br className="max-lg:hidden" />
             if{" "}
-            <Blank className="w-[1.6em] border-b-[3px]! md:w-[2em] lg:w-[1.92em]" />{" "}
+            <Line
+              label={forms.howMany}
+              className={`w-[3.2em] md:w-[4em] lg:w-[3.84em] print:w-[10%] ${PLEDGE}`}
+            />{" "}
             of us <Whole>say yes.</Whole>
           </p>
+        </Columns>
+        <Columns>
           <p
             className={`mt-6 max-lg:mr-[var(--r)] lg:col-span-full lg:mt-[calc(57*var(--px))] ${CAPTION}`}
           >
@@ -2677,20 +2747,25 @@ export default function CouldWeLeaveTomorrow() {
             className={`px-[22px] pt-[22px] pb-[26px] lg:pb-0 lg:col-span-5 lg:mt-[calc(86*var(--px))] lg:mb-10 lg:h-[calc(348*var(--px))] lg:w-[calc(430*var(--px))] lg:px-[calc(34*var(--px))] lg:pt-[calc(34*var(--px))] ${BAND}`}
           >
             <p
+              id="could-we-leave"
               className={`text-[44px] leading-[0.95] lg:text-[length:calc(76*var(--px))] lg:leading-[0.92] lg:tracking-[-0.025em] ${DOUBLE}`}
             >
               Could we <br className="min-[375px]:max-lg:hidden" />
               leave <br className="md:max-lg:hidden" />
               tomorrow?
             </p>
-            <p className="mt-2 flex gap-[calc(34px+0.21em)] font-[family-name:var(--font-double)] text-[34px] leading-10 lg:mt-2.5 lg:text-[length:calc(48*var(--px))] lg:leading-[calc(54*var(--px))]">
+            <div
+              role="group"
+              aria-labelledby="could-we-leave"
+              className="mt-2 flex gap-[calc(34px+0.21em)] font-[family-name:var(--font-double)] text-[34px] leading-10 lg:mt-2.5 lg:text-[length:calc(48*var(--px))] lg:leading-[calc(54*var(--px))]"
+            >
               {["Yes", "No"].map((answer) => (
-                <span key={answer} className="flex items-center gap-2">
-                  <span aria-hidden="true" className="size-6 bg-white" />
+                <label key={answer} className="flex items-center gap-2">
+                  <Tick />
                   {answer}
-                </span>
+                </label>
               ))}
-            </p>
+            </div>
           </div>
         </ZineGrid>
         <Placed
