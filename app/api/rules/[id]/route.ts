@@ -15,7 +15,7 @@ import {
 import { getReadablePublishedRule } from "../../../../lib/server/publishedRules";
 import { getRuleReader, getSessionUser } from "../../../../lib/server/session";
 import { apiRoute } from "../../../../lib/server/apiRoute";
-import { deleteUploadsForRule } from "../../../../lib/server/uploads/deleteUploadedFiles";
+import { deleteRuleWithFiles } from "../../../../lib/server/uploads/deleteWithFiles";
 import { linkUploadsToRule } from "../../../../lib/server/uploads/linkUploads";
 import { holdUploads } from "../../../../lib/server/uploads/uploadsLock";
 import { publishRuleBodySchema } from "../../../../lib/server/validation/createFlowSchemas";
@@ -188,8 +188,7 @@ export const DELETE = apiRoute<RouteContext>(
       );
     }
 
-    await deleteUploadsForRule(row.id);
-    await prisma.publishedRule.delete({ where: { id: row.id } });
+    await deleteRuleWithFiles(row.id);
 
     return NextResponse.json({
       ok: true,

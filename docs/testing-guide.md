@@ -77,6 +77,8 @@ shared database.** Use the pre-release command to give them a fresh one.
   guest Rule that is saved or claimed while it runs. It also bundles
   `scripts/prune-sessions.ts` and runs it with a temporary upload folder,
   without one, and with a file that cannot be deleted.
+  It deletes a Rule and an account with such a file, and runs
+  `scripts/list-files-without-record.ts`.
   It needs a loopback host, an explicit port and a matching database name.
 - `tests/unit/seedPilotRulesDatabase.test.ts` and
   `tests/unit/seedTeamRuleDatabase.test.ts` rewrite and delete Rules with
