@@ -370,7 +370,11 @@ export function consent(frame: Frame): Score {
     ],
     places: [
       fromLeft(margin, bottom + 14, phone ? 86 : 200),
-      fromLeft(agreed - (phone ? 10 : gap * 2), bottom + 14, phone ? 72 : 200),
+      fromLeft(
+        agreed - (frame === 320 ? 24 : phone ? 10 : gap * 2),
+        bottom + 14,
+        phone ? 72 : 200,
+      ),
       fromRight(at(1), bottom + 14, phone ? 61 : 160),
       fromCenter(better, top - gap * 6 - (phone ? 18 : 6), phone ? 170 : 240),
       fromRight(at(1), top - gap * 3.4 - (phone ? 38 : 26), phone ? 80 : 200),
