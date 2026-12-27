@@ -1,5 +1,6 @@
 import { act, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { AuthModalProvider } from "../../app/contexts/AuthModalContext";
 import { MessagesProvider } from "../../app/contexts/MessagesContext";
 import messages from "../../messages/en/index";
 import { SignedInDraftHydration } from "../../app/(app)/create/SignedInDraftHydration";
@@ -33,10 +34,12 @@ function Probe() {
 const page = () =>
   render(
     <MessagesProvider messages={messages}>
-      <CreateFlowProvider enableLocalDraftMirroring>
-        <SignedInDraftHydration sessionUser={user} sessionResolved />
-        <Probe />
-      </CreateFlowProvider>
+      <AuthModalProvider>
+        <CreateFlowProvider enableLocalDraftMirroring>
+          <SignedInDraftHydration sessionUser={user} sessionResolved />
+          <Probe />
+        </CreateFlowProvider>
+      </AuthModalProvider>
     </MessagesProvider>,
   );
 

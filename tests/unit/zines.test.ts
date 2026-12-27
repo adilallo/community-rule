@@ -5,6 +5,7 @@ import nextConfig from "../../next.config.mjs";
 import { getBlogPostBySlug } from "../../lib/content";
 import { articleShareImages } from "../../lib/siteMetadata";
 import {
+  ZINE_IDS,
   ZINE_NUMBERS,
   isZineSlug,
   zineHref,
@@ -18,61 +19,56 @@ const pagePath = (slug: string) =>
   path.join(root, "app/(marketing)/blog", slug, "page.tsx");
 
 describe("the Anthology", () => {
-  it("has ten zines", () => {
+  it("has ten zines, and one more stands beside it", () => {
     expect(ZINE_NUMBERS).toHaveLength(10);
+    expect(ZINE_IDS).toHaveLength(11);
   });
 
-  it.each(ZINE_NUMBERS)("zine %s opens an article that exists", (number) => {
-    expect(zineHref(number)).toBe(`/blog/${zineSlug(number)}`);
+  it.each(ZINE_IDS)("zine %s opens an article that exists", (zine) => {
+    expect(zineHref(zine)).toBe(`/blog/${zineSlug(zine)}`);
     expect(
-      fs.existsSync(path.join(root, "content/blog", `${zineSlug(number)}.md`)),
+      fs.existsSync(path.join(root, "content/blog", `${zineSlug(zine)}.md`)),
     ).toBe(true);
   });
 
-  it.each(ZINE_NUMBERS)(
-    "zine %s has a page of its own with one h1",
-    (number) => {
-      expect(isZineSlug(zineSlug(number))).toBe(true);
-      const page = fs.readFileSync(pagePath(zineSlug(number)), "utf8");
-      expect(page).toContain(`number="${number}"`);
-      expect(page.match(/<h1\b/g)).toHaveLength(1);
-      expect(page).not.toMatch(/\[Art /);
-    },
-  );
+  it.each(ZINE_IDS)("zine %s has a page of its own with one h1", (zine) => {
+    expect(isZineSlug(zineSlug(zine))).toBe(true);
+    const page = fs.readFileSync(pagePath(zineSlug(zine)), "utf8");
+    expect(page).toContain(`number="${zine}"`);
+    expect(page.match(/<h1\b/g)).toHaveLength(1);
+    expect(page).not.toMatch(/\[Art /);
+  });
 
-  it.each(ZINE_NUMBERS)(
+  it.each(ZINE_IDS)(
     "zine %s keeps its words on its page, not in its Markdown file",
-    (number) => {
-      const { content } = getBlogPostBySlug(zineSlug(number))!;
+    (zine) => {
+      const { content } = getBlogPostBySlug(zineSlug(zine))!;
       expect(content.trim()).toBe("");
     },
   );
 
-  it.each(ZINE_NUMBERS)(
-    "zine %s has a cover card and a share picture",
-    (number) => {
-      const slug = zineSlug(number);
-      const { card, thumbnail, related } = getBlogPostBySlug(slug)!.frontmatter;
-      const art = path.join(root, "public/content/blog");
-      expect(card!.cover).toBe(`zines/${number}-card.svg`);
-      expect(fs.existsSync(path.join(art, card!.cover))).toBe(true);
-      expect(card!.minutes).toBeGreaterThan(0);
-      expect(thumbnail).toBeFalsy();
-      expect(fs.existsSync(path.join(art, `${slug}-og.png`))).toBe(true);
-      expect(articleShareImages(slug, "")).toHaveLength(1);
+  it.each(ZINE_IDS)("zine %s has a cover card and a share picture", (zine) => {
+    const slug = zineSlug(zine);
+    const { card, thumbnail, related } = getBlogPostBySlug(slug)!.frontmatter;
+    const art = path.join(root, "public/content/blog");
+    expect(card!.cover).toBe(`zines/${zine}-card.svg`);
+    expect(fs.existsSync(path.join(art, card!.cover))).toBe(true);
+    expect(card!.minutes).toBeGreaterThan(0);
+    expect(thumbnail).toBeFalsy();
+    expect(fs.existsSync(path.join(art, `${slug}-og.png`))).toBe(true);
+    expect(articleShareImages(slug, "")).toHaveLength(1);
 
-      expect(related).toHaveLength(3);
-      for (const other of related!) {
-        expect(isZineSlug(other)).toBe(true);
-        expect(other).not.toBe(slug);
-      }
-    },
-  );
+    expect(related).toHaveLength(3);
+    for (const other of related!) {
+      expect(isZineSlug(other)).toBe(true);
+      expect(other).not.toBe(slug);
+    }
+  });
 
-  it.each(ZINE_NUMBERS)(
+  it.each(ZINE_IDS)(
     "zine %s has the cover's color behind its words",
-    (number) => {
-      const { card } = getBlogPostBySlug(zineSlug(number))!.frontmatter;
+    (zine) => {
+      const { card } = getBlogPostBySlug(zineSlug(zine))!.frontmatter;
       const cover = fs.readFileSync(
         path.join(root, "public/content/blog", card!.cover),
         "utf8",
@@ -84,7 +80,7 @@ describe("the Anthology", () => {
   );
 
   it("lists every zine on Learn", () => {
-    const slugs = ZINE_NUMBERS.map(zineSlug).sort();
+    const slugs = ZINE_IDS.map(zineSlug).sort();
     expect([...learn.articleOrder].sort()).toEqual(slugs);
     expect(Object.keys(learn.articleTitles).sort()).toEqual(slugs);
     expect(Object.keys(learn.articleSummaries).sort()).toEqual(slugs);
@@ -94,7 +90,7 @@ describe("the Anthology", () => {
     const kept = fs
       .globSync("public/zines/*", { cwd: root })
       .map((file) => file.replace(/^public/, ""));
-    expect(kept.sort()).toEqual(ZINE_NUMBERS.map(zinePdfHref));
+    expect(kept.sort()).toEqual(ZINE_IDS.map(zinePdfHref).sort());
   });
 });
 
@@ -115,8 +111,8 @@ describe("a replaced PDF", () => {
     for (const source of longLived) {
       expect(source).toMatch(/^\/(static|assets)\//);
     }
-    for (const number of ZINE_NUMBERS) {
-      expect(zinePdfHref(number)).toMatch(/^\/zines\//);
+    for (const zine of ZINE_IDS) {
+      expect(zinePdfHref(zine)).toMatch(/^\/zines\//);
     }
   });
 });

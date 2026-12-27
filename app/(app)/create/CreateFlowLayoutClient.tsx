@@ -111,6 +111,7 @@ import { createFlowStateHasAnswers } from "../../../lib/create/finishedAnswers";
 import { saveLinkSentMessage } from "../../../lib/create/exitMessages";
 import { isCreateDialogOpen } from "./utils/isCreateDialogOpen";
 import { runCompletedStepExit } from "./utils/runCompletedStepExit";
+import { isAccountDraftUnread } from "./utils/unreadAccountDraft";
 import messages from "../../../messages/en/index";
 import { MAIN_CONTENT_ID } from "../../../lib/mainContent";
 import {
@@ -644,15 +645,17 @@ function CreateFlowLayoutContent({
     return true;
   };
 
+  /** Takes the draft along, back to the step it was left on. */
+  const returnPath =
+    templateReviewSlug != null
+      ? `/create/review-template/${encodeURIComponent(templateReviewSlug)}?syncDraft=1`
+      : returnToCard
+        ? createFlowStepPathWithSyncDraft("review")
+        : `${pathname || CREATE_ROUTES.createRoot}?${CREATE_FLOW_SYNC_DRAFT_QUERY}=${CREATE_FLOW_SYNC_DRAFT_VALUE}`;
+
   /** @returns False when the person is still on the step. */
   const saveGuestDraftAndLeave = async (): Promise<boolean> => {
     if (isKeptByPicture()) return false;
-    const returnPath =
-      templateReviewSlug != null
-        ? `/create/review-template/${encodeURIComponent(templateReviewSlug)}?syncDraft=1`
-        : returnToCard
-          ? createFlowStepPathWithSyncDraft("review")
-          : `${pathname || CREATE_ROUTES.createRoot}?${CREATE_FLOW_SYNC_DRAFT_QUERY}=${CREATE_FLOW_SYNC_DRAFT_VALUE}`;
     const email = state.communitySaveEmail?.trim().toLowerCase() ?? "";
 
     if (!hasTransferPendingFlag() || !isValidCreateFlowSaveEmail(email)) {
@@ -725,7 +728,19 @@ function CreateFlowLayoutContent({
       if (outcome === "uploadFailed") showUploadFailure();
       if (outcome === "unchecked") setPublishBannerMessage(null);
       if (outcome === "loggedOut") {
-        openLogin({ variant: "default", nextPath: loginReturnPath });
+        // Answers given before the account's draft was read are laid over it
+        // when the step loads again. Sent along, they would count as another draft.
+        // Changes to a finished Rule are never laid over it, so they go along.
+        const isUnread =
+          sessionUser &&
+          !state.editingPublishedRuleId?.trim() &&
+          isAccountDraftUnread(sessionUser.id);
+        openLogin({
+          variant: "default",
+          nextPath: isUnread
+            ? (pathname ?? CREATE_ROUTES.createRoot)
+            : returnPath,
+        });
       }
       hasLeft =
         outcome === "left" ||

@@ -99,8 +99,12 @@ background:
 ## Anthology Zines
 
 A CommunityRule Anthology zine has a page of its own instead of a Markdown body.
-[lib/zines.ts](../../lib/zines.ts) lists all ten. Anyone can read this repository, so nothing of
-a zine goes in before its words are final.
+[lib/zines.ts](../../lib/zines.ts) lists all ten. Anyone can read this
+repository, so nothing of a zine goes in before its words are final.
+
+Structure Before Crisis works the same way but is not part of the Anthology. Its
+name stands where the others have a number and the lists at the end of the ten
+leave it out.
 
 To add one:
 

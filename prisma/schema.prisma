@@ -102,6 +102,10 @@ model PublishedRule {
   /// Hashed one-time secret so the publishing browser can claim this row on sign-in.
   /// Null for owned publishes and after a successful claim.
   claimTokenHash String? @unique
+  /// When a guest pressed the Finish these answers came from, by the browser's
+  /// clock. An older press can reach the server later and must not replace them.
+  /// Good only for that comparison: a clock can be wrong. No answer sends it.
+  finishPressedAt DateTime?
   /// Who can read this Rule. New rows start private.
   visibility     RuleVisibility @default(private)
   /// Catalog rows from seed (team Rule, pilots). Cleanup never deletes these,
