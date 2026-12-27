@@ -61,10 +61,10 @@ function CardPartRowComponent(props: CardPartRowProps) {
       onClick={onClick}
       aria-label={title}
       aria-describedby={isAdd ? lineId : `${stateId} ${lineId}`}
-      className={`flex w-full shrink-0 cursor-pointer items-center gap-[var(--space-300)] rounded-[var(--radius-300)] p-[var(--space-300)] text-left outline-1 -outline-offset-1 outline-solid hover:outline-[var(--color-border-default-brand-primary)] focus-visible:shadow-[var(--shadow-focus-default)] ${
+      className={`flex w-full shrink-0 cursor-pointer items-center gap-[var(--space-300)] rounded-[var(--radius-300)] p-[var(--space-300)] text-left outline-1 -outline-offset-1 outline-solid card-edge card-fill [--card-edge:var(--color-border-default-brand-primary)] focus-visible:shadow-[var(--shadow-focus-default)] ${
         isAdd
-          ? "outline-[var(--color-border-default-control)]"
-          : "outline-[var(--color-border-default-secondary)] bg-[var(--color-surface-default-secondary)] hover:outline-[1.5px] hover:-outline-offset-[1.5px]"
+          ? "outline-[var(--color-border-default-control)] [--card-fill:var(--color-surface-default-secondary)]"
+          : "outline-[var(--color-border-default-secondary)] bg-[var(--color-surface-default-secondary)] [--card-fill:var(--color-surface-default-tertiary)]"
       }`}
     >
       {isAdd ? (

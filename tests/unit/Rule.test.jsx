@@ -190,16 +190,14 @@ describe("Rule Component", () => {
   });
 
   it("shows the hover edge only on a card that can be pressed", () => {
-    const hoverEdge =
-      "hover:outline-[var(--color-border-invert-brand-primary)]";
     const { unmount } = render(<Rule {...defaultProps} onClick={() => {}} />);
     const card = screen.getByRole("button");
-    expect(card).toHaveClass(hoverEdge);
+    expect(card).toHaveClass("card-edge");
     expect(card.className).not.toMatch(/hover:shadow/);
     unmount();
 
     render(<Rule {...defaultProps} />);
-    expect(screen.getByRole("article")).not.toHaveClass(hoverEdge);
+    expect(screen.getByRole("article")).not.toHaveClass("card-edge");
   });
 
   it("renders with proper accessibility attributes", () => {

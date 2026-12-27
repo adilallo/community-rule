@@ -7,6 +7,12 @@ import {
   membershipPresetFor,
   writerNotesFor,
 } from "../../lib/create/finalReviewChipPresets";
+import {
+  commitMethodCard,
+  deselectMethodCard,
+  draftMethodCardParts,
+  openMethodCardWorkingCopy,
+} from "../../lib/create/methodCardWorkingCopy";
 import { createFlowStateFromPublishedRule } from "../../lib/create/publishedDocumentToCreateFlowState";
 import { parsePublishedDocumentForCommunityRuleDisplay } from "../../lib/create/publishedDocumentToDisplaySections";
 import {
@@ -21,12 +27,12 @@ const CHANGING = "changing-this-rule";
 
 const NOTES_THAT_MUST_NOT_PRINT = [
   "is a choice this card allows",
-  "A group that makes it writes",
   "A levels card can narrow this",
   "If our Rule names no method for big decisions",
   "if it lists none",
   "gives this decision to a named role",
   "These limits suit a volunteer crew",
+  "Candidacy runs from six months",
   "A group too small for this lists",
 ];
 
@@ -47,12 +53,14 @@ function coop(decisionIds: string[]): CreateFlowState {
     selectedMembershipMethodIds: [
       "ending-a-membership",
       "rest-and-workload-limits",
+      "worker-owner-candidacy",
     ],
     membershipMethodDetailsById: {
       "ending-a-membership": membershipPresetFor("ending-a-membership"),
       "rest-and-workload-limits": membershipPresetFor(
         "rest-and-workload-limits",
       ),
+      "worker-owner-candidacy": membershipPresetFor("worker-owner-candidacy"),
     },
     selectedDecisionApproachIds: decisions,
     decisionApproachDetailsById: Object.fromEntries(
@@ -145,24 +153,31 @@ describe("notes for the person writing a Rule", () => {
   });
 
   it("are kept as help text and never sit inside the text a draft inserts", () => {
-    const noted = [
-      ["communication", "records-about-people", communicationPresetFor],
-      ["membership", "ending-a-membership", membershipPresetFor],
-      ["decisionApproaches", "spending-limits", decisionApproachPresetFor],
-      ["decisionApproaches", "on-site-lead", decisionApproachPresetFor],
-    ] as const;
-    for (const [group, id, presetFor] of noted) {
-      const notes = Object.values(writerNotesFor(group, id) ?? {});
-      expect(notes, id).toHaveLength(1);
-      expect(JSON.stringify(presetFor(id))).not.toContain(notes[0]);
+    const notes = Object.values(
+      writerNotesFor("membership", "worker-owner-candidacy") ?? {},
+    );
+    expect(notes).toHaveLength(1);
+    expect(
+      JSON.stringify(membershipPresetFor("worker-owner-candidacy")),
+    ).not.toContain(notes[0]);
+    expect(writerNotesFor("membership", "ending-a-membership")).toBeUndefined();
+    expect(
+      writerNotesFor("communication", "records-about-people"),
+    ).toBeUndefined();
+  });
+
+  it("leave the choice to keep no records in the agreement, where every reader sees it", () => {
+    for (const [name, text] of Object.entries(finishedOutputs(coop([])))) {
+      expect(text, name).toContain(
+        "Keeping no records about the people we serve is a choice this agreement allows.",
+      );
     }
-    expect(writerNotesFor("membership", "open-admission")).toBeUndefined();
   });
 
   it("leave Ending a membership with its share and its turnout in numbers", () => {
     const { joiningProcess } = membershipPresetFor("ending-a-membership");
     expect(joiningProcess).toContain(
-      "removal passes with at least three quarters of the active members who vote, if at least two members and half of active members vote, or a tenth in a group of more than a hundred.",
+      "removal passes if at least three quarters of the active members who vote say yes. At least half of active members must vote. If we have two or more, at least two must vote. In a group of more than a hundred, a tenth is enough.",
     );
   });
 
@@ -221,7 +236,7 @@ describe("how Changing this Rule finishes", () => {
       expect(changeSteps(state)).toBe(finished[branch]);
       for (const [name, text] of Object.entries(finishedOutputs(state))) {
         expect(
-          text.includes("At least three quarters of those who vote"),
+          text.includes("Three quarters of the active members who vote"),
           name,
         ).toBe(isPrinted);
       }
@@ -273,32 +288,100 @@ describe("Changing this Rule saved before its share was spelled out", () => {
     );
   });
 
-  it.each([
-    ["vote", `${START} The ${SHARE} ${END}`],
-    [
-      "either",
-      `${START} Where that method ends in a vote, the ${SHARE} ${END}`,
-    ],
-  ])(
-    "keeps a finished Rule's words and picks the branch again on editing (%s)",
-    (_branch, stored) => {
-      const rule = published(coop(["majority-rule"]));
-      const document = JSON.parse(
-        JSON.stringify(rule.document).replaceAll(finished.vote, stored),
-      );
-      expect(
-        JSON.stringify(parsePublishedDocumentForCommunityRuleDisplay(document)),
-      ).toContain(stored);
+  const EARLIER = {
+    vote: `${START} The ${SHARE} ${END}`,
+    either: `${START} Where that method ends in a vote, the ${SHARE} ${END}`,
+    noVote: `${START} ${END}`,
+  };
+  const CONSENSUS = "consensus-decision-making";
+  const pick = (state: CreateFlowState, ...ids: string[]) => ({
+    ...state,
+    selectedDecisionApproachIds: [...ids, CHANGING],
+  });
 
+  describe.each([
+    [
+      "vote",
+      "majority-rule",
+      "weighted-voting",
+      "either",
+      "modified-consensus",
+    ],
+    ["either", "modified-consensus", "lazy-consensus", "vote", "majority-rule"],
+  ] as const)(
+    "a Rule finished with the %s branch",
+    (branch, method, alike, otherBranch, other) => {
+      const stored = EARLIER[branch];
+      const rule = published(coop([method]));
+      const document = JSON.parse(
+        JSON.stringify(rule.document).replaceAll(finished[branch], stored),
+      );
       const opened = createFlowStateFromPublishedRule({
         ...rule,
         document,
       }) as CreateFlowState;
-      opened.selectedDecisionApproachIds = [
-        "consensus-decision-making",
-        CHANGING,
-      ];
-      expect(changeSteps(opened)).toBe(finished.noVote);
+
+      it("keeps its words while the methods settle it the same way", () => {
+        expect(
+          JSON.stringify(
+            parsePublishedDocumentForCommunityRuleDisplay(document),
+          ),
+        ).toContain(stored);
+        for (const state of [
+          opened,
+          pick(opened, method, alike),
+          pick(opened, alike),
+        ]) {
+          expect(changeSteps(state)).toBe(stored);
+          expect(changeSteps(openForEditing(state))).toBe(stored);
+        }
+      });
+
+      it("prints another branch in the same earlier words", () => {
+        const changed = pick(opened, other);
+        expect(changeSteps(changed)).toBe(EARLIER[otherBranch]);
+        expect(changeSteps(openForEditing(changed))).toBe(EARLIER[otherBranch]);
+        expect(changeSteps(pick(opened, CONSENSUS))).toBe(EARLIER.noVote);
+        // This one never changed.
+        expect(changeSteps(pick(opened))).toBe(finished.noMethod);
+      });
+
+      it("has its own words back with the first methods", () => {
+        for (const away of [pick(opened, other), pick(opened, CONSENSUS)]) {
+          expect(changeSteps(pick(away, method))).toBe(stored);
+        }
+        const savedBetween = openForEditing(pick(opened, other));
+        expect(changeSteps(pick(savedBetween, method))).toBe(stored);
+      });
+
+      it("never replaces what the community wrote", () => {
+        const own = `${stored} We read it aloud first.`;
+        const theirs = createFlowStateFromPublishedRule({
+          ...rule,
+          document: JSON.parse(
+            JSON.stringify(document).replaceAll(stored, own),
+          ),
+        }) as CreateFlowState;
+        expect(changeSteps(theirs)).toBe(own);
+        expect(changeSteps(pick(theirs, CONSENSUS))).toBe(own);
+        expect(changeSteps(pick(theirs, other))).toBe(own);
+      });
+
+      it("prints today's words once the agreement is added again", () => {
+        const changed = pick(opened, CONSENSUS);
+        const { patch } = deselectMethodCard(
+          changed,
+          "decisionApproaches",
+          CHANGING,
+        );
+        const without = { ...changed, ...patch };
+        const again = draftMethodCardParts(
+          openMethodCardWorkingCopy(without, "decisionApproaches", CHANGING),
+        );
+        const added = { ...without, ...commitMethodCard(without, again) };
+        expect(changeSteps(added)).toBe(finished.noVote);
+        expect(changeSteps(pick(added, method))).toBe(finished[branch]);
+      });
     },
   );
 });
@@ -313,8 +396,9 @@ describe("steps a writer cut down to the words of a printed branch", () => {
   const VOTE_SENTENCES = [
     "Where that method",
     "At least half",
+    "If we have two",
     "In a group of",
-    "A method that sets",
+    "If a method has",
   ];
   const ADDED = "vote needs at least three quarters";
 

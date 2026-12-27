@@ -25,8 +25,8 @@ describe("The Price of Leaving", () => {
     expect(getAllBlogPosts()).toHaveLength(10);
   });
 
-  it("comes fifth on Learn", () => {
-    expect(learn.articleOrder.at(4)).toBe(SLUG);
+  it("comes sixth on Learn", () => {
+    expect(learn.articleOrder.at(5)).toBe(SLUG);
     expect(learn.articleTitles[SLUG]).toBe("The Price of Leaving");
     expect(learn.articleSummaries[SLUG]).toBe(
       "Capitalism holds people by making it cost too much to leave.",

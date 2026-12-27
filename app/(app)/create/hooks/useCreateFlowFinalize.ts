@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { buildPublishPayload } from "../../../../lib/create/buildPublishPayload";
+import { canonicalJson } from "../../../../lib/create/canonicalJson";
 import { answersVersion } from "../../../../lib/create/finishedAnswers";
 import { stateWithPendingCommunityAvatar } from "../../../../lib/create/flushPendingCommunityAvatar";
 import {
@@ -20,6 +21,10 @@ import {
   type GuestCompletedBanner,
 } from "../../../../lib/create/lastPublishedRule";
 import { publishedRuleVersion } from "../../../../lib/create/publishedRuleVersion";
+import {
+  isEarlierEditDraft,
+  readStoredWords,
+} from "../../../../lib/create/readStoredWords";
 import { emptyRuleAgreement } from "../../../../lib/ruleAgreement";
 import messages from "../../../../messages/en/index";
 import type { CreateFlowState } from "../types";
@@ -102,7 +107,7 @@ export type UseCreateFlowFinalizeResult = {
 
 /** Invite / Finish → publish: banner + `isPublishing`, consumed by `CreateFlowLayoutClient`. */
 export function useCreateFlowFinalize({
-  state,
+  state: shownState,
   router,
   openLogin,
   updateState,
@@ -143,11 +148,11 @@ export function useCreateFlowFinalize({
   const [isPublishing, setIsPublishing] = useState(false);
   // An answer can take minutes. By then the person may be on another step with
   // changed answers, or no longer in the create flow at all.
-  const latestStateRef = useRef(state);
+  const latestStateRef = useRef(shownState);
   const mountedRef = useRef(false);
   useEffect(() => {
-    latestStateRef.current = state;
-  }, [state]);
+    latestStateRef.current = shownState;
+  }, [shownState]);
   useEffect(() => {
     mountedRef.current = true;
     return () => {
@@ -185,6 +190,27 @@ export function useCreateFlowFinalize({
       // An account draft that never reached this page is not what the Rule is
       // made from. Read with the answers: it can arrive during any wait below.
       const draftUnread = !isGuest && isAccountDraftUnread(sessionUser.id);
+      let state = shownState;
+      let onPage = shownState;
+      let isNotTheirRule = false;
+      if (isEarlierEditDraft(state)) {
+        const read = await readStoredWords(() => latestStateRef.current);
+        if (read.ok === true) {
+          onPage = read.draft;
+          state = { ...read.draft, ...read.words };
+          updateState(read.words);
+        } else if (read.isNotTheirs) {
+          state = onPage = latestStateRef.current;
+          isNotTheirRule = true;
+        } else {
+          setIsPublishing(false);
+          showBanner(
+            publishCopy.publishBannerTitle,
+            publishCopy.changesNotSaved,
+          );
+          return;
+        }
+      }
       const prepared = await stateWithPendingCommunityAvatar(state);
       if (prepared.ok === false) {
         setIsPublishing(false);
@@ -210,14 +236,15 @@ export function useCreateFlowFinalize({
       }
       const { title, summary, document: ruleDocument } = payloadResult;
       const finished = answersVersion(prepared.state);
-      const pressed = answersVersion(state);
+      // The page can show the answers as pressed until its next render.
+      const savedVersions = [onPage, state, prepared.state].map(
+        answersVersion,
+      );
       const sourceRevision = draftUnread
         ? undefined
         : state.serverDraftRevision;
-      const answersChangedSince = () => {
-        const latest = answersVersion(latestStateRef.current);
-        return latest !== finished && latest !== pressed;
-      };
+      const answersChangedSince = () =>
+        !savedVersions.includes(answersVersion(latestStateRef.current));
       /** The Rule is saved, but it is not what is on the screen any more. */
       const keepChangedAnswers = (failedInvites: boolean) => {
         setIsPublishing(false);
@@ -375,12 +402,23 @@ export function useCreateFlowFinalize({
           setIsPublishing(false);
           return;
         }
+        if (isNotTheirRule && check.outcome === "maySave") {
+          setIsPublishing(false);
+          showBanner(
+            publishCopy.publishBannerTitle,
+            publishCopy.changesNotSaved,
+          );
+          return;
+        }
         const previous = readLastPublishedRule();
         const sameRule = previous?.id === editingId ? previous : null;
         const alreadyStored =
           sendUnfinished &&
           check.outcome === "maySave" &&
-          check.version === savedVersion;
+          check.version === savedVersion &&
+          // The version leaves out the kind and the place.
+          sameRule !== null &&
+          canonicalJson(sameRule.document) === canonicalJson(ruleDocument);
         const updateResult =
           check.outcome === "loggedOut"
             ? ({ ok: false, status: 401, error: "" } as const)
@@ -425,13 +463,22 @@ export function useCreateFlowFinalize({
         // An unfinished send proves the Rule is theirs: they are logged out.
         const guestCannotUpdate =
           isGuest &&
-          !sendUnfinished &&
           (updateResult.status === 401 ||
             updateResult.status === 403 ||
             updateResult.status === 404);
-        if (!guestCannotUpdate) {
+        // An account's Rule is no leftover: its owner is logged out, and a new
+        // Rule would hold the changes while theirs silently misses them. A
+        // fresh copy has an account too, but nothing has named its owner yet.
+        const needsOwner =
+          guestCannotUpdate &&
+          Boolean(sameRule?.ownerEmail || sameRule?.copiedFromTitle);
+        if (!guestCannotUpdate || sendUnfinished || needsOwner) {
           setIsPublishing(false);
-          if (updateResult.status === 401 || (isGuest && sendUnfinished)) {
+          if (
+            updateResult.status === 401 ||
+            needsOwner ||
+            (isGuest && sendUnfinished)
+          ) {
             openLogin({
               variant: "default",
               nextPath: loginReturnPath,
@@ -532,7 +579,7 @@ export function useCreateFlowFinalize({
       showBanner(copy.title, copy.message);
     },
     [
-      state,
+      shownState,
       router,
       openLogin,
       updateState,
