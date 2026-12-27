@@ -328,6 +328,21 @@ describe.skipIf(databaseUrl === "")(
           },
         );
 
+        it.each(readers)(
+          "leave the sections of a value in the Rule where %s sees them",
+          async (_reader, become, isInvited) => {
+            await become();
+            const pages = [await sharedPage()];
+            if (isInvited) pages.push(await invitedPage(id));
+            else if (visibility === RULE_VISIBILITY.public_and_featured) {
+              pages.push(await rulePage(id));
+            }
+            for (const page of pages) {
+              expect(page).toContain(`/api/uploads/${files.kept}`);
+            }
+          },
+        );
+
         it("are not sent to the owner, who can still open every file", async () => {
           const { rule } = await (await readRule(id)).json();
           expect(rule.document).toEqual(clean());
