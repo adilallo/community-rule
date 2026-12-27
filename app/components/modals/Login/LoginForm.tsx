@@ -20,6 +20,7 @@ import {
   requestMagicLink,
 } from "../../../../lib/create/api";
 import { EMAIL_MAX_LEN } from "../../../../lib/create/isValidCreateFlowSaveEmail";
+import { loginLinkWaitMessage } from "../../../../lib/create/loginLinkWait";
 import { buildCreateFlowDraftPayload } from "../../../../lib/create/buildCreateFlowDraftPayload";
 import { MAGIC_LINK_TTL_MINUTES } from "../../../../lib/privacyRetention";
 import { safeInternalPath } from "../../../../lib/safeInternalPath";
@@ -241,9 +242,14 @@ export default function LoginForm({
       if (result.ok === false) {
         setSent(false);
         if (result.retryAfterMs != null && result.retryAfterMs > 0) {
-          const seconds = Math.ceil(result.retryAfterMs / 1000);
           setFormError(
-            t("errors.rateLimited").replace("{seconds}", String(seconds)),
+            loginLinkWaitMessage(
+              {
+                retryAfterMs: result.retryAfterMs,
+                isNetworkFull: result.isNetworkFull,
+              },
+              t,
+            ),
           );
         } else {
           setFormError(

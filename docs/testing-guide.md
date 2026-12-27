@@ -115,6 +115,9 @@ same server and `E2E_SERVER_LOG`, with `UPLOAD_ROOT` set to a throwaway folder.
 `E2E_SERVER_LOG`, with `TEST_DATABASE_URL` and `SESSION_SECRET` of that server.
 The tests end sessions and add Rules, so the database must be a throwaway one.
 
+**A room that asks for login links** (`tests/e2e/login-link-room.spec.ts`): the
+same server and `E2E_SERVER_LOG`. Thirty browsers ask from one network.
+
 **An invitation in the browser** (`tests/e2e/opened-invitation.spec.ts`): what
 someone can do with an opened invitation and no login. The tests add their own
 Rules, invitations and login links, so they need the server's throwaway

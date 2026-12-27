@@ -370,7 +370,7 @@ process memory. Limits apply **per container**, not globally across instances.
 | -------------- | --- | ------------ |
 | Magic-link request | per email | 60 s |
 | Magic-link request, one early resend from Save your progress | per email, own key | 30 s after the last email, once in 15 min |
-| Magic-link request | per IP | 20 s |
+| Magic-link request | per IP | 40 links a minute and 300 an hour |
 | Email change request | per email / IP / user | 60 s |
 | Organizer inquiry | per email / IP | 60 s / 20 s |
 | Publish with stakeholder invites | per IP | 60 s |
