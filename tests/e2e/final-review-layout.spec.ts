@@ -191,6 +191,7 @@ test.describe("Final review layout", () => {
         const inner =
           box(root).left + parseFloat(getComputedStyle(root).paddingLeft);
         return {
+          edge: parseFloat(getComputedStyle(root).paddingLeft),
           spaces: [
             logo.top - box(root).top,
             box(header).bottom - 1 - logo.bottom,
@@ -239,6 +240,7 @@ test.describe("Final review layout", () => {
       for (const space of card.spaces) {
         expect(Math.abs(space - mark)).toBeLessThanOrEqual(1);
       }
+      expect(card.edge).toBe(mark);
       expect(Math.abs(card.lineTaller)).toBeLessThanOrEqual(1);
       expect(Math.abs(card.nameOff)).toBeLessThanOrEqual(1);
       for (const edge of card.leftEdges) {
@@ -272,7 +274,16 @@ test.describe("Final review layout", () => {
       const flags = card.getByText("No agreement yet. Add one to finish.");
       await expect(flags).toHaveCount(4);
       for (const flag of await flags.all()) {
-        await expect(flag.locator("svg")).toBeVisible();
+        const row = flag.locator("xpath=..");
+        await expect(row.locator("svg")).toBeVisible();
+        const add = await row
+          .locator("xpath=preceding-sibling::*[1]")
+          .boundingBox();
+        const box = await row.boundingBox();
+        expect(Math.abs(box!.x - add!.x)).toBeLessThanOrEqual(1);
+        expect(Math.abs(box!.y - add!.y - add!.height - 6)).toBeLessThanOrEqual(
+          1,
+        );
       }
       expect(
         await page.evaluate(

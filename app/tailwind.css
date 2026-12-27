@@ -1791,12 +1791,12 @@
   --link-text: var(--text-label-xs);
   --link-line: var(--text-label-xs--line-height);
   --link-weight: 500;
-  --rule-edge-space: var(--space-300);
+  --rule-edge-space: var(--space-400);
   gap: var(--rule-gap);
   padding: var(--space-400);
   border-radius: var(--radius-300);
   &:where([data-expanded]) {
-    --rule-gap: var(--space-200);
+    --rule-gap: var(--space-400);
     --rule-title: var(--text-heading-xs);
     --rule-title-line: var(--text-heading-xs--line-height);
     --rule-text: var(--text-paragraph-m);
@@ -1825,12 +1825,12 @@
   --link-text: var(--text-label-s);
   --link-line: var(--text-label-s--line-height);
   --link-weight: 500;
-  --rule-edge-space: var(--space-300);
+  --rule-edge-space: var(--space-600);
   gap: var(--rule-gap);
   padding: var(--space-600);
   border-radius: var(--radius-500);
   &:where([data-expanded]) {
-    --rule-gap: var(--space-300);
+    --rule-gap: var(--space-600);
     --rule-title: var(--text-heading-m);
     --rule-title-line: var(--text-heading-m--line-height);
     --rule-text: var(--text-paragraph-m);
