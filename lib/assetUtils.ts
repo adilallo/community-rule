@@ -96,11 +96,6 @@ export function governanceBookletPath(): string {
   return "assets/marketing/governance-booklet.pdf";
 }
 
-/** Structure Before Crisis (2025) PDF (About / Sections / Book). */
-export function structureBeforeCrisisPath(): string {
-  return "assets/marketing/structure-before-crisis.pdf";
-}
-
 /** Small copies of the pictures on `/press`. */
 export function pressImagePath(slug: string): string {
   return `assets/marketing/press/${slug}.webp`;
@@ -239,9 +234,6 @@ export const ASSETS = {
 
   /** Quote block default avatar. */
   QUOTE_AVATAR: "assets/marketing/quote-avatar.svg",
-
-  /** Structure Before Crisis cover (Figma **22137:891197**; file name is historical). */
-  STRUCTURE_BEFORE_CRISIS_COVER: "assets/marketing/communityrules-cover.svg",
 
   /** Community Rules (2021) cover. */
   COMMUNITY_RULES_COVER: "assets/marketing/community-rules-cover.png",

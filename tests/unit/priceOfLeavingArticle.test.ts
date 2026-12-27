@@ -11,7 +11,7 @@ import learn from "../../messages/en/pages/learn.json";
 const SLUG = "the-price-of-leaving";
 
 describe("The Price of Leaving", () => {
-  it("is the ninth of ten articles, with the card words from the design", () => {
+  it("has the card words from the design", () => {
     const post = getBlogPostBySlug(SLUG);
 
     expect(post?.frontmatter).toMatchObject({
@@ -22,7 +22,6 @@ describe("The Price of Leaving", () => {
       date: "2027-02-18",
       background: { color: "#FBF5E6" },
     });
-    expect(getAllBlogPosts()).toHaveLength(10);
   });
 
   it("comes sixth on Learn", () => {

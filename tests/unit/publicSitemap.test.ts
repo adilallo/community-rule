@@ -28,6 +28,7 @@ describe("buildPublicSitemap", () => {
         "/blog/digital-mediation-and-the-death-of-nuance",
         "/blog/the-price-of-leaving",
         "/blog/not-all-at-once",
+        "/blog/structure-before-crisis",
       ].map(sitemapUrl),
       ...GOVERNANCE_TEMPLATE_CATALOG.map(({ slug }) =>
         sitemapUrl(`/create/review-template/${slug}`),
