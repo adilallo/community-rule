@@ -73,7 +73,7 @@ for (const [step, look] of [
   ["community-structure", "12px 14px 500"],
   ["community-size", "16px 20px 500"],
 ]) {
-  test(`writes the error like the chips on ${step}`, async ({ page }) => {
+  test(`writes the error at 14 on 20 on ${step}`, async ({ page }) => {
     await page.addInitScript(() =>
       localStorage.setItem(
         "create-flow-anonymous",
@@ -84,7 +84,7 @@ for (const [step, look] of [
     await page.locator("footer").last().getByRole("button").last().click();
     const error = page.getByText("Pick one to continue.").first();
     await expect(error).toBeVisible();
-    expect(await type(error)).toBe(look);
+    expect(await type(error)).toBe("14px 20px 400");
     expect(await type(page.getByRole("radio").first())).toBe(look);
   });
 }
