@@ -21,6 +21,14 @@ tokens **before** anything else.
    overrides, dynamic-count CSS Grid, and similar cases Tailwind can't express.
 4. **CSS-in-JS / CSS Modules** — don't introduce.
 
+## Text on the public pages
+
+Use the text styles in `app/tailwind.css`: `page-title`, `section-title`,
+`part-title`, `body-text` and `small-text`. They carry the phone size and the
+widest line, so don't add a size, a breakpoint or a `max-w-*` beside them. Center
+a `body-text` paragraph with `mx-auto` or a centering flex parent, since it is
+narrower than its column.
+
 ## Anti-patterns
 
 ```tsx

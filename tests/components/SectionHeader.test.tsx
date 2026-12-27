@@ -38,18 +38,9 @@ describe("SectionHeader layout", () => {
     );
   });
 
-  it("keeps the smaller phone text up to 639 when asked", () => {
-    render(
-      <SectionHeader
-        title="Popular templates"
-        subtitle="Start here."
-        hasSmallPhoneText
-      />,
-    );
-    expect(screen.getByRole("heading")).toHaveClass("md:text-large-heading");
-    expect(screen.getByText("Start here.")).toHaveClass(
-      "text-small-paragraph",
-      "md:text-large-paragraph",
-    );
+  it("takes its sizes from the shared text styles", () => {
+    render(<SectionHeader title="Popular templates" subtitle="Start here." />);
+    expect(screen.getByRole("heading")).toHaveClass("section-title");
+    expect(screen.getByText("Start here.")).toHaveClass("body-text");
   });
 });
