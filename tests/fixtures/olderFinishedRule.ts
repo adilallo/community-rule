@@ -1,6 +1,7 @@
 import type {
   CreateFlowState,
   DecisionApproachDetailEntry,
+  MembershipMethodDetailEntry,
 } from "../../app/(app)/create/types";
 import { buildPublishPayload } from "../../lib/create/buildPublishPayload";
 import {
@@ -24,10 +25,12 @@ export type FinishedRule = {
   document: Record<string, unknown>;
 };
 
+export const SENTENCES_RECORD = "membershipCardsWithLibrarySentences";
 export const STEPS_RECORD = "decisionCardsWithLibrarySteps";
 
+/** Open admission asks about levels, Changing this Rule about the method. */
 export const OPEN = "open-admission";
-const LEVELS = "volunteers-and-core-members";
+export const LEVELS = "volunteers-and-core-members";
 export const CHANGING = "changing-this-rule";
 export const MAJORITY = "majority-rule";
 export const RECORDS = "shared-records";
@@ -72,22 +75,53 @@ export function withoutLibraryRecord(rule: FinishedRule): FinishedRule {
   return { ...rule, document: withoutLibraryWordingRecord(rule.document) };
 }
 
-export function changingSteps(rule: FinishedRule): string {
-  const { decisionApproaches: rows } = rule.document.methodSelections as {
-    decisionApproaches: { id: string; sections: DecisionApproachDetailEntry }[];
-  };
-  return rows.find(({ id }) => id === CHANGING)!.sections
-    .stepByStepInstructions;
+function sectionsOf<T>(rule: FinishedRule, group: string, id: string): T {
+  const rows = rule.document.methodSelections as Record<
+    string,
+    { id: string; sections: T }[]
+  >;
+  return rows[group].find((row) => row.id === id)!.sections;
 }
 
-/** The same Rule finished when Changing this Rule still printed its whole text. */
+function membershipSections(rule: FinishedRule, id: string) {
+  return sectionsOf<MembershipMethodDetailEntry>(rule, "membership", id);
+}
+
+export function whoCanJoin(rule: FinishedRule): string {
+  return membershipSections(rule, OPEN).eligibility;
+}
+
+export function changingSteps(rule: FinishedRule): string {
+  return sectionsOf<DecisionApproachDetailEntry>(
+    rule,
+    "decisionApproaches",
+    CHANGING,
+  ).stepByStepInstructions;
+}
+
+/** The same Rule finished when open sentences were still printed as they stand. */
 export function olderFinishedRule(): FinishedRule {
   const settled = withoutLibraryRecord(finishedRule(pantryDraft()));
-  const library = decisionApproachPresetFor(CHANGING).stepByStepInstructions;
+  const texts = [
+    [
+      changingSteps(settled),
+      decisionApproachPresetFor(CHANGING).stepByStepInstructions,
+    ],
+    ...[OPEN, LEVELS].flatMap((id) => {
+      const library = membershipPresetFor(id);
+      return Object.entries(membershipSections(settled, id)).map(
+        ([part, text]) => [
+          text,
+          library[part as keyof MembershipMethodDetailEntry],
+        ],
+      );
+    }),
+  ];
   return JSON.parse(
-    JSON.stringify(settled).replaceAll(
-      JSON.stringify(changingSteps(settled)),
-      () => JSON.stringify(library),
+    texts.reduce(
+      (json, [printed, library]) =>
+        json.replaceAll(JSON.stringify(printed), () => JSON.stringify(library)),
+      JSON.stringify(settled),
     ),
   ) as FinishedRule;
 }

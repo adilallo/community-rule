@@ -225,7 +225,8 @@ export function publishedRuleSaveIsEdit(
   try {
     const untouched = buildPublishPayload(
       createFlowStateFromPublishedRule({
-        id: "",
+        // Without an id the values would come back under today's names.
+        id: "stored",
         title: saved.title,
         summary: stored.summary,
         document: stored.document as StoredLastPublishedRule["document"],

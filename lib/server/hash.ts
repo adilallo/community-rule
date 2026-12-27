@@ -13,6 +13,26 @@ export function hashRuleClaimToken(token: string, pepper: string): string {
   return sha256Hex(`${pepper}:rule-claim:${token}`);
 }
 
+/**
+ * The claim secret of a guest's Finish, the same for every press of one draft.
+ * Keyed with the pepper, so nobody can work it out from the id alone.
+ */
+export function ruleClaimTokenForFinish(finishId: string, pepper: string): string {
+  return hmacSha256Base64Url(`rule-finish:${finishId}`, pepper);
+}
+
+/**
+ * The id of the Rule that Finish saves. An account that claims the Rule clears
+ * its claim secret, and the next press still has to find it. Rule ids are in
+ * addresses, so it must not lead back to the finish id.
+ */
+export function ruleIdForFinish(finishId: string, pepper: string): string {
+  return createHmac("sha256", pepper)
+    .update(`rule-finish-row:${finishId}`, "utf8")
+    .digest("hex")
+    .slice(0, 32);
+}
+
 export function newSessionToken(): string {
   return randomBytes(32).toString("base64url");
 }
