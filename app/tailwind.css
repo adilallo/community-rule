@@ -2204,6 +2204,29 @@
 }
 
 /*
+ * Printing one part of a page. `lib/printPart.ts` marks the part and everything
+ * it sits in, and what is beside the marks stays off the paper.
+ */
+@media print {
+  [data-print-path] > :not([data-print-path], [data-print-part]) {
+    display: none !important;
+  }
+
+  [data-print-path] {
+    display: block !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: none !important;
+  }
+
+  [data-print-part] {
+    margin: 0 !important;
+    print-color-adjust: exact;
+  }
+}
+
+/*
  * Contrast themes drop box-shadow and background color, which carry the focus
  * rings, the progress bar and most chosen states.
  */
