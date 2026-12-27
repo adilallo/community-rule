@@ -73,7 +73,7 @@ const PAIRS =
 
 /** Sewn boxes: wide enough at every size to keep the words off the stitches. */
 const SEWN =
-  "relative mx-1.5 mb-3.5 max-w-[620px] px-11 pt-[46px] pb-[50px] max-[375px]:px-9 max-[375px]:pt-11 max-[375px]:pb-[46px] md:mx-auto md:w-[min(660px,100%)] md:max-w-none lg:m-0 lg:w-auto lg:px-[74px] lg:pt-16 lg:pb-[66px]";
+  "relative mx-1.5 mb-3.5 max-w-[620px] px-11 pt-[46px] pb-[50px] max-[375px]:px-9 max-[375px]:pt-11 max-[375px]:pb-[46px] md:mx-auto md:w-[min(660px,100%)] md:max-w-none md:px-14 lg:m-0 lg:w-auto lg:px-[74px] lg:pt-16 lg:pb-[66px]";
 const CLOTH = "absolute inset-0 size-full max-w-none";
 
 /** 9 and 10 stand side by side, with pictures at one height. */
@@ -494,6 +494,7 @@ export default function StructureBeforeCrisisPage() {
             <Art
               name="pickets"
               alt="Two women in wide hats and long coats wear paper signs that say picket, ladies tailors, strikers."
+              className="h-auto w-full bg-[#efece2]"
             />
             <Caption className="mt-3">
               Strike pickets, ladies’ tailors, February 1910.
@@ -670,7 +671,6 @@ export default function StructureBeforeCrisisPage() {
             <Art
               name="rule"
               alt="Printed measuring chart with inches on both edges and the words Over Skirt Rule, Strait Edge."
-              className="h-auto w-[278px] max-w-none lg:w-full"
             />
           </div>
           <div className="lg:pt-[76px] lg:pb-[60px]">
