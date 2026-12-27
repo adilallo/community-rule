@@ -53,7 +53,7 @@ grants only the access described below.
 | GET, POST | `/api/web-vitals` | Admin GET reads metrics or external storage status. Public POST submits a metric. | JSON including storage mode. |
 | GET | `/api/health` | Public. Check process and database status. Only `connected` passes deployment. | JSON with `ok` and `database`. See the [runbook](guides/ops-runbook.md#health-check). |
 | GET | `/api/ops/rule-counts` | Admin or bearer `OPS_PRUNE_TOKEN`. | JSON aggregate counts. |
-| POST | `/api/ops/prune` | Bearer `OPS_PRUNE_TOKEN`. Retry pending workshop mail and prune expired records, stale unclaimed guest Rules and unused uploads. | JSON counts. |
+| POST | `/api/ops/prune` | Bearer `OPS_PRUNE_TOKEN`. Retry pending workshop mail and prune expired records, stale unclaimed guest Rules and unused uploads with their files. An upload whose file cannot be deleted stays for the next run. Without `UPLOAD_ROOT` or its folder it keeps the guest Rules and uploads, does the rest and answers `500`. | JSON counts. |
 
 ## Email confirmation
 

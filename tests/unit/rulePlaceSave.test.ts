@@ -49,7 +49,8 @@ vi.mock("../../lib/server/db", () => {
     publishedRule,
     place: { findFirst: (args: unknown) => findPlaceMock(args) },
     $executeRaw: async () => 1,
-    $transaction: (run: (_tx: unknown) => unknown) => run(prisma),
+    $transaction: (work: unknown[] | ((_tx: unknown) => unknown)) =>
+      Array.isArray(work) ? Promise.all(work) : work(prisma),
   };
   return { prisma };
 });

@@ -88,6 +88,7 @@ vi.mock("../../lib/server/ruleDrafts", () => ({
 
 vi.mock("../../lib/server/db", () => ({
   prisma: {
+    $executeRaw: (...args: unknown[]) => lockMock(...args),
     $transaction: (...args: unknown[]) => transactionMock(...args),
     publishedRule: {
       create: (...args: unknown[]) => publishedRuleCreateMock(...args),
@@ -123,7 +124,8 @@ beforeEach(() => {
   getSessionUserMock.mockReset();
   transactionMock.mockReset();
   transactionMock.mockImplementation(
-    (fn: (client: typeof tx) => Promise<unknown>) => fn(tx),
+    (work: unknown[] | ((client: typeof tx) => Promise<unknown>)) =>
+      Array.isArray(work) ? Promise.all(work) : work(tx),
   );
   lockMock.mockReset();
   publishedRuleCreateMock.mockReset();
@@ -193,7 +195,11 @@ describe("POST /api/rules", () => {
     );
 
     expect(res.status).toBe(200);
-    expect(lockMock).toHaveBeenCalledTimes(1);
+    // The uploads lock comes first, or a waiting cleanup can block both.
+    expect(lockMock.mock.calls.map(([sql]) => sql.join("?"))).toEqual([
+      expect.stringContaining("pg_advisory_xact_lock_shared"),
+      expect.stringContaining("pg_advisory_xact_lock(hashtextextended"),
+    ]);
     expect(stakeholderCreateMock).not.toHaveBeenCalled();
     expect(publishedRuleCreateMock).toHaveBeenCalledTimes(1);
     expect(
@@ -753,7 +759,6 @@ describe("POST /api/rules", () => {
       "visibility",
     );
     expect(issueGuestRuleClaimCookieMock).toHaveBeenCalledWith("x".repeat(32));
-    expect(transactionMock).not.toHaveBeenCalled();
     expect(sendInviteMock).not.toHaveBeenCalled();
     const body = (await res.json()) as { rule: { id: string } };
     expect(body.rule.id).toBe("rule-guest");

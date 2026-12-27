@@ -73,6 +73,11 @@ shared database.** Use the pre-release command to give them a fresh one.
   link carries their draft. It runs the daily cleanup on the whole database.
 - `guestFinishDatabase` checks that a guest's Finish sent twice leaves one
   Rule. Presses at the same time wait for each other on a database lock.
+- `uploadCleanupDatabase` checks that the daily cleanup keeps a logo or a
+  guest Rule that is saved or claimed while it runs. It also bundles
+  `scripts/prune-sessions.ts` and runs it with a temporary upload folder,
+  without one, and with a file that cannot be deleted.
+  It needs a loopback host, an explicit port and a matching database name.
 - `tests/unit/seedPilotRulesDatabase.test.ts` and
   `tests/unit/seedTeamRuleDatabase.test.ts` rewrite and delete Rules with
   a pilot’s name or the team Rule’s name. Each uses two connections to

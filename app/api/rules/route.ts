@@ -39,6 +39,7 @@ import { STAKEHOLDER_INVITE_TTL_MS } from "../../../lib/server/ruleStakeholders"
 import { getSessionUser } from "../../../lib/server/session";
 import { issueGuestRuleClaimCookie } from "../../../lib/server/guestRuleClaim";
 import { linkUploadsToRule } from "../../../lib/server/uploads/linkUploads";
+import { holdUploads } from "../../../lib/server/uploads/uploadsLock";
 import { invitedPeople } from "../../../lib/create/parseInviteEmails";
 import { apiRoute } from "../../../lib/server/apiRoute";
 import { getPublicOrigin } from "../../../lib/server/publicOrigin";
@@ -133,6 +134,7 @@ async function saveGuestFinish(
 ): Promise<SavedGuestFinish> {
   const { finishId, pepper, claimTokenHash, content } = finish;
   const id = finishId ? ruleIdForFinish(finishId, pepper) : undefined;
+  await holdUploads(db);
   if (id) {
     // A press at the same moment waits here, then finds the Rule of the first.
     await db.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${id}, 0))`;
@@ -300,9 +302,10 @@ export const POST = apiRoute(
         browserId: await anonymousPublishBrowserId(),
         ip: clientIp(request),
       };
-      const saved = finishId
-        ? await prisma.$transaction((tx) => saveGuestFinish(tx, finish))
-        : await saveGuestFinish(prisma, finish);
+      const saved = await prisma.$transaction(
+        (tx) => saveGuestFinish(tx, finish),
+        { timeout: PUBLISH_TRANSACTION_TIMEOUT_MS },
+      );
       if (saved.outcome === "limited") return rateLimited(saved.retryAfterMs);
       if (saved.outcome === "onAccount") {
         return conflict("This Rule is saved in an account");
@@ -413,6 +416,7 @@ export const POST = apiRoute(
     const expiresAt = new Date(Date.now() + STAKEHOLDER_INVITE_TTL_MS);
     const stored = await prisma.$transaction(
       async (tx) => {
+        await holdUploads(tx);
         // Two presses close together both pass the look above.
         await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${user.id}, 0))`;
         const twin = await ruleAlreadySaved(tx, user.id, {
