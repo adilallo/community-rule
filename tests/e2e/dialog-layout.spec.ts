@@ -750,7 +750,7 @@ for (const view of [
   });
 }
 
-for (const width of [390, 1280]) {
+for (const width of [320, 390, 1280]) {
   test(`Change your email keeps its buttons in place when red words come at ${width}`, async ({
     page,
   }) => {
@@ -761,9 +761,11 @@ for (const width of [390, 1280]) {
     const send = dialog.getByRole("button", { name: "Send confirmation link" });
     const back = dialog.getByRole("button", { name: /Back to Profile/ });
     // Only the phone's sheet has the way back.
-    await expect(back).toBeVisible({ visible: width === 390 });
-    const places = async () =>
-      [await send.boundingBox(), await back.boundingBox()].map((box) => box?.y);
+    const phone = width < 768;
+    await expect(back).toBeVisible({ visible: phone });
+    const buttons = phone ? [send, back] : [send];
+    const places = () =>
+      Promise.all(buttons.map(async (one) => (await one.boundingBox())!.y));
     const before = await places();
 
     for (const [address, words] of [
