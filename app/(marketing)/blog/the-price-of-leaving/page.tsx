@@ -636,7 +636,7 @@ export default function ThePriceOfLeaving() {
                 {plan}
               </label>
               <div
-                className={`mt-auto grid grid-cols-[minmax(0,4fr)_minmax(0,3fr)] gap-x-4 pl-11 max-[375px]:grid-cols-[minmax(0,1fr)_max-content] text-[16px] leading-5 md:gap-x-6 lg2:grid-cols-[283px_minmax(0,1fr)] ${MONO}`}
+                className={`mt-auto grid grid-cols-[minmax(0,4fr)_minmax(0,3fr)] gap-x-4 pl-11 max-[375px]:grid-cols-[minmax(0,1fr)_116px] text-[16px] leading-5 md:gap-x-6 lg2:grid-cols-[283px_minmax(0,1fr)] ${MONO}`}
               >
                 <StackedField name={`plan-${index}-role`} label="Role" />
                 <StackedField
@@ -1169,7 +1169,7 @@ export default function ThePriceOfLeaving() {
         <div className="mt-6 flex flex-col gap-3 md:max-lg:mt-8 lg:col-span-6 lg:max-w-[564px]">
           <Field name="pick" label="The fee we pick" />
           <Field name="pick-plan" label="What we will do" />
-          <div className="grid grid-cols-[minmax(0,159fr)_minmax(0,171fr)] gap-x-5 md:gap-x-6 md:max-lg:grid-cols-2 lg:grid-cols-[270px_1fr]">
+          <div className="grid grid-cols-[minmax(0,159fr)_minmax(0,171fr)] gap-x-5 md:gap-x-6 md:grid-cols-2">
             <Field name="pick-by" label="By" />
             <Field name="pick-who" label="Who" />
           </div>
@@ -1186,7 +1186,7 @@ export default function ThePriceOfLeaving() {
             {Array.from({ length: 8 }, (_, line) => (
               <li
                 key={line}
-                className="grid grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-x-4 md:max-lg:gap-x-3 lg:grid-cols-[151px_1fr]"
+                className="grid grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-x-4 md:max-lg:gap-x-3 lg:grid-cols-[minmax(0,151fr)_minmax(0,103fr)]"
               >
                 <Field name={`job-${line}`} label="Job" />
                 <Field name={`job-${line}-hours`} label="Hours" />
