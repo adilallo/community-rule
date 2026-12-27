@@ -26,7 +26,7 @@ import {
 import { CONSENSUS_DEFAULT_LEVEL, stepsWithShare } from "./consensusShare";
 import { withoutDecisionApproachKeyResourceLabels } from "./decisionApproachKeyResources";
 import {
-  earlierAgreementTexts,
+  earlierShareSentences,
   isEarlierAgreementText,
 } from "./earlierLibraryWords";
 import { finishedDecisionSteps } from "./finishedCardWording";
@@ -302,11 +302,7 @@ export function decisionStepsWithShare(
     steps: [
       details.stepByStepInstructions,
       ...finishedDecisionSteps(cardId),
-      ...earlierAgreementTexts(
-        "decisionApproaches",
-        cardId,
-        "stepByStepInstructions",
-      ),
+      ...earlierShareSentences(cardId),
     ],
   });
 }

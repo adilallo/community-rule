@@ -44,7 +44,7 @@ export interface ModalTextAreaFieldProps {
    */
   generateDraftText?: string;
   /** What Generate draft inserted before. Left as it was, that is a first draft too. */
-  earlierDraftTexts?: readonly string[];
+  isEarlierDraftText?: (_words: string) => boolean;
   /** Visible label for the Generate draft control. */
   generateDraftLabel?: string;
   /** Hint beside Generate draft. */
@@ -75,7 +75,7 @@ function ModalTextAreaFieldComponent({
   disabled = false,
   readOnly = false,
   generateDraftText,
-  earlierDraftTexts,
+  isEarlierDraftText,
   generateDraftLabel,
   generateDraftHint,
   filledHint,
@@ -95,7 +95,7 @@ function ModalTextAreaFieldComponent({
   const words = value.trim();
   const filled = words.length > 0;
   const isFirstDraft =
-    words === draftSource || Boolean(earlierDraftTexts?.includes(words));
+    words === draftSource || Boolean(isEarlierDraftText?.(words));
   const hintWhenFilled = (isFirstDraft && draftedHint) || filledHint;
   const showFilledHint = filled && Boolean(hintWhenFilled) && !locked;
   const { endLeftOut, lineRef, boxProps } = useEndLeftOut(value, maxLength);

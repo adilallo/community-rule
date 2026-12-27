@@ -19,7 +19,7 @@ function SelectedEdge({ className }: { className: string }) {
         rx="6.5"
         fill="none"
         strokeDasharray="3 12"
-        className="h-[calc(100%-3px)] w-[calc(100%-3px)] stroke-[color:var(--color-border-default-primary)] stroke-3 group-hover:stroke-[color:var(--color-border-default-brand-primary)] group-hover:stroke-[1.5px] forced-colors:stroke-[Highlight]"
+        className="h-[calc(100%-3px)] w-[calc(100%-3px)] stroke-[color:var(--color-border-default-primary)] stroke-3 forced-colors:stroke-[Highlight]"
       />
     </svg>
   );
@@ -53,10 +53,10 @@ export function SelectionView({
   return (
     <div
       data-figma-node="16775:28761"
-      className={`group relative flex w-full min-w-0 flex-col gap-[var(--space-300)] rounded-[var(--radius-200)] bg-[var(--color-surface-invert-primary)] p-[var(--space-400)] text-left outline-[1.5px] -outline-offset-[1.5px] outline-transparent outline-solid ${
-        selected || disabled
+      className={`relative flex w-full min-w-0 flex-col gap-[var(--space-300)] rounded-[var(--radius-200)] bg-[var(--color-surface-invert-primary)] p-[var(--space-400)] text-left ${
+        disabled
           ? ""
-          : "hover:outline-[var(--color-border-default-brand-primary)]"
+          : "card-edge card-fill [--card-fill:var(--color-surface-invert-secondary)]"
       } ${className}`}
     >
       <div

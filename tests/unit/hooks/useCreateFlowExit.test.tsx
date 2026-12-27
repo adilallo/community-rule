@@ -1,7 +1,9 @@
 import { renderHook, act } from "@testing-library/react";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import type { CreateFlowState } from "../../../app/(app)/create/types";
+import { publishedRuleVersion } from "../../../lib/create/publishedRuleVersion";
 import messages from "../../../messages/en/index";
+import { ruleIsUnchanged } from "../../utils/ruleSaveCheck";
 
 const deleteServerDraft = vi.fn();
 const loadServerDraft = vi.fn();
@@ -87,6 +89,7 @@ describe("useCreateFlowExit", () => {
 
     const { result } = renderHook(() =>
       useCreateFlowExit({
+        checkBeforeSave: ruleIsUnchanged,
         state,
         currentStep: "edit-rule",
         clearState,
@@ -109,6 +112,40 @@ describe("useCreateFlowExit", () => {
     expect(router.push).toHaveBeenCalledWith("/");
   });
 
+  it.each([
+    ["deletes the account's draft an edit came from once the Rule is saved", true],
+    ["keeps that draft when the Rule was not saved", false],
+  ])("%s", async (_name, isSaved) => {
+    updatePublishedRule.mockResolvedValue(
+      isSaved ? { ok: true } : { ok: false, error: "x", status: 503 },
+    );
+    deleteServerDraft.mockResolvedValue(true);
+    const savedAt = "2026-12-20T10:00:00.000Z";
+    const { useCreateFlowExit } = await loadExitHook();
+    const { result } = renderHook(() =>
+      useCreateFlowExit({
+        checkBeforeSave: ruleIsUnchanged,
+        state: {
+          editingPublishedRuleId: "rule-1",
+          cardsKeepingStoredWords: {},
+          serverDraftRevision: savedAt,
+        },
+        currentStep: "edit-rule",
+        clearState,
+        updateState,
+        requestConfirm,
+        router,
+        user,
+      }),
+    );
+    await act(async () => {
+      await result.current();
+    });
+
+    expect(deleteServerDraft.mock.calls).toEqual(isSaved ? [[savedAt]] : []);
+    expect(router.push).toHaveBeenCalledTimes(isSaved ? 1 : 0);
+  });
+
   it("does not PUT an empty remnant over a saved server draft", async () => {
     saveDraftToServer.mockResolvedValue({ ok: true as const });
 
@@ -116,6 +153,7 @@ describe("useCreateFlowExit", () => {
 
     const { result } = renderHook(() =>
       useCreateFlowExit({
+        checkBeforeSave: ruleIsUnchanged,
         state: {
           currentStep: "final-review",
           previewSurfaceColor: "hsl(12, 50%, 80%)",
@@ -150,6 +188,7 @@ describe("useCreateFlowExit", () => {
       const { useCreateFlowExit } = await loadExitHook();
       const { result } = renderHook(() =>
         useCreateFlowExit({
+          checkBeforeSave: ruleIsUnchanged,
           state,
           currentStep: "community-structure",
           clearState,
@@ -167,8 +206,9 @@ describe("useCreateFlowExit", () => {
     }
 
     it("forgets the answers from before once the new ones are saved, and not when that fails", async () => {
-      const visit =
-        await import("../../../app/(app)/create/utils/communityCardVisit");
+      const visit = await import(
+        "../../../app/(app)/create/utils/communityCardVisit"
+      );
       visit.startCommunityCardVisit("community-name", { title: "Oak Court" });
       saveDraftToServer.mockResolvedValue({ ok: false as const });
       await exitWith(draft);
@@ -238,11 +278,13 @@ describe("useCreateFlowExit", () => {
           });
           saveDraftToServer.mockResolvedValue({ ok: true as const });
           const { useCreateFlowExit } = await loadExitHook();
-          const { clearAccountDraftUnread } =
-            await import("../../../app/(app)/create/utils/unreadAccountDraft");
+          const { clearAccountDraftUnread } = await import(
+            "../../../app/(app)/create/utils/unreadAccountDraft"
+          );
           const { result, rerender } = renderHook(
             ({ state }) =>
               useCreateFlowExit({
+                checkBeforeSave: ruleIsUnchanged,
                 state,
                 currentStep: "community-structure",
                 clearState,
@@ -312,6 +354,7 @@ describe("useCreateFlowExit", () => {
         const { useCreateFlowExit } = await loadExitHook();
         const { result } = renderHook(() =>
           useCreateFlowExit({
+            checkBeforeSave: ruleIsUnchanged,
             state: draft,
             currentStep: "community-structure",
             clearState,
@@ -345,6 +388,7 @@ describe("useCreateFlowExit", () => {
           const { result, rerender } = renderHook(
             ({ state }: { state: CreateFlowState }) =>
               useCreateFlowExit({
+                checkBeforeSave: ruleIsUnchanged,
                 state,
                 currentStep: "community-structure",
                 clearState,
@@ -402,6 +446,7 @@ describe("useCreateFlowExit", () => {
       const { result, rerender } = renderHook(
         ({ state }: { state: CreateFlowState }) =>
           useCreateFlowExit({
+            checkBeforeSave: ruleIsUnchanged,
             state,
             currentStep: "community-name",
             clearState,
@@ -494,6 +539,7 @@ describe("useCreateFlowExit", () => {
       const { useCreateFlowExit } = await loadExitHook();
       const { result } = renderHook(() =>
         useCreateFlowExit({
+          checkBeforeSave: ruleIsUnchanged,
           state,
           currentStep: "edit-rule",
           clearState,
@@ -527,11 +573,7 @@ describe("useCreateFlowExit", () => {
     ])(
       "a Rule that %o may not save (%s) is %s, and the answers stay",
       async (who, status, expected) => {
-        updatePublishedRule.mockResolvedValue({
-          ok: false,
-          error: "x",
-          status,
-        });
+        updatePublishedRule.mockResolvedValue({ ok: false, error: "x", status });
         const { outcome, setDraftSaveBannerMessage } = await outcomeOf(
           edited,
           who,
@@ -544,6 +586,23 @@ describe("useCreateFlowExit", () => {
         expect(router.push).not.toHaveBeenCalled();
       },
     );
+
+    it("notes what the Rule says once it is saved and the page stays", async () => {
+      updatePublishedRule.mockResolvedValue({ ok: true });
+      const dialog = document.createElement("div");
+      dialog.setAttribute("role", "dialog");
+      dialog.setAttribute("aria-modal", "true");
+      document.body.append(dialog);
+      expect((await outcomeOf(edited, user)).outcome).toBe("writing");
+      dialog.remove();
+      expect(updateState).toHaveBeenCalledWith({
+        editingRuleVersion: publishedRuleVersion({
+          title: "T",
+          summary: "S",
+          document: {},
+        }),
+      });
+    });
 
     it("a saved Rule keeps what this browser knows about it, and nothing of another Rule", async () => {
       updatePublishedRule.mockResolvedValue({ ok: true });

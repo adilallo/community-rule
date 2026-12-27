@@ -7,9 +7,11 @@ import type {
   MembershipMethodDetailEntry,
 } from "../../app/(app)/create/types";
 import type { CardEngineEntry, JobsFile } from "./deckTypes";
-import { earlierAgreementTexts } from "./earlierLibraryWords";
-
-type FinishedVariant = "noMethod" | "vote" | "noVote" | "either";
+import {
+  EARLIER_CHANGING_THIS_RULE_STEPS,
+  type DecisionStepsTexts,
+  type FinishedVariant,
+} from "./earlierChangingThisRuleSteps";
 
 type CardWithFinishedSteps = {
   id: string;
@@ -50,16 +52,10 @@ function cardWithFinishedSteps(
     : undefined;
 }
 
-/**
- * The same text as drafts and Rules saved it before the share and the turnout
- * were spelled out. Without it their library steps would count as the
- * community's own words and print the note about having no method.
- */
-function earlierWording(text: string): string {
-  return text.replace(
-    /at least three quarters (of the active members who vote\.).*?keeps it\./,
-    "at least our supermajority share $1",
-  );
+function earlierSteps(cardId: string): readonly DecisionStepsTexts[] {
+  return cardId === "changing-this-rule"
+    ? EARLIER_CHANGING_THIS_RULE_STEPS
+    : [];
 }
 
 /**
@@ -72,6 +68,15 @@ const LIBRARY_WORDING_KEY = "decisionCardsWithLibrarySteps";
 /** The same record for membership agreements, by {@link withFinishedMembershipWording}. */
 const LIBRARY_SENTENCES_KEY = "membershipCardsWithLibrarySentences";
 
+function isRecorded(
+  document: Record<string, unknown>,
+  key: string,
+  cardId: string,
+): boolean {
+  const recorded = document[key];
+  return Array.isArray(recorded) && recorded.includes(cardId);
+}
+
 /** True only for the whole library text. One changed character makes it theirs. */
 export function hasLibraryDecisionSteps(
   cardId: string,
@@ -83,7 +88,8 @@ export function hasLibraryDecisionSteps(
   const steps = sections?.stepByStepInstructions?.trim();
   return (
     library !== undefined &&
-    (steps === library || steps === earlierWording(library))
+    (steps === library ||
+      earlierSteps(cardId).some((earlier) => steps === earlier.library))
   );
 }
 
@@ -95,15 +101,24 @@ export function finishedDecisionSteps(cardId: string): string[] {
     : [];
 }
 
-/** True for a branch as Rules printed it before {@link earlierWording}'s change. */
+/** The newest texts these steps were printed from, when they are not today's. */
+function earlierTextsPrinted(
+  cardId: string,
+  sections: DecisionApproachDetailEntry | undefined,
+): DecisionStepsTexts | undefined {
+  const steps = sections?.stepByStepInstructions;
+  if (!steps || finishedDecisionSteps(cardId).includes(steps)) return undefined;
+  return earlierSteps(cardId).find(({ finished }) =>
+    Object.values(finished).includes(steps),
+  );
+}
+
+/** True for a branch in words the library has changed since. */
 export function hasEarlierPrintedSteps(
   cardId: string,
   sections: DecisionApproachDetailEntry | undefined,
 ): boolean {
-  return finishedDecisionSteps(cardId).some((text) => {
-    const earlier = earlierWording(text);
-    return earlier !== text && earlier === sections?.stepByStepInstructions;
-  });
+  return earlierTextsPrinted(cardId, sections) !== undefined;
 }
 
 /** Prints the branch of a card's library text that the picked cards settle. */
@@ -133,15 +148,11 @@ export function withKeptDecisionWording(
   sections: DecisionApproachDetailEntry,
   pickedCardIds: readonly string[],
 ): DecisionApproachDetailEntry {
-  const card = cardWithFinishedSteps(cardId);
-  if (!card || !hasEarlierPrintedSteps(cardId, sections)) return sections;
+  const earlier = earlierTextsPrinted(cardId, sections);
+  if (!earlier) return sections;
   return {
     ...sections,
-    stepByStepInstructions: earlierWording(
-      card.finishedSections.stepByStepInstructions[
-        finishedVariantFor(pickedCardIds)
-      ],
-    ),
+    stepByStepInstructions: earlier.finished[finishedVariantFor(pickedCardIds)],
   };
 }
 
@@ -163,9 +174,8 @@ type MembershipCard = {
 
 type PartWithOpenSentences = {
   part: MembershipPart;
+  libraryText: string;
   sentences: OpenSentence[];
-  /** Today's whole text first, then the earlier ones. */
-  libraryTexts: string[];
 };
 
 function partsWithOpenSentences(cardId: string): PartWithOpenSentences[] {
@@ -175,14 +185,7 @@ function partsWithOpenSentences(cardId: string): PartWithOpenSentences[] {
   return Object.entries(card?.finishedSentences ?? {}).map(
     ([key, sentences]) => {
       const part = key as MembershipPart;
-      return {
-        part,
-        sentences,
-        libraryTexts: [
-          card!.sections[part],
-          ...earlierAgreementTexts("membership", cardId, part),
-        ],
-      };
+      return { part, libraryText: card!.sections[part], sentences };
     },
   );
 }
@@ -196,11 +199,11 @@ function withSentence(
   return text.replace(` ${sentence}`, () => (printed ? ` ${printed}` : ""));
 }
 
-/** Every text a finished Rule can print from one library text. */
-function printableTexts(
-  libraryText: string,
-  sentences: readonly OpenSentence[],
-): string[] {
+/** Every text a finished Rule can print for the part. */
+function printableTexts({
+  libraryText,
+  sentences,
+}: PartWithOpenSentences): string[] {
   return sentences.reduce(
     (texts, sentence) =>
       texts.flatMap((text) => [
@@ -216,8 +219,8 @@ export function hasLibraryMembershipSentences(
   cardId: string,
   sections: MembershipMethodDetailEntry | undefined,
 ): boolean {
-  return partsWithOpenSentences(cardId).some(({ part, libraryTexts }) =>
-    libraryTexts.includes(sections?.[part] ?? ""),
+  return partsWithOpenSentences(cardId).some(
+    ({ part, libraryText }) => sections?.[part] === libraryText,
   );
 }
 
@@ -228,10 +231,10 @@ export function withFinishedMembershipWording(
   pickedCardIds: readonly string[],
 ): MembershipMethodDetailEntry {
   const settled = { ...sections };
-  for (const { part, sentences, libraryTexts } of partsWithOpenSentences(
+  for (const { part, libraryText, sentences } of partsWithOpenSentences(
     cardId,
   )) {
-    if (!libraryTexts.includes(sections[part])) continue;
+    if (sections[part] !== libraryText) continue;
     settled[part] = sentences.reduce(
       (text, sentence) =>
         withSentence(
@@ -239,7 +242,7 @@ export function withFinishedMembershipWording(
           sentence,
           sentence.ruleHas.some((id) => pickedCardIds.includes(id)),
         ),
-      sections[part],
+      libraryText,
     );
   }
   return settled;
@@ -274,9 +277,8 @@ export function withLibraryDecisionSteps(
   document: Record<string, unknown>,
   replacesEarlierWords = false,
 ): DecisionApproachDetailEntry {
-  const recorded = document[LIBRARY_WORDING_KEY];
   const card = cardWithFinishedSteps(cardId);
-  if (!card || !Array.isArray(recorded) || !recorded.includes(cardId)) {
+  if (!card || !isRecorded(document, LIBRARY_WORDING_KEY, cardId)) {
     return sections;
   }
   const isToday = finishedDecisionSteps(cardId).includes(
@@ -300,16 +302,12 @@ export function withLibraryMembershipSentences(
   sections: MembershipMethodDetailEntry,
   document: Record<string, unknown>,
 ): MembershipMethodDetailEntry {
-  const recorded = document[LIBRARY_SENTENCES_KEY];
-  if (!Array.isArray(recorded) || !recorded.includes(cardId)) return sections;
+  if (!isRecorded(document, LIBRARY_SENTENCES_KEY, cardId)) return sections;
   const restored = { ...sections };
-  for (const { part, sentences, libraryTexts } of partsWithOpenSentences(
-    cardId,
-  )) {
-    restored[part] =
-      libraryTexts.find((text) =>
-        printableTexts(text, sentences).includes(sections[part]),
-      ) ?? sections[part];
+  for (const open of partsWithOpenSentences(cardId)) {
+    if (printableTexts(open).includes(sections[open.part])) {
+      restored[open.part] = open.libraryText;
+    }
   }
   return restored;
 }
@@ -323,18 +321,14 @@ export function cardsKeepingPrintedWords(
   opened: CreateFlowState,
   document: Record<string, unknown>,
 ): Record<string, boolean> {
-  const isRecorded = (key: string, id: string) => {
-    const recorded = document[key];
-    return Array.isArray(recorded) && recorded.includes(id);
-  };
   const decisions = (opened.selectedDecisionApproachIds ?? []).filter((id) =>
-    (isRecorded(LIBRARY_WORDING_KEY, id)
+    (isRecorded(document, LIBRARY_WORDING_KEY, id)
       ? hasEarlierPrintedSteps
       : hasLibraryDecisionSteps)(id, opened.decisionApproachDetailsById?.[id]),
   );
   const memberships = (opened.selectedMembershipMethodIds ?? []).filter(
     (id) =>
-      !isRecorded(LIBRARY_SENTENCES_KEY, id) &&
+      !isRecorded(document, LIBRARY_SENTENCES_KEY, id) &&
       hasLibraryMembershipSentences(
         id,
         opened.membershipMethodDetailsById?.[id],

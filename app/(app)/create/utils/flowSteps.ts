@@ -276,10 +276,17 @@ export function isValidStep(
   );
 }
 
-/** Resume a saved draft on the screen it was left on. */
+/**
+ * Resume a saved draft on the screen it was left on. An edit of a finished Rule
+ * opens on that Rule, because the questions would offer to finish a new one.
+ */
 export function resumeCreateFlowStep(
-  state: { currentStep?: CreateFlowStep } | null | undefined,
+  state:
+    | Pick<CreateFlowState, "currentStep" | "editingPublishedRuleId">
+    | null
+    | undefined,
 ): CreateFlowStep {
+  if (state?.editingPublishedRuleId?.trim()) return "edit-rule";
   const step = state?.currentStep;
   if (step && isValidStep(step)) return step;
   return FIRST_STEP;
@@ -308,6 +315,21 @@ export function draftStepToKeep(
 ): CreateFlowStep | null {
   if (pageStep !== FIRST_STEP) return pageStep;
   return draftStepToContinue(state) ?? pageStep;
+}
+
+/**
+ * Where a login link takes a draft that went on in this browser after the link
+ * was asked for. Null when the page the link opened is already as far.
+ */
+export function draftStepAfterLink(
+  linkStep: CreateFlowStep | null,
+  state: Pick<CreateFlowState, "currentStep" | "editingPublishedRuleId">,
+): CreateFlowStep | null {
+  const reached = draftStepToContinue(state);
+  // Only guests have the email step. Anyone logged in is sent on to the card.
+  const step = reached === "community-save" ? "review" : reached;
+  const linkIndex = getStepIndex(linkStep);
+  return linkIndex !== -1 && getStepIndex(step) > linkIndex ? step : null;
 }
 
 /**

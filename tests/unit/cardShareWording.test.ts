@@ -53,10 +53,12 @@ describe("shares and turnout in card text", () => {
   it("are spelled out in a finished Rule with the whole library, and in its downloads", () => {
     const ids = (deck: { methods: { id: string }[] }) =>
       deck.methods.map(({ id }) => id);
-    const filled = <T,>(
+    function filled<T>(
       deck: { methods: { id: string }[] },
       presetFor: (_id: string) => T,
-    ) => Object.fromEntries(ids(deck).map((id) => [id, presetFor(id)]));
+    ) {
+      return Object.fromEntries(ids(deck).map((id) => [id, presetFor(id)]));
+    }
     const made = buildPublishPayload({
       title: "Tern Street Tool Library",
       selectedCoreValueIds: coreValues.values.map(({ id }) => id),
@@ -121,7 +123,7 @@ describe("shares and turnout in card text", () => {
     for (const { id, text } of asking) {
       const turnouts =
         text.match(
-          /a tenth (is enough|in a group|in a network|when over)|a quarter of active members vote/g,
+          /a tenth (is enough|in a group|in a network|of it)|a quarter of active members must vote/g,
         ) ?? [];
       // This one also says how many must take part in the token vote itself.
       const questions = id === "token-votes-for-big-decisions" ? 2 : 1;

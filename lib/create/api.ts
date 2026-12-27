@@ -557,31 +557,32 @@ export type FetchPublishedRuleDetailResult = {
 };
 
 /**
- * Fetches a published rule for the browser (credentials included).
- * Returns `null` on network failure or non-OK response.
+ * `notFound` is only the server's own answer: the Rule was deleted, or this
+ * person may not read it. Anything else that went wrong is `failed`.
  */
-export async function fetchPublishedRuleDetail(
-  id: string,
-): Promise<FetchPublishedRuleDetailResult | null> {
-  const read = await readPublishedRuleDetail(id);
-  return read.ok ? read.detail : null;
-}
-
-/** The same, for a caller that has to know why there is no Rule. */
-export async function readPublishedRuleDetail(
-  id: string,
-): Promise<
+export type LoadPublishedRuleDetailResult =
   | { ok: true; detail: FetchPublishedRuleDetailResult }
-  | { ok: false; status?: number }
-> {
-  const limit = timeLimit(REQUEST_TIMEOUT_MS);
+  | { ok: false; reason: "notFound" | "failed" };
+
+/** Loads a published Rule for the browser (credentials included). */
+export async function loadPublishedRuleDetail(
+  id: string,
+): Promise<LoadPublishedRuleDetailResult> {
+  const failed = { ok: false, reason: "failed" } as const;
   try {
     const res = await fetch(`/api/rules/${encodeURIComponent(id)}`, {
       credentials: "include",
       cache: "no-store",
-      signal: limit.signal,
     });
-    if (!res.ok) return { ok: false, status: res.status };
+    if (res.status === 404) {
+      const body = (await safeParseJsonResponse(res)) as {
+        error?: { code?: unknown };
+      } | null;
+      return body?.error?.code === "not_found"
+        ? { ok: false, reason: "notFound" }
+        : failed;
+    }
+    if (!res.ok) return failed;
     const data = (await safeParseJsonResponse(res)) as {
       rule?: PublishedRuleDetailForClient;
       viewerIsOwner?: unknown;
@@ -593,7 +594,7 @@ export async function readPublishedRuleDetail(
       typeof data.rule.title !== "string" ||
       typeof data.viewerIsOwner !== "boolean"
     ) {
-      return { ok: false };
+      return failed;
     }
     const ownerEmailRaw = data.rule.ownerEmail;
     const ownerEmail =
@@ -631,10 +632,16 @@ export async function readPublishedRuleDetail(
       },
     };
   } catch {
-    return { ok: false };
-  } finally {
-    limit.clear();
+    return failed;
   }
+}
+
+/** {@link loadPublishedRuleDetail} for callers that treat every failure alike. */
+export async function fetchPublishedRuleDetail(
+  id: string,
+): Promise<FetchPublishedRuleDetailResult | null> {
+  const loaded = await loadPublishedRuleDetail(id);
+  return loaded.ok ? loaded.detail : null;
 }
 
 /** `unsent`: the server stopped before the mail went out. */

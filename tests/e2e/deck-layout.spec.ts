@@ -445,11 +445,11 @@ for (const { width, height, step, title, draft } of [
 test.describe("390 by 844, with the library's sentences", () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
-  test("a template's conflict deck starts its title at 132", async ({
+  test("a template's conflict deck starts its title at 102", async ({
     page,
   }) => {
     await openDeck(page, DECKS[3]!, TEMPLATE_CONFLICT);
-    expect(Math.abs((await readPlace(page)).title - 132)).toBeLessThanOrEqual(
+    expect(Math.abs((await readPlace(page)).title - 102)).toBeLessThanOrEqual(
       1,
     );
   });
@@ -792,7 +792,7 @@ for (const [width, height] of [
       const paintedTops = await recordPaintedTops(page, "main h1");
       await card.click();
       await press("Deselect");
-      const message = page.getByText("is out of your Rule.");
+      const message = page.getByText("was removed from your Rule.");
       await expect(message).toBeVisible();
       await expectSame();
       await press("Undo");
@@ -812,7 +812,7 @@ test("the Undo message has only Undo and goes away when the person moves on", as
   const press = (name: string) =>
     page.getByRole("button", { name, exact: true }).click();
   const cards = page.locator("[data-card-id]");
-  const message = page.getByText("is out of your Rule.");
+  const message = page.getByText("was removed from your Rule.");
   for (const card of [cards.nth(0), cards.nth(1)]) {
     await card.click();
     await press("Add to Rule");
@@ -841,7 +841,9 @@ test.describe("See all on a phone", () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
   for (const deck of DECKS) {
-    test(`${deck.step} starts the first agreement's words at 309`, async ({
+    // The question on Decisions takes four lines, the others three.
+    const place = deck.step === "decision-approaches" ? 345 : 309;
+    test(`${deck.step} starts the first agreement's words at ${place}`, async ({
       page,
     }) => {
       await openDeck(page, deck, null);
@@ -856,7 +858,7 @@ test.describe("See all on a phone", () => {
           );
           return words.getBoundingClientRect().top;
         });
-      expect(top).toBeCloseTo(309, 0);
+      expect(top).toBeCloseTo(place, 0);
     });
   }
 });

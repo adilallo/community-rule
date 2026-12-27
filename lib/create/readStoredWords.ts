@@ -1,15 +1,13 @@
 import type { CreateFlowState } from "../../app/(app)/create/types";
-import { readPublishedRuleDetail } from "./api";
 import { keepStoredWordsInEarlierDraft } from "./keepStoredWordsInEarlierDraft";
 import {
   readLastPublishedRule,
   type StoredLastPublishedRule,
 } from "./lastPublishedRule";
+import { openRuleForEdit } from "./openRuleForEdit";
 
 /** `isNotTheirs`: the server answered, and this browser may not change the Rule. */
 type NoRule = { ok: false; isNotTheirs: boolean };
-
-const NOT_THEIR_RULE = new Set([401, 403, 404]);
 
 /** Was opened on Edit before finished Rules kept their printed words. */
 export function isEarlierEditDraft(state: CreateFlowState): boolean {
@@ -25,28 +23,10 @@ export async function readRuleBeingEdited(
 ): Promise<{ ok: true; rule: StoredLastPublishedRule } | NoRule> {
   const last = readLastPublishedRule();
   if (last?.id === id) return { ok: true, rule: last };
-  const read = await readPublishedRuleDetail(id);
-  if (read.ok === false) {
-    const { status } = read;
-    return {
-      ok: false,
-      isNotTheirs: status !== undefined && NOT_THEIR_RULE.has(status),
-    };
-  }
-  const { rule, viewerIsOwner } = read.detail;
-  if (!viewerIsOwner) return { ok: false, isNotTheirs: true };
-  if (!rule.document || typeof rule.document !== "object") {
-    return { ok: false, isNotTheirs: false };
-  }
-  return {
-    ok: true,
-    rule: {
-      id: rule.id,
-      title: rule.title,
-      summary: rule.summary,
-      document: rule.document as Record<string, unknown>,
-    },
-  };
+  const read = await openRuleForEdit(id);
+  return read.outcome === "open"
+    ? { ok: true, rule: read.rule }
+    : { ok: false, isNotTheirs: read.outcome !== "failed" };
 }
 
 /**

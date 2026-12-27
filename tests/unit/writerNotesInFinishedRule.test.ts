@@ -31,7 +31,7 @@ const NOTES_THAT_MUST_NOT_PRINT = [
   "if it lists none",
   "gives this decision to a named role",
   "These limits suit a volunteer crew",
-  "These limits suit a small group",
+  "Candidacy runs from six months",
   "A group too small for this lists",
 ];
 
@@ -52,12 +52,14 @@ function coop(decisionIds: string[]): CreateFlowState {
     selectedMembershipMethodIds: [
       "ending-a-membership",
       "rest-and-workload-limits",
+      "worker-owner-candidacy",
     ],
     membershipMethodDetailsById: {
       "ending-a-membership": membershipPresetFor("ending-a-membership"),
       "rest-and-workload-limits": membershipPresetFor(
         "rest-and-workload-limits",
       ),
+      "worker-owner-candidacy": membershipPresetFor("worker-owner-candidacy"),
     },
     selectedDecisionApproachIds: decisions,
     decisionApproachDetailsById: Object.fromEntries(
@@ -151,11 +153,11 @@ describe("notes for the person writing a Rule", () => {
 
   it("are kept as help text and never sit inside the text a draft inserts", () => {
     const notes = Object.values(
-      writerNotesFor("decisionApproaches", "spending-limits") ?? {},
+      writerNotesFor("membership", "worker-owner-candidacy") ?? {},
     );
     expect(notes).toHaveLength(1);
     expect(
-      JSON.stringify(decisionApproachPresetFor("spending-limits")),
+      JSON.stringify(membershipPresetFor("worker-owner-candidacy")),
     ).not.toContain(notes[0]);
     expect(writerNotesFor("membership", "ending-a-membership")).toBeUndefined();
     expect(
@@ -174,7 +176,7 @@ describe("notes for the person writing a Rule", () => {
   it("leave Ending a membership with its share and its turnout in numbers", () => {
     const { joiningProcess } = membershipPresetFor("ending-a-membership");
     expect(joiningProcess).toContain(
-      "removal passes with at least three quarters of the active members who vote, if at least two members and half of active members vote, or a tenth in a group of more than a hundred.",
+      "removal passes if at least three quarters of the active members who vote say yes. At least half of active members must vote. If we have two or more, at least two must vote. In a group of more than a hundred, a tenth is enough.",
     );
   });
 
@@ -288,6 +290,7 @@ describe("Changing this Rule saved before its share was spelled out", () => {
   const EARLIER = {
     vote: `${START} The ${SHARE} ${END}`,
     either: `${START} Where that method ends in a vote, the ${SHARE} ${END}`,
+    noVote: `${START} ${END}`,
   };
   const CONSENSUS = "consensus-decision-making";
   const pick = (state: CreateFlowState, ...ids: string[]) => ({
@@ -337,8 +340,8 @@ describe("Changing this Rule saved before its share was spelled out", () => {
         const changed = pick(opened, other);
         expect(changeSteps(changed)).toBe(EARLIER[otherBranch]);
         expect(changeSteps(openForEditing(changed))).toBe(EARLIER[otherBranch]);
-        // These two read the same before and after the share was spelled out.
-        expect(changeSteps(pick(opened, CONSENSUS))).toBe(finished.noVote);
+        expect(changeSteps(pick(opened, CONSENSUS))).toBe(EARLIER.noVote);
+        // This one never changed.
         expect(changeSteps(pick(opened))).toBe(finished.noMethod);
       });
 
@@ -394,8 +397,9 @@ describe("steps a writer cut down to the words of a printed branch", () => {
   const VOTE_SENTENCES = [
     "Where that method",
     "At least half",
+    "If we have two",
     "In a group of",
-    "A method that sets",
+    "If a method has",
   ];
   const ADDED = "vote needs at least three quarters";
 

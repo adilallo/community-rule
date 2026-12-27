@@ -276,7 +276,7 @@ const TEMPLATES: {
     title: "Solidarity Network",
     category: "Governance pattern",
     description:
-      "Each local group decides for itself. A hub passes resources between groups and gives none of them orders.",
+      "Each local group decides for itself. A hub passes resources between groups but does not give them orders.",
     sortOrder: 4,
     featured: true,
     body: bodyFromSlugComposition("solidarity-network"),
@@ -346,7 +346,7 @@ const TEMPLATES: {
     title: "Benevolent Dictator",
     category: "Governance pattern",
     description:
-      "One person decides, with a review each year. When it ends a majority picks the next way to decide.",
+      "One person decides, with a review each year. When that person’s time is up a majority picks how to decide next.",
     sortOrder: 11,
     featured: false,
     body: bodyFromSlugComposition("benevolent-dictator"),

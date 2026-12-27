@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { goBackInDialog } from "./helpers";
 
 /** The value card's rows and steps, and Enter and focus in Customize. */
@@ -69,13 +69,11 @@ for (const width of [1280, 390, 320]) {
       expect(Math.round((await first.boundingBox())!.height)).toBe(188);
     // A phone has no pointer to hover with and no Tab key.
     if (isMobile) return;
+    const edge = (row: Locator) =>
+      row.evaluate((el) => getComputedStyle(el, "::before").borderTopColor);
     await first.hover();
-    expect(
-      await first.evaluate((el) => getComputedStyle(el).outlineColor),
-    ).toBe("rgb(253, 250, 168)");
-    expect(
-      await second.evaluate((el) => getComputedStyle(el).outlineColor),
-    ).toBe("rgb(48, 48, 48)");
+    await expect.poll(() => edge(first)).toBe("rgb(253, 250, 168)");
+    expect(await edge(second)).toBe("rgba(0, 0, 0, 0)");
     // Safari's Tab passes over buttons unless Option is held.
     await second.press(
       browserName === "webkit" ? "Alt+Shift+Tab" : "Shift+Tab",
@@ -165,7 +163,10 @@ test("Generate draft in a value section says the words are a first draft", async
 for (const before of ["", "  ", "Bare beds."]) {
   test(`keyboard Undo after Generate draft goes back to ${JSON.stringify(before)}`, async ({
     page,
+    browserName,
   }) => {
+    // Playwright's keys make one Undo step in WebKit, so the typed words can't come back there.
+    const oneStep = browserName === "webkit";
     await openValue(page, "Accessibility", "accessibility");
     await rows(page).nth(1).click();
     const dialog = page.getByRole("dialog");
@@ -189,15 +190,16 @@ for (const before of ["", "  ", "Bare beds."]) {
     await expect(save).toBeVisible();
 
     await page.keyboard.press("ControlOrMeta+z");
-    await expect(field).toHaveValue(left);
+    const undone = oneStep ? "" : left;
+    await expect(field).toHaveValue(undone);
     await expect(generate).toBeVisible();
-    await expect(save).toBeVisible({ visible: left !== "" });
+    await expect(save).toBeVisible({ visible: undone !== "" });
 
     await page.keyboard.press("ControlOrMeta+Shift+z");
     await expect(field).toHaveValue(drafted);
     await expect(save).toBeVisible();
 
-    if (typed) {
+    if (typed && !oneStep) {
       for (let i = 0; i < 3; i++) {
         if ((await field.inputValue()) === before) break;
         await page.keyboard.press("ControlOrMeta+z");
@@ -395,6 +397,54 @@ for (const width of [1280, 390]) {
       page.getByRole("button", { name: "Seed sharing" }),
     ).toHaveAttribute("aria-pressed", "false");
     await expect(page).toHaveURL(/\/create\/core-values/);
+  });
+}
+
+for (const width of [1280, 390]) {
+  test(`leaving Customize asks about typed answers by keyboard at ${width}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 800 });
+    await page.goto("/create/review-template/consensus", {
+      waitUntil: "networkidle",
+    });
+    const open = page.getByRole("button", { name: "Customize", exact: true });
+    const name = page
+      .getByRole("dialog")
+      .getByRole("textbox", { name: /what is your community called/i });
+    const question = page.getByRole("dialog", {
+      name: "Leave Customize without saving?",
+    });
+
+    await open.click();
+    await expect(name).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+
+    await open.click();
+    await name.fill("Fern Street Garden");
+    await page.keyboard.press("Escape");
+    await expect(question).toBeVisible();
+    const leave = question.getByRole("button", { name: "Leave" });
+    const keep = question.getByRole("button", { name: "Keep writing" });
+    const [leaveBox, keepBox] = [
+      (await leave.boundingBox())!,
+      (await keep.boundingBox())!,
+    ];
+    expect(leaveBox.x + leaveBox.width).toBeLessThanOrEqual(keepBox.x);
+    expect(keepBox.x + keepBox.width).toBeLessThanOrEqual(width);
+
+    await keep.focus();
+    await page.keyboard.press("Enter");
+    await expect(question).toHaveCount(0);
+    await expect(name).toHaveValue("Fern Street Garden");
+    await expect(name).toBeFocused();
+
+    await page.keyboard.press("Escape");
+    await leave.focus();
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(page).toHaveURL(/\/create\/review-template\/consensus/);
   });
 }
 

@@ -2,10 +2,7 @@ import { execFile } from "node:child_process";
 import path from "node:path";
 import { expect, it } from "vitest";
 
-/**
- * Nothing listens on this port, so a file that writes or deletes in spite of
- * the refusal adds "Can't reach database server" to its errors.
- */
+// A host override must be rejected before Prisma tries to connect.
 const REFUSED = "postgresql://127.0.0.1:1/made_up?host=127.0.0.1";
 
 function runWithRefusedDatabase(file: string) {
@@ -20,7 +17,15 @@ function runWithRefusedDatabase(file: string) {
         "--reporter=default",
       ],
       {
-        env: { ...process.env, NO_COLOR: "1", TEST_DATABASE_URL: REFUSED },
+        env: {
+          PATH: process.env.PATH,
+          NODE_ENV: "test",
+          NO_COLOR: "1",
+          TEST_DATABASE_URL: REFUSED,
+          CLOUDRON_POSTGRESQL_URL: REFUSED,
+          DATABASE_URL: REFUSED,
+        },
+        timeout: 45_000,
       },
       (err, stdout, stderr) =>
         resolve({ code: err?.code ?? 0, output: stdout + stderr }),
@@ -28,14 +33,27 @@ function runWithRefusedDatabase(file: string) {
   });
 }
 
-it.each(["tests/unit/inviteSessionDatabase.test.ts"])(
+it.each([
+  "tests/unit/inviteSessionDatabase.test.ts",
+  "tests/unit/loginLinkUploadsDatabase.test.ts",
+  "tests/unit/seedPilotRulesDatabase.test.ts",
+  "tests/unit/seedTeamRuleDatabase.test.ts",
+  "tests/unit/draftCleanupDatabase.test.ts",
+  "tests/unit/draftReplaceDatabase.test.ts",
+  "tests/unit/publishedRuleVersionDatabase.test.ts",
+  "tests/unit/emailedLinksDatabase.test.ts",
+  "tests/unit/ruleAccessDatabase.test.ts",
+  "tests/unit/ruleCountsDatabase.test.ts",
+  "tests/unit/ruleFollowUpDatabase.test.ts",
+])(
   "%s runs and deletes nothing on a refused database",
   async (file) => {
     const { code, output } = await runWithRefusedDatabase(file);
     expect(code).toBe(1);
-    expect(output).toContain("must name a throwaway database");
-    expect(output).toMatch(/Tests +\d+ skipped/);
-    expect(output).not.toContain("Can't reach database server");
+    // Keep child diagnostics out of assertion failures.
+    expect(output.includes("must name a throwaway database")).toBe(true);
+    expect(/Tests +\d+ skipped/.test(output)).toBe(true);
+    expect(output.includes("Can't reach database server")).toBe(false);
   },
   60_000,
 );

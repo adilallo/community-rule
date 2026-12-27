@@ -271,7 +271,7 @@ describe("CoreValuesSelectScreen", () => {
     renderWithProviders(<CoreValuesSelectScreen />);
     const question = await leaveChangedValue();
     expect(question).toHaveTextContent(
-      "Your words stay in this value. They do not go in your Rule until you add or save it.",
+      "What you wrote stays in this value. It does not go in your Rule until you add or save the value.",
     );
     await answer(question, "Discard");
     expect(await openValueDialog()).not.toHaveTextContent("Changed meaning");

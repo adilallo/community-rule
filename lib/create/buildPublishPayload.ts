@@ -28,8 +28,8 @@ import {
   hasLibraryMembershipSentences,
   libraryWordingRecord,
   withFinishedDecisionWording,
-  withKeptDecisionWording,
   withFinishedMembershipWording,
+  withKeptDecisionWording,
 } from "./finishedCardWording";
 import { pickedCardIdsInDeckOrder } from "./methodCardDisplayOrder";
 import type { MethodFacetGroupKey } from "./removeMethodCardFromFacetSelection";
@@ -193,14 +193,13 @@ export function buildPublishPayload(
       libraryWordingRecord({
         decisionApproaches: (methodSelections.decisionApproaches ?? [])
           .map(({ id }) => id)
-          .filter(
-            (id) =>
-              (state.cardsKeepingStoredWords?.[id]
-                ? hasEarlierPrintedSteps
-                : hasLibraryDecisionSteps)(
-                id,
-                state.decisionApproachDetailsById?.[id],
-              ),
+          .filter((id) =>
+            (state.cardsKeepingStoredWords?.[id]
+              ? hasEarlierPrintedSteps
+              : hasLibraryDecisionSteps)(
+              id,
+              state.decisionApproachDetailsById?.[id],
+            ),
           ),
         membership: (methodSelections.membership ?? [])
           .map(({ id }) => id)

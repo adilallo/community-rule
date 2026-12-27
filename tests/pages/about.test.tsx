@@ -32,7 +32,7 @@ describe("AboutPage", () => {
     ).toBeInTheDocument();
     expect(
       screen.getByText(
-        "A group can choose its rules before the first fight chooses them for it.",
+        "Your group can choose its rules before its first fight.",
       ),
     ).toBeInTheDocument();
     expect(
@@ -114,7 +114,7 @@ describe("AboutPage", () => {
     render(<AboutPage />);
 
     expect(
-      screen.getByRole("heading", { name: "What organizers gave, we give back" }),
+      screen.getByRole("heading", { name: "We give back to the organizers who helped us" }),
     ).toBeInTheDocument();
     expect(screen.getByText(/GNU General Public License version 3/)).toBeInTheDocument();
     expect(screen.getByText(/CC BY-SA 4.0/)).toBeInTheDocument();

@@ -12,6 +12,7 @@ import {
   renderWithProviders as render,
   screen,
 } from "../utils/test-utils";
+import { ruleIsUnchanged } from "../utils/ruleSaveCheck";
 
 /**
  * The page against a stand-in server that keeps rows and counts mails as the
@@ -221,7 +222,7 @@ const ADD = `POST /api/rules/${RULE.id}/stakeholders`;
 const LIST = `GET /api/rules/${RULE.id}/stakeholders`;
 const FINISH = "POST /api/rules";
 const UNANSWERED =
-  "No answer came back, so this may already be saved. Your answers are still here. Check your connection and try again.";
+  "We did not get a response, so this may already be saved. Your answers are still here. Check your connection and try again.";
 const STILL_SENDING =
   "Your Rule is saved. Some invitations are still being sent. Try again in a minute to see if they all went out.";
 
@@ -248,6 +249,7 @@ describe("Finish, when the server's answer is late or missing", () => {
     const [state, setState] = useState(start);
     useEffect(() => keepDraft(state), [state]);
     const finish = useCreateFlowFinalize({
+      checkBeforeSave: ruleIsUnchanged,
       state,
       router: { push },
       openLogin: vi.fn(),

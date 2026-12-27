@@ -96,7 +96,7 @@ describe("UseCaseCompletedRulePage", () => {
       ).toBeInTheDocument();
       if (slug === "mutual-aid-colorado") {
         expect(
-          screen.getByText(/as equals, never as their boss or their charity/),
+          screen.getByText(/The people who make the big decisions. Any one of them can stop one/),
         ).toBeInTheDocument();
         expect(
           screen.queryByText(/Food Not Bombs is not a charity/),
@@ -211,6 +211,36 @@ describe("UseCaseCompletedRulePage", () => {
     expect(screen.getByText("Link copied")).toBeInTheDocument();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
+
+  test.each([
+    ["mutual-aid-colorado", true],
+    ["food-not-bombs", false],
+    ["boulder-county-street-medics", false],
+  ])(
+    "%s has white text: %s, and never in the Link copied message",
+    async (slug, white) => {
+      const user = userEvent.setup();
+      Object.defineProperty(window.navigator, "clipboard", {
+        configurable: true,
+        value: { writeText: vi.fn().mockResolvedValue(undefined) },
+      });
+      render(
+        await UseCaseCompletedRulePage({ params: Promise.resolve({ slug }) }),
+      );
+      const isWhite = (element) =>
+        element.closest(".section-white-text") !== null;
+
+      expect(isWhite(screen.getByRole("heading", { level: 1 }))).toBe(white);
+      expect(isWhite(screen.getByRole("region", { name: /Rule$/ }))).toBe(
+        white,
+      );
+      expect(isWhite(screen.getByRole("button", { name: "Share" }))).toBe(
+        white,
+      );
+      await user.click(screen.getByRole("button", { name: "Share" }));
+      expect(isWhite(screen.getByText("Link copied"))).toBe(false);
+    },
+  );
 
   test("Share button reads Share under the marketing case-study bundle", async () => {
     rtlRender(

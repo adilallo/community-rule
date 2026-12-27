@@ -103,7 +103,7 @@ function WizardSession({
   );
 
   const bodyRef = useRef<HTMLDivElement>(null);
-  const shownPlaceRef = useRef(place);
+  const shownRef = useRef({ place, wizardStep });
 
   const changed =
     title !== opened.title ||
@@ -131,15 +131,21 @@ function WizardSession({
   // The dialog itself moves focus when the arrow comes or goes. It stays while
   // the picker makes place for the picked section.
   useLayoutEffect(() => {
-    const before = shownPlaceRef.current;
-    shownPlaceRef.current = place;
-    if (before.view !== "pickKind" || place.view !== "part") return;
+    const before = shownRef.current;
+    shownRef.current = { place, wizardStep };
+    const pickedPart =
+      before.place.view === "pickKind" && place.view === "part";
+    // Enter in the name takes that field away with the focus in it.
+    const lostField =
+      before.wizardStep !== wizardStep &&
+      document.activeElement === document.body;
+    if (!pickedPart && !lostField) return;
     const heading = bodyRef.current
       ?.closest('[role="dialog"]')
       ?.querySelector<HTMLElement>("h1, h2");
     heading?.setAttribute("tabindex", "-1");
     heading?.focus();
-  }, [place]);
+  }, [place, wizardStep]);
 
   const openIndex =
     place.view === "part"

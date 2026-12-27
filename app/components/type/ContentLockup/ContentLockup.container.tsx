@@ -114,12 +114,12 @@ function askStyles(palette: ContentLockupPaletteValue): VariantStyle {
     textContainer: "flex flex-col",
     titleGroup: "flex w-full flex-col gap-[var(--space-200)]",
     titleContainer: "flex items-center",
-    title: `${DISPLAY} wrap-anywhere text-small-display md:text-medium-display ${
+    title: `font-bricolage-grotesque wrap-anywhere text-medium-heading md:text-x-large-heading ${
       inverse
         ? "text-[color:var(--color-content-invert-primary)]"
         : "text-[color:var(--color-content-default-brand-primary)]"
     }`,
-    subtitle: `wrap-anywhere text-large-paragraph md:text-x-large-paragraph ${
+    subtitle: `wrap-anywhere text-medium-paragraph ${
       inverse
         ? "text-[color:var(--color-content-invert-secondary)]"
         : "text-[color:var(--color-content-default-primary)]"

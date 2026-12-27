@@ -12,7 +12,6 @@ import {
   type CoreValueWords,
 } from "../../../../lib/create/coreValueChipFacet";
 import { duplicateMethodCardTitle } from "../../../../lib/create/duplicateMethodCardModalDraft";
-import { earlierValueMeanings } from "../../../../lib/create/earlierLibraryWords";
 import {
   coreValuePresetFor,
   resolveCoreValueChipIdFromLabel,
@@ -265,7 +264,7 @@ export function useValueEditor({
           draft={words.details}
           onDraftChange={(details) => changeWords({ details })}
           generateDraft={libraryId ? coreValuePresetFor(libraryId) : undefined}
-          earlierMeanings={earlierValueMeanings(libraryId)}
+          libraryId={libraryId}
           onClose={() => {
             forgetKeptValue(ruleId, id);
             close();

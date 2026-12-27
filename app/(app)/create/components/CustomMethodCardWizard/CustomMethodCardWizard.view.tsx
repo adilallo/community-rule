@@ -35,6 +35,8 @@ function StepFields({
   onDescriptionChange,
   onOpenPart,
   onOpenPickKind,
+  onNext,
+  nextDisabled,
 }: Omit<CustomMethodCardWizardViewProps, "bodyRef"> & {
   stepTitle: string;
 }) {
@@ -47,6 +49,7 @@ function StepFields({
           value={title}
           onChange={onTitleChange}
           maxLength={CUSTOM_METHOD_CARD_WIZARD_MAX_FIELD_CHARS}
+          onEnter={nextDisabled ? undefined : onNext}
         />
       );
     case 2:

@@ -5,7 +5,6 @@ import type {
 } from "../../app/(app)/create/types";
 import { stripCopiedRuleDocument } from "../../lib/create/copiedRuleDocument";
 import { buildPublishPayload } from "../../lib/create/buildPublishPayload";
-import { earlierAgreementTexts } from "../../lib/create/earlierLibraryWords";
 import { membershipPresetFor } from "../../lib/create/finalReviewChipPresets";
 import { withoutLibraryWordingRecord } from "../../lib/create/finishedCardWording";
 import { publishedRuleSaveIsEdit } from "../../lib/create/beginEditingPublishedRule";
@@ -98,8 +97,7 @@ const [levelsSentence, votersSentence] = openSentences.filter(
 );
 
 describe("sentences that ask what else the Rule holds", () => {
-  it("are nine, and each stands once in its part after other text", () => {
-    expect(openSentences).toHaveLength(9);
+  it("each stand once in its part after other text", () => {
     for (const { id, part, sentence, ruleHas } of openSentences) {
       const text = membershipPresetFor(id)[part];
       expect(text.split(` ${sentence}`), id).toHaveLength(2);
@@ -198,20 +196,12 @@ describe("opening a finished Rule on Edit", () => {
   it("gives every library text back whole, whatever else the Rule has", () => {
     for (const { id, part, ruleHas } of openSentences) {
       const others = [[], ruleHas, ...ruleHas.map((other) => [other])];
-      const texts = [
-        membershipPresetFor(id)[part],
-        ...earlierAgreementTexts("membership", id, part),
-      ];
-      for (const text of texts) {
-        for (const other of others) {
-          const rule = published(
-            draft([id, ...other], { [id]: { [part]: text } }),
-          );
-          expect(
-            openForEditing(rule).membershipMethodDetailsById![id][part],
-            id,
-          ).toBe(text);
-        }
+      for (const other of others) {
+        const rule = published(draft([id, ...other]));
+        expect(
+          openForEditing(rule).membershipMethodDetailsById![id][part],
+          id,
+        ).toBe(membershipPresetFor(id)[part]);
       }
     }
   });

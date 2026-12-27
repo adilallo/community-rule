@@ -1,6 +1,10 @@
 import fs from "fs";
 import path from "path";
 import { describe, expect, it } from "vitest";
+import {
+  contentBlogHorizontalPath,
+  contentBlogVerticalPath,
+} from "../../lib/assetUtils";
 import { getAllBlogPosts } from "../../lib/content";
 import { isZineSlug } from "../../lib/zines";
 import { extractSectionBannerFill } from "../../lib/blogSectionBackground";
@@ -26,19 +30,20 @@ function colorDistance(a: string, b: string): number {
 }
 
 describe("article card art", () => {
-  const banners = getAllBlogPosts().filter(({ slug }) => !isZineSlug(slug));
+  const slugs = getAllBlogPosts()
+    .map(({ slug }) => slug)
+    .filter((slug) => !isZineSlug(slug));
 
-  it.each(banners.map((post) => [post.slug, post] as const))(
+  it.each(["sample-article", ...slugs])(
     "%s has the same background on its cards as on its own banner",
-    (slug, post) => {
+    (slug) => {
       const banner = extractSectionBannerFill(readArt(`${slug}-section.svg`));
       expect(banner).not.toBeNull();
       for (const file of [
-        post.frontmatter.thumbnail?.vertical,
-        post.frontmatter.thumbnail?.horizontal,
+        contentBlogVerticalPath(slug),
+        contentBlogHorizontalPath(slug),
       ]) {
-        expect(file).toBeTruthy();
-        const card = firstFill(readArt(file!));
+        const card = firstFill(readArt(path.basename(file)));
         expect(card).not.toBe("");
         expect(colorDistance(card, banner!)).toBeLessThanOrEqual(5);
       }
