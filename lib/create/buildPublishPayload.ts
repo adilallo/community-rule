@@ -25,8 +25,10 @@ import { isLibrarySummary } from "./isLibrarySummary";
 import {
   hasEarlierPrintedSteps,
   hasLibraryDecisionSteps,
+  hasLibraryMembershipSentences,
   libraryWordingRecord,
   withFinishedDecisionWording,
+  withFinishedMembershipWording,
   withKeptDecisionWording,
 } from "./finishedCardWording";
 import { pickedCardIdsInDeckOrder } from "./methodCardDisplayOrder";
@@ -188,8 +190,8 @@ export function buildPublishPayload(
     document.methodSelections = methodSelections;
     Object.assign(
       document,
-      libraryWordingRecord(
-        (methodSelections.decisionApproaches ?? [])
+      libraryWordingRecord({
+        decisionApproaches: (methodSelections.decisionApproaches ?? [])
           .map(({ id }) => id)
           .filter((id) =>
             (state.cardsKeepingStoredWords?.[id]
@@ -199,7 +201,17 @@ export function buildPublishPayload(
               state.decisionApproachDetailsById?.[id],
             ),
           ),
-      ),
+        membership: (methodSelections.membership ?? [])
+          .map(({ id }) => id)
+          .filter(
+            (id) =>
+              !state.cardsKeepingStoredWords?.[id] &&
+              hasLibraryMembershipSentences(
+                id,
+                state.membershipMethodDetailsById?.[id],
+              ),
+          ),
+      }),
     );
   }
 
@@ -376,7 +388,14 @@ export function buildMethodSelectionsForDocument(
           id,
           state.customMethodCardMetaById,
         ),
-        sections: override ?? emptyMembershipDetails(),
+        sections:
+          override && state.cardsKeepingStoredWords?.[id]
+            ? override
+            : withFinishedMembershipWording(
+                id,
+                override ?? emptyMembershipDetails(),
+                memIds,
+              ),
         ...(supportText ? { supportText } : {}),
       };
     });
