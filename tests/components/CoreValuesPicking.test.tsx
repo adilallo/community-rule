@@ -478,6 +478,27 @@ describe("Undo after Deselect", () => {
     },
   );
 
+  it("puts back Leadership, which the list no longer offers", async () => {
+    const draft = {
+      selectedCoreValueIds: ["trust", "leadership", "agency"],
+      coreValueDetailsByChipId: {
+        leadership: { meaning: "We take turns.", signals: "" },
+      },
+    };
+    openValues(draft);
+    await screen.findByText("3 of 6 picked");
+    const before = valueNames();
+    await deselect("Leadership");
+    expect(valueNames()).toEqual(before.filter((name) => name !== "Leadership"));
+
+    await press("Undo");
+    expect(
+      screen.getByRole("button", { name: "Leadership", pressed: true }),
+    ).toHaveFocus();
+    expect(valueNames()).toEqual(before);
+    await waitFor(() => expect(storedDraft()).toMatchObject(draft));
+  });
+
   it("brings back words that were not saved, also after a reload", async () => {
     openValues(OWN);
     const dialog = await openValue("Rest");
