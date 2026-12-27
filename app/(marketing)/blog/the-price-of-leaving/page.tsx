@@ -1181,7 +1181,7 @@ export default function ThePriceOfLeaving() {
             Hours given last month, for the open books
           </h4>
           <ul
-            className={`grid gap-x-6 gap-y-3 pt-2 md:max-lg:gap-x-3 md:grid-cols-2 ${RULE}`}
+            className={`grid gap-x-6 gap-y-3 pt-2 md:max-lg:gap-x-3 md:grid-cols-2 lg:max-lg2:grid-cols-1 ${RULE}`}
           >
             {Array.from({ length: 8 }, (_, line) => (
               <li

@@ -46,10 +46,13 @@ export default function TypedTable({
       </thead>
       <tbody>
         {Array.from({ length: rows }, (_, row) => (
-          <tr key={row} className={rowClassName?.(row)}>
+          <tr
+            key={row}
+            className={`print:break-inside-avoid ${rowClassName?.(row) ?? ""}`}
+          >
             {columns.map(({ label, numeric }, column) => (
               <td key={label}>
-                <div className="flex items-end gap-1.5 md:gap-3">
+                <div className="flex min-w-0 flex-1 items-end gap-1.5 md:gap-3">
                   {column === 0 && rowNames && (
                     <b className="leading-7">{rowNames[row]}</b>
                   )}
