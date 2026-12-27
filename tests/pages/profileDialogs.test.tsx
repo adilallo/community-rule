@@ -339,9 +339,21 @@ describe("Profile: New email", () => {
     return { user, field };
   }
 
-  it("starts empty", async () => {
-    const { field } = await openChangeEmail();
+  it("starts empty, with no hint and a way back to Profile", async () => {
+    const { user, field } = await openChangeEmail();
     expect(field).toHaveValue("");
+    expect(field).not.toHaveAccessibleDescription();
+    const dialog = screen.getByRole("dialog", {
+      name: copy.emailChangeModalTitle,
+    });
+    expect(dialog).toHaveTextContent(copy.emailChangeModalDescription);
+
+    await user.click(
+      within(dialog).getByRole("button", { name: copy.emailChangeSentBack }),
+    );
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
   });
 
   it("sends the link when Enter is pressed in the field", async () => {
@@ -378,10 +390,13 @@ describe("Profile: New email", () => {
   });
 
   it("puts a refused address under the field, once, and keeps what was typed", async () => {
-    const taken = "That email is already used by another account";
+    const taken = copy.emailChangeInUse;
     replies["POST /api/user/email-change/request"] = () => ({
       status: 400,
-      body: { error: { code: "validation_error", message: taken } },
+      body: {
+        error: { code: "validation_error", message: "The server's own words." },
+        details: { field: "newEmail" },
+      },
     });
     const { user, field } = await openChangeEmail();
     await user.clear(field);
@@ -442,7 +457,7 @@ describe("Profile: New email, waiting and closing", () => {
 
   it.each([
     {
-      name: "how long to wait when links are asked for too fast",
+      name: "to wait when links are asked for too fast",
       reply: {
         status: 429,
         body: {
@@ -450,7 +465,26 @@ describe("Profile: New email, waiting and closing", () => {
           details: { retryAfterMs: 45_000 },
         },
       },
-      words: copy.emailChangeRateLimited.replace("{{seconds}}", "45"),
+      words: copy.emailChangeRateLimited,
+    },
+    {
+      name: "that the login has ended",
+      reply: {
+        status: 401,
+        body: { error: { code: "unauthorized", message: "Unauthorized" } },
+      },
+      words: copy.emailChangeLoggedOut,
+    },
+    {
+      name: "how an address looks when the server cannot read it",
+      reply: {
+        status: 400,
+        body: {
+          error: { code: "validation_error", message: "Invalid email" },
+          details: { formErrors: [], fieldErrors: { newEmail: ["Invalid"] } },
+        },
+      },
+      words: messages.pages.login.errors.emailInvalid,
     },
     {
       name: "that the link was not sent, without the server's own words",

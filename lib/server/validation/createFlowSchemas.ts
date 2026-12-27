@@ -260,6 +260,11 @@ export const publishRuleBodySchema = z.object({
   // A place the page got wrong must not cost the person their Rule.
   communityPlace: communityPlaceSchema.optional().catch(undefined),
   stakeholderEmails: stakeholderEmailListSchema.optional(),
+  /** A guest sends the same one with every Finish of one draft. */
+  finishId: z
+    .string()
+    .regex(/^[0-9a-f]{64}$/, "Invalid finishId")
+    .optional(),
   /** Which saved draft this Rule was made from. Without it no draft is cleared. */
   draft: z
     .object({

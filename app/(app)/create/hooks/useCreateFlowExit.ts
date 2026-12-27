@@ -46,7 +46,7 @@ const NOT_THEIR_RULE = new Set([401, 403, 404]);
  * chose the other draft on their account. `refused` is a guest whose answers
  * have no account to go to, or a Rule this browser may no longer change.
  * `unchecked` sent nothing to a finished Rule, and the page already says why.
- * `loggedOut` sent nothing either, for someone the page took for logged in.
+ * `loggedOut` stays because the login ended while the page was open.
  * `uploading`, `uploadFailed` and `writing` are saved but stay, for a picture on
  * its way up, for one that got lost and for a dialog whose words are only on the
  * screen.
@@ -185,6 +185,7 @@ export function useCreateFlowExit({
           ) {
             return "refused";
           }
+          if (updateResult.status === 401) return stay("loggedOut", null);
           return stay("failed", saveFailed);
         }
         const last = readLastPublishedRule();
@@ -208,7 +209,11 @@ export function useCreateFlowExit({
         if (accountDraftUnread) {
           if (!accountDraft) {
             const account = await loadServerDraft();
-            if (account.ok === false) return stay("failed", saveFailed);
+            if (account.ok === false) {
+              return account.loggedOut
+                ? stay("loggedOut", null)
+                : stay("failed", saveFailed);
+            }
             accountDraft = account.draft ?? {};
           }
           // Onto the draft from before the press each time: an answer taken
@@ -221,6 +226,7 @@ export function useCreateFlowExit({
           ...(replaces ? { serverDraftRevision: replaces } : {}),
         });
         if (result.ok === false) {
+          if (result.status === 401) return stay("loggedOut", null);
           if (!result.anotherDraft) return stay("failed", saveFailed);
           if (accountDraftUnread) {
             // Saved since it was read above. Both go together again.

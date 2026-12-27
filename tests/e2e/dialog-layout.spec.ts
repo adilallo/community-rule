@@ -747,6 +747,36 @@ for (const view of [
   });
 }
 
+for (const width of [390, 1280]) {
+  test(`Change your email keeps its buttons in place when red words come at ${width}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await profile(page);
+    await page.getByRole("button", { name: /change .*email/i }).click();
+    const dialog = page.getByRole("dialog");
+    const send = dialog.getByRole("button", { name: "Send confirmation link" });
+    const back = dialog.getByRole("button", { name: /Back to Profile/ });
+    // Only the phone's sheet has the way back.
+    await expect(back).toBeVisible({ visible: width === 390 });
+    const places = async () =>
+      [await send.boundingBox(), await back.boundingBox()].map((box) => box?.y);
+    const before = await places();
+
+    for (const [address, words] of [
+      ["ana.example.org", "That address has no @ in it."],
+      ["ana@example", "Enter an email address like name@example.org."],
+    ]) {
+      await dialog.getByRole("textbox").fill(address);
+      await expect(dialog.getByText(words)).toHaveCount(0);
+      expect(await places()).toEqual(before);
+      await send.click();
+      await expect(dialog.getByText(words)).toBeVisible();
+      expect(await places()).toEqual(before);
+    }
+  });
+}
+
 test("a short window scrolls the whole dialog", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 400 });
   await dialogs[5].open(page);

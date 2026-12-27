@@ -34,6 +34,7 @@ import {
 } from "../utils/anonymousDraftStorage";
 import { clearCoreValueDetailsLocalStorage } from "../utils/coreValueDetailsLocalStorage";
 import { deleteSavedDraft } from "../utils/deleteSavedDraft";
+import { guestFinishId } from "../utils/guestFinishId";
 import { isAccountDraftUnread } from "../utils/unreadAccountDraft";
 import type { CheckRuleBeforeSave } from "./useReopenedRuleEdit";
 
@@ -53,24 +54,24 @@ function saveOutcomeUnknown({ status }: SaveRefusal): boolean {
   return !status || status === 502 || status === 504;
 }
 
-function saveRefusalCopy(
-  refusal: SaveRefusal,
-  isGuest: boolean,
-): { title: string; message: string } {
+function saveRefusalCopy(refusal: SaveRefusal): {
+  title: string;
+  message: string;
+} {
   const copy = messages.create.reviewAndComplete.publish;
   const { status, retryAfterMs, error } = refusal;
-  if (status === 429 && retryAfterMs === undefined) {
-    return { title: copy.notSavedTitle, message: error };
+  if (status === 429) {
+    return {
+      title: copy.notSavedTitle,
+      message: retryAfterMs === undefined ? error : copy.rateLimited,
+    };
+  }
+  if (status === 409) {
+    return { title: copy.savedOnAccountTitle, message: copy.savedOnAccount };
   }
   const title = copy.publishBannerTitle;
   if (saveOutcomeUnknown(refusal)) {
     return { title, message: copy.saveUnanswered };
-  }
-  if (status === 429) {
-    return {
-      title,
-      message: isGuest ? copy.anonymousRateLimited : copy.invitesRateLimited,
-    };
   }
   if (status !== undefined && status >= 500) {
     return { title, message: copy.changesNotSaved };
@@ -438,7 +439,7 @@ export function useCreateFlowFinalize({
             });
             return;
           }
-          const copy = saveRefusalCopy(updateResult, isGuest);
+          const copy = saveRefusalCopy(updateResult);
           showBanner(copy.title, copy.message);
           return;
         }
@@ -454,12 +455,14 @@ export function useCreateFlowFinalize({
         summary,
         document: ruleDocument,
         ...(stakeholderEmails.length > 0 ? { stakeholderEmails } : {}),
+        ...(isGuest ? { finishId: guestFinishId() } : {}),
         ...(isGuest || draftUnread
           ? {}
           : { draft: { revision: sourceRevision, answers: finished } }),
       });
       if (publishResult.ok === true) {
         const failedEmails = publishResult.failedEmails ?? [];
+        const { kept } = publishResult;
         const guestBanner: GuestCompletedBanner | undefined = isGuest
           ? skippedGuestInvites
             ? GUEST_COMPLETED_BANNER.invitesSkipped
@@ -467,13 +470,13 @@ export function useCreateFlowFinalize({
           : undefined;
         writeLastPublishedRule({
           id: publishResult.id,
-          title,
-          summary: summary ?? null,
-          document: ruleDocument,
+          title: kept ? publishResult.title : title,
+          summary: kept ? kept.summary : (summary ?? null),
+          document: kept ? kept.document : ruleDocument,
           ...(publishResult.createdAt
             ? { finishedAt: publishResult.createdAt }
             : {}),
-          agreement: emptyRuleAgreement(),
+          agreement: kept?.agreement ?? emptyRuleAgreement(),
           ...(ownerEmail ? { ownerEmail } : {}),
           ...(guestBanner ? { guestBanner } : {}),
         });
@@ -528,7 +531,7 @@ export function useCreateFlowFinalize({
           },
         });
       }
-      const copy = saveRefusalCopy(publishResult, isGuest);
+      const copy = saveRefusalCopy(publishResult);
       showBanner(copy.title, copy.message);
     },
     [
