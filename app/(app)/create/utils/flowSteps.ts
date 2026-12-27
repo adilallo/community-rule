@@ -320,6 +320,21 @@ export function draftStepToKeep(
 }
 
 /**
+ * Where a login link takes a draft that went on in this browser after the link
+ * was asked for. Null when the page the link opened is already as far.
+ */
+export function draftStepAfterLink(
+  linkStep: CreateFlowStep | null,
+  state: Pick<CreateFlowState, "currentStep" | "editingPublishedRuleId">,
+): CreateFlowStep | null {
+  const reached = draftStepToContinue(state);
+  // Only guests have the email step. Anyone logged in is sent on to the card.
+  const step = reached === "community-save" ? "review" : reached;
+  const linkIndex = getStepIndex(linkStep);
+  return linkIndex !== -1 && getStepIndex(step) > linkIndex ? step : null;
+}
+
+/**
  * Parses `/create/{screenId}` (and optional trailing segments) from pathname.
  * Returns null for non-wizard paths (e.g. `/create/review-template/...`).
  */

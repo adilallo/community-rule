@@ -27,7 +27,7 @@ grants only the access described below.
 | POST | `/api/uploads` | Multipart `file` and `purpose`. Guests can send `communityAvatar` with Content-Length. A session also allows `customMethodAttachment`. | JSON file metadata. The server attempts to set a guest grant cookie. |
 | GET | `/api/uploads/[id]` | Depends on the linked Rule, draft or upload grant. See below. | File bytes with the stored content type. PDFs download as attachments. |
 | GET | `/api/create-flow/methods` | Public. Supply `section` for methods or core values. | JSON catalog. |
-| POST | `/api/places/search` | Public. Send the typed `text`, 2 to 200 characters. It is in the body and not logged. | JSON with up to four `places`. An empty list means no match. A 503 means the search failed or no list was loaded. |
+| POST | `/api/places/search` | Public. Send the typed `text`, 2 to 200 characters. It is in the body and not logged. | JSON with up to four `places`. When names fit equally well, places in the United States come first, then larger ones. An empty list means no match. A 503 means the search failed or no list was loaded. |
 | POST | `/api/create-flow/started` | Anyone. The browser sends it, empty and without cookies, when a new Rule gets its first answer. Adds one to that week's total. Limited per network and for the whole site. | 204. |
 | POST | `/api/visits` | Anyone. The browser sends `path`, and as `from` the name of the website the person came from, without cookies. Adds one to the page's total for the day and the website's for the week. The server decides which names it keeps. Nothing is counted with `DNT: 1`, for a page that shows a Rule, or over the limits. | 204, counted or not. |
 | GET | `/api/templates` | Public. Repeat `facet.<group>=<value>` to rank templates. | JSON templates and optional scores. |
@@ -53,7 +53,7 @@ grants only the access described below.
 | GET, POST | `/api/web-vitals` | Admin GET reads metrics or external storage status. Public POST submits a metric. | JSON including storage mode. |
 | GET | `/api/health` | Public. Check process and database status. Only `connected` passes deployment. | JSON with `ok` and `database`. See the [runbook](guides/ops-runbook.md#health-check). |
 | GET | `/api/ops/rule-counts` | Admin or bearer `OPS_PRUNE_TOKEN`. | JSON aggregate counts. |
-| POST | `/api/ops/prune` | Bearer `OPS_PRUNE_TOKEN`. Retry pending workshop mail and prune expired records, stale unclaimed guest Rules and unused uploads. | JSON counts. |
+| POST | `/api/ops/prune` | Bearer `OPS_PRUNE_TOKEN`. Retry pending workshop mail and prune expired records, stale unclaimed guest Rules and unused uploads with their files. An upload whose file cannot be deleted stays for the next run. Without `UPLOAD_ROOT` or its folder it keeps the guest Rules and uploads, does the rest and answers `500`. | JSON counts. |
 
 ## Email confirmation
 
@@ -80,6 +80,9 @@ redirects with 303. Keep links, tokens and cookies out of logs and reports.
   files require the uploader's account or a signed-out browser with the
   grant. An invitation session also reads the files of a copy it made, though
   not the copy itself. Denied reads return 404.
+- A login link that carries a guest's draft also carries the files in it that
+  the asking browser uploaded. The account that opens the link becomes their
+  owner, in any browser, and the asking browser's grant no longer opens them.
 
 See [Rule visibility](../lib/ruleVisibility.ts), [share permissions](../lib/server/ruleShare.ts)
 and [file reads](../app/api/uploads/[id]/route.ts) for the checks behind these distinctions.

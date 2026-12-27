@@ -375,7 +375,7 @@ process memory. Limits apply **per container**, not globally across instances.
 | Organizer inquiry | per email / IP | 60 s / 20 s |
 | Publish with stakeholder invites | per IP | 60 s |
 | Stakeholder add / resend | per IP / invite | 60 s |
-| File upload | per user | 5 s |
+| File upload | per user, or per IP for a guest | 12 in a minute |
 | Place search | per IP | 2,000 an hour, counted in the route itself without times |
 
 Before horizontal scale-out, replace with a shared store (e.g. Redis) or edge
@@ -493,6 +493,19 @@ tokens and the drafts they carry, and workshop inquiries older than 12
 months. It leaves invitation token hashes in place: an expired link cannot
 be used to join, and that hash is how the person requests a new link.
 
+It also deletes guest Rules nobody claimed within 30 days, uploads that
+nothing uses after one day, and replaced logos after 30 days, each with
+its file on disk. The file goes first, then its record. When a file cannot
+be deleted, the job logs `failed to unlink file` with its id, keeps the
+record and tries again in the next run. The exit code stays 0.
+
+It needs `UPLOAD_ROOT` for that, and the folder it names. If one of them is
+missing, the job still deletes everything in the first paragraph, then stops
+with exit code 1 and keeps the guest Rules and uploads. The route below also
+retries the workshop mail, then answers `500`. Both log a line that names
+`UPLOAD_ROOT`. Fix it and run the job again. On a new server the first
+upload creates the folder, so the job reports this until then.
+
 Manual runs:
 
 ```bash
@@ -511,6 +524,8 @@ Local:
 ```bash
 node --env-file=.env --import tsx scripts/prune-sessions.ts
 ```
+
+`.env` needs `UPLOAD_ROOT` here too, and the folder must exist.
 
 If the scheduler addon is missing after an image update, add the same
 command under the app **Cron** tab (`20 7 * * *`, UTC).

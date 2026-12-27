@@ -18,7 +18,7 @@ describe("accessible names and route titles", () => {
     expect(metadata.create.title).toBe("Create rule");
     expect(metadata.profile.title).toBe("Your Rules");
     expect(metadata.useCasesDetail.mutualAidColorado.title).toBe(
-      "How Mutual Aid Colorado wrote its Rule",
+      "How Mutual Aid Colorado decides",
     );
     expect(metadata.useCasesCompletedRule.mutualAidColorado.title).toBe(
       "Mutual Aid Colorado’s Rule",

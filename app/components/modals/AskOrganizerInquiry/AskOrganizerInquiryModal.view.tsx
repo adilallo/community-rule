@@ -43,11 +43,11 @@ export function AskOrganizerInquiryModalView({
       nextButtonText={success ? copy.closeAfterSuccess : copy.submitButton}
       nextButtonForm={success ? undefined : ASK_ORGANIZER_INQUIRY_FORM_ID}
       nextButtonAutoFocus={success}
+      nextButtonLoading={submitting}
+      nextButtonLoadingText={success ? undefined : copy.submitting}
       error={success ? undefined : sendFailed ? copy.sendFailed : null}
       onNext={onClose}
       ariaLabel={copy.ariaDialog}
-      // Turning Send off would drop the focus on it, so it only dims.
-      className={submitting ? "[&_button[type=submit]]:opacity-60" : ""}
       startContent={
         <span role="status" className="sr-only">
           {success ? `${copy.successTitle}. ${copy.successDescription}` : null}
