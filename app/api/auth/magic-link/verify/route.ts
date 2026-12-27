@@ -24,7 +24,7 @@ import { safeInternalPath } from "../../../../../lib/safeInternalPath";
 import { magicLinkConfirmPath } from "../../../../../lib/create/confirmLinkPaths";
 import { withLinkRevision } from "../../../../(app)/create/utils/createFlowPaths";
 import { parseClaimHashList } from "../../../../../lib/server/guestRuleClaim";
-import { linkUploadsToDraft } from "../../../../../lib/server/uploads/linkUploads";
+import { claimUploadsForDraft } from "../../../../../lib/server/uploads/linkUploads";
 import {
   DRAFT_TRANSACTION_TIMEOUT_MS,
   lockedDraft,
@@ -71,8 +71,8 @@ class DraftQuestion extends Error {
 
 /**
  * One transaction: the link carries the only server copy of a guest's draft,
- * so it is spent only if that draft reaches the account or the person chose
- * to let it go.
+ * so it is spent only if that draft reaches the account with its files, or the
+ * person chose to let it go.
  *
  * @returns null when another request spent the link first.
  * @throws DraftQuestion when the account has another draft that was not chosen
@@ -93,7 +93,7 @@ async function spendMagicLink(row: MagicLinkToken, choice: DraftChoice | null) {
       });
 
       if (row.draftPayload == null) {
-        return { user, draft: null, nextPath: row.nextPath };
+        return { user, nextPath: row.nextPath };
       }
 
       const existing = await lockedDraft(tx, user.id);
@@ -104,13 +104,13 @@ async function spendMagicLink(row: MagicLinkToken, choice: DraftChoice | null) {
         throw new DraftQuestion({ draftGone: outcome !== "ask" });
       }
       if (outcome === "keep") {
-        return { user, draft: null, nextPath: row.nextPath };
+        return { user, nextPath: row.nextPath };
       }
       if (outcome === "ask") {
         if (!choice) throw new DraftQuestion({ draftGone: false });
         // The link's own page would bring back the draft that was let go.
         if (choice.draft === "keep") {
-          return { user, draft: null, nextPath: "/profile" };
+          return { user, nextPath: "/profile" };
         }
       }
 
@@ -120,10 +120,15 @@ async function spendMagicLink(row: MagicLinkToken, choice: DraftChoice | null) {
         create: { userId: user.id, payload },
         update: { payload },
       });
+      await claimUploadsForDraft(tx, {
+        draftId: draft.id,
+        payload,
+        userId: user.id,
+        linkUploadIds: row.draftUploadIds,
+      });
       const revision = draft.updatedAt.toISOString();
       return {
         user,
-        draft,
         nextPath: row.nextPath && withLinkRevision(row.nextPath, revision),
       };
     },
@@ -213,15 +218,7 @@ async function handleMagicLinkVerify(
         redirectStatus(mode),
       );
     }
-    const { user, draft, nextPath } = spent;
-
-    if (draft) {
-      await linkUploadsToDraft({
-        draftId: draft.id,
-        payload: draft.payload,
-        userId: user.id,
-      });
-    }
+    const { user, nextPath } = spent;
 
     const { token: sessionToken, expiresAt } = await createSessionForUser(
       user.id,

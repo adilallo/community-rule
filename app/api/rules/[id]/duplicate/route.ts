@@ -20,6 +20,7 @@ import { apiRoute } from "../../../../../lib/server/apiRoute";
 import { logRouteError } from "../../../../../lib/server/requestId";
 import { withoutHowToSuggestChanges } from "../../../../../lib/create/howToSuggestChanges";
 import { copyNamedUploadsForRule } from "../../../../../lib/server/uploads/copyNamedUploads";
+import { holdUploads } from "../../../../../lib/server/uploads/uploadsLock";
 import { nextCopyTitle } from "../../../../../lib/create/nextCopyTitle";
 import { withoutPickedPlace } from "../../../../../lib/create/publishedRuleAnalytics";
 import { withoutExtraSections } from "../../../../../lib/create/withoutExtraSections";
@@ -70,6 +71,7 @@ export const POST = apiRoute<RouteContext>(
       withoutExtraSections(withoutPickedPlace(source.document)),
     );
     const newRule = await prisma.$transaction(async (tx) => {
+      await holdUploads(tx);
       // Two presses close together would both read the same free name.
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${user.id}, 0))`;
       const owned = await tx.publishedRule.findMany({
