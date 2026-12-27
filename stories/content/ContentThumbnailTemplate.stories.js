@@ -1,7 +1,7 @@
 import ContentThumbnailTemplate from "../../app/components/content/ContentThumbnailTemplate";
 
 const mockPost = {
-  slug: "digital-mediation-and-the-death-of-nuance",
+  slug: "sample-article",
   frontmatter: {
     title: "Resolving Active Conflicts",
     description:
@@ -9,8 +9,8 @@ const mockPost = {
     author: "Author name",
     date: "2025-04-15",
     thumbnail: {
-      vertical: "digital-mediation-and-the-death-of-nuance-vertical.svg",
-      horizontal: "digital-mediation-and-the-death-of-nuance-horizontal.svg",
+      vertical: "sample-article-vertical.svg",
+      horizontal: "sample-article-horizontal.svg",
     },
   },
 };

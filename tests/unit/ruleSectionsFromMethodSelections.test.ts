@@ -5,6 +5,7 @@ import {
   communityRuleEntryFromMethodChip,
   sectionFromDecision,
   withoutUnpublishedDecisionConsensus,
+  withPrintedLevelLine,
 } from "../../lib/create/ruleSectionsFromMethodSelections";
 
 const emptyDecisionSections = {
@@ -145,21 +146,21 @@ describe("sectionFromDecision", () => {
       "lazy consensus without one",
       "lazy-consensus",
       0,
-      "Every active member. Silence counts as consent.",
+      "Every active member. Saying nothing counts as consent.",
     ],
   ])("prints %s in words", (_name, id, consensusLevel, body) => {
     const section = sectionFromDecision([
       {
         id,
         label: "Our way to decide",
-        sections: {
+        sections: withPrintedLevelLine(id, {
           corePrinciple: "We decide together.",
           applicableScope: [],
           selectedApplicableScope: [],
           stepByStepInstructions: "Post a deadline.",
           consensusLevel,
           objectionsDeadlocks: "Any member can block.",
-        },
+        }),
       },
     ]);
     expect(section?.entries[0]?.blocks ?? []).toContainEqual({
@@ -203,16 +204,16 @@ describe("sectionFromDecision", () => {
         {
           id,
           label: id,
-          sections: {
+          sections: withPrintedLevelLine(id, {
             corePrinciple: "We agree first.",
             applicableScope: [],
             selectedApplicableScope: [],
             stepByStepInstructions,
             objectionsDeadlocks: "",
-          },
+          }),
         },
       ])?.entries[0]?.blocks?.find((b) => b.label === "Consensus level")?.body;
-    const LINE = "At least three quarters of those who vote";
+    const LINE = "Three quarters of the active members who vote";
     const CARDS = [
       "modified-consensus",
       "emergency-decisions",

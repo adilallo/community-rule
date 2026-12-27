@@ -261,11 +261,11 @@ describe("FinalReviewScreen — prefilled selections", () => {
       screen.getByRole("button", { name: "Signal, missing words" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByText("Add words before you finish"),
+      screen.getByText("Fill in the empty sections before you finish"),
     ).toBeInTheDocument();
     expect(
       screen.getByText(
-        /These still need words: Accessibility, Signal, Open admission/,
+        /These are still empty: Accessibility, Signal, Open admission/,
       ),
     ).toBeInTheDocument();
     expect(
@@ -372,7 +372,7 @@ describe("FinalReviewScreen — prefilled selections", () => {
 
     render(<ReviewWithOpenJoinAndArbitration />);
     expect(
-      await screen.findByText(/Binding arbitration needs each member.s own yes/),
+      await screen.findByText(/Each member has to agree to binding arbitration themselves/),
     ).toBeInTheDocument();
     expect(
       screen.getByText(
@@ -1061,7 +1061,7 @@ describe("FinalReviewScreen — chip detail modal", () => {
     openSection("Deselect");
     expect(latest.selectedCommunicationMethodIds).toEqual(["video-meetings"]);
     expect(
-      screen.getByText("Signal is out of your Rule."),
+      screen.getByText("Signal was removed from your Rule."),
     ).toBeInTheDocument();
     const undo = screen.getByRole("button", { name: "Undo" });
     expect(undo).toHaveFocus();
@@ -1157,7 +1157,7 @@ describe("FinalReviewScreen — chip detail modal", () => {
         expect(latest.state.selectedCoreValueIds).toHaveLength(2);
         expect(chip(name)).not.toBeInTheDocument();
         expect(
-          screen.getByText(`${name} is out of your Rule.`),
+          screen.getByText(`${name} was removed from your Rule.`),
         ).toBeInTheDocument();
         await waitFor(() => expect(undo()).toHaveFocus());
 
@@ -1231,7 +1231,7 @@ describe("FinalReviewScreen — chip detail modal", () => {
       fireEvent.click(chip("Trust")!);
       openSection("Deselect");
       expect(
-        screen.queryByText("Signal is out of your Rule."),
+        screen.queryByText("Signal was removed from your Rule."),
       ).not.toBeInTheDocument();
       fireEvent.click(undo()!);
       expect(latest.state.selectedCoreValueIds).toEqual(

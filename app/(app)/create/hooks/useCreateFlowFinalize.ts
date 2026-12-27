@@ -21,6 +21,10 @@ import {
   type GuestCompletedBanner,
 } from "../../../../lib/create/lastPublishedRule";
 import { publishedRuleVersion } from "../../../../lib/create/publishedRuleVersion";
+import {
+  isEarlierEditDraft,
+  readStoredWords,
+} from "../../../../lib/create/readStoredWords";
 import { emptyRuleAgreement } from "../../../../lib/ruleAgreement";
 import messages from "../../../../messages/en/index";
 import type { SettledCommunityLogo } from "../context/CommunityLogoUploadContext";
@@ -104,7 +108,7 @@ export type UseCreateFlowFinalizeResult = {
 
 /** Invite / Finish → publish: banner + `isPublishing`, consumed by `CreateFlowLayoutClient`. */
 export function useCreateFlowFinalize({
-  state: currentState,
+  state: shownState,
   router,
   openLogin,
   updateState,
@@ -148,11 +152,11 @@ export function useCreateFlowFinalize({
   const [isPublishing, setIsPublishing] = useState(false);
   // An answer can take minutes. By then the person may be on another step with
   // changed answers, or no longer in the create flow at all.
-  const latestStateRef = useRef(currentState);
+  const latestStateRef = useRef(shownState);
   const mountedRef = useRef(false);
   useEffect(() => {
-    latestStateRef.current = currentState;
-  }, [currentState]);
+    latestStateRef.current = shownState;
+  }, [shownState]);
   useEffect(() => {
     mountedRef.current = true;
     return () => {
@@ -190,6 +194,27 @@ export function useCreateFlowFinalize({
       // An account draft that never reached this page is not what the Rule is
       // made from. Read with the answers: it can arrive during any wait below.
       const draftUnread = !isGuest && isAccountDraftUnread(sessionUser.id);
+      let state = shownState;
+      let onPage = shownState;
+      let isNotTheirRule = false;
+      if (isEarlierEditDraft(state)) {
+        const read = await readStoredWords(() => latestStateRef.current);
+        if (read.ok === true) {
+          onPage = read.draft;
+          state = { ...read.draft, ...read.words };
+          updateState(read.words);
+        } else if (read.isNotTheirs) {
+          state = onPage = latestStateRef.current;
+          isNotTheirRule = true;
+        } else {
+          setIsPublishing(false);
+          showBanner(
+            publishCopy.publishBannerTitle,
+            publishCopy.changesNotSaved,
+          );
+          return;
+        }
+      }
       const showLogoFailure = () => {
         setIsPublishing(false);
         showBanner(
@@ -202,7 +227,8 @@ export function useCreateFlowFinalize({
         showLogoFailure();
         return;
       }
-      const state = { ...currentState, ...logo?.answers };
+      onPage = { ...onPage, ...logo?.answers };
+      state = { ...state, ...logo?.answers };
       const prepared = await stateWithPendingCommunityAvatar(state);
       if (prepared.ok === false) {
         showLogoFailure();
@@ -229,14 +255,15 @@ export function useCreateFlowFinalize({
         communityPlace,
       } = payloadResult;
       const finished = answersVersion(prepared.state);
-      const pressed = answersVersion(state);
+      // The page can show the answers as pressed until its next render.
+      const savedVersions = [onPage, state, prepared.state].map(
+        answersVersion,
+      );
       const sourceRevision = draftUnread
         ? undefined
         : state.serverDraftRevision;
-      const answersChangedSince = () => {
-        const latest = answersVersion(latestStateRef.current);
-        return latest !== finished && latest !== pressed;
-      };
+      const answersChangedSince = () =>
+        !savedVersions.includes(answersVersion(latestStateRef.current));
       /** The Rule is saved, but it is not what is on the screen any more. */
       const keepChangedAnswers = (failedInvites: boolean) => {
         setIsPublishing(false);
@@ -392,6 +419,14 @@ export function useCreateFlowFinalize({
         });
         if (check.outcome === "stopped") {
           setIsPublishing(false);
+          return;
+        }
+        if (isNotTheirRule && check.outcome === "maySave") {
+          setIsPublishing(false);
+          showBanner(
+            publishCopy.publishBannerTitle,
+            publishCopy.changesNotSaved,
+          );
           return;
         }
         const previous = readLastPublishedRule();
@@ -567,7 +602,7 @@ export function useCreateFlowFinalize({
       showBanner(copy.title, copy.message);
     },
     [
-      currentState,
+      shownState,
       router,
       openLogin,
       updateState,

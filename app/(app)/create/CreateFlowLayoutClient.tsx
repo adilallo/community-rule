@@ -108,6 +108,7 @@ import {
   CREATE_FLOW_COPIED_VALUE,
 } from "../../../lib/create/invitePaths";
 import { useEditFinishedRule } from "./hooks/useEditFinishedRule";
+import { useStoredWordsInEarlierDraft } from "./hooks/useStoredWordsInEarlierDraft";
 import { useLastPublishedRule } from "./hooks/useLastPublishedRule";
 import {
   useReopenedRuleEdit,
@@ -867,6 +868,9 @@ function CreateFlowLayoutContent({
     !state.editingPublishedRuleId?.trim() &&
     // These come from a key of their own, before the draft.
     createFlowStateHasAnswers({ ...state, coreValueDetailsByChipId: undefined });
+
+  // Stands before the effect that opens a finished Rule, whose words win.
+  useStoredWordsInEarlierDraft(state, updateState, currentStep);
 
   useEffect(() => {
     if (!isEditingFinishedRule) {

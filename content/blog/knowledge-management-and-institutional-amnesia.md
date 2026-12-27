@@ -6,7 +6,7 @@ date: "2027-02-18"
 related:
   - "integrating-new-members-without-dilution"
   - "avoiding-burnout-sustainability-in-the-ruins"
-  - "operational-security-mutual-aid"
+  - "digital-mediation-and-the-death-of-nuance"
 card:
   cover: "zines/004-card.svg"
   coverAlt: "A hill drawn in contour lines that also reads as a thumbprint. A small black triangle marks the top. One dashed route winds up to it from the bottom edge."

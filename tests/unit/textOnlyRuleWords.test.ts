@@ -45,12 +45,6 @@ function sentences(text: string): string[] {
     .filter((sentence) => sentence.length > 0);
 }
 
-/** A bare percentage prints as the sentence for that share. */
-const LEVELS_AS_SENTENCES: Record<string, string> = {
-  "100%": "All of the active members who vote",
-  "0%": "No number set. It depends on how each decision is made.",
-};
-
 /** A list of scopes on one line prints one below the other. */
 const scopeOnLines = ({ label, body }: CommunityRuleLabeledBlock) =>
   /^(applicable scope|applies to)$/i.test(label)
@@ -83,13 +77,7 @@ function missingSentences(
         row.group === group && row.title.toLowerCase() === title.toLowerCase(),
     );
     const there = plain(card?.words ?? "");
-    const isLazy = title.toLowerCase() === "lazy consensus";
     return sentences(words)
-      .map((sentence) =>
-        isLazy && sentence === "100%"
-          ? "All of the members we ask. Saying nothing counts as a yes."
-          : (LEVELS_AS_SENTENCES[sentence] ?? sentence),
-      )
       .filter((sentence) => !there.includes(sentence))
       .map((sentence) => `${title}: ${sentence}`);
   });
