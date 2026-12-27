@@ -205,7 +205,7 @@ export default function WhoHoldsTheKeys() {
           <p>
             This zine covers accounts, records and phones. It leaves out keeping
             people safe at events. Most groups run on a Google account, a group
-            chat, phones from a carrier and a payment app. Keep them for now.
+            chat, phones from a carrier and a payment app. Keep them for now.{" "}
             <ZineLink number="008">008 Could We Leave Tomorrow?</ZineLink> is
             about whether to leave them.
           </p>
