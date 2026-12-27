@@ -78,7 +78,7 @@ const RULE_ACCESS_SELECT = {
   user: { select: { email: true } },
 } as const;
 
-function toAgreement(row: {
+export function toAgreement(row: {
   agreementRecordedAt: Date | null;
   agreementDate: string | null;
   agreementHow: string | null;
@@ -264,6 +264,8 @@ type OwnedOrInvitedRuleListItem = OwnerPublishedRuleListItem & {
   logoUrl: string | null;
   /** `null` for a Rule finished before colors were saved. */
   surfaceColor: string | null;
+  /** On owned Rules only: a reader is not told who else was invited. */
+  hasInvitedPeople?: boolean;
 };
 
 const PROFILE_RULE_SELECT = {
@@ -337,9 +339,15 @@ export async function listPublishedRulesForUser(
       where: { userId },
       orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
       take: clamped,
-      select: PROFILE_RULE_SELECT,
+      select: {
+        ...PROFILE_RULE_SELECT,
+        _count: { select: { stakeholders: true } },
+      },
     });
-    return rows.map(withLogoAndColor);
+    return rows.map(({ _count, ...row }) => ({
+      ...withLogoAndColor(row),
+      hasInvitedPeople: _count.stakeholders > 0,
+    }));
   } catch {
     return null;
   }

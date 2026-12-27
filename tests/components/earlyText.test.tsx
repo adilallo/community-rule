@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { AuthModalProvider } from "../../app/contexts/AuthModalContext";
 import { MessagesProvider } from "../../app/contexts/MessagesContext";
 import messages from "../../messages/en/index";
 import { SignedInDraftHydration } from "../../app/(app)/create/SignedInDraftHydration";
@@ -104,14 +105,16 @@ function openStep(
 ) {
   const page = (sessionKnown: boolean) => (
     <MessagesProvider messages={messages}>
-      <CreateFlowProvider enableLocalDraftMirroring={sessionKnown}>
-        <SignedInDraftHydration
-          sessionUser={sessionKnown ? user : undefined}
-          sessionResolved={sessionKnown}
-        />
-        <Probe />
-        {step}
-      </CreateFlowProvider>
+      <AuthModalProvider>
+        <CreateFlowProvider enableLocalDraftMirroring={sessionKnown}>
+          <SignedInDraftHydration
+            sessionUser={sessionKnown ? user : undefined}
+            sessionResolved={sessionKnown}
+          />
+          <Probe />
+          {step}
+        </CreateFlowProvider>
+      </AuthModalProvider>
     </MessagesProvider>
   );
   const container = document.body.appendChild(document.createElement("div"));

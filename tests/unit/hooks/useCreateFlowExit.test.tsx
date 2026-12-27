@@ -558,6 +558,7 @@ describe("useCreateFlowExit", () => {
       [null, 404, "refused"],
       [null, 500, "failed"],
       [null, undefined, "failed"],
+      [user, 401, "loggedOut"],
       [user, 403, "failed"],
     ])(
       "a Rule that %o may not save (%s) is %s, and the answers stay",
@@ -568,13 +569,37 @@ describe("useCreateFlowExit", () => {
           who,
         );
         expect(outcome).toBe(expected);
-        expect(setDraftSaveBannerMessage).toHaveBeenCalledTimes(
-          expected === "failed" ? 1 : 0,
+        const messagesShown = setDraftSaveBannerMessage.mock.calls.filter(
+          ([message]) => message !== null,
         );
+        expect(messagesShown).toHaveLength(expected === "failed" ? 1 : 0);
         expect(clearState).not.toHaveBeenCalled();
         expect(router.push).not.toHaveBeenCalled();
       },
     );
+
+    it("a draft whose save finds the login ended stays, without a message", async () => {
+      saveDraftToServer.mockResolvedValue({
+        ok: false,
+        message: "x",
+        status: 401,
+      });
+      const { outcome, setDraftSaveBannerMessage } = await outcomeOf(
+        draft,
+        user,
+      );
+      expect(outcome).toBe("loggedOut");
+      expect(setDraftSaveBannerMessage).toHaveBeenCalledExactlyOnceWith(null);
+      expect(clearState).not.toHaveBeenCalled();
+    });
+
+    it("a draft that cannot be read because the login ended is not saved over", async () => {
+      localStorage.setItem("create-flow-account-draft-unread", user.id);
+      loadServerDraft.mockResolvedValue({ ok: false, loggedOut: true });
+      expect((await outcomeOf(draft, user)).outcome).toBe("loggedOut");
+      expect(saveDraftToServer).not.toHaveBeenCalled();
+      expect(clearState).not.toHaveBeenCalled();
+    });
 
     it("notes what the Rule says once it is saved and the page stays", async () => {
       updatePublishedRule.mockResolvedValue({ ok: true });
