@@ -814,7 +814,10 @@ export default function NotAllAtOnce() {
         </p>
         <ol className="mt-[34px] flex flex-col gap-[34px] text-[20px] leading-[27px] md:text-[24px] md:leading-[31px] lg:col-span-full">
           {QUESTIONS.map((question, index) => (
-            <li key={question} className="flex">
+            <li
+              key={question}
+              className="flex print:break-inside-avoid print:pt-2"
+            >
               <span
                 aria-hidden="true"
                 className="w-9 shrink-0 text-[32px] leading-7 font-medium tracking-[-0.042em] md:w-16 md:text-[46px] md:leading-8"

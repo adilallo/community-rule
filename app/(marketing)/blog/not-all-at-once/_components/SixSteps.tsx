@@ -53,10 +53,10 @@ const Crossed = () => (
   </svg>
 );
 
-/** "one-page" stays on one line. */
+/** "one-page" stays on one line. A group can write a longer one, which must be able to break. */
 const keepWhole = (words: string) =>
   words.split(/(\S+-\S+)/).map((part, index) =>
-    index % 2 ? (
+    index % 2 && part.length < 16 ? (
       <span key={index} className="whitespace-nowrap">
         {part}
       </span>
@@ -207,10 +207,10 @@ export default function SixSteps({
                 key={step}
                 aria-current={isNow ? "step" : undefined}
                 style={{ "--i": season } as CSSProperties}
-                className="ml-[calc(var(--i)*var(--in))] grid grid-cols-2 gap-x-[18px] gap-y-1 bg-[#12110e] pt-3.5 pr-5 pb-[18px] pl-3 text-[#f8e45c] min-[375px]:pl-5 lg:absolute lg:bottom-0 lg:left-[calc(var(--i)*100%/6)] lg:ml-0 lg:flex lg:h-[calc(250px+var(--i)*76px)] lg:w-[calc(100%/6+0.05%)] lg:flex-col lg:gap-2.5 lg:px-5 lg:pt-5 lg:pr-4 lg:pb-0 print:border-2 print:border-black print:bg-transparent print:text-black"
+                className="ml-[calc(var(--i)*var(--in))] grid grid-cols-2 gap-x-[18px] gap-y-1 bg-[#12110e] pt-3.5 pr-5 pb-[18px] pl-3 text-[#f8e45c] min-[375px]:pl-5 lg:absolute lg:bottom-0 lg:left-[calc(var(--i)*100%/6)] lg:ml-0 lg:flex lg:min-h-[calc(250px+var(--i)*76px)] lg:w-[calc(100%/6+0.05%)] lg:flex-col lg:gap-2.5 lg:px-5 lg:pt-5 lg:pr-4 lg:pb-5 print:border-2 print:border-black print:bg-transparent print:text-black"
               >
                 <div
-                  className={`col-span-full text-[20px] leading-6 tracking-[-0.01em] md:text-[21px] md:leading-[25px] ${SANS}`}
+                  className={`col-span-full min-w-0 text-[20px] leading-6 tracking-[-0.01em] wrap-anywhere md:text-[21px] md:leading-[25px] ${SANS}`}
                 >
                   {season < value.taken ? (
                     <span className={name}>{keepWhole(words)}</span>
