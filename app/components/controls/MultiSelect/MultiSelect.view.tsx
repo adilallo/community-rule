@@ -56,7 +56,8 @@ function MultiSelectView({
     gapSize === "s" ? "gap-[var(--space-200)]" : "gap-[var(--space-300)]";
   const pressAreaClass =
     isSmall && gapSize === "m"
-      ? "relative before:absolute before:inset-x-0 before:-inset-y-[7px]"
+      ? // `card-edge` draws the chip's line with `::before`.
+        "relative after:absolute after:inset-x-0 after:-inset-y-[7px]"
       : "";
 
   // The open field replaces the button that opened it.

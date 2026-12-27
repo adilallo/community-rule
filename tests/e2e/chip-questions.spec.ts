@@ -48,6 +48,27 @@ for (const width of [390, 639, 640, 1280]) {
   });
 }
 
+for (const step of ["community-structure", "community-size"]) {
+  test(`a chip on ${step} is 44 tall to press on a phone`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(`/create/${step}`, { waitUntil: "networkidle" });
+    const chips = page.getByRole("radiogroup").first().getByRole("radio");
+    const isPressed = (chip: Locator, away: number) =>
+      chip.evaluate((el, dy) => {
+        const box = el.getBoundingClientRect();
+        return el.contains(
+          document.elementFromPoint(
+            box.left + box.width / 2,
+            box.top + box.height / 2 + dy,
+          ),
+        );
+      }, away);
+    // Rows are 12 apart, so between two of them the areas share the space.
+    expect(await isPressed(chips.first(), -21)).toBe(true);
+    expect(await isPressed(chips.last(), 21)).toBe(true);
+  });
+}
+
 for (const [step, look] of [
   ["community-structure", "12px 14px 500"],
   ["community-size", "16px 20px 500"],
