@@ -63,9 +63,7 @@ describe("buildRuleStakeholderInviteMail", () => {
   });
 
   it("uses the launch subject, preview, and privacy line", () => {
-    expect(mail.subject).toBe(
-      "Read the Rule of Juniper Street Food Share",
-    );
+    expect(mail.subject).toBe("Read Juniper Street Food Share’s Rule");
     expect(mail.previewText).toBe(
       "It covers how the community talks, who belongs, how it decides and what happens when people disagree.",
     );
@@ -104,7 +102,7 @@ describe("buildRuleStakeholderInviteMail", () => {
   it("carries the approved lead-ins and footer in the HTML and the plain text", () => {
     const visible = mail.html.replace(/<[^>]+>/g, "").replace(/\s+/g, " ");
     for (const line of [
-      "This link is only for you. It works once and logs in whoever opens it, so do not forward this email. To read the Rule again, log in at communityrule.info with this address.",
+      "This link is only for you. It works once. Anyone who opens it will be logged in as you, so do not forward this email. To read the Rule again, log in at communityrule.info with this address.",
       "Writing a Rule for another community? Make a copy of this one and change what does not fit.",
       "You got this email because maya@example.org invited this address to read Juniper Street Food Share’s Rule. If you do not know the community, you can ignore this email.",
       "CommunityRule is made by the Media Economies Design Lab at the University of Colorado Boulder. 1511 University Ave, Boulder, CO 80309",
@@ -235,7 +233,7 @@ describe("buildRuleStakeholderInviteMail", () => {
   it("heads the letter with its subject", () => {
     expect(mail.text.split("\n")[0]).toBe(mail.subject);
     expect(mail.html).toMatch(
-      /<h1[^>]*>Read the Rule of Juniper Street Food Share<\/h1>/,
+      /<h1[^>]*>Read Juniper Street Food Share’s Rule<\/h1>/,
     );
   });
 });
