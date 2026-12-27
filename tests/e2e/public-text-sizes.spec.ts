@@ -98,6 +98,8 @@ const pages = (isPhone: boolean): Record<string, [string, string][]> => {
       [press.people.title, section],
       [press.images.title, section],
       [press.images.body, BODY],
+      [press.zine.title, section],
+      [press.zine.body, BODY],
       [press.questions.title, section],
       [press.closing.title, section],
     ],
