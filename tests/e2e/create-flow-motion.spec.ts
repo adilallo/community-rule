@@ -30,6 +30,11 @@ async function open(
 const button = (page: Page, name: string | RegExp) =>
   page.getByRole("button", { name, exact: typeof name === "string" });
 
+const ANSWERED = {
+  selectedOrganizationTypeIds: ["mutualAid"],
+  selectedMaturityIds: ["growthStage"],
+};
+
 const scrolledTo = (page: Page) =>
   page.evaluate(() => [
     window.scrollY,
@@ -58,7 +63,9 @@ for (const [width, height] of [
   test(`Back from the step after comes back to the same place at ${width}`, async ({
     page,
   }) => {
-    await open(page, "membership-methods", width, height);
+    await open(page, "membership-methods", width, height, {
+      selectedMembershipMethodIds: ["open-admission"],
+    });
     await button(page, /^See all/).click();
     const card = page.locator("[data-card-id]").last();
     await expect(button(page, "Search")).toBeVisible();
@@ -87,7 +94,7 @@ for (const [width, height] of [
   test(`the footer stays where it is from step to step at ${width}`, async ({
     page,
   }) => {
-    await open(page, "community-name", width, height);
+    await open(page, "community-name", width, height, ANSWERED);
     const places = () =>
       page.evaluate(() => {
         const footer = [...document.querySelectorAll("footer")].at(-1)!;
@@ -101,18 +108,21 @@ for (const [width, height] of [
       });
     const before = await places();
     await expect(page.locator("footer button").first()).toHaveText("Back");
-    const footerTops = await recordPaintedTops(page, "footer");
-    const backTops = await recordPaintedTops(page, "footer button");
-    await button(page, "Confirm name").click();
-    await expect(button(page, "Confirm description")).toBeVisible();
-    for (const tops of [await footerTops(), await backTops()]) {
-      expect(tops.length).toBeGreaterThan(5);
-      expect(Math.max(...tops) - Math.min(...tops)).toBeLessThan(1);
+    for (const [name, next] of [
+      ["Confirm name", "community-structure"],
+      ["Next", "community-context"],
+      ["Confirm description", "community-place"],
+    ]) {
+      const footerTops = await recordPaintedTops(page, "footer");
+      const backTops = await recordPaintedTops(page, "footer button");
+      await button(page, name).click();
+      await expect(page).toHaveURL(new RegExp(`/create/${next}$`));
+      for (const tops of [await footerTops(), await backTops()]) {
+        expect(tops.length).toBeGreaterThan(5);
+        expect(Math.max(...tops) - Math.min(...tops)).toBeLessThan(1);
+      }
+      expect(await places()).toEqual(before);
     }
-    expect(await places()).toEqual(before);
-    await button(page, "Confirm description").click();
-    await expect(page).not.toHaveURL(/community-context/);
-    expect(await places()).toEqual(before);
   });
 }
 
@@ -174,10 +184,6 @@ async function recordQuestions(page: Page) {
   return () => frames.jsonValue();
 }
 
-const ANSWERED = {
-  selectedOrganizationTypeIds: ["mutualAid"],
-  selectedMaturityIds: ["growthStage"],
-};
 const KIND = "What kind of community are you, mainly?";
 const HOW_LONG = "How long your community has existed";
 
@@ -293,6 +299,6 @@ test("the button says Opening while the next step is slow to come", async ({
   await expect(opening).toBeVisible();
   await expect(page).toHaveURL(/community-name/);
   expect((await opening.boundingBox())!.width).toBeCloseTo(width, 0);
-  await expect(page).toHaveURL(/community-context/);
+  await expect(page).toHaveURL(/community-structure/);
   await expect(opening).toHaveCount(0);
 });
