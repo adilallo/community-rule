@@ -13,7 +13,7 @@ npx next build
 npm run e2e                          # when routes, auth, or critical flows change
 npm run storybook:build              # when stories/ change
 npm run test:component               # components only, faster inner loop
-npm run visual:update                # after UI changes to visual regression tests
+npm run visual:test                  # compare UI changes with approved images
 ```
 
 ### Pre-release checks
@@ -86,39 +86,147 @@ shared database.** Use the pre-release command to give them a fresh one.
   Rule. It requires a loopback host, an explicit port and a matching
   database name, and refuses port 5432.
 
+### Local browser tests
+
+Install the browsers with `npx playwright install` and make sure `openssl`
+is on your path. Use a clean local checkout with no private dotenv files.
+Leave `CI`, `BASE_URL` and `E2E_SERVER_LOG` unset for a managed run.
+
+```bash
+npm run e2e -- --workers=2
+```
+
+Playwright builds once, copies `public` and `.next/static` into the standalone
+build and waits for `/site-map` over HTTPS on loopback port 3619. Set
+`E2E_PORT` to a free local port if needed. The build needs access to the
+Google fonts used by the app. Chromium, Firefox, WebKit and mobile share
+one server. Only the managed run accepts its temporary certificate. The
+production security headers stay in place, including the instruction to
+upgrade HTTP requests to HTTPS.
+
+`npm run e2e:serve` runs the same tests. You can leave the preview server
+stopped. Keep `start:e2e` for the separate Lighthouse performance checks.
+
+Press and Kit default to off. Use the exact values `true` or `false` for
+each run. Playwright sets `ENABLE_PRESS` and `ENABLE_KIT` on its own server.
+It disables database access, SMTP and analytics and keeps the Privacy and
+Terms pages off. Managed workers clear the database, session secret and
+login log settings, so the sign-in and opened-invitation fixtures stay off.
+
+```bash
+E2E_PRESS=false E2E_KIT=false npm run e2e -- --workers=2 tests/e2e/site-map.spec.ts
+E2E_PRESS=true E2E_KIT=true npm run e2e -- --workers=2 tests/e2e/site-map.spec.ts tests/e2e/section-menu.spec.ts
+```
+
+Both runs check the response, security header, stylesheet and public banner.
+The first checks for no Press link and a 404 at `/press`. The second checks
+for a 200 and follows the link to the Press heading. Check the skipped count
+in the section menu tests because they skip pages that return a 404.
+
+To use a server you already started, set `BASE_URL` to its local origin.
+This bypasses the build and server setup. Use a trusted HTTPS certificate
+for all four projects and set `E2E_PRESS` to match the server’s setting.
+CI also expects an existing server and defaults to HTTP on loopback port
+3010 when `BASE_URL` is absent. Never use a live or shared site.
+
+### Visual comparisons and updates
+
+`npm run visual:test` compares all four local projects.
+`npm run seed-snapshots:local` compares Chromium only. For the Linux
+comparison, run `npm run seed-snapshots` with Docker on a local Unix socket.
+Comparisons report missing or changed images without writing references.
+
+For a seeded Home comparison, use the Linux command. It copies tracked
+source files into a disposable Playwright container. Stage new source files
+first. The image version comes from the lockfile. The runner installs the
+pinned Node and npm versions and runs `npm ci --engine-strict` in isolation.
+To limit parallelism, use `SNAPSHOT_WORKERS=2 npm run seed-snapshots`.
+
+The runner shares a loopback interface with a fresh `postgres:16-alpine`
+container. It mounts no checkout and publishes no ports. It checks the
+database before migration, checks seed writes on their own connections
+and requires 13 templates and four Rules. The build and HTTPS server use
+that database. After the build the runner disconnects the external network
+and verifies 13 distinct templates through the running server before
+taking screenshots. Installation, build, comparison and cleanup failures
+return a nonzero status. Both containers and the database volume are
+removed on exit, including after Ctrl+C.
+
+Only after visual review, select one existing, unchanged reference by filename
+from `tests/e2e/visual-regression.spec.ts-snapshots/`. For example, to replace
+the Chromium homepage viewport image, run
+
+```bash
+npm run visual:update -- homepage-viewport-chromium.png
+```
+
+This runs just the matching Linux test and replaces that one file after
+success and container cleanup. Inspect the image and Git diff before committing.
+Do not regenerate all images to clear a failure.
+
 ### Browser sign-in fixtures
 
 **Save your progress to Profile** (`tests/e2e/save-progress-to-profile.spec.ts`),
 **Send invitations with a login** (`tests/e2e/invite-login.spec.ts`) and
 **Coming back to a changed Rule** (`tests/e2e/reopen-edited-rule.spec.ts`): the
-tests that open a real login link need a local server with a throwaway
-database and no `CLOUDRON_MAIL_SMTP_SERVER`, so the links go to its log. Without
-`E2E_SERVER_LOG` they are skipped and the rest run against any server. The
-one with a waiting logo also needs `UPLOAD_ROOT`, a folder for uploads.
+login-link cases need a separate local server with a throwaway database
+and no `CLOUDRON_MAIL_SMTP_SERVER`. Without `E2E_SERVER_LOG` those cases
+are skipped and the remaining tests can use the managed server.
+
+Use a clean checkout without private dotenv files. Prepare a disposable
+loopback database with the [migrations and seed](../CONTRIBUTING.md#install-and-run).
+Verify the database name and mapped port (never 5432). Set `FIXTURE_DB`
+privately in each terminal to that same database’s connection string. Use synthetic data.
+The waiting-logo case and **A guest's logo on the save link**
+(`tests/e2e/save-link-logo.spec.ts`) need a disposable `UPLOAD_ROOT` on
+this server. Both use the same private server log through `E2E_SERVER_LOG`.
+
+Turn off shell tracing in both terminals before handling fixture settings.
+In the first terminal, choose a free port and start the server. The command
+prints only the private directory path. Keep the log private because it
+contains one-time login links.
 
 ```bash
-UPLOAD_ROOT=/tmp/uploads npx next dev -H 127.0.0.1 -p 3140 > /tmp/dev.log 2>&1 &
-E2E_SERVER_LOG=/tmp/dev.log BASE_URL=http://127.0.0.1:3140 \
-  npx playwright test tests/e2e/save-progress-to-profile.spec.ts \
+fixture=$(mktemp -d) || exit 1
+mkdir "$fixture/uploads" || exit 1
+(umask 077 && openssl rand -hex 32 >"$fixture/session-secret") || exit 1
+printf '%s\n' "$fixture"
+CLOUDRON_POSTGRESQL_URL="${FIXTURE_DB:?Set the disposable database first}" \
+  TEST_DATABASE_URL= DATABASE_URL= CLOUDRON_MAIL_SMTP_SERVER= \
+  SESSION_SECRET="$(cat "$fixture/session-secret")" UPLOAD_ROOT="$fixture/uploads" \
+  CLOUDRON_APP_ORIGIN=http://127.0.0.1:3140 \
+  npx next dev -H 127.0.0.1 -p 3140 >"$fixture/server.log" 2>&1
+```
+
+Once the server is ready, use the same port in a second terminal. Set
+`fixture` to the directory path printed above.
+
+```bash
+E2E_SERVER_LOG="${fixture:?Set the private directory}/server.log" \
+  BASE_URL=http://127.0.0.1:3140 \
+  npm run e2e -- tests/e2e/save-progress-to-profile.spec.ts \
   tests/e2e/invite-login.spec.ts tests/e2e/reopen-edited-rule.spec.ts \
-  --project=chromium
+  tests/e2e/save-link-logo.spec.ts --project=chromium --workers=2
 ```
 
-**A guest's logo on the save link** (`tests/e2e/save-link-logo.spec.ts`): the
-same server and `E2E_SERVER_LOG`, with `UPLOAD_ROOT` set to a throwaway folder.
-
-**An invitation in the browser** (`tests/e2e/opened-invitation.spec.ts`): what
-someone can do with an opened invitation and no login. The tests add their own
-Rules, invitations and login links, so they need the server's throwaway
-database and `SESSION_SECRET`, and are skipped without both.
+**An invitation in the browser** (`tests/e2e/opened-invitation.spec.ts`)
+checks what someone can do with an opened invitation and no login. It adds
+Rules, invitations and login links without removing them. It skips without
+both the server’s disposable database and its session secret. Use the same
+running server and private directory in the second terminal.
 
 ```bash
-TEST_DATABASE_URL=postgresql://… SESSION_SECRET=… BASE_URL=http://127.0.0.1:3140 \
-  npx playwright test tests/e2e/opened-invitation.spec.ts --project=chromium
+TEST_DATABASE_URL="${FIXTURE_DB:?Set the same disposable database}" \
+  SESSION_SECRET="$(cat "${fixture:?Set the private directory}/session-secret")" \
+  BASE_URL=http://127.0.0.1:3140 \
+  npm run e2e -- tests/e2e/opened-invitation.spec.ts --project=chromium --workers=2
 ```
 
-Safari's engine turns `http://127.0.0.1` into `https` because of the site's
-security header, so `webkit` and `mobile` need an `https` address.
+Stop the server with Ctrl+C. Delete the private directory including the
+secret, log and uploads, and dispose of the test database. Never share or
+commit these files.
+
+WebKit and mobile require HTTPS because the site upgrades HTTP requests.
 
 ## Philosophy
 
