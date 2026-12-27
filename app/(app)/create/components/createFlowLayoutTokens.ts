@@ -32,8 +32,14 @@ export const CREATE_FLOW_NOTICES_ID = "create-flow-notices";
 /** CSS variable on the step with that row's height, on steps that center. */
 export const CREATE_FLOW_NOTICES_HEIGHT = "--create-flow-notices-height";
 
-/** For a bar whose three buttons do not fit on a phone at their usual 14px. */
-export const CREATE_FLOW_FOOTER_SMALL_WORDS_CLASS =
-  "max-md:button-s max-md:min-h-[38px]";
+/** CSS variable on a centered step with the height of the errors it shows. */
+export const CREATE_FLOW_ERROR_HEIGHT = "--create-flow-error-height";
+
+/**
+ * For a `size="small"` footer button on a step with two long ones: 12px words
+ * below 640, so that three fit in a row at 360, and still 38 high like Next.
+ */
+export const CREATE_FLOW_SMALL_FOOTER_BUTTON_CLASS =
+  "max-md:py-[var(--space-300)] md:button-m";
 
 export const CREATE_FLOW_FOOTER_MESSAGE_ID = "create-flow-footer-message";

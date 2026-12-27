@@ -60,33 +60,27 @@ const DESCRIPTION_CLASS: Record<
   },
 };
 
-const STATUS_CLASS: Record<
-  AlertStatusValue,
-  {
-    surface: string;
-    edge: string;
-    title: string;
-    description: string;
-    icon: string;
-    close: string;
-  }
-> = {
-  default: {
-    surface: "bg-[var(--color-surface-default-tertiary)]",
-    edge: "border-b-[var(--color-border-default-primary)]",
-    title: "text-[var(--color-content-default-primary)]",
-    description: "text-[var(--color-content-default-primary)]",
-    icon: "text-[var(--color-content-default-brand-primary)]",
-    close: "text-[var(--color-content-default-brand-primary)]",
-  },
-  positive: {
-    surface: "bg-[var(--color-surface-invert-positive-secondary)]",
-    edge: "border-b-[var(--color-border-invert-positive-primary)]",
-    title: "text-[var(--color-content-invert-primary)]",
-    description: "text-[var(--color-content-invert-secondary)]",
-    icon: "text-[var(--color-content-invert-positive-primary)]",
-    close: "text-[var(--color-content-invert-tertiary)]",
-  },
+type StatusClasses = {
+  surface: string;
+  edge: string;
+  title: string;
+  description: string;
+  icon: string;
+  close: string;
+};
+
+const DARK_GRAY: StatusClasses = {
+  surface: "bg-[var(--color-surface-default-tertiary)]",
+  edge: "border-b-[var(--color-border-default-primary)]",
+  title: "text-[var(--color-content-default-primary)]",
+  description: "text-[var(--color-content-default-primary)]",
+  icon: "text-[var(--color-content-default-brand-primary)]",
+  close: "text-[var(--color-content-default-brand-primary)]",
+};
+
+const STATUS_CLASS: Record<AlertStatusValue, StatusClasses> = {
+  default: DARK_GRAY,
+  positive: DARK_GRAY,
   warning: {
     surface: "bg-[var(--color-surface-invert-warning-secondary)]",
     edge: "border-b-[var(--color-border-invert-warning-primary)]",
@@ -134,9 +128,10 @@ const AlertContainer = memo<AlertProps>(
     const type = neutral ? "banner" : typeProp;
     const sizeKey = size ?? "responsive";
     const colors = STATUS_CLASS[status];
+    const isDark = colors === DARK_GRAY;
     const iconName: IconName =
       leadingIconName ??
-      (type === "toast" && (status === "positive" || status === "default")
+      (status === "positive" || (type === "toast" && status === "default")
         ? "check_circle"
         : "error");
 
@@ -168,17 +163,21 @@ const AlertContainer = memo<AlertProps>(
         actionClasses={
           type === "toast"
             ? `relative shrink-0 self-start before:absolute before:-inset-3 md:self-center ${
-                status === "default"
+                isDark
                   ? "focus-visible:shadow-[var(--shadow-focus-default)]"
                   : "focus-visible:shadow-[var(--shadow-focus-invert)]"
               } ${(hasBodyText && description ? DESCRIPTION_CLASS : TITLE_CLASS).toast[sizeKey]}`
-            : "mt-[var(--space-100)] text-small-label focus-visible:shadow-[var(--shadow-focus-invert)]"
+            : `mt-[var(--space-100)] text-small-label ${
+                isDark
+                  ? "focus-visible:shadow-[var(--shadow-focus-default)]"
+                  : "focus-visible:shadow-[var(--shadow-focus-invert)]"
+              }`
         }
         titleClasses={`${TITLE_CLASS[type][sizeKey]} w-full`}
         descriptionClasses={`${DESCRIPTION_CLASS[type][sizeKey]} ${colors.description} w-full`}
         iconName={iconName}
         iconClasses={`shrink-0 ${colors.icon}`}
-        closePalette={status === "default" ? "default" : "inverse"}
+        closePalette={isDark ? "default" : "inverse"}
         closeIconClasses={colors.close}
         onClose={onClose}
         closeAlertAriaLabel={t("closeAlert")}

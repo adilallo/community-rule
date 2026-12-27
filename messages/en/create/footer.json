@@ -10,6 +10,7 @@
   "createFromTemplate": "Create from template",
   "confirmName": "Confirm name",
   "confirmDescription": "Confirm description",
+  "confirmPlace": "Confirm place",
   "confirmSize": "Confirm size",
   "cancelEdit": "Cancel",
   "saveEdit": "Save changes",

@@ -17,7 +17,7 @@ import {
 } from "../../../lib/server/accountCaps";
 import {
   guestUploadQuotaAllows,
-  rateLimitKey,
+  rateLimitHits,
   recordGuestUpload,
 } from "../../../lib/server/rateLimit";
 import { saveCreateFlowUpload } from "../../../lib/server/uploads/saveCreateFlowUpload";
@@ -50,8 +50,9 @@ function clientIp(request: NextRequest): string {
   );
 }
 
-/** Same spacing as a signed-in upload, keyed by IP so a guest cannot fill the disk. */
-const ANONYMOUS_COMMUNITY_AVATAR_MIN_INTERVAL_MS = 5_000;
+/** A fixed wait between two uploads would refuse a second picture picked right after the first. */
+const UPLOADS_PER_MINUTE = 12;
+const UPLOAD_WINDOW_MS = 60_000;
 
 function messageForValidationReason(
   reason: CreateFlowUploadValidationReason,
@@ -142,12 +143,11 @@ export const POST = apiRoute("uploads.post", async (request: NextRequest) => {
 
   const file = asUploadedBlob(formData.get("file"));
 
-  const rl = user
-    ? rateLimitKey(`upload:${user.id}`, 5_000)
-    : rateLimitKey(
-        `upload-anon:${ip}`,
-        ANONYMOUS_COMMUNITY_AVATAR_MIN_INTERVAL_MS,
-      );
+  const rl = rateLimitHits(
+    user ? `upload:${user.id}` : `upload-anon:${ip}`,
+    UPLOADS_PER_MINUTE,
+    UPLOAD_WINDOW_MS,
+  );
   if (rl.ok === false) {
     return rateLimited(rl.retryAfterMs);
   }

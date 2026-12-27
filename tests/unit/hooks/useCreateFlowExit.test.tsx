@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import type { CreateFlowState } from "../../../app/(app)/create/types";
 import { publishedRuleVersion } from "../../../lib/create/publishedRuleVersion";
 import messages from "../../../messages/en/index";
+import { BOULDER_COLORADO } from "../../fixtures/places";
 import { ruleIsUnchanged } from "../../utils/ruleSaveCheck";
 
 const deleteServerDraft = vi.fn();
@@ -109,6 +110,43 @@ describe("useCreateFlowExit", () => {
     );
     expect(deleteServerDraft).not.toHaveBeenCalled();
     expect(router.push).toHaveBeenCalledWith("/");
+  });
+
+  it("sends the picked place beside the changed Rule", async () => {
+    updatePublishedRule.mockResolvedValue({ ok: true as const });
+    const { buildPublishPayload } = await import(
+      "../../../lib/create/buildPublishPayload"
+    );
+    vi.mocked(buildPublishPayload).mockReturnValueOnce({
+      ok: true,
+      title: "T",
+      document: {},
+      communityPlace: BOULDER_COLORADO,
+    });
+    const { useCreateFlowExit } = await loadExitHook();
+    const { result } = renderHook(() =>
+      useCreateFlowExit({
+        checkBeforeSave: ruleIsUnchanged,
+        state: { editingPublishedRuleId: "rule-1" },
+        currentStep: "edit-rule",
+        clearState,
+        updateState,
+        requestConfirm,
+        router,
+        user,
+      }),
+    );
+    await act(async () => {
+      await result.current();
+    });
+
+    expect(updatePublishedRule).toHaveBeenCalledWith(
+      "rule-1",
+      expect.objectContaining({
+        document: {},
+        communityPlace: BOULDER_COLORADO,
+      }),
+    );
   });
 
   it.each([

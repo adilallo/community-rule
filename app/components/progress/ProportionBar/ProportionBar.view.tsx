@@ -1,7 +1,7 @@
 import type { ProportionBarViewProps } from "./ProportionBar.types";
 
 /** Steps in each part of the flow, which is how far each `X-N` fills. */
-const PARTS_PER_SEGMENT = [8, 5, 2] as const;
+const PARTS_PER_SEGMENT = [9, 5, 2] as const;
 
 const SEGMENT_CORNERS = [
   "rounded-l-[var(--radius-full)]",
