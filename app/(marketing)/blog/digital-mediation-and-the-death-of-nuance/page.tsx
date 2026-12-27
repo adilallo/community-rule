@@ -411,7 +411,7 @@ const WEEKS = [
     title: (
       <>
         Keep <br className="md:hidden" />
-        answering the old door.
+        answering the old group.
       </>
     ),
     text: "Post the group’s phone number or email address in the old group and never a member’s own. Do not post a link to the new chat. A landlord, the police or immigration agents can read the old group too. Plan nothing there after the date. At the end of week 12 turn off new posts and leave the address at the top.",
@@ -436,8 +436,8 @@ const QUESTIONS: ReactNode[] = [
     tonight if the app locked?
   </>,
   <>
-    Which door do we keep <br className="md:hidden" />
-    open no matter what?
+    Which way to reach us <br className="md:hidden" />
+    do we keep open no matter what?
   </>,
   "Which one tool do we leave first, where do we go and on what date?",
   <>
@@ -1022,8 +1022,8 @@ export default function CouldWeLeaveTomorrow() {
             The lines of the big whirlpool are bent out of the sea in his print.
           </p>
           <p className="mt-[22px] lg:col-span-4 lg:col-start-1 lg:mt-[calc(443*var(--px))] lg:max-w-[calc(290*var(--px))]">
-            Facebook also picks the order. You can post the time of Sunday’s
-            ride and you cannot make Facebook put it first.
+            Facebook also picks the order people see posts in. You can post the
+            time of Sunday’s ride but you cannot make Facebook put it first.
           </p>
           <p
             className={`max-lg:mt-[22px] max-lg:bg-[#111111] max-lg:px-5 max-lg:pt-3.5 max-lg:pb-[18px] max-lg:text-[24px] max-lg:leading-7 max-lg:text-[#fdeb8f] lg:sr-only font-[family-name:var(--font-double)] ${BLEED}`}
@@ -1085,11 +1085,11 @@ export default function CouldWeLeaveTomorrow() {
           />
         </div>
         <h2 className="absolute top-[calc(178*100cqw/390)] left-1/2 -translate-x-1/2 text-center font-[family-name:var(--font-double)] text-[length:calc(31*100cqw/390)] leading-[0.96] tracking-[-0.035em] whitespace-nowrap lg:top-[calc(310*100cqw/1280)] lg:text-[length:calc(56*100cqw/1280)] lg:leading-[0.94]">
-          Who gets
+          Police ask
           <br />
-          asked is still
+          whoever has
           <br />
-          the question.
+          your messages.
         </h2>
         <Columns className="pt-[22px] lg:pt-[calc(30*var(--px))]">
           <div className="lg:col-span-6 lg:max-w-[calc(540*var(--px))]">
@@ -1509,12 +1509,13 @@ export default function CouldWeLeaveTomorrow() {
                 <h3 className={HEAD}>Ask if they want to be on it</h3>
                 <p className="mt-1.5 lg:mt-2">
                   Say who will hold the list and when it gets shredded. Then ask
-                  if they want to be on it. If they say no, go to{" "}
+                  if they want to be on it. If they say no, see the part below
+                  on{" "}
                   <a href="#stay-off" className={LINK}>
-                    who can stay off the list
-                  </a>{" "}
-                  below. If they say yes, write a first name, one way to reach
-                  them and the language to call in.
+                    staying off the list
+                  </a>
+                  . If they say yes, write a first name, one way to reach them
+                  and the language to call in.
                 </p>
                 <p className="mt-3">
                   Leave out addresses, immigration status and what anyone
@@ -1562,8 +1563,8 @@ export default function CouldWeLeaveTomorrow() {
             Whoever holds the list gets the subpoena and a lawyer can fight it.
             Ask a legal aid office or a tenant or immigrant rights group now
             which lawyer to call. Call the day papers come because the time to
-            object is short. A search warrant signed by a judge reaches the
-            drawer too, so do not stand in its way. ICE also uses papers no
+            object is short. A search warrant signed by a judge covers the
+            drawer too, so do not stand in the way. ICE also uses papers no
             judge signed. Those alone do not make you open your home or hand
             over the list that day. If agents come in anyway step back and never
             lie.
@@ -1608,7 +1609,7 @@ export default function CouldWeLeaveTomorrow() {
               If your group is a registered <Whole>co-op</Whole> or nonprofit
               the law may make it keep the names and addresses of its legal
               members. Other members may have a right to see them. Ask a lawyer
-              before you promise anyone they are in no record.
+              before you promise anyone that their name is not in any record.
             </p>
           </div>
           <p
@@ -1702,9 +1703,9 @@ export default function CouldWeLeaveTomorrow() {
             Give each caller only the names they will call and ask them to say
             who did not answer. Collect every slip when the calls are done.{" "}
             <a href="#the-slips" className={LINK}>
-              The slips to cut
+              The slips to cut out
             </a>{" "}
-            are after the count.
+            come after the count.
           </p>
           <p
             className={`lg:col-span-full lg:mt-[calc(78*var(--px))]! ${CAPTION}`}
@@ -1796,11 +1797,11 @@ export default function CouldWeLeaveTomorrow() {
           <p className="mt-[22px] lg:col-span-6 lg:mt-[calc(42*var(--px))] lg:max-w-[calc(540*var(--px))]">
             Nobody has to quit first. Ask a question people can safely say yes
             to. Ask it at a meeting. Then call everyone who was not there and
-            ask them too. The people who miss meetings are the ones a move
-            loses. When someone says no, ask right then what they would lose. It
-            may be a cousin abroad on WhatsApp or a phone that will not run the
-            new app. Write down the count and the reasons and leave the names
-            off.
+            ask them too. The people who miss meetings are the ones you lose
+            when you move. When someone says no, ask right then what they would
+            lose. It may be a cousin abroad on WhatsApp or a phone that will not
+            run the new app. Write down the count and the reasons and leave the
+            names off.
           </p>
           <div className="mt-[22px] lg:col-span-6 lg:mt-[calc(42*var(--px))] lg:max-w-[calc(576*var(--px))] lg:pl-6">
             <p>
@@ -1890,16 +1891,17 @@ export default function CouldWeLeaveTomorrow() {
             Press export on every tool before you argue about where to go. Read
             what comes out.{" "}
             <em>
-              Leave first the tool that holds the most of your people and gives
-              you the least of them back.
+              Start with the tool that has the most of your people and lets you
+              take the least out.
             </em>
           </p>
           <p
             className={`mt-[22px] max-lg:mr-[var(--r)] lg:col-span-6 lg:col-start-7 lg:mt-[calc(41*var(--px))] lg:ml-12 ${CAPTION}`}
           >
-            <strong>How closed each tool is.</strong> The gap is what comes out.
-            Farther from the big disc is more. A dotted ring opens when the
-            company says so. Drawn by us, not measured.
+            <strong>How closed each tool is.</strong> The gap shows how much you
+            can get out. The farther a tool is from the big disc the more you
+            can get out. A dotted ring means you can get things out only when
+            the company says so. Drawn by us, not measured.
           </p>
           <div
             className={`max-lg:relative max-lg:mt-[22px] lg:contents ${BLEED}`}
@@ -1922,8 +1924,8 @@ export default function CouldWeLeaveTomorrow() {
                 Facebook group
               </h3>
               <p className="mt-1.5 lg:mt-2 lg:text-[length:calc(23*var(--px))] lg:leading-[calc(30*var(--px))]">
-                We found no button that gives an admin the members. Look for one
-                in yours.
+                We found no button that lets an admin download the member list.
+                Look for one in yours.
               </p>
               <p
                 className={`mt-2 text-[length:calc(46*var(--px))] leading-none text-[#ff603c] lg:mt-3.5 lg:text-[length:calc(64*var(--px))] ${BLACK}`}
@@ -2255,7 +2257,7 @@ export default function CouldWeLeaveTomorrow() {
             <p className="absolute top-[calc(176*var(--u))] left-[var(--m)] right-9 lg:right-auto lg:top-[calc(432*var(--u))] lg:left-[calc(64*var(--u))] lg:w-[calc(444*var(--u))] lg:text-[length:calc(23*var(--u))] lg:leading-[1.35]">
               A group under thirty can be out in a month if the first count
               comes in. A bigger one should allow six weeks. Either way keep
-              answering the old door for six weeks after.
+              answering people in the old group for six weeks after.
             </p>
           </div>
           <div className="absolute inset-x-0 top-0 max-[375px]:top-11 font-[family-name:var(--font-double)] text-[19px] leading-[22px] tracking-[-0.02em] whitespace-nowrap lg:text-[length:calc(32*var(--u))] lg:leading-[1.125] [&>p]:absolute [&>p]:bg-[#fdeb8f] [&>p]:px-[9px] [&>p]:pt-[3px] [&>p]:pb-[5px] lg:[&>p]:px-[calc(14*var(--u))] lg:[&>p]:pt-[calc(3*var(--u))] lg:[&>p]:pb-[calc(8*var(--u))]">
