@@ -5,7 +5,7 @@ interface Pattern {
 }
 
 /** The eighteen patterns, in the zine's order and in its own words. */
-export const PATTERNS = [
+const PATTERNS = [
   {
     title: ["Lazy", "Consensus"],
     text: [
