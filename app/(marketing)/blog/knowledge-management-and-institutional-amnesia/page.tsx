@@ -319,8 +319,8 @@ export default function ThePersonWhoKnew() {
             eight rows.
           </p>
           <p>
-            Most of what a group knows sits unwritten with whoever does the job.
-            The Denver group in{" "}
+            Most of what a group knows is never written down. Only the person
+            who does the job knows it. The Denver group in{" "}
             <ZineLink number="006">
               <Digits>006</Digits> Nobody Is the Group
             </ZineLink>{" "}
@@ -519,9 +519,9 @@ export default function ThePersonWhoKnew() {
           <p>
             Then rotate the meeting roles, the facilitator and the note taker
             first. Give most roles a term and put the handoff on the calendar
-            while the last holder can still be asked. The books and the permits
-            can keep long terms, and your only attorney may always do the legal
-            work. Each still gets a second holder.
+            while the last person to do it is still around to ask. The books and
+            the permits can keep long terms, and your only attorney may always
+            do the legal work. Each still gets a second holder.
           </p>
         </div>
         <figure className="mt-[26px] lg:col-span-full lg:mt-14">
@@ -627,8 +627,8 @@ export default function ThePersonWhoKnew() {
         <div className={THREE_SMALL}>
           <p>
             <em>Date every paper about people.</em> That covers attendance
-            sheets, intake notes and delivery lists, and each gets a day when it
-            is shredded and a member who shreds it. Shredding stops when a
+            sheets, intake notes and delivery lists, so set a day to shred each
+            one and name the member who will do it. Shredding stops when a
             lawsuit or investigation looks likely. Every binder page gets a date
             and the name of the member who wrote it.
           </p>

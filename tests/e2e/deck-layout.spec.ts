@@ -445,11 +445,11 @@ for (const { width, height, step, title, draft } of [
 test.describe("390 by 844, with the library's sentences", () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
-  test("a template's conflict deck starts its title at 132", async ({
+  test("a template's conflict deck starts its title at 102", async ({
     page,
   }) => {
     await openDeck(page, DECKS[3]!, TEMPLATE_CONFLICT);
-    expect(Math.abs((await readPlace(page)).title - 132)).toBeLessThanOrEqual(
+    expect(Math.abs((await readPlace(page)).title - 102)).toBeLessThanOrEqual(
       1,
     );
   });

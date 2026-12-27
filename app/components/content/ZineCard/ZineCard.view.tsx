@@ -48,6 +48,10 @@ function ZineCardView({
         lightWords
           ? "text-[var(--color-gray-000)]"
           : "text-[var(--color-content-invert-brand-navy)]"
+      } card-edge ${
+        lightWords
+          ? "[--card-edge:var(--color-border-default-brand-primary)]"
+          : ""
       } ${vertical.card} ${className}`}
       style={{ "--zine-card": color } as React.CSSProperties}
     >

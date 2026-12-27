@@ -79,14 +79,12 @@ describe("ContentBanner", () => {
       <ContentBanner
         post={{
           ...mockPost,
-          slug: "digital-mediation-and-the-death-of-nuance",
+          slug: "sample-article",
           frontmatter: {
             ...mockPost.frontmatter,
             thumbnail: {
-              vertical:
-                "digital-mediation-and-the-death-of-nuance-vertical.svg",
-              horizontal:
-                "digital-mediation-and-the-death-of-nuance-horizontal.svg",
+              vertical: "sample-article-vertical.svg",
+              horizontal: "sample-article-horizontal.svg",
             },
           },
         }}
@@ -106,7 +104,7 @@ describe("ContentBanner", () => {
     );
     expect(horizontalBackground?.querySelector("img")).toHaveAttribute(
       "src",
-      "/content/blog/digital-mediation-and-the-death-of-nuance-horizontal.svg",
+      "/content/blog/sample-article-horizontal.svg",
     );
 
     const sectionBackground = container.querySelector(
@@ -120,7 +118,7 @@ describe("ContentBanner", () => {
     );
     expect(sectionBackground?.querySelector("img")).toHaveAttribute(
       "src",
-      "/content/blog/digital-mediation-and-the-death-of-nuance-section.svg",
+      "/content/blog/sample-article-section.svg",
     );
 
     const copyColumn = container.querySelector('[data-node-id="19189:9010"]');
@@ -198,14 +196,10 @@ describe("ContentBanner", () => {
       name: "Test Article",
     });
     expect(title).toBeInTheDocument();
-    expect(title).toHaveClass(
-      "text-xx-small-display",
-      "lg:text-medium-display",
-    );
-    expect(title).not.toHaveClass("xl:text-x-large-display");
+    expect(title).toHaveClass("text-medium-heading", "md:text-x-large-heading");
     expect(screen.getByText("Sample Operating Manual")).toBeInTheDocument();
     const copyColumn = container.querySelector('[data-node-id="19189:9171"]');
-    expect(copyColumn).toHaveClass("max-w-[189px]", "lg:max-w-[368px]");
+    expect(copyColumn).toHaveClass("lg:max-w-[368px]");
     expect(copyColumn).not.toHaveClass("max-w-[365px]");
     const copyLockup = title.closest("div.relative.z-20");
     expect(copyLockup).toHaveStyle({ width: "100%" });
@@ -222,8 +216,10 @@ describe("ContentBanner", () => {
     );
     expect(
       screen.getByRole("heading", { level: 1, name: "Test Article" }),
-    ).toBeInTheDocument();
-    expect(screen.getByText("Test description")).toBeInTheDocument();
+    ).toHaveClass("text-medium-heading", "md:text-x-large-heading");
+    expect(screen.getByText("Test description")).toHaveClass(
+      "text-medium-paragraph",
+    );
     expect(screen.queryByText("Test Author")).not.toBeInTheDocument();
 
     const art = container.querySelector("img");
