@@ -26,7 +26,7 @@
   "addSection": {
     "title": "Add your own section",
     "hint": "Text, choices, a file or a percentage",
-    "pickTitle": "Pick what the section holds",
+    "pickTitle": "Pick what goes in the section",
     "nameLabel": "Name this section",
     "contentLabel": "What does your community do?",
     "choicesLabel": "Which choices do people have?",
@@ -63,23 +63,23 @@
   "leave": {
     "changed": {
       "title": "Keep your changes to this agreement?",
-      "description": "Your words stay in this agreement. They do not go in your Rule until you add or save it."
+      "description": "What you wrote stays in this agreement. It does not go in your Rule until you add or save the agreement."
     },
     "written": {
       "title": "Keep the agreement you wrote?",
-      "description": "It is not in your Rule yet. Discard it and its words are gone."
+      "description": "It is not in your Rule yet. If you discard it you will lose what you wrote."
     },
     "discard": "Discard",
     "keep": "Keep"
   },
   "library": {
     "changed": "You changed this agreement.",
-    "goBack": "Go back to the library agreement",
-    "restored": "This is the library agreement again.",
+    "goBack": "Go back to the library version",
+    "restored": "This is the library version again.",
     "undo": "Undo"
   },
   "removed": {
-    "title": "{card} is out of your Rule.",
+    "title": "{card} was removed from your Rule.",
     "undo": "Undo"
   },
   "questions": {

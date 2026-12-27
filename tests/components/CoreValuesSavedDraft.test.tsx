@@ -57,6 +57,44 @@ describe("Core values from a draft saved with older names", () => {
     );
   });
 
+  it("shows Leadership only to a draft that has picked it, with its words", async () => {
+    const [retired] = coreValues.retiredValues;
+    openSavedDraft({
+      title: "Garden coop",
+      selectedCoreValueIds: [retired.id],
+      coreValuesChipsSnapshot: [
+        { id: retired.id, label: retired.label, state: "selected" },
+      ],
+      coreValueDetailsByChipId: {
+        [retired.id]: { meaning: retired.meaning, signals: retired.signals },
+      },
+    });
+
+    await screen.findByText("1 of 6 picked");
+    expect(valueNamesOnScreen()).toHaveLength(DECK_NAMES.length + 1);
+    fireEvent.click(screen.getByRole("button", { name: retired.label }));
+    const dialog = await screen.findByRole("dialog");
+    expect(dialog).toHaveTextContent(retired.meaning.slice(0, 40));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Deselect" }));
+
+    await screen.findByText("0 of 6 picked");
+    expect(valueNamesOnScreen()).not.toContain(retired.label);
+  });
+
+  it("does not list Leadership when a saved draft had it unpicked", async () => {
+    openSavedDraft({
+      title: "Garden coop",
+      coreValuesChipsSnapshot: [
+        { id: "leadership", label: "Leadership", state: "unselected" },
+      ],
+    });
+
+    await screen.findByText("0 of 6 picked");
+    expect(valueNamesOnScreen()).toHaveLength(74);
+    expect(valueNamesOnScreen()).not.toContain("Leadership");
+    expect(valueNamesOnScreen()).toContain("Shared leadership");
+  });
+
   it("offers Generate draft on a value that was saved under an older name", async () => {
     openSavedDraft({
       title: "Garden coop",

@@ -336,6 +336,50 @@
           "dao"
         ]
       }
+    },
+    {
+      "jobs": [
+        "levels"
+      ],
+      "when": {
+        "size": "twoToFive",
+        "kinds": [
+          "dao"
+        ]
+      }
+    },
+    {
+      "jobs": [
+        "levels"
+      ],
+      "when": {
+        "size": "sixToTwelve",
+        "kinds": [
+          "dao"
+        ]
+      }
+    },
+    {
+      "jobs": [
+        "levels"
+      ],
+      "when": {
+        "size": "thirteenToOneHundred",
+        "kinds": [
+          "dao"
+        ]
+      }
+    },
+    {
+      "jobs": [
+        "levels"
+      ],
+      "when": {
+        "size": "oneHundredToOneHundredK",
+        "kinds": [
+          "dao"
+        ]
+      }
     }
   ],
   "alternativeFor": [

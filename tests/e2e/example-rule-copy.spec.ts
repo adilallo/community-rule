@@ -71,7 +71,7 @@ for (const [width, height] of [
     const facts = page.getByText("Only you for now").filter({ visible: true });
     await expect(facts).toHaveCount(1);
     const card = page.getByRole("heading", {
-      name: "Invite your members when it reads right",
+      name: "Invite your members when it is ready",
     });
     if (wide) await expect(card).toBeInViewport();
     else await expect(card).toBeHidden();

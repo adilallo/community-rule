@@ -2,7 +2,6 @@ import type {
   CommunityStructureChipSnapshotRow,
   CreateFlowState,
 } from "../../app/(app)/create/types";
-import coreValuesMessages from "../../messages/en/create/customRule/coreValues.json";
 import {
   assignTemplateMethodSlugsToPrefill,
   templateCategoryToFacetGroupKey,
@@ -21,6 +20,7 @@ import {
   membershipPresetFor,
 } from "./finalReviewChipPresets";
 import { methodSectionsPinsForHydratedSelections } from "./publishedDocumentToCreateFlowState";
+import { isRetiredCoreValue, SAVED_CORE_VALUES } from "./savedCoreValues";
 import {
   templateChipsForSlug,
   type TemplateChipSet,
@@ -53,20 +53,16 @@ function normaliseCategoryKey(name: string): string {
   return name.toLowerCase().replace(/[^a-z]+/g, "");
 }
 
-/** Preset core values keyed by the stable id in `coreValues.json`. */
-type CorePresetRow = { id: string; label: string };
-const CORE_VALUE_PRESETS: readonly CorePresetRow[] = (() => {
-  const raw = (coreValuesMessages as { values: unknown }).values;
-  if (!Array.isArray(raw)) return [];
-  const out: CorePresetRow[] = [];
-  for (const value of raw) {
-    if (!value || typeof value !== "object") continue;
-    const row = value as { id?: unknown; label?: unknown };
-    if (typeof row.id !== "string" || typeof row.label !== "string") continue;
-    out.push({ id: row.id, label: row.label });
-  }
-  return out;
-})();
+/** The rows of the values step. A retired value shows only when it is picked. */
+function coreValueRows(
+  isPicked: (_value: { id: string; label: string }) => boolean,
+): CommunityStructureChipSnapshotRow[] {
+  return SAVED_CORE_VALUES.flatMap(({ id, label }) => {
+    const picked = isPicked({ id, label });
+    if (!picked && isRetiredCoreValue(id)) return [];
+    return [{ id, label, state: picked ? "selected" : "unselected" }];
+  });
+}
 
 function buildCoreValuePrefill(
   titles: readonly string[],
@@ -74,18 +70,12 @@ function buildCoreValuePrefill(
   const wantedByLower = new Map<string, string>();
   for (const t of titles) wantedByLower.set(t.toLowerCase(), t);
 
-  const selected: string[] = [];
-  const snapshot: CommunityStructureChipSnapshotRow[] = [];
-
-  for (const preset of CORE_VALUE_PRESETS) {
-    const isSelected = wantedByLower.delete(preset.label.toLowerCase());
-    snapshot.push({
-      id: preset.id,
-      label: preset.label,
-      state: isSelected ? "selected" : "unselected",
-    });
-    if (isSelected) selected.push(preset.id);
-  }
+  const snapshot = coreValueRows(({ label }) =>
+    wantedByLower.delete(label.toLowerCase()),
+  );
+  const selected = snapshot
+    .filter(({ state }) => state === "selected")
+    .map(({ id }) => id);
 
   // Any template labels not matching a preset ride along as custom chip rows
   // so templates authored with bespoke values still pre-select on the screen.
@@ -125,11 +115,7 @@ function prefillFromTemplateChips(slug: string): Partial<CreateFlowState> | null
   const selected = new Set(chips.coreValues);
   return {
     selectedCoreValueIds: [...chips.coreValues],
-    coreValuesChipsSnapshot: CORE_VALUE_PRESETS.map((preset) => ({
-      id: preset.id,
-      label: preset.label,
-      state: selected.has(preset.id) ? "selected" : "unselected",
-    })),
+    coreValuesChipsSnapshot: coreValueRows(({ id }) => selected.has(id)),
     selectedDecisionApproachIds: [...chips.decisionApproaches],
     selectedMembershipMethodIds: [...chips.membership],
     selectedConflictManagementIds: [...chips.conflictManagement],

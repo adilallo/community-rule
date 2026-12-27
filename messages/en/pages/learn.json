@@ -56,8 +56,8 @@
       },
       {
         "title": "Talk it through",
-        "body": "Read the sketch in a meeting with every member who can come and change what does not fit. The kit shows you how to do this in five short meetings.",
-        "bodyWithoutKit": "Read the sketch in a meeting with every member who can come and change what does not fit."
+        "body": "Read the sketch in a meeting with every member who can come. Change what does not fit. The kit shows you how to do this in five short meetings.",
+        "bodyWithoutKit": "Read the sketch in a meeting with every member who can come. Change what does not fit."
       },
       {
         "title": "Agree on it",
@@ -119,11 +119,11 @@
     "columns": [
       {
         "title": "Share the work and prevent burnout",
-        "description": "Rotating roles and saying what each role covers keep a few people from carrying everything. Write down who does what and change it when people come and go."
+        "description": "Take turns in roles and say what each role covers so a few people do not end up doing everything. Write down who does what and change it when people come and go."
       },
       {
         "title": "Decide how you decide in the open",
-        "description": "Choose a way to decide before the hard call arrives. Consensus, majority vote and handing a choice to a named role all work when every member knows which one you use."
+        "description": "Choose a way to decide before you face a hard decision. Consensus, majority vote and handing a choice to a named role all work when every member knows which one you use."
       },
       {
         "title": "Address conflicts before they grow",
