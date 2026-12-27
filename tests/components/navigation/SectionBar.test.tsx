@@ -1,4 +1,12 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+  type MockInstance,
+} from "vitest";
 import userEvent from "@testing-library/user-event";
 import { act, fireEvent } from "@testing-library/react";
 import {
@@ -41,23 +49,26 @@ function renderPage() {
 }
 
 describe("SectionBar", () => {
+  let measured: MockInstance;
+
   beforeEach(() => {
     scrolled = 0;
-    vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(
-      function (this: Element) {
+    measured = vi
+      .spyOn(Element.prototype, "getBoundingClientRect")
+      .mockImplementation(function (this: Element) {
         const top = this.matches("h2")
           ? PLACES[this.textContent ?? ""] - scrolled
           : 0;
         return { top, bottom: top } as DOMRect;
-      },
-    );
+      });
     Element.prototype.scrollIntoView = vi.fn(function (this: Element) {
       if (this.matches("h2")) scrollTo(PLACES[this.textContent ?? ""] - 64);
     });
   });
 
+  // Restoring every mock would also empty the setup file's `matchMedia`.
   afterEach(() => {
-    vi.restoreAllMocks();
+    measured.mockRestore();
   });
 
   it("shows once the first heading has passed the top, and names the section being read", async () => {
