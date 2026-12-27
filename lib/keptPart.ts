@@ -21,7 +21,7 @@ interface KeptPartOptions<T> {
   empty: T;
   /** Turns what was stored into a value, or null when it is damaged. */
   read: (_stored: unknown) => T | null;
-  /** Puts what is stored together with what this tab holds. */
+  /** Adds what is stored to what this tab holds and has not stored. */
   join?: (_here: T, _stored: T) => T;
   /** Nothing is stored until `save`. */
   onRequest?: boolean;
@@ -210,7 +210,7 @@ export function keptWords(
       key,
       empty: NO_WORDS,
       read: readWords,
-      join: (here, stored) => ({ ...here, ...stored }),
+      join: (here, stored) => ({ ...stored, ...here }),
       onRequest,
     });
     wordParts.set(key, part);

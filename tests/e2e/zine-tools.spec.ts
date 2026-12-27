@@ -523,6 +523,43 @@ for (const path of [
   });
 }
 
+test("the card keeps its own answers when another tab saved first", async ({
+  page,
+  context,
+}) => {
+  const other = await context.newPage();
+  const answer = (tab: Page, question: number) =>
+    tab.locator(`#card-answer-${question}`);
+  const box = (tab: Page) =>
+    tab.getByRole("checkbox", { name: "Save on this device" });
+  const showsAll = async (tab: Page) => {
+    await expect(answer(tab, 1)).toHaveValue("Bo");
+    await expect(answer(tab, 2)).toHaveValue("Cy");
+    await expect(answer(tab, 3)).toHaveValue("Femi");
+    await expect(box(tab)).toBeChecked();
+  };
+
+  await open(page, CONFLICTS, 1280);
+  await open(other, CONFLICTS, 1280);
+  await answer(page, 1).fill("Ana");
+  await answer(page, 3).fill("Femi");
+  await answer(other, 1).fill("Bo");
+  await answer(other, 2).fill("Cy");
+
+  await box(page).click();
+  await expect(box(page)).toBeChecked();
+  await expect(answer(other, 1)).toHaveValue("Bo");
+  await expect(box(other)).not.toBeChecked();
+
+  await box(other).click();
+  await showsAll(other);
+  await showsAll(page);
+  for (const tab of [page, other]) {
+    await tab.reload({ waitUntil: "networkidle" });
+    await showsAll(tab);
+  }
+});
+
 test("a long step of a group stays on its own stair", async ({ page }) => {
   await open(page, SEASONS, 1280);
   const figure = page.locator("#six-steps");

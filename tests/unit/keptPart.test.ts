@@ -1,28 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  createKeptPart,
-  withWord,
-  type KeptPart,
-  type Words,
-} from "../../lib/keptPart";
+import { withWord, type KeptPart, type Words } from "../../lib/keptPart";
 
 const KEY = "zine-test";
 const stop: (() => void)[] = [];
+/** Copies of the module, since each one has only one part for a key. */
+let tabs: (typeof import("../../lib/keptPart"))[];
 
 /** Each call is a tab of its own, open on the same page. */
-function openTab({
-  onRequest = false,
-}: { onRequest?: boolean } = {}): KeptPart<Words> {
-  const part = createKeptPart<Words>({
-    key: KEY,
-    empty: {},
-    read: (stored) =>
-      stored && typeof stored === "object" && !Array.isArray(stored)
-        ? (stored as Words)
-        : null,
-    join: (here, stored) => ({ ...here, ...stored }),
-    onRequest,
-  });
+function openTab(options?: { onRequest?: boolean }): KeptPart<Words> {
+  const part = tabs.pop()!.keptWords(KEY, options);
   stop.push(part.subscribe(() => {}));
   return part;
 }
@@ -44,7 +30,14 @@ function refuseWrites() {
   });
 }
 
-beforeEach(() => window.localStorage.clear());
+beforeEach(async () => {
+  window.localStorage.clear();
+  tabs = [];
+  while (tabs.length < 2) {
+    vi.resetModules();
+    tabs.push(await import("../../lib/keptPart"));
+  }
+});
 
 afterEach(() => {
   stop.splice(0).forEach((end) => end());
@@ -132,6 +125,20 @@ describe("a part that stays in the browser", () => {
     });
   });
 
+  it("keeps what only this tab holds when another tab filled the same field", () => {
+    const part = openTab();
+    const other = openTab();
+    const full = refuseWrites();
+    type(part, "job", "Keys");
+    full.mockRestore();
+    type(other, "job", "Bank login");
+    announce();
+    expect(valueOf(part)).toEqual({ job: "Keys" });
+
+    type(part, "term", "A year");
+    expect(stored()).toEqual({ job: "Keys", term: "A year" });
+  });
+
   it("keeps working while the browser blocks its storage", () => {
     for (const name of ["getItem", "setItem", "removeItem"] as const) {
       vi.spyOn(Storage.prototype, name).mockImplementation(() => {
@@ -206,6 +213,7 @@ describe("a part that is stored on request", () => {
     const second = openTab({ onRequest: true });
     type(second, "1", "Bo");
     type(first, "1", "Ana");
+    type(first, "3", "Femi");
     first.save();
     announce();
     expect(second.getSnapshot()).toMatchObject({
@@ -213,7 +221,14 @@ describe("a part that is stored on request", () => {
       saves: false,
     });
     type(second, "2", "Cy");
-    expect(stored()).toEqual({ "1": "Ana" });
+    expect(stored()).toEqual({ "1": "Ana", "3": "Femi" });
+
+    second.save();
+    const joined = { "1": "Bo", "2": "Cy", "3": "Femi" };
+    expect(second.getSnapshot()).toMatchObject({ value: joined, saves: true });
+    expect(stored()).toEqual(joined);
+    announce();
+    expect(first.getSnapshot()).toMatchObject({ value: joined, saves: true });
   });
 
   it("stops storing in every tab once one of them unticks the box", () => {
