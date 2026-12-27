@@ -2,7 +2,7 @@ const BAR_CLASS =
   "max-w-full shrink-0 bg-[var(--color-border-default-tertiary)] rounded-[var(--radius-200)]";
 
 /** A fast answer comes before the shapes do. */
-const WAIT_CLASS = "motion-fade [animation-delay:var(--motion-wait)]";
+const WAIT_CLASS = "motion-fade [animation-delay:var(--motion-late)]";
 
 /** Holds still after five seconds. */
 const BREATH_CLASS =

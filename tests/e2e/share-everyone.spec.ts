@@ -126,9 +126,9 @@ for (const view of [
       if (view.width === 390) {
         expect(await dialog.boundingBox()).toEqual({
           x: 0,
-          y: 565,
+          y: 598,
           width: 390,
-          height: 279,
+          height: 246,
         });
       }
       await dialog

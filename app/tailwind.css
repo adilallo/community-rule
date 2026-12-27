@@ -84,6 +84,7 @@
   --motion-change: 150ms;
   --motion-arrive: 200ms;
   --motion-wait: 100ms;
+  --motion-late: 200ms;
 }
 
 @media (prefers-reduced-motion: reduce) {

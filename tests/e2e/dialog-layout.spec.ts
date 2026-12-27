@@ -740,7 +740,13 @@ for (const view of [
       ),
     ).toBeInViewport({ ratio: 1 });
     const failed = (await question.boundingBox())!;
-    expect(failed).toEqual(asked);
+    // On phones the question is a sheet at the bottom, which grows upwards.
+    if (phone) {
+      expect(failed.y).toBeLessThan(asked.y);
+      expect(failed.y + failed.height).toBe(view.height);
+    } else {
+      expect(failed).toEqual(asked);
+    }
     expect(await places()).toEqual(buttons);
     await question.getByRole("button", { name: "Keep the link on" }).click();
     expect(await dialog.boundingBox()).toEqual(before);
