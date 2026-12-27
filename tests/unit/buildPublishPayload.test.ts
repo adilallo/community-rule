@@ -1,9 +1,9 @@
 import { describe, it, expect } from "vitest";
 import {
   buildPublishPayload,
-  parseDocumentSectionsForDisplay,
   parseSectionsFromCreateFlowState,
 } from "../../lib/create/buildPublishPayload";
+import { parseDocumentSectionsForDisplay } from "../../lib/create/documentSections";
 import type { CreateFlowState } from "../../app/(app)/create/types";
 
 describe("buildPublishPayload", () => {

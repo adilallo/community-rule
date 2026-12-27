@@ -15,9 +15,6 @@ export default function PrintZine({
   number: ZineNumber;
   end?: boolean;
 }) {
-  const href = zinePdfHref(number);
-  if (!href) return null;
-
   const pageCount = zinePages(number);
   const paper = pages
     .replace("{pages}", String(pageCount))
@@ -25,7 +22,7 @@ export default function PrintZine({
 
   const link = (
     <Link
-      href={href}
+      href={zinePdfHref(number)}
       target="_blank"
       rel="noopener noreferrer"
       prefetch={false}

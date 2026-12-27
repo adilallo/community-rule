@@ -36,11 +36,11 @@ describe("/email-change/confirm", () => {
       await open(`error=${error}`);
       expect(
         screen.getByRole("heading", {
-          name: "This email-change link cannot be used",
+          name: "This link to change your email does not work",
         }),
       ).toBeInTheDocument();
       expect(
-        screen.getByText(/Start a new email change from your Profile\./),
+        screen.getByText(/Go to your Profile to start again\./),
       ).toBeInTheDocument();
       expect(
         screen.getByRole("link", { name: "Go to profile" }),
@@ -50,7 +50,7 @@ describe("/email-change/confirm", () => {
       ).toBeNull();
       await waitFor(() =>
         expect(document.title).toContain(
-          "This email-change link cannot be used",
+          "This link to change your email does not work",
         ),
       );
     },
@@ -69,14 +69,17 @@ describe("/email-change/confirm", () => {
       screen.getByText("Something went wrong on our end. Try again later."),
     ).toBeInTheDocument();
     expect(
-      screen.queryByText("This email-change link cannot be used"),
+      screen.queryByText("This link to change your email does not work"),
     ).toBeNull();
   });
 
   it.each([
     ["token=a-token-value-long-enough", "Confirm your new email"],
     ["token=cut", "This confirmation link is missing"],
-    ["error=email_change_expired", "This email-change link cannot be used"],
+    [
+      "error=email_change_expired",
+      "This link to change your email does not work",
+    ],
   ])("gives the tab the same title as the page (%s)", async (search, title) => {
     expect((await generateMetadata(query(search))).title).toBe(title);
     await open(search);

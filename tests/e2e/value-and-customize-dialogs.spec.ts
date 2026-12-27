@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { goBackInDialog } from "./helpers";
 
 /** The value card's rows and steps, and Enter and focus in Customize. */
@@ -64,13 +64,11 @@ for (const width of [1280, 390, 320]) {
       expect(Math.round((await first.boundingBox())!.height)).toBe(100);
     // A phone has no pointer to hover with and no Tab key.
     if (isMobile) return;
+    const edge = (row: Locator) =>
+      row.evaluate((el) => getComputedStyle(el, "::before").borderTopColor);
     await first.hover();
-    expect(
-      await first.evaluate((el) => getComputedStyle(el).outlineColor),
-    ).toBe("rgb(253, 250, 168)");
-    expect(
-      await second.evaluate((el) => getComputedStyle(el).outlineColor),
-    ).toBe("rgb(48, 48, 48)");
+    await expect.poll(() => edge(first)).toBe("rgb(253, 250, 168)");
+    expect(await edge(second)).toBe("rgba(0, 0, 0, 0)");
     // Safari's Tab passes over buttons unless Option is held.
     await second.press(
       browserName === "webkit" ? "Alt+Shift+Tab" : "Shift+Tab",
@@ -120,7 +118,7 @@ for (const width of [1280, 390, 320]) {
     await icon.click();
     const tip = dialog.getByRole("tooltip");
     await expect(tip).toHaveText(
-      "These are the signs that the value is slipping. Write things anyone could see and name.",
+      "These are signs that members are not living up to the value. Write things anyone could see and name.",
     );
     const box = (await tip.boundingBox())!;
     const edges = (await dialog.boundingBox())!;

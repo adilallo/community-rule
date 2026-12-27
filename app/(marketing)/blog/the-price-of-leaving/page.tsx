@@ -80,7 +80,7 @@ const CONTENTS = [
   {
     href: "#already-out",
     title: "Already out",
-    line: "One meets a need outside the market. The other puts its workers in charge of the business.",
+    line: "A mutual aid group meets a need outside the market. A worker co-op puts its workers in charge of the business.",
     art: "allen",
     beside: true,
   },
@@ -475,10 +475,11 @@ export default function ThePriceOfLeaving() {
         </p>
         <div className={`mt-[29px] lg:mt-[55px] ${TWO}`}>
           <p>
-            Some employers print the answer. BreAnn Scally quit grooming dogs at
-            a PetSmart in California and a collection agency billed her $5,500
-            for training and tools. Her contract forgave the whole debt only if
-            she stayed two years. She sued PetSmart in July 2022.
+            Some employers put the answer in writing. BreAnn Scally quit
+            grooming dogs at a PetSmart in California and a collection agency
+            billed her $5,500 for training and tools. Her contract forgave the
+            whole debt only if she stayed two years. She sued PetSmart in July
+            2022.
           </p>
           <p className="max-lg:indent-7">
             Most exit fees never arrive as a bill. A job keeps you with its
@@ -609,8 +610,8 @@ export default function ThePriceOfLeaving() {
       <ZineGrid className="mt-9">
         <p className={`lg:col-span-9 lg:col-start-4 ${LEAD}`}>
           A mutual aid group and a worker co-op are already ways out of default.
-          One meets a need outside the market. The other puts its workers in
-          charge of the business.
+          A mutual aid group meets a need outside the market. A worker co-op
+          puts its workers in charge of the business.
         </p>
       </ZineGrid>
       <ZineGrid className="mt-8 lg:mt-8">
