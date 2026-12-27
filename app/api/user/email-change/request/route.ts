@@ -63,6 +63,7 @@ export const POST = apiRoute(SCOPE, async (request: NextRequest, _ctx, { request
       "validation_error",
       "New email must be different from your current email",
       400,
+      { details: { field: "newEmail" } },
     );
   }
 
