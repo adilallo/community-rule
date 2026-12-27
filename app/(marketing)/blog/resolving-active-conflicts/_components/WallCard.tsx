@@ -18,7 +18,7 @@ export function CardAnswer({ question }: { question: number }) {
   const { value } = useKept(answers);
   const answer = value[question]?.trim();
   return (
-    <span className="block min-h-9 w-full min-w-0 border-b-2 border-current text-[21px] leading-8 font-normal tracking-normal break-words whitespace-pre-line">
+    <span className="block min-h-9 w-full min-w-0 border-b-2 border-current text-[21px] leading-8 font-normal tracking-normal wrap-anywhere whitespace-pre-line">
       {answer || <span className="sr-only">{t("blank")}</span>}
     </span>
   );

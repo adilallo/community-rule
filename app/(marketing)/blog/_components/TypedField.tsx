@@ -17,6 +17,7 @@ type FieldName =
 /**
  * A box to write in that grows with its text. The text is there twice, because
  * a print has other line breaks than the screen and a textarea keeps its height.
+ * It breaks anywhere, or a long web address would widen the column around it.
  */
 export function GrowingField({
   id,
@@ -39,7 +40,7 @@ export function GrowingField({
     <span className={`relative block min-w-0 ${className}`}>
       <span
         aria-hidden="true"
-        className={`invisible block break-words whitespace-pre-wrap ${textClassName}`}
+        className={`invisible block wrap-anywhere whitespace-pre-wrap ${textClassName}`}
       >
         {`${value}\u200b`}
       </span>
