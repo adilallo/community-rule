@@ -16,11 +16,11 @@ describe("Mutual Aid Colorado story copy", () => {
     expect(mac.banner.date).toBe("2027-02-18");
     expect(mac.bodyMarkdown).toBe(
       [
-        "Mutual Aid Colorado (MAC) connects people, groups and resources across the state. It keeps a directory, a calendar and the Atelier for mutual aid groups in Colorado. In the Atelier small groups of people learn and build something together. MAC points people to groups and does not run them.",
-        "A small core makes the big decisions by lazy consent. Someone in the core posts a plan and it goes ahead after fourteen days if nobody in the core objects. MAC has set roles and is not fully horizontal.",
-        "Member groups run themselves. Together they decide how they share supplies and skills. When the core wants to change what a listing has to have or what goes on the calendar, groups have fourteen days to say no.",
-        "Any mutual aid group in Colorado can apply to be a member. Both sides sign a short agreement. There are no dues, and a group can leave at any time and take its words with it.",
-        "Day to day talk happens on Signal. When people disagree they talk to each other first and can ask the core for support. If someone was harmed they skip that step.",
+        "Mutual Aid Colorado (MAC) connects people, groups and resources across the state. It keeps a directory and a calendar for mutual aid groups in Colorado. It also runs the Atelier, where small groups of people learn and build something together. MAC points people to groups and does not run them.",
+        "A small group of people called the core makes the big decisions. Someone in the core posts a plan. It goes ahead if nobody in the core objects within fourteen days. This is called lazy consent. MAC has set roles and is not fully horizontal.",
+        "Member groups run themselves. Together they decide how they share supplies and skills. If the core wants to change what a directory listing has to include or what goes on the calendar, groups have fourteen days to say no.",
+        "Any mutual aid group in Colorado can apply to be a member. The group and MAC both sign a short agreement. There are no dues, and a group can leave at any time.",
+        "People talk day to day on Signal. When they disagree they talk to each other first and can ask the core for support. Someone who was harmed does not have to talk it out first. They can go straight to someone in the core.",
       ].join("\n\n"),
     );
   });

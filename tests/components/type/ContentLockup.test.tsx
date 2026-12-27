@@ -120,9 +120,11 @@ describe("ContentLockup", () => {
       />,
     );
 
-    expect(
-      screen.getByRole("heading", { name: "Still have questions?" }).tagName,
-    ).toBe("H2");
+    const title = screen.getByRole("heading", {
+      name: "Still have questions?",
+    });
+    expect(title.tagName).toBe("H2");
+    expect(title).toHaveClass("text-medium-heading", "md:text-x-large-heading");
     expect(
       screen.queryByRole("heading", {
         name: "Get answers from an experienced organizer",
@@ -183,9 +185,9 @@ describe("ContentLockup", () => {
     );
 
     expect(screen.getAllByRole("heading")).toHaveLength(1);
-    expect(
-      screen.getByText("Find answers to your questions.").tagName,
-    ).toBe("P");
+    expect(screen.getByText("Find answers to your questions.").tagName).toBe(
+      "P",
+    );
   });
 
   it("renders the title as h2 when headingLevel is h2", () => {
