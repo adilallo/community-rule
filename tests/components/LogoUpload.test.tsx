@@ -56,6 +56,16 @@ const visibleLine = () =>
 const announced = () => screen.getByRole("status").textContent;
 
 describe("LogoUpload", () => {
+  it.each([
+    [words.upload, {}],
+    [words.replace, { logoUrl: OLD }],
+  ])("has %s once, and no file field beside it", (name, props) => {
+    open(props);
+    expect(screen.getAllByRole("button", { name })).toHaveLength(1);
+    // Browsers call a file field a button too, jsdom does not.
+    expect(document.querySelector('input[type="file"]')).not.toBeVisible();
+  });
+
   it.each<
     [
       string,

@@ -68,9 +68,9 @@ describe("MultiSelect – behaviour specifics", () => {
       <MultiSelect options={defaultChipOptions} size="s" />,
     );
     const chip = () => screen.getByRole("button", { name: /Option 1/ });
-    expect(chip()).not.toHaveClass("before:-inset-y-[7px]");
+    expect(chip()).not.toHaveClass("after:-inset-y-[7px]");
     rerender(<MultiSelect options={defaultChipOptions} size="s" gapSize="m" />);
-    expect(chip()).toHaveClass("before:-inset-y-[7px]");
+    expect(chip()).toHaveClass("after:-inset-y-[7px]");
   });
 
   it("renders all chip options", () => {

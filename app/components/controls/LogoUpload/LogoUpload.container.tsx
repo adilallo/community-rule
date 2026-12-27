@@ -165,7 +165,6 @@ const LogoUploadContainer = memo<LogoUploadProps>(
         communityName={communityName}
         groupRef={groupRef}
         fileInputRef={fileInputRef}
-        fileInputLabel={hasLogo ? words.replace : words.upload}
         accept={COMMUNITY_AVATAR_ACCEPT}
         pictureSrc={pictureSrc}
         pictureAlt={words.previewAlt}

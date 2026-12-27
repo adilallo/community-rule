@@ -43,7 +43,6 @@ export interface LogoUploadViewProps {
   communityName: string;
   groupRef: RefObject<HTMLDivElement | null>;
   fileInputRef: RefObject<HTMLInputElement | null>;
-  fileInputLabel: string;
   accept: string;
   pictureSrc: string | null;
   pictureAlt: string;

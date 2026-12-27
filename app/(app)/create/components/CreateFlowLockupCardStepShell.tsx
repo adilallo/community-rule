@@ -10,10 +10,11 @@ export const CREATE_FLOW_REVIEW_RULE_LAYOUT_CLASS = "w-full min-w-0";
 /**
  * Keeps a heading above the card still while the card scrolls, on a background
  * so the card passes behind. Phones and short windows scroll it away, or it
- * would take the room the card needs.
+ * would take the room the card needs. Its 43 is the least room a centered step
+ * leaves above its title, or the heading would move before it stays.
  */
 const PINNED_ABOVE_CLASS =
-  "tall:md:max-lg:sticky tall:md:max-lg:top-0 tall:md:max-lg:z-[1] tall:md:max-lg:-mt-[var(--space-600)] tall:md:max-lg:-mb-[var(--space-400)] tall:md:max-lg:bg-[var(--color-surface-default-primary)] tall:md:max-lg:pt-[var(--space-600)] tall:md:max-lg:pb-[var(--space-400)]";
+  "tall:md:max-lg:sticky tall:md:max-lg:top-0 tall:md:max-lg:z-[1] tall:md:max-lg:-mt-[43px] tall:md:max-lg:-mb-[var(--space-400)] tall:md:max-lg:bg-[var(--color-surface-default-primary)] tall:md:max-lg:pt-[43px] tall:md:max-lg:pb-[var(--space-400)]";
 
 /**
  * Side by side, heading and card center on the middle of the window. The top
@@ -35,7 +36,7 @@ const SIDE_BY_SIDE_CLASS = {
 
 /** A focused chip must not stop behind the pinned heading. */
 const CARD_FOCUS_ROOM_CLASS =
-  "tall:md:max-lg:[&_:is(a,button)]:scroll-mt-[160px]";
+  "tall:md:max-lg:[&_:is(a,button)]:scroll-mt-[179px]";
 
 type CreateFlowLockupCardStepShellProps = {
   lockupTitle?: string;
