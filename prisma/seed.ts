@@ -187,7 +187,7 @@ const COMPOSITION_BY_SLUG: Record<
   "benevolent-dictator": {
     decisionMaking: "One person decides, Hierarchical decision-making",
     membership: "Join by contributing, Contributors and maintainers",
-    values: "Reliability, Stewardship, Leadership",
+    values: "Reliability, Stewardship",
     communication: "Email distribution list, GitHub / GitLab",
     conflict: "Conflict ladder, Managerial decision",
   },

@@ -1,8 +1,8 @@
 import type { CreateFlowState } from "../../app/(app)/create/types";
 import idAliasesFile from "../../data/create/customRule/_idAliases.json";
-import coreValuesMessages from "../../messages/en/create/customRule/coreValues.json";
 import type { DeckId } from "./deckTypes";
 import { DECK_IDS } from "./deckTypes";
+import { SAVED_CORE_VALUES } from "./savedCoreValues";
 
 type MovedTo = { deck: string; id: string };
 type MethodAlias =
@@ -22,7 +22,7 @@ type IdAliasesFile = {
 const aliases = idAliasesFile as IdAliasesFile;
 
 const CORE_VALUE_LABEL_BY_ID = new Map(
-  coreValuesMessages.values.map((value) => [value.id, value.label]),
+  SAVED_CORE_VALUES.map((value) => [value.id, value.label]),
 );
 
 function isDeckId(value: string): value is DeckId {
