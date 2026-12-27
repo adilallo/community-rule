@@ -128,11 +128,17 @@ test.describe("Finished Rule layout", () => {
             const text = document.createRange();
             text.selectNodeContents(title);
             const lines = Array.from(text.getClientRects());
-            const rule = title.nextElementSibling!.getBoundingClientRect();
+            const column = title.nextElementSibling!;
+            const rule = column.getBoundingClientRect();
+            const section = column
+              .querySelector("[data-name=Section]")!
+              .getBoundingClientRect();
             const end = (edge: "right" | "bottom") =>
               Math.max(...lines.map((line) => line[edge]));
             return Math.round(
-              sideBySide ? rule.left - end("right") : rule.top - end("bottom"),
+              sideBySide
+                ? section.left - end("right")
+                : rule.top - end("bottom"),
             );
           }, width >= 1024);
         await expect

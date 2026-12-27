@@ -402,8 +402,7 @@ describe("CompletedScreen", () => {
     });
 
     it("of a Rule with its own dark color is lavender with dark text", () => {
-      const { title, document } =
-        useCasesCompletedRules.mutualAidColorado;
+      const { title, document } = useCasesCompletedRules.mutualAidColorado;
       storeRule({ ...copy, copiedFromTitle: title, document });
       const { container } = render(<CompletedScreen />);
       expect(screen.getAllByText("Big decisions").length).toBeGreaterThan(0);

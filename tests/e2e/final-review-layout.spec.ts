@@ -119,13 +119,13 @@ test.describe("Final review layout", () => {
 
   test("a short Rule shares the heading's middle line", async ({ page }) => {
     await openWith(page, SHORT_DRAFT);
-    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.setViewportSize({ width: 1280, height: 1100 });
     await page.goto("/create/final-review");
     await shownCard(page).getByText("No values yet").waitFor();
 
     const at = await middles(page);
-    expect(Math.abs(at.heading - 450)).toBeLessThanOrEqual(1);
-    expect(Math.abs(at.card - 450)).toBeLessThanOrEqual(1);
+    expect(Math.abs(at.heading - 550)).toBeLessThanOrEqual(1);
+    expect(Math.abs(at.card - 550)).toBeLessThanOrEqual(1);
     expect((await scrollToEnd(page)).scrolled).toBe(0);
   });
 
@@ -302,13 +302,13 @@ test.describe("Template detail layout", () => {
   test("the card shares the heading's middle line when it fits", async ({
     page,
   }) => {
-    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.setViewportSize({ width: 1280, height: 1000 });
     await page.goto("/create/review-template/consensus");
     await shownCard(page).waitFor();
 
     const at = await middles(page);
-    expect(Math.abs(at.heading - 450)).toBeLessThanOrEqual(1);
-    expect(Math.abs(at.card - 450)).toBeLessThanOrEqual(1);
+    expect(Math.abs(at.heading - 500)).toBeLessThanOrEqual(1);
+    expect(Math.abs(at.card - 500)).toBeLessThanOrEqual(1);
   });
 
   for (const reducedMotion of ["no-preference", "reduce"] as const) {

@@ -168,6 +168,18 @@ test.describe("Section name menu", () => {
         expect(box.x).toBeGreaterThanOrEqual(0);
         expect(box.x + box.width).toBeLessThanOrEqual(width);
         expect(box.y + box.height).toBeLessThanOrEqual(height);
+        expect(
+          await menu.evaluate(
+            (element, y) => {
+              const { left, right } = element.getBoundingClientRect();
+              return [left + 1, right - 1].every((x) =>
+                element.contains(document.elementFromPoint(x, y)),
+              );
+            },
+            box.y + box.height / 2,
+          ),
+          "both sides of the menu are drawn",
+        ).toBe(true);
         const rows = menu.getByRole("menuitemradio");
         await expect(rows.first()).toBeChecked();
         await expect(rows.first()).toBeFocused();

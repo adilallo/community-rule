@@ -2171,6 +2171,10 @@
     & .forced-mark {
       filter: brightness(0) invert(1);
     }
+    /* An open menu keeps its dark background, so its lines stay gray. */
+    & [role="menu"] {
+      --color-border-default-tertiary: var(--color-gray-600);
+    }
   }
 }
 /* On a filled `inverse` Button inside `section-white-text`: white, with the section's color as its label. */
