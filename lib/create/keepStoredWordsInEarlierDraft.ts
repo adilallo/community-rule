@@ -1,5 +1,6 @@
 import type { CreateFlowState } from "../../app/(app)/create/types";
 import { CUSTOM_RULE_FACETS } from "./customRuleFacets";
+import { hasLibraryDecisionSteps } from "./finishedCardWording";
 import { isLibrarySummary } from "./isLibrarySummary";
 import type { StoredLastPublishedRule } from "./lastPublishedRule";
 import {
@@ -22,6 +23,37 @@ function openedCard(
   return isLibrarySummary(group, id, card.summary)
     ? { ...card, summary: "" }
     : card;
+}
+
+/**
+ * Edit put the library's whole steps of that day in place of the printed ones.
+ * The library can have reworded them since, and the person changed nothing.
+ */
+function openedSteps(
+  id: string,
+  draft: CreateFlowState,
+  before: CreateFlowState,
+  now: CreateFlowState,
+): CreateFlowState {
+  const [held, given, stored] = [draft, before, now].map(
+    (state) => state.decisionApproachDetailsById?.[id],
+  );
+  if (
+    !held ||
+    !given ||
+    given.stepByStepInstructions === stored?.stepByStepInstructions ||
+    !hasLibraryDecisionSteps(id, held)
+  ) {
+    return draft;
+  }
+  const { stepByStepInstructions } = given;
+  return {
+    ...draft,
+    decisionApproachDetailsById: {
+      ...draft.decisionApproachDetailsById,
+      [id]: { ...held, stepByStepInstructions },
+    },
+  };
 }
 
 /**
@@ -56,7 +88,7 @@ export function keepStoredWordsInEarlierDraft(
         !stored.includes(id) ||
         hasMethodCardChanged(
           openedCard(before, group, id),
-          openedCard(draft, group, id),
+          openedCard(openedSteps(id, draft, before, now), group, id),
         )
       ) {
         continue;

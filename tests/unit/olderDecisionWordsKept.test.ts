@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { CreateFlowState } from "../../app/(app)/create/types";
 import { publishedRuleSaveIsEdit } from "../../lib/create/beginEditingPublishedRule";
 import { stripCopiedRuleDocument } from "../../lib/create/copiedRuleDocument";
+import { EARLIER_CHANGING_THIS_RULE_STEPS } from "../../lib/create/earlierChangingThisRuleSteps";
 import { conflictManagementPresetFor } from "../../lib/create/finalReviewChipPresets";
 import { migrateSavedDeckIds } from "../../lib/create/idAliases";
 import { keepStoredWordsInEarlierDraft } from "../../lib/create/keepStoredWordsInEarlierDraft";
@@ -241,6 +242,35 @@ describe.each(GENERATIONS)(
       const saved = finishedRule(reopened(draft, rule));
       expect(saved).toEqual(withNewId(rule));
       expect(publishedRuleSaveIsEdit(rule, saved)).toBe(false);
+    });
+
+    const withSteps = (state: CreateFlowState, steps: string) => ({
+      ...state,
+      decisionApproachDetailsById: {
+        ...state.decisionApproachDetailsById,
+        [CHANGING]: {
+          ...state.decisionApproachDetailsById![CHANGING],
+          stepByStepInstructions: steps,
+        },
+      },
+    });
+
+    it.each(EARLIER_CHANGING_THIS_RULE_STEPS)(
+      "held the library's words of that day, and gets the Rule's back: %#",
+      ({ library }) => {
+        const draft = withSteps(earlierDraft(older), library);
+        const saved = finishedRule(reopened(draft, older));
+        expect(saved).toEqual(withNewId(older));
+        expect(publishedRuleSaveIsEdit(older, saved)).toBe(false);
+      },
+    );
+
+    it("keeps steps with one changed word", () => {
+      const { library } = EARLIER_CHANGING_THIS_RULE_STEPS[0];
+      const steps = library.replace("15 days", "20 days");
+      const draft = withSteps(earlierDraft(older), steps);
+      const saved = finishedRule(reopened(draft, older));
+      expect(changingSteps(saved)).toBe(steps);
     });
 
     it("keeps what was changed in it, and the stored words of the rest", () => {
