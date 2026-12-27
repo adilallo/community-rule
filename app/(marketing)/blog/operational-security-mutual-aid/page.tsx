@@ -205,9 +205,9 @@ export default function WhoHoldsTheKeys() {
           <p>
             This zine covers accounts, records and phones. It leaves out keeping
             people safe at events. Most groups run on a Google account, a group
-            chat, phones from a carrier and a payment app. Keep them for now.
-            Whether to leave them is the question of{" "}
-            <ZineLink number="008">008 Could We Leave Tomorrow?</ZineLink>
+            chat, phones from a carrier and a payment app. Keep them for now.{" "}
+            <ZineLink number="008">008 Could We Leave Tomorrow?</ZineLink> is
+            about whether to leave them.
           </p>
           <p>
             If your group is a target of surveillance, treat these pages as a
@@ -409,8 +409,8 @@ export default function WhoHoldsTheKeys() {
             turn on disk encryption.
           </p>
           <p>
-            Keep one encrypted backup off site. Laptops die and take the only
-            copy with them.
+            Keep one encrypted backup off site. Laptops die, and if yours holds
+            the only copy you lose everything on it.
           </p>
         </div>
         <ZineArt
@@ -575,11 +575,11 @@ export default function WhoHoldsTheKeys() {
           <p>
             <strong>Disappearing messages.</strong> Set them to a week for
             logistics and a day for anything about one person, unless that
-            person asks to keep it.{" "}
+            person asks to keep it. See{" "}
             <a href="#when-something-goes-wrong" className={LINK}>
               When something goes wrong
             </a>{" "}
-            says when to turn them off.
+            for when to turn them off.
           </p>
           <p>
             <strong>No records in the chat.</strong> Chat is for talk. Copy
@@ -589,9 +589,9 @@ export default function WhoHoldsTheKeys() {
           <p>
             Signal cannot help when a phone is unlocked in someone’s hand, a
             member takes screenshots or a photo shows faces and a street sign.
-            On WhatsApp the words are encrypted. Meta still keeps who talked to
-            whom and when. If your group stays there, turn on encrypted backups
-            and keep the roster somewhere else.
+            On WhatsApp the words are encrypted. Meta still keeps a record of
+            who talked to whom and when. If your group stays there, turn on
+            encrypted backups and keep the roster somewhere else.
           </p>
           <p>
             A big chat with open membership is public whatever the app says, so
@@ -670,11 +670,7 @@ export default function WhoHoldsTheKeys() {
             Check any request for money or passwords through another channel. Do
             not reply. Never log in from a link. A password manager will not
             fill your password into a fake site, which is one more reason to
-            keep every login in the vault from{" "}
-            <a href="#nobody-holds-the-keys-alone" className={LINK}>
-              Nobody holds the keys alone
-            </a>
-            .
+            keep every login in the group’s password manager.
           </p>
         </div>
       </ZineGrid>
