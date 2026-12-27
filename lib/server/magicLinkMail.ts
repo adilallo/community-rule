@@ -162,13 +162,13 @@ export function buildMagicLinkMail(
     verifyUrl: input.verifyUrl,
     origin,
     subject: "Your login link for CommunityRule",
-    previewText: `It works once, within ${minutes} minutes.`,
+    previewText: `The link works once and expires in ${minutes} minutes.`,
     heading: "Log in to CommunityRule",
-    intro: `Use the button to log in. It works once, within ${minutes} minutes.`,
+    intro: `Use the button to log in. The link works once and expires in ${minutes} minutes.`,
     introFontSize: 16,
     buttonLabel: "Log in",
     closing:
-      "If you did not ask to log in, ignore this email. Do not forward it. The link logs in whoever opens it.",
+      "If you did not ask to log in, ignore this email. Do not forward it. Anyone who opens the link will be logged in as you.",
     privacyLabel: "Privacy policy",
     why: `Sent because you asked to log in at ${originHost(origin)}.`,
   });
@@ -228,10 +228,10 @@ export function buildSaveProgressMail(
     heading: "Your draft is saved",
     intro: `You can pick up ${possessive ?? "your"} Rule where you left off. The button logs you in and opens your draft.`,
     buttonLabel: "Open your draft",
-    buttonNote: `The link works once, within ${MAGIC_LINK_TTL_MINUTES} minutes. After that, log in at ${host} with this email address.`,
+    buttonNote: `The link works once and expires in ${MAGIC_LINK_TTL_MINUTES} minutes. After that, log in at ${host} with this email address.`,
     closing:
       "Only you can see your draft until you invite people or turn on a link.",
-    why: `Sent because you saved a draft at ${host}.`,
+    why: `You got this email because you saved a draft at ${host}.`,
     hasVisibleWhy: true,
   });
 }

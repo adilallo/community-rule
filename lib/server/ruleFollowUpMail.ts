@@ -88,10 +88,10 @@ function invitedVersion(
     ],
     leadIns: [
       [
-        "Give every member at least seven days to object before you call it agreed. Change anything that already reads wrong. Open the Rule and choose Edit. It is easier to fix today than in a year.",
+        "Give every member at least seven days to object before you call it agreed. If anything already looks wrong, open the Rule and choose Edit. It is easier to fix today than in a year.",
       ],
       [
-        "A Rule works when people can find it. Put it in the doc new members read, pin it in the group chat or print it for the wall where you meet.",
+        "Your Rule only helps if people can find it. Put it in the doc new members read, pin it in the group chat or print it for the wall where you meet.",
       ],
       // The kit page is the only place that lists office hours.
       ...(isPageEnabled("kit")
@@ -155,7 +155,7 @@ export function buildRuleFollowUpMail(
   };
   const buildVersion = input.invited ? invitedVersion : notInvitedVersion;
   const version = buildVersion({ ...input, communityName }, links);
-  const why = `We will not send another reminder about this Rule. You got it because you finished a Rule at ${originHost(origin)}.`;
+  const why = `We will not send another reminder about this Rule. You got this email because you finished a Rule at ${originHost(origin)}.`;
   const { aboutUrl, privacyUrl } = mailLegalFooterUrls(origin);
   const { subject, previewText } = version;
 

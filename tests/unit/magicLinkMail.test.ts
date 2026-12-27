@@ -18,7 +18,7 @@ describe("buildMagicLinkMail", () => {
   it("uses the drawn subject, once-and-minutes line, and log in button", () => {
     expect(mail.subject).toBe("Your login link for CommunityRule");
     expect(mail.previewText).toBe(
-      `It works once, within ${MAGIC_LINK_TTL_MINUTES} minutes.`,
+      `The link works once and expires in ${MAGIC_LINK_TTL_MINUTES} minutes.`,
     );
     expect(mail.text).toContain("Log in to CommunityRule");
     expect(mail.text).toContain(VERIFY_URL);
@@ -33,9 +33,9 @@ describe("buildMagicLinkMail", () => {
     "gives the time limit above the button and the warning below it (%s)",
     (part) => {
       const inOrder = [
-        "Use the button to log in. It works once, within 60 minutes.",
+        "Use the button to log in. The link works once and expires in 60 minutes.",
         VERIFY_URL,
-        "If you did not ask to log in, ignore this email. Do not forward it. The link logs in whoever opens it.",
+        "If you did not ask to log in, ignore this email. Do not forward it. Anyone who opens the link will be logged in as you.",
         "CommunityRule is made by",
         "Privacy policy",
         "About CommunityRule",
@@ -135,9 +135,10 @@ describe("buildSaveProgressMail", () => {
     expect(mail.html).toContain(">Open your draft</a>");
     expect(mail.html).toContain(`href="${VERIFY_URL}"`);
     expect(mail.html).toContain(
-      `The link works once, within ${MAGIC_LINK_TTL_MINUTES} minutes. After that, log in at communityrule.info with this email address.`,
+      `The link works once and expires in ${MAGIC_LINK_TTL_MINUTES} minutes. After that, log in at communityrule.info with this email address.`,
     );
-    const why = "Sent because you saved a draft at communityrule.info.";
+    const why =
+      "You got this email because you saved a draft at communityrule.info.";
     expect(mail.html).toContain(why);
     expect(mail.text).toContain(why);
     expect(mail.text).toContain(VERIFY_URL);
