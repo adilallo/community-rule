@@ -557,18 +557,32 @@ export type FetchPublishedRuleDetailResult = {
 };
 
 /**
- * Fetches a published rule for the browser (credentials included).
- * Returns `null` on network failure or non-OK response.
+ * `notFound` is only the server's own answer: the Rule was deleted, or this
+ * person may not read it. Anything else that went wrong is `failed`.
  */
-export async function fetchPublishedRuleDetail(
+export type LoadPublishedRuleDetailResult =
+  | { ok: true; detail: FetchPublishedRuleDetailResult }
+  | { ok: false; reason: "notFound" | "failed" };
+
+/** Loads a published Rule for the browser (credentials included). */
+export async function loadPublishedRuleDetail(
   id: string,
-): Promise<FetchPublishedRuleDetailResult | null> {
+): Promise<LoadPublishedRuleDetailResult> {
+  const failed = { ok: false, reason: "failed" } as const;
   try {
     const res = await fetch(`/api/rules/${encodeURIComponent(id)}`, {
       credentials: "include",
       cache: "no-store",
     });
-    if (!res.ok) return null;
+    if (res.status === 404) {
+      const body = (await safeParseJsonResponse(res)) as {
+        error?: { code?: unknown };
+      } | null;
+      return body?.error?.code === "not_found"
+        ? { ok: false, reason: "notFound" }
+        : failed;
+    }
+    if (!res.ok) return failed;
     const data = (await safeParseJsonResponse(res)) as {
       rule?: PublishedRuleDetailForClient;
       viewerIsOwner?: unknown;
@@ -580,7 +594,7 @@ export async function fetchPublishedRuleDetail(
       typeof data.rule.title !== "string" ||
       typeof data.viewerIsOwner !== "boolean"
     ) {
-      return null;
+      return failed;
     }
     const ownerEmailRaw = data.rule.ownerEmail;
     const ownerEmail =
@@ -607,16 +621,27 @@ export async function fetchPublishedRuleDetail(
           }
         : undefined;
     return {
-      rule: {
-        ...data.rule,
-        ...(ownerEmail !== undefined ? { ownerEmail } : {}),
-        ...(agreement ? { agreement } : {}),
+      ok: true,
+      detail: {
+        rule: {
+          ...data.rule,
+          ...(ownerEmail !== undefined ? { ownerEmail } : {}),
+          ...(agreement ? { agreement } : {}),
+        },
+        viewerIsOwner: data.viewerIsOwner,
       },
-      viewerIsOwner: data.viewerIsOwner,
     };
   } catch {
-    return null;
+    return failed;
   }
+}
+
+/** {@link loadPublishedRuleDetail} for callers that treat every failure alike. */
+export async function fetchPublishedRuleDetail(
+  id: string,
+): Promise<FetchPublishedRuleDetailResult | null> {
+  const loaded = await loadPublishedRuleDetail(id);
+  return loaded.ok ? loaded.detail : null;
 }
 
 /** `unsent`: the server stopped before the mail went out. */

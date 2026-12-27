@@ -222,6 +222,34 @@ describe("CommunityUploadScreen", () => {
     expect(storePendingCommunityAvatarFile).not.toHaveBeenCalled();
   });
 
+  it("keeps the logo in the draft when its picture cannot load", async () => {
+    const url = "/api/uploads/11111111-1111-4111-8111-111111111111";
+    vi.mocked(uploadCreateFlowFile).mockResolvedValue({
+      url,
+      id: "11111111-1111-4111-8111-111111111111",
+      mimeType: "image/png",
+      byteLength: pngBytes.byteLength,
+    });
+    render(
+      <>
+        <CommunityUploadScreen />
+        <LogoInState />
+      </>,
+    );
+    await act(async () => {
+      fireEvent.change(fileInput(), {
+        target: {
+          files: [new File([pngBytes], "logo.png", { type: "image/png" })],
+        },
+      });
+    });
+    const picture = await screen.findByRole("img", { name: copy.previewAlt });
+    await waitFor(() => expect(picture).toHaveAttribute("src", url));
+    fireEvent.error(picture);
+    expect(screen.queryByRole("img", { name: copy.previewAlt })).toBeNull();
+    expect(document.querySelector("output")).toHaveTextContent(url);
+  });
+
   it("rejects an empty file with a clear error and does not stage it", async () => {
     vi.mocked(uploadCreateFlowFile).mockRejectedValue(
       new CreateFlowUploadValidationError("empty"),

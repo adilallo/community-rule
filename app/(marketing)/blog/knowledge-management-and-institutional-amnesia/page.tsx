@@ -486,8 +486,9 @@ export default function ThePersonWhoKnew() {
             <Digits>005</Digits> The Smallest Room
           </ZineLink>{" "}
           write it and keep it in the locked box with their hearing notes. The
-          person harmed reads it first, and the person it is about can read it
-          too.
+          person harmed reads it first. The people who wrote it then tell the
+          person it is about what they are said to have done and what was
+          decided. They do not show the note unless the law requires it.
         </p>
       </ZineGrid>
 
@@ -670,8 +671,10 @@ export default function ThePersonWhoKnew() {
               thread each week and copies anything worth keeping onto a card for
               the log or a page for the binder. Set the chat to delete after a
               week so nobody mistakes it for the archive, and put anything about
-              one person in its own chat that deletes after a day. Deleting
-              stops when a lawsuit or investigation looks likely, as{" "}
+              one person in its own chat that deletes after a day. A group with
+              employees first copies any complaint about discrimination,
+              harassment, pay or safety to the locked box. Deleting stops when a
+              lawsuit or investigation looks likely, as{" "}
               <ZineLink number="002">
                 <Digits>002</Digits> Who Holds the Keys
               </ZineLink>{" "}

@@ -211,6 +211,7 @@ export const createFlowStateSchema = z
     templateReviewBackSlug: z.string().max(200).optional(),
     templateReviewEntryFromCreateFlow: z.boolean().optional(),
     editingPublishedRuleId: z.string().max(200).optional(),
+    editingRuleVersion: z.string().max(40).optional(),
     storedCardIds: z.array(z.string()).max(800).optional(),
     currentStep: createFlowStepSchema.optional(),
     serverDraftRevision: z.string().max(40).optional(),

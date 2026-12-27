@@ -501,8 +501,8 @@ export default function NobodyIsTheGroup() {
             who does each job writes how it is done on a page of its own for
             whoever does it next. Each page takes about an evening. Date it,
             because pages go stale. Keep the pages where the group controls
-            them. Where the work should leave no record, use a whiteboard and
-            erase it. Pages like these, and the binder that holds them, are in{" "}
+            them. Leave neighbors’ names and needs off these pages. Pages like
+            these, and the binder that holds them, are in{" "}
             <strong>
               <ZineLink number="004">004 The Person Who Knew</ZineLink>
             </strong>

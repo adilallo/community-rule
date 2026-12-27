@@ -8,7 +8,7 @@ import BoulderCountyStreetMedicsArt from "../../../../public/assets/case-study/c
 import type { CaseStudyProps } from "./CaseStudy.types";
 
 const SURFACE_CLASS: Record<CaseStudyProps["surface"], string> = {
-  lavender: "bg-[var(--color-surface-invert-brand-lavender)]",
+  blue: "bg-[var(--color-surface-default-brand-mutual-aid)]",
   neutral: "bg-[var(--color-surface-invert-secondary)]",
   rose: "bg-[var(--color-surface-invert-brand-red)]",
 };
@@ -21,23 +21,23 @@ const SURFACE_ART: Record<
   CaseStudyProps["surface"],
   ComponentType<SVGProps<SVGSVGElement>>
 > = {
-  lavender: MutualAidArt,
+  blue: MutualAidArt,
   neutral: FoodNotBombsArt,
   rose: BoulderCountyStreetMedicsArt,
 };
 
 const SURFACE_ART_DATA_KEY: Record<CaseStudyProps["surface"], string> = {
-  lavender: "case-study-mutual-aid",
+  blue: "case-study-mutual-aid",
   neutral: "case-study-food-not-bombs",
   rose: "case-study-boulder-county-street-medics",
 };
 
 /**
- * The medics' badge fills its own file almost to the edge. Inset here, because
- * the story banner and Press draw the same file at its full size.
+ * The Mutual Aid mark and the medics' badge fill their own files. Inset here,
+ * because the story banner draws the same files at their full size.
  */
 const SURFACE_INSET: Record<CaseStudyProps["surface"], string> = {
-  lavender: "inset-0",
+  blue: "inset-x-[13.1%] inset-y-0",
   neutral: "inset-0",
   rose: "inset-[6.75%]",
 };
