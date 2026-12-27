@@ -34,7 +34,7 @@ function TripleStepView({
         <div className="flex w-full min-w-0 flex-col gap-[var(--space-1000)] break-words md:pl-[var(--space-800)] lg:pr-[var(--space-300)] lg:pl-[var(--space-1800)]">
           <h2
             id={headingId}
-            className="font-bricolage-grotesque text-medium-heading text-[var(--color-content-default-primary)] md:text-small-heading lg:text-large-heading"
+            className="section-title text-[var(--color-content-default-primary)]"
           >
             {heading}
           </h2>
@@ -52,10 +52,10 @@ function TripleStepView({
                 className="shrink-0"
               />
               <div className="flex min-w-0 flex-col gap-1 text-[var(--color-content-default-primary)]">
-                <p className="font-bricolage-grotesque text-xx-small-display">
+                <p className="part-title">
                   {step.title}
                 </p>
-                <p className="text-small-paragraph">
+                <p className="small-text">
                   {step.body}
                 </p>
               </div>
@@ -67,8 +67,7 @@ function TripleStepView({
               href={ctaHref}
               buttonType="outline"
               palette="default"
-              size="medium"
-              className="md:button-l"
+              size="large"
             >
               {ctaText}
             </CreateRuleButton>
