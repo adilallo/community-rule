@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-export const CASE_STUDY_SURFACE_OPTIONS = ["lavender", "neutral", "rose"] as const;
+export const CASE_STUDY_SURFACE_OPTIONS = ["blue", "neutral", "rose"] as const;
 
 export type CaseStudySurfaceValue = (typeof CASE_STUDY_SURFACE_OPTIONS)[number];
 

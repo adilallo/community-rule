@@ -53,7 +53,7 @@ grants only the access described below.
 | GET, POST | `/api/web-vitals` | Admin GET reads metrics or external storage status. Public POST submits a metric. | JSON including storage mode. |
 | GET | `/api/health` | Public. Check process and database status. Only `connected` passes deployment. | JSON with `ok` and `database`. See the [runbook](guides/ops-runbook.md#health-check). |
 | GET | `/api/ops/rule-counts` | Admin or bearer `OPS_PRUNE_TOKEN`. | JSON aggregate counts. |
-| POST | `/api/ops/prune` | Bearer `OPS_PRUNE_TOKEN`. Retry pending workshop mail and prune expired records, stale unclaimed guest Rules and unused uploads. | JSON counts. |
+| POST | `/api/ops/prune` | Bearer `OPS_PRUNE_TOKEN`. Retry pending workshop mail and prune expired records, stale unclaimed guest Rules and unused uploads with their files. An upload whose file cannot be deleted stays for the next run. Without `UPLOAD_ROOT` or its folder it keeps the guest Rules and uploads, does the rest and answers `500`. | JSON counts. |
 
 ## Email confirmation
 
@@ -67,14 +67,16 @@ redirects with 303. Keep links, tokens and cookies out of logs and reports.
 - A private Rule allows the owner, a matching invited email or linked user,
   the guest claimant and named admins. Privileged reads of nonpublic Rules
   are logged. An inaccessible Rule can return 404. In an invitation session it
-  returns 401 whether or not the Rule exists.
+  returns 401 whether or not the Rule exists. A lookup that fails returns 500,
+  so a 404 always means deleted or not readable.
 - Sharing a private Rule by link requires `communityAgreed: true`. Anyone
   with the current `/r/[shareSlug]` link can read it there. The Rule API
   lookup by ID grants no extra access for link sharing. Only
   `public_and_featured` Rules appear in the public list.
 - Both upload routes need `UPLOAD_ROOT`. A file attached to a Rule follows
   its read policy, including link access for a shared-by-link Rule when
-  someone has the file URL. Draft files require the draft owner. Unattached
+  someone has the file URL. Only the owner can still read a file that the
+  Rule no longer shows. Draft files require the draft owner. Unattached
   files require the uploader's account or a signed-out browser with the
   grant. An invitation session also reads the files of a copy it made, though
   not the copy itself. Denied reads return 404.

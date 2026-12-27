@@ -73,6 +73,11 @@ shared database.** Use the pre-release command to give them a fresh one.
   link carries their draft. It runs the daily cleanup on the whole database.
 - `guestFinishDatabase` checks that a guest's Finish sent twice leaves one
   Rule. Presses at the same time wait for each other on a database lock.
+- `uploadCleanupDatabase` checks that the daily cleanup keeps a logo or a
+  guest Rule that is saved or claimed while it runs. It also bundles
+  `scripts/prune-sessions.ts` and runs it with a temporary upload folder,
+  without one, and with a file that cannot be deleted.
+  It needs a loopback host, an explicit port and a matching database name.
 - `tests/unit/seedPilotRulesDatabase.test.ts` and
   `tests/unit/seedTeamRuleDatabase.test.ts` rewrite and delete Rules with
   a pilot’s name or the team Rule’s name. Each uses two connections to
@@ -85,8 +90,9 @@ shared database.** Use the pre-release command to give them a fresh one.
 
 ### Browser sign-in fixtures
 
-**Save your progress to Profile** (`tests/e2e/save-progress-to-profile.spec.ts`)
-and **Send invitations with a login** (`tests/e2e/invite-login.spec.ts`): the
+**Save your progress to Profile** (`tests/e2e/save-progress-to-profile.spec.ts`),
+**Send invitations with a login** (`tests/e2e/invite-login.spec.ts`) and
+**Coming back to a changed Rule** (`tests/e2e/reopen-edited-rule.spec.ts`): the
 tests that open a real login link need a local server with a throwaway
 database and no `CLOUDRON_MAIL_SMTP_SERVER`, so the links go to its log. Without
 `E2E_SERVER_LOG` they are skipped and the rest run against any server. The
@@ -96,7 +102,8 @@ one with a waiting logo also needs `UPLOAD_ROOT`, a folder for uploads.
 UPLOAD_ROOT=/tmp/uploads npx next dev -H 127.0.0.1 -p 3140 > /tmp/dev.log 2>&1 &
 E2E_SERVER_LOG=/tmp/dev.log BASE_URL=http://127.0.0.1:3140 \
   npx playwright test tests/e2e/save-progress-to-profile.spec.ts \
-  tests/e2e/invite-login.spec.ts --project=chromium
+  tests/e2e/invite-login.spec.ts tests/e2e/reopen-edited-rule.spec.ts \
+  --project=chromium
 ```
 
 **A guest's logo on the save link** (`tests/e2e/save-link-logo.spec.ts`): the

@@ -39,6 +39,7 @@ import { MAGIC_LINK_TTL_MS } from "../../../../../lib/privacyRetention";
 import { countSaveLink } from "../../../../../lib/server/weeklyCounts";
 import { snapshotGuestClaimHashesFromCookie } from "../../../../../lib/server/guestRuleClaim";
 import { uploadIdsForLoginLink } from "../../../../../lib/server/uploads/linkUploads";
+import { holdUploads } from "../../../../../lib/server/uploads/uploadsLock";
 import { isDraftReturnPath } from "../../../../(app)/create/utils/createFlowPaths";
 
 const EMAIL_MIN_INTERVAL_MS = 60 * 1000;
@@ -148,17 +149,22 @@ export const POST = apiRoute(SCOPE, async (request: NextRequest, _ctx, { request
 
   const guestClaimHashes = await snapshotGuestClaimHashesFromCookie();
 
-  const created = await prisma.magicLinkToken.create({
-    data: {
-      email,
-      tokenHash,
-      expiresAt,
-      nextPath: nextPath ?? undefined,
-      ...(draftPayload !== undefined ? { draftPayload } : {}),
-      draftUploadIds: await uploadIdsForLoginLink(draftPayload),
-      ...(guestClaimHashes.length > 0 ? { guestClaimHashes } : {}),
-    },
-  });
+  const draftUploadIds = await uploadIdsForLoginLink(draftPayload);
+
+  const [, created] = await prisma.$transaction([
+    holdUploads(prisma),
+    prisma.magicLinkToken.create({
+      data: {
+        email,
+        tokenHash,
+        expiresAt,
+        nextPath: nextPath ?? undefined,
+        ...(draftPayload !== undefined ? { draftPayload } : {}),
+        draftUploadIds,
+        ...(guestClaimHashes.length > 0 ? { guestClaimHashes } : {}),
+      },
+    }),
+  ]);
 
   const origin = getPublicOrigin(request);
   const verifyUrl = `${origin}/api/auth/magic-link/verify?token=${encodeURIComponent(token)}`;

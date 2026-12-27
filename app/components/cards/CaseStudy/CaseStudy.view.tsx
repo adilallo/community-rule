@@ -8,7 +8,7 @@ import BoulderCountyStreetMedicsArt from "../../../../public/assets/case-study/c
 import type { CaseStudyProps } from "./CaseStudy.types";
 
 const SURFACE_CLASS: Record<CaseStudyProps["surface"], string> = {
-  lavender: "bg-[var(--color-surface-invert-brand-lavender)]",
+  blue: "bg-[var(--color-surface-default-brand-mutual-aid)]",
   neutral: "bg-[var(--color-surface-invert-secondary)]",
   rose: "bg-[var(--color-surface-invert-brand-red)]",
 };
@@ -21,15 +21,25 @@ const SURFACE_ART: Record<
   CaseStudyProps["surface"],
   ComponentType<SVGProps<SVGSVGElement>>
 > = {
-  lavender: MutualAidArt,
+  blue: MutualAidArt,
   neutral: FoodNotBombsArt,
   rose: BoulderCountyStreetMedicsArt,
 };
 
 const SURFACE_ART_DATA_KEY: Record<CaseStudyProps["surface"], string> = {
-  lavender: "case-study-mutual-aid",
+  blue: "case-study-mutual-aid",
   neutral: "case-study-food-not-bombs",
   rose: "case-study-boulder-county-street-medics",
+};
+
+/**
+ * The Mutual Aid mark and the medics' badge fill their own files. Inset here,
+ * because the story banner draws the same files at their full size.
+ */
+const SURFACE_INSET: Record<CaseStudyProps["surface"], string> = {
+  blue: "inset-x-[13.1%] inset-y-0",
+  neutral: "inset-0",
+  rose: "inset-[6.75%]",
 };
 
 /** Figma: ~23px corner (“Card / CaseStudy” shells). */
@@ -49,9 +59,11 @@ function CaseStudyView({
       className={`relative aspect-square w-[305px] max-w-full overflow-hidden ${CASE_TILE_RADIUS_CLASS} ${SURFACE_CLASS[surface]} ${className}`.trim()}
     >
       {visual ? (
-        <div className="flex size-full items-center justify-center p-2">{visual}</div>
+        <div className="flex size-full items-center justify-center p-2">
+          {visual}
+        </div>
       ) : (
-        <div className="absolute inset-0">
+        <div className={`absolute ${SURFACE_INSET[surface]}`}>
           <Art
             role={named ? "img" : undefined}
             aria-label={named ? imageAlt : undefined}
