@@ -266,13 +266,16 @@ function atLeast(level: number, sign = false): string {
     : copy.atLeast.replace("{share}", amount);
 }
 
-/** The sentence the finished Rule prints. */
+/**
+ * The sentence the finished Rule prints. `sentence` is for an agreement that
+ * counts something other than members, such as tokens.
+ */
 export function consensusSentence(
   level: number,
   silenceCountsAsYes = false,
+  sentence = silenceCountsAsYes ? copy.silentSentence : copy.sentence,
 ): string {
   if (level === 0) return copy.noNumber;
-  const sentence = silenceCountsAsYes ? copy.silentSentence : copy.sentence;
   return capitalized(sentence.replace("{share}", atLeast(level)));
 }
 

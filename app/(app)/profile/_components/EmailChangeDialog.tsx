@@ -1,8 +1,8 @@
 "use client";
 
 /**
- * Figma: "Change account email" sent state, phone (26162:193937) and desktop
- * (26162:192539).
+ * Figma: "Change account email", phone (26162:193935) and desktop
+ * (26162:190123). Sent state, phone (26162:193937) and desktop (26162:192539).
  */
 import { useId, useRef } from "react";
 import TextInput from "../../../components/controls/TextInput";
@@ -63,17 +63,13 @@ export function EmailChangeDialog({
       <ModalHeader onClose={onClose} showMoreOptionsButton={false} />
 
       <CreateModalBody
-        title={t("emailChangeModalTitle")}
-        description={t("emailChangeModalDescription")}
         titleId={titleId}
         header={
-          sent ? (
-            <MailHeading
-              titleId={titleId}
-              title={t("emailChangeSentTitle")}
-              description={sentText}
-            />
-          ) : undefined
+          <MailHeading
+            titleId={titleId}
+            title={t(sent ? "emailChangeSentTitle" : "emailChangeModalTitle")}
+            description={sent ? sentText : t("emailChangeModalDescription")}
+          />
         }
       >
         <p role="status" className="sr-only">
@@ -83,12 +79,14 @@ export function EmailChangeDialog({
               ? `${t("emailChangeSentTitle")}. ${sentText}`
               : ""}
         </p>
-        {/* Stays once sent: Close is its button, so focus never leaves it. */}
+        {/* Stays once sent: Close is its button, so focus never leaves it.
+            Its height has room for the red words, two lines on phones, so they
+            move nothing when they come. */}
         <form
           id={EMAIL_CHANGE_FORM_ID}
           aria-live="polite"
           noValidate
-          className={sent ? "hidden" : undefined}
+          className={sent ? "hidden" : "min-h-28 md:min-h-24"}
           onSubmit={(event) => {
             event.preventDefault();
             if (sent) onClose();
@@ -105,7 +103,7 @@ export function EmailChangeDialog({
               onChange={(e) => onValueChange(e.target.value)}
               readOnly={busy}
               error={Boolean(error)}
-              textHint={error || t("emailChangeSharedInboxHint")}
+              textHint={error ?? undefined}
               hasHelpIcon={false}
               autoComplete="email"
               inputMode="email"
@@ -113,21 +111,22 @@ export function EmailChangeDialog({
           )}
         </form>
         {sent ? (
-          <>
-            <SendAgainButton
-              label={busy ? tLogin("sending") : tLogin("sendAgain")}
-              waiting={resendWaiting}
-              onClick={onSubmit}
-            />
-            <button
-              type="button"
-              onClick={onClose}
-              className="cursor-pointer self-start text-small-paragraph text-[var(--color-content-default-tertiary)] hover:opacity-90 md:hidden"
-            >
-              {t("emailChangeSentBack")}
-            </button>
-          </>
+          <SendAgainButton
+            label={busy ? tLogin("sending") : tLogin("sendAgain")}
+            waiting={resendWaiting}
+            onClick={onSubmit}
+          />
         ) : null}
+        <button
+          type="button"
+          onClick={onClose}
+          className={`cursor-pointer self-start text-small-paragraph text-[var(--color-content-default-tertiary)] hover:opacity-90 md:hidden ${
+            // Takes back the second line kept free above.
+            sent ? "" : "-mt-4"
+          }`}
+        >
+          {t("emailChangeSentBack")}
+        </button>
       </CreateModalBody>
 
       <ModalFooter

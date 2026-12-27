@@ -269,6 +269,27 @@ describe("publishedRuleWasMadeFrom", () => {
       "Every active member. Silence counts as consent.",
       "At least two thirds of the members we ask. Saying nothing counts as a yes.",
     ],
+    [
+      "weighted-voting",
+      "Weighted voting",
+      "More than half of the weight cast",
+      "More than half of the active members who vote",
+      "At least two thirds of the active members who vote",
+    ],
+    [
+      "token-votes-for-everyday-decisions",
+      "Token votes for everyday decisions",
+      "More than half of the votes cast",
+      "More than half of the active members who vote",
+      "At least two thirds of the votes cast",
+    ],
+    [
+      "token-votes-for-big-decisions",
+      "Token votes for big decisions",
+      "At least two thirds of the token votes cast and more than half of the members who vote",
+      "At least two thirds of the active members who vote",
+      "At least three quarters of the token votes cast and more than half of the members who vote",
+    ],
   ])(
     "knows the older line of %s, but not another level",
     (id, title, today, older, otherLevel) => {

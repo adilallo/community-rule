@@ -176,6 +176,9 @@ describe("loadServerDraft", () => {
       ok: true,
       draft: { title: "Garden" },
     });
+
+    answer(401, JSON.stringify({ error: { code: "unauthorized" } }));
+    expect(await loadServerDraft()).toEqual({ ok: false, loggedOut: true });
   });
 
   it("names the save the answers came from, whatever an older save said", async () => {

@@ -71,6 +71,9 @@ shared database.** Use the pre-release command to give them a fresh one.
   the invited Rule.
 - `loginLinkUploadsDatabase` checks who can open a guest's logo once a login
   link carries their draft. It runs the daily cleanup on the whole database.
+- `guestFinishDatabase` checks that a guest's Finish sent twice leaves one
+  Rule with the newest answers, also when an older press arrives last. Presses
+  at the same time wait for each other on a database lock.
 - `uploadCleanupDatabase` checks that the daily cleanup keeps a logo or a
   guest Rule that is saved or claimed while it runs. It also bundles
   `scripts/prune-sessions.ts` and runs it with a temporary upload folder,
@@ -222,6 +225,17 @@ TEST_DATABASE_URL="${FIXTURE_DB:?Set the same disposable database}" \
   SESSION_SECRET="$(cat "${fixture:?Set the private directory}/session-secret")" \
   BASE_URL=http://127.0.0.1:3140 \
   npm run e2e -- tests/e2e/opened-invitation.spec.ts --project=chromium --workers=2
+```
+
+**A login that ended** (`tests/e2e/ended-login.spec.ts`) ends sessions and
+adds Rules. It skips without the server’s disposable database, session secret
+and log. Use the same running server and private directory.
+
+```bash
+TEST_DATABASE_URL="${FIXTURE_DB:?Set the same disposable database}" \
+  SESSION_SECRET="$(cat "${fixture:?Set the private directory}/session-secret")" \
+  E2E_SERVER_LOG="$fixture/server.log" BASE_URL=http://127.0.0.1:3140 \
+  npm run e2e -- tests/e2e/ended-login.spec.ts --project=chromium --workers=2
 ```
 
 **A place from the list** (`tests/e2e/community-place.spec.ts`): one test
