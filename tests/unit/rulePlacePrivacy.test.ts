@@ -209,6 +209,7 @@ beforeEach(() => {
     uneditedCopy: null,
     user: owner,
     stakeholders: [{ id: "st-1", email: invited.email, userId: invited.id }],
+    _count: { stakeholders: 1 },
   };
 });
 
