@@ -79,14 +79,12 @@ describe("ContentBanner", () => {
       <ContentBanner
         post={{
           ...mockPost,
-          slug: "digital-mediation-and-the-death-of-nuance",
+          slug: "sample-article",
           frontmatter: {
             ...mockPost.frontmatter,
             thumbnail: {
-              vertical:
-                "digital-mediation-and-the-death-of-nuance-vertical.svg",
-              horizontal:
-                "digital-mediation-and-the-death-of-nuance-horizontal.svg",
+              vertical: "sample-article-vertical.svg",
+              horizontal: "sample-article-horizontal.svg",
             },
           },
         }}
@@ -106,7 +104,7 @@ describe("ContentBanner", () => {
     );
     expect(horizontalBackground?.querySelector("img")).toHaveAttribute(
       "src",
-      "/content/blog/digital-mediation-and-the-death-of-nuance-horizontal.svg",
+      "/content/blog/sample-article-horizontal.svg",
     );
 
     const sectionBackground = container.querySelector(
@@ -120,7 +118,7 @@ describe("ContentBanner", () => {
     );
     expect(sectionBackground?.querySelector("img")).toHaveAttribute(
       "src",
-      "/content/blog/digital-mediation-and-the-death-of-nuance-section.svg",
+      "/content/blog/sample-article-section.svg",
     );
 
     const copyColumn = container.querySelector('[data-node-id="19189:9010"]');

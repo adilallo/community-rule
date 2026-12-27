@@ -262,22 +262,22 @@ describe("BlogPostPage", () => {
     const { getBlogPostBySlug } = await import("../../lib/content");
     vi.mocked(getBlogPostBySlug).mockReturnValue({
       ...mockPost,
-      slug: "digital-mediation-and-the-death-of-nuance",
+      slug: "sample-article",
     });
 
     const BlogPostPageComponent = await BlogPostPage({
-      params: { slug: "digital-mediation-and-the-death-of-nuance" },
+      params: { slug: "sample-article" },
     });
     render(BlogPostPageComponent);
 
     const shapes = screen.getAllByAltText("");
     expect(shapes[0]).toHaveAttribute(
       "src",
-      "/content/blog/digital-mediation-and-the-death-of-nuance-ornament-right.png",
+      "/content/blog/sample-article-ornament-right.png",
     );
     expect(shapes[1]).toHaveAttribute(
       "src",
-      "/content/blog/digital-mediation-and-the-death-of-nuance-ornament-left.png",
+      "/content/blog/sample-article-ornament-left.png",
     );
   });
 
