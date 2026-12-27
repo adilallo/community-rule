@@ -27,6 +27,10 @@ async function openMessage(page: Page, email = EMAIL) {
     .getByRole("alert")
     .filter({ has: page.getByRole("button", { name: "Close" }) });
   await expect(toast).toContainText("Check your email");
+  // Halfway through its rise a height reads as 93.99996948242188.
+  await toast.evaluate((el) =>
+    Promise.all(el.getAnimations().map((rise) => rise.finished)),
+  );
   return { server, toast };
 }
 
