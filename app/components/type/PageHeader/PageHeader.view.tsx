@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, memo } from "react";
+import { memo } from "react";
 import Button from "../../buttons/Button";
 import type { PageHeaderViewProps } from "./PageHeader.types";
 
@@ -20,20 +20,20 @@ function PageHeaderView({
   const hasDescription = Boolean(description?.trim());
   const isCenter = headingAlign === "center";
   const titleLines = typeof title === "string" ? [title] : title;
-  const collapseTitleAtLg =
-    singleLineTitleFromLg && titleLines.length > 1;
+  const isRunOnTitle = singleLineTitleFromLg && titleLines.length > 1;
 
   const lockupAlign = isCenter
     ? "items-center text-center"
     : "items-start text-[var(--color-content-default-primary)]";
   const h1Align = isCenter ? "text-center" : "";
+  const h1Balance = isRunOnTitle ? "md:max-lg:text-balance" : "";
 
   const sectionPadding = sectionMinimal
     ? "py-[var(--space-800)] md:py-[var(--space-1400)]"
     : "py-[var(--space-800)] sm2:max-md:py-[var(--space-1200)] md:py-[var(--space-1400)]";
 
   const sectionFigmaNode =
-    sectionMinimal && collapseTitleAtLg
+    sectionMinimal && isRunOnTitle
       ? "21004-24825"
       : sectionMinimal
         ? "22085-862431"
@@ -52,19 +52,12 @@ function PageHeaderView({
         >
           <h1
             id={titleId}
-            className={`page-title text-[var(--color-content-default-primary)] ${h1Align} min-w-0 max-w-full break-words`.trim()}
+            className={`page-title text-[var(--color-content-default-primary)] ${h1Align} ${h1Balance} min-w-0 max-w-full break-words`.trim()}
           >
             {titleLines.length === 1 ? (
               titleLines[0]
-            ) : collapseTitleAtLg ? (
-              titleLines.map((line, index) => (
-                <Fragment key={`${index}-${line}`}>
-                  {index > 0 ? (
-                    <span className="md:max-lg:hidden">{" "}</span>
-                  ) : null}
-                  <span className="md:max-lg:block">{line}</span>
-                </Fragment>
-              ))
+            ) : isRunOnTitle ? (
+              titleLines.join(" ")
             ) : (
               titleLines.map((line, index) => (
                 <span key={`${index}-${line}`} className="block">

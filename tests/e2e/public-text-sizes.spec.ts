@@ -27,6 +27,7 @@ const pages = (isPhone: boolean): Record<string, [string, string][]> => {
       [home.ruleStack.subtitle, BODY],
     ],
     "/learn": [
+      [learn.pageHeader.title.join(" "), title],
       [learn.groups.title, section],
       [learn.groups.items[0]!.title, PART],
       [learn.groups.items[0]!.description, BODY],
@@ -220,5 +221,39 @@ for (const width of [1024, 1280]) {
       );
       expect.soft(left, heading).toBeCloseTo(right!, 0);
     }
+  });
+}
+
+const learnTitle: Record<number, string[]> = {
+  // As drawn.
+  640: ["See how", "communities use", "CommunityRule"],
+  768: ["See how communities", "use CommunityRule"],
+  900: ["See how communities", "use CommunityRule"],
+  1023: ["See how communities", "use CommunityRule"],
+};
+for (const [width, lines] of Object.entries(learnTitle)) {
+  test(`the title of Learn breaks into even lines at ${width}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: Number(width), height: 900 });
+    await page.goto("/learn");
+    await page.evaluate(() => document.fonts.ready);
+    const heading = page.getByRole("heading", { level: 1 });
+    const found = await heading.evaluate((element) => {
+      const words = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+      const rows = new Map<number, string>();
+      while (words.nextNode()) {
+        const node = words.currentNode;
+        for (const { 0: word, index } of node.textContent!.matchAll(/\S+/g)) {
+          const range = document.createRange();
+          range.setStart(node, index);
+          range.setEnd(node, index + word.length);
+          const top = Math.round(range.getBoundingClientRect().top);
+          rows.set(top, `${rows.get(top) ?? ""} ${word}`.trim());
+        }
+      }
+      return [...rows.values()];
+    });
+    expect(found).toEqual(lines);
   });
 }
