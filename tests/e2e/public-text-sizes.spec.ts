@@ -196,7 +196,16 @@ for (const width of [1024, 1280]) {
       ["/", home.cardSteps.title, home.cardSteps.subtitle],
       ["/", home.ruleStack.title, home.ruleStack.subtitle],
       ["/about", about.rebuildProcess.heading, about.rebuildProcess.body],
-      ["/learn", learn.faq.title, learn.faq.items[0]!.title],
+      [
+        "/how-it-works",
+        howItWorks.sixThings.title,
+        howItWorks.sixThings.items[0]!.title,
+      ],
+      [
+        "/how-it-works",
+        howItWorks.stuck.title,
+        howItWorks.stuck.items[0]!.title,
+      ],
     ];
     if (width >= 1280)
       pairs.push([
