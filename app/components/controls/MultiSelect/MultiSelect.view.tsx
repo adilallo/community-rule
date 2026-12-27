@@ -75,7 +75,7 @@ function MultiSelectView({
   const isRadioGroup = selectionMode === "single";
   const error = errorMessage ? (
     <p
-      className={`w-full ${chipLabelClass} text-[color:var(--color-content-default-negative-primary)]`}
+      className="w-full text-small-paragraph text-[color:var(--color-content-default-negative-primary)]"
       role="alert"
     >
       {errorMessage}
@@ -254,7 +254,7 @@ function MultiSelectView({
         </p>
       ) : null}
       {errorLine === "kept" ? (
-        <div className={`min-h-[1lh] w-full ${chipLabelClass}`}>{error}</div>
+        <div className="min-h-[1lh] w-full text-small-paragraph">{error}</div>
       ) : error ? (
         // No height, and no gap above it: a step that centers would move.
         <div
