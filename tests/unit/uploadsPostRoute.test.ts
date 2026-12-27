@@ -17,9 +17,10 @@ vi.mock("../../lib/server/uploads/uploadRoot", () => ({
   getUploadRootFromEnv: () => getUploadRootFromEnvMock(),
 }));
 
+const rateLimitHitsMock = vi.fn();
+
 vi.mock("../../lib/server/rateLimit", () => ({
-  rateLimitKey: () => ({ ok: true }),
-  rateLimitHits: () => ({ ok: true }),
+  rateLimitHits: (...args: unknown[]) => rateLimitHitsMock(...args),
   guestUploadQuotaAllows: () => true,
   recordGuestUpload: vi.fn(),
 }));
@@ -61,6 +62,7 @@ beforeEach(() => {
   isDatabaseConfiguredMock.mockReset();
   getSessionUserMock.mockReset();
   getUploadRootFromEnvMock.mockReset();
+  rateLimitHitsMock.mockReset().mockReturnValue({ ok: true });
   isDatabaseConfiguredMock.mockReturnValue(true);
   getUploadRootFromEnvMock.mockReturnValue("/tmp/uploads");
   getSessionUserMock.mockResolvedValue({ id: "u1", email: "a@b.c" });
@@ -84,6 +86,37 @@ describe("POST /api/uploads", () => {
     );
     expect(res.status).toBe(411);
   });
+
+  it.each([
+    ["someone logged in", { id: "u1", email: "a@b.c" }],
+    ["a guest", null],
+  ])(
+    "reads a second picture right after the first from %s, and refuses the thirteenth in a minute",
+    async (_name, user) => {
+      const { rateLimitHits } = await vi.importActual<
+        typeof import("../../lib/server/rateLimit")
+      >("../../lib/server/rateLimit");
+      rateLimitHitsMock.mockImplementation(rateLimitHits);
+      getSessionUserMock.mockResolvedValue(user);
+      const upload = async () =>
+        (
+          await POST(
+            multipartRequest({
+              purpose: "communityAvatar",
+              fileName: "photo.png",
+              fileContent: "not an image",
+            }),
+            undefined,
+          )
+        ).status;
+
+      // 400: past the limit, and refused only for what is in the file.
+      for (let sent = 1; sent <= 12; sent += 1) {
+        expect(await upload()).toBe(400);
+      }
+      expect(await upload()).toBe(429);
+    },
+  );
 
   it("returns 401 when a guest uploads an attachment", async () => {
     getSessionUserMock.mockResolvedValueOnce(null);
