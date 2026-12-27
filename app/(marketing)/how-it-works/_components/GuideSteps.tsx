@@ -31,14 +31,14 @@ function StepSection({
       <div className="flex flex-col gap-[var(--space-300)] md:gap-[var(--space-400)]">
         <h2
           id={headingId}
-          className="flex gap-[var(--space-300)] md:gap-[var(--space-400)] font-bricolage-grotesque text-large-heading md:text-xx-large-heading"
+          className="flex gap-[var(--space-300)] md:gap-[var(--space-400)] section-title"
         >
           <span className="text-[var(--color-content-default-brand-primary)]">
             {step.number}
           </span>{" "}
           <span>{step.title}</span>
         </h2>
-        <p className="text-medium-paragraph text-[var(--color-content-default-secondary)] md:max-w-[620px] lg:max-w-[743px] lg2:max-w-[760px]">
+        <p className="body-text text-[var(--color-content-default-secondary)]">
           {step.lead}
         </p>
       </div>
@@ -61,10 +61,8 @@ export function SketchStep() {
           >
             <SketchSheet step={index} alt={alt} />
             <div className="flex flex-col gap-[var(--space-200)]">
-              <h3 className="font-bricolage-grotesque text-x-small-heading">
-                {title}
-              </h3>
-              <p className="text-medium-paragraph text-[var(--color-content-default-secondary)]">
+              <h3 className="part-title">{title}</h3>
+              <p className="body-text text-[var(--color-content-default-secondary)]">
                 {body}
               </p>
             </div>
@@ -77,11 +75,11 @@ export function SketchStep() {
         </CreateRuleButton>
         <a
           href={`#${HOW_IT_WORKS_SIX_THINGS_ID}`}
-          className={`md:shrink-0 ${TEXT_LINK_CLASS}`}
+          className={`text-small-paragraph md:shrink-0 ${TEXT_LINK_CLASS}`}
         >
           {sketch.settleFirst}
         </a>
-        <p>{sketch.privacy}</p>
+        <p className="body-text">{sketch.privacy}</p>
       </div>
     </StepSection>
   );
@@ -107,11 +105,9 @@ export function TalkStep() {
               <p className="text-medium-label text-[var(--color-content-default-brand-primary)] lg2:col-span-3">
                 {time}
               </p>
-              <h3 className="font-bricolage-grotesque text-x-small-heading md:text-small-heading lg2:col-span-3">
-                {title}
-              </h3>
+              <h3 className="part-title lg2:col-span-3">{title}</h3>
             </div>
-            <p className="col-span-full text-medium-paragraph text-[var(--color-content-default-secondary)] md:col-span-5 md:text-large-paragraph lg:col-span-1 lg2:col-span-6">
+            <p className="col-span-full body-text text-[var(--color-content-default-secondary)] md:col-span-5 lg:col-span-1 lg2:col-span-6">
               {body}
             </p>
           </li>
@@ -122,7 +118,7 @@ export function TalkStep() {
           <Button href={links.kit.href} size="large">
             {links.kit.text}
           </Button>
-          <p>{talk.kit}</p>
+          <p className="body-text">{talk.kit}</p>
         </div>
       ) : null}
     </StepSection>
@@ -136,19 +132,15 @@ export function AgreeStep() {
   return (
     <StepSection step={agree} node="27491:531138">
       <div className="flex flex-col gap-[var(--space-600)] md:gap-[var(--space-800)]">
-        <h3 className="font-bricolage-grotesque text-x-small-heading md:text-small-heading">
-          {agree.after.title}
-        </h3>
+        <h3 className="part-title">{agree.after.title}</h3>
         <ul className="page-cols gap-y-[var(--space-400)] md:gap-y-[var(--space-600)]">
           {agree.after.steps.map(({ title, body }) => (
             <li
               key={title}
               className="col-span-4 flex flex-col gap-[var(--space-150)] border-t border-[var(--color-border-default-tertiary)] pt-[var(--space-400)] md:gap-[var(--space-300)] md:pt-[var(--space-500)] lg:col-span-3"
             >
-              <h4 className="text-large-label lg:max-lg2:text-medium-label">
-                {title}
-              </h4>
-              <p className="text-medium-paragraph text-[var(--color-content-default-secondary)]">
+              <h4 className="text-medium-label">{title}</h4>
+              <p className="body-text text-[var(--color-content-default-secondary)]">
                 {body}
               </p>
             </li>

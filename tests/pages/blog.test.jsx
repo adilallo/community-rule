@@ -301,7 +301,7 @@ describe("BlogPostPage", () => {
     expect(article).not.toHaveClass("-mt-[var(--space-1200)]");
   });
 
-  it("applies responsive text sizing", async () => {
+  it("keeps the article text at one size on every screen", async () => {
     const BlogPostPageComponent = await BlogPostPage({
       params: { slug: "test-article" },
     });
@@ -310,9 +310,8 @@ describe("BlogPostPage", () => {
     const contentDiv = screen
       .getByText(/This is the article content/)
       .closest("div.post-body");
-    expect(contentDiv).toHaveClass("md:text-large-paragraph");
-    expect(contentDiv).toHaveClass("lg:text-x-large-paragraph");
-    expect(contentDiv).toHaveClass("xl:text-xx-large-paragraph");
+    expect(contentDiv).toHaveClass("text-medium-paragraph");
+    expect(contentDiv?.className).not.toMatch(/:text-/);
   });
 
   it("keeps the text to the page grid's reading width", async () => {
