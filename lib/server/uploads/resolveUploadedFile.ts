@@ -10,7 +10,7 @@ export type ResolvedUploadFile = {
   contentType: string;
 };
 
-const KNOWN_EXTENSIONS = [
+export const KNOWN_EXTENSIONS = [
   ".jpg",
   ".jpeg",
   ".png",

@@ -1,5 +1,11 @@
 import { randomUUID } from "node:crypto";
-import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { NextRequest } from "next/server";
@@ -235,6 +241,39 @@ describe.skipIf(databaseUrl === "")("Drafts after a finish on Postgres", () => {
     ).toMatchObject({ ruleId: rule.id, draftId: null });
   });
 
+  it.each(["finished", "deleted"])(
+    "keeps a file that another Rule shows when the draft is %s",
+    async (end) => {
+      const replaced = await uploadedPicture();
+      const picture = await uploadedPicture();
+      await save(answers({ communityAvatarUrl: replaced.url }));
+      const state = answers({ communityAvatarUrl: picture.url });
+      const { draft } = await save(state);
+      const other = await prisma.publishedRule.create({
+        data: {
+          title: "Harbor Repair Circle",
+          document: { communityAvatarUrl: replaced.url },
+        },
+      });
+      try {
+        const res =
+          end === "finished"
+            ? await finish(state, { revision: draft?.updatedAt })
+            : await deleteDraft();
+
+        expect(res.status).toBe(200);
+        expect(await reopen()).toBeNull();
+        await expectPicture(replaced.id, true);
+        expect(
+          await prisma.upload.findUnique({ where: { id: replaced.id } }),
+        ).toMatchObject({ ruleId: null, draftId: null });
+        await expectPicture(picture.id, end === "finished");
+      } finally {
+        await prisma.publishedRule.delete({ where: { id: other.id } });
+      }
+    },
+  );
+
   it("clears an unchanged draft after every mail failed", async () => {
     sendInviteMock.mockRejectedValue(new Error("refused"));
     const state = answers();
@@ -377,6 +416,21 @@ describe.skipIf(databaseUrl === "")("Drafts after a finish on Postgres", () => {
 
     expect(await reopen()).toBeNull();
     await expectPicture(picture.id, false);
+  });
+
+  it("keeps the row of a file it cannot delete, for the daily cleanup", async () => {
+    const picture = await uploadedPicture();
+    await save(answers({ communityAvatarUrl: picture.url }));
+    rmSync(filePath(picture.id));
+    mkdirSync(filePath(picture.id));
+
+    expect((await deleteDraft()).status).toBe(200);
+
+    expect(await reopen()).toBeNull();
+    await expectPicture(picture.id, true);
+    expect(
+      await prisma.upload.findUnique({ where: { id: picture.id } }),
+    ).toMatchObject({ ruleId: null, draftId: null });
   });
 
   it("lets a save that lands during the cleanup win, with the files both use", async () => {

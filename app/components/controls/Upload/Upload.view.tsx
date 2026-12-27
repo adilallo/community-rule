@@ -16,6 +16,7 @@ function UploadView({
   uploadButtonLabel,
   previewSrc,
   previewAlt,
+  onPreviewError,
   fileName,
   onClick,
   onDragOver,
@@ -67,6 +68,7 @@ function UploadView({
             <img
               src={previewSrc}
               alt={previewAlt}
+              onError={onPreviewError}
               className="h-full w-full object-cover"
             />
           </div>

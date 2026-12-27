@@ -105,7 +105,7 @@ export default function NotAllAtOnce() {
         </p>
         <ZineArt
           name="010-means"
-          alt="The sentence The means must match the ends in four black strips. A red pen strikes out the word must."
+          alt="The words The means must match the ends in four black strips. A red pen strikes out the word must."
           size={[328, 192]}
           phone={[230, 148]}
           className="absolute top-[calc(732*var(--u))] left-[calc(12*var(--u))] max-w-[calc(230*var(--u))] lg:top-[calc(662*var(--u))] lg:left-[calc(50*var(--u))] lg:max-w-[calc(328*var(--u))]"
@@ -136,7 +136,7 @@ export default function NotAllAtOnce() {
             NO
           </p>
           <ul className="mt-[46px] border-t border-current text-[38px] leading-[64px] font-medium tracking-[-0.042em] lg:col-span-4 lg:mt-31 lg:text-[42px] lg:leading-[84px]">
-            {["No coordinator.", "No dues.", "No vote."].map((no) => (
+            {["No structure.", "No roles.", "No money."].map((no) => (
               <li
                 key={no}
                 className="flex items-center gap-3.5 border-b border-current lg:gap-5"
@@ -147,22 +147,17 @@ export default function NotAllAtOnce() {
             ))}
           </ul>
           <h2 className={`mt-[87px] lg:col-span-full lg:mt-22 ${H2}`}>
-            The sentence <br />
-            that ends <br className="lg:hidden" />
-            groups
+            How flat <br />
+            groups die
           </h2>
           <div className={`mt-7 lg:mt-11 ${NARROW}`}>
             <p>
               The means must match the ends. Young groups hear it early. If we
-              want a world without bosses we cannot have a coordinator, and if
-              we want one without money we cannot charge dues. If we want a
-              world where nobody is outvoted we cannot vote, not even about the
-              snacks.
+              want a world without rules we cannot have structure, and if we
+              want one without bosses we cannot have roles. If we want a world
+              without money we cannot do bookkeeping, not even for the snacks.
             </p>
-            <p>
-              Used as a test at every meeting, the sentence breaks good groups
-              apart.
-            </p>
+            <p>Good groups break apart trying to live that way.</p>
           </div>
         </ZineGrid>
       </div>
@@ -358,16 +353,16 @@ export default function NotAllAtOnce() {
         <div className={`mt-7 lg:mt-11 ${WIDE}`}>
           <div>
             <p>
-              The sentence that ends groups gets the timing wrong too, because
-              as a test it asks a group to behave today as if the finished world
-              had already arrived. Most of the people who built the co-ops and
-              unions we inherited did not live to see the world they wanted, and
-              they built for people they would never meet.
+              No group can behave today as if the finished world had already
+              arrived. Most of the people who built the{" "}
+              <span className="whitespace-nowrap">co-ops</span> and unions we
+              inherited did not live to see the world they wanted, and they
+              built for people they would never meet.
             </p>
             <p>
-              So measure the work another way. Is the group still here after the
-              people who started it are gone? Is it still teaching people how to
-              run things together?
+              So measure the work by what lasts. Is the group still here after
+              the people who started it are gone? Is it still teaching people
+              how to run things together?
             </p>
           </div>
           <p>
@@ -673,8 +668,8 @@ export default function NotAllAtOnce() {
             className={`mt-16 max-w-[320px] text-[22px] leading-[30px] tracking-[-0.01em] sm:max-w-none lg:col-span-11 lg:text-[31px] lg:leading-[41px] [&_strong]:text-[18px]! lg:[&_strong]:text-[24px]! ${INDENT}`}
           >
             <p>
-              This page is for anyone who read The sentence that ends groups and
-              agreed. You have the ends right and the timing wrong.
+              This page is for anyone who wants the finished world now. You have
+              the ends right and the timing wrong.
             </p>
             <p>
               You arrived with the finished picture in your head and a group in

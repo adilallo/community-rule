@@ -80,8 +80,10 @@ vi.mock("../../lib/server/db", () => ({
     },
     adminRuleReadLog: { create: async () => ({}) },
     $executeRaw: async () => 1,
-    $transaction: async (run: (_tx: unknown) => unknown) =>
-      run((await import("../../lib/server/db")).prisma),
+    $transaction: async (work: unknown[] | ((_tx: unknown) => unknown)) =>
+      Array.isArray(work)
+        ? Promise.all(work)
+        : work((await import("../../lib/server/db")).prisma),
   },
 }));
 
