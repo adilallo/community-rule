@@ -410,7 +410,7 @@ const WEEKS = [
     weeks: "7 to 12",
     title: (
       <>
-        Keep <br className="md:hidden" />
+        Keep <br className="md:max-lg:hidden" />
         answering the old group.
       </>
     ),
@@ -436,8 +436,8 @@ const QUESTIONS: ReactNode[] = [
     tonight if the app locked?
   </>,
   <>
-    Which way to reach us <br className="md:hidden" />
-    do we keep open no matter what?
+    Which way to reach us <Whole>do we keep</Whole> <br />
+    open no matter what?
   </>,
   "Which one tool do we leave first, where do we go and on what date?",
   <>
