@@ -11,6 +11,10 @@ const PAGES = [
   "/privacy",
   "/terms",
   "/cookies",
+  "/site-map",
+  "/use-cases/mutual-aid-colorado",
+  "/use-cases/food-not-bombs",
+  "/use-cases/boulder-county-street-medics",
 ];
 
 test.describe("text at twice its size", () => {
