@@ -99,7 +99,7 @@ export function buildRuleStakeholderInviteMail(
   const description = clipCommunityInviteDescription(input.summary);
   const initials = communityInviteInitials(communityName);
   const countsLabel = inviteRuleCountsLabel(input.document);
-  const subject = `Read the Rule of ${communityName}`;
+  const subject = `Read ${possessive} Rule`;
   const intro = `${inviterEmail} invited you. This Rule sets out how the community talks, who belongs, how it decides and what happens when people disagree. ${agreementLine(input.agreement)}`;
   const suggest = `${SUGGEST_LEAD} ${
     howToSuggestChangesSentence(input.document) ||
@@ -107,7 +107,7 @@ export function buildRuleStakeholderInviteMail(
   }`;
   const privacy = `Every Rule starts private. Only the people ${communityName} invites can read it until the person who made it turns on a link that anyone can open. A Rule is public and featured only when a community asks us in writing.`;
   const ownLink =
-    "This link is only for you. It works once and logs in whoever opens it, so do not forward this email. To read the Rule again, log in at communityrule.info with this address.";
+    "This link is only for you. It works once. Anyone who opens it will be logged in as you, so do not forward this email. To read the Rule again, log in at communityrule.info with this address.";
   const copyLead =
     "Writing a Rule for another community? Make a copy of this one and change what does not fit.";
   const why = `You got this email because ${inviterEmail} invited this address to read ${possessive} Rule. If you do not know the community, you can ignore this email.`;
