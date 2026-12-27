@@ -31,6 +31,7 @@ describe("Figma tokens", () => {
     expect(decl("--color-border-invert-secondary")).toContain("gray-100");
     expect(decl("--color-border-invert-tertiary")).toContain("gray-300");
     expect(decl("--color-border-default-control")).toContain("gray-400");
+    expect(decl("--color-border-default-field")).toBe("#636363");
     expect(decl("--shadow-focus-default")).toContain("gray-900");
     expect(decl("--shadow-focus-invert")).toContain("gray-000");
     expect(css).not.toMatch(/--color-[a-z0-9-]+-light:/);

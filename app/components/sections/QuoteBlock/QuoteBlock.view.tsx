@@ -23,7 +23,7 @@ function QuoteBlockView({
 }: QuoteBlockViewProps) {
   if (config.statementLayout) {
     const statementTextClass =
-      "font-bricolage-grotesque text-x-small-heading text-[var(--color-surface-default-tertiary)] md:text-xx-large-heading";
+      "section-title text-[var(--color-surface-default-tertiary)]";
 
     return (
       <section
@@ -40,7 +40,7 @@ function QuoteBlockView({
               className={
                 statementStacked
                   ? `${statementTextClass} mb-0 flex w-full min-w-0 flex-col gap-[1lh] text-center`
-                  : `${statementTextClass} mb-0 flex w-full min-w-0 flex-col gap-9 text-center md:gap-[length:var(--text-xx-large-heading--line-height)] lg:block lg:gap-0`
+                  : `${statementTextClass} mb-0 flex w-full min-w-0 flex-col gap-[1lh] text-center lg:block lg:gap-0`
               }
             >
               <span className={statementStacked ? "block" : "block lg:inline"}>

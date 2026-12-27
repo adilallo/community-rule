@@ -21,8 +21,8 @@ export default function PressClosing() {
       />
       <Button
         href={PRESS_MAILTO}
-        size="small"
-        className="max-md:whitespace-normal md:button-l"
+        size="large"
+        className="max-md:whitespace-normal"
       >
         {closing.button}
       </Button>

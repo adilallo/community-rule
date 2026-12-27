@@ -16,11 +16,11 @@ export default function PressFacts() {
       <div className="col-span-full flex flex-col items-start gap-[var(--space-600)] rounded-[var(--radius-500)] bg-[var(--color-surface-default-secondary)] px-[var(--space-500)] py-[var(--space-600)] md:p-[var(--space-1000)] lg:col-span-7 lg2:col-span-8">
         <h2
           id="press-release-title"
-          className="font-bricolage-grotesque text-medium-heading text-[var(--color-content-default-primary)]"
+          className="section-title text-[var(--color-content-default-primary)]"
         >
           {release.title}
         </h2>
-        <p className="text-large-paragraph text-[var(--color-content-default-secondary)]">
+        <p className="body-text text-[var(--color-content-default-secondary)]">
           {release.body}
         </p>
         <Button
@@ -34,9 +34,7 @@ export default function PressFacts() {
         </Button>
       </div>
       <div className="col-span-full flex flex-col gap-[var(--space-200)] rounded-[var(--radius-500)] bg-[var(--color-surface-invert-brand-primary)] px-[var(--space-500)] py-[var(--space-600)] text-[var(--color-content-invert-primary)] md:px-[var(--space-800)] md:pt-[var(--space-800)] lg:col-span-5 lg2:col-span-4">
-        <h2 className="font-bricolage-grotesque text-small-heading">
-          {glance.title}
-        </h2>
+        <h2 className="section-title">{glance.title}</h2>
         <dl className="flex flex-col gap-[var(--space-200)]">
           {glance.facts.map((fact) => (
             <div

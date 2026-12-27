@@ -13,7 +13,7 @@ export function RelatedArticlesView({
       data-figma-node="19060:16163"
     >
       <h2
-        className={`text-center font-bricolage-grotesque text-medium-heading md:text-large-heading lg:text-xx-large-heading ${
+        className={`text-center section-title ${
           palette === "inverse"
             ? "text-[var(--color-content-invert-primary)]"
             : "text-[var(--color-content-default-primary)]"
