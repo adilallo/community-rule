@@ -985,7 +985,7 @@ export default function HowChaosConcentratesControl() {
               ["now-date", "Date"],
               ["now-written-in", "Written down in"],
             ].map(([name, label]) => (
-              <div key={name}>
+              <div key={name} className="print:break-inside-avoid">
                 <label htmlFor={name}>{label}</label>
                 <TypedBox
                   part={PART}
