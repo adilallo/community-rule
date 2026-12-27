@@ -206,6 +206,7 @@ describe("a copy beside the Rule it came from", () => {
     "Powered by People",
   ];
   const MAC = [
+    "What never waits",
     "Common ownership",
     "Joy",
     "Prefiguration",

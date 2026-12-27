@@ -9,7 +9,7 @@ import {
   PUBLISH_FALLBACK_OVERVIEW_CATEGORY,
   parseDocumentSectionsForDisplay,
 } from "./documentSections";
-import { resolveCoreValueId } from "./idAliases";
+import { idsThatTakeTheNewId, resolveCoreValueId } from "./idAliases";
 import { resolveMethodPresetIdFromLabel } from "./methodPresetFromLabel";
 import {
   communicationPresetFor,
@@ -213,6 +213,12 @@ function sectionFromStoredCoreValues(
   if (!Array.isArray(raw) || raw.length === 0) return null;
   const values: Array<{ id: string; label: string; entry: CommunityRuleEntry }> =
     [];
+  // Any other value becomes the community's own once the Rule is saved again,
+  // and would then change its place.
+  const libraryIds = idsThatTakeTheNewId(
+    raw.map((row) => nonEmptyTrimmed(row?.chipId) ?? ""),
+    resolveCoreValueId,
+  );
   for (const row of raw) {
     if (!row || typeof row !== "object") continue;
     const o = row as Record<string, unknown>;
@@ -228,7 +234,7 @@ function sectionFromStoredCoreValues(
         ? customFieldBlocksById?.[o.chipId]
         : undefined;
     values.push({
-      id: resolveCoreValueId(id) ?? id,
+      id: (libraryIds.has(id) && resolveCoreValueId(id)) || "",
       label,
       entry: valueEntry(
         label,
