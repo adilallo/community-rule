@@ -660,6 +660,7 @@ describe("the record of which words came from the library", () => {
   const document = {
     sections: [],
     decisionCardsWithLibrarySteps: ["changing-this-rule"],
+    membershipCardsWithLibrarySentences: ["open-admission"],
   };
 
   beforeEach(() => {
