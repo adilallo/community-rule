@@ -1,0 +1,16 @@
+{
+  "title": "Where is your community based?",
+  "description": "A city, county or state is enough. It does not appear on your Rule.",
+  "placeholder": "City, county or state",
+  "matchesLabel": "Places to pick from",
+  "oneMatch": "1 place matches.",
+  "manyMatches": "{count} places match.",
+  "notListed": "{words} is not on our list. Try a city or state. You can also keep what you wrote.",
+  "keep": "Keep {words}",
+  "searchFailed": "We cannot search for places right now. You can keep what you wrote or skip this question.",
+  "searchFailedFromCard": "We cannot search for places right now. You can keep what you wrote.",
+  "notPicked": "No place is picked yet. Pick one below, or press Skip.",
+  "notPickedFromCard": "No place is picked yet. Pick one below, or press Confirm to keep what you wrote.",
+  "tooShort": "Type at least two letters, or press Skip.",
+  "tooShortFromCard": "Type at least two letters, or press Confirm to keep what you wrote."
+}

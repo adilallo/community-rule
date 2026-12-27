@@ -90,7 +90,11 @@ test("says when it did not send, and offers it again when it was too soon", asyn
   const { server, toast } = await openMessage(page);
   const height = async () => (await toast.boundingBox())!.height;
   const first = await height();
+  const card = page.getByRole("heading", { name: "Fern Street Garden" });
+  const cardTop = async () => (await card.boundingBox())!.y;
   await page.clock.runFor(30_500);
+  await expect(toast).toContainText("Check your email");
+  const cardAt = await cardTop();
 
   server.answer = {
     status: 429,
@@ -109,7 +113,10 @@ test("says when it did not send, and offers it again when it was too soon", asyn
   server.answer = { status: 502, json: { error: { code: "mail_failed" } } };
   await again.click();
   await expect(toast).toContainText("The email did not send");
-  expect(await height()).toBe(first);
+  // A phone keeps no empty line, and this message is one line shorter there.
+  const onPhone = page.viewportSize()!.width < 640;
+  expect(await height()).toBe(onPhone ? 80 : first);
+  expect(Math.abs((await cardTop()) - cardAt)).toBeLessThanOrEqual(1);
   server.answer = { json: { ok: true } };
   await toast.getByRole("button", { name: "try again" }).click();
   await expect(toast).toContainText("Sent again");
@@ -153,6 +160,13 @@ for (const width of [640, 768, 1024, 1280]) {
     await expectSame("Still nothing at");
   });
 }
+
+test("has no empty line at 390", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const { toast } = await openMessage(page, "alma@fernstreet.example.org");
+  await expect(toast).toContainText("Check your email");
+  expect((await toast.boundingBox())!.height).toBe(94);
+});
 
 test("is gone once the person leaves the card", async ({ page }) => {
   const { toast } = await openMessage(page);

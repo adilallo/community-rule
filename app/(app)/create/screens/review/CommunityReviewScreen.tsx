@@ -41,7 +41,7 @@ export function CommunityReviewScreen() {
   const copy = useMessages().create.community;
   const { state, draftRead } = useCreateFlow();
   const mdUp = useCreateFlowMdUp();
-  const [rowRef, fits] = useFitsCreateFlowMain();
+  const [rowRef, fits] = useFitsCreateFlowMain(32);
 
   /**
    * Leftover pin from an older draft: go on to the template path. The pin stays
@@ -94,10 +94,17 @@ export function CommunityReviewScreen() {
   };
 
   return (
-    <CreateFlowStepShell className="pb-[var(--space-800)] pt-3 md:pb-[var(--space-800)] md:pt-11 lg:py-0 tall:lg:my-auto">
+    <CreateFlowStepShell
+      centered
+      className={
+        fits
+          ? "tall:lg:before:min-h-[var(--space-400)] tall:lg:after:min-h-[var(--space-400)]"
+          : ""
+      }
+    >
       <div
         ref={rowRef}
-        className={`flex w-full min-w-0 flex-col gap-[var(--space-600)] md:gap-[var(--space-1000)] lg:grid lg:grid-cols-12 lg:items-start lg:gap-x-[var(--space-600)] lg:py-[18px] ${
+        className={`flex w-full min-w-0 flex-col gap-[var(--space-600)] md:gap-[var(--space-1000)] lg:grid lg:grid-cols-12 lg:items-start lg:gap-x-[var(--space-600)] ${
           fits ? "tall:lg:items-center" : ""
         }`}
       >
@@ -107,6 +114,7 @@ export function CommunityReviewScreen() {
           <CreateFlowHeaderLockup
             title={copy.review.header.title}
             description={copy.review.header.description}
+            className="max-lg:pt-0"
           />
         </div>
         <div className="min-w-0 lg:col-span-8">

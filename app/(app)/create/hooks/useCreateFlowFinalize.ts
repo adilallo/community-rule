@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { buildPublishPayload } from "../../../../lib/create/buildPublishPayload";
+import { canonicalJson } from "../../../../lib/create/canonicalJson";
 import { answersVersion } from "../../../../lib/create/finishedAnswers";
 import { stateWithPendingCommunityAvatar } from "../../../../lib/create/flushPendingCommunityAvatar";
 import {
@@ -209,7 +210,12 @@ export function useCreateFlowFinalize({
         );
         return;
       }
-      const { title, summary, document: ruleDocument } = payloadResult;
+      const {
+        title,
+        summary,
+        document: ruleDocument,
+        communityPlace,
+      } = payloadResult;
       const finished = answersVersion(prepared.state);
       const pressed = answersVersion(state);
       const sourceRevision = draftUnread
@@ -381,7 +387,12 @@ export function useCreateFlowFinalize({
         const alreadyStored =
           sendUnfinished &&
           check.outcome === "maySave" &&
-          check.version === savedVersion;
+          check.version === savedVersion &&
+          // The version leaves out the kind and the place, and the kept copy
+          // does not have the picked place.
+          !communityPlace &&
+          sameRule !== null &&
+          canonicalJson(sameRule.document) === canonicalJson(ruleDocument);
         const updateResult =
           check.outcome === "loggedOut"
             ? ({ ok: false, status: 401, error: "" } as const)
@@ -391,6 +402,7 @@ export function useCreateFlowFinalize({
                   title,
                   summary: summary ?? null,
                   document: ruleDocument,
+                  ...(communityPlace ? { communityPlace } : {}),
                 });
         if (updateResult.ok === true) {
           if (!alreadyStored) {
@@ -426,13 +438,22 @@ export function useCreateFlowFinalize({
         // An unfinished send proves the Rule is theirs: they are logged out.
         const guestCannotUpdate =
           isGuest &&
-          !sendUnfinished &&
           (updateResult.status === 401 ||
             updateResult.status === 403 ||
             updateResult.status === 404);
-        if (!guestCannotUpdate) {
+        // An account's Rule is no leftover: its owner is logged out, and a new
+        // Rule would hold the changes while theirs silently misses them. A
+        // fresh copy has an account too, but nothing has named its owner yet.
+        const needsOwner =
+          guestCannotUpdate &&
+          Boolean(sameRule?.ownerEmail || sameRule?.copiedFromTitle);
+        if (!guestCannotUpdate || sendUnfinished || needsOwner) {
           setIsPublishing(false);
-          if (updateResult.status === 401 || (isGuest && sendUnfinished)) {
+          if (
+            updateResult.status === 401 ||
+            needsOwner ||
+            (isGuest && sendUnfinished)
+          ) {
             openLogin({
               variant: "default",
               nextPath: loginReturnPath,
@@ -454,6 +475,7 @@ export function useCreateFlowFinalize({
         title,
         summary,
         document: ruleDocument,
+        ...(communityPlace ? { communityPlace } : {}),
         ...(stakeholderEmails.length > 0 ? { stakeholderEmails } : {}),
         ...(isGuest ? { finishId: guestFinishId() } : {}),
         ...(isGuest || draftUnread

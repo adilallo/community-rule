@@ -123,6 +123,10 @@ TEST_DATABASE_URL=postgresql://… SESSION_SECRET=… BASE_URL=http://127.0.0.1:
   npx playwright test tests/e2e/opened-invitation.spec.ts --project=chromium
 ```
 
+**The place step** (`tests/e2e/community-place.spec.ts`): the test with the
+server's own list adds a place, finishes a Rule and takes the place out again.
+It needs `TEST_DATABASE_URL` too, and is skipped without it.
+
 Safari's engine turns `http://127.0.0.1` into `https` because of the site's
 security header, so `webkit` and `mobile` need an `https` address.
 

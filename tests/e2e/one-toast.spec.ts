@@ -52,6 +52,12 @@ for (const [width, height] of [
     await connection(page, "online");
     await expectOnlyToast(page, "Back online");
     await toasts(page).getByRole("button", { name: "Close" }).click();
+    await expectOnlyToast(page, "Check your email");
+    await page.clock.runFor(30_500);
+    await expect(
+      toasts(page).getByRole("button", { name: "send it again" }),
+    ).toBeVisible();
+    await toasts(page).getByRole("button", { name: "Close" }).click();
     await expect(toasts(page)).toHaveCount(0);
 
     await page.goto("/create/community-save", { waitUntil: "networkidle" });

@@ -28,7 +28,11 @@ import {
 import { useCreateFlowNavigation } from "./hooks/useCreateFlowNavigation";
 import { useKeepPlaceOnLayoutSwitch } from "./hooks/useKeepPlaceOnLayoutSwitch";
 import { useCommunityCardStep } from "./hooks/useCommunityCardStep";
+import { useCommunityPlaceStep } from "./hooks/useCommunityPlaceStep";
+import { CommunityPlaceAnswerProvider } from "./context/CommunityPlaceAnswerContext";
+import { placeButton, type SavedPlace } from "./utils/placeAnswer";
 import { useCreateFlowExit } from "./hooks/useCreateFlowExit";
+import { useDeckDraft } from "./hooks/useDeckDraft";
 import { useSaveLinkMessage } from "./hooks/useSaveLinkMessage";
 import { useCreateFlowFinalize } from "./hooks/useCreateFlowFinalize";
 import { useTemplateReviewActions } from "./hooks/useTemplateReviewActions";
@@ -116,6 +120,7 @@ import {
   CREATE_FLOW_FOOTER_MESSAGE_ID,
   CREATE_FLOW_NOTICES_ID,
   CREATE_FLOW_SCROLL_REGION_CLASS,
+  CREATE_FLOW_SMALL_FOOTER_BUTTON_CLASS,
   CREATE_FLOW_VIEWPORT_FRAME_CLASS,
 } from "./components/createFlowLayoutTokens";
 import {
@@ -167,6 +172,7 @@ import {
   CreateFlowToastProvider,
 } from "./context/CreateFlowToastContext";
 
+const NO_PLACE: SavedPlace = {};
 const DRAFT_TOO_LONG = /must contain at most|too_big|String must contain/i;
 
 /**
@@ -285,12 +291,24 @@ function CreateFlowLayoutContent({
     draftRead,
     draftSource,
   } = useCreateFlow();
+  const { state: storedOrShownState } = useDeckDraft();
   const onFirstStep = currentStep === FIRST_STEP;
   const hasDraft = createFlowStateHasAnswers(state);
   const draftStep = onFirstStep && hasDraft ? draftStepToContinue(state) : null;
   /** Going on would start a second draft over one nobody could read. */
   const isDraftUnread = onFirstStep && !hasDraft && draftSource === "unread";
   const returnToCard = useCommunityCardStep(currentStep, reviewReturnTarget);
+  const isPlaceFromCard = returnToCard !== null;
+  const { answer: placeAnswer, changeAnswer, confirmPlace } =
+    useCommunityPlaceStep(currentStep === "community-place", isPlaceFromCard);
+  const placeAnswerValue = useMemo(
+    () => ({
+      answer: placeAnswer,
+      onAnswerChange: changeAnswer,
+      fromCard: isPlaceFromCard,
+    }),
+    [placeAnswer, changeAnswer, isPlaceFromCard],
+  );
   const manageStakeholdersIntent =
     searchParams?.get(CREATE_FLOW_MANAGE_STAKEHOLDERS_QUERY) ===
     CREATE_FLOW_MANAGE_STAKEHOLDERS_VALUE;
@@ -600,6 +618,17 @@ function CreateFlowLayoutContent({
       shouldOfferCreateFlowSaveAndExit(
         currentStep,
         createFlowStateHasAnswers(state),
+      ));
+  /**
+   * The label only. `leave` waits for the draft itself, or it would save a page
+   * that is still empty.
+   */
+  const hasDraftToSave =
+    hasSomethingToSave ||
+    (!isDirectTemplateReviewEntry(pathname, searchParams) &&
+      shouldOfferCreateFlowSaveAndExit(
+        currentStep,
+        createFlowStateHasAnswers(storedOrShownState),
       ));
   /** Saving empties the page before the next one opens. Keep the label. */
   const [isLeaving, setIsLeaving] = useState(false);
@@ -1274,14 +1303,14 @@ function CreateFlowLayoutContent({
         cardsCount={customizeDialog?.cardsCount ?? 0}
         initialTitle={customizeDialog?.initial.title ?? ""}
         initialDescription={customizeDialog?.initial.communityContext ?? ""}
-        initialLocation={customizeDialog?.initial.communityLocation ?? ""}
+        initialPlace={customizeDialog?.initial ?? NO_PLACE}
         hideName={Boolean(customizeDialog?.initial.title.trim())}
         hideLogo={customizeDialog?.initial.hasLogo ?? false}
         hideDescription={Boolean(
           customizeDialog?.initial.communityContext.trim(),
         )}
-        hideLocation={Boolean(
-          customizeDialog?.initial.communityLocation.trim(),
+        hidePlace={Boolean(
+          customizeDialog?.initial.communityLocation?.trim(),
         )}
         onClose={closeCustomizeDialog}
         onContinue={confirmCustomizeDialog}
@@ -1291,7 +1320,7 @@ function CreateFlowLayoutContent({
         hasExport={canShareFinishedRule}
         hasEdit={finishedRule !== null}
         hasExit={!isEditRuleStep && !isTemplateReviewRoute}
-        saveDraftOnExit={hasSomethingToSave || isLeaving}
+        saveDraftOnExit={hasDraftToSave || isLeaving}
         onShare={
           isCompletedStep ? () => void handleOpenCompletedShareModal() : undefined
         }
@@ -1332,7 +1361,8 @@ function CreateFlowLayoutContent({
         />
       ) : null}
       {currentStep === "community-name" ||
-      currentStep === "community-context" ? (
+      currentStep === "community-context" ||
+      currentStep === "community-place" ? (
         <form
           id={CREATE_FLOW_TEXT_STEP_FORM_ID}
           className="hidden"
@@ -1349,11 +1379,11 @@ function CreateFlowLayoutContent({
               isCommunityContextStepBlocked(
                 currentStep,
                 state.communityContext,
-                state.communityLocation,
               )
             ) {
               return;
             }
+            if (currentStep === "community-place") confirmPlace();
             if (returnToCard) returnToCard({ keep: true });
             else goToNextStep();
           }}
@@ -1369,7 +1399,9 @@ function CreateFlowLayoutContent({
         <CommunitySaveErrorProvider value={communitySaveErrorValue}>
           <CreateFlowFinishingProvider finishing={isPublishing}>
             <CompletedNoticeContext.Provider value={completedNotice}>
-              {templatePathRedirect ? null : children}
+              <CommunityPlaceAnswerProvider value={placeAnswerValue}>
+                {templatePathRedirect ? null : children}
+              </CommunityPlaceAnswerProvider>
             </CompletedNoticeContext.Provider>
           </CreateFlowFinishingProvider>
         </CommunitySaveErrorProvider>
@@ -1458,7 +1490,9 @@ function CreateFlowLayoutContent({
                   {messages.create.templateReview.footer.customize}
                 </Button>
               </div>
-            ) : currentStep === "community-name" && nextStep ? (
+            ) : (currentStep === "community-name" ||
+                currentStep === "community-place") &&
+              nextStep ? (
               <Button
                 type="submit"
                 form={CREATE_FLOW_TEXT_STEP_FORM_ID}
@@ -1468,7 +1502,13 @@ function CreateFlowLayoutContent({
                 size="medium"
                 disabled={isPublishing}
               >
-                {footer.confirmName}
+                {
+                  footer[
+                    currentStep === "community-name"
+                      ? "confirmName"
+                      : placeButton(placeAnswer, isPlaceFromCard)
+                  ]
+                }
               </Button>
             ) : currentStep === "community-save" && nextStep ? (
               <div className="flex flex-wrap items-center justify-end gap-3">
@@ -1648,7 +1688,7 @@ function CreateFlowLayoutContent({
                   buttonType="ghost"
                   palette="default"
                   size="small"
-                  className="md:button-m"
+                  className={CREATE_FLOW_SMALL_FOOTER_BUTTON_CLASS}
                   disabled={
                     !sessionResolved ||
                     !draftRead ||
@@ -1669,7 +1709,7 @@ function CreateFlowLayoutContent({
                   buttonType="filled"
                   palette="default"
                   size="small"
-                  className="min-[390px]:button-m"
+                  className={CREATE_FLOW_SMALL_FOOTER_BUTTON_CLASS}
                   disabled={
                     !sessionResolved ||
                     !draftRead ||
@@ -1700,7 +1740,6 @@ function CreateFlowLayoutContent({
                   isCommunityContextStepBlocked(
                     currentStep,
                     state.communityContext,
-                    state.communityLocation,
                   )
                 }
                 onClick={() => {
@@ -1727,7 +1766,6 @@ function CreateFlowLayoutContent({
                     isCommunityContextStepBlocked(
                       currentStep,
                       state.communityContext,
-                      state.communityLocation,
                     )
                   ) {
                     return;
@@ -1772,6 +1810,10 @@ function CreateFlowLayoutContent({
           }
           backLabel={isEditRuleStep ? footer.cancelEdit : undefined}
           backDisabled={isPublishing}
+          smallBackOnPhones={
+            currentStep === "confirm-stakeholders" &&
+            !isConfirmStakeholdersManagePublished
+          }
           onBackClick={
             isEditRuleStep
               ? cancelEdit

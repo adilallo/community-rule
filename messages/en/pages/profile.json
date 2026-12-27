@@ -42,7 +42,7 @@
   "continueDraftNamed": "Continue {{title}}",
   "replaceDraft": {
     "title": "Replace the draft in progress?",
-    "description": "Continue opens the saved draft. The draft you have been working on will be replaced in this browser.",
+    "description": "Your draft will be deleted and cannot be brought back.",
     "proceed": "Continue saved draft",
     "cancel": "Keep my draft"
   },

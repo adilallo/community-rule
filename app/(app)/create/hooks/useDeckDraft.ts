@@ -9,8 +9,8 @@ const subscribeToNothing = () => () => {};
 
 /**
  * The draft a deck is laid out from. Until `draftRead` this is what the
- * browser has stored, good only for the size of the loading cards: the
- * account may still answer with another draft.
+ * browser has stored, good only for the size of the loading cards and the words
+ * on the exit button: the account may still answer with another draft.
  *
  * @returns The draft, and whether it is the one to show.
  *

@@ -56,6 +56,23 @@ describe("MultiSelect – behaviour specifics", () => {
     expect(screen.getByText("Test Label")).toBeInTheDocument();
   });
 
+  it("draws the question in medium weight", () => {
+    render(<MultiSelect options={defaultChipOptions} label="Where you work" />);
+    expect(
+      screen.getByText("Where you work").closest("[class*='font-medium']"),
+    ).not.toBeNull();
+  });
+
+  it("gives small chips 44 to press only when there is room around them", () => {
+    const { rerender } = render(
+      <MultiSelect options={defaultChipOptions} size="s" />,
+    );
+    const chip = () => screen.getByRole("button", { name: /Option 1/ });
+    expect(chip()).not.toHaveClass("before:-inset-y-[7px]");
+    rerender(<MultiSelect options={defaultChipOptions} size="s" gapSize="m" />);
+    expect(chip()).toHaveClass("before:-inset-y-[7px]");
+  });
+
   it("renders all chip options", () => {
     render(<MultiSelect options={defaultChipOptions} />);
     expect(screen.getByText("Option 1")).toBeInTheDocument();
