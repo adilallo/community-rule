@@ -152,8 +152,8 @@ export default function NotAllAtOnce() {
           </h2>
           <div className={`mt-7 lg:mt-11 ${NARROW}`}>
             <p>
-              The means must match the ends. Young groups hear it early. If we
-              want a world without rules we cannot have structure, and if we
+              The means must match the ends. New groups hear that early on. If
+              we want a world without rules we cannot have structure, and if we
               want one without bosses we cannot have roles. If we want a world
               without money we cannot do bookkeeping, not even for the snacks.
             </p>
@@ -407,8 +407,8 @@ export default function NotAllAtOnce() {
 
       <ZineGrid className="pt-18 lg:pt-32">
         <h2 className={`lg:col-span-full ${H2}`}>
-          Scale the Rule <br />
-          to the room
+          Fit the Rule <br />
+          to the group
         </h2>
         <div className={`mt-7 lg:mt-11 ${WIDE}`}>
           <div>
@@ -480,9 +480,9 @@ export default function NotAllAtOnce() {
               </RuleLine>
               <RuleLine number={5}>
                 <p>
-                  A conflict starts with the two people talking. Safety, shared
-                  money and power over the other person go straight to the
-                  members named to hear conflicts
+                  In a conflict the two people talk first. Anything about
+                  safety, shared money or power over the other person goes
+                  straight to the members named to hear conflicts
                 </p>
               </RuleLine>
             </ol>
@@ -515,7 +515,7 @@ export default function NotAllAtOnce() {
             one person. In a co-op lower the pay ratio. Take on work the group
             was paying someone else to do. Most can be undone if they break.
             Opening membership cannot be undone without shutting people out, so
-            give it more time and every member’s say.
+            take more time and make sure every member has a say.
           </p>
         </div>
       </ZineGrid>
@@ -720,8 +720,8 @@ export default function NotAllAtOnce() {
             for the next season.
           </p>
           <p>
-            The brake is the one objection that stops every step, and anyone in
-            a hurry can end up pressing it. The exodus Carson argues for in
+            One objection can stop every step, and anyone in a hurry can end up
+            being the one who makes it. The exodus Carson argues for in
             Interstitial needs these small steps. People leaving the old
             institutions need a place to walk to, and that takes a kitchen and a
             working set of books. A pure Rule will not feed anyone this winter.
