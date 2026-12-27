@@ -7,7 +7,10 @@ import {
   resetAnonymousDraftWriteTracking,
 } from "../../app/(app)/create/utils/anonymousDraftStorage";
 import { createFlowStateForEditingPublishedRule } from "../../lib/create/beginEditingPublishedRule";
-import { writeLastPublishedRule } from "../../lib/create/lastPublishedRule";
+import {
+  readLastPublishedRule,
+  writeLastPublishedRule,
+} from "../../lib/create/lastPublishedRule";
 import { readLogoDraft } from "../../lib/create/logoDraft";
 import {
   createFlowStateFromPublishedRule,
@@ -15,7 +18,6 @@ import {
 } from "../../lib/create/publishedDocumentToCreateFlowState";
 import type { CreateFlowState } from "../../app/(app)/create/types";
 import {
-  OLDER_SHARE,
   changingSteps,
   finishedRule as finishedRuleFrom,
   olderDecisionsRule,
@@ -27,7 +29,7 @@ import {
   screen,
 } from "../utils/test-utils";
 
-const readPublishedRuleDetail = vi.hoisted(() => vi.fn());
+const loadPublishedRuleDetail = vi.hoisted(() => vi.fn());
 
 const nav = vi.hoisted(() => ({
   pathname: "/create/edit-rule",
@@ -48,8 +50,14 @@ vi.mock("next/navigation", () => ({
 vi.mock("../../lib/create/api", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../lib/create/api")>()),
   fetchAuthSession: vi.fn(async () => ({ user: null })),
-  readPublishedRuleDetail,
+  loadPublishedRuleDetail,
 }));
+
+const ruleInThisTab = async () => ({
+  ok: true,
+  detail: { viewerIsOwner: true, rule: readLastPublishedRule() },
+});
+loadPublishedRuleDetail.mockImplementation(ruleInThisTab);
 
 const OWN_CARD = "b7c0a9f3-0000-4000-8000-000000000001";
 
@@ -184,7 +192,7 @@ describe.each(["edit-rule", "final-review"])(
 );
 
 describe("a draft opened before finished Rules kept their words", () => {
-  const older = olderDecisionsRule();
+  const older = olderDecisionsRule(0);
 
   beforeEach(() => {
     window.localStorage.clear();
@@ -221,13 +229,13 @@ describe("a draft opened before finished Rules kept their words", () => {
     );
     expect(saved.title).toBe("Elm Street Pantry");
     expect(saved.document).toEqual(kept.document);
-    expect(changingSteps(saved)).toContain(OLDER_SHARE);
+    expect(changingSteps(saved)).toBe(changingSteps(older));
     expect(storedDraft()).toHaveProperty("cardsKeepingStoredWords");
   });
 });
 
 describe("a draft opened before that, in a tab that has no copy of the Rule", () => {
-  const older = olderDecisionsRule();
+  const older = olderDecisionsRule(0);
 
   beforeEach(() => {
     window.localStorage.clear();
@@ -242,22 +250,24 @@ describe("a draft opened before that, in a tab that has no copy of the Rule", ()
 
   afterEach(() => {
     cleanup();
-    readPublishedRuleDetail.mockReset();
+    loadPublishedRuleDetail.mockImplementation(ruleInThisTab);
     window.localStorage.clear();
   });
 
   it("gets the Rule's own words from the server", async () => {
-    readPublishedRuleDetail.mockResolvedValue({
+    loadPublishedRuleDetail.mockResolvedValue({
       ok: true,
       detail: { rule: older, viewerIsOwner: true },
     });
     await renderFlow();
-    expect(readPublishedRuleDetail).toHaveBeenCalledWith(older.id);
-    expect(changingSteps(finishedRuleFrom(onScreen()))).toContain(OLDER_SHARE);
+    expect(loadPublishedRuleDetail).toHaveBeenCalledWith(older.id);
+    expect(changingSteps(finishedRuleFrom(onScreen()))).toBe(
+      changingSteps(older),
+    );
   });
 
   it("stays as it is while the Rule cannot be read", async () => {
-    readPublishedRuleDetail.mockResolvedValue({ ok: false });
+    loadPublishedRuleDetail.mockResolvedValue({ ok: false, reason: "failed" });
     await renderFlow();
     expect(onScreen().editingPublishedRuleId).toBe(older.id);
     expect(onScreen()).not.toHaveProperty("cardsKeepingStoredWords");

@@ -22,6 +22,7 @@ import Create from "../../../components/modals/Create";
 import { useMessages } from "../../../contexts/MessagesContext";
 import { useAskBeforeClosing } from "../../../hooks/useAskBeforeClosing";
 import type { ModalHeaderMenuItem } from "../../../components/modals/ModalHeader/ModalHeader.types";
+import { isEarlierValueText } from "../../../../lib/create/earlierLibraryWords";
 import type { CoreValueDetailEntry } from "../types";
 import ModalTextAreaField from "./ModalTextAreaField";
 import { ValueDialogStepCard } from "./ValueDialogStepCard";
@@ -38,8 +39,8 @@ export type ValueDialogProps = {
   draft: CoreValueDetailEntry;
   onDraftChange: (_next: CoreValueDetailEntry) => void;
   generateDraft?: CoreValueDetailEntry;
-  /** Meanings Generate draft inserted before the library changed them. */
-  earlierMeanings?: readonly string[];
+  /** Tells words Generate draft inserted before the library changed them. */
+  libraryId?: string | null;
   onClose: () => void;
   onConfirm: () => void;
   onDeselect?: () => void;
@@ -60,7 +61,7 @@ function ValueDialogComponent({
   draft,
   onDraftChange,
   generateDraft,
-  earlierMeanings,
+  libraryId = null,
   onClose,
   onConfirm,
   onDeselect,
@@ -219,7 +220,9 @@ function ValueDialogComponent({
               onChange={(meaning) => onDraftChange({ ...draft, meaning })}
               placeholder={t.placeholder}
               generateDraftText={generateDraft?.meaning}
-              earlierDraftTexts={earlierMeanings}
+              isEarlierDraftText={(words) =>
+                isEarlierValueText(libraryId, "meaning", words)
+              }
               generateDraftLabel={draftField.generateDraft}
               generateDraftHint={t.generateDraftHint}
               filledHint={draftField.communityWords}
@@ -235,6 +238,9 @@ function ValueDialogComponent({
               onChange={(signals) => onDraftChange({ ...draft, signals })}
               placeholder={t.placeholder}
               generateDraftText={generateDraft?.signals}
+              isEarlierDraftText={(words) =>
+                isEarlierValueText(libraryId, "signals", words)
+              }
               generateDraftLabel={draftField.generateDraft}
               generateDraftHint={t.generateDraftHint}
               filledHint={draftField.communityWords}

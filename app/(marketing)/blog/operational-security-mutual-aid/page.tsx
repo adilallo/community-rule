@@ -205,9 +205,9 @@ export default function WhoHoldsTheKeys() {
           <p>
             This zine covers accounts, records and phones. It leaves out keeping
             people safe at events. Most groups run on a Google account, a group
-            chat, phones from a carrier and a payment app. Keep them for now.
-            Whether to leave them is the question of{" "}
-            <ZineLink number="008">008 Could We Leave Tomorrow?</ZineLink>
+            chat, phones from a carrier and a payment app. Keep them for now.{" "}
+            <ZineLink number="008">008 Could We Leave Tomorrow?</ZineLink> is
+            about whether to leave them.
           </p>
           <p>
             If your group is a target of surveillance, treat these pages as a
@@ -246,7 +246,9 @@ export default function WhoHoldsTheKeys() {
             Prosecutors dropped the money laundering counts in September 2024,
             and a judge dismissed the racketeering charges on 30 December 2025.
             Georgia’s attorney general appealed, and in February 2026 the
-            Georgia Court of Appeals agreed to hear the case.
+            Georgia Court of Appeals agreed to hear the case. In April 2026 the
+            three asked a court to throw out the charity fraud charge too. When
+            we checked in December 2026 we had found no ruling on either.
           </p>
           <p>
             Your group keeps records too. Many groups keep theirs on group chats
@@ -407,8 +409,8 @@ export default function WhoHoldsTheKeys() {
             turn on disk encryption.
           </p>
           <p>
-            Keep one encrypted backup off site. Laptops die and take the only
-            copy with them.
+            Keep one encrypted backup off site. Laptops die, and if yours holds
+            the only copy you lose everything on it.
           </p>
         </div>
         <ZineArt
@@ -573,11 +575,11 @@ export default function WhoHoldsTheKeys() {
           <p>
             <strong>Disappearing messages.</strong> Set them to a week for
             logistics and a day for anything about one person, unless that
-            person asks to keep it.{" "}
+            person asks to keep it. See{" "}
             <a href="#when-something-goes-wrong" className={LINK}>
               When something goes wrong
             </a>{" "}
-            says when to turn them off.
+            for when to turn them off.
           </p>
           <p>
             <strong>No records in the chat.</strong> Chat is for talk. Copy
@@ -587,9 +589,9 @@ export default function WhoHoldsTheKeys() {
           <p>
             Signal cannot help when a phone is unlocked in someone’s hand, a
             member takes screenshots or a photo shows faces and a street sign.
-            On WhatsApp the words are encrypted. Meta still keeps who talked to
-            whom and when. If your group stays there, turn on encrypted backups
-            and keep the roster somewhere else.
+            On WhatsApp the words are encrypted. Meta still keeps a record of
+            who talked to whom and when. If your group stays there, turn on
+            encrypted backups and keep the roster somewhere else.
           </p>
           <p>
             A big chat with open membership is public whatever the app says, so
@@ -668,11 +670,7 @@ export default function WhoHoldsTheKeys() {
             Check any request for money or passwords through another channel. Do
             not reply. Never log in from a link. A password manager will not
             fill your password into a fake site, which is one more reason to
-            keep every login in the vault from{" "}
-            <a href="#nobody-holds-the-keys-alone" className={LINK}>
-              Nobody holds the keys alone
-            </a>
-            .
+            keep every login in the group’s password manager.
           </p>
         </div>
       </ZineGrid>
@@ -757,18 +755,37 @@ export default function WhoHoldsTheKeys() {
               Write down now who the group will call, a lawyer first and then
               the Access Now Digital Security Helpline.
             </p>
+            <p>
+              A letter asking for records may not be an order, but show it to a
+              lawyer before you answer. A subpoena orders whoever holds the
+              records to hand them over. Call the lawyer the day it comes,
+              because the time to object can be two weeks or less.
+            </p>
+            <p>
+              A search warrant from a court lets police search and seize. Ask to
+              see it, but do not stand in the way. Say you do not consent to
+              anything beyond it, then call the lawyer.
+            </p>
           </div>
-          <p className="mt-[14.4px] lg:col-span-6 lg:mt-[79px]">
-            A letter asking for records is not an order. A subpoena orders you
-            to hand records over, but you can wait for a lawyer as long as you
-            do not let its date pass. A warrant lets police search and seize,
-            and you cannot refuse it or stand in the way. Say you do not consent
-            to anything beyond it, then call the lawyer. Once legal paper
-            arrives or a lawsuit or investigation looks likely, turn off
-            disappearing messages and stop every scheduled deletion until the
-            lawyer says otherwise. Deleting records to keep them from a case can
-            be a crime even before any paper comes.
-          </p>
+          <div className={`mt-[14.4px] lg:col-span-6 lg:mt-[79px] ${TEXT}`}>
+            <p>
+              ICE also writes warrants and subpoenas that no judge signed. Those
+              alone do not make you open your home or hand over records that
+              day, but they still need a lawyer’s answer. ICE has claimed it can
+              force its way in with some of them and courts have not settled it.
+              If agents come in anyway, step back, say you do not consent and
+              never lie.
+            </p>
+            <p>
+              Once legal paper arrives, or a lawsuit, an arrest, an immigration
+              case or an investigation looks likely, turn off disappearing
+              messages and stop every scheduled deletion until the lawyer says
+              otherwise. Do not delete the app. Do not hide or move records.
+              Destroying or hiding them to keep them from a case can be a crime
+              even before any paper comes, and even if the case is about someone
+              else.
+            </p>
+          </div>
         </ZineGrid>
       </div>
 

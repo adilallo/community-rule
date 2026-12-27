@@ -11,7 +11,7 @@ const createSessionForUserMock = vi.fn();
 const setSessionCookieMock = vi.fn();
 const draftFindUniqueMock = vi.fn();
 const draftUpsertMock = vi.fn();
-const linkUploadsToDraftMock = vi.fn();
+const claimUploadsForDraftMock = vi.fn();
 
 vi.mock("../../lib/server/env", () => ({
   isDatabaseConfigured: () => isDatabaseConfiguredMock(),
@@ -29,7 +29,8 @@ vi.mock("../../lib/server/session", () => ({
 }));
 
 vi.mock("../../lib/server/uploads/linkUploads", () => ({
-  linkUploadsToDraft: (...args: unknown[]) => linkUploadsToDraftMock(...args),
+  claimUploadsForDraft: (_db: unknown, ...args: unknown[]) =>
+    claimUploadsForDraftMock(...args),
 }));
 
 vi.mock("../../lib/server/db", () => {
@@ -68,7 +69,7 @@ beforeEach(() => {
   setSessionCookieMock.mockReset();
   draftFindUniqueMock.mockReset();
   draftUpsertMock.mockReset();
-  linkUploadsToDraftMock.mockReset();
+  claimUploadsForDraftMock.mockReset();
 
   deleteMock.mockResolvedValue({ count: 1 });
   draftFindUniqueMock.mockResolvedValue(null);
@@ -260,6 +261,7 @@ describe("POST /api/auth/magic-link/verify with a guest draft", () => {
       expiresAt: new Date(Date.now() + 60_000),
       nextPath: "/create/review?syncDraft=1",
       draftPayload,
+      draftUploadIds: ["logo-1"],
     });
     upsertMock.mockResolvedValue({ id: "u1", email: "a@b.c" });
     draftUpsertMock.mockResolvedValue({
@@ -283,11 +285,19 @@ describe("POST /api/auth/magic-link/verify with a guest draft", () => {
       create: { userId: "u1", payload: draftPayload },
       update: { payload: draftPayload },
     });
-    expect(linkUploadsToDraftMock).toHaveBeenCalledWith({
+    expect(claimUploadsForDraftMock).toHaveBeenCalledWith({
       draftId: "d1",
       payload: draftPayload,
       userId: "u1",
+      linkUploadIds: ["logo-1"],
     });
+  });
+
+  it("logs nobody in when the draft's files cannot be linked", async () => {
+    claimUploadsForDraftMock.mockRejectedValue(new Error("database"));
+    const res = await spend();
+    expect(res.headers.get("location")).toContain("/login?error=server");
+    expect(createSessionForUserMock).not.toHaveBeenCalled();
   });
 
   it("does not replace a fuller account draft with an empty one", async () => {
@@ -371,6 +381,7 @@ describe("POST /api/auth/magic-link/verify with a guest draft", () => {
       const res = await spend(keep);
       expect(res.headers.get("location")).toBe("https://x.test/profile");
       expect(draftUpsertMock).not.toHaveBeenCalled();
+      expect(claimUploadsForDraftMock).not.toHaveBeenCalled();
       expect(setSessionCookieMock).toHaveBeenCalled();
     });
 

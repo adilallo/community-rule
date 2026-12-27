@@ -13,6 +13,7 @@ import {
   resolveCreateFlowBackTarget,
   shouldOfferCreateFlowSaveAndExit,
   templatePathSkippedCommunityRedirect,
+  draftStepAfterLink,
   draftStepToContinue,
   draftStepToKeep,
   isDirectTemplateReviewEntry,
@@ -57,6 +58,15 @@ describe("flowSteps", () => {
     );
     expect(resumeCreateFlowStep({})).toBe("informational");
     expect(resumeCreateFlowStep(null)).toBe("informational");
+  });
+
+  it("resumeCreateFlowStep opens an edit on the finished Rule", () => {
+    expect(
+      resumeCreateFlowStep({
+        currentStep: "core-values",
+        editingPublishedRuleId: "rule-1",
+      }),
+    ).toBe("edit-rule");
   });
 
   it("isValidStep allows branch-only edit-rule URL segment", () => {
@@ -197,6 +207,35 @@ describe("flowSteps", () => {
     expect(draftStepToKeep(FIRST_STEP, draft)).toBe("core-values");
     expect(draftStepToKeep("community-size", draft)).toBe("community-size");
     expect(draftStepToKeep(FIRST_STEP, {})).toBe(FIRST_STEP);
+  });
+
+  it("takes a draft from a login link only to a later step", () => {
+    expect(draftStepAfterLink("review", { currentStep: "core-values" })).toBe(
+      "core-values",
+    );
+    expect(
+      draftStepAfterLink("community-name", { currentStep: "community-save" }),
+    ).toBe("review");
+    for (const currentStep of [
+      undefined,
+      "community-name",
+      "community-save",
+      "review",
+      "completed",
+    ] as const) {
+      expect(draftStepAfterLink("review", { currentStep })).toBeNull();
+    }
+    expect(
+      draftStepAfterLink("review", {
+        currentStep: "core-values",
+        editingPublishedRuleId: "rule-1",
+      }),
+    ).toBeNull();
+    for (const page of [null, "edit-rule"] as const) {
+      expect(
+        draftStepAfterLink(page, { currentStep: "core-values" }),
+      ).toBeNull();
+    }
   });
 
   it("templatePathMode composes with skipCommunitySave", () => {

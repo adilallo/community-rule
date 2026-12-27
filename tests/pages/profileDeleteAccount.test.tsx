@@ -29,7 +29,7 @@ const fetchMyPublishedRules = vi.hoisted(() => vi.fn());
 const fetchServerDraftForProfile = vi.hoisted(() => vi.fn());
 const deleteAccount = vi.hoisted(() => vi.fn());
 const duplicatePublishedRule = vi.hoisted(() => vi.fn());
-const readPublishedRuleDetail = vi.hoisted(() => vi.fn());
+const loadPublishedRuleDetail = vi.hoisted(() => vi.fn());
 const downloadStoredRuleAsMarkdown = vi.hoisted(() => vi.fn());
 
 vi.mock("../../lib/create/api", () => ({
@@ -42,7 +42,7 @@ vi.mock("../../lib/create/api", () => ({
   fetchPublishedRuleDetail: vi.fn(),
   fetchServerDraftForProfile,
   logout: vi.fn(),
-  readPublishedRuleDetail,
+  loadPublishedRuleDetail,
   requestEmailChange: vi.fn(),
   respondToPendingGuestClaims: vi.fn(),
 }));
@@ -59,7 +59,7 @@ afterEach(() => {
   fetchServerDraftForProfile.mockReset();
   deleteAccount.mockReset();
   duplicatePublishedRule.mockReset();
-  readPublishedRuleDetail.mockReset();
+  loadPublishedRuleDetail.mockReset();
   downloadStoredRuleAsMarkdown.mockReset();
   testRouter.push.mockReset();
   testRouter.refresh.mockReset();
@@ -353,7 +353,7 @@ describe("Profile delete account, the export list", () => {
 });
 
 describe("Profile delete account, a draft that changes a dated Rule", () => {
-  const older = olderDecisionsRule();
+  const older = olderDecisionsRule(0);
   const draftState = createFlowStateOpenedWithTodaysWords(
     older,
   ) as CreateFlowState;
@@ -397,12 +397,15 @@ describe("Profile delete account, a draft that changes a dated Rule", () => {
     );
 
   test("prints the Rule's own words, and nothing while they cannot be read", async () => {
-    readPublishedRuleDetail.mockResolvedValueOnce({ ok: false, status: 503 });
+    loadPublishedRuleDetail.mockResolvedValueOnce({
+      ok: false,
+      reason: "failed",
+    });
     const { dialog, press } = await downloadDraft();
     await within(dialog).findByText(messages.pages.profile.actionError);
     expect(downloadStoredRuleAsMarkdown).not.toHaveBeenCalled();
 
-    readPublishedRuleDetail.mockResolvedValueOnce({
+    loadPublishedRuleDetail.mockResolvedValueOnce({
       ok: true,
       detail: { rule: older, viewerIsOwner: true },
     });
@@ -414,7 +417,10 @@ describe("Profile delete account, a draft that changes a dated Rule", () => {
   });
 
   test("still downloads the draft when its Rule is gone", async () => {
-    readPublishedRuleDetail.mockResolvedValue({ ok: false, status: 404 });
+    loadPublishedRuleDetail.mockResolvedValue({
+      ok: false,
+      reason: "notFound",
+    });
     await downloadDraft();
     await waitFor(() =>
       expect(downloadStoredRuleAsMarkdown).toHaveBeenCalledTimes(1),

@@ -90,7 +90,7 @@ const SPEEDS: { name: string; note: string; text: string }[] = [
   {
     name: "Do it and tell.",
     note: "do-it-and-tell",
-    text: "Reversible but it touches everyone. Rearrange the storage room or move the pickup by half an hour, then post the change where everyone sees it before the next shift.",
+    text: "Reversible but it affects everyone. Rearrange the storage room or move the pickup by half an hour, then post the change where everyone sees it before the next shift.",
   },
   {
     name: "Ask first.",
@@ -100,7 +100,7 @@ const SPEEDS: { name: string; note: string; text: string }[] = [
   {
     name: "Decide together.",
     note: "decide-together",
-    text: "Leases, hires, pay, the conditions for joining, removing a member and taking the city’s grant. These are hard to undo and touch everyone. Any change to the Rule belongs here too, and so does splitting a month’s aid money when more people ask than the group can cover.",
+    text: "Leases, hires, pay, the conditions for joining, removing a member and taking the city’s grant. These are hard to undo and affect everyone. Any change to the Rule belongs here too, and so does splitting a month’s aid money when more people ask than the group can cover.",
   },
 ];
 
@@ -173,7 +173,7 @@ const TROUBLE: { name: string; text: ReactNode }[] = [
   },
   {
     name: "Consensus fatigue.",
-    text: "Four meetings to pick a logo means the group skipped the four speeds, because a logo is Do it and tell for whoever offered to draw it.",
+    text: "If it takes four meetings to pick a logo, the group never sorted the decision first. A logo is Do it and tell for whoever offered to draw it.",
   },
   {
     name: "The quiet exit.",
@@ -185,12 +185,8 @@ const TROUBLE: { name: string; text: ReactNode }[] = [
       <>
         Without a boss somebody still has to check that jobs get done, and
         checking on a friend feels like bossing. Agree ahead of time on the
-        steps for when someone does not do what they said, like the new member
-        in{" "}
-        <a href="#who-decides" className={LINK}>
-          Who decides
-        </a>{" "}
-        who keeps missing shifts.
+        steps for when someone does not do what they said, like a new member who
+        keeps missing shifts.
       </>
     ),
   },
@@ -328,9 +324,9 @@ export default function RolesYesBossesNo() {
             <p>
               Ask how hard the decision is to undo. A rice order can change next
               week, while a lease, a hire, a public statement or a name on the
-              bank account is hard to take back. Then ask who it touches. Moving
-              one person’s shift needs fewer voices than changing everyone’s
-              pay.
+              bank account is hard to take back. Then ask who it affects. Fewer
+              people need a say in moving one person’s shift than in changing
+              everyone’s pay.
             </p>
           </div>
         </ZineGrid>
@@ -354,7 +350,7 @@ export default function RolesYesBossesNo() {
         </ul>
         <ZineArt
           name="001-sort-a-decision"
-          alt="A grid of four fields sorts a decision by how hard it is to undo and who it touches. Just do it holds one note, Ask first holds three, Do it and tell holds five and Decide together holds a tall stem crowded with notes."
+          alt="A grid of four fields sorts a decision by how hard it is to undo and who it affects. Just do it holds one note, Ask first holds three, Do it and tell holds five and Decide together holds a tall stem crowded with notes."
           size={[564, 800]}
           phone={[350, 541]}
           className="mt-[50px] max-w-[564px] lg:col-span-6 lg:col-start-6 lg:mt-0"
@@ -394,10 +390,10 @@ export default function RolesYesBossesNo() {
           <p>
             Ordinary spending needs dollar amounts too. For example, any member
             can spend up to fifty dollars from petty cash without asking, as
-            long as they keep the receipt. Up to five hundred dollars takes two
-            other members agreeing in the group’s chat thread, and anything over
-            five hundred goes to the full meeting. Read the numbers aloud once a
-            year and raise them when prices rise.
+            long as they keep the receipt. Spending up to five hundred dollars
+            needs two other members to agree in the group’s chat thread, and
+            anything over five hundred goes to the full meeting. Read the
+            numbers aloud once a year and raise them when prices rise.
           </p>
         </div>
         <div className="mt-12 mb-10 lg:col-span-9 lg:col-start-3 lg:mb-20">
@@ -455,11 +451,11 @@ export default function RolesYesBossesNo() {
             amends it until everyone can live with it, though a member who still
             disagrees can stand aside or block. Standing aside says “I will not
             help and I will not stop you,” while a block says “This crosses a
-            line for the whole group.” Consensus leaves no outvoted side. Keep
+            line for the whole group.” With consensus nobody gets outvoted. Keep
             it for decisions that only work when everyone is behind them, such
             as the group’s purpose and its name. Joining follows the conditions
             written in the Rule, so one block cannot keep a newcomer out.
-            Removal has its own vote in{" "}
+            Removing a member takes a separate vote, explained under{" "}
             <a href="#trouble" className={LINK}>
               Trouble
             </a>
@@ -545,9 +541,9 @@ export default function RolesYesBossesNo() {
         <p>
           Delegation fits finance, finding candidates for a new hire, the
           pickups in a food group and, in a tenant union, dealings with the
-          landlord. Send two to the landlord, because a member who goes alone
-          becomes the one the landlord pressures. The two agree to nothing on
-          the call and report back to the members.
+          landlord. Send two members to the landlord, because a member who goes
+          alone becomes the one the landlord pressures. The two agree to nothing
+          on the spot and report back to the members.
         </p>
       </Method>
       <Method

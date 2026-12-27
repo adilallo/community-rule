@@ -106,8 +106,8 @@ const PRINCIPLES = [
     word: "SHARE",
     rule: (
       <>
-        <strong>Share the keys.</strong> Put every password and account in two
-        hands, each with their own login wherever the service allows it, as{" "}
+        <strong>Share the keys.</strong> Give every password and account to two
+        people, each with their own login wherever the service allows it, as{" "}
         <ZineLink number="002">002 Who Holds the Keys</ZineLink> shows. At the
         bank, add a second signer. Make sure two members know every outside
         contact. A second holder is a second way to lose a key, so choose both
@@ -301,16 +301,16 @@ export default function HowChaosConcentratesControl() {
       <ZineGrid className={ROW}>
         <p className="lg:col-span-5">
           Ask each member to draw a line to everyone they discussed group
-          business with outside meetings in the last month, as{" "}
+          business with outside meetings in the last month. The steps are under{" "}
           <a href="#draw-it" className={LINK}>
             Draw it
-          </a>{" "}
-          sets out. The lines clump into tight knots. They gather around the
-          people who started the group or already knew each other, and those
-          members text each other the night before. By the time the meeting
-          opens the decision is already half made. The meeting approves what the
-          side chat decided, and the people outside the chat go home thinking
-          they took part.
+          </a>
+          . The lines clump into tight knots. They gather around the people who
+          started the group or already knew each other, and those members text
+          each other the night before. By the time the meeting opens the
+          decision is already half made. The meeting approves what the side chat
+          decided, and the people outside the chat go home thinking they took
+          part.
         </p>
         <figure className="lg:col-span-6 lg:col-start-7">
           <ZineArt
@@ -527,12 +527,13 @@ export default function HowChaosConcentratesControl() {
             test of a friendship.
           </p>
           <p className="mt-3.5!">
-            When the clump burns out or moves away, it takes the keys and the
-            memory, and the members left behind find out they were never inside
-            the group that decided. A mutual aid network can feed a neighborhood
-            through a winter and then shrink to a few tired people and a social
-            media page nobody posts to. A co-op can stop growing because new
-            members cannot learn jobs that live in one person’s head.
+            When those few burn out or move away, they take the keys with them
+            and nobody else knows what was decided. The members left behind find
+            out they were never inside the group that decided. A mutual aid
+            network can feed a neighborhood through a winter and then shrink to
+            a few tired people and a social media page nobody posts to. A co-op
+            can stop growing because new members cannot learn jobs that live in
+            one person’s head.
           </p>
         </div>
         <div className={`lg:mt-[150px] ${COST}`}>
@@ -589,10 +590,10 @@ export default function HowChaosConcentratesControl() {
           className={`text-[22px] leading-8 font-medium tracking-[-0.012em] lg:order-last lg:col-span-5 lg:col-start-8 lg:text-[29px] lg:leading-[41px] lg:tracking-[-0.007em] ${SANS}`}
         >
           A structure members can see is fairer, and it lets a group hand work
-          over and keep going when one member moves away or quits. A hidden
-          structure can do neither. Start there when you talk to the key
-          holders. Ask them how many more pickups could run if two more people
-          could open the van, and how much less work would land on them.
+          over and keep going when one member moves away or quits. A group with
+          a hidden structure can do neither. Start with that when you talk to
+          the key holders. Ask them how many more pickups could run if two more
+          people could open the van, and how much less work would land on them.
         </p>
         <ZineArt
           name="007-m2-missing"
@@ -806,10 +807,10 @@ export default function HowChaosConcentratesControl() {
           <div className="lg:col-span-6 lg:mt-6">
             <p>
               Say the group has asked a member three times to share a key and
-              the key has not moved. Ask what is in the way. Often the holder
-              has nobody ready to take it or no time to teach. If it still does
-              not move, make holding that key a role with a term, then use the
-              steps for a missed job in{" "}
+              they still have not shared it. Ask what is in the way. Often the
+              holder has nobody ready to take it or no time to teach. If they
+              still do not share it, make holding that key a role with a term,
+              then use the steps for a missed job in{" "}
               <ZineLink number="001">001 Roles, Yes. Bosses, No</ZineLink>.
             </p>
             <p>

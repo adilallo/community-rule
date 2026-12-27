@@ -417,14 +417,14 @@ describe("a library card", () => {
   });
 
   it("shows a note to the writer beside the box, never as its text", async () => {
-    openDeck(DecisionApproachesScreen, {
-      selectedDecisionApproachIds: ["spending-limits"],
+    openDeck(MembershipMethodsScreen, {
+      selectedMembershipMethodIds: ["worker-owner-candidacy"],
     });
-    await openCard("spending-limits");
-    await press("Core principle");
+    await openCard("worker-owner-candidacy");
+    await press("How it works");
     expect(box()).toHaveValue("");
     expect(box()).toHaveAccessibleDescription(
-      /These limits suit a small group with no yearly budget/,
+      /Candidacy runs from six months to three years/,
     );
   });
 });
@@ -467,7 +467,7 @@ describe("a card in the Rule", () => {
     expect(state.selectedCommunicationMethodIds).toEqual([]);
     expect(cardOnDeck("signal")).not.toHaveTextContent("SELECTED");
     expect(
-      screen.getByText("Signal is out of your Rule."),
+      screen.getByText("Signal was removed from your Rule."),
     ).toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "Close" }),
@@ -477,7 +477,7 @@ describe("a card in the Rule", () => {
     expect(cardOnDeck("signal")).toHaveTextContent("SELECTED");
     expect(cardOnDeck("signal")).toHaveFocus();
     expect(
-      screen.queryByText("Signal is out of your Rule."),
+      screen.queryByText("Signal was removed from your Rule."),
     ).not.toBeInTheDocument();
   });
 
@@ -648,6 +648,39 @@ describe("a card in the Rule", () => {
   });
 });
 
+describe("Enter in a name", () => {
+  it("goes back to the agreement, as Done does", async () => {
+    openDeck(CommunicationMethodsScreen, SAVED_SIGNAL);
+    await user.click(cardOnDeck("signal"));
+    await press("Edit name and summary");
+    const name = within(dialog()).getByRole("textbox", { name: "Name" });
+    await user.clear(name);
+    await user.type(name, "Our phone tree{Enter}");
+    expect(button("Edit name and summary")).toHaveFocus();
+    expect(
+      within(dialog()).getByRole("heading", { name: "Our phone tree" }),
+    ).toBeInTheDocument();
+  });
+
+  it("adds an agreement the community writes, and only once it has a name", async () => {
+    openDeck(CommunicationMethodsScreen);
+    await user.click(screen.getByRole("button", { name: /^See all/ }));
+    await user.click(
+      screen.getByRole("button", { name: /^Write your own agreement/ }),
+    );
+    const name = within(dialog()).getByRole("textbox", {
+      name: "Name this agreement",
+    });
+    await user.type(name, "{Enter}");
+    expect(dialog()).toBeInTheDocument();
+    await user.type(name, "Radio net{Enter}");
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
+    expect(state.selectedCommunicationMethodIds).toHaveLength(1);
+  });
+});
+
 describe("the name of a card", () => {
   const nameField = () =>
     within(dialog()).getByRole("textbox", { name: "Name" });
@@ -707,7 +740,7 @@ describe("closing a card", () => {
 
     const question = await screen.findByRole("dialog", { name: CHANGED });
     expect(question).toHaveTextContent(
-      "Your words stay in this agreement. They do not go in your Rule until you add or save it.",
+      "What you wrote stays in this agreement. It does not go in your Rule until you add or save the agreement.",
     );
     expect(
       within(question)
@@ -813,7 +846,7 @@ describe("closing a card", () => {
     await user.keyboard("{Escape}");
     expect(
       await screen.findByText(
-        "It is not in your Rule yet. Discard it and its words are gone.",
+        "It is not in your Rule yet. If you discard it you will lose what you wrote.",
       ),
     ).toBeInTheDocument();
     await answer(WRITTEN, "Keep");
@@ -1088,16 +1121,16 @@ describe("a card's own sections and the ones a community added", () => {
   });
 
   it("are all shown on a community card and kept when its summary changes", async () => {
-    // Its own cards all have library names, so one is renamed to a community's.
+    // Its conflict cards both have library names, so one is renamed to a community's.
     const draft = copyOf(
       JSON.parse(
-        JSON.stringify(useCases.mutualAidColorado.document).replace(
-          '"title":"Mediation"',
-          '"title":"Peer mediation"',
+        JSON.stringify(useCases.foodNotBombs.document).replace(
+          '"title":"Hearing panel"',
+          '"title":"Neighbor panel"',
         ),
       ),
     );
-    const id = "custom-peer-mediation";
+    const id = "custom-neighbor-panel";
     const details = draft.conflictManagementDetailsById?.[id];
     openDeck(ConflictManagementScreen, draft);
     await openCard(id);

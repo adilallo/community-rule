@@ -4,25 +4,28 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useCreateFlowExit } from "../../../app/(app)/create/hooks/useCreateFlowExit";
 import { useCreateFlowFinalize } from "../../../app/(app)/create/hooks/useCreateFlowFinalize";
 import { useStoredWordsInEarlierDraft } from "../../../app/(app)/create/hooks/useStoredWordsInEarlierDraft";
+import type { CheckRuleBeforeSave } from "../../../app/(app)/create/hooks/useReopenedRuleEdit";
 import type { CreateFlowState } from "../../../app/(app)/create/types";
 import {
   commitMethodCard,
   openMethodCardWorkingCopy,
 } from "../../../lib/create/methodCardWorkingCopy";
+import { openRuleForEdit } from "../../../lib/create/openRuleForEdit";
 import {
   createFlowStateFromPublishedRule,
   createFlowStateOpenedWithTodaysWords,
 } from "../../../lib/create/publishedDocumentToCreateFlowState";
+import { publishedRuleVersion } from "../../../lib/create/publishedRuleVersion";
 import messages from "../../../messages/en/index";
 import {
-  WEIGHTED,
+  MODIFIED,
   changingSteps,
   finishedRule,
   olderDecisionsRule,
   type FinishedRule,
 } from "../../fixtures/olderFinishedRule";
 
-const older = olderDecisionsRule();
+const older = olderDecisionsRule(0);
 const owner = { id: "u1", email: "owner@example.org" };
 const RULE_URL = `/api/rules/${older.id}`;
 
@@ -32,6 +35,18 @@ const found: Answer = {
   body: { rule: older, viewerIsOwner: true },
 };
 const down: Answer = { status: 503, body: {} };
+const notTheirs: Answer = {
+  status: 404,
+  body: { error: { code: "not_found", message: "" } },
+};
+
+/** What the page's own check answers. It shows the reason for `stopped`. */
+const checkBeforeSave: CheckRuleBeforeSave = async ({ ruleId }) => {
+  const read = await openRuleForEdit(ruleId);
+  if (read.outcome === "open")
+    return { outcome: "maySave", version: publishedRuleVersion(read.rule) };
+  return { outcome: read.outcome === "loggedOut" ? "loggedOut" : "stopped" };
+};
 
 /** What the server gets when nothing is changed, or only `edit`. */
 function sent(edit: (_state: CreateFlowState) => CreateFlowState = (s) => s) {
@@ -43,16 +58,18 @@ function sent(edit: (_state: CreateFlowState) => CreateFlowState = (s) => s) {
 
 /** A changed name, and one agreement in the group's own words. */
 function edited(state: CreateFlowState): CreateFlowState {
-  const copy = openMethodCardWorkingCopy(state, "decisionApproaches", WEIGHTED);
+  const copy = openMethodCardWorkingCopy(state, "decisionApproaches", MODIFIED);
   const patch = commitMethodCard(state, {
     ...copy,
-    summary: "Hours worked decide.",
+    summary: "We try twice.",
   });
   return { ...state, ...patch, title: "Elm Street Pantry" };
 }
 
 describe("saving a dated Rule before its own words are back in the draft", () => {
   let reads: ((_answer: Answer | "offline") => void)[];
+  /** Answers the later reads of the same press too. */
+  let standing: Answer | "offline" | null;
   let saves: { method: string; url: string; body: unknown }[];
   let session: Answer;
   const router = { push: vi.fn() };
@@ -62,6 +79,7 @@ describe("saving a dated Rule before its own words are back in the draft", () =>
 
   beforeEach(() => {
     reads = [];
+    standing = null;
     saves = [];
     session = { status: 200, body: { user: owner } };
     localStorage.clear();
@@ -84,11 +102,12 @@ describe("saving a dated Rule before its own words are back in the draft", () =>
         }
         if (url !== RULE_URL) return response(session);
         return new Promise<Response>((resolve, reject) => {
-          reads.push((answer) =>
+          const settle = (answer: Answer | "offline") =>
             answer === "offline"
               ? reject(new TypeError("Failed to fetch"))
-              : resolve(response(answer)),
-          );
+              : resolve(response(answer));
+          if (standing) settle(standing);
+          else reads.push(settle);
         });
       }),
     );
@@ -121,6 +140,7 @@ describe("saving a dated Rule before its own words are back in the draft", () =>
         requestConfirm,
         router,
         user,
+        checkBeforeSave,
         setDraftSaveBannerMessage,
       });
       const { finalize, publishBannerMessage } = useCreateFlowFinalize({
@@ -130,6 +150,7 @@ describe("saving a dated Rule before its own words are back in the draft", () =>
         updateState,
         loginReturnPath: "/create/edit-rule",
         sessionUser: user,
+        checkBeforeSave,
       });
       return { state, setState, exit, finalize, publishBannerMessage };
     }).result;
@@ -139,14 +160,16 @@ describe("saving a dated Rule before its own words are back in the draft", () =>
 
   async function press(page: Page, name: "exit" | "finalize") {
     let done: Promise<unknown> = Promise.resolve();
+    standing = null;
     await act(async () => {
       done = page.current[name]();
     });
     return () => act(async () => void (await done));
   }
 
-  /** Answers every read that waits: the page's own and the one of the press. */
+  /** Answers the reads that wait and the ones this press still makes. */
   async function answerReads(answer: Answer | "offline") {
+    standing = answer;
     await act(async () => {
       for (const read of reads.splice(0)) read(answer);
     });
@@ -257,14 +280,15 @@ describe("saving a dated Rule before its own words are back in the draft", () =>
         outcome = result;
       });
       await Promise.resolve();
-      for (const read of reads.splice(0)) read({ status: 404, body: {} });
+      standing = notTheirs;
+      for (const read of reads.splice(0)) read(notTheirs);
       await leaving;
     });
     expect(outcome).toBe("refused");
     expect(saves).toEqual([]);
 
     const finished = await press(page, "finalize");
-    await answerReads({ status: 404, body: {} });
+    await answerReads(notTheirs);
     await finished();
     expect(saves.map(({ method, url }) => [method, url])).toEqual([
       ["POST", "/api/rules"],
@@ -275,7 +299,7 @@ describe("saving a dated Rule before its own words are back in the draft", () =>
     session = { status: 200, body: { user: null } };
     const page = openPage();
     const finished = await press(page, "finalize");
-    await answerReads({ status: 404, body: {} });
+    await answerReads(notTheirs);
     await finished();
     expect(openLogin).toHaveBeenCalledTimes(1);
     expect(saves).toEqual([]);

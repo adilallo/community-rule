@@ -80,7 +80,7 @@ const CONTENTS = [
   {
     href: "#already-out",
     title: "Already out",
-    line: "One meets a need outside the market. The other puts its workers in charge of the business.",
+    line: "A mutual aid group meets a need outside the market. A worker co-op puts its workers in charge of the business.",
     art: "allen",
     beside: true,
   },
@@ -475,10 +475,11 @@ export default function ThePriceOfLeaving() {
         </p>
         <div className={`mt-[29px] lg:mt-[55px] ${TWO}`}>
           <p>
-            Some employers print the answer. BreAnn Scally quit grooming dogs at
-            PetSmart and a collection agency billed her $5,500 for training. Her
-            contract forgave that debt only if she stayed two years. She sued
-            PetSmart in July 2022.
+            Some employers put the answer in writing. BreAnn Scally quit
+            grooming dogs at a PetSmart in California and a collection agency
+            billed her $5,500 for training and tools. Her contract forgave the
+            whole debt only if she stayed two years. She sued PetSmart in July
+            2022.
           </p>
           <p className="max-lg:indent-7">
             Most exit fees never arrive as a bill. A job keeps you with its
@@ -585,11 +586,11 @@ export default function ThePriceOfLeaving() {
               Most of those fees are numbers someone set. They can come down. In
               November 2025, after Colorado’s attorney general sued, PetSmart
               agreed to stop collecting training debts like Scally’s from
-              workers in Colorado. A full community fridge makes losing a job
-              cost less. A strike fund covers part of the pay lost on strike,
-              which is what lets a worker argue with the boss and still pay the
-              rent. A tenant with the money to move can risk organizing where
-              they are.
+              workers in Colorado. PetSmart admitted no wrongdoing. A full
+              community fridge makes losing a job cost less. A strike fund
+              covers part of the pay lost on strike, which is what lets a worker
+              argue with the boss and still pay the rent. A tenant with the
+              money to move can risk organizing where they are.
             </p>
           </div>
         </ZineGrid>
@@ -609,8 +610,8 @@ export default function ThePriceOfLeaving() {
       <ZineGrid className="mt-9">
         <p className={`lg:col-span-9 lg:col-start-4 ${LEAD}`}>
           A mutual aid group and a worker co-op are already ways out of default.
-          One meets a need outside the market. The other puts its workers in
-          charge of the business.
+          A mutual aid group meets a need outside the market. A worker co-op
+          puts its workers in charge of the business.
         </p>
       </ZineGrid>
       <ZineGrid className="mt-8 lg:mt-8">
@@ -1017,7 +1018,7 @@ export default function ThePriceOfLeaving() {
           2012 it said the plant would close. This time the workers bought the
           machines with money from that fund, The Working World. “We decided to
           make a co-op because we were tired of our life being in someone else’s
-          hands,” said Melvin “Ricky” Macklin, one of the worker-owners.
+          hands,” said Melvin “Ricky” Maclin, one of the worker-owners.
         </p>
       </ZineGrid>
       <ZineGrid className="relative mt-[55px] lg:mt-[71px]">

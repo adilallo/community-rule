@@ -6,7 +6,7 @@ import "@testing-library/jest-dom/vitest";
 import ModalTextAreaField from "../../app/(app)/create/components/ModalTextAreaField";
 import { componentTestSuite } from "../utils/componentTestSuite";
 import { renderWithProviders } from "../utils/test-utils";
-import { earlierValueMeanings } from "../../lib/create/earlierLibraryWords";
+import { isEarlierValueText } from "../../lib/create/earlierLibraryWords";
 import { SAVED_CORE_VALUES } from "../../lib/create/savedCoreValues";
 import draftField from "../../messages/en/create/draftField.json";
 import earlier from "../fixtures/earlierLibraryWords.json";
@@ -347,7 +347,9 @@ describe("ModalTextAreaField behavior", () => {
             value={value}
             onChange={() => {}}
             generateDraftText={meaningNow.get(id)}
-            earlierDraftTexts={earlierValueMeanings(id)}
+            isEarlierDraftText={(text) =>
+              isEarlierValueText(id, "meaning", text)
+            }
             filledHint="These are your community's words."
             draftedHint="A first draft."
             showCount={false}

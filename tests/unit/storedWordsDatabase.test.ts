@@ -57,18 +57,17 @@ import { parsePublishedDocumentForCommunityRuleDisplay } from "../../lib/create/
 import { prisma } from "../../lib/server/db";
 import { getReadablePublishedRule } from "../../lib/server/publishedRules";
 import {
+  CHANGING,
   OLDER_LEVEL_LINES,
-  OLDER_SHARE,
-  OPEN,
   RECORDS,
-  SENTENCES_RECORD,
   STEPS_RECORD,
   changingSteps,
+  decisionsDraft,
   finishedRule,
   olderDecisionsRule,
   olderFinishedRule,
   pantryDraft,
-  whoCanJoin,
+  ruleBeforePlainWords,
   type FinishedRule,
 } from "../fixtures/olderFinishedRule";
 import { onThrowawayDatabase } from "../utils/throwawayDatabase";
@@ -244,7 +243,9 @@ describe.skipIf(databaseUrl === "")("Saving a Rule people agreed to", () => {
       { params: Promise.resolve({ id, format }) },
     );
     expect(res.status).toBe(200);
-    return Buffer.from(await res.arrayBuffer()).toString("latin1");
+    return Buffer.from(await res.arrayBuffer()).toString(
+      format === "md" ? "utf8" : "latin1",
+    );
   }
 
   async function pageFor(
@@ -309,63 +310,71 @@ describe.skipIf(databaseUrl === "")("Saving a Rule people agreed to", () => {
     expect(await readEverywhere()).toEqual(readBefore);
   });
 
-  describe("with older level lines, steps and a name of an agreement", () => {
-    const id = `decisions-${suffix}`;
-    const slug = `decisions-slug-${suffix}`;
-    const rule = olderDecisionsRule();
+  describe.each([0, 1])(
+    "with the level lines, steps and a name from %i changes before today's",
+    (generation) => {
+      const id = `decisions-${generation}-${suffix}`;
+      const slug = `decisions-slug-${generation}-${suffix}`;
+      const rule = olderDecisionsRule(generation);
 
-    beforeEach(() => storeRule(rule, id, sharedWithReader(slug)));
+      beforeEach(() => storeRule(rule, id, sharedWithReader(slug)));
 
-    it("changes none of them when nothing was changed", async () => {
-      const before = await readEverywhere(id, slug);
-      for (const words of [
-        ...Object.values(OLDER_LEVEL_LINES),
-        OLDER_SHARE,
-        "Decision speeds",
-      ]) {
-        expect(before.markdown).toContain(words);
-      }
+      it("changes none of them when nothing was changed", async () => {
+        const before = await readEverywhere(id, slug);
+        for (const words of [
+          ...Object.values(OLDER_LEVEL_LINES),
+          changingSteps(rule),
+          "Decision speeds",
+        ]) {
+          expect(before.markdown).toContain(words);
+        }
 
-      await save(id, await openAsOwner(id));
-      const row = await storedRow(id);
-      expect(row).toMatchObject(agreement);
-      expect(await readEverywhere(id, slug)).toEqual(before);
+        await save(id, await openAsOwner(id));
+        const row = await storedRow(id);
+        expect(row).toMatchObject(agreement);
+        expect(await readEverywhere(id, slug)).toEqual(before);
 
-      // The next save starts from the agreement's new id.
-      await save(id, await openAsOwner(id));
-      expect((await storedRow(id)).document).toEqual(row.document);
-    });
+        // The next save starts from the agreement's new id.
+        await save(id, await openAsOwner(id));
+        expect((await storedRow(id)).document).toEqual(row.document);
+      });
 
-    it("changes none of them in a copy its owner made", async () => {
-      const copyId = `decisions-copy-${suffix}`;
-      const document = stripCopiedRuleDocument(rule.document);
-      await storeRule({ ...rule, document }, copyId, { uneditedCopy: true });
-      const before = await download(copyId, "md");
-      expect(before).toContain("Decision speeds");
+      it("changes none of them in a copy its owner made", async () => {
+        const copyId = `decisions-copy-${generation}-${suffix}`;
+        const document = stripCopiedRuleDocument(rule.document);
+        await storeRule({ ...rule, document }, copyId, { uneditedCopy: true });
+        const before = await download(copyId, "md");
+        expect(before).toContain("Decision speeds");
 
-      await save(copyId, await openAsOwner(copyId));
-      expect(await download(copyId, "md")).toBe(before);
-      expect((await storedRow(copyId)).uneditedCopy).toBe(true);
-    });
+        await save(copyId, await openAsOwner(copyId));
+        expect(await download(copyId, "md")).toBe(before);
+        expect((await storedRow(copyId)).uneditedCopy).toBe(true);
+      });
 
-    it("changes none of them in a copy a reader made", async () => {
-      const copyId = await copyAsReader(id);
-      const before = await pageFor(reader, copyId, false);
-      const words = JSON.stringify(before.sections);
-      expect(words).toContain("Decision speeds");
-      expect(words).toContain(OLDER_SHARE);
+      it("changes none of them in a copy a reader made", async () => {
+        const copyId = await copyAsReader(id);
+        const before = await pageFor(reader, copyId, false);
+        const words = JSON.stringify(before.sections);
+        expect(words).toContain("Decision speeds");
+        expect(words).toContain(changingSteps(rule));
 
-      await save(copyId, await openAsOwner(copyId, reader), reader);
-      expect((await pageFor(reader, copyId, false)).sections).toEqual(
-        before.sections,
-      );
-      expect((await storedRow(copyId)).uneditedCopy).toBe(true);
-    });
-  });
+        await save(copyId, await openAsOwner(copyId, reader), reader);
+        expect((await pageFor(reader, copyId, false)).sections).toEqual(
+          before.sections,
+        );
+        expect((await storedRow(copyId)).uneditedCopy).toBe(true);
+      });
+    },
+  );
 
   it.each([
-    ["open sentences", older],
-    ["older decision words", olderDecisionsRule()],
+    ["the whole steps of Changing this Rule", older],
+    ["a share in numbers", olderDecisionsRule(0)],
+    ["our supermajority share", olderDecisionsRule(1)],
+    [
+      "the words before the plain ones",
+      ruleBeforePlainWords({ ...pantryDraft(), ...decisionsDraft() }),
+    ],
   ])(
     "keeps the words when a draft opened before this is saved: %s",
     async (_name, rule) => {
@@ -405,7 +414,6 @@ describe.skipIf(databaseUrl === "")("Saving a Rule people agreed to", () => {
       .methodSelections as Record<string, unknown>;
     expect(edited).not.toEqual(old);
     expect(others).toEqual(othersBefore);
-    expect(rule.document).not.toHaveProperty(SENTENCES_RECORD);
     expect(rule.document).not.toHaveProperty(STEPS_RECORD);
 
     const read = await readEverywhere();
@@ -419,7 +427,7 @@ describe.skipIf(databaseUrl === "")("Saving a Rule people agreed to", () => {
       expect(read[view].agreed, view).toEqual(readBefore[view].agreed);
     }
     expect(read.markdown).toContain("Our green binder.");
-    expect(read.markdown).toContain(whoCanJoin(older));
+    expect(read.markdown).toContain(changingSteps(older));
   });
 
   it("keeps the words of a copy its owner made", async () => {
@@ -451,8 +459,8 @@ describe.skipIf(databaseUrl === "")("Saving a Rule people agreed to", () => {
     expect(words(row)).toEqual(words(before));
     expect(row.uneditedCopy).toBe(true);
     expect(
-      whoCanJoin({ ...older, document: row.document } as FinishedRule),
-    ).toBe(whoCanJoin(older));
+      changingSteps({ ...older, document: row.document } as FinishedRule),
+    ).toBe(changingSteps(older));
   });
 
   it("still settles a new Rule, and settles it again on later saves", async () => {
@@ -461,16 +469,15 @@ describe.skipIf(databaseUrl === "")("Saving a Rule people agreed to", () => {
     await storeRule(settled, newId);
     await save(newId, await openAsOwner(newId));
     expect((await storedRow(newId)).document).toEqual(settled.document);
-    expect(whoCanJoin(settled)).not.toBe(whoCanJoin(older));
     expect(changingSteps(settled)).not.toBe(changingSteps(older));
 
     const state = await openAsOwner(newId);
-    await save(newId, { ...state, selectedMembershipMethodIds: [OPEN] });
+    await save(newId, { ...state, selectedDecisionApproachIds: [CHANGING] });
     const alone = {
       ...settled,
       document: (await storedRow(newId)).document,
     } as FinishedRule;
-    expect(whoCanJoin(alone)).not.toBe(whoCanJoin(settled));
-    expect(whoCanJoin(alone)).not.toContain("If our Rule");
+    expect(changingSteps(alone)).not.toBe(changingSteps(settled));
+    expect(changingSteps(alone)).not.toContain("If our Rule");
   });
 });

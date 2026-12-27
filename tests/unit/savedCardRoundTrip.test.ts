@@ -727,15 +727,15 @@ describe("the share in the steps of a finished Rule opened again", () => {
   const CARDS = [
     [
       "weighted-voting",
-      "It passes with at least three quarters of the weight cast, if holders",
-      "It passes with at least 60 percent of the weight cast, if holders",
-      "closing the group needs at least three quarters of the weight cast and of the members who vote, counted one each.",
+      "It passes with at least three quarters of the weight cast, as long as",
+      "It passes with at least 60 percent of the weight cast, as long as",
+      "closing the group needs at least three quarters of the weight cast.",
     ],
     [
       "petition-and-referendum",
-      "It passes with at least three quarters of the votes cast, or",
-      "It passes with at least 60 percent of the votes cast, or",
-      "with at least three quarters of the active members who vote if it changes this Rule.",
+      "It passes with at least three quarters of the votes cast.",
+      "It passes with at least 60 percent of the votes cast.",
+      "A change to this Rule needs at least three quarters of the active members who vote.",
     ],
   ] as const;
 
@@ -754,7 +754,7 @@ describe("the share in the steps of a finished Rule opened again", () => {
   it.each(CARDS)(
     "leaves a reworded sentence alone in %s",
     (cardId, own, _moved, other) => {
-      const reworded = "Three quarters of us say yes and it passes, if holders";
+      const reworded = "Three quarters of us say yes and it passes";
       const steps = reopenedSteps(cardId, (text) =>
         text.replace(own, reworded),
       );
@@ -801,7 +801,7 @@ describe("the share in the steps of a finished Rule opened again", () => {
     const copy = edit(withoutLibraryWordingRecord(finish(picked)));
     const steps = stepsOf(open(copy as CreateFlowState, "changing-this-rule"));
     const printed =
-      "decided as a decision of the whole group, and these fifteen days count as that method’s notice and deadline. The vote needs at least three quarters of";
+      "The whole group then decides on it, and these fifteen days count as the notice and the deadline for the method we use. The vote needs at least three quarters of";
     expect(steps).toContain(printed);
     expect(decisionStepsWithShare("changing-this-rule", steps, 75, 60)).toBe(
       steps.replace(printed, printed.replace("three quarters", "60 percent")),

@@ -293,10 +293,12 @@ export default function IntegratingNewMembersWithoutDilution() {
           <p>
             Sometimes the counter comes with the food. A food bank sends a sheet
             every neighbor must sign. Food from TEFAP, the federal emergency
-            food program that stocks many food banks, often requires that sheet.
-            Other times a new member brings it, and it sounds like good sense.
-            “Can we keep politics out of it?” “How do you know they really need
-            it?” “Could we track who comes and show the funders the impact?”
+            food program that stocks many food banks, needs a record of who got
+            it. Federal rules do not require a signature but your state or food
+            bank may, so ask for the shortest form. Other times a new member
+            brings it, and it sounds like good sense. “Can we keep politics out
+            of it?” “How do you know they really need it?” “Could we track who
+            comes and show the funders the impact?”
           </p>
         </div>
       </ZineGrid>
@@ -371,12 +373,8 @@ export default function IntegratingNewMembersWithoutDilution() {
                 <Lead>Whoever eats can join in deciding.</Lead> Send a food box
                 home with everyone, whether they worked or not, and tell them
                 which tasks are open and when the group meets to decide who gets
-                what. Coming to that meeting is the first step across the edge
-                from{" "}
-                <a href="#who-counts-as-everyone" className={LINK}>
-                  Who counts as everyone
-                </a>
-                .
+                what. Coming to that meeting is their first step toward having a
+                say.
               </p>
               <p>
                 <Lead>Take people at their word.</Lead> Ask what they need.
@@ -586,8 +584,8 @@ export default function IntegratingNewMembersWithoutDilution() {
               at the end and a written way to take it back.
             </p>
             <p>
-              <Lead>Give the no a reason.</Lead> Tell the person why. Show them
-              where the Rule says so and how to change it.
+              <Lead>Explain the no.</Lead> Tell the person why. Show them where
+              the Rule says so and how to change it.
             </p>
           </div>
         </div>
@@ -683,8 +681,8 @@ export default function IntegratingNewMembersWithoutDilution() {
               <Lead>Pair everyone.</Lead> Each new person gets a companion for
               their first three months, and a member who joined at the last
               intake will do, because they still remember what confused them.
-              The companion explains why things are done as they are and who to
-              ask when they are not.
+              The companion explains why things are done the way they are and
+              who to ask when they are not done that way.
             </p>
           </div>
           <div className={TEXT}>
@@ -729,16 +727,17 @@ export default function IntegratingNewMembersWithoutDilution() {
           </p>
           <div className={TEXT}>
             <p>
-              <Lead>In a worker co-op.</Lead> Here the fear shows at hiring.
-              Hire the stranger with the skills over the friend who only seems a
-              better fit, because a co-op that hires only friends can turn into
-              one clique. Pay for the hours to teach the new hire how the ring
-              works. During a trial term the bylaws set, a candidate can read
-              the books. Then the members vote on the candidate against criteria
-              written in advance. A new member who agrees in writing can pay the
-              buy-in, their share in the co-op, out of wages. Keep take-home pay
-              at or above minimum wage. Check your state’s wage law, because
-              some states also limit such deductions.
+              <Lead>In a worker co-op.</Lead> Here the fear comes up when you
+              hire. Hire the stranger with the skills over the friend who only
+              seems a better fit, because a co-op that hires only friends can
+              turn into one clique. Pay for the hours to teach the new hire how
+              the ring works. During a trial term the bylaws set, a candidate
+              can read the books. Then the members vote on the candidate against
+              criteria written in advance. A new member can pay the buy-in,
+              their share in the co-op, out of wages. They must agree in writing
+              and can stop the deductions at any time. Keep take-home pay at or
+              above minimum wage. Check your state’s wage law, because some
+              states also limit such deductions.
             </p>
             <p>
               A co-op can also help start another, the way the first Arizmendi
@@ -783,9 +782,9 @@ export default function IntegratingNewMembersWithoutDilution() {
         <p
           className={`mt-[21px] text-[23px] leading-[31px] lg:col-span-6 lg:mt-7 ${SERIF}`}
         >
-          Keep the answers beside the Rule. Ask the nine again next year with
-          whoever has joined, and change the Rule wherever it could not answer a
-          newcomer.
+          Keep the answers beside the Rule. Ask the nine questions again next
+          year with whoever has joined, and change the Rule wherever it could
+          not answer a newcomer.
         </p>
       </ZineGrid>
 

@@ -43,9 +43,9 @@ describe("kit page", () => {
     expect(screen.getByText(/Rate it/)).toHaveTextContent(
       "Bring pens. Rate it 4** out of 5.",
     );
-    expect(screen.getByText("List the keys people forget.").tagName).toBe(
-      "STRONG",
-    );
+    expect(
+      screen.getByText("List the logins and keys people forget.").tagName,
+    ).toBe("STRONG");
   });
 
   test("covers the five meetings, the facilitator guide, and office hours", async () => {

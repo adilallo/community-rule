@@ -23,6 +23,7 @@ import { CREATE_ROUTES } from "../../app/(app)/create/utils/createFlowPaths";
 import { CREATE_FLOW_ANONYMOUS_KEY } from "../../app/(app)/create/utils/anonymousDraftStorage";
 import { formatInviteLastChanged } from "../../lib/create/inviteLastChanged";
 import { ruleSurfaceColor } from "../../lib/create/previewSurfaceColor";
+import useCasesCompletedRules from "../../messages/en/pages/useCasesCompletedRules.json";
 import { testRouter } from "../mocks/navigation";
 
 const LOGO_URL = "/api/uploads/11111111-1111-4111-8111-111111111111";
@@ -383,6 +384,22 @@ describe("CompletedScreen", () => {
       ).not.toBeInTheDocument();
     });
 
+    it("of a Rule with its own dark color is lavender with dark text", () => {
+      const { title, document } =
+        useCasesCompletedRules.mutualAidColorado;
+      storeRule({ ...copy, copiedFromTitle: title, document });
+      const { container } = render(<CompletedScreen />);
+      expect(screen.getAllByText("Big decisions").length).toBeGreaterThan(0);
+      expect(
+        container
+          .querySelector<HTMLElement>(".section-tint")
+          ?.style.getPropertyValue("--section-surface"),
+      ).toBe("var(--color-surface-invert-brand-lavender)");
+      expect(
+        container.querySelector(".section-white-text, .button-white"),
+      ).toBeNull();
+    });
+
     it("takes the copy to the invitation step", async () => {
       storeRule(copy);
       render(<CompletedScreen />);
@@ -455,7 +472,7 @@ describe("CompletedScreen", () => {
       ),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "Add when you agreed" }),
+      screen.getByRole("button", { name: "Add the date you agreed" }),
     ).toBeInTheDocument();
     expect(
       screen.getByText(
@@ -495,7 +512,7 @@ describe("CompletedScreen", () => {
     );
     render(<CompletedScreen />);
     fireEvent.click(
-      screen.getByRole("button", { name: "Add when you agreed" }),
+      screen.getByRole("button", { name: "Add the date you agreed" }),
     );
     expect(
       await screen.findByRole("heading", { name: "When and how you agreed" }),
@@ -526,7 +543,7 @@ describe("CompletedScreen", () => {
     storeRule();
     render(<CompletedScreen />);
     fireEvent.click(
-      screen.getByRole("button", { name: "Add when you agreed" }),
+      screen.getByRole("button", { name: "Add the date you agreed" }),
     );
     fireEvent.change(agreementField("how"), { target: { value: "   " } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
@@ -550,7 +567,7 @@ describe("CompletedScreen", () => {
     });
     render(<CompletedScreen />);
     fireEvent.click(
-      screen.getByRole("button", { name: "Change when you agreed" }),
+      screen.getByRole("button", { name: "Change the date you agreed" }),
     );
     expect(agreementField("date")).toHaveValue("25 April 2027");
     expect(agreementField("how")).toHaveValue("By vote");
@@ -581,7 +598,7 @@ describe("CompletedScreen", () => {
       </CompletedNoticeContext.Provider>,
     );
     fireEvent.click(
-      screen.getByRole("button", { name: "Add when you agreed" }),
+      screen.getByRole("button", { name: "Add the date you agreed" }),
     );
     fireEvent.change(agreementField("date"), {
       target: { value: "25 April 2027" },
@@ -602,7 +619,7 @@ describe("CompletedScreen", () => {
       agreement: { recorded: false, date: null, how: null },
     });
     fireEvent.click(
-      screen.getByRole("button", { name: "Change when you agreed" }),
+      screen.getByRole("button", { name: "Change the date you agreed" }),
     );
     fireEvent.change(agreementField("date"), { target: { value: "" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));

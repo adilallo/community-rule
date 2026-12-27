@@ -88,7 +88,7 @@ function CustomMethodCardUploadBlockRowViewComponent({
           hintText={
             errorMessage ? errorMessage : busy ? uploadingHint : uploadHint
           }
-          statusMessage={errorMessage ?? (busy ? uploadingHint : undefined)}
+          statusMessage={busy ? uploadingHint : undefined}
           onClick={onUploadClick}
           onFiles={onFilesDropped}
           fullWidth

@@ -5,12 +5,18 @@ import type {
 } from "../../app/(app)/create/types";
 import { buildPublishPayload } from "../../lib/create/buildPublishPayload";
 import {
+  EARLIER_CHANGING_THIS_RULE_STEPS,
+  type FinishedVariant,
+} from "../../lib/create/earlierChangingThisRuleSteps";
+import {
   communicationPresetFor,
   decisionApproachPresetFor,
   membershipPresetFor,
 } from "../../lib/create/finalReviewChipPresets";
 import { withoutLibraryWordingRecord } from "../../lib/create/finishedCardWording";
 import { PREVIEW_SURFACE_TINTS } from "../../lib/create/previewSurfaceColor";
+import decisionApproaches from "../../messages/en/create/customRule/decisionApproaches.json";
+import libraryBeforePlainWords from "./libraryBeforePlainWords.json";
 
 export type FinishedRule = {
   id: string;
@@ -77,7 +83,7 @@ function sectionsOf<T>(rule: FinishedRule, group: string, id: string): T {
   return rows[group].find((row) => row.id === id)!.sections;
 }
 
-export function membershipSections(rule: FinishedRule, id: string) {
+function membershipSections(rule: FinishedRule, id: string) {
   return sectionsOf<MembershipMethodDetailEntry>(rule, "membership", id);
 }
 
@@ -120,20 +126,72 @@ export function olderFinishedRule(): FinishedRule {
   ) as FinishedRule;
 }
 
+/** The same Rule finished on the day before the library's plain words. */
+export function ruleBeforePlainWords(state: CreateFlowState): FinishedRule {
+  const rule = finishedRule(state);
+  const selections = rule.document.methodSelections as Record<
+    string,
+    { id: string; sections: Record<string, unknown> }[]
+  >;
+  const before = libraryBeforePlainWords as Record<
+    string,
+    Record<string, Record<string, unknown>>
+  >;
+  for (const [group, rows] of Object.entries(selections)) {
+    for (const row of rows) {
+      for (const part of Object.keys(row.sections)) {
+        row.sections[part] =
+          before[group]?.[row.id]?.[part] ?? row.sections[part];
+      }
+      delete row.sections.consensusLevelLine;
+    }
+  }
+  return withStepsOf(rule, 0, changingVariant(finishedRule(state)));
+}
+
 export const LAZY = "lazy-consensus";
-export const WEIGHTED = "weighted-voting";
+export const MODIFIED = "modified-consensus";
 export const SPEEDS = "when-to-ask-the-group";
 
 /** What printed under "Consensus level" before the lines were reworded. */
 export const OLDER_LEVEL_LINES = {
   "Lazy consensus": "Every active member. Silence counts as consent.",
-  "Weighted voting": "More than half of the active members who vote",
+  "Modified consensus": "At least three quarters of those who vote",
 };
-export const OLDER_SHARE =
-  "vote needs at least our supermajority share of the active members who vote.";
+
+/** Which of the four library texts the picked methods print. */
+function changingVariant(rule: FinishedRule): FinishedVariant {
+  const { finishedSections } = decisionApproaches.methods.find(
+    ({ id }) => id === CHANGING,
+  ) as {
+    finishedSections: {
+      stepByStepInstructions: Record<FinishedVariant, string>;
+    };
+  };
+  const steps = changingSteps(rule);
+  return Object.entries(finishedSections.stepByStepInstructions).find(
+    ([, text]) => text === steps,
+  )![0] as FinishedVariant;
+}
+
+function withStepsOf(
+  rule: FinishedRule,
+  generation: number,
+  variant: FinishedVariant,
+): FinishedRule {
+  const { decisionApproaches: rows } = rule.document.methodSelections as {
+    decisionApproaches: { id: string; sections: DecisionApproachDetailEntry }[];
+  };
+  for (const { id, sections } of rows) {
+    if (id !== CHANGING) continue;
+    sections.stepByStepInstructions =
+      EARLIER_CHANGING_THIS_RULE_STEPS[generation].finished[variant];
+  }
+  return rule;
+}
 
 export function decisionsDraft(): CreateFlowState {
-  const ids = [LAZY, WEIGHTED, SPEEDS, CHANGING];
+  const ids = [LAZY, MODIFIED, SPEEDS, CHANGING];
   return {
     ...pantryDraft(),
     selectedDecisionApproachIds: ids,
@@ -151,11 +209,12 @@ export function decisionsDraft(): CreateFlowState {
 }
 
 /**
- * The same Rule finished before the level lines, a card's name and the share
- * in Changing this Rule were reworded. It has the record of library steps.
+ * The same Rule finished before the level lines, a card's name and the steps
+ * of Changing this Rule were reworded. It has the record of library steps.
  */
-export function olderDecisionsRule(): FinishedRule {
+export function olderDecisionsRule(generation: number): FinishedRule {
   const rule = finishedRule(decisionsDraft());
+  withStepsOf(rule, generation, changingVariant(rule));
   const selections = rule.document.methodSelections as {
     decisionApproaches: {
       id: string;
@@ -168,13 +227,6 @@ export function olderDecisionsRule(): FinishedRule {
     if (row.id === SPEEDS) {
       row.id = "decision-speeds";
       row.label = "Decision speeds";
-    }
-    if (row.id === CHANGING) {
-      row.sections.stepByStepInstructions =
-        row.sections.stepByStepInstructions.replace(
-          /vote needs at least three quarters.*?keeps it\./,
-          OLDER_SHARE,
-        );
     }
   }
   return rule;

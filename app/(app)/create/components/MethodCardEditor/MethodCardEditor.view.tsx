@@ -139,6 +139,7 @@ type BodyProps = Omit<MethodCardEditorViewProps, "bodyRef">;
 /** A card the community wrote itself: a name, one text and any sections after it. */
 function OneTextForm(props: BodyProps) {
   const { words, copy, showsSummary, onChange, onAddSummary } = props;
+  const { canSave, changed, inRule, onSave } = props;
   const { partHelp } = useMessages().create.customRule;
   const [text] = copy.addedParts;
   return (
@@ -149,6 +150,7 @@ function OneTextForm(props: BodyProps) {
         value={copy.name}
         maxLength={CUSTOM_METHOD_CARD_WIZARD_MAX_FIELD_CHARS}
         onChange={(name) => onChange((current) => ({ ...current, name }))}
+        onEnter={canSave && (changed || !inRule) ? onSave : undefined}
       />
       {text?.kind === "text" ? (
         <MethodCardTextField
@@ -225,7 +227,7 @@ function CardList(props: BodyProps) {
   );
 }
 
-function NameFields({ copy, words, onChange }: BodyProps) {
+function NameFields({ copy, words, onChange, onBack }: BodyProps) {
   const { partHelp } = useMessages().create.customRule;
   return (
     <div className="flex shrink-0 flex-col gap-[var(--space-500)]">
@@ -235,6 +237,7 @@ function NameFields({ copy, words, onChange }: BodyProps) {
         value={copy.name}
         maxLength={CUSTOM_METHOD_CARD_WIZARD_MAX_FIELD_CHARS}
         onChange={(name) => onChange((current) => ({ ...current, name }))}
+        onEnter={onBack}
       />
       <SummaryField
         copy={copy}

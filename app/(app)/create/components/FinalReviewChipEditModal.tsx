@@ -15,7 +15,6 @@ import CustomMethodCardModalBody from "./CustomMethodCardModalBody";
 import { buildCustomRuleModalKebabMenu } from "./customRuleModalKebabMenu";
 import { useDiscardCustomizeConfirm } from "../hooks/useDiscardCustomizeConfirm";
 import { useBeforeUnloadGuard } from "../../../hooks/useBeforeUnloadGuard";
-import { earlierValueMeanings } from "../../../../lib/create/earlierLibraryWords";
 import {
   coreValuePresetFor,
   resolveCoreValueChipIdFromLabel,
@@ -437,7 +436,7 @@ export function FinalReviewChipEditModal({
         draft={draft ?? { meaning: "", signals: "" }}
         onDraftChange={setDraft}
         generateDraft={libraryId ? coreValuePresetFor(libraryId) : undefined}
-        earlierMeanings={earlierValueMeanings(libraryId)}
+        libraryId={libraryId}
         onClose={() => {
           void handleModalClose();
         }}

@@ -2,6 +2,7 @@ import type {
   CreateFlowMethodCardFacetSection,
   CreateFlowState,
 } from "../../app/(app)/create/types";
+import { withAgreementsKeptApart } from "./agreementsKeptApart";
 import {
   CUSTOM_RULE_FACETS,
   PUBLISHED_CUSTOM_RULE_SELECTION_KEYS,
@@ -14,6 +15,7 @@ import {
 } from "./finishedCardWording";
 import { tidyHowToSuggestChanges } from "./howToSuggestChanges";
 import type { StoredLastPublishedRule } from "./lastPublishedRule";
+import { publishedRuleVersion } from "./publishedRuleVersion";
 import { normalizePublishedDocumentForEdit } from "./normalizePublishedDocumentForEdit";
 import { methodLabelFor, methodSupportTextFor } from "./finalReviewChipPresets";
 import { migrateSavedDeckIds, resolveMethodId } from "./idAliases";
@@ -23,6 +25,7 @@ import {
   withKeptLevelLine,
   withoutConsensusLevelLine,
 } from "./ruleSectionsFromMethodSelections";
+import { withoutExtraSections } from "./withoutExtraSections";
 
 type StoredCardRow = { id: string; label: string; supportText?: string };
 
@@ -57,7 +60,8 @@ function customMethodCardMetaFromPublishedSelections(
     // Rules published before the library changed its capitals.
     const keepsLibraryName = label.toLowerCase() === libraryLabel.toLowerCase();
     if (keepsLibraryName && !summary) continue;
-    meta[id] = {
+    // One old id can stand in several decks, each with a name of its own.
+    meta[card.id] = {
       label: keepsLibraryName ? libraryLabel : label,
       supportText: summary || methodSupportTextFor(card.deck, card.id),
     };
@@ -165,12 +169,17 @@ function openPublishedRule(
   rule: StoredLastPublishedRule,
   keepsWords: boolean,
 ): Partial<CreateFlowState> {
-  const doc = normalizePublishedDocumentForEdit(
-    rule.document,
+  // Before the ids move: an extra section already under the new id would win.
+  const stored = withoutExtraSections(
+    normalizePublishedDocumentForEdit(rule.document),
+  );
+  const doc = (
+    keepsWords ? withAgreementsKeptApart(stored).document : stored
   ) as StoredLastPublishedRule["document"];
   const out: Partial<CreateFlowState> = {
     title: rule.title,
     editingPublishedRuleId: rule.id,
+    editingRuleVersion: publishedRuleVersion(rule),
     // Written even when empty: without it a draft counts as opened earlier.
     ...(keepsWords ? { cardsKeepingStoredWords: {} } : {}),
   };

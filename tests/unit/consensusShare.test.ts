@@ -57,13 +57,16 @@ describe("stepsWithShare", () => {
     [
       "weighted-voting",
       [
-        "at least 80 percent of the weight cast, if holders of half of all weight",
-        "at least three quarters of the weight cast and of the members who vote",
+        "at least 80 percent of the weight cast, as long as members who hold",
+        "at least three quarters of the weight cast.",
+        "at least three quarters of the members who vote",
       ],
     ],
     [
       "token-votes-for-everyday-decisions",
-      ["at least 80 percent of the votes cast, if at least a quarter"],
+      [
+        "passes if at least 80 percent of the votes cast say yes. At least a quarter",
+      ],
     ],
     ["general-meeting", ["at least 80 percent of the active members who vote"]],
     [
