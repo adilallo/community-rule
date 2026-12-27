@@ -108,7 +108,7 @@ export default async function BlogPostPage({ params }: PageProps) {
             data-node-id="19031:10426"
             className="page-container relative z-10 pb-[var(--space-600)] pt-[var(--space-600)] md:pb-[var(--space-800)] md:pt-[var(--space-1200)]"
           >
-            <div className="post-body page-measure text-medium-paragraph text-[var(--color-content-invert-primary)] md:text-large-paragraph lg:text-x-large-paragraph xl:text-xx-large-paragraph">
+            <div className="post-body page-measure text-medium-paragraph text-[var(--color-content-invert-primary)]">
               <div dangerouslySetInnerHTML={{ __html: post.htmlContent }} />
             </div>
           </article>

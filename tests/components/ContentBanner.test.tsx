@@ -198,7 +198,7 @@ describe("ContentBanner", () => {
       name: "Test Article",
     });
     expect(title).toBeInTheDocument();
-    expect(title).toHaveClass("text-medium-heading", "md:text-x-large-heading");
+    expect(title).toHaveClass("section-title");
     expect(screen.getByText("Sample Operating Manual")).toBeInTheDocument();
     const copyColumn = container.querySelector('[data-node-id="19189:9171"]');
     expect(copyColumn).toHaveClass("lg:max-w-[368px]");
@@ -218,7 +218,7 @@ describe("ContentBanner", () => {
     );
     expect(
       screen.getByRole("heading", { level: 1, name: "Test Article" }),
-    ).toHaveClass("text-medium-heading", "md:text-x-large-heading");
+    ).toHaveClass("section-title");
     expect(screen.getByText("Test description")).toHaveClass(
       "text-medium-paragraph",
     );

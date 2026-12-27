@@ -20,10 +20,10 @@ function FeatureTileBody({ feature }: { feature: Feature }) {
         />
       </div>
       <div className="flex w-full flex-col gap-[var(--space-200)]">
-        <p className="font-medium text-large-label text-[var(--color-content-invert-primary)]">
+        <p className="part-title text-[var(--color-content-invert-primary)]">
           {feature.title}
         </p>
-        <p className={`text-small-paragraph ${feature.descriptionClassName}`}>
+        <p className={`body-text ${feature.descriptionClassName}`}>
           {feature.description}
         </p>
       </div>
@@ -58,8 +58,8 @@ function FeatureGridView({
             <ContentLockup
                 title={title}
                 subtitle={subtitle}
-                size="S"
-                className="md:content-lockup-m"
+                size="M"
+                className="md:content-lockup-l"
                 linkText={linkText}
                 linkHref={linkHref}
                 linkInline

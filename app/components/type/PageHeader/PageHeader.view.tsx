@@ -52,7 +52,7 @@ function PageHeaderView({
         >
           <h1
             id={titleId}
-            className={`font-bricolage-grotesque text-small-display text-[var(--color-content-default-primary)] md:text-large-display ${h1Align} min-w-0 max-w-full break-words`.trim()}
+            className={`page-title text-[var(--color-content-default-primary)] ${h1Align} min-w-0 max-w-full break-words`.trim()}
           >
             {titleLines.length === 1 ? (
               titleLines[0]
@@ -74,7 +74,7 @@ function PageHeaderView({
             )}
           </h1>
           {hasDescription ? (
-            <p className="font-normal text-large-paragraph text-[var(--color-content-default-primary)] md:text-[24px]/[28px]">
+            <p className="body-text text-[var(--color-content-default-primary)]">
               {description}
             </p>
           ) : null}

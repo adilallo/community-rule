@@ -42,7 +42,7 @@ function ContentBannerGuideView({
           <div className="flex flex-col gap-[var(--space-100)] md:gap-[var(--space-050)] lg:gap-[var(--space-100)]">
             <h1
               id="content-banner-title"
-              className="text-balance font-bricolage-grotesque text-medium-heading md:text-x-large-heading"
+              className="text-balance section-title"
             >
               {title}
             </h1>
