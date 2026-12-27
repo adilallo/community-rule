@@ -4,6 +4,9 @@ import type { MouseEvent, Ref } from "react";
 import Icon from "../../asset/icon";
 import type { DeckToolsViewProps } from "./DeckTools.types";
 
+/** The icons fill their frames differently, so these two gaps look the same. */
+const ICON_GAP_CLASS = { search: "gap-[var(--space-150)]", add: "gap-[5px]" };
+
 function ToolButton({
   icon,
   label,
@@ -20,9 +23,9 @@ function ToolButton({
       ref={buttonRef}
       type="button"
       onClick={onClick}
-      className="relative flex h-11 shrink-0 cursor-pointer items-center gap-[var(--space-200)] rounded-full px-[var(--space-200)] text-x-small-label text-[color:var(--color-content-default-tertiary)] outline-none hover:text-[color:var(--color-content-default-brand-primary)] focus-visible:text-[color:var(--color-content-default-brand-primary)] before:pointer-events-none before:absolute before:inset-x-0 before:inset-y-[7px] last:before:right-[var(--space-200)] before:rounded-full before:content-[''] focus-visible:before:shadow-[var(--shadow-focus-default)]"
+      className={`relative flex h-11 shrink-0 cursor-pointer items-center ${ICON_GAP_CLASS[icon]} rounded-full px-[var(--space-200)] text-x-small-label text-[color:var(--color-content-default-tertiary)] outline-none hover:text-[color:var(--color-content-default-brand-primary)] focus-visible:text-[color:var(--color-content-default-brand-primary)] before:pointer-events-none before:absolute before:inset-x-0 before:inset-y-[7px] last:before:right-[var(--space-200)] before:rounded-full before:content-[''] focus-visible:before:shadow-[var(--shadow-focus-default)]`}
     >
-      <Icon name={icon} size={16} />
+      <Icon name={icon} size={14} />
       {label}
     </button>
   );
