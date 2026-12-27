@@ -560,24 +560,41 @@ export function ConfirmStakeholdersScreen() {
     markCreateFlowInteraction();
     setPasteResult(null);
     setRemoveFailure(null);
-    const row = readers?.rows.find((reader) => emailOf(reader) === email);
-    if (row) {
+    const findRow = (rows: readonly RuleStakeholderListItem[] | undefined) =>
+      rows?.find((reader) => emailOf(reader) === email);
+    const showFailure = (description: string) =>
+      setRemoveFailure({
+        title: t("removeFailedTitle").replace("{email}", email),
+        description,
+      });
+    let row = findRow(readers?.rows);
+    // The list may not have been read since they were mailed. Their link would
+    // go on working with their name gone from the page.
+    if (ruleId && !row && state.inviteAttempt?.emails.includes(email)) {
       setRemoving(email);
-      const result = await deleteRuleStakeholder(ruleId, row.id);
+      const rows = await fetchRuleStakeholders(ruleId);
+      setRemoving(null);
+      if (rows === null) {
+        showFailure(t("actionFailed"));
+        return;
+      }
+      row = findRow(rows);
+    }
+    if (row) {
+      const { id } = row;
+      setRemoving(email);
+      const result = await deleteRuleStakeholder(ruleId, id);
       setRemoving(null);
       // 404: an earlier try that lost its answer already removed them.
       if (result.ok === false && result.status !== 404) {
-        setRemoveFailure({
-          title: t("removeFailedTitle").replace("{email}", email),
-          description: removeFailureText(result),
-        });
+        showFailure(removeFailureText(result));
         return;
       }
       setReaders(
         (before) =>
           before && {
             ...before,
-            rows: before.rows.filter((reader) => reader.id !== row.id),
+            rows: before.rows.filter((reader) => reader.id !== id),
           },
       );
     }

@@ -25,6 +25,8 @@ import {
   sameCreateFlowDraftSnapshot,
 } from "../../../../lib/create/draftHydrationUtils";
 import { draftSavedMessage } from "../../../../lib/create/exitMessages";
+import { takenOffInviteList } from "../../../../lib/create/inviteList";
+import { syncRuleInvites } from "../../../../lib/create/inviteSync";
 import { mergeIntoAccountDraft } from "../../../../lib/create/mergeIntoAccountDraft";
 import messages from "../../../../messages/en/index";
 import { forgetCommunityCardVisit } from "../utils/communityCardVisit";
@@ -46,7 +48,7 @@ const NOT_THEIR_RULE = new Set([401, 403, 404]);
  * chose the other draft on their account. `refused` is a guest whose answers
  * have no account to go to, or a Rule this browser may no longer change.
  * `unchecked` sent nothing to a finished Rule, and the page already says why.
- * `loggedOut` sent nothing either, for someone the page took for logged in.
+ * `loggedOut` is someone the page took for logged in. Not everything is saved.
  * `uploading`, `uploadFailed` and `writing` are saved but stay, for a picture on
  * its way up, for one that got lost and for a dialog whose words are only on the
  * screen.
@@ -200,6 +202,17 @@ export function useCreateFlowExit({
           document,
         });
         ruleVersion = sending;
+        // Leaving empties the only note of who was taken off the list.
+        const removal = await syncRuleInvites({
+          ruleId: editingId,
+          removed: takenOffInviteList(latestRef.current.state),
+          listed: [],
+        });
+        if (removal.ok === false) {
+          return removal.reason === "loggedOut"
+            ? stay("loggedOut", null)
+            : stay("failed", saveFailed);
+        }
         const { serverDraftRevision } = draftState;
         if (user && !accountDraftUnread && serverDraftRevision) {
           await deleteSavedDraft(serverDraftRevision);

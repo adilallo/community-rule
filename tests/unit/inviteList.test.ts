@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { CreateFlowState } from "../../app/(app)/create/types";
 import type { RuleStakeholderListItem } from "../../lib/create/api";
-import { listAfterReading, readInviteList } from "../../lib/create/inviteList";
+import {
+  listAfterReading,
+  readInviteList,
+  takenOffInviteList,
+} from "../../lib/create/inviteList";
 
 const row = (
   email: string,
@@ -12,6 +16,34 @@ const row = (
   invitedAt: "2026-12-20T10:00:00.000Z",
   acceptedAt: null,
   status,
+});
+
+describe("takenOffInviteList", () => {
+  const inviteAttempt = {
+    emails: ["ana@example.org", "sam@example.org"],
+    newRule: true,
+    sent: ["sam@example.org"],
+  };
+
+  it("names people an earlier send tried who are not on the list", () => {
+    expect(
+      takenOffInviteList({
+        stakeholderEmails: ["Ana@example.org", "new@example.org"],
+        failedInviteEmails: ["ana@example.org", "kim@example.org"],
+        inviteAttempt,
+      }),
+    ).toEqual(["sam@example.org", "kim@example.org"]);
+  });
+
+  it("names nobody before a send, or while everyone is still listed", () => {
+    expect(takenOffInviteList({})).toEqual([]);
+    expect(
+      takenOffInviteList({
+        stakeholderEmails: inviteAttempt.emails,
+        inviteAttempt,
+      }),
+    ).toEqual([]);
+  });
 });
 
 describe("readInviteList", () => {

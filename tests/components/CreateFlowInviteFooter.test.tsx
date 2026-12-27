@@ -724,6 +724,20 @@ describe("Invite your members footer", () => {
         .mocked(addRuleStakeholder)
         .mock.calls.map(([, email, message]) => [email, message]);
 
+    /** The save on the way out asks for the Rule the send has just made. */
+    const serveFinishedRule = () =>
+      vi.mocked(loadPublishedRuleDetail).mockImplementation(async (id) => {
+        const [{ title, summary, document }] =
+          vi.mocked(publishRule).mock.lastCall!;
+        return {
+          ok: true,
+          detail: {
+            viewerIsOwner: true,
+            rule: { id, title, summary, document },
+          },
+        } as unknown as Awaited<ReturnType<typeof loadPublishedRuleDetail>>;
+      });
+
     beforeEach(() => {
       vi.mocked(fetchAuthSession).mockResolvedValue({
         user: { id: "u1", email: "maya@example.org" },
@@ -1064,18 +1078,7 @@ describe("Invite your members footer", () => {
         title: "Oak Park Commons",
         failedEmails: ["rosa@example.org"],
       });
-      // The save on the way out asks for the Rule the send has just made.
-      vi.mocked(loadPublishedRuleDetail).mockImplementation(async (id) => {
-        const [{ title, summary, document }] =
-          vi.mocked(publishRule).mock.lastCall!;
-        return {
-          ok: true,
-          detail: {
-            viewerIsOwner: true,
-            rule: { id, title, summary, document },
-          },
-        } as unknown as Awaited<ReturnType<typeof loadPublishedRuleDetail>>;
-      });
+      serveFinishedRule();
       renderInvitePage();
       await pressWhenReady("Send invitations");
       await screen.findByRole("button", { name: /^Send again/ });
@@ -1091,6 +1094,113 @@ describe("Invite your members footer", () => {
         expect(nav.router.push).toHaveBeenCalledExactlyOnceWith("/"),
       );
       expect(updatePublishedRule).toHaveBeenCalledOnce();
+    });
+
+    describe("a person taken off after a send that reached only some", () => {
+      const sendAndRemoveRosa = async () => {
+        vi.mocked(publishRule).mockResolvedValue({
+          ok: true,
+          id: "rule-9",
+          title: "Oak Park Commons",
+          failedEmails: ["ana@example.org"],
+        });
+        serveFinishedRule();
+        isOnRule(row("rosa@example.org"), row("sam@example.org"));
+        renderInvitePage({
+          stakeholderEmails: [
+            "rosa@example.org",
+            "sam@example.org",
+            "ana@example.org",
+          ],
+        });
+        await pressWhenReady("Send invitations");
+        await screen.findByRole("button", { name: /^Send again/ });
+        await pressWhenReady("Remove rosa@example.org");
+        expect(deleteRuleStakeholder).not.toHaveBeenCalled();
+      };
+
+      it("loses their access with Save and exit, not by asking to stay", async () => {
+        await sendAndRemoveRosa();
+        await pressWhenReady("Save and exit");
+        await pressWhenReady("Stay here");
+        expect(deleteRuleStakeholder).not.toHaveBeenCalled();
+
+        await pressWhenReady("Save and exit");
+        await pressWhenReady("Leave without sending");
+        await waitFor(() =>
+          expect(nav.router.push).toHaveBeenCalledExactlyOnceWith("/"),
+        );
+        expect(deleteRuleStakeholder).toHaveBeenCalledExactlyOnceWith(
+          "rule-9",
+          "row-rosa@example.org",
+        );
+        expect(addRuleStakeholder).not.toHaveBeenCalled();
+      });
+
+      it("keeps the page, the list and the note about them when that fails", async () => {
+        await sendAndRemoveRosa();
+        vi.mocked(deleteRuleStakeholder).mockResolvedValueOnce({
+          ok: false,
+          error: "x",
+          status: 0,
+        });
+        await pressWhenReady("Save and exit");
+        await pressWhenReady("Leave without sending");
+        expect(
+          await screen.findByText("Your changes did not save"),
+        ).toBeInTheDocument();
+        expect(nav.router.push).not.toHaveBeenCalled();
+        expect(storedDraft().stakeholderEmails).toEqual([
+          "sam@example.org",
+          "ana@example.org",
+        ]);
+        expect(storedDraft().inviteAttempt?.emails).toContain(
+          "rosa@example.org",
+        );
+
+        await pressWhenReady("Save and exit");
+        await pressWhenReady("Leave without sending");
+        await waitFor(() =>
+          expect(nav.router.push).toHaveBeenCalledExactlyOnceWith("/"),
+        );
+        expect(deleteRuleStakeholder).toHaveBeenCalledTimes(2);
+      });
+
+      it("is looked up on the server first when a finished Rule's list was not read", async () => {
+        isOnRule();
+        await openFromProfile();
+        await userEvent.type(box(), "sam@example.org{Enter}");
+        await userEvent.type(box(), "ana@example.org{Enter}");
+        vi.mocked(addRuleStakeholder).mockResolvedValueOnce({
+          ok: false,
+          error: "x",
+          status: 502,
+          mailFailed: true,
+        });
+        vi.mocked(fetchRuleStakeholders)
+          .mockResolvedValueOnce([])
+          .mockResolvedValue(null);
+        await pressWhenReady("Send invitations");
+        await screen.findByRole("button", { name: /^Send again/ });
+
+        await pressWhenReady("Remove sam@example.org");
+        expect(
+          await screen.findByText("Could not remove sam@example.org"),
+        ).toBeInTheDocument();
+        expect(storedDraft().stakeholderEmails).toContain("sam@example.org");
+
+        isOnRule(row("sam@example.org"));
+        await pressWhenReady("Remove sam@example.org");
+        await waitFor(() =>
+          expect(deleteRuleStakeholder).toHaveBeenCalledExactlyOnceWith(
+            "rule-1",
+            "row-sam@example.org",
+          ),
+        );
+        await waitFor(() =>
+          expect(screen.queryByText("sam@example.org")).toBeNull(),
+        );
+      });
     });
 
     it("lets a first send finish before Save and exit leaves", async () => {
