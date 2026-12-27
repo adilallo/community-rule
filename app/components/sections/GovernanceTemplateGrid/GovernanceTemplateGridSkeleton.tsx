@@ -35,9 +35,7 @@ export function GovernanceTemplateGridSkeleton({
             <div className="border-l border-transparent" />
             <div className="flex min-w-0 flex-1 flex-col gap-[var(--rule-tag-gap)]">
               <div className="flex h-[var(--rule-title-line)] items-center">
-                <div
-                  className={`h-5 w-full max-w-[180px] rounded lg:h-7 ${SHAPE}`}
-                />
+                <div className={`h-5 w-full max-w-[180px] rounded ${SHAPE}`} />
               </div>
               {hasSize ? (
                 <div className="flex h-5 items-center">

@@ -117,6 +117,17 @@ test.describe("Profile cards", () => {
     });
   }
 
+  for (const width of [390, 768, 1280]) {
+    test(`sets every name at 20 on 28 at ${width}`, async ({ page }) => {
+      await openProfile(page, width);
+      for (const title of [DRAFT, OWNED, INVITED]) {
+        const name = cardOf(page, title).getByText(title, { exact: true });
+        await expect(name).toHaveCSS("font-size", "20px");
+        await expect(name).toHaveCSS("line-height", "28px");
+      }
+    });
+  }
+
   test("shows a draft in its saved color and saves nothing", async ({
     page,
   }) => {

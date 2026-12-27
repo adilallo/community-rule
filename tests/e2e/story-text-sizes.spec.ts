@@ -68,6 +68,19 @@ for (const width of [390, 768, 1024, 1280, 1440]) {
     }
   });
 
+  test(`a closed template card has its name at 20 at ${width}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    for (const path of ["/", "/templates"]) {
+      await page.goto(path);
+      const name = page.getByRole("link", { name: /Consensus/ }).first();
+      expect
+        .soft(await type(name.getByText("Consensus", { exact: true })), path)
+        .toBe("20/28 700");
+    }
+  });
+
   test(`the document pages share one set of text sizes at ${width}`, async ({
     page,
   }) => {

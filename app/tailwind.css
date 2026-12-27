@@ -1820,8 +1820,8 @@
   --rule-mark: 62px;
   --rule-mark-space: var(--space-400);
   --rule-tag-gap: 0px;
-  --rule-title: var(--text-heading-s);
-  --rule-title-line: var(--text-heading-s--line-height);
+  --rule-title: var(--text-heading-xs);
+  --rule-title-line: var(--text-heading-xs--line-height);
   --rule-text: var(--text-label-s);
   --rule-text-line: var(--text-label-s--line-height);
   --rule-text-weight: 500;
@@ -1836,8 +1836,6 @@
   border-radius: var(--radius-300);
   &:where([data-expanded]) {
     --rule-gap: var(--space-400);
-    --rule-title: var(--text-heading-xs);
-    --rule-title-line: var(--text-heading-xs--line-height);
     --rule-text: var(--text-paragraph-m);
     --rule-text-line: var(--text-paragraph-m--line-height);
     --rule-text-weight: 400;
@@ -1854,8 +1852,8 @@
   --rule-mark: 106px;
   --rule-mark-space: var(--space-600);
   --rule-tag-gap: var(--space-100);
-  --rule-title: var(--text-heading-xl);
-  --rule-title-line: var(--text-heading-xl--line-height);
+  --rule-title: var(--text-heading-xs);
+  --rule-title-line: var(--text-heading-xs--line-height);
   --rule-text: var(--text-label-l);
   --rule-text-line: var(--text-label-l--line-height);
   --rule-text-weight: 500;
