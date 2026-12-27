@@ -226,6 +226,8 @@ describe.skipIf(databaseUrl === "")("The upload cleanup on Postgres", () => {
 
   const newFinishId = () => randomBytes(32).toString("hex");
 
+  let pressed = 0;
+
   async function finish(browser: Browser, id: string, finishId?: string) {
     jar = browser;
     const response = await FINISH(
@@ -233,7 +235,7 @@ describe.skipIf(databaseUrl === "")("The upload cleanup on Postgres", () => {
         title: `Finished ${mark}`,
         summary: null,
         document: documentWith(id),
-        finishId,
+        ...(finishId ? { finishId, finishPressedAt: (pressed += 1) } : {}),
       }),
       undefined,
     );
