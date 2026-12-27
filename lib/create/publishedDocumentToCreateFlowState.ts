@@ -23,6 +23,7 @@ import {
   withKeptLevelLine,
   withoutConsensusLevelLine,
 } from "./ruleSectionsFromMethodSelections";
+import { withoutExtraSections } from "./withoutExtraSections";
 
 type StoredCardRow = { id: string; label: string; supportText?: string };
 
@@ -165,8 +166,9 @@ function openPublishedRule(
   rule: StoredLastPublishedRule,
   keepsWords: boolean,
 ): Partial<CreateFlowState> {
-  const doc = normalizePublishedDocumentForEdit(
-    rule.document,
+  // Before the ids move: an extra section already under the new id would win.
+  const doc = withoutExtraSections(
+    normalizePublishedDocumentForEdit(rule.document),
   ) as StoredLastPublishedRule["document"];
   const out: Partial<CreateFlowState> = {
     title: rule.title,

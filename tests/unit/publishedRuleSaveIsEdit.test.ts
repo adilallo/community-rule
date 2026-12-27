@@ -16,11 +16,19 @@ import {
   putBackMethodCard,
 } from "../../lib/create/methodCardWorkingCopy";
 import { stripCopiedRuleDocument } from "../../lib/create/copiedRuleDocument";
+import type { DeckId } from "../../lib/create/deckTypes";
 import { decisionApproachPresetFor } from "../../lib/create/finalReviewChipPresets";
+import {
+  resolveCoreValueId,
+  resolveMethodId,
+} from "../../lib/create/idAliases";
 import type { StoredLastPublishedRule } from "../../lib/create/lastPublishedRule";
+import { migrateLegacyCreateFlowState } from "../../lib/create/migrateLegacyCreateFlowState";
 import { normalizePublishedDocumentForEdit } from "../../lib/create/normalizePublishedDocumentForEdit";
 import { parsePublishedDocumentForCommunityRuleDisplay } from "../../lib/create/publishedDocumentToDisplaySections";
 import { keepStoredTypeAndPlace } from "../../lib/create/publishedRuleAnalytics";
+import { withoutExtraSections } from "../../lib/create/withoutExtraSections";
+import idAliases from "../../data/create/customRule/_idAliases.json";
 import useCases from "../../messages/en/pages/useCasesCompletedRules.json";
 import conflictManagement from "../../messages/en/create/customRule/conflictManagement.json";
 import coreValues from "../../messages/en/create/customRule/coreValues.json";
@@ -668,5 +676,107 @@ describe("added sections of what is not in the Rule", () => {
       customMethodCardFieldBlocksById: { "shed-board": [sections[0]] },
     }));
     expect(publishedRuleSaveIsEdit(older, changed)).toBe(true);
+  });
+});
+
+describe("added sections of what is stored under its old id", () => {
+  const section = (text: string) => [
+    {
+      kind: "text" as const,
+      id: "s1",
+      blockTitle: "Who",
+      placeholderText: text,
+    },
+  ];
+  const SELECTED = {
+    communication: "selectedCommunicationMethodIds",
+    membership: "selectedMembershipMethodIds",
+    decisionApproaches: "selectedDecisionApproachIds",
+    conflictManagement: "selectedConflictManagementIds",
+  } as const;
+  const inDocument = ({ document }: Rule) =>
+    document.customMethodCardFieldBlocksById;
+
+  /** A draft from before the ids changed, with one agreement or value picked. */
+  const draftWith = (
+    deck: DeckId | null,
+    id: string,
+    blocks: Record<string, unknown> = { [id]: section("Everyone") },
+  ) =>
+    ({
+      title: "Fern Street Pantry",
+      communityContext: "We share food.",
+      selectedCommunicationMethodIds: ["signal"],
+      ...(deck
+        ? { [SELECTED[deck]]: [id] }
+        : {
+            selectedCoreValueIds: [id],
+            coreValuesChipsSnapshot: [{ id, label: "Care", state: "selected" }],
+          }),
+      customMethodCardFieldBlocksById: blocks,
+    }) as unknown as CreateFlowState;
+
+  const renamed: Array<[DeckId | null, string, string]> = [
+    ...Object.entries(idAliases.methods).flatMap(([deck, ids]) =>
+      Object.keys(ids).flatMap((id): Array<[DeckId, string, string]> => {
+        const next = resolveMethodId(deck as DeckId, id);
+        return next ? [[deck as DeckId, id, next.id]] : [];
+      }),
+    ),
+    ...Object.keys(idAliases.coreValues.oldPositionToNewId).flatMap(
+      (id): Array<[null, string, string]> => {
+        const next = resolveCoreValueId(id);
+        return next ? [[null, id, next]] : [];
+      },
+    ),
+  ];
+
+  it.each(renamed)("stay through Edit and save, %s: %s", (deck, id, newId) => {
+    const draft = draftWith(deck, id);
+    const stored = finished(draft);
+    expect(inDocument(stored)).toEqual({ [id]: section("Everyone") });
+    expect(withoutExtraSections(stored.document)).toEqual(stored.document);
+    expect(
+      publishedRuleWasMadeFrom(draft, {
+        id: "r1",
+        ...stored,
+      } as StoredLastPublishedRule),
+    ).toBe(true);
+
+    const moved = { [newId]: section("Everyone") };
+    expect(inDocument(finished(migrateLegacyCreateFlowState(draft)))).toEqual(
+      moved,
+    );
+    const saved = save(stored);
+    expect(inDocument(saved)).toEqual(moved);
+    expect(inDocument(save(saved))).toEqual(moved);
+    expect(publishedRuleSaveIsEdit(stored, saved)).toBe(false);
+
+    const changed = save(stored, () => ({
+      customMethodCardFieldBlocksById: { [newId]: section("Members") },
+    }));
+    expect(publishedRuleSaveIsEdit(stored, changed)).toBe(true);
+  });
+
+  it("do not give way to those of an agreement that is not in the Rule", () => {
+    const stored = finished(
+      draftWith("conflictManagement", "ad-hoc-arbitration"),
+    );
+    const older: Rule = {
+      ...stored,
+      document: {
+        ...stored.document,
+        customMethodCardFieldBlocksById: {
+          "ad-hoc-arbitration": section("Everyone"),
+          "non-binding-arbitration": section("Nobody"),
+        },
+      },
+    };
+    const saved = save(older);
+    expect(inDocument(saved)).toEqual({
+      "non-binding-arbitration": section("Everyone"),
+    });
+    expect(publishedRuleSaveIsEdit(older, saved)).toBe(false);
+    expect(publishedRuleSaveIsEdit(older, save(stored))).toBe(false);
   });
 });
