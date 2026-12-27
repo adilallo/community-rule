@@ -704,7 +704,8 @@
   --shadow-focus-default: 0 0 0 2px var(--color-gray-900), 0 0 0 4px var(--color-gray-000);
   --shadow-focus-invert: 0 0 0 2px var(--color-gray-000), 0 0 0 4px var(--color-gray-900);
   --shadow-subtle: 0px 0px 48px 0px oklch(0% 0 0 / 10%);
-  --shadow-minimal-shadow: 0px 0px 8px 0px oklch(0% 0 0 / 15%);
+  --shadow-minimal-shadow: 0 0 15px 0 rgb(0 8 51 / 10%);
+  --shadow-light: 0 0 12px 0 rgb(254 252 201 / 20%);
   --shadow-shallow-below: 0px 4px 16px 0px oklch(0% 0 0 / 12%);
   --shadow-default: 0px 4px 6px 0px oklch(0% 0 0 / 9%);
 
@@ -1883,28 +1884,31 @@
   --lockup-gap: var(--space-400);
   --lockup-text-gap: var(--space-100);
   --lockup-icon: 32px;
-  --lockup-title: 18px;
-  --lockup-title-line: 22px;
+  --lockup-title: 20px;
+  --lockup-title-line: 28px;
   --lockup-text: 14px;
   --lockup-text-line: 20px;
+  --lockup-measure: 490px;
 }
 @utility content-lockup-m {
   --lockup-gap: var(--space-500);
   --lockup-text-gap: var(--space-150);
   --lockup-icon: 40px;
-  --lockup-title: 24px;
-  --lockup-title-line: 32px;
+  --lockup-title: 28px;
+  --lockup-title-line: 36px;
   --lockup-text: 16px;
   --lockup-text-line: 24px;
+  --lockup-measure: 560px;
 }
 @utility content-lockup-l {
   --lockup-gap: var(--space-500);
   --lockup-text-gap: var(--space-200);
   --lockup-icon: 48px;
-  --lockup-title: 32px;
-  --lockup-title-line: 36px;
-  --lockup-text: 24px;
-  --lockup-text-line: 32px;
+  --lockup-title: 36px;
+  --lockup-title-line: 44px;
+  --lockup-text: 16px;
+  --lockup-text-line: 24px;
+  --lockup-measure: 560px;
 }
 
 @utility accordion-s {
@@ -1912,20 +1916,20 @@
   --accordion-pad: var(--space-500);
   --accordion-gap: var(--space-400);
   --accordion-title-gap: var(--space-150);
-  --accordion-title: 14px;
-  --accordion-title-line: 18px;
-  --accordion-subhead: 12px;
-  --accordion-subhead-line: 14px;
-  --accordion-answer: 14px;
-  --accordion-answer-line: 20px;
+  --accordion-title: 16px;
+  --accordion-title-line: 20px;
+  --accordion-subhead: 14px;
+  --accordion-subhead-line: 18px;
+  --accordion-answer: 16px;
+  --accordion-answer-line: 24px;
 }
 @utility accordion-m {
   --accordion-row: 104px;
   --accordion-pad: var(--space-600);
   --accordion-gap: var(--space-600);
   --accordion-title-gap: var(--space-100);
-  --accordion-title: 18px;
-  --accordion-title-line: 24px;
+  --accordion-title: 16px;
+  --accordion-title-line: 20px;
   --accordion-subhead: 14px;
   --accordion-subhead-line: 18px;
   --accordion-answer: 16px;
@@ -2041,6 +2045,41 @@
 }
 @utility measure-large {
   max-width: 640px;
+}
+
+/*
+ * The text styles of the public pages, each with its phone size and its widest
+ * line. A page that sets its own size or width drifts from the others.
+ */
+@utility page-title {
+  @apply font-display text-small-display;
+  font-variation-settings:
+    "opsz" 14,
+    "wdth" 100;
+  @variant md {
+    @apply text-x-large-display;
+  }
+}
+@utility section-title {
+  @apply font-display text-medium-heading;
+  font-variation-settings:
+    "opsz" 14,
+    "wdth" 100;
+  @variant md {
+    @apply text-x-large-heading;
+  }
+}
+@utility part-title {
+  @apply font-display text-x-small-heading;
+  font-variation-settings:
+    "opsz" 14,
+    "wdth" 100;
+}
+@utility body-text {
+  @apply measure-medium text-medium-paragraph;
+}
+@utility small-text {
+  @apply measure-small text-small-paragraph;
 }
 
 /*

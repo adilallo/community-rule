@@ -64,11 +64,11 @@ export default function NotFoundSection() {
         />
         <h1
           id="not-found-heading"
-          className="relative mt-8 font-bricolage-grotesque text-medium-display text-[var(--color-content-default-primary)]"
+          className="relative mt-8 section-title text-[var(--color-content-default-primary)]"
         >
           {t("pages.notFoundPage.heading")}
         </h1>
-        <p className="mt-6 max-w-[443px] text-large-paragraph text-[var(--color-gray-150)]">
+        <p className="mt-6 body-text text-[var(--color-gray-150)]">
           {t("pages.notFoundPage.description")}
         </p>
         <div className="mt-10 flex flex-col items-center gap-4 sm:flex-row">

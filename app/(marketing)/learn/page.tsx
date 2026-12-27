@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import messages from "../../../messages/en/index";
 import { getAllBlogPosts } from "../../../lib/content";
+import { withLearnWords } from "../../../lib/learnArticles";
 import { isPageEnabled } from "../../../lib/pageSwitches";
 import { routeMetadata } from "../../../lib/siteMetadata";
 import PageHeader from "../../components/type/PageHeader";
@@ -68,8 +69,6 @@ function asArray<T>(value: unknown): T[] {
 
 export default function LearnPage() {
   const page = messages.pages.learn;
-  const summaries = page.articleSummaries as Record<string, string>;
-  const titles = page.articleTitles as Record<string, string>;
 
   const groupItems: GroupsItem[] = page.groups.items.map((item, index) => {
     const Mark = GROUP_MARKS[index] ?? GROUP_MARKS[0];
@@ -91,33 +90,7 @@ export default function LearnPage() {
   );
   const articlePosts = page.articleOrder.flatMap((slug) => {
     const post = postsBySlug.get(slug);
-    if (!post) return [];
-    const summary = summaries[slug];
-    const title = titles[slug];
-    const nextDescription =
-      summary && summary !== post.frontmatter.description
-        ? summary
-        : post.frontmatter.description;
-    const nextTitle =
-      title && title !== post.frontmatter.title
-        ? title
-        : post.frontmatter.title;
-    if (
-      nextDescription === post.frontmatter.description &&
-      nextTitle === post.frontmatter.title
-    ) {
-      return [post];
-    }
-    return [
-      {
-        ...post,
-        frontmatter: {
-          ...post.frontmatter,
-          title: nextTitle,
-          description: nextDescription,
-        },
-      },
-    ];
+    return post ? [withLearnWords(post)] : [];
   });
 
   const caseStudyLinks = page.caseStudyTiles.links;

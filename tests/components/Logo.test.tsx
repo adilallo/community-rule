@@ -83,10 +83,10 @@ describe("Logo (behavioral tests)", () => {
 
   it("shows the header's arrow alone below md", () => {
     render(<Logo size="topNav" wordmark />);
-    const wordmark = screen.getByText("CommunityRule");
+    const wordmark = screen.getByText("CommunityRule").parentElement!;
     expect(wordmark.className).toMatch(/\bhidden\b/);
-    expect(wordmark.className).toContain("md:block");
-    expect(wordmark.className).not.toContain("sm:block");
+    expect(wordmark.className).toContain("md:flex");
+    expect(wordmark.className).not.toContain("sm:flex");
   });
 
   it("renders with different size variants", () => {

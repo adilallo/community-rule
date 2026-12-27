@@ -1,4 +1,4 @@
-import { memo, type CSSProperties, type ReactNode } from "react";
+import { memo, type CSSProperties } from "react";
 import { ASSETS, getAssetPath } from "../../../../lib/assetUtils";
 import Avatar from "../../asset/Avatar";
 import AvatarContainer from "../../asset/AvatarContainer";
@@ -128,29 +128,38 @@ function TabEnd({ className }: { className: string }) {
 }
 
 /**
- * Log in's or Profile's cell. On a phone it is as wide as the wider of the two
- * words, also when it is empty, so a late login or the way to Profile moves
- * nothing beside it.
+ * Log in, or Profile in its place. Profile takes no more room than Log in and
+ * is a little wider to the left, so the tab and the menu stay where they are.
+ * On a phone the cell is as wide as the wider of the two words, also when it is
+ * empty.
  */
 function AuthCell({
   folderTop,
-  room,
-  className,
-  children,
-}: {
-  folderTop: boolean;
-  room: string;
-  className: string;
-  children: ReactNode;
+  link,
+  widths,
+}: Pick<TopViewProps, "folderTop"> & {
+  link: TopLink | null;
+  widths: TopViewProps["authWidths"];
 }) {
   return (
     <div
-      className={`relative flex min-h-11 items-center text-[length:var(--text-label-xxs)] max-md:min-w-[calc(var(--auth-room)+var(--space-500))] max-md:pr-[var(--space-300)] ${className}`}
-      style={{ "--auth-room": room } as CSSProperties}
+      className="relative flex min-h-11 items-center justify-end text-[length:var(--text-label-xxs)] max-md:min-w-[calc(max(var(--log-in),var(--profile))+var(--space-500))] max-md:pr-[var(--space-300)] md:pl-[var(--space-300)] md:pr-1.5 lg:min-w-[101px] lg:pr-[var(--space-300)] xl:min-w-[115px]"
+      style={
+        {
+          "--log-in": `${widths.logIn}em`,
+          "--profile": `${widths.profile}em`,
+        } as CSSProperties
+      }
       data-top="auth"
     >
       {folderTop ? <TabEnd className="-left-8 right-1.5 md:hidden" /> : null}
-      {children}
+      {link ? (
+        <TopMenuItem
+          link={link}
+          inverse={folderTop}
+          className={`md:menu-item-default ${link.href === "/profile" ? "ms-[calc(var(--log-in)-var(--profile))] max-md:outline-transparent" : ""}`}
+        />
+      ) : null}
     </div>
   );
 }
@@ -164,15 +173,12 @@ function TopView({
   headerLabel,
   navLabel,
   links,
-  logIn,
-  profile,
+  auth,
   authWidths,
   createRule,
   avatarSources,
   schemaData,
 }: TopViewProps) {
-  const room = `max(${authWidths.logIn}em, ${authWidths.profile}em)`;
-
   return (
     <>
       <script
@@ -216,47 +222,11 @@ function TopView({
               <TopMenuItem key={link.href} link={link} inverse={folderTop} />
             ))}
           </Menu>
-          {/* Profile follows About without a column of its own, so the three
-              words stay where they are for everyone. From a tablet up it lies
-              in the free space before Create rule. */}
-          {logIn ? null : (
-            <AuthCell
-              folderTop={folderTop}
-              room={room}
-              className="md:col-start-3 md:row-start-1 md:-ml-[3px] md:justify-self-start lg:ml-[var(--space-300)]"
-            >
-              {profile ? (
-                <TopMenuItem link={profile} inverse={folderTop} />
-              ) : null}
-            </AuthCell>
-          )}
           <div className="flex min-h-11 max-md:contents md:col-start-3 md:row-start-1">
-            {/* Without Log in the tab goes on over its room. From a desktop up
-                that room is Profile's, so enlarged words don't overlap. */}
-            <div
-              className={`pointer-events-none relative grow max-md:hidden ${logIn ? "" : "text-[length:var(--text-label-xxs)] md:mr-[var(--space-300)] md:min-w-[calc(var(--log-in)+14px)] lg:mr-[var(--space-600)] lg:min-w-[calc(var(--profile)+36px)] lg:text-[length:var(--text-label-m)]"}`}
-              style={
-                {
-                  "--log-in": `${authWidths.logIn}em`,
-                  "--profile": `${authWidths.profile}em`,
-                } as CSSProperties
-              }
-            >
+            <div className="pointer-events-none relative grow max-md:hidden">
               {folderTop ? <TabEnd className="-left-8 right-0" /> : null}
             </div>
-            {logIn ? (
-              <AuthCell
-                folderTop={folderTop}
-                room={room}
-                className="justify-end md:pl-[var(--space-300)] md:pr-1.5 lg:min-w-[101px] lg:pr-[var(--space-300)] xl:min-w-[115px]"
-              >
-                <TopMenuItem
-                  link={logIn}
-                  inverse={folderTop}
-                  className="md:menu-item-default"
-                />
-              </AuthCell>
-            ) : null}
+            <AuthCell folderTop={folderTop} link={auth} widths={authWidths} />
             <CreateRuleLink
               folderTop={folderTop}
               createRule={createRule}
