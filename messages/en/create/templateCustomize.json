@@ -36,5 +36,11 @@
   "privacyNote": "Only you can see your Rule until you invite people or turn on a link.",
   "cancel": "Cancel",
   "continue": "Continue",
-  "nameRequired": "Add your community’s name to continue."
+  "nameRequired": "Add your community’s name to continue.",
+  "leave": {
+    "title": "Leave Customize without saving?",
+    "description": "The answers you typed will be lost.",
+    "leave": "Leave",
+    "keep": "Keep writing"
+  }
 }

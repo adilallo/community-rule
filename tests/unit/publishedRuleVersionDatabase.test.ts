@@ -3,6 +3,7 @@ import { NextRequest } from "next/server";
 import {
   afterAll,
   afterEach,
+  beforeAll,
   beforeEach,
   describe,
   expect,
@@ -44,6 +45,7 @@ import { buildPublishPayload } from "../../lib/create/buildPublishPayload";
 import { createFlowStateFromPublishedRule } from "../../lib/create/publishedDocumentToCreateFlowState";
 import { publishedRuleVersion } from "../../lib/create/publishedRuleVersion";
 import { prisma } from "../../lib/server/db";
+import { onThrowawayDatabase } from "../utils/throwawayDatabase";
 
 /**
  * What a save sends and what the server gives back later must have one version,
@@ -83,24 +85,29 @@ describe.skipIf(databaseUrl === "")("The version of a stored Rule", () => {
     return { title, summary: summary ?? null, document };
   }
 
-  beforeEach(async () => {
-    const { hostname } = new URL(databaseUrl);
-    if (hostname !== "127.0.0.1" && hostname !== "localhost") {
-      throw new Error("TEST_DATABASE_URL must point at this machine.");
-    }
+  beforeAll(async () => {
+    await onThrowawayDatabase(prisma, databaseUrl, async () => {});
+  });
+
+  beforeEach(async ({ onTestFinished }) => {
     vi.stubEnv("CLOUDRON_POSTGRESQL_URL", databaseUrl);
     vi.stubEnv("SESSION_SECRET", "test-pepper-16chars");
     const suffix = randomUUID().slice(0, 8);
     owner = { id: `owner-${suffix}`, email: `owner-${suffix}@example.org` };
-    await prisma.user.create({ data: owner });
+    await onThrowawayDatabase(prisma, databaseUrl, (tx) =>
+      tx.user.create({ data: owner }),
+    );
     getSessionUserMock.mockResolvedValue(owner);
+
+    onTestFinished(() =>
+      onThrowawayDatabase(prisma, databaseUrl, async (tx) => {
+        await tx.publishedRule.deleteMany({ where: { userId: owner.id } });
+        await tx.user.deleteMany({ where: { id: owner.id } });
+      }),
+    );
   });
 
-  afterEach(async () => {
-    await prisma.publishedRule.deleteMany({ where: { userId: owner.id } });
-    await prisma.user.deleteMany({ where: { id: owner.id } });
-    vi.unstubAllEnvs();
-  });
+  afterEach(() => vi.unstubAllEnvs());
 
   afterAll(() => prisma.$disconnect());
 
@@ -157,22 +164,24 @@ describe.skipIf(databaseUrl === "")("The version of a stored Rule", () => {
     const section = (id: string) => [
       { kind: "text", id, blockTitle: "Loans", placeholderText: "Two weeks." },
     ];
-    const rule = await prisma.publishedRule.create({
-      data: {
-        userId: owner.id,
-        title: "Fern Street Garden",
-        summary: "We grow food on a shared lot.",
-        document: {
-          coreValues: [
-            { chipId: "care", label: "Care", meaning: "", signals: "" },
-          ],
-          customMethodCardFieldBlocksById: {
-            care: section("b-care"),
-            "tool-library": section("b-tools"),
+    const rule = await onThrowawayDatabase(prisma, databaseUrl, (tx) =>
+      tx.publishedRule.create({
+        data: {
+          userId: owner.id,
+          title: "Fern Street Garden",
+          summary: "We grow food on a shared lot.",
+          document: {
+            coreValues: [
+              { chipId: "care", label: "Care", meaning: "", signals: "" },
+            ],
+            customMethodCardFieldBlocksById: {
+              care: section("b-care"),
+              "tool-library": section("b-tools"),
+            },
           },
         },
-      },
-    });
+      }),
+    );
     const { rule: answer } = await send(GET, rule.id, "GET");
     expect(
       Object.keys(answer.document.customMethodCardFieldBlocksById),

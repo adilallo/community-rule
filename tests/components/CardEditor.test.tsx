@@ -501,6 +501,39 @@ describe("a card in the Rule", () => {
   });
 });
 
+describe("Enter in a name", () => {
+  it("goes back to the agreement, as Done does", async () => {
+    openDeck(CommunicationMethodsScreen, SAVED_SIGNAL);
+    await user.click(cardOnDeck("signal"));
+    await press("Edit name and summary");
+    const name = within(dialog()).getByRole("textbox", { name: "Name" });
+    await user.clear(name);
+    await user.type(name, "Our phone tree{Enter}");
+    expect(button("Edit name and summary")).toHaveFocus();
+    expect(
+      within(dialog()).getByRole("heading", { name: "Our phone tree" }),
+    ).toBeInTheDocument();
+  });
+
+  it("adds an agreement the community writes, and only once it has a name", async () => {
+    openDeck(CommunicationMethodsScreen);
+    await user.click(screen.getByRole("button", { name: /^See all/ }));
+    await user.click(
+      screen.getByRole("button", { name: /^Write your own agreement/ }),
+    );
+    const name = within(dialog()).getByRole("textbox", {
+      name: "Name this agreement",
+    });
+    await user.type(name, "{Enter}");
+    expect(dialog()).toBeInTheDocument();
+    await user.type(name, "Radio net{Enter}");
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
+    expect(state.selectedCommunicationMethodIds).toHaveLength(1);
+  });
+});
+
 describe("the name of a card", () => {
   const nameField = () =>
     within(dialog()).getByRole("textbox", { name: "Name" });
