@@ -139,6 +139,22 @@ describe("a part that stays in the browser", () => {
     expect(stored()).toEqual({ job: "Keys", term: "A year" });
   });
 
+  it("takes a field another tab changed when it changed only others itself", () => {
+    const part = openTab();
+    type(part, "job", "Keys");
+    const other = openTab();
+    const full = refuseWrites();
+    type(part, "term", "A year");
+    full.mockRestore();
+    type(other, "job", "Keys and bank login");
+    announce();
+    const joined = { job: "Keys and bank login", term: "A year" };
+    expect(valueOf(part)).toEqual(joined);
+
+    type(part, "recall", "By vote");
+    expect(stored()).toEqual({ ...joined, recall: "By vote" });
+  });
+
   it("keeps working while the browser blocks its storage", () => {
     for (const name of ["getItem", "setItem", "removeItem"] as const) {
       vi.spyOn(Storage.prototype, name).mockImplementation(() => {

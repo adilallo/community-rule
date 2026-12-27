@@ -21,8 +21,11 @@ interface KeptPartOptions<T> {
   empty: T;
   /** Turns what was stored into a value, or null when it is damaged. */
   read: (_stored: unknown) => T | null;
-  /** Adds what is stored to what this tab holds and has not stored. */
-  join?: (_here: T, _stored: T) => T;
+  /**
+   * Adds what is stored to what this tab holds and has not stored. `known` is
+   * the stored copy this tab saw last, so what equals it is not new here.
+   */
+  join?: (_here: T, _stored: T, _known: T) => T;
   /** Nothing is stored until `save`. */
   onRequest?: boolean;
 }
@@ -96,11 +99,15 @@ export function createKeptPart<T>({
   const newest = (): KeptState<T> => {
     const text = readText(key);
     if (text === undefined || text === seen) return state;
+    const known = parse(seen) ?? empty;
     seen = text;
     const stored = parse(text);
     if (!onRequest) {
       if (stored === null) return { ...state, value: empty };
-      return { ...state, value: ahead ? join(state.value, stored) : stored };
+      return {
+        ...state,
+        value: ahead ? join(state.value, stored, known) : stored,
+      };
     }
     if (stored === null) return { ...state, saves: false };
     const untouched = JSON.stringify(state.value) === emptyText;
@@ -168,7 +175,8 @@ export function createKeptPart<T>({
     },
     save() {
       const stored = parse(readText(key));
-      write(stored === null ? state.value : join(state.value, stored), true);
+      const { value } = state;
+      write(stored === null ? value : join(value, stored, empty), true);
     },
     forget() {
       if (writeText(key, null)) seen = null;
@@ -210,7 +218,12 @@ export function keptWords(
       key,
       empty: NO_WORDS,
       read: readWords,
-      join: (here, stored) => ({ ...stored, ...here }),
+      join: (here, stored, known) => ({
+        ...stored,
+        ...Object.fromEntries(
+          Object.entries(here).filter(([name, text]) => text !== known[name]),
+        ),
+      }),
       onRequest,
     });
     wordParts.set(key, part);
