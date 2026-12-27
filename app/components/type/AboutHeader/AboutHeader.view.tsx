@@ -10,7 +10,7 @@ function assetRelativeForInlineIcon(icon: "arrow" | "about"): string {
 }
 
 /**
- * Figma: "Section / About Header" (22135-889654) — inline marks 32/29, 64/58, 80/80.
+ * Figma: "Section / About Header" (22135-889654) — inline marks 32/29, 64/58.
  */
 function AboutHeaderView({
   segments,
@@ -51,8 +51,8 @@ function AboutHeaderView({
               key={`${segment.icon}-${index}`}
               className={
                 segment.icon === "arrow"
-                  ? "inline-flex size-[32px] shrink-0 items-center self-center md:size-[64px] xl:size-[80px]"
-                  : "inline-flex size-[29px] shrink-0 items-center justify-center md:size-[58px] xl:size-[80px]"
+                  ? "inline-flex size-[32px] shrink-0 items-center self-center md:size-[64px]"
+                  : "inline-flex size-[29px] shrink-0 items-center justify-center md:size-[58px]"
               }
             >
               {/* eslint-disable-next-line @next/next/no-img-element -- decorative inline vector */}

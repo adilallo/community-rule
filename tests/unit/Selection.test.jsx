@@ -45,17 +45,16 @@ describe("Selection Component", () => {
     const edges = container.querySelectorAll("svg rect");
     expect(edges).toHaveLength(1);
     expect(edges[0]).toHaveAttribute("stroke-dasharray", "3 12");
-    expect(container.firstElementChild.className).not.toMatch(/hover:outline/);
+    expect(container.firstElementChild).toHaveClass("card-edge", "card-fill");
   });
 
-  it("shows the pale hover edge only while the card can be picked", () => {
-    const hoverEdge =
-      "hover:outline-[var(--color-border-default-brand-primary)]";
+  it("answers a mouse and a press only while the card can be picked", () => {
     const { container, rerender } = render(<Selection {...defaultProps} />);
-    expect(container.firstElementChild).toHaveClass(hoverEdge);
+    expect(container.firstElementChild).toHaveClass("card-edge", "card-fill");
 
     rerender(<Selection {...defaultProps} disabled />);
-    expect(container.firstElementChild).not.toHaveClass(hoverEdge);
+    expect(container.firstElementChild).not.toHaveClass("card-edge");
+    expect(container.firstElementChild).not.toHaveClass("card-fill");
   });
 
   it("describes a recommended card until it is picked", () => {

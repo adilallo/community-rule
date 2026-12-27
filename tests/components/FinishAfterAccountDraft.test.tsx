@@ -13,6 +13,7 @@ import { answersVersion } from "../../lib/create/finishedAnswers";
 import messages from "../../messages/en/index";
 import { testPathname, testRouter } from "../mocks/navigation";
 import { renderWithProviders } from "../utils/test-utils";
+import { ruleIsUnchanged } from "../utils/ruleSaveCheck";
 
 const sessionUser = { id: "user-1", email: "maya@example.org" };
 const savedAt = "2026-01-01T00:00:00.000Z";
@@ -26,6 +27,7 @@ function FinishStep() {
   const { state, updateState, clearState, markCreateFlowInteraction } =
     useCreateFlow();
   const { finalize } = useCreateFlowFinalize({
+    checkBeforeSave: ruleIsUnchanged,
     state,
     router: testRouter,
     openLogin: vi.fn(),

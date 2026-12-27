@@ -3,7 +3,8 @@
 /**
  * Figma: "Modal / Customize (template)" (24991:40503).
  * Name, optional logo, description, and optional location before the
- * template decks.
+ * template decks. The question before typed answers go is
+ * "Leave Customize" (26166:425962; phone 26166:426026).
  */
 
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
@@ -16,7 +17,6 @@ import InputLabel from "../../../components/type/InputLabel";
 import { useMessages, useTranslation } from "../../../contexts/MessagesContext";
 import { COMMUNITY_TITLE_FIELD_MAX_LENGTH } from "./FinalReviewTitleEditModal";
 import { COMMUNITY_CONTEXT_FIELD_MAX_LENGTH } from "./FinalReviewCommunityContextEditModal";
-import { useAskBeforeClosing } from "../../../hooks/useAskBeforeClosing";
 import { useBeforeUnloadGuard } from "../../../hooks/useBeforeUnloadGuard";
 import { useCommunityAvatarUpload } from "../hooks/useCommunityAvatarUpload";
 import type { TemplateCustomizeFields } from "../hooks/useTemplateReviewActions";
@@ -107,6 +107,7 @@ export function TemplateCustomizeDialog({
   const [description, setDescription] = useState(initialDescription);
   const [location, setLocation] = useState(initialLocation);
   const [attempted, setAttempted] = useState(false);
+  const [isAsking, setIsAsking] = useState(false);
   const formId = useId();
   const nameRef = useRef<HTMLInputElement>(null);
 
@@ -176,10 +177,10 @@ export function TemplateCustomizeDialog({
     location !== initialLocation;
   // A name already given is enough to continue without typing anything.
   const readyToContinue = isDirty || initialTitle.trim().length > 0;
-  const { requestClose, confirmDialog } = useAskBeforeClosing(
-    isDirty,
-    onClose,
-  );
+  const requestClose = () => {
+    if (isDirty) setIsAsking(true);
+    else onClose();
+  };
   useBeforeUnloadGuard(isOpen && isDirty);
 
   return (
@@ -293,7 +294,23 @@ export function TemplateCustomizeDialog({
         </p>
       </form>
     </Create>
-    {confirmDialog}
+    <Create
+      isOpen={isOpen && isAsking}
+      onClose={() => setIsAsking(false)}
+      title={copy.leave.title}
+      description={copy.leave.description}
+      presentation="bottomSheet"
+      showBackButton={false}
+      showCancelButton
+      cancelButtonText={copy.leave.leave}
+      onCancel={() => {
+        setIsAsking(false);
+        onClose();
+      }}
+      nextButtonText={copy.leave.keep}
+      onNext={() => setIsAsking(false)}
+      ariaLabel={copy.leave.title}
+    />
     </>
   );
 }

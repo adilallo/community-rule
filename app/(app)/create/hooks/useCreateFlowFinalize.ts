@@ -6,7 +6,6 @@ import { canonicalJson } from "../../../../lib/create/canonicalJson";
 import { answersVersion } from "../../../../lib/create/finishedAnswers";
 import { stateWithPendingCommunityAvatar } from "../../../../lib/create/flushPendingCommunityAvatar";
 import {
-  deleteServerDraft,
   publishRule,
   updatePublishedRule,
 } from "../../../../lib/create/api";
@@ -21,6 +20,7 @@ import {
   writeLastPublishedRule,
   type GuestCompletedBanner,
 } from "../../../../lib/create/lastPublishedRule";
+import { publishedRuleVersion } from "../../../../lib/create/publishedRuleVersion";
 import { emptyRuleAgreement } from "../../../../lib/ruleAgreement";
 import messages from "../../../../messages/en/index";
 import type { CreateFlowState } from "../types";
@@ -34,16 +34,9 @@ import {
   readAnonymousCreateFlowStateUntracked,
 } from "../utils/anonymousDraftStorage";
 import { clearCoreValueDetailsLocalStorage } from "../utils/coreValueDetailsLocalStorage";
+import { deleteSavedDraft } from "../utils/deleteSavedDraft";
 import { isAccountDraftUnread } from "../utils/unreadAccountDraft";
-
-const DRAFT_DELETE_ATTEMPTS = 3;
-
-/** The rule is saved. Keep trying until the source draft is actually gone. */
-async function deleteServerDraftAfterPublish(revision: string): Promise<void> {
-  for (let attempt = 0; attempt < DRAFT_DELETE_ATTEMPTS; attempt += 1) {
-    if (await deleteServerDraft(revision)) return;
-  }
-}
+import type { CheckRuleBeforeSave } from "./useReopenedRuleEdit";
 
 /** A draft started or changed since then may be here by now, and it stays. */
 function clearFinishedAnswersFromBrowser(finished: string): void {
@@ -116,6 +109,7 @@ export function useCreateFlowFinalize({
   updateState,
   loginReturnPath,
   sessionUser,
+  checkBeforeSave,
   onGuestPublished,
   onPublished,
 }: {
@@ -130,6 +124,8 @@ export function useCreateFlowFinalize({
    * until it resolves. `null` is a guest (anonymous publish).
    */
   sessionUser: SessionUser | null | undefined;
+  /** Has to allow every update of a finished Rule. */
+  checkBeforeSave: CheckRuleBeforeSave;
   /** Guest publish succeeded; `skippedInvites` when stakeholder emails were not sent. */
   onGuestPublished?: (_info: { skippedInvites: boolean }) => void;
   /**
@@ -238,6 +234,12 @@ export function useCreateFlowFinalize({
         typeof state.editingPublishedRuleId === "string"
           ? state.editingPublishedRuleId.trim()
           : "";
+      const savedVersion = publishedRuleVersion({
+        title,
+        summary,
+        document: ruleDocument,
+      });
+      let ruleVersion = state.editingRuleVersion;
       const listedEmails = uniqueInviteEmails(state.stakeholderEmails).filter(
         (email) => email !== ownerEmail,
       );
@@ -253,11 +255,9 @@ export function useCreateFlowFinalize({
         state.inviteAttempt !== undefined || failedBefore.length > 0;
 
       const finish = async (landing: { newRule: boolean; ruleId: string }) => {
-        // Saving an edit leaves /api/drafts/me alone: it is not a publish of
-        // the account's in-progress draft.
-        if (landing.newRule && !isGuest && sourceRevision) {
-          await deleteServerDraftAfterPublish(sourceRevision);
-        }
+        // An edit has this only when it came from the account's draft. Another
+        // draft there is left alone.
+        if (!isGuest && sourceRevision) await deleteSavedDraft(sourceRevision);
         if (!mountedRef.current) {
           clearFinishedAnswersFromBrowser(finished);
           return;
@@ -272,6 +272,7 @@ export function useCreateFlowFinalize({
         } else {
           updateState({
             editingPublishedRuleId: undefined,
+            editingRuleVersion: undefined,
             ...(sendUnfinished
               ? { failedInviteEmails: [], inviteAttempt: undefined }
               : {}),
@@ -298,6 +299,7 @@ export function useCreateFlowFinalize({
       }) => {
         const attempt = (emails: string[]) => ({
           editingPublishedRuleId: saved.ruleId,
+          editingRuleVersion: ruleVersion,
           inviteAttempt: { emails, newRule: saved.newRule },
         });
         // Tied to the Rule, these answers would be replaced by what it holds.
@@ -365,21 +367,34 @@ export function useCreateFlowFinalize({
       };
 
       if (editingId.length > 0) {
+        const check = await checkBeforeSave({
+          ruleId: editingId,
+          startedFrom: state.editingRuleVersion,
+          sending: savedVersion,
+        });
+        if (check.outcome === "stopped") {
+          setIsPublishing(false);
+          return;
+        }
         const previous = readLastPublishedRule();
         const sameRule = previous?.id === editingId ? previous : null;
         const alreadyStored =
           sendUnfinished &&
+          check.outcome === "maySave" &&
+          check.version === savedVersion &&
+          // The version leaves out the kind and the place.
           sameRule !== null &&
-          sameRule.title === title &&
-          (sameRule.summary ?? null) === (summary ?? null) &&
           canonicalJson(sameRule.document) === canonicalJson(ruleDocument);
-        const updateResult = alreadyStored
-          ? ({ ok: true } as const)
-          : await updatePublishedRule(editingId, {
-              title,
-              summary: summary ?? null,
-              document: ruleDocument,
-            });
+        const updateResult =
+          check.outcome === "loggedOut"
+            ? ({ ok: false, status: 401, error: "" } as const)
+            : alreadyStored
+              ? ({ ok: true } as const)
+              : await updatePublishedRule(editingId, {
+                  title,
+                  summary: summary ?? null,
+                  document: ruleDocument,
+                });
         if (updateResult.ok === true) {
           if (!alreadyStored) {
             writeLastPublishedRule({
@@ -396,6 +411,9 @@ export function useCreateFlowFinalize({
                 ? { guestBanner: GUEST_COMPLETED_BANNER.claimHint }
                 : {}),
             });
+            // Or the next edit would warn about this save.
+            ruleVersion = savedVersion;
+            updateState({ editingRuleVersion: savedVersion });
           }
           if (isGuest) onGuestPublished?.({ skippedInvites: false });
           await settleInvites({
@@ -411,13 +429,22 @@ export function useCreateFlowFinalize({
         // An unfinished send proves the Rule is theirs: they are logged out.
         const guestCannotUpdate =
           isGuest &&
-          !sendUnfinished &&
           (updateResult.status === 401 ||
             updateResult.status === 403 ||
             updateResult.status === 404);
-        if (!guestCannotUpdate) {
+        // An account's Rule is no leftover: its owner is logged out, and a new
+        // Rule would hold the changes while theirs silently misses them. A
+        // fresh copy has an account too, but nothing has named its owner yet.
+        const needsOwner =
+          guestCannotUpdate &&
+          Boolean(sameRule?.ownerEmail || sameRule?.copiedFromTitle);
+        if (!guestCannotUpdate || sendUnfinished || needsOwner) {
           setIsPublishing(false);
-          if (updateResult.status === 401 || (isGuest && sendUnfinished)) {
+          if (
+            updateResult.status === 401 ||
+            needsOwner ||
+            (isGuest && sendUnfinished)
+          ) {
             openLogin({
               variant: "default",
               nextPath: loginReturnPath,
@@ -463,6 +490,7 @@ export function useCreateFlowFinalize({
           ...(ownerEmail ? { ownerEmail } : {}),
           ...(guestBanner ? { guestBanner } : {}),
         });
+        ruleVersion = savedVersion;
         const saved = { ruleId: publishResult.id, newRule: true };
         if (publishResult.alreadySaved) {
           await settleInvites({ ...saved, send: stakeholderEmails.length > 0 });
@@ -476,6 +504,7 @@ export function useCreateFlowFinalize({
           setIsPublishing(false);
           updateState({
             editingPublishedRuleId: publishResult.id,
+            editingRuleVersion: savedVersion,
             failedInviteEmails: failedEmails,
             inviteAttempt: { emails: stakeholderEmails, newRule: true },
           });
@@ -522,6 +551,7 @@ export function useCreateFlowFinalize({
       updateState,
       loginReturnPath,
       sessionUser,
+      checkBeforeSave,
       onGuestPublished,
       onPublished,
       showBanner,

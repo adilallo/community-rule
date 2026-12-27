@@ -1,5 +1,7 @@
+import type { CustomMethodCardFieldBlock } from "../../../../lib/create/customMethodCardFieldBlocks";
 import type { MethodCardWorkingCopy } from "../../../../lib/create/methodCardWorkingCopy";
 import type { MethodFacetGroupKey } from "../../../../lib/create/removeMethodCardFromFacetSelection";
+import type { CoreValueDetailEntry } from "../types";
 
 /** The words of the card that is open now, until they are saved or left. */
 const OPEN_CARD_KEY = "create-flow-open-card";
@@ -7,10 +9,21 @@ const OPEN_CARD_KEY = "create-flow-open-card";
 /** Words a person closed a card on and chose to keep. They live as long as the draft, in this browser only. */
 const KEPT_CARDS_KEY = "create-flow-kept-cards";
 
+/** The same for a value, when Undo brings back words that were not saved. */
+const KEPT_VALUES_KEY = "create-flow-kept-values";
+
 type KeptCard = { ruleId?: string; copy: MethodCardWorkingCopy };
+
+export type KeptValueWords = {
+  details: CoreValueDetailEntry;
+  blocks: CustomMethodCardFieldBlock[] | null;
+};
+
+type KeptValue = { ruleId?: string; id: string; words: KeptValueWords };
 
 /** Set while the browser stores nothing, so Keep still holds on this page. */
 let keptInMemory: KeptCard[] | null = null;
+let keptValuesInMemory: KeptValue[] | null = null;
 
 export type StoredOpenCard = {
   /** The deck it was opened on, or "review". */
@@ -133,9 +146,71 @@ export function keepCopy(
   writeKeptCards([...readKeptCards(), { ruleId, copy }]);
 }
 
-/** All words on cards that are in this browser only, or "" when there are none. */
+function isKeptValue(value: unknown): value is KeptValue {
+  if (typeof value !== "object" || value === null) return false;
+  const { id, words } = value as Partial<KeptValue>;
+  return (
+    typeof id === "string" &&
+    typeof words?.details?.meaning === "string" &&
+    typeof words.details.signals === "string" &&
+    (words.blocks === null || Array.isArray(words.blocks))
+  );
+}
+
+function readKeptValues(): KeptValue[] {
+  if (keptValuesInMemory) return keptValuesInMemory;
+  try {
+    const values: unknown = JSON.parse(
+      window.localStorage.getItem(KEPT_VALUES_KEY) ?? "[]",
+    );
+    return Array.isArray(values) ? values.filter(isKeptValue) : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeKeptValues(values: KeptValue[]): void {
+  try {
+    if (values.length > 0) {
+      window.localStorage.setItem(KEPT_VALUES_KEY, JSON.stringify(values));
+    } else {
+      window.localStorage.removeItem(KEPT_VALUES_KEY);
+    }
+    keptValuesInMemory = null;
+  } catch {
+    keptValuesInMemory = values;
+  }
+}
+
+export function readKeptValue(
+  ruleId: string | undefined,
+  id: string,
+): KeptValueWords | undefined {
+  return readKeptValues().find(
+    (value) => value.ruleId === ruleId && value.id === id,
+  )?.words;
+}
+
+export function forgetKeptValue(ruleId: string | undefined, id: string): void {
+  const values = readKeptValues();
+  const others = values.filter(
+    (value) => value.ruleId !== ruleId || value.id !== id,
+  );
+  if (others.length < values.length) writeKeptValues(others);
+}
+
+export function keepValue(
+  ruleId: string | undefined,
+  id: string,
+  words: KeptValueWords,
+): void {
+  forgetKeptValue(ruleId, id);
+  writeKeptValues([...readKeptValues(), { ruleId, id, words }]);
+}
+
+/** All words on cards and values that are in this browser only, or "" when there are none. */
 export function readCardWords(): string {
-  const kept = readKeptCards();
+  const kept = [...readKeptCards(), ...readKeptValues()];
   let open: string | null = null;
   try {
     open = window.sessionStorage.getItem(OPEN_CARD_KEY);
@@ -149,4 +224,5 @@ export function readCardWords(): string {
 export function clearCardWords(): void {
   clearOpenCard();
   writeKeptCards([]);
+  writeKeptValues([]);
 }

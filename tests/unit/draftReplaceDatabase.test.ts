@@ -3,6 +3,7 @@ import { NextRequest } from "next/server";
 import {
   afterAll,
   afterEach,
+  beforeAll,
   beforeEach,
   describe,
   expect,
@@ -10,6 +11,7 @@ import {
   vi,
 } from "vitest";
 import type { CreateFlowState } from "../../app/(app)/create/types";
+import { onThrowawayDatabase } from "../utils/throwawayDatabase";
 
 const databaseUrl = process.env.TEST_DATABASE_URL?.trim() ?? "";
 const getSessionUserMock = vi.fn();
@@ -29,7 +31,7 @@ vi.mock("../../lib/server/session", () => ({
 }));
 
 import { prisma } from "../../lib/server/db";
-import { PUT } from "../../app/api/drafts/me/route";
+import { DELETE, PUT } from "../../app/api/drafts/me/route";
 
 /**
  * Two devices, one draft on the account, against stored rows. Skipped unless
@@ -65,23 +67,29 @@ describe.skipIf(databaseUrl === "")("Saving over another draft", () => {
     };
   }
 
-  beforeEach(async () => {
-    const { hostname } = new URL(databaseUrl);
-    if (hostname !== "127.0.0.1" && hostname !== "localhost") {
-      throw new Error("TEST_DATABASE_URL must point at this machine.");
-    }
+  beforeAll(async () => {
+    await onThrowawayDatabase(prisma, databaseUrl, async () => {});
+  });
+
+  beforeEach(async ({ onTestFinished }) => {
     vi.stubEnv("CLOUDRON_POSTGRESQL_URL", databaseUrl);
     vi.stubEnv("SESSION_SECRET", "test-pepper-16chars");
     const suffix = randomUUID().slice(0, 8);
     owner = { id: `owner-${suffix}`, email: `owner-${suffix}@example.org` };
-    await prisma.user.create({ data: owner });
+    await onThrowawayDatabase(prisma, databaseUrl, (tx) =>
+      tx.user.create({ data: owner }),
+    );
+
     getSessionUserMock.mockResolvedValue(owner);
+
+    onTestFinished(() =>
+      onThrowawayDatabase(prisma, databaseUrl, async (tx) => {
+        await tx.user.deleteMany({ where: { id: owner.id } });
+      }),
+    );
   });
 
-  afterEach(async () => {
-    await prisma.user.deleteMany({ where: { id: owner.id } });
-    vi.unstubAllEnvs();
-  });
+  afterEach(() => vi.unstubAllEnvs());
 
   afterAll(() => prisma.$disconnect());
 
@@ -134,6 +142,30 @@ describe.skipIf(databaseUrl === "")("Saving over another draft", () => {
     });
     expect(replaced.status).toBe(200);
     expect((await onAccount()).title).toBe("Oak Street Garden");
+  });
+
+  it("lets a saved edit delete only the save it came from, not one another device made since", async () => {
+    const remove = (revision = "") =>
+      DELETE(
+        new NextRequest(
+          `https://x.test/api/drafts/me?revision=${encodeURIComponent(revision)}`,
+          { method: "DELETE" },
+        ),
+        undefined,
+      );
+    const edit = await save({ title: "Mill Lane Tenants" });
+    await save({
+      title: "Oak Street Garden",
+      serverDraftRevision: edit.revision,
+    });
+    expect((await remove(edit.revision)).status).toBe(200);
+    const kept = await onAccount();
+    expect(kept.title).toBe("Oak Street Garden");
+
+    await remove(kept.revision);
+    expect(
+      await prisma.ruleDraft.findUnique({ where: { userId: owner.id } }),
+    ).toBeNull();
   });
 
   it("asks nothing when two devices save the same answers at once", async () => {

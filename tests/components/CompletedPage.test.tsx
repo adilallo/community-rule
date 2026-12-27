@@ -23,6 +23,7 @@ import { CREATE_ROUTES } from "../../app/(app)/create/utils/createFlowPaths";
 import { CREATE_FLOW_ANONYMOUS_KEY } from "../../app/(app)/create/utils/anonymousDraftStorage";
 import { formatInviteLastChanged } from "../../lib/create/inviteLastChanged";
 import { ruleSurfaceColor } from "../../lib/create/previewSurfaceColor";
+import useCasesCompletedRules from "../../messages/en/pages/useCasesCompletedRules.json";
 import { testRouter } from "../mocks/navigation";
 
 const LOGO_URL = "/api/uploads/11111111-1111-4111-8111-111111111111";
@@ -381,6 +382,22 @@ describe("CompletedScreen", () => {
       expect(
         screen.queryByRole("link", { name: "Values" }),
       ).not.toBeInTheDocument();
+    });
+
+    it("of a Rule with its own dark color is lavender with dark text", () => {
+      const { title, document } =
+        useCasesCompletedRules.mutualAidColorado;
+      storeRule({ ...copy, copiedFromTitle: title, document });
+      const { container } = render(<CompletedScreen />);
+      expect(screen.getAllByText("Big decisions").length).toBeGreaterThan(0);
+      expect(
+        container
+          .querySelector<HTMLElement>(".section-tint")
+          ?.style.getPropertyValue("--section-surface"),
+      ).toBe("var(--color-surface-invert-brand-lavender)");
+      expect(
+        container.querySelector(".section-white-text, .button-white"),
+      ).toBeNull();
     });
 
     it("takes the copy to the invitation step", async () => {

@@ -13,7 +13,7 @@ export function IconView({
   onKeyDown,
 }: IconViewProps) {
   const interactionClass = interactive
-    ? "cursor-pointer transition-shadow duration-200 hover:shadow-lg focus-visible:outline-none focus-visible:shadow-[var(--shadow-focus-default)]"
+    ? "cursor-pointer hover:shadow-lg focus-visible:outline-none focus-visible:shadow-[var(--shadow-focus-default)]"
     : "cursor-default";
 
   return (
@@ -35,7 +35,7 @@ export function IconView({
       {/* Title — Figma XX Large / Label (32 / 36) */}
       <h3
         id={interactive ? undefined : layoutTitleId}
-        className="w-full text-left text-xx-large-label lg:max-lg2:text-[28px] lg:max-lg2:leading-[32px] text-[var(--color-content-default-primary)]"
+        className="w-full wrap-anywhere text-left text-xx-large-label lg:max-lg2:text-[28px] lg:max-lg2:leading-[32px] text-[var(--color-content-default-primary)]"
       >
         {title}
       </h3>

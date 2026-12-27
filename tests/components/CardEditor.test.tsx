@@ -320,7 +320,7 @@ describe("a card in the Rule", () => {
     expect(state.selectedCommunicationMethodIds).toEqual([]);
     expect(cardOnDeck("signal")).not.toHaveTextContent("SELECTED");
     expect(
-      screen.getByText("Signal is not in your Rule now."),
+      screen.getByText("Signal is out of your Rule."),
     ).toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "Close" }),
@@ -330,7 +330,7 @@ describe("a card in the Rule", () => {
     expect(cardOnDeck("signal")).toHaveTextContent("SELECTED");
     expect(cardOnDeck("signal")).toHaveFocus();
     expect(
-      screen.queryByText("Signal is not in your Rule now."),
+      screen.queryByText("Signal is out of your Rule."),
     ).not.toBeInTheDocument();
   });
 
@@ -396,12 +396,58 @@ describe("a card in the Rule", () => {
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     };
     await opensEmpty();
-    expect(
-      screen.queryByRole("button", { name: "Undo" }),
-    ).not.toBeInTheDocument();
+    // It stays until someone leaves the step.
+    expect(screen.getByRole("button", { name: "Undo" })).toBeInTheDocument();
     unmount();
     openDeck(CommunicationMethodsScreen);
     await opensEmpty();
+  });
+
+  it("keeps the newer words when it was opened again before Undo", async () => {
+    openDeck(CommunicationMethodsScreen, SAVED_SIGNAL);
+    await openCard("signal");
+    await press("Core principle and scope");
+    await replaceWords("Older words");
+    await press("Done");
+    await press("Deselect");
+    await openCard("signal");
+    await press("Core principle and scope");
+    await replaceWords("Newer words");
+    await press("Done");
+    await press("Close");
+    await answer(CHANGED, "Keep");
+    await user.click(screen.getByRole("button", { name: "Undo" }));
+    await openCard("signal");
+    expect(button("Core principle and scope")).toHaveAccessibleDescription(
+      "Finished. Newer words",
+    );
+  });
+
+  it("offers no Undo once it is in the Rule again", async () => {
+    openDeck(CommunicationMethodsScreen, SAVED_SIGNAL);
+    await openCard("signal");
+    await press("Deselect");
+    await openCard("signal");
+    await press("Add to Rule");
+    expect(state.selectedCommunicationMethodIds).toEqual(["signal"]);
+    expect(
+      screen.queryByRole("button", { name: "Undo" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("comes back into view and takes the focus when a search hides it", async () => {
+    openDeck(CommunicationMethodsScreen, SAVED_SIGNAL);
+    await openCard("signal");
+    await press("Deselect");
+    if (!screen.queryByRole("button", { name: "Search" })) {
+      await user.click(screen.getByRole("button", { name: /^See all/ }));
+    }
+    await user.click(screen.getByRole("button", { name: "Search" }));
+    await user.type(screen.getByRole("searchbox"), "zzz");
+    expect(cardOnDeck("signal")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Undo" }));
+    expect(screen.queryByRole("searchbox")).not.toBeInTheDocument();
+    expect(cardOnDeck("signal")).toHaveFocus();
   });
 
   it("starts over without the words that Undo brought back", async () => {
@@ -452,6 +498,39 @@ describe("a card in the Rule", () => {
     expect(rows()).toHaveLength(3);
     await press("Core principle and scope");
     expect(box()).toHaveValue(details.corePrinciple);
+  });
+});
+
+describe("Enter in a name", () => {
+  it("goes back to the agreement, as Done does", async () => {
+    openDeck(CommunicationMethodsScreen, SAVED_SIGNAL);
+    await user.click(cardOnDeck("signal"));
+    await press("Edit name and summary");
+    const name = within(dialog()).getByRole("textbox", { name: "Name" });
+    await user.clear(name);
+    await user.type(name, "Our phone tree{Enter}");
+    expect(button("Edit name and summary")).toHaveFocus();
+    expect(
+      within(dialog()).getByRole("heading", { name: "Our phone tree" }),
+    ).toBeInTheDocument();
+  });
+
+  it("adds an agreement the community writes, and only once it has a name", async () => {
+    openDeck(CommunicationMethodsScreen);
+    await user.click(screen.getByRole("button", { name: /^See all/ }));
+    await user.click(
+      screen.getByRole("button", { name: /^Write your own agreement/ }),
+    );
+    const name = within(dialog()).getByRole("textbox", {
+      name: "Name this agreement",
+    });
+    await user.type(name, "{Enter}");
+    expect(dialog()).toBeInTheDocument();
+    await user.type(name, "Radio net{Enter}");
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
+    expect(state.selectedCommunicationMethodIds).toHaveLength(1);
   });
 });
 
@@ -858,16 +937,16 @@ describe("a card's own sections and the ones a community added", () => {
   });
 
   it("are all shown on a community card and kept when its summary changes", async () => {
-    // Its own cards all have library names, so one is renamed to a community's.
+    // Its conflict cards both have library names, so one is renamed to a community's.
     const draft = copyOf(
       JSON.parse(
-        JSON.stringify(useCases.mutualAidColorado.document).replace(
-          '"title":"Mediation"',
-          '"title":"Peer mediation"',
+        JSON.stringify(useCases.foodNotBombs.document).replace(
+          '"title":"Hearing panel"',
+          '"title":"Neighbor panel"',
         ),
       ),
     );
-    const id = "custom-peer-mediation";
+    const id = "custom-neighbor-panel";
     const details = draft.conflictManagementDetailsById?.[id];
     openDeck(ConflictManagementScreen, draft);
     await openCard(id);

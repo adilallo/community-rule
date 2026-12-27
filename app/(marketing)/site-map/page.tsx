@@ -39,7 +39,7 @@ export default async function SiteMapPage() {
           />
         </div>
         <div className="page-container relative flex flex-col gap-[var(--space-100)] py-[var(--space-400)] md:py-[var(--space-600)] lg:py-[var(--space-1000)]">
-          <h1 className="font-bricolage-grotesque text-medium-heading lg:text-x-large-heading">
+          <h1 className="font-bricolage-grotesque text-medium-heading md:text-x-large-heading">
             {messages.pages.siteMap.title}
           </h1>
           <p className="text-medium-paragraph md:max-w-[280px] lg:max-w-none">
@@ -71,7 +71,7 @@ export default async function SiteMapPage() {
                       <li key={href}>
                         <Link
                           href={href}
-                          className="rounded-[var(--radius-200)] text-medium-paragraph underline decoration-solid underline-offset-4 outline-none transition-opacity duration-150 ease-out hover:opacity-80 focus-visible:shadow-[var(--shadow-focus-invert)]"
+                          className="rounded-[var(--radius-200)] text-medium-paragraph underline decoration-solid underline-offset-4 outline-none motion-control hover:opacity-80 focus-visible:shadow-[var(--shadow-focus-invert)]"
                         >
                           {label}
                         </Link>

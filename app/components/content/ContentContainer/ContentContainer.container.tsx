@@ -101,30 +101,30 @@ const ContentContainerContainer = memo<ContentContainerProps>(
 
     const titleClasses =
       size === "xs"
-        ? `text-balance font-bricolage-grotesque text-xx-small-display transition-colors ${titleColor}`
+        ? `text-balance font-bricolage-grotesque text-xx-small-display motion-control ${titleColor}`
         : isUseCase
-          ? `w-full text-balance font-bricolage-grotesque text-xx-small-display md:text-small-display lg:text-medium-display transition-colors ${titleColor}`
-          : `text-balance font-bricolage-grotesque text-xx-small-display sm2:text-x-small-display md:text-small-display lg:text-medium-display xl:text-x-large-display transition-colors ${titleColor}`;
+          ? `w-full text-balance font-bricolage-grotesque text-medium-heading md:text-x-large-heading motion-control ${titleColor}`
+          : `text-balance font-bricolage-grotesque text-xx-small-display sm2:text-x-small-display md:text-small-display lg:text-medium-display xl:text-x-large-display motion-control ${titleColor}`;
 
     const descriptionClasses =
       size === "xs"
         ? `text-x-small-paragraph max-w-md ${bodyColor}`
         : isUseCase
-          ? `w-full text-x-small-paragraph md:text-small-paragraph lg:text-large-paragraph ${bodyColor}`
+          ? `w-full text-medium-paragraph ${bodyColor}`
           : `text-x-small-paragraph sm2:text-small-paragraph lg:text-large-paragraph xl:text-x-large-paragraph ${bodyColor}`;
 
     const authorClasses =
       size === "xs"
         ? `whitespace-normal break-words text-xx-small-paragraph ${bodyColor}`
         : isUseCase
-          ? `whitespace-normal break-words text-xx-small-paragraph md:text-x-small-paragraph lg:text-small-paragraph ${bodyColor}`
+          ? `whitespace-normal break-words text-small-paragraph ${bodyColor}`
           : `text-xx-small-paragraph md:text-x-small-paragraph lg:text-small-paragraph xl:text-large-paragraph ${bodyColor}`;
 
     const dateClasses =
       size === "xs"
         ? `whitespace-normal break-words text-xx-small-paragraph ${bodyColor}`
         : isUseCase
-          ? `whitespace-normal break-words text-xx-small-paragraph md:text-x-small-paragraph lg:text-small-paragraph ${bodyColor}`
+          ? `whitespace-normal break-words text-small-paragraph ${bodyColor}`
           : `text-xx-small-paragraph md:text-x-small-paragraph lg:text-small-paragraph xl:text-large-paragraph ${bodyColor}`;
 
     return (
