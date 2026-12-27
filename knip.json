@@ -7,7 +7,8 @@
     "scripts/match-places.ts",
     "scripts/prune-sessions.ts",
     "scripts/seed-team-rule.ts",
-    "scripts/send-rule-follow-up.ts"
+    "scripts/send-rule-follow-up.ts",
+    "scripts/snapshot-runner.mjs"
   ],
   "project": ["**/*.{ts,tsx,js,jsx,mjs}"],
   "ignoreDependencies": [
