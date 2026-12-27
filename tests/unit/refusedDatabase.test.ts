@@ -46,6 +46,7 @@ it.each([
   "tests/unit/ruleAccessDatabase.test.ts",
   "tests/unit/ruleCountsDatabase.test.ts",
   "tests/unit/ruleFollowUpDatabase.test.ts",
+  "tests/unit/uploadCleanupDatabase.test.ts",
 ])(
   "%s runs and deletes nothing on a refused database",
   async (file) => {
