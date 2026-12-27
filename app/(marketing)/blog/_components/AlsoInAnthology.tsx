@@ -1,14 +1,9 @@
 import { getBlogPostBySlug } from "../../../../lib/content";
-import {
-  ZINE_NUMBERS,
-  zinePdfHref,
-  zineSlug,
-  type ZineNumber,
-} from "../../../../lib/zines";
+import { ZINE_NUMBERS, zineSlug, type ZineNumber } from "../../../../lib/zines";
 import messages from "../../../../messages/en/index";
 import ZineLink from "./ZineLink";
 
-/** The other zines that are on. */
+/** Every zine but this one. */
 export default function AlsoInAnthology({
   number,
   headingClassName,
@@ -20,9 +15,7 @@ export default function AlsoInAnthology({
   listClassName?: string;
   numberClassName?: string;
 }) {
-  const others = ZINE_NUMBERS.filter(
-    (other) => other !== number && zinePdfHref(other),
-  );
+  const others = ZINE_NUMBERS.filter((other) => other !== number);
 
   return (
     <>
