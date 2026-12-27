@@ -1,4 +1,5 @@
 import { expect, test, type Locator } from "@playwright/test";
+import terms from "../../messages/en/pages/terms.json";
 
 const STORIES = [
   {
@@ -80,9 +81,13 @@ for (const width of [390, 768, 1024, 1280, 1440]) {
       expect
         .soft(await type(heading.locator("xpath=following::p[1]")), path)
         .toBe("16/24 400");
-      expect
-        .soft(await type(main.locator("h2").first()), path)
-        .toBe("20/28 700");
+      const sections = main.locator("h2");
+      // The terms have no sections until counsel's text is in.
+      if (path === "/terms" && terms.sections.length === 0) {
+        await expect.soft(sections, path).toHaveCount(0);
+      } else {
+        expect.soft(await type(sections.first()), path).toBe("20/28 700");
+      }
       // The site map has links where the others have paragraphs.
       expect
         .soft(await type(main.locator("article p, li a").first()), path)
