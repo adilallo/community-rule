@@ -3,6 +3,11 @@ import type {
   GuestRuleShareSettings,
   RuleShareSettings,
 } from "../ruleShareTypes";
+import {
+  emptyRuleAgreement,
+  parseRuleAgreement,
+  type RuleAgreement,
+} from "../ruleAgreement";
 import { isRuleVisibility } from "../ruleVisibility";
 import type { CommunityPlace } from "./communityPlace";
 import { noteCopiedRuleId } from "./copiedRuleIds";
@@ -122,7 +127,14 @@ type EmailedLinkResult =
       /** Missing when the server gave no answer. */
       status?: number;
       retryAfterMs?: number;
+      /** The address belongs to an account, this one or another. */
+      isInUse?: boolean;
     };
+
+function namesNewEmail(data: unknown): boolean {
+  const body = data as { details?: { field?: unknown } | null } | null;
+  return body?.details?.field === "newEmail";
+}
 
 /** Without a limit, a server that never answers leaves the field locked for good. */
 const EMAILED_LINK_TIMEOUT_MS = 20_000;
@@ -147,6 +159,7 @@ async function postEmailedLinkRequest(
       error: shownErrorMessage(res, data),
       status: res.status,
       retryAfterMs: retryAfterFromResponse(res, data),
+      isInUse: namesNewEmail(data),
     };
   } catch {
     return { ok: false, error: DRAFT_SAVE_NETWORK_ERROR };
@@ -188,7 +201,7 @@ export async function requestEmailChange(
 
 export type LoadServerDraftResult =
   | { ok: true; draft: CreateFlowState | null }
-  | { ok: false };
+  | { ok: false; loggedOut?: true };
 
 /** Review stays blank until the draft is in, so a silent server needs a limit. */
 const DRAFT_LOAD_TIMEOUT_MS = 20_000;
@@ -220,7 +233,7 @@ export async function loadServerDraft(): Promise<LoadServerDraftResult> {
       credentials: "include",
       signal: limit.signal,
     });
-    if (res.status === 401) return { ok: true, draft: null };
+    if (res.status === 401) return { ok: false, loggedOut: true };
     if (!res.ok) return { ok: false };
     const data = await parseJson<{
       draft: { payload: unknown; updatedAt?: unknown } | null;
@@ -357,6 +370,8 @@ export async function publishRule(input: {
   inviteMessage?: string;
   /** The saved draft and the answers this Rule was made from. */
   draft?: { revision?: string; answers: string };
+  /** A guest's id for this draft, so a second press finds the first one's Rule. */
+  finishId?: string;
 }): Promise<
   | {
       ok: true;
@@ -366,6 +381,15 @@ export async function publishRule(input: {
       failedEmails?: string[];
       /** An earlier press saved this Rule; the server did not mail anyone now. */
       alreadySaved?: boolean;
+      /**
+       * An earlier press saved this Rule and it was changed or agreed since.
+       * The answers sent now did not replace it.
+       */
+      kept?: {
+        summary: string | null;
+        document: Record<string, unknown>;
+        agreement: RuleAgreement;
+      };
     }
   | {
       ok: false;
@@ -397,6 +421,7 @@ export async function publishRule(input: {
                 : {}),
             }
           : {}),
+        ...(input.finishId ? { finishId: input.finishId } : {}),
         ...(input.draft
           ? {
               draft: {
@@ -409,9 +434,17 @@ export async function publishRule(input: {
     });
     const data = (await safeParseJsonResponse(res)) as {
       error?: string | { message?: string };
-      rule?: { id: string; title: string; createdAt?: string };
+      rule?: {
+        id: string;
+        title: string;
+        createdAt?: string;
+        summary?: string | null;
+        document?: Record<string, unknown>;
+        agreement?: unknown;
+      };
       failedEmails?: unknown;
       alreadySaved?: unknown;
+      kept?: unknown;
     } | null;
     const rule = data && typeof data === "object" ? data.rule : undefined;
     if (!res.ok || !rule) {
@@ -443,6 +476,16 @@ export async function publishRule(input: {
         : {}),
       ...(failedEmails.length > 0 ? { failedEmails } : {}),
       ...(data?.alreadySaved === true ? { alreadySaved: true } : {}),
+      ...(data?.kept === true && rule.document
+        ? {
+            kept: {
+              summary: rule.summary ?? null,
+              document: rule.document,
+              agreement:
+                parseRuleAgreement(rule.agreement) ?? emptyRuleAgreement(),
+            },
+          }
+        : {}),
     };
   } catch {
     return {
@@ -511,6 +554,8 @@ export type MyPublishedRule = {
   /** `owner` = authored rule; `stakeholder` = accepted invite (view only). */
   role: "owner" | "stakeholder";
   logoUrl: string | null;
+  /** On the person's own Rules only. */
+  hasInvitedPeople?: boolean;
   surfaceColor: string | null;
 };
 

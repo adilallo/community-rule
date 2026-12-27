@@ -1,8 +1,8 @@
 "use client";
 
 /**
- * Figma: "Change account email" sent state, phone (26162:193937) and desktop
- * (26162:192539).
+ * Figma: "Change account email", phone (26162:193935) and desktop
+ * (26162:190123). Sent state, phone (26162:193937) and desktop (26162:192539).
  */
 import { useId, useRef } from "react";
 import TextInput from "../../../components/controls/TextInput";
@@ -63,17 +63,13 @@ export function EmailChangeDialog({
       <ModalHeader onClose={onClose} showMoreOptionsButton={false} />
 
       <CreateModalBody
-        title={t("emailChangeModalTitle")}
-        description={t("emailChangeModalDescription")}
         titleId={titleId}
         header={
-          sent ? (
-            <MailHeading
-              titleId={titleId}
-              title={t("emailChangeSentTitle")}
-              description={sentText}
-            />
-          ) : undefined
+          <MailHeading
+            titleId={titleId}
+            title={t(sent ? "emailChangeSentTitle" : "emailChangeModalTitle")}
+            description={sent ? sentText : t("emailChangeModalDescription")}
+          />
         }
       >
         <p role="status" className="sr-only">
@@ -96,38 +92,45 @@ export function EmailChangeDialog({
           }}
         >
           {sent ? null : (
-            <TextInput
-              type="email"
-              inputSize="medium"
-              label={t("emailChangeNewEmailLabel")}
-              placeholder={t("emailChangeNewEmailPlaceholder")}
-              value={value}
-              onChange={(e) => onValueChange(e.target.value)}
-              readOnly={busy}
-              error={Boolean(error)}
-              textHint={error || t("emailChangeSharedInboxHint")}
-              hasHelpIcon={false}
-              autoComplete="email"
-              inputMode="email"
-            />
+            <>
+              <TextInput
+                type="email"
+                inputSize="medium"
+                label={t("emailChangeNewEmailLabel")}
+                placeholder={t("emailChangeNewEmailPlaceholder")}
+                value={value}
+                onChange={(e) => onValueChange(e.target.value)}
+                readOnly={busy}
+                error={Boolean(error)}
+                textHint={error ?? undefined}
+                hasHelpIcon={false}
+                autoComplete="email"
+                inputMode="email"
+              />
+              {/* The line of the red words, so they move nothing when they come. */}
+              {error ? null : (
+                <div
+                  aria-hidden="true"
+                  className="mt-[var(--space-200)] h-[var(--text-x-small-paragraph--line-height)]"
+                />
+              )}
+            </>
           )}
         </form>
         {sent ? (
-          <>
-            <SendAgainButton
-              label={busy ? tLogin("sending") : tLogin("sendAgain")}
-              waiting={resendWaiting}
-              onClick={onSubmit}
-            />
-            <button
-              type="button"
-              onClick={onClose}
-              className="cursor-pointer self-start text-small-paragraph text-[var(--color-content-default-tertiary)] hover:opacity-90 md:hidden"
-            >
-              {t("emailChangeSentBack")}
-            </button>
-          </>
+          <SendAgainButton
+            label={busy ? tLogin("sending") : tLogin("sendAgain")}
+            waiting={resendWaiting}
+            onClick={onSubmit}
+          />
         ) : null}
+        <button
+          type="button"
+          onClick={onClose}
+          className="cursor-pointer self-start text-small-paragraph text-[var(--color-content-default-tertiary)] hover:opacity-90 md:hidden"
+        >
+          {t("emailChangeSentBack")}
+        </button>
       </CreateModalBody>
 
       <ModalFooter

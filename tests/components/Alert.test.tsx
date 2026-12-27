@@ -6,6 +6,13 @@ import Alert from "../../app/components/modals/Alert";
 import { componentTestSuite } from "../utils/componentTestSuite";
 import { renderWithProviders as render } from "../utils/test-utils";
 
+// Drawings are empty in tests, so an icon says its name instead.
+vi.mock("../../app/components/asset/icon", () => ({
+  default: ({ name, className }: { name: string; className?: string }) => (
+    <svg data-icon={name} className={className} aria-hidden="true" />
+  ),
+}));
+
 type AlertProps = React.ComponentProps<typeof Alert>;
 
 componentTestSuite<AlertProps>({
@@ -87,6 +94,39 @@ describe("Alert dismiss control", () => {
     expect(action.parentElement).toContainElement(screen.getByText("T"));
     expect(action.parentElement).not.toHaveClass("flex-wrap", "flex-col");
   });
+
+  it.each(["toast", "banner"] as const)(
+    "draws a positive %s in dark gray with a check in a circle",
+    (type) => {
+      const { container } = render(
+        <Alert
+          title="Link copied"
+          description="Anyone with the link can read your Rule."
+          status="positive"
+          type={type}
+          onClose={vi.fn()}
+        />,
+      );
+      const alert = screen.getByRole("alert");
+      expect(alert).toHaveClass("bg-[var(--color-surface-default-tertiary)]");
+      if (type === "toast") {
+        expect(alert).toHaveClass(
+          "border-b-[var(--color-border-default-primary)]",
+        );
+      }
+      expect(container.innerHTML).not.toContain("-positive-");
+      const icons = [...container.querySelectorAll("svg")];
+      expect(icons.map((icon) => icon.getAttribute("data-icon"))).toEqual([
+        "check_circle",
+        "close",
+      ]);
+      for (const icon of icons) {
+        expect(icon).toHaveClass(
+          "text-[var(--color-content-default-brand-primary)]",
+        );
+      }
+    },
+  );
 
   it("follows the page size unless a size is set", () => {
     const { rerender } = render(<Alert title="T" />);

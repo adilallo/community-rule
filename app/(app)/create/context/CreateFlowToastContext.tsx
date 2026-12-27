@@ -11,7 +11,12 @@ import {
 } from "react";
 import Alert, { type AlertProps } from "../../../components/modals/Alert";
 
-type Toast = { id: string; isError: boolean; isReplaced?: boolean };
+type Toast = {
+  id: string;
+  isError: boolean;
+  comesBack: boolean;
+  isReplaced?: boolean;
+};
 type ToastAction =
   | { type: "arrive"; toast: Toast }
   | { type: "leave"; id: string };
@@ -28,7 +33,7 @@ function toastReducer(toasts: Toast[], action: ToastAction): Toast[] {
   const errors = others.filter((toast) => toast.isError);
   const replaced = others
     .filter((toast) => !toast.isError)
-    .map((toast) => ({ ...toast, isReplaced: true }));
+    .map((toast) => ({ ...toast, isReplaced: !toast.comesBack }));
   return action.toast.isError
     ? [...replaced, ...errors, action.toast]
     : [...replaced, action.toast, ...errors];
@@ -53,20 +58,29 @@ export function CreateFlowToastProvider({ children }: { children: ReactNode }) {
   );
 }
 
+interface CreateFlowToastProps extends Omit<AlertProps, "type"> {
+  /** Shows again once the message that replaced it is gone. */
+  comesBack?: boolean;
+}
+
 /**
  * Every toast in the create flow, whichever component draws it. Only the newest
- * is on screen. One that was replaced does not come back, unless it is an error.
+ * is on screen. One that was replaced does not come back, unless it is an error
+ * or `comesBack` is set.
  */
-export function CreateFlowToast(props: Omit<AlertProps, "type">) {
+export function CreateFlowToast({
+  comesBack = false,
+  ...props
+}: CreateFlowToastProps) {
   const id = useId();
   const slot = useContext(CreateFlowToastContext);
   const dispatch = slot?.dispatch;
   const isError = props.status === "danger";
 
   useLayoutEffect(() => {
-    dispatch?.({ type: "arrive", toast: { id, isError } });
+    dispatch?.({ type: "arrive", toast: { id, isError, comesBack } });
     return () => dispatch?.({ type: "leave", id });
-  }, [dispatch, id, isError]);
+  }, [dispatch, id, isError, comesBack]);
 
   if (slot) {
     const front = slot.toasts.findLast((toast) => !toast.isReplaced);

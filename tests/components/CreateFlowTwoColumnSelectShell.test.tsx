@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import "@testing-library/jest-dom/vitest";
 import { CreateFlowTwoColumnSelectShell } from "../../app/(app)/create/components/CreateFlowTwoColumnSelectShell";
+import { CREATE_FLOW_ERROR_HEIGHT } from "../../app/(app)/create/components/createFlowLayoutTokens";
 import { renderWithProviders as render, screen } from "../utils/test-utils";
 
 function windowThatFits(fits: boolean) {
@@ -31,6 +32,27 @@ const shell = (label?: string) => (
 );
 
 describe("CreateFlowTwoColumnSelectShell", () => {
+  it.each([
+    ["center", true],
+    ["center-heading", false],
+    ["start", false],
+  ] as const)("with %s centers the whole step: %s", (align, centered) => {
+    windowThatFits(true);
+    const { container } = render(
+      <CreateFlowTwoColumnSelectShell
+        header={<h1>Heading</h1>}
+        lgVerticalAlign={align}
+        errorHeight="26px"
+      >
+        <p>Options</p>
+      </CreateFlowTwoColumnSelectShell>,
+    );
+    const root = container.firstElementChild as HTMLElement;
+    expect(root.style.getPropertyValue(CREATE_FLOW_ERROR_HEIGHT)).toBe(
+      centered ? "26px" : "",
+    );
+  });
+
   afterEach(() => {
     vi.restoreAllMocks();
     vi.unstubAllGlobals();

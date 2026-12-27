@@ -215,6 +215,7 @@ export const PROPORTION_BAR_STATE_OPTIONS = [
   "1-6",
   "1-7",
   "1-8",
+  "1-9",
   "2-0",
   "2-1",
   "2-2",

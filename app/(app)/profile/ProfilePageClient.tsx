@@ -56,7 +56,7 @@ import { EMAIL_CHANGE_FORM_ID } from "./_components/EmailChangeDialog";
 import {
   PROFILE_TITLE_ID,
   ProfilePageSignedOutView,
-  ProfilePageStatusView,
+  ProfilePageFailedView,
   ProfilePageView,
   profileRuleCardId,
   type ProfileMessage,
@@ -400,26 +400,26 @@ export default function ProfilePageClient() {
     setEmailChangeBusy(true);
     const res = await requestEmailChange(trimmed).catch(() => ({
       ok: false as const,
-      error: t("actionError"),
       status: undefined,
-      retryAfterMs: undefined,
+      isInUse: false,
     }));
     if (generation !== emailChangeGeneration.current) return;
     setEmailChangeBusy(false);
     if (res.ok === false) {
       setEmailChangeRequestSent(false);
-      if (res.retryAfterMs != null && res.retryAfterMs > 0) {
-        const sec = Math.max(1, Math.ceil(res.retryAfterMs / 1000));
-        setEmailChangeModalError(
-          t("emailChangeRateLimited").replace(/\{\{seconds\}\}/g, String(sec)),
-        );
-      } else {
-        setEmailChangeModalError(
-          res.status !== undefined && res.status >= 500
-            ? tLogin("errors.sendFailed")
-            : res.error,
-        );
-      }
+      setEmailChangeModalError(
+        res.status === undefined
+          ? tLogin("errors.network")
+          : res.status === 429
+            ? t("emailChangeRateLimited")
+            : res.status === 401
+              ? t("emailChangeLoggedOut")
+              : res.isInUse
+                ? t("emailChangeInUse")
+                : res.status === 400
+                  ? tLogin("errors.emailInvalid")
+                  : tLogin("errors.sendFailed"),
+      );
     } else {
       setEmailChangeInput(trimmed);
       setEmailChangeRequestSent(true);
@@ -500,7 +500,7 @@ export default function ProfilePageClient() {
     }
     if (dismissed) return;
     if (res.status === 404) {
-      setActionError(t("notFound"));
+      setActionError(t("ruleGone"));
       setRuleDeleteTarget(null);
     } else if (res.status === 403) {
       setActionError(t("forbidden"));
@@ -743,13 +743,8 @@ export default function ProfilePageClient() {
   /** `List` L + Bricolage section titles — Figma `22143:900247`; matches `--breakpoint-xl` (1440px). */
   const isProfileXlUp = useMediaQuery("(min-width: 1440px)");
 
-  if (!sessionLoaded || (sessionFailed && !user)) {
-    return (
-      <ProfilePageStatusView
-        loadFailed={sessionLoaded}
-        onRetry={handleRetryLoad}
-      />
-    );
+  if (sessionFailed && !user) {
+    return <ProfilePageFailedView onRetry={handleRetryLoad} />;
   }
 
   /**
@@ -762,7 +757,7 @@ export default function ProfilePageClient() {
     </p>
   );
 
-  if (!user) {
+  if (sessionLoaded && !user) {
     return (
       <>
         {logoutStatus}
@@ -777,11 +772,17 @@ export default function ProfilePageClient() {
   }
 
   const showDraftCard = Boolean(draft && draft.hasDraft);
+  // A later load keeps what is already on the page.
+  const waitingForLists =
+    listStatus === "loading" && !rulesLoaded && !rulesError && draft === null;
 
   return (
     <>
       {logoutStatus}
       <ProfilePageView
+        waitingFor={
+          !sessionLoaded ? "session" : waitingForLists ? "lists" : null
+        }
         guestClaims={
           <PendingGuestClaimsPrompt
             rules={pendingGuestRules}

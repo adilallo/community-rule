@@ -37,6 +37,7 @@ import {
 } from "../utils/anonymousDraftStorage";
 import { clearCoreValueDetailsLocalStorage } from "../utils/coreValueDetailsLocalStorage";
 import { deleteSavedDraft } from "../utils/deleteSavedDraft";
+import { guestFinishId } from "../utils/guestFinishId";
 import { isAccountDraftUnread } from "../utils/unreadAccountDraft";
 import type { CheckRuleBeforeSave } from "./useReopenedRuleEdit";
 
@@ -56,24 +57,24 @@ function saveOutcomeUnknown({ status }: SaveRefusal): boolean {
   return !status || status === 502 || status === 504;
 }
 
-function saveRefusalCopy(
-  refusal: SaveRefusal,
-  isGuest: boolean,
-): { title: string; message: string } {
+function saveRefusalCopy(refusal: SaveRefusal): {
+  title: string;
+  message: string;
+} {
   const copy = messages.create.reviewAndComplete.publish;
   const { status, retryAfterMs, error } = refusal;
-  if (status === 429 && retryAfterMs === undefined) {
-    return { title: copy.notSavedTitle, message: error };
+  if (status === 429) {
+    return {
+      title: copy.notSavedTitle,
+      message: retryAfterMs === undefined ? error : copy.rateLimited,
+    };
+  }
+  if (status === 409) {
+    return { title: copy.savedOnAccountTitle, message: copy.savedOnAccount };
   }
   const title = copy.publishBannerTitle;
   if (saveOutcomeUnknown(refusal)) {
     return { title, message: copy.saveUnanswered };
-  }
-  if (status === 429) {
-    return {
-      title,
-      message: isGuest ? copy.anonymousRateLimited : copy.invitesRateLimited,
-    };
   }
   if (status !== undefined && status >= 500) {
     return { title, message: copy.changesNotSaved };
@@ -393,7 +394,12 @@ export function useCreateFlowFinalize({
         );
         return;
       }
-      const { title, summary, document: ruleDocument } = payloadResult;
+      const {
+        title,
+        summary,
+        document: ruleDocument,
+        communityPlace,
+      } = payloadResult;
       finished = answersVersion(prepared.state);
       const savedVersion = publishedRuleVersion({
         title,
@@ -417,7 +423,9 @@ export function useCreateFlowFinalize({
           sendUnfinished &&
           check.outcome === "maySave" &&
           check.version === savedVersion &&
-          // The version leaves out the kind and the place.
+          // The version leaves out the kind and the place, and the kept copy
+          // does not have the picked place.
+          !communityPlace &&
           sameRule !== null &&
           canonicalJson(withoutHowToSuggestChanges(sameRule.document)) ===
             canonicalJson(ruleDocument);
@@ -430,6 +438,7 @@ export function useCreateFlowFinalize({
                   title,
                   summary: summary ?? null,
                   document: ruleDocument,
+                  ...(communityPlace ? { communityPlace } : {}),
                 });
         if (updateResult.ok === true) {
           if (!alreadyStored) {
@@ -465,20 +474,29 @@ export function useCreateFlowFinalize({
         // An unfinished send proves the Rule is theirs: they are logged out.
         const guestCannotUpdate =
           isGuest &&
-          !sendUnfinished &&
           (updateResult.status === 401 ||
             updateResult.status === 403 ||
             updateResult.status === 404);
-        if (!guestCannotUpdate) {
+        // An account's Rule is no leftover: its owner is logged out, and a new
+        // Rule would hold the changes while theirs silently misses them. A
+        // fresh copy has an account too, but nothing has named its owner yet.
+        const needsOwner =
+          guestCannotUpdate &&
+          Boolean(sameRule?.ownerEmail || sameRule?.copiedFromTitle);
+        if (!guestCannotUpdate || sendUnfinished || needsOwner) {
           setIsPublishing(false);
-          if (updateResult.status === 401 || (isGuest && sendUnfinished)) {
+          if (
+            updateResult.status === 401 ||
+            needsOwner ||
+            (isGuest && sendUnfinished)
+          ) {
             openLogin({
               variant: "default",
               nextPath: loginReturnPath,
             });
             return;
           }
-          const copy = saveRefusalCopy(updateResult, isGuest);
+          const copy = saveRefusalCopy(updateResult);
           showBanner(copy.title, copy.message);
           return;
         }
@@ -493,15 +511,18 @@ export function useCreateFlowFinalize({
         title,
         summary,
         document: ruleDocument,
+        ...(communityPlace ? { communityPlace } : {}),
         ...(stakeholderEmails.length > 0
           ? { stakeholderEmails, inviteMessage }
           : {}),
+        ...(isGuest ? { finishId: guestFinishId() } : {}),
         ...(isGuest || draftUnread
           ? {}
           : { draft: { revision: sourceRevision, answers: finished } }),
       });
       if (publishResult.ok === true) {
         const failedEmails = publishResult.failedEmails ?? [];
+        const { kept } = publishResult;
         const guestBanner: GuestCompletedBanner | undefined = isGuest
           ? skippedGuestInvites
             ? GUEST_COMPLETED_BANNER.invitesSkipped
@@ -509,13 +530,13 @@ export function useCreateFlowFinalize({
           : undefined;
         writeLastPublishedRule({
           id: publishResult.id,
-          title,
-          summary: summary ?? null,
-          document: ruleDocument,
+          title: kept ? publishResult.title : title,
+          summary: kept ? kept.summary : (summary ?? null),
+          document: kept ? kept.document : ruleDocument,
           ...(publishResult.createdAt
             ? { finishedAt: publishResult.createdAt }
             : {}),
-          agreement: emptyRuleAgreement(),
+          agreement: kept?.agreement ?? emptyRuleAgreement(),
           ...(ownerEmail ? { ownerEmail } : {}),
           ...(guestBanner ? { guestBanner } : {}),
         });
@@ -576,7 +597,7 @@ export function useCreateFlowFinalize({
           },
         });
       }
-      const copy = saveRefusalCopy(publishResult, isGuest);
+      const copy = saveRefusalCopy(publishResult);
       showBanner(copy.title, copy.message);
     },
     [

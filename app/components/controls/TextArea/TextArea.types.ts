@@ -21,7 +21,7 @@ export interface TextAreaProps extends Omit<
    * Hint below the textarea: `true` shows placeholder copy, or pass a string (e.g. character count).
    * @default false
    */
-  textHint?: boolean | string;
+  textHint?: React.ReactNode;
   /**
    * Whether to show form header (label and help icon) above textarea (Figma prop).
    * @default true
@@ -41,7 +41,7 @@ export interface TextAreaViewProps extends React.TextareaHTMLAttributes<HTMLText
   label?: string;
   hasHelpIcon: boolean;
   hasFormHeader: boolean;
-  hint?: string;
+  hint?: React.ReactNode;
   hintId?: string;
   isActive: boolean;
   containerClassName: string;

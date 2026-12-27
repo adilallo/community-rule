@@ -71,6 +71,8 @@ shared database.** Use the pre-release command to give them a fresh one.
   the invited Rule.
 - `loginLinkUploadsDatabase` checks who can open a guest's logo once a login
   link carries their draft. It runs the daily cleanup on the whole database.
+- `guestFinishDatabase` checks that a guest's Finish sent twice leaves one
+  Rule. Presses at the same time wait for each other on a database lock.
 - `uploadCleanupDatabase` checks that the daily cleanup keeps a logo or a
   guest Rule that is saved or claimed while it runs. It also bundles
   `scripts/prune-sessions.ts` and runs it with a temporary upload folder,
@@ -107,6 +109,10 @@ E2E_SERVER_LOG=/tmp/dev.log BASE_URL=http://127.0.0.1:3140 \
 **A guest's logo on the save link** (`tests/e2e/save-link-logo.spec.ts`): the
 same server and `E2E_SERVER_LOG`, with `UPLOAD_ROOT` set to a throwaway folder.
 
+**A login that ended** (`tests/e2e/ended-login.spec.ts`): the same server and
+`E2E_SERVER_LOG`, with `TEST_DATABASE_URL` and `SESSION_SECRET` of that server.
+The tests end sessions and add Rules, so the database must be a throwaway one.
+
 **An invitation in the browser** (`tests/e2e/opened-invitation.spec.ts`): what
 someone can do with an opened invitation and no login. The tests add their own
 Rules, invitations and login links, so they need the server's throwaway
@@ -116,6 +122,10 @@ database and `SESSION_SECRET`, and are skipped without both.
 TEST_DATABASE_URL=postgresql://… SESSION_SECRET=… BASE_URL=http://127.0.0.1:3140 \
   npx playwright test tests/e2e/opened-invitation.spec.ts --project=chromium
 ```
+
+**The place step** (`tests/e2e/community-place.spec.ts`): the test with the
+server's own list adds a place, finishes a Rule and takes the place out again.
+It needs `TEST_DATABASE_URL` too, and is skipped without it.
 
 Safari's engine turns `http://127.0.0.1` into `https` because of the site's
 security header, so `webkit` and `mobile` need an `https` address.

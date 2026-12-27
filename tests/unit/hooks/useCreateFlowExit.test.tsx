@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import type { CreateFlowState } from "../../../app/(app)/create/types";
 import { publishedRuleVersion } from "../../../lib/create/publishedRuleVersion";
 import messages from "../../../messages/en/index";
+import { BOULDER_COLORADO } from "../../fixtures/places";
 import { ruleIsUnchanged } from "../../utils/ruleSaveCheck";
 
 const deleteServerDraft = vi.fn();
@@ -118,6 +119,43 @@ describe("useCreateFlowExit", () => {
     );
     expect(deleteServerDraft).not.toHaveBeenCalled();
     expect(router.push).toHaveBeenCalledWith("/");
+  });
+
+  it("sends the picked place beside the changed Rule", async () => {
+    updatePublishedRule.mockResolvedValue({ ok: true as const });
+    const { buildPublishPayload } = await import(
+      "../../../lib/create/buildPublishPayload"
+    );
+    vi.mocked(buildPublishPayload).mockReturnValueOnce({
+      ok: true,
+      title: "T",
+      document: {},
+      communityPlace: BOULDER_COLORADO,
+    });
+    const { useCreateFlowExit } = await loadExitHook();
+    const { result } = renderHook(() =>
+      useCreateFlowExit({
+        checkBeforeSave: ruleIsUnchanged,
+        state: { editingPublishedRuleId: "rule-1" },
+        currentStep: "edit-rule",
+        clearState,
+        updateState,
+        requestConfirm,
+        router,
+        user,
+      }),
+    );
+    await act(async () => {
+      await result.current();
+    });
+
+    expect(updatePublishedRule).toHaveBeenCalledWith(
+      "rule-1",
+      expect.objectContaining({
+        document: {},
+        communityPlace: BOULDER_COLORADO,
+      }),
+    );
   });
 
   it.each([
@@ -567,6 +605,7 @@ describe("useCreateFlowExit", () => {
       [null, 404, "refused"],
       [null, 500, "failed"],
       [null, undefined, "failed"],
+      [user, 401, "loggedOut"],
       [user, 403, "failed"],
     ])(
       "a Rule that %o may not save (%s) is %s, and the answers stay",
@@ -577,13 +616,37 @@ describe("useCreateFlowExit", () => {
           who,
         );
         expect(outcome).toBe(expected);
-        expect(setDraftSaveBannerMessage).toHaveBeenCalledTimes(
-          expected === "failed" ? 1 : 0,
+        const messagesShown = setDraftSaveBannerMessage.mock.calls.filter(
+          ([message]) => message !== null,
         );
+        expect(messagesShown).toHaveLength(expected === "failed" ? 1 : 0);
         expect(clearState).not.toHaveBeenCalled();
         expect(router.push).not.toHaveBeenCalled();
       },
     );
+
+    it("a draft whose save finds the login ended stays, without a message", async () => {
+      saveDraftToServer.mockResolvedValue({
+        ok: false,
+        message: "x",
+        status: 401,
+      });
+      const { outcome, setDraftSaveBannerMessage } = await outcomeOf(
+        draft,
+        user,
+      );
+      expect(outcome).toBe("loggedOut");
+      expect(setDraftSaveBannerMessage).toHaveBeenCalledExactlyOnceWith(null);
+      expect(clearState).not.toHaveBeenCalled();
+    });
+
+    it("a draft that cannot be read because the login ended is not saved over", async () => {
+      localStorage.setItem("create-flow-account-draft-unread", user.id);
+      loadServerDraft.mockResolvedValue({ ok: false, loggedOut: true });
+      expect((await outcomeOf(draft, user)).outcome).toBe("loggedOut");
+      expect(saveDraftToServer).not.toHaveBeenCalled();
+      expect(clearState).not.toHaveBeenCalled();
+    });
 
     it("notes what the Rule says once it is saved and the page stays", async () => {
       updatePublishedRule.mockResolvedValue({ ok: true });

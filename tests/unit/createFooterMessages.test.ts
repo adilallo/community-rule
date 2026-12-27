@@ -12,6 +12,10 @@ describe("create footer messages", () => {
     );
   });
 
+  it("exposes confirmPlace for a picked place", () => {
+    expect(messages.create.footer.confirmPlace).toBe("Confirm place");
+  });
+
   it("exposes confirmSize for the community-size footer CTA", () => {
     expect(messages.create.footer.confirmSize).toBe("Confirm size");
   });

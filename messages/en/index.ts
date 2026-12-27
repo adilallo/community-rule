@@ -56,6 +56,7 @@ import createInformational from "./create/community/informational.json";
 import createCommunityName from "./create/community/communityName.json";
 import createCommunityStructure from "./create/community/communityStructure.json";
 import createCommunityContext from "./create/community/communityContext.json";
+import createCommunityPlace from "./create/community/communityPlace.json";
 import createCommunitySize from "./create/community/communitySize.json";
 import createSetupQuestions from "./create/community/setupQuestions.json";
 import createCommunityUpload from "./create/community/communityUpload.json";
@@ -143,6 +144,7 @@ export default {
       communityName: createCommunityName,
       communityStructure: createCommunityStructure,
       communityContext: createCommunityContext,
+      communityPlace: createCommunityPlace,
       communitySize: createCommunitySize,
       setupQuestions: createSetupQuestions,
       communityUpload: createCommunityUpload,

@@ -107,8 +107,10 @@ describe("POST /api/user/email-change/request", () => {
     });
     const res = await POST(postJson({ newEmail: "same@x.com" }), undefined);
     expect(res.status).toBe(400);
-    const body = (await res.json()) as { error?: { code?: string } };
-    expect(body.error?.code).toBe("validation_error");
+    expect(await res.json()).toMatchObject({
+      error: { code: "validation_error" },
+      details: { field: "newEmail" },
+    });
     expect(emailChangeUpsertMock).not.toHaveBeenCalled();
   });
 
@@ -124,6 +126,7 @@ describe("POST /api/user/email-change/request", () => {
     });
     const res = await POST(postJson({ newEmail: "taken@x.com" }), undefined);
     expect(res.status).toBe(400);
+    expect(await res.json()).toMatchObject({ details: { field: "newEmail" } });
     expect(emailChangeUpsertMock).not.toHaveBeenCalled();
   });
 

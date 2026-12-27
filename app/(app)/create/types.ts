@@ -19,6 +19,7 @@ export type CreateFlowStep =
   | "community-size"
   | "setup-questions"
   | "community-context"
+  | "community-place"
   | "community-structure"
   | "community-upload"
   | "community-save"
@@ -39,7 +40,6 @@ export type CreateFlowTextStateField =
   | "title"
   | "summary"
   | "communityContext"
-  | "communityLocation"
   | "communitySaveEmail";
 
 /**
@@ -225,8 +225,8 @@ export interface CreateFlowState {
    * Set when a user starts from a template (Customize or Use without changes).
    * Kept for the rest of the wizard so community setup is skipped, decks skip
    * the engine, and Back knows which path it is. Customize walks values and
-   * the four decks; Use without changes runs name, description, and photo,
-   * then final review. Cleared when the flow is reset.
+   * the four decks; Use without changes runs name, description, place, and
+   * photo, then final review. Cleared when the flow is reset.
    */
   pendingTemplateAction?: {
     slug: string;
