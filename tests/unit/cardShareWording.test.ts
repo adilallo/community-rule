@@ -53,10 +53,12 @@ describe("shares and turnout in card text", () => {
   it("are spelled out in a finished Rule with the whole library, and in its downloads", () => {
     const ids = (deck: { methods: { id: string }[] }) =>
       deck.methods.map(({ id }) => id);
-    const filled = <T,>(
+    function filled<T>(
       deck: { methods: { id: string }[] },
       presetFor: (_id: string) => T,
-    ) => Object.fromEntries(ids(deck).map((id) => [id, presetFor(id)]));
+    ) {
+      return Object.fromEntries(ids(deck).map((id) => [id, presetFor(id)]));
+    }
     const made = buildPublishPayload({
       title: "Tern Street Tool Library",
       selectedCoreValueIds: coreValues.values.map(({ id }) => id),

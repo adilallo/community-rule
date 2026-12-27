@@ -27,7 +27,7 @@ export type FinishedRule = {
 export const STEPS_RECORD = "decisionCardsWithLibrarySteps";
 
 export const OPEN = "open-admission";
-export const LEVELS = "volunteers-and-core-members";
+const LEVELS = "volunteers-and-core-members";
 export const CHANGING = "changing-this-rule";
 export const MAJORITY = "majority-rule";
 export const RECORDS = "shared-records";
