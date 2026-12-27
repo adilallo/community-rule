@@ -4,12 +4,14 @@ import { NextRequest } from "next/server";
 import {
   afterAll,
   afterEach,
+  beforeAll,
   beforeEach,
   describe,
   expect,
   it,
   vi,
 } from "vitest";
+import { onThrowawayDatabase } from "../utils/throwawayDatabase";
 
 const databaseUrl = process.env.TEST_DATABASE_URL?.trim() ?? "";
 const sendFollowUpMock = vi.fn();
@@ -55,7 +57,9 @@ describe.skipIf(databaseUrl === "")("Follow-up mail on Postgres", () => {
       email: `${name}-${suffix}@example.org`,
     };
     accountIds.push(user.id);
-    await prisma.user.create({ data: user });
+    await onThrowawayDatabase(prisma, databaseUrl, (tx) =>
+      tx.user.create({ data: user }),
+    );
     return user;
   }
 
@@ -66,28 +70,30 @@ describe.skipIf(databaseUrl === "")("Follow-up mail on Postgres", () => {
     visibility?: "private" | "shared_by_link";
     uneditedCopy?: boolean;
   }) {
-    const rule = await prisma.publishedRule.create({
-      data: {
-        userId: data.userId === undefined ? owner.id : data.userId,
-        title: "Juniper Street Food Share",
-        document: { sections: [] },
-        createdAt: data.createdAt ?? finished,
-        updatedAt: finished,
-        uneditedCopy: data.uneditedCopy ?? false,
-        ...(data.visibility ? { visibility: data.visibility } : {}),
-        ...(data.invited
-          ? {
-              stakeholders: {
-                create: {
-                  email: "rosa@example.org",
-                  invitedByUserId: owner.id,
-                  invitedAt: finished,
+    const rule = await onThrowawayDatabase(prisma, databaseUrl, (tx) =>
+      tx.publishedRule.create({
+        data: {
+          userId: data.userId === undefined ? owner.id : data.userId,
+          title: "Juniper Street Food Share",
+          document: { sections: [] },
+          createdAt: data.createdAt ?? finished,
+          updatedAt: finished,
+          uneditedCopy: data.uneditedCopy ?? false,
+          ...(data.visibility ? { visibility: data.visibility } : {}),
+          ...(data.invited
+            ? {
+                stakeholders: {
+                  create: {
+                    email: "rosa@example.org",
+                    invitedByUserId: owner.id,
+                    invitedAt: finished,
+                  },
                 },
-              },
-            }
-          : {}),
-      },
-    });
+              }
+            : {}),
+        },
+      }),
+    );
     ruleIds.push(rule.id);
     return rule;
   }
@@ -100,11 +106,11 @@ describe.skipIf(databaseUrl === "")("Follow-up mail on Postgres", () => {
     });
   }
 
-  beforeEach(async () => {
-    const { hostname } = new URL(databaseUrl);
-    if (hostname !== "127.0.0.1" && hostname !== "localhost") {
-      throw new Error("TEST_DATABASE_URL must point at this machine.");
-    }
+  beforeAll(async () => {
+    await onThrowawayDatabase(prisma, databaseUrl, async () => {});
+  });
+
+  beforeEach(async ({ onTestFinished }) => {
     vi.stubEnv("CLOUDRON_POSTGRESQL_URL", databaseUrl);
     vi.stubEnv("SESSION_SECRET", "test-pepper-16chars");
     accountIds = [];
@@ -112,12 +118,17 @@ describe.skipIf(databaseUrl === "")("Follow-up mail on Postgres", () => {
     owner = await account("owner");
     sendFollowUpMock.mockReset();
     sendFollowUpMock.mockResolvedValue(undefined);
+
+    onTestFinished(() =>
+      onThrowawayDatabase(prisma, databaseUrl, async (tx) => {
+        await tx.publishedRule.deleteMany({ where: { id: { in: ruleIds } } });
+        await tx.user.deleteMany({ where: { id: { in: accountIds } } });
+      }),
+    );
   });
 
-  afterEach(async () => {
+  afterEach(() => {
     vi.useRealTimers();
-    await prisma.publishedRule.deleteMany({ where: { id: { in: ruleIds } } });
-    await prisma.user.deleteMany({ where: { id: { in: accountIds } } });
     vi.unstubAllEnvs();
   });
 
@@ -170,10 +181,12 @@ describe.skipIf(databaseUrl === "")("Follow-up mail on Postgres", () => {
       await prisma.publishedRule.findUniqueOrThrow({ where: { id: copy.id } }),
     ).toMatchObject({ followUpEmailSentAt: null });
 
-    await prisma.publishedRule.update({
-      where: { id: copy.id },
-      data: { uneditedCopy: false },
-    });
+    await onThrowawayDatabase(prisma, databaseUrl, (tx) =>
+      tx.publishedRule.update({
+        where: { id: copy.id },
+        data: { uneditedCopy: false },
+      }),
+    );
     await sendDueRuleFollowUpEmails(
       prisma,
       new Date(due.getTime() + 60 * 60 * 1000),
@@ -305,7 +318,9 @@ describe.skipIf(databaseUrl === "")("Follow-up mail on Postgres", () => {
     it("writes to the address the next one has now", async () => {
       const email = `new-${randomUUID().slice(0, 8)}@example.org`;
       const { result, mails, later } = await runWith(({ ownerId }) =>
-        prisma.user.update({ where: { id: ownerId }, data: { email } }),
+        onThrowawayDatabase(prisma, databaseUrl, (tx) =>
+          tx.user.update({ where: { id: ownerId }, data: { email } }),
+        ),
       );
 
       expect(result).toEqual({ sent: 2, failed: 0, skipped: 0 });
@@ -318,20 +333,24 @@ describe.skipIf(databaseUrl === "")("Follow-up mail on Postgres", () => {
     });
 
     it("counts the people the next one has invited by now", async () => {
-      const { mails } = await runWith(({ ruleId }) => invite(prisma, ruleId));
+      const { mails } = await runWith(({ ruleId }) =>
+        onThrowawayDatabase(prisma, databaseUrl, (tx) => invite(tx, ruleId)),
+      );
       expect(mails.map((mail) => mail.invited)).toEqual([true]);
     });
 
     it("reads the link and its version again", async () => {
       const { mails } = await runWith(({ ruleId }) =>
-        prisma.publishedRule.update({
-          where: { id: ruleId },
-          data: {
-            visibility: "shared_by_link",
-            exportTokenVersion: { increment: 1 },
-            updatedAt: finished,
-          },
-        }),
+        onThrowawayDatabase(prisma, databaseUrl, (tx) =>
+          tx.publishedRule.update({
+            where: { id: ruleId },
+            data: {
+              visibility: "shared_by_link",
+              exportTokenVersion: { increment: 1 },
+              updatedAt: finished,
+            },
+          }),
+        ),
       );
 
       expect(mails.map((mail) => mail.linkOn)).toEqual([true]);
@@ -341,11 +360,17 @@ describe.skipIf(databaseUrl === "")("Follow-up mail on Postgres", () => {
     it.each<[string, (_later: Later) => Promise<unknown>]>([
       [
         "whose account is deleted",
-        ({ ownerId }) => prisma.user.delete({ where: { id: ownerId } }),
+        ({ ownerId }) =>
+          onThrowawayDatabase(prisma, databaseUrl, (tx) =>
+            tx.user.delete({ where: { id: ownerId } }),
+          ),
       ],
       [
         "whose Rule is deleted",
-        ({ ruleId }) => prisma.publishedRule.delete({ where: { id: ruleId } }),
+        ({ ruleId }) =>
+          onThrowawayDatabase(prisma, databaseUrl, (tx) =>
+            tx.publishedRule.delete({ where: { id: ruleId } }),
+          ),
       ],
       ...(
         [
@@ -356,10 +381,12 @@ describe.skipIf(databaseUrl === "")("Follow-up mail on Postgres", () => {
       ).map(([name, data]): [string, (_later: Later) => Promise<unknown>] => [
         name,
         ({ ruleId }) =>
-          prisma.publishedRule.update({
-            where: { id: ruleId },
-            data: { ...data, updatedAt: finished },
-          }),
+          onThrowawayDatabase(prisma, databaseUrl, (tx) =>
+            tx.publishedRule.update({
+              where: { id: ruleId },
+              data: { ...data, updatedAt: finished },
+            }),
+          ),
       ]),
     ])("writes nothing to someone %s", async (_, change) => {
       const { result, mails } = await runWith(change);
@@ -369,10 +396,12 @@ describe.skipIf(databaseUrl === "")("Follow-up mail on Postgres", () => {
 
     it("leaves a Rule that was saved for the next run, with what it says then", async () => {
       const { result, mails, later } = await runWith(({ ruleId }) =>
-        prisma.publishedRule.update({
-          where: { id: ruleId },
-          data: { title: "Fern Hall" },
-        }),
+        onThrowawayDatabase(prisma, databaseUrl, (tx) =>
+          tx.publishedRule.update({
+            where: { id: ruleId },
+            data: { title: "Fern Hall" },
+          }),
+        ),
       );
       expect(result).toEqual({ sent: 1, failed: 0, skipped: 1 });
       expect(mails).toEqual([]);
@@ -392,21 +421,19 @@ describe.skipIf(databaseUrl === "")("Follow-up mail on Postgres", () => {
       const { mails } = await runWith(
         ({ ruleId }) =>
           new Promise<void>((isUnderWay, isBroken) => {
-            changing = prisma
-              .$transaction(async (tx) => {
-                const [own] = await tx.$queryRaw<{ pid: number }[]>`
+            changing = onThrowawayDatabase(prisma, databaseUrl, async (tx) => {
+              const [own] = await tx.$queryRaw<{ pid: number }[]>`
                   SELECT pg_backend_pid() AS pid FROM "PublishedRule"
                   WHERE "id" = ${ruleId} FOR UPDATE`;
-                await invite(tx, ruleId);
-                isUnderWay();
-                await vi.waitFor(async () => {
-                  const [row] = await prisma.$queryRaw<{ blocked: bigint }[]>`
+              await invite(tx, ruleId);
+              isUnderWay();
+              await vi.waitFor(async () => {
+                const [row] = await prisma.$queryRaw<{ blocked: bigint }[]>`
                     SELECT count(*) AS blocked FROM pg_stat_activity
                     WHERE ${own!.pid} = ANY(pg_blocking_pids(pid))`;
-                  expect(Number(row!.blocked)).toBe(1);
-                }, 4_000);
-              })
-              .catch(isBroken);
+                expect(Number(row!.blocked)).toBe(1);
+              }, 4_000);
+            }).catch(isBroken);
           }),
       );
       await changing;
@@ -429,10 +456,12 @@ describe.skipIf(databaseUrl === "")("Follow-up mail on Postgres", () => {
     expect((await open(pdfUrl)).status).toBe(401);
     vi.useRealTimers();
 
-    await prisma.publishedRule.update({
-      where: { id },
-      data: { exportTokenVersion: { increment: 1 } },
-    });
+    await onThrowawayDatabase(prisma, databaseUrl, (tx) =>
+      tx.publishedRule.update({
+        where: { id },
+        data: { exportTokenVersion: { increment: 1 } },
+      }),
+    );
     expect((await open(pdfUrl)).status).toBe(401);
     expect((await open(markdownUrl)).status).toBe(401);
   });

@@ -446,6 +446,100 @@ describe("PostLoginDraftTransfer", () => {
       expect(screen.getByTestId("summary")).toHaveTextContent("Written since");
     });
 
+    describe("the step it opens", () => {
+      const leftOn = (currentStep: string) =>
+        localStorage.setItem(
+          CREATE_FLOW_ANONYMOUS_KEY,
+          JSON.stringify({ title: "Garden Club", currentStep }),
+        );
+      const moved = () =>
+        replace.mock.calls.map(([to]) => String(to).split("?")[0]);
+
+      beforeEach(() => {
+        testPathname.mockReturnValue("/create/review");
+      });
+
+      it("is the last one reached in the browser that asked for the link", async () => {
+        leftOn("communication-methods");
+        renderTransfer();
+
+        // With the marker, so a save that fails can be tried again there.
+        expect(replace.mock.calls[0]?.[0]).toBe(
+          "/create/communication-methods?syncDraft=1&draftSave=save-1",
+        );
+        await waitFor(() =>
+          expect(replace).toHaveBeenLastCalledWith(
+            "/create/communication-methods",
+          ),
+        );
+        expect(saveDraftToServer).toHaveBeenCalledWith(
+          expect.objectContaining({ currentStep: "communication-methods" }),
+        );
+      });
+
+      it.each(["community-name", "community-save", "review"])(
+        "stays Here is your community for a draft left on %s",
+        async (step) => {
+          leftOn(step);
+          renderTransfer();
+
+          await waitFor(() => expect(hasFlag()).toBe(false));
+          expect(moved()).toEqual(["/create/review"]);
+          expect(saveDraftToServer).toHaveBeenCalledWith(
+            expect.objectContaining({ currentStep: "review" }),
+          );
+        },
+      );
+
+      it("stays Here is your community in another browser", async () => {
+        localStorage.clear();
+        accountHolds({
+          title: "Garden Club",
+          currentStep: "communication-methods",
+        });
+        renderTransfer();
+
+        await waitFor(() =>
+          expect(screen.getByTestId("title")).toHaveTextContent("Garden Club"),
+        );
+        expect(moved()).toEqual(["/create/review"]);
+      });
+
+      it("stays Here is your community when the browser waits for another link", async () => {
+        leftOn("communication-methods");
+        localStorage.setItem(CREATE_FLOW_TRANSFER_PENDING_KEY, "save-2");
+        renderTransfer();
+
+        await waitFor(() => expect(hasFlag()).toBe(false));
+        expect(moved()).toEqual(["/create/review"]);
+      });
+
+      it("does not pull back someone who opened another step before that page came", async () => {
+        leftOn("communication-methods");
+        let finish: (_result: { ok: true }) => void = () => {};
+        vi.mocked(saveDraftToServer).mockReturnValue(
+          new Promise((resolve) => {
+            finish = resolve;
+          }),
+        );
+        const { rerender } = renderTransfer();
+        await waitFor(() => expect(saveDraftToServer).toHaveBeenCalled());
+
+        testPathname.mockReturnValue("/create/core-values");
+        rerender(
+          <>
+            <PostLoginDraftTransfer sessionUser={sessionUser} />
+            <StateProbe />
+          </>,
+        );
+        finish({ ok: true });
+
+        await waitFor(() =>
+          expect(replace).toHaveBeenLastCalledWith("/create/core-values"),
+        );
+      });
+    });
+
     it("remembers which save the account now holds, not the one from before", async () => {
       localStorage.setItem(
         CREATE_FLOW_ANONYMOUS_KEY,

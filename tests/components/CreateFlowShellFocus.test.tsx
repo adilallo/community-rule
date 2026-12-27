@@ -135,13 +135,26 @@ describe("Name step", () => {
     openStep("community-name", nameScreen, "");
     const field = await screen.findByRole("textbox");
     await userEvent.click(screen.getByRole("button", { name: "Confirm name" }));
-    const error = await screen.findByText("Add your community’s name to continue.");
+    const error = await screen.findByText(
+      "Add your community’s name to continue.",
+      { ignore: "[role=status]" },
+    );
     expect(field).toHaveAttribute("aria-invalid", "true");
     expect(field).toHaveAccessibleDescription(
       expect.stringContaining(error.textContent ?? "missing"),
     );
     expect(field).toHaveFocus();
     expect(nav.push).not.toHaveBeenCalled();
+  });
+
+  it("reads the error out when Enter is pressed in the empty field", async () => {
+    openStep("community-name", nameScreen, "");
+    await userEvent.type(await screen.findByRole("textbox"), "{Enter}");
+    expect(
+      await screen.findByText("Add your community’s name to continue.", {
+        selector: "[role=status]",
+      }),
+    ).toBeInTheDocument();
   });
 
   it("goes on when Enter is pressed in the field", async () => {
