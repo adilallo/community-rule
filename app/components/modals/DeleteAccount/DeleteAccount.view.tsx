@@ -131,7 +131,7 @@ export const DeleteAccountView = memo(function DeleteAccountView({
                         type="button"
                         buttonType="outline"
                         palette="default"
-                        size="small"
+                        size="medium"
                         disabled={busy}
                         leadingIcon={<Icon name="picture_as_pdf" size={14} />}
                         ariaLabel={fillTitle(copy.exportPdfNamed, rule.title)}
@@ -143,7 +143,7 @@ export const DeleteAccountView = memo(function DeleteAccountView({
                         type="button"
                         buttonType="outline"
                         palette="default"
-                        size="small"
+                        size="medium"
                         disabled={busy}
                         leadingIcon={<Icon name="markdown_copy" size={14} />}
                         ariaLabel={fillTitle(

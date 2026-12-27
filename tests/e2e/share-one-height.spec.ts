@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
 // A dialog that is still moving in has no fixed place to measure.
 test.use({ contextOptions: { reducedMotion: "reduce" } });
@@ -37,6 +37,18 @@ async function openShare(page: Page) {
   return dialog;
 }
 
+/** Where the last line of the words stands. */
+const baseline = (words: Locator) =>
+  words.evaluate((el) => {
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    let last = walker.nextNode() as Text;
+    for (let node; (node = walker.nextNode()); ) last = node as Text;
+    const range = document.createRange();
+    range.setStart(last, last.length - 1);
+    range.setEnd(last, last.length);
+    return range.getBoundingClientRect().bottom;
+  });
+
 for (const view of [
   { width: 1280, height: 900 },
   { width: 390, height: 844 },
@@ -49,13 +61,18 @@ for (const view of [
     const height = async () => (await dialog.boundingBox())!.height;
     const turnOn = dialog.getByRole("button", { name: "Turn on link" });
     const copy = dialog.getByRole("button", { name: "Copy link" });
-    // Drawn at 590 with the link on and 564 without; every state gets the taller one.
-    const drawn = view.width < 640 ? view.height : 590;
+    // Drawn at 584 with the link on and 490 without; every state gets the taller one.
+    const drawn = view.width < 640 ? view.height : 584;
     expect(await height()).toBe(drawn);
 
     const place = (await turnOn.boundingBox())!;
     await turnOn.click();
-    await expect(dialog.getByText("Check the box above first.")).toBeVisible();
+    const first = dialog.getByText("Check the box above first.");
+    await expect(first).toBeVisible();
+    expect(await baseline(first), "words beside the button").toBeCloseTo(
+      await baseline(turnOn),
+      0,
+    );
     expect(await height(), "box not ticked").toBe(drawn);
     expect(await turnOn.boundingBox(), "box not ticked").toEqual(place);
 

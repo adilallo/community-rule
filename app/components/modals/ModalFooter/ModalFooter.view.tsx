@@ -54,15 +54,20 @@ export function ModalFooterView({
   return (
     <div
       className={`shrink-0 rounded-b-[inherit] border-t border-transparent bg-[var(--color-surface-default-primary)] px-5 pb-5 peer-data-more/body:border-[var(--color-border-default-secondary)] md:px-6 md:pb-6 ${
-        hasErrorLine ? "pt-[3px]" : "pt-[19px]"
-      } ${errorBeside ? "md:flex md:items-center md:gap-2 md:pt-[19px]" : ""}`}
+        hasErrorLine && !errorBeside ? "pt-[3px]" : "pt-[19px]"
+      } ${errorBeside ? "flex flex-wrap gap-3 [align-items:last_baseline]" : ""}`}
       data-figma-node="22078:587758"
     >
       {hasErrorLine ? (
         <div
           role="alert"
-          // Two lines are 2 taller than the buttons beside them, and would move them.
-          className={`mb-5 min-h-5 ${errorBeside ? "md:-my-px md:min-w-0 md:flex-1" : ""}`}
+          // The place for two lines reaches into the space over the buttons, so the dialog keeps
+          // its size when words come. Under 150 wide it goes above them.
+          className={
+            errorBeside
+              ? "-mt-[19px] min-h-10 flex-[1_1_150px]"
+              : "mb-5 min-h-5"
+          }
         >
           {error ? (
             <p
@@ -75,7 +80,7 @@ export function ModalFooterView({
         </div>
       ) : null}
       <div
-        className={`relative flex flex-wrap items-center gap-2 ${errorBeside ? "md:shrink-0" : ""}`}
+        className={`relative flex flex-wrap items-center gap-2 ${errorBeside ? "ml-auto" : ""}`}
       >
         {startContent}
         {showRemoveButton ? (

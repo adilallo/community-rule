@@ -256,9 +256,7 @@ const dialogs: Dialogs[] = [
     open: async (page) => {
       await finished(page, ["rosa@example.org", "pat@example.org"]);
       await share(page);
-      await page
-        .getByRole("button", { name: "One more person can read it" })
-        .click();
+      await page.getByRole("button", { name: "Show one more person" }).click();
       await expect(page.getByRole("dialog").getByRole("listitem")).toHaveCount(
         3,
       );
@@ -742,11 +740,7 @@ for (const view of [
       ),
     ).toBeInViewport({ ratio: 1 });
     const failed = (await question.boundingBox())!;
-    if (phone) {
-      // The sheet grows upward, so nothing moves under the finger.
-      expect(failed.y + failed.height).toBe(asked.y + asked.height);
-      await expect(question.getByRole("heading")).toBeInViewport({ ratio: 1 });
-    } else expect(failed).toEqual(asked);
+    expect(failed).toEqual(asked);
     expect(await places()).toEqual(buttons);
     await question.getByRole("button", { name: "Keep the link on" }).click();
     expect(await dialog.boundingBox()).toEqual(before);

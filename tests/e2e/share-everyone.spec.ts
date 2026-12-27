@@ -72,13 +72,13 @@ for (const view of [
   test.describe(`${view.width} by ${view.height}`, () => {
     test.use({ viewport: view });
 
-    test("the count line lists all 18, and the last one can be removed", async ({
+    test("the button for more people lists all 18, and the last one can be removed", async ({
       page,
     }) => {
       const calls = await openShare(page);
       const dialog = page.getByRole("dialog");
       await dialog
-        .getByRole("button", { name: /more people can read it$/ })
+        .getByRole("button", { name: /^Show .+ more people$/ })
         .press("Enter");
       await expect(dialog.getByText("People with access")).toBeFocused();
       await expect(
@@ -143,9 +143,7 @@ for (const view of [
 
       await turnOff.press("Enter");
       await turnOff.press("Enter");
-      await expect(
-        dialog.getByText("Only the people you invite can read it."),
-      ).toBeVisible();
+      await expect(dialog.getByText("Only people you invite")).toBeVisible();
       await expect(address).toHaveCount(0);
       await expect(dialog.getByText("neighbor1@example.org")).toBeVisible();
       expect(calls).toHaveLength(1);

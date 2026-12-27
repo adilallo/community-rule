@@ -17,11 +17,15 @@ export type ShowCompletedNotice = (
   _notice: CompletedNotice | null,
 ) => void;
 
-type CompletedNoticeValue = { showNotice: ShowCompletedNotice };
+type CompletedNoticeValue = {
+  showNotice: ShowCompletedNotice;
+  openShare: () => void;
+};
 
-/** The notices at the foot of the finished Rule, which the layout draws. */
+/** The notices at the foot of the finished Rule and Share over it, which the layout draws. */
 export const CompletedNoticeContext = createContext<CompletedNoticeValue>({
   showNotice: () => {},
+  openShare: () => {},
 });
 
 export function useCompletedNotice(): CompletedNoticeValue {

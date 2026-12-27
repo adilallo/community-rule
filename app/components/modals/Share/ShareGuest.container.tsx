@@ -150,6 +150,7 @@ const ShareGuestContainer = memo<ShareGuestProps>((props) => {
   const handleTurnOffLink = async () => {
     if (turnOffBusy) return;
     setTurnOffFailed(false);
+    setCopyFailed(false);
     setTurnOffBusy(true);
     const res = await patchGuestRuleShare(ruleId, "private");
     setTurnOffBusy(false);
@@ -160,7 +161,6 @@ const ShareGuestContainer = memo<ShareGuestProps>((props) => {
     }
     moveFocusRef.current = true;
     setLinkCopied(false);
-    setCopyFailed(false);
     setShare(res.share);
   };
 
@@ -169,6 +169,7 @@ const ShareGuestContainer = memo<ShareGuestProps>((props) => {
     const copied = await copyText(share.shareUrl);
     setLinkCopied(copied);
     setCopyFailed(!copied);
+    setTurnOffFailed(false);
   };
 
   const stopDate = share?.stopsAt ? formatStopDate(share.stopsAt) : null;

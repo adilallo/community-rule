@@ -74,8 +74,8 @@ export interface ModalFooterProps {
    */
   error?: string | null;
   /**
-   * `beside` puts the words left of the buttons from 640. On phones they are
-   * always above.
+   * `beside` puts the words left of the buttons, on their baseline. They go
+   * above only where the buttons leave less than 150 for them.
    * @default "above"
    */
   errorPlace?: ModalFooterErrorPlaceValue;
