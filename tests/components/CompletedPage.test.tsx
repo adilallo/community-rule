@@ -584,7 +584,7 @@ describe("CompletedScreen", () => {
     });
     render(<CompletedScreen />);
     fireEvent.click(
-      screen.getByRole("button", { name: "Change when you agreed" }),
+      screen.getByRole("button", { name: "Change the date you agreed" }),
     );
     expect(agreementField("date")).toHaveValue("25 April 2027");
     expect(agreementField("how")).toHaveValue("By vote");
@@ -631,7 +631,7 @@ describe("CompletedScreen", () => {
     ).toBeInTheDocument();
     expect(screen.queryByText("By vote")).not.toBeInTheDocument();
     fireEvent.click(
-      screen.getByRole("button", { name: "Add when you agreed again" }),
+      screen.getByRole("button", { name: "Add the date you agreed again" }),
     );
     expect(agreementField("date")).toHaveValue("");
     expect(agreementField("how")).toHaveValue("");
@@ -646,7 +646,7 @@ describe("CompletedScreen", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(await screen.findByText("Agreed 2 May 2027")).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "Change when you agreed" }),
+      screen.getByRole("button", { name: "Change the date you agreed" }),
     ).toBeInTheDocument();
   });
 
@@ -694,7 +694,7 @@ describe("CompletedScreen", () => {
       agreement: { recorded: false, date: null, how: null },
     });
     fireEvent.click(
-      screen.getByRole("button", { name: "Change when you agreed" }),
+      screen.getByRole("button", { name: "Change the date you agreed" }),
     );
     fireEvent.change(agreementField("date"), { target: { value: "" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));

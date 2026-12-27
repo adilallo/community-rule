@@ -103,7 +103,7 @@ for (const view of [
       await expect(page.getByText("Agreed 25 April 2027")).toBeVisible();
 
       await page
-        .getByRole("button", { name: "Change when you agreed" })
+        .getByRole("button", { name: "Change the date you agreed" })
         .press("Enter");
       await expect(date).toHaveValue("25 April 2027");
       await date.fill("");
