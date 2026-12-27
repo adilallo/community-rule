@@ -62,6 +62,7 @@ const HEADER: Drawn[] = [
   },
   { width: 640, ...TABLET },
   { width: 768, ...TABLET },
+  { width: 1023, ...TABLET },
   { width: 1024, ...DESKTOP },
   { width: 1280, ...DESKTOP },
   { width: 1440, ...WIDE },
@@ -229,6 +230,10 @@ for (const {
         await open(page, path);
         const mark = await linkBox(page, "CommunityRule");
         near(mark.x, logoAt, "logo");
+        const arrow = await boxOf(
+          page.getByRole("banner").locator("img").first(),
+        );
+        near(arrow.y + arrow.height / 2, height / 2, "middle of the arrow");
 
         const button = await boxOf(createRuleLink(page));
         near(endOf(button), side, "end of Create rule");
@@ -249,7 +254,6 @@ for (const {
           "space after Workshops",
         );
         if (aboutEnd) {
-          near(mark.y + mark.height / 2, height / 2, "middle of the arrow");
           near(endOf(last), aboutEnd, "end of About");
           continue;
         }
@@ -467,13 +471,16 @@ for (const {
   });
 }
 
-for (const width of [320, 390, 640, 768, 1024, 1280]) {
+for (const width of [320, 390, 640, 768, 1023, 1024, 1280, 1440, 1920]) {
   test(`has room for words at twice their size at ${width}`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height: 900 });
-    const check = async (auth: string) => {
-      await open(page, "/");
+    const check = async (path: string, name: "logIn" | "profile") => {
+      const auth =
+        header.ariaLabels[name === "logIn" ? "logInToAccount" : "goToProfile"];
+      const where = `${path} with ${WORDS[name]}`;
+      await open(page, path);
       const links = [WORDS.about, auth, header.ariaLabels.createNewRule];
       await expect(
         page.getByRole("banner").getByRole("link", { name: auth }),
@@ -491,11 +498,18 @@ for (const width of [320, 390, 640, 768, 1024, 1280]) {
           if (lineHeight !== "normal")
             element.style.lineHeight = `calc(${lineHeight} * 2)`;
         }
+        // The text that holds the logo's line has no element of its own.
+        for (const size of ["--text-label-xxs", "--text-label-m"]) {
+          for (const part of [size, `${size}--line-height`]) {
+            const now = getComputedStyle(banner).getPropertyValue(part);
+            banner.style.setProperty(part, `calc(${now} * 2)`);
+          }
+        }
       });
       expect
         .soft(
           await page.evaluate(() => document.documentElement.scrollWidth),
-          `width with ${auth}`,
+          `width of ${where}`,
         )
         .toBeLessThanOrEqual(width);
       const boxes = [];
@@ -507,13 +521,35 @@ for (const width of [320, 390, 640, 768, 1024, 1280]) {
             next.x + next.width <= box.x + 0.5 ||
             box.y + box.height <= next.y + 0.5 ||
             next.y + next.height <= box.y + 0.5;
-          expect.soft(apart, `${links[at]} and ${links[later]}`).toBe(true);
+          expect
+            .soft(apart, `${links[at]} and ${links[later]}, ${where}`)
+            .toBe(true);
         }
       }
+      if (width < 640) return;
+      const wanted = await baselineOf(word(page, "createRule"));
+      const near = async (part: Locator, what: string) =>
+        expect
+          .soft(
+            Math.abs((await baselineOf(part)) - wanted),
+            `${what}, ${where}`,
+          )
+          .toBeLessThanOrEqual(0.5);
+      for (const part of [...ALWAYS, name]) await near(word(page, part), part);
+      const arrow = await boxOf(
+        page.getByRole("banner").locator("img").first(),
+      );
+      const logo = page.getByRole("banner").getByText("CommunityRule");
+      // Without room for both, only the arrow is left in the header.
+      if ((await boxOf(logo)).y < arrow.y + arrow.height) {
+        await near(logo, "logo");
+      }
     };
-    await check(header.ariaLabels.logInToAccount);
+    await check("/", "logIn");
+    await check("/learn", "logIn");
     await signIn(page);
-    await check(header.ariaLabels.goToProfile);
+    await check("/", "profile");
+    await check("/learn", "profile");
   });
 }
 
