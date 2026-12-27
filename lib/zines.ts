@@ -3,7 +3,7 @@
  * number of pages in the folded zine. `docs/guides/content-creation.md` says
  * how to add one.
  */
-const ZINES = {
+const ANTHOLOGY = {
   "001": {
     slug: "making-decisions-without-hierarchy",
     pdf: "001-roles-yes-bosses-no-to-print.pdf",
@@ -59,24 +59,39 @@ const ZINES = {
   { slug: string; pdf: string; pages: number }
 >;
 
-export type ZineNumber = keyof typeof ZINES;
+const ZINES = {
+  ...ANTHOLOGY,
+  "structure-before-crisis": {
+    slug: "structure-before-crisis",
+    pdf: "structure-before-crisis-to-print.pdf",
+    pages: 36,
+  },
+} as const;
 
-export const ZINE_NUMBERS = Object.keys(ZINES).sort() as ZineNumber[];
+export type ZineNumber = keyof typeof ANTHOLOGY;
 
-export function zineSlug(number: ZineNumber): string {
+/** A zine's number, or the name of one that is not in the Anthology. */
+export type ZineId = keyof typeof ZINES;
+
+/** The ten of the Anthology, which name each other at their end. */
+export const ZINE_NUMBERS = Object.keys(ANTHOLOGY).sort() as ZineNumber[];
+
+export const ZINE_IDS: ZineId[] = [...ZINE_NUMBERS, "structure-before-crisis"];
+
+export function zineSlug(number: ZineId): string {
   return ZINES[number].slug;
 }
 
-export function zineHref(number: ZineNumber): string {
+export function zineHref(number: ZineId): string {
   return `/blog/${ZINES[number].slug}`;
 }
 
-export function zinePdfHref(number: ZineNumber): string {
+export function zinePdfHref(number: ZineId): string {
   return `/zines/${ZINES[number].pdf}`;
 }
 
 /** Pages of the folded zine, four to a sheet of paper. */
-export function zinePages(number: ZineNumber): number {
+export function zinePages(number: ZineId): number {
   return ZINES[number].pages;
 }
 

@@ -3,20 +3,20 @@ import type { CSSProperties, ReactNode } from "react";
 import { articleMetadata } from "../../../../lib/articleMetadata";
 import { getBlogPostBySlug, type BlogPost } from "../../../../lib/content";
 import { getRequestSiteOrigin } from "../../../../lib/requestSiteOrigin";
-import { zineSlug, type ZineNumber } from "../../../../lib/zines";
+import { zineSlug, type ZineId } from "../../../../lib/zines";
 import ArticleClosing from "./ArticleClosing";
 import ArticleStructuredData from "./ArticleStructuredData";
 import PrintZine from "./PrintZine";
 import WriteItDown from "./WriteItDown";
 
-function zinePost(number: ZineNumber): BlogPost {
+function zinePost(number: ZineId): BlogPost {
   const slug = zineSlug(number);
   const post = getBlogPostBySlug(slug);
   if (!post) throw new Error(`content/blog/${slug}.md is missing`);
   return post;
 }
 
-export function zineMetadata(number: ZineNumber): Metadata {
+export function zineMetadata(number: ZineId): Metadata {
   return articleMetadata(zinePost(number));
 }
 
@@ -29,7 +29,7 @@ export default async function ZinePage({
   className = "",
   children,
 }: {
-  number: ZineNumber;
+  number: ZineId;
   /** The zine's typefaces, loaded by its own page so no other page has them. */
   className?: string;
   children: ReactNode;
