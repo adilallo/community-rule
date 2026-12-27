@@ -222,7 +222,7 @@ const ADD = `POST /api/rules/${RULE.id}/stakeholders`;
 const LIST = `GET /api/rules/${RULE.id}/stakeholders`;
 const FINISH = "POST /api/rules";
 const UNANSWERED =
-  "No answer came back, so this may already be saved. Your answers are still here. Check your connection and try again.";
+  "We did not get a response, so this may already be saved. Your answers are still here. Check your connection and try again.";
 const STILL_SENDING =
   "Your Rule is saved. Some invitations are still being sent. Try again in a minute to see if they all went out.";
 

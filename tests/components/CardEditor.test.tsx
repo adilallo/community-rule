@@ -320,7 +320,7 @@ describe("a card in the Rule", () => {
     expect(state.selectedCommunicationMethodIds).toEqual([]);
     expect(cardOnDeck("signal")).not.toHaveTextContent("SELECTED");
     expect(
-      screen.getByText("Signal is out of your Rule."),
+      screen.getByText("Signal was removed from your Rule."),
     ).toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "Close" }),
@@ -330,7 +330,7 @@ describe("a card in the Rule", () => {
     expect(cardOnDeck("signal")).toHaveTextContent("SELECTED");
     expect(cardOnDeck("signal")).toHaveFocus();
     expect(
-      screen.queryByText("Signal is out of your Rule."),
+      screen.queryByText("Signal was removed from your Rule."),
     ).not.toBeInTheDocument();
   });
 
@@ -560,7 +560,7 @@ describe("closing a card", () => {
 
     const question = await screen.findByRole("dialog", { name: CHANGED });
     expect(question).toHaveTextContent(
-      "Your words stay in this agreement. They do not go in your Rule until you add or save it.",
+      "What you wrote stays in this agreement. It does not go in your Rule until you add or save the agreement.",
     );
     expect(
       within(question)
@@ -666,7 +666,7 @@ describe("closing a card", () => {
     await user.keyboard("{Escape}");
     expect(
       await screen.findByText(
-        "It is not in your Rule yet. Discard it and its words are gone.",
+        "It is not in your Rule yet. If you discard it you will lose what you wrote.",
       ),
     ).toBeInTheDocument();
     await answer(WRITTEN, "Keep");
