@@ -1816,15 +1816,15 @@
  * `[--rule-…]` values above the expanded ones.
  */
 @utility rule-m {
-  --rule-gap: var(--space-300);
+  --rule-gap: var(--space-400);
   --rule-mark: 62px;
   --rule-mark-space: var(--space-400);
   --rule-tag-gap: 0px;
   --rule-title: var(--text-heading-xs);
   --rule-title-line: var(--text-heading-xs--line-height);
-  --rule-text: var(--text-label-s);
-  --rule-text-line: var(--text-label-s--line-height);
-  --rule-text-weight: 500;
+  --rule-text: var(--text-paragraph-s);
+  --rule-text-line: var(--text-paragraph-s--line-height);
+  --rule-text-weight: 400;
   --rule-links-space: var(--space-400);
   --rule-links-gap: var(--space-250);
   --link-text: var(--text-label-xs);
@@ -1835,10 +1835,8 @@
   padding: var(--space-400);
   border-radius: var(--radius-300);
   &:where([data-expanded]) {
-    --rule-gap: var(--space-400);
     --rule-text: var(--text-paragraph-m);
     --rule-text-line: var(--text-paragraph-m--line-height);
-    --rule-text-weight: 400;
     --rule-section-gap: var(--space-800);
     --rule-section: var(--text-label-m);
     --rule-section-line: var(--text-label-m--line-height);
@@ -1848,15 +1846,15 @@
 }
 
 @utility rule-l {
-  --rule-gap: var(--space-250);
+  --rule-gap: var(--space-600);
   --rule-mark: 106px;
   --rule-mark-space: var(--space-600);
   --rule-tag-gap: var(--space-100);
   --rule-title: var(--text-heading-xs);
   --rule-title-line: var(--text-heading-xs--line-height);
-  --rule-text: var(--text-label-l);
-  --rule-text-line: var(--text-label-l--line-height);
-  --rule-text-weight: 500;
+  --rule-text: var(--text-paragraph-m);
+  --rule-text-line: var(--text-paragraph-m--line-height);
+  --rule-text-weight: 400;
   --rule-links-space: var(--space-600);
   --rule-links-gap: var(--space-800);
   --link-text: var(--text-label-s);
@@ -1867,12 +1865,8 @@
   padding: var(--space-600);
   border-radius: var(--radius-500);
   &:where([data-expanded]) {
-    --rule-gap: var(--space-600);
     --rule-title: var(--text-heading-m);
     --rule-title-line: var(--text-heading-m--line-height);
-    --rule-text: var(--text-paragraph-m);
-    --rule-text-line: var(--text-paragraph-m--line-height);
-    --rule-text-weight: 400;
     --rule-section-gap: var(--space-800);
     --rule-section: var(--text-heading-xs);
     --rule-section-line: var(--text-heading-xs--line-height);

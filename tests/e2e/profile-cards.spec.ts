@@ -1,10 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
 
 const at = "2026-12-01T10:00:00.000Z";
+const SUMMARY = "We grow food on a shared lot.";
 const rule = (id: string, title: string, role: string) => ({
   id,
   title,
-  summary: "We grow food on a shared lot.",
+  summary: SUMMARY,
   createdAt: at,
   updatedAt: at,
   role,
@@ -117,13 +118,30 @@ test.describe("Profile cards", () => {
     });
   }
 
-  for (const width of [390, 768, 1280]) {
-    test(`sets every name at 20 on 28 at ${width}`, async ({ page }) => {
+  for (const [width, text, line, above] of [
+    [390, "14px", "20px", 16],
+    [768, "16px", "24px", 24],
+    [1280, "16px", "24px", 24],
+  ] as const) {
+    test(`shares one set of text sizes at ${width}`, async ({ page }) => {
       await openProfile(page, width);
       for (const title of [DRAFT, OWNED, INVITED]) {
         const name = cardOf(page, title).getByText(title, { exact: true });
         await expect(name).toHaveCSS("font-size", "20px");
         await expect(name).toHaveCSS("line-height", "28px");
+      }
+      for (const title of [OWNED, INVITED]) {
+        const words = cardOf(page, title).getByText(SUMMARY, { exact: true });
+        await expect(words).toHaveCSS("font-size", text);
+        await expect(words).toHaveCSS("line-height", line);
+        await expect(words).toHaveCSS("font-weight", "400");
+        const card = (await cardOf(page, title).boundingBox())!;
+        const mark = width < 640 ? 62 : 106;
+        // From the card's edge: space, logo, space, line, then the words.
+        expect((await words.boundingBox())!.y - card.y).toBeCloseTo(
+          above * 3 + mark + 1,
+          0,
+        );
       }
     });
   }

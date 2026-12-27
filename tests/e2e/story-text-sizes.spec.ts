@@ -68,16 +68,26 @@ for (const width of [390, 768, 1024, 1280, 1440]) {
     }
   });
 
-  test(`a closed template card has its name at 20 at ${width}`, async ({
+  test(`the closed template cards share one set of text sizes at ${width}`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height: 900 });
     for (const path of ["/", "/templates"]) {
       await page.goto(path);
-      const name = page.getByRole("link", { name: /Consensus/ }).first();
+      const card = page.getByRole("link", { name: /Consensus/ }).first();
       expect
-        .soft(await type(name.getByText("Consensus", { exact: true })), path)
+        .soft(await type(card.getByText("Consensus", { exact: true })), path)
         .toBe("20/28 700");
+      const words = card.getByText("Members decide big questions together.");
+      expect
+        .soft(await type(words), path)
+        .toBe(width < 1024 ? "14/20 400" : "16/24 400");
+      const top =
+        (await words.boundingBox())!.y - (await card.boundingBox())!.y;
+      // From the card's edge: space, logo, space, line, space.
+      expect
+        .soft(top, path)
+        .toBeCloseTo(width < 1024 ? 16 * 3 + 62 + 1 : 24 * 3 + 106 + 1, 0);
     }
   });
 
