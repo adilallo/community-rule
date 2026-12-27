@@ -270,14 +270,14 @@ describe("a library card", () => {
   });
 
   it("shows a note to the writer beside the box, never as its text", async () => {
-    openDeck(CommunicationMethodsScreen, {
-      selectedCommunicationMethodIds: ["records-about-people"],
+    openDeck(MembershipMethodsScreen, {
+      selectedMembershipMethodIds: ["worker-owner-candidacy"],
     });
-    await openCard("records-about-people");
-    await press("Core principle and scope");
+    await openCard("worker-owner-candidacy");
+    await press("How it works");
     expect(box()).toHaveValue("");
     expect(box()).toHaveAccessibleDescription(
-      /Keeping no records about the people we serve is a choice/,
+      /Candidacy runs from six months to three years/,
     );
   });
 });
@@ -468,10 +468,10 @@ describe("a card in the Rule", () => {
     );
   });
 
-  it("goes back to the library agreement and can undo that", async () => {
+  it("goes back to the library version and can undo that", async () => {
     openDeck(CommunicationMethodsScreen, SAVED_SIGNAL);
     await openCard("signal");
-    await press("Go back to the library agreement");
+    await press("Go back to the library version");
     expect(button("How it works")).not.toHaveAccessibleDescription(
       /Saved logistics/,
     );
@@ -776,8 +776,8 @@ describe("the consensus level of a Rule opened again", () => {
     ],
     [
       "petition-and-referendum",
-      "It passes with more than half of the votes cast.",
-      "It passes with at least three quarters of the votes cast.",
+      "It passes with more than half of the votes cast, or",
+      "It passes with at least three quarters of the votes cast, or",
     ],
   ])("moves one sentence of %s", async (id, library, saved) => {
     const steps = decisionApproachPresetFor(id).stepByStepInstructions.replace(

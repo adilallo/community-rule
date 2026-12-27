@@ -15,9 +15,9 @@
     "objectionsDeadlocks": "Objections and deadlocks"
   },
   "consensusLevelDisplay": {
-    "supermajorityShare": "At least three quarters of those who vote",
+    "supermajorityShare": "Three quarters of the active members who vote",
     "noSetShare": "No number set",
-    "lazyConsensus": "Every active member. Silence counts as consent."
+    "lazyConsensus": "Every active member. Saying nothing counts as consent."
   },
   "scopeAddButtonLabel": "Add a scope",
   "defaultScopeChips": [
@@ -191,9 +191,6 @@
         "consensusLevel": 0,
         "stepByStepInstructions": "Any member can spend up to $50 of the group’s money for the group’s work without asking first. Up to $500 needs one other member’s written agreement before the money is spent, and a text or an email counts as written. The whole group decides anything over $500. Someone who works with us and is not a member asks a member to agree in writing first, for any amount up to $500. A cost the group has already approved, such as rent, wages or hosting, needs no new decision each time it comes due. Costs for one purchase count together, so nobody splits a purchase to stay under a limit. Whoever spends writes the amount, the date, what it paid for and who agreed in our records, with a receipt where there is one. If we give aid, the group sees an aid request without the person’s name.",
         "objectionsDeadlocks": "Any member can question a payment at the next meeting. When a limit was broken, the group decides whether the money is paid back. A cost up to $500 that no second member has agreed to waits until one does or until the next meeting."
-      },
-      "writerNotes": {
-        "corePrinciple": "These limits suit a volunteer crew. A group with paid staff or a yearly budget sets its own."
       }
     },
     {
@@ -524,9 +521,6 @@
         "consensusLevel": 0,
         "stepByStepInstructions": "Before the work starts, the members who planned it name a lead and a backup. They choose people who have done this kind of work before and know its risks. The lead checks that everyone knows the plan, who they are paired with and how to reach help. While the work goes on the lead can pull anyone out of danger, change the plan, end the work early and get help from outside the group. Everyone follows the lead’s safety calls at once and discusses them afterward. Within a week, the people who were there review what happened and note what to change.",
         "objectionsDeadlocks": "If the people there lose confidence in the lead, the lead hands over to the backup on the spot, and nobody argues about it until everyone is safe. The lead’s power covers only that piece of work and only safety, so new rules, spending and membership go to the group as usual. Asking a person to leave follows our conflict process, and one person can be both lead and safety lead. A lead is not blamed for a good faith call, and repeated problems go to our conflict process."
-      },
-      "writerNotes": {
-        "stepByStepInstructions": "If a lead needs more than three shifts of experience, write what they need here."
       }
     },
     {

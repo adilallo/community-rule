@@ -37,7 +37,6 @@ import {
 } from "../../../../../lib/create/coreValueChipFacet";
 import { duplicateMethodCardTitle } from "../../../../../lib/create/duplicateMethodCardModalDraft";
 import { isRetiredCoreValue } from "../../../../../lib/create/savedCoreValues";
-import { earlierValueMeanings } from "../../../../../lib/create/earlierLibraryWords";
 import {
   buildMethodCardWizardInitialValues,
   coreValueDetailsFromWizardFieldBlocks,
@@ -646,7 +645,7 @@ export function CoreValuesSelectScreen() {
         draft={draft}
         onDraftChange={handleDraftChange}
         generateDraft={getPresetTexts(activeModalChipId)}
-        earlierMeanings={earlierValueMeanings(activeModalChipId)}
+        libraryId={activeModalChipId}
         onClose={handleModalDismiss}
         onConfirm={handleModalConfirm}
         onDeselect={
