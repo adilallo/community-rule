@@ -428,7 +428,7 @@ describe("useCreateFlowFinalize", () => {
       summary: "Published summary",
       document: {},
       finishId: expect.any(String),
-      finishPress: expect.any(Number),
+      finishPressedAt: expect.any(Number),
     });
     expect(onGuestPublished).toHaveBeenCalledWith({ skippedInvites: true });
     expect(writeLastPublishedRule).toHaveBeenCalledWith(
@@ -490,7 +490,7 @@ describe("useCreateFlowFinalize", () => {
       summary: "Published summary",
       document: { communityAvatarUrl: "/api/uploads/guest-logo" },
       finishId: expect.any(String),
-      finishPress: expect.any(Number),
+      finishPressedAt: expect.any(Number),
     });
     expect(updateState).toHaveBeenCalledWith({
       communityAvatarUrl: "/api/uploads/guest-logo",
@@ -555,7 +555,7 @@ describe("useCreateFlowFinalize", () => {
       summary: "Published summary",
       document: {},
       finishId: expect.any(String),
-      finishPress: expect.any(Number),
+      finishPressedAt: expect.any(Number),
     });
     expect(onGuestPublished).toHaveBeenCalledWith({ skippedInvites: false });
     expect(writeLastPublishedRule).toHaveBeenCalledWith(
@@ -1279,7 +1279,7 @@ describe("useCreateFlowFinalize", () => {
     expect(router.push).not.toHaveBeenCalled();
   });
 
-  it("sends the same id and a rising number with every Finish of a guest's draft", async () => {
+  it("sends the same id and a later time with every Finish of a guest's draft", async () => {
     vi.mocked(publishRule).mockResolvedValue({ ok: false, error: "No answer" });
     const { result, rerender } = renderHook(
       (state: CreateFlowState) =>
@@ -1304,10 +1304,10 @@ describe("useCreateFlowFinalize", () => {
     rerender({ summary: "Changed since" });
     await press();
     expect(sent().finishId).toBe(first.finishId);
-    expect(sent().finishPress).toBe(first.finishPress! + 1);
+    expect(sent().finishPressedAt).toBeGreaterThan(first.finishPressedAt!);
   });
 
-  it("numbers a guest's press before it waits for the logo", async () => {
+  it("times a guest's press before it waits for the logo", async () => {
     vi.mocked(publishRule).mockResolvedValue({ ok: false, error: "No answer" });
     let logoArrives = () => {};
     vi.mocked(stateWithPendingCommunityAvatar).mockImplementationOnce(
@@ -1330,12 +1330,12 @@ describe("useCreateFlowFinalize", () => {
     );
     await act(async () => {
       const older = result.current.finalize();
-      const { finishPress: newer } = pressGuestFinish();
+      const { finishPressedAt: newer } = pressGuestFinish();
       logoArrives();
       await older;
-      expect(vi.mocked(publishRule).mock.lastCall![0].finishPress).toBeLessThan(
-        newer,
-      );
+      expect(
+        vi.mocked(publishRule).mock.lastCall![0].finishPressedAt,
+      ).toBeLessThan(newer);
     });
   });
 
@@ -1419,7 +1419,7 @@ describe("useCreateFlowFinalize", () => {
     await act(() => result.current.finalize());
     const sent = vi.mocked(publishRule).mock.lastCall?.[0];
     expect(sent).not.toHaveProperty("finishId");
-    expect(sent).not.toHaveProperty("finishPress");
+    expect(sent).not.toHaveProperty("finishPressedAt");
   });
 
   it("tells a guest how long to wait when anonymous publish is limited", async () => {

@@ -28,15 +28,15 @@ describe("publishRule", () => {
     expect(result).toEqual({ ok: true, id: "r1", title: "T" });
   });
 
-  it("sends a guest's finish id and the number of the press", async () => {
+  it("sends a guest's finish id and the time of the press", async () => {
     const fetchMock = vi
       .fn()
       .mockResolvedValue(Response.json({ rule: { id: "r1", title: "T" } }));
     globalThis.fetch = fetchMock;
-    await publishRule({ ...input, finishId: "finish-1", finishPress: 2 });
+    await publishRule({ ...input, finishId: "finish-1", finishPressedAt: 2 });
     expect(JSON.parse(fetchMock.mock.lastCall?.[1].body)).toMatchObject({
       finishId: "finish-1",
-      finishPress: 2,
+      finishPressedAt: 2,
     });
   });
 
@@ -52,7 +52,7 @@ describe("publishRule", () => {
         Response.json({ rule: { id: "r1", title: "T2", ...kept }, kept: true }),
       );
     expect(
-      await publishRule({ ...input, finishId: "finish-1", finishPress: 2 }),
+      await publishRule({ ...input, finishId: "finish-1", finishPressedAt: 2 }),
     ).toEqual({
       ok: true,
       id: "r1",

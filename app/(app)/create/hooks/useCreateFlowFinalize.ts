@@ -188,8 +188,8 @@ export function useCreateFlowFinalize({
       setPublishBannerTitle(null);
       setPublishBannerMessage(null);
       setIsPublishing(true);
-      // Numbered with the answers: after a wait the number could be higher than
-      // that of a press with newer ones, and these would replace them.
+      // Timed with the answers: after a wait the time could be later than that
+      // of a press with newer ones, and these would replace them.
       const guestPress = isGuest ? pressGuestFinish() : undefined;
       // An account draft that never reached this page is not what the Rule is
       // made from. Read with the answers: it can arrive during any wait below.

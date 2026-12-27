@@ -176,7 +176,7 @@ describe("finishing a Rule with a place", () => {
     const again = {
       ...rule(OTHER.label, OTHER),
       finishId: "a".repeat(64),
-      finishPress: 2,
+      finishPressedAt: 2,
     };
     expect((await POST(request("POST", again), undefined)).status).toBe(200);
     expect(createMock).not.toHaveBeenCalled();

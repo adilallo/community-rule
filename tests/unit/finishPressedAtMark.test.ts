@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
-describe("the number of the press a guest's Rule was saved by", () => {
+describe("the time of the press a guest's Rule was saved by", () => {
   // A copy must start without it, and no page, API answer or export may send
   // it to a browser.
   it("is only named where Finish sends, checks and stores it", () => {
@@ -17,7 +17,9 @@ describe("the number of the press a guest's Rule was saved by", () => {
     expect(files.length).toBeGreaterThan(500);
     expect(
       files
-        .filter((file) => readFileSync(file, "utf8").includes("finishPress"))
+        .filter((file) =>
+          readFileSync(file, "utf8").includes("finishPressedAt"),
+        )
         .map((file) => path.relative(process.cwd(), file))
         .sort(),
     ).toEqual([

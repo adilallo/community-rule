@@ -787,7 +787,7 @@ describe("POST /api/rules", () => {
             summary: null,
             document: {},
             finishId,
-            finishPress: 2,
+            finishPressedAt: 2,
           }),
         }),
         undefined,
@@ -818,11 +818,11 @@ describe("POST /api/rules", () => {
           userId: null,
           agreementRecordedAt: null,
           updatedAt: saved.createdAt,
-          finishPress: { lte: 2 },
+          finishPressedAt: { lt: new Date(2) },
         },
         data: expect.objectContaining({
           title: "Changed name",
-          finishPress: 2,
+          finishPressedAt: new Date(2),
           updatedAt: saved.createdAt,
         }),
       });
@@ -845,19 +845,22 @@ describe("POST /api/rules", () => {
           id,
           userId: null,
           claimTokenHash,
-          finishPress: 2,
+          finishPressedAt: new Date(2),
         }),
       });
       expect(rateLimitKeyMock).toHaveBeenCalledTimes(1);
     });
 
     it.each([
-      ["an id that is not one", { finishId: "1", finishPress: 1 }],
-      ["an id without the number of the press", { finishId }],
-      ["the number 0", { finishId, finishPress: 0 }],
-      ["half a press", { finishId, finishPress: 1.5 }],
-      ["a number as text", { finishId, finishPress: "2" }],
-      ["a number too large to store", { finishId, finishPress: 2 ** 31 }],
+      ["an id that is not one", { finishId: "1", finishPressedAt: 1 }],
+      ["an id without the time of the press", { finishId }],
+      ["the time 0", { finishId, finishPressedAt: 0 }],
+      ["half a millisecond", { finishId, finishPressedAt: 1.5 }],
+      ["a time as text", { finishId, finishPressedAt: "2" }],
+      [
+        "a time after the year 9999",
+        { finishId, finishPressedAt: 253402300800000 },
+      ],
     ])("refuses %s", async (_, sent) => {
       const res = await POST(
         new NextRequest("https://x.test/api/rules", {

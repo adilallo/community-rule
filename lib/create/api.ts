@@ -370,8 +370,8 @@ export async function publishRule(input: {
   draft?: { revision?: string; answers: string };
   /** A guest's id for this draft, so a second press finds the first one's Rule. */
   finishId?: string;
-  /** Which press this is. An older one never replaces a newer one's answers. */
-  finishPress?: number;
+  /** When it was pressed. An older press never replaces a newer one's answers. */
+  finishPressedAt?: number;
 }): Promise<
   | {
       ok: true;
@@ -417,7 +417,7 @@ export async function publishRule(input: {
           ? { stakeholderEmails: input.stakeholderEmails }
           : {}),
         ...(input.finishId
-          ? { finishId: input.finishId, finishPress: input.finishPress }
+          ? { finishId: input.finishId, finishPressedAt: input.finishPressedAt }
           : {}),
         ...(input.draft
           ? {

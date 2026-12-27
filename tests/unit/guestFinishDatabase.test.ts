@@ -62,14 +62,8 @@ describe.skipIf(databaseUrl === "")("A guest's Finish on Postgres", () => {
 
   const newFinishId = () => randomBytes(32).toString("hex");
 
-  let pressed = 0;
-
-  /** Without a number it is the newest press, as in a browser. */
-  function press(
-    finishId: string,
-    document: Record<string, unknown> = {},
-    finishPress = (pressed += 1),
-  ) {
+  /** `sent` is what the browser adds: the id and the time of the press. */
+  function send(document: Record<string, unknown>, sent: object) {
     return POST(
       new NextRequest("https://x.test/api/rules", {
         method: "POST",
@@ -77,24 +71,27 @@ describe.skipIf(databaseUrl === "")("A guest's Finish on Postgres", () => {
           "content-type": "application/json",
           "x-forwarded-for": `finish-${randomUUID()}`,
         },
-        body: JSON.stringify({
-          title,
-          summary: null,
-          document,
-          finishId,
-          finishPress,
-        }),
+        body: JSON.stringify({ title, summary: null, document, ...sent }),
       }),
       undefined,
     );
   }
 
+  let pressed = 0;
+
+  /** Without a time it is the newest press, as in a browser. */
+  const press = (
+    finishId: string,
+    document: Record<string, unknown> = {},
+    finishPressedAt = (pressed += 1),
+  ) => send(document, { finishId, finishPressedAt });
+
   async function finish(
     finishId: string,
     document: Record<string, unknown> = {},
-    finishPress?: number,
+    finishPressedAt?: number,
   ) {
-    const res = await press(finishId, document, finishPress);
+    const res = await press(finishId, document, finishPressedAt);
     expect(res.status).toBe(200);
     return ((await res.json()) as { rule: { id: string } }).rule.id;
   }
@@ -190,11 +187,11 @@ describe.skipIf(databaseUrl === "")("A guest's Finish on Postgres", () => {
   it("keeps the newest answers when presses arrive in the order 3, 1, 2", async () => {
     const id = newFinishId();
     const first = await finish(id, { answer: "third" }, 3);
-    for (const [number, answer] of [
+    for (const [time, answer] of [
       [1, "first"],
       [2, "second"],
     ] as const) {
-      const res = await press(id, { answer }, number);
+      const res = await press(id, { answer }, time);
       expect(await res.json()).toMatchObject({
         kept: true,
         rule: { id: first, document: { answer: "third" } },
@@ -217,8 +214,8 @@ describe.skipIf(databaseUrl === "")("A guest's Finish on Postgres", () => {
       await prisma.$transaction(
         async (tx) => {
           await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${row}, 0))`;
-          for (const number of order) {
-            presses.push(finish(id, { answer: number }, number));
+          for (const time of order) {
+            presses.push(finish(id, { answer: time }, time));
             // The lock lets them in as they came.
             await pressesWait(presses.length);
           }
@@ -232,16 +229,82 @@ describe.skipIf(databaseUrl === "")("A guest's Finish on Postgres", () => {
     },
   );
 
-  it("takes the same press sent twice as one", async () => {
+  it("changes nothing when the same press is sent twice", async () => {
     const id = newFinishId();
-    const first = await finish(id, { answer: "same" }, 1);
-    const res = await press(id, { answer: "same" }, 1);
-    const body = await res.json();
-    expect(body.rule.id).toBe(first);
-    expect(body).not.toHaveProperty("kept");
-    expect(await savedRules()).toMatchObject([
-      { id: first, document: { answer: "same" } },
-    ]);
+    // The database gives the keys back in another order.
+    const document = { sections: [], note: { bb: 1, a: "same" } };
+    const first = await finish(id, document, 5);
+    const before = await savedRules();
+
+    const same = await (await press(id, document, 5)).json();
+    expect(same.rule.id).toBe(first);
+    expect(same).not.toHaveProperty("kept");
+    expect(await savedRules()).toEqual(before);
+
+    const other = await (await press(id, { note: "other" }, 5)).json();
+    expect(other).toMatchObject({ kept: true, rule: { id: first, document } });
+    expect(await savedRules()).toEqual(before);
+  });
+
+  it("says so when the same press comes after the Rule was agreed", async () => {
+    const id = newFinishId();
+    const first = await finish(id, { answer: "agreed" }, 5);
+    const agreed = await PATCH_AGREEMENT(
+      change(`${first}/agreement`, { date: "25 April 2027", how: null }),
+      { params: Promise.resolve({ id: first }) },
+    );
+    expect(agreed.status).toBe(200);
+    expect(
+      await (await press(id, { answer: "agreed" }, 5)).json(),
+    ).toMatchObject({ kept: true, rule: { agreement: { recorded: true } } });
+  });
+
+  describe("two tabs, when the browser could not store the first one's press", () => {
+    afterEach(() => {
+      vi.restoreAllMocks();
+      localStorage.clear();
+    });
+
+    /** Finish in a tab with its own memory and the same storage. */
+    async function openTab() {
+      vi.resetModules();
+      const { pressGuestFinish } =
+        await import("../../app/(app)/create/utils/guestFinishId");
+      return (time: number) => {
+        const clock = vi.spyOn(Date, "now").mockReturnValue(time);
+        const sent = pressGuestFinish();
+        clock.mockRestore();
+        return sent;
+      };
+    }
+
+    it.each([["the later press arrives first"], ["they arrive in order"]])(
+      "keeps the later answers when %s",
+      async (arrival) => {
+        const start = Date.UTC(2027, 3, 25, 12);
+        const oneTab = await openTab();
+        const saved = await send({ answer: "first" }, oneTab(start));
+        const { id } = (await saved.json()).rule;
+        vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+          throw new Error("full");
+        });
+        const unseen = oneTab(start + 1_000);
+        const later = (await openTab())(start + 2_000);
+
+        const arrivals = [
+          () => send({ answer: "unseen" }, unseen),
+          () => send({ answer: "later" }, later),
+        ];
+        if (arrival === "the later press arrives first") arrivals.reverse();
+        for (const arrive of arrivals) {
+          expect((await arrive()).status).toBe(200);
+        }
+
+        expect(await savedRules()).toMatchObject([
+          { id, document: { answer: "later" } },
+        ]);
+      },
+    );
   });
 
   it("stores and logs nothing that shows the id", async () => {
@@ -260,7 +323,7 @@ describe.skipIf(databaseUrl === "")("A guest's Finish on Postgres", () => {
     const id = newFinishId();
     const first = await press(id);
     const second = await press(id);
-    const older = await press(id, {}, 1);
+    const older = await press(id, { older: true }, 1);
     const refused = await press(`${id}0`);
     vi.restoreAllMocks();
 
@@ -270,7 +333,9 @@ describe.skipIf(databaseUrl === "")("A guest's Finish on Postgres", () => {
     const answers = await Promise.all(
       [first, second, older, refused].map((res) => res.text()),
     );
-    expect([...written, ...answers].join("\n")).not.toContain("finishPress");
+    expect([...written, ...answers].join("\n")).not.toContain(
+      "finishPressedAt",
+    );
     expect(written.join("\n")).not.toContain(id);
     expect(answers.join("\n")).not.toContain(id);
     expect(JSON.stringify(await savedRules())).not.toContain(id);

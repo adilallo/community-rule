@@ -375,14 +375,14 @@ describe.skipIf(databaseUrl === "")("Weekly counts on Postgres", () => {
       // Past the test above, whose Rule used up this browser's minute.
       clock("2031-02-05T12:05:00Z");
       const finishId = randomUUID().replaceAll("-", "").repeat(2);
-      const press = (apple: string, finishPress: number) =>
+      const press = (apple: string, finishPressedAt: number) =>
         PUBLISH(
           post("/api/rules", {
             title: network,
             summary: null,
             document: { apple },
             finishId,
-            finishPress,
+            finishPressedAt,
           }),
           undefined,
         );

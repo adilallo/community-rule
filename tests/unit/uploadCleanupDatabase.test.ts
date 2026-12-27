@@ -223,7 +223,7 @@ describe.skipIf(databaseUrl === "")("The upload cleanup on Postgres", () => {
         title: `Finished ${mark}`,
         summary: null,
         document: documentWith(id),
-        ...(finishId ? { finishId, finishPress: (pressed += 1) } : {}),
+        ...(finishId ? { finishId, finishPressedAt: (pressed += 1) } : {}),
       }),
       undefined,
     );
