@@ -39,7 +39,7 @@ import {
 } from "../utils/anonymousDraftStorage";
 import { clearCoreValueDetailsLocalStorage } from "../utils/coreValueDetailsLocalStorage";
 import { deleteSavedDraft } from "../utils/deleteSavedDraft";
-import { guestFinishId } from "../utils/guestFinishId";
+import { pressGuestFinish } from "../utils/guestFinishId";
 import { isAccountDraftUnread } from "../utils/unreadAccountDraft";
 import type { CheckRuleBeforeSave } from "./useReopenedRuleEdit";
 
@@ -188,6 +188,9 @@ export function useCreateFlowFinalize({
       setPublishBannerTitle(null);
       setPublishBannerMessage(null);
       setIsPublishing(true);
+      // Numbered with the answers: after a wait the number could be higher than
+      // that of a press with newer ones, and these would replace them.
+      const guestPress = isGuest ? pressGuestFinish() : undefined;
       // An account draft that never reached this page is not what the Rule is
       // made from. Read with the answers: it can arrive during any wait below.
       const draftUnread = !isGuest && isAccountDraftUnread(sessionUser.id);
@@ -502,7 +505,7 @@ export function useCreateFlowFinalize({
         summary,
         document: ruleDocument,
         ...(stakeholderEmails.length > 0 ? { stakeholderEmails } : {}),
-        ...(isGuest ? { finishId: guestFinishId() } : {}),
+        ...guestPress,
         ...(isGuest || draftUnread
           ? {}
           : { draft: { revision: sourceRevision, answers: finished } }),

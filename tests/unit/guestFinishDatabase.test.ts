@@ -45,6 +45,7 @@ vi.mock("next/headers", () => ({
 }));
 
 import { prisma } from "../../lib/server/db";
+import { ruleIdForFinish } from "../../lib/server/hash";
 import { claimGuestRulesForUser } from "../../lib/server/guestRuleClaim";
 import { POST } from "../../app/api/rules/route";
 import { DELETE, PATCH } from "../../app/api/rules/[id]/route";
@@ -61,7 +62,14 @@ describe.skipIf(databaseUrl === "")("A guest's Finish on Postgres", () => {
 
   const newFinishId = () => randomBytes(32).toString("hex");
 
-  function press(finishId: string, document: Record<string, unknown> = {}) {
+  let pressed = 0;
+
+  /** Without a number it is the newest press, as in a browser. */
+  function press(
+    finishId: string,
+    document: Record<string, unknown> = {},
+    finishPress = (pressed += 1),
+  ) {
     return POST(
       new NextRequest("https://x.test/api/rules", {
         method: "POST",
@@ -69,7 +77,13 @@ describe.skipIf(databaseUrl === "")("A guest's Finish on Postgres", () => {
           "content-type": "application/json",
           "x-forwarded-for": `finish-${randomUUID()}`,
         },
-        body: JSON.stringify({ title, summary: null, document, finishId }),
+        body: JSON.stringify({
+          title,
+          summary: null,
+          document,
+          finishId,
+          finishPress,
+        }),
       }),
       undefined,
     );
@@ -78,10 +92,24 @@ describe.skipIf(databaseUrl === "")("A guest's Finish on Postgres", () => {
   async function finish(
     finishId: string,
     document: Record<string, unknown> = {},
+    finishPress?: number,
   ) {
-    const res = await press(finishId, document);
+    const res = await press(finishId, document, finishPress);
     expect(res.status).toBe(200);
     return ((await res.json()) as { rule: { id: string } }).rule.id;
+  }
+
+  /** Resolves once this many presses wait for a lock another holds. */
+  async function pressesWait(expected: number) {
+    await vi.waitFor(
+      async () => {
+        const [{ waiting }] = await prisma.$queryRaw<{ waiting: number }[]>`
+          SELECT count(*)::int AS waiting FROM pg_stat_activity
+          WHERE datname = current_database() AND wait_event_type = 'Lock'`;
+        expect(waiting).toBe(expected);
+      },
+      { timeout: 5_000, interval: 25 },
+    );
   }
 
   /** What another tab of this browser sends about the saved Rule. */
@@ -138,6 +166,84 @@ describe.skipIf(databaseUrl === "")("A guest's Finish on Postgres", () => {
     expect(deleted.status).toBe(200);
   });
 
+  it("keeps the newer answers when an older press arrives after them", async () => {
+    const id = newFinishId();
+    const first = await finish(id, { answer: "newer" }, 2);
+    const before = await savedRules();
+
+    const res = await press(id, { answer: "older" }, 1);
+
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({
+      kept: true,
+      rule: { id: first, title, document: { answer: "newer" } },
+    });
+    expect(await savedRules()).toEqual(before);
+    expect(before).toHaveLength(1);
+
+    expect(await finish(id, { answer: "newest" }, 3)).toBe(first);
+    expect(await savedRules()).toMatchObject([
+      { id: first, document: { answer: "newest" } },
+    ]);
+  });
+
+  it("keeps the newest answers when presses arrive in the order 3, 1, 2", async () => {
+    const id = newFinishId();
+    const first = await finish(id, { answer: "third" }, 3);
+    for (const [number, answer] of [
+      [1, "first"],
+      [2, "second"],
+    ] as const) {
+      const res = await press(id, { answer }, number);
+      expect(await res.json()).toMatchObject({
+        kept: true,
+        rule: { id: first, document: { answer: "third" } },
+      });
+    }
+    expect(await savedRules()).toMatchObject([
+      { id: first, document: { answer: "third" } },
+    ]);
+  });
+
+  it.each([
+    ["the newer one is let in first", [2, 1]],
+    ["the older one is let in first", [1, 2]],
+  ])(
+    "keeps the newer answers when two presses wait at once and %s",
+    async (_, order) => {
+      const id = newFinishId();
+      const row = ruleIdForFinish(id, "test-pepper-16chars");
+      const presses: Array<ReturnType<typeof finish>> = [];
+      await prisma.$transaction(
+        async (tx) => {
+          await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${row}, 0))`;
+          for (const number of order) {
+            presses.push(finish(id, { answer: number }, number));
+            // The lock lets them in as they came.
+            await pressesWait(presses.length);
+          }
+        },
+        { timeout: 15_000 },
+      );
+      expect(await Promise.all(presses)).toEqual([row, row]);
+      expect(await savedRules()).toMatchObject([
+        { id: row, document: { answer: 2 } },
+      ]);
+    },
+  );
+
+  it("takes the same press sent twice as one", async () => {
+    const id = newFinishId();
+    const first = await finish(id, { answer: "same" }, 1);
+    const res = await press(id, { answer: "same" }, 1);
+    const body = await res.json();
+    expect(body.rule.id).toBe(first);
+    expect(body).not.toHaveProperty("kept");
+    expect(await savedRules()).toMatchObject([
+      { id: first, document: { answer: "same" } },
+    ]);
+  });
+
   it("stores and logs nothing that shows the id", async () => {
     const written: string[] = [];
     for (const stream of [process.stdout, process.stderr]) {
@@ -154,15 +260,17 @@ describe.skipIf(databaseUrl === "")("A guest's Finish on Postgres", () => {
     const id = newFinishId();
     const first = await press(id);
     const second = await press(id);
+    const older = await press(id, {}, 1);
     const refused = await press(`${id}0`);
     vi.restoreAllMocks();
 
-    expect([first.status, second.status, refused.status]).toEqual([
-      200, 200, 400,
+    expect([first, second, older, refused].map((res) => res.status)).toEqual([
+      200, 200, 200, 400,
     ]);
     const answers = await Promise.all(
-      [first, second, refused].map((res) => res.text()),
+      [first, second, older, refused].map((res) => res.text()),
     );
+    expect([...written, ...answers].join("\n")).not.toContain("finishPress");
     expect(written.join("\n")).not.toContain(id);
     expect(answers.join("\n")).not.toContain(id);
     expect(JSON.stringify(await savedRules())).not.toContain(id);

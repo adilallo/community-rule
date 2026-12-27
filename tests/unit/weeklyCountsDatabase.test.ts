@@ -375,18 +375,19 @@ describe.skipIf(databaseUrl === "")("Weekly counts on Postgres", () => {
       // Past the test above, whose Rule used up this browser's minute.
       clock("2031-02-05T12:05:00Z");
       const finishId = randomUUID().replaceAll("-", "").repeat(2);
-      const press = (apple: string) =>
+      const press = (apple: string, finishPress: number) =>
         PUBLISH(
           post("/api/rules", {
             title: network,
             summary: null,
             document: { apple },
             finishId,
+            finishPress,
           }),
           undefined,
         );
-      const first = await press("A sketch.");
-      const second = await press("A drawing.");
+      const first = await press("A sketch.", 1);
+      const second = await press("A drawing.", 2);
       expect([first.status, second.status]).toEqual([200, 200]);
       expect(await second.json()).not.toHaveProperty("kept");
       expect(

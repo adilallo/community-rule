@@ -242,7 +242,7 @@ export const draftRevisionSchema = z
   .datetime()
   .transform((value) => new Date(value));
 
-export const publishRuleBodySchema = z.object({
+const publishRuleFieldsSchema = z.object({
   title: z
     .string()
     .max(48)
@@ -267,6 +267,8 @@ export const publishRuleBodySchema = z.object({
     .string()
     .regex(/^[0-9a-f]{64}$/, "Invalid finishId")
     .optional(),
+  /** Counts that draft's Finishes. Its column holds 32 bits. */
+  finishPress: z.number().int().positive().max(2147483647).optional(),
   /** Which saved draft this Rule was made from. Without it no draft is cleared. */
   draft: z
     .object({
@@ -275,6 +277,11 @@ export const publishRuleBodySchema = z.object({
     })
     .optional(),
 });
+
+export const publishRuleBodySchema = publishRuleFieldsSchema.refine(
+  (body) => body.finishId === undefined || body.finishPress !== undefined,
+  { message: "finishPress required with finishId", path: ["finishPress"] },
+);
 
 export type PublishRuleBody = z.infer<typeof publishRuleBodySchema>;
 

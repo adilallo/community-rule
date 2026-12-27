@@ -72,7 +72,8 @@ shared database.** Use the pre-release command to give them a fresh one.
 - `loginLinkUploadsDatabase` checks who can open a guest's logo once a login
   link carries their draft. It runs the daily cleanup on the whole database.
 - `guestFinishDatabase` checks that a guest's Finish sent twice leaves one
-  Rule. Presses at the same time wait for each other on a database lock.
+  Rule with the newest answers, also when an older press arrives last. Presses
+  at the same time wait for each other on a database lock.
 - `uploadCleanupDatabase` checks that the daily cleanup keeps a logo or a
   guest Rule that is saved or claimed while it runs. It also bundles
   `scripts/prune-sessions.ts` and runs it with a temporary upload folder,

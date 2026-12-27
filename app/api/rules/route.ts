@@ -105,6 +105,8 @@ function ruleAlreadySaved(
 type GuestFinish = {
   /** Missing from pages older than the id. Each of their presses adds a Rule. */
   finishId: string | undefined;
+  /** Counted by the browser. Always there with a `finishId`. */
+  finishPress: number | undefined;
   pepper: string;
   claimTokenHash: string;
   content: {
@@ -119,7 +121,7 @@ type GuestFinish = {
 
 type SavedGuestFinish =
   | { outcome: "saved"; rule: PublishedRule }
-  /** The Rule was changed or agreed since, and this press left it alone. */
+  /** Changed or agreed since, or saved by a newer press. Left alone. */
   | { outcome: "kept"; rule: PublishedRule }
   | { outcome: "onAccount" }
   | { outcome: "limited"; retryAfterMs: number };
@@ -132,7 +134,7 @@ async function saveGuestFinish(
   db: Prisma.TransactionClient,
   finish: GuestFinish,
 ): Promise<SavedGuestFinish> {
-  const { finishId, pepper, claimTokenHash, content } = finish;
+  const { finishId, finishPress, pepper, claimTokenHash, content } = finish;
   const id = finishId ? ruleIdForFinish(finishId, pepper) : undefined;
   await holdUploads(db);
   if (id) {
@@ -143,6 +145,9 @@ async function saveGuestFinish(
       // Every change someone makes moves `updatedAt`, so a Rule where it still
       // equals `createdAt` holds what Finish saved. Writing it back keeps that
       // true. Counting and place matching leave it alone for the same reason.
+      // The lock lets presses in as they arrive, so a delayed one with older
+      // answers can come last. Only its number shows that. The same number is
+      // the same press sent twice.
       const { count } = await db.publishedRule.updateMany({
         where: {
           id,
@@ -150,8 +155,9 @@ async function saveGuestFinish(
           userId: null,
           agreementRecordedAt: null,
           updatedAt: earlier.createdAt,
+          finishPress: { lte: finishPress },
         },
-        data: { ...content, updatedAt: earlier.createdAt },
+        data: { ...content, finishPress, updatedAt: earlier.createdAt },
       });
       const rule = await db.publishedRule.findUniqueOrThrow({ where: { id } });
       if (count > 0) return { outcome: "saved", rule };
@@ -183,6 +189,7 @@ async function saveGuestFinish(
       ...(id ? { id } : {}),
       userId: null,
       claimTokenHash,
+      finishPress,
       ...content,
       createdAt: now,
       updatedAt: now,
@@ -269,6 +276,7 @@ export const POST = apiRoute(
       stakeholderEmails,
       draft,
       finishId,
+      finishPress,
     } = validated.data;
     if (overReaderCap(stakeholderEmails, user?.email)) {
       return readerCapReached();
@@ -290,6 +298,7 @@ export const POST = apiRoute(
         : newSessionToken();
       const finish: GuestFinish = {
         finishId,
+        finishPress,
         pepper,
         claimTokenHash: hashRuleClaimToken(claimToken, pepper),
         content: {
