@@ -2,6 +2,7 @@ import { renderHook, act } from "@testing-library/react";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import type { CreateFlowState } from "../../../app/(app)/create/types";
 import { useCreateFlowFinalize } from "../../../app/(app)/create/hooks/useCreateFlowFinalize";
+import type { CheckRuleBeforeSave } from "../../../app/(app)/create/hooks/useReopenedRuleEdit";
 import {
   addRuleStakeholder,
   deleteRuleStakeholder,
@@ -16,6 +17,7 @@ import { stateWithPendingCommunityAvatar } from "../../../lib/create/flushPendin
 import messages from "../../../messages/en/index";
 import {
   CREATE_FLOW_LAST_PUBLISHED_KEY,
+  readLastPublishedRule,
   writeLastPublishedRule,
 } from "../../../lib/create/lastPublishedRule";
 import {
@@ -23,6 +25,7 @@ import {
   markAccountDraftUnread,
 } from "../../../app/(app)/create/utils/unreadAccountDraft";
 import { answersVersion } from "../../../lib/create/finishedAnswers";
+import { publishedRuleVersion } from "../../../lib/create/publishedRuleVersion";
 import { CREATE_FLOW_ANONYMOUS_KEY } from "../../../app/(app)/create/utils/anonymousDraftStorage";
 import { emptyRuleAgreement } from "../../../lib/ruleAgreement";
 import { CREATE_FLOW_PENDING_KEEP_RULE_LOGIN_KEY } from "../../../lib/create/pendingKeepRuleLogin";
@@ -30,6 +33,7 @@ import {
   CREATE_FLOW_COMPLETED_CELEBRATE_QUERY,
   CREATE_FLOW_COMPLETED_CELEBRATE_VALUE,
 } from "../../../app/(app)/create/utils/flowSteps";
+import { ruleHasTheseAnswers, ruleIsUnchanged } from "../../utils/ruleSaveCheck";
 
 vi.mock("../../../lib/create/buildPublishPayload", () => ({
   buildPublishPayload: vi.fn(() => ({
@@ -68,6 +72,11 @@ vi.mock("../../../lib/create/lastPublishedRule", async (importOriginal) => {
 });
 
 const emptyState = {} as CreateFlowState;
+const SAVED_VERSION = publishedRuleVersion({
+  title: "Published title",
+  summary: "Published summary",
+  document: {},
+});
 const savedAt = "2026-01-01T00:00:00.000Z";
 const signedIn = { id: "user-1", email: "owner@example.com" };
 const MAIL_REFUSED = {
@@ -121,6 +130,7 @@ describe("useCreateFlowFinalize", () => {
 
     const { result } = renderHook(() =>
       useCreateFlowFinalize({
+        checkBeforeSave: ruleIsUnchanged,
         state: { serverDraftRevision: savedAt },
         router,
         openLogin,
@@ -165,6 +175,7 @@ describe("useCreateFlowFinalize", () => {
 
     const { result } = renderHook(() =>
       useCreateFlowFinalize({
+        checkBeforeSave: ruleIsUnchanged,
         state: { serverDraftRevision: savedAt },
         router,
         openLogin,
@@ -191,6 +202,7 @@ describe("useCreateFlowFinalize", () => {
 
     const { result } = renderHook(() =>
       useCreateFlowFinalize({
+        checkBeforeSave: ruleIsUnchanged,
         state: {
           ...emptyState,
           editingPublishedRuleId: "existing-id",
@@ -212,6 +224,65 @@ describe("useCreateFlowFinalize", () => {
     expect(onPublished).toHaveBeenCalledTimes(1);
   });
 
+  it("deletes the account's draft a saved edit came from, and only that save", async () => {
+    vi.mocked(updatePublishedRule).mockResolvedValue({ ok: true, agreementChanged: false });
+    const savedAt = "2026-12-20T10:00:00.000Z";
+
+    const { result } = renderHook(() =>
+      useCreateFlowFinalize({
+        checkBeforeSave: ruleIsUnchanged,
+        state: {
+          ...emptyState,
+          editingPublishedRuleId: "existing-id",
+          serverDraftRevision: savedAt,
+        },
+        router,
+        openLogin,
+        updateState,
+        loginReturnPath: "/create/edit-rule",
+        sessionUser: signedIn,
+        onPublished,
+      }),
+    );
+    await act(async () => {
+      await result.current.finalize();
+    });
+
+    expect(vi.mocked(deleteServerDraft).mock.calls).toEqual([[savedAt]]);
+    expect(onPublished).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the account's draft when the edit was refused", async () => {
+    vi.mocked(updatePublishedRule).mockResolvedValue({
+      ok: false,
+      error: "Rule not found",
+      status: 404,
+    });
+
+    const { result } = renderHook(() =>
+      useCreateFlowFinalize({
+        checkBeforeSave: ruleIsUnchanged,
+        state: {
+          ...emptyState,
+          editingPublishedRuleId: "existing-id",
+          serverDraftRevision: "2026-12-20T10:00:00.000Z",
+        },
+        router,
+        openLogin,
+        updateState,
+        loginReturnPath: "/create/edit-rule",
+        sessionUser: signedIn,
+        onPublished,
+      }),
+    );
+    await act(async () => {
+      await result.current.finalize();
+    });
+
+    expect(deleteServerDraft).not.toHaveBeenCalled();
+    expect(onPublished).not.toHaveBeenCalled();
+  });
+
   it("leaves a saved draft that was never shown here on the account", async () => {
     markAccountDraftUnread(signedIn.id);
     vi.mocked(publishRule).mockResolvedValue({
@@ -221,6 +292,7 @@ describe("useCreateFlowFinalize", () => {
     });
     const { result } = renderHook(() =>
       useCreateFlowFinalize({
+        checkBeforeSave: ruleIsUnchanged,
         state: { serverDraftRevision: savedAt },
         router,
         openLogin,
@@ -255,6 +327,7 @@ describe("useCreateFlowFinalize", () => {
     });
     const { result } = renderHook(() =>
       useCreateFlowFinalize({
+        checkBeforeSave: ruleIsUnchanged,
         state: { title: "River Club" },
         router,
         openLogin,
@@ -284,6 +357,7 @@ describe("useCreateFlowFinalize", () => {
 
     const { result } = renderHook(() =>
       useCreateFlowFinalize({
+        checkBeforeSave: ruleIsUnchanged,
         state: { serverDraftRevision: savedAt },
         router,
         openLogin,
@@ -303,6 +377,7 @@ describe("useCreateFlowFinalize", () => {
   it("does not publish while the session is unresolved", async () => {
     const { result } = renderHook(() =>
       useCreateFlowFinalize({
+        checkBeforeSave: ruleIsUnchanged,
         state: emptyState,
         router,
         openLogin,
@@ -329,6 +404,7 @@ describe("useCreateFlowFinalize", () => {
 
     const { result } = renderHook(() =>
       useCreateFlowFinalize({
+        checkBeforeSave: ruleIsUnchanged,
         state: {
           ...emptyState,
           stakeholderEmails: ["invitee@example.com"],
@@ -391,6 +467,7 @@ describe("useCreateFlowFinalize", () => {
 
     const { result } = renderHook(() =>
       useCreateFlowFinalize({
+        checkBeforeSave: ruleIsUnchanged,
         state: { communityAvatarFileName: "logo.png" },
         router,
         openLogin,
@@ -423,6 +500,7 @@ describe("useCreateFlowFinalize", () => {
 
     const { result } = renderHook(() =>
       useCreateFlowFinalize({
+        checkBeforeSave: ruleIsUnchanged,
         state: { communityAvatarFileName: "logo.png" },
         router,
         openLogin,
@@ -452,6 +530,7 @@ describe("useCreateFlowFinalize", () => {
 
     const { result } = renderHook(() =>
       useCreateFlowFinalize({
+        checkBeforeSave: ruleIsUnchanged,
         state: emptyState,
         router,
         openLogin,
@@ -496,6 +575,7 @@ describe("useCreateFlowFinalize", () => {
 
     const { result } = renderHook(() =>
       useCreateFlowFinalize({
+        checkBeforeSave: ruleIsUnchanged,
         state: {
           ...emptyState,
           stakeholderEmails: ["invitee@example.com"],
@@ -528,6 +608,7 @@ describe("useCreateFlowFinalize", () => {
 
     const { result } = renderHook(() =>
       useCreateFlowFinalize({
+        checkBeforeSave: ruleIsUnchanged,
         state: {
           ...emptyState,
           stakeholderEmails: ["invitee@example.com"],
@@ -565,6 +646,7 @@ describe("useCreateFlowFinalize", () => {
 
     const { result } = renderHook(() =>
       useCreateFlowFinalize({
+        checkBeforeSave: ruleIsUnchanged,
         state: {
           ...emptyState,
           stakeholderEmails: ["invitee@example.com"],
@@ -597,6 +679,7 @@ describe("useCreateFlowFinalize", () => {
 
     const { result } = renderHook(() =>
       useCreateFlowFinalize({
+        checkBeforeSave: ruleIsUnchanged,
         state: {
           ...emptyState,
           stakeholderEmails: ["a@example.com", "b@example.com"],
@@ -616,6 +699,7 @@ describe("useCreateFlowFinalize", () => {
     expect(router.push).not.toHaveBeenCalled();
     expect(updateState).toHaveBeenCalledWith({
       editingPublishedRuleId: "new-rule-id",
+      editingRuleVersion: SAVED_VERSION,
       failedInviteEmails: ["a@example.com", "b@example.com"],
       inviteAttempt: {
         emails: ["a@example.com", "b@example.com"],
@@ -659,6 +743,7 @@ describe("useCreateFlowFinalize", () => {
 
     const { result } = renderHook(() =>
       useCreateFlowFinalize({
+        checkBeforeSave: ruleHasTheseAnswers,
         state: {
           ...emptyState,
           editingPublishedRuleId: "new-rule-id",
@@ -729,6 +814,7 @@ describe("useCreateFlowFinalize", () => {
 
     const { result } = renderHook(() =>
       useCreateFlowFinalize({
+        checkBeforeSave: ruleHasTheseAnswers,
         state: {
           ...emptyState,
           editingPublishedRuleId: "new-rule-id",
@@ -775,6 +861,7 @@ describe("useCreateFlowFinalize", () => {
 
     const { result } = renderHook(() =>
       useCreateFlowFinalize({
+        checkBeforeSave: ruleIsUnchanged,
         state: {
           ...emptyState,
           editingPublishedRuleId: "  existing-id  ",
@@ -841,6 +928,7 @@ describe("useCreateFlowFinalize", () => {
 
     const { result } = renderHook(() =>
       useCreateFlowFinalize({
+        checkBeforeSave: ruleIsUnchanged,
         state: {
           ...emptyState,
           editingPublishedRuleId: "existing-id",
@@ -873,6 +961,40 @@ describe("useCreateFlowFinalize", () => {
     });
   });
 
+  it("notes what the Rule says after a saved edit, and not after a refused one", async () => {
+    const finalizeEdit = async () => {
+      const { result } = renderHook(() =>
+        useCreateFlowFinalize({
+          checkBeforeSave: ruleIsUnchanged,
+          state: {
+            editingPublishedRuleId: "existing-id",
+            editingRuleVersion: "before",
+          },
+          router,
+          openLogin,
+          updateState,
+          loginReturnPath: "/create/edit-rule",
+          sessionUser: signedIn,
+          onPublished,
+        }),
+      );
+      await act(() => result.current.finalize());
+    };
+    vi.mocked(updatePublishedRule).mockResolvedValue({
+      ok: false,
+      error: "x",
+      status: 500,
+    });
+    await finalizeEdit();
+    expect(updateState).not.toHaveBeenCalled();
+
+    vi.mocked(updatePublishedRule).mockResolvedValue({ ok: true, agreementChanged: false });
+    await finalizeEdit();
+    expect(updateState).toHaveBeenCalledWith({
+      editingRuleVersion: SAVED_VERSION,
+    });
+  });
+
   it("PATCHes when a guest finishes an edit of a rule this browser published", async () => {
     vi.mocked(updatePublishedRule).mockResolvedValue({
       ok: true,
@@ -881,6 +1003,7 @@ describe("useCreateFlowFinalize", () => {
 
     const { result } = renderHook(() =>
       useCreateFlowFinalize({
+        checkBeforeSave: ruleIsUnchanged,
         state: {
           ...emptyState,
           editingPublishedRuleId: "guest-rule-1",
@@ -943,6 +1066,7 @@ describe("useCreateFlowFinalize", () => {
 
     const { result } = renderHook(() =>
       useCreateFlowFinalize({
+        checkBeforeSave: ruleIsUnchanged,
         state: {
           ...emptyState,
           editingPublishedRuleId: "stale-rule",
@@ -986,6 +1110,7 @@ describe("useCreateFlowFinalize", () => {
 
     const { result } = renderHook(() =>
       useCreateFlowFinalize({
+        checkBeforeSave: ruleIsUnchanged,
         state: {
           ...emptyState,
           editingPublishedRuleId: "guest-rule-1",
@@ -1019,6 +1144,7 @@ describe("useCreateFlowFinalize", () => {
 
     const { result } = renderHook(() =>
       useCreateFlowFinalize({
+        checkBeforeSave: ruleIsUnchanged,
         state: emptyState,
         router,
         openLogin,
@@ -1050,6 +1176,7 @@ describe("useCreateFlowFinalize", () => {
 
     const { result } = renderHook(() =>
       useCreateFlowFinalize({
+        checkBeforeSave: ruleIsUnchanged,
         state: emptyState,
         router,
         openLogin,
@@ -1099,12 +1226,19 @@ describe("useCreateFlowFinalize", () => {
       );
     }
 
+    const ruleIsAsStored: CheckRuleBeforeSave = async () => ({
+      outcome: "maySave",
+      version: publishedRuleVersion(readLastPublishedRule()!),
+    });
+
     function renderFinalize(
       state: Partial<CreateFlowState>,
       sessionUser: typeof signedIn | null = signedIn,
+      checkBeforeSave = ruleIsAsStored,
     ) {
       return renderHook(() =>
         useCreateFlowFinalize({
+          checkBeforeSave,
           state: state as CreateFlowState,
           router,
           openLogin,
@@ -1512,7 +1646,10 @@ describe("useCreateFlowFinalize", () => {
       expect(router.push).toHaveBeenCalledWith(celebrate);
     });
 
-    it("asks a person who was logged out to log in instead of publishing a second Rule", async () => {
+    it.each<[string, CheckRuleBeforeSave, number]>([
+      ["by the check", async () => ({ outcome: "loggedOut" }), 0],
+      ["by the save", ruleIsAsStored, 1],
+    ])("asks a person who was logged out to log in instead of publishing a second Rule, told %s", async (_name, checkBeforeSave, sent) => {
       storeSavedRule("An older title");
       vi.mocked(updatePublishedRule).mockResolvedValue({
         ok: false,
@@ -1522,11 +1659,13 @@ describe("useCreateFlowFinalize", () => {
       const result = renderFinalize(
         partlySent(["a@example.org"], ["a@example.org"], ["a@example.org"]),
         null,
+        checkBeforeSave,
       );
       await act(async () => {
         await result.current.finalize({ skipInvites: true });
       });
 
+      expect(updatePublishedRule).toHaveBeenCalledTimes(sent);
       expect(publishRule).not.toHaveBeenCalled();
       expect(openLogin).toHaveBeenCalledTimes(1);
     });
@@ -1581,6 +1720,7 @@ describe("useCreateFlowFinalize", () => {
       vi.mocked(publishRule).mockResolvedValue(answer);
       const { result } = renderHook(() =>
         useCreateFlowFinalize({
+          checkBeforeSave: ruleIsUnchanged,
           state: { stakeholderEmails: ["a@example.org"] } as CreateFlowState,
           router,
           openLogin,
@@ -1661,6 +1801,7 @@ describe("useCreateFlowFinalize", () => {
       const view = renderHook(
         ({ state }) =>
           useCreateFlowFinalize({
+            checkBeforeSave: ruleIsUnchanged,
             state,
             router,
             openLogin,

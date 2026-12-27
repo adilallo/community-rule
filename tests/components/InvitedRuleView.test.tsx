@@ -186,7 +186,7 @@ describe("InvitedRuleView", () => {
     ).toBeInTheDocument();
     expect(screen.getByText("By vote")).toBeInTheDocument();
     expect(
-      screen.queryByRole("button", { name: "Add when you agreed again" }),
+      screen.queryByRole("button", { name: "Add the date you agreed again" }),
     ).not.toBeInTheDocument();
   });
 

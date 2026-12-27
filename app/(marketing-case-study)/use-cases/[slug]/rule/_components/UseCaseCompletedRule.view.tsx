@@ -25,6 +25,9 @@ export function UseCaseCompletedRuleView({
   onCopyClose,
   onCopyConfirm,
 }: UseCaseCompletedRuleViewProps) {
+  // Not on the wrapper: the Alert in it is light.
+  const textClass = fixture.hasWhiteText ? "section-white-text" : "";
+
   return (
     <>
       <div
@@ -40,7 +43,7 @@ export function UseCaseCompletedRuleView({
           bannerAriaLabel={bannerAriaLabel}
           navAriaLabel={navAriaLabel}
           palette="inverse"
-          className="relative z-[21] shrink-0 md:section-header-band"
+          className={`relative z-[21] shrink-0 md:section-header-band ${textClass}`.trimEnd()}
           onShare={onShare}
           onDuplicate={onDuplicate}
           onExit={onExit}
@@ -49,6 +52,7 @@ export function UseCaseCompletedRuleView({
           title={fixture.title}
           description={fixture.summary}
           sections={sections}
+          className={textClass}
         />
         {actionBanner ? (
           <div className="z-20 shrink-0">

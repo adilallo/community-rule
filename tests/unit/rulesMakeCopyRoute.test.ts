@@ -36,6 +36,8 @@ vi.mock("../../lib/server/rateLimit", () => ({
 
 vi.mock("../../lib/server/db", () => ({
   prisma: {
+    $executeRaw: async () => 1,
+    $transaction: (writes: unknown[]) => Promise.all(writes),
     ruleStakeholder: {
       findFirst: (...args: unknown[]) => findFirstStakeholderMock(...args),
     },

@@ -17,6 +17,7 @@ import { getRuleReader, getSessionUser } from "../../../../lib/server/session";
 import { apiRoute } from "../../../../lib/server/apiRoute";
 import { deleteUploadsForRule } from "../../../../lib/server/uploads/deleteUploadedFiles";
 import { linkUploadsToRule } from "../../../../lib/server/uploads/linkUploads";
+import { holdUploads } from "../../../../lib/server/uploads/uploadsLock";
 import { publishRuleBodySchema } from "../../../../lib/server/validation/createFlowSchemas";
 import { readLimitedJson } from "../../../../lib/server/validation/requestBody";
 import { jsonFromZodError } from "../../../../lib/server/validation/zodHttp";
@@ -44,6 +45,8 @@ export const GET = apiRoute<RouteContext>(
       user,
       viaShareSlug: false,
       requestPath: request.nextUrl.pathname,
+      // The create flow takes a 404 for a deleted Rule.
+      throwOnFailedLookup: true,
     });
     if (!resolved) {
       return isInviteSession ? unauthorized() : notFound();
@@ -125,7 +128,7 @@ export const PATCH = apiRoute<RouteContext>(
     const agreementChanged =
       row.agreementRecordedAt != null && (row.agreementChanged || isEdit());
 
-    await prisma.publishedRule.update({
+    const update = prisma.publishedRule.update({
       where: { id: row.id },
       data: {
         title,
@@ -143,6 +146,7 @@ export const PATCH = apiRoute<RouteContext>(
         ...(agreementChanged ? { agreementChanged } : {}),
       },
     });
+    await prisma.$transaction([holdUploads(prisma), update]);
     await linkUploadsToRule({
       ruleId: row.id,
       document,

@@ -95,7 +95,7 @@ export type ProfilePageViewProps = {
   guestClaims?: ReactNode;
   emailChangeOpen: boolean;
   emailChangeValue: string;
-  onEmailChangeValueChange: (value: string) => void;
+  onEmailChangeValueChange: (_value: string) => void;
   emailChangeBusy: boolean;
   emailChangeRequestSent: boolean;
   /** A link was sent less than a minute ago, so another would be refused. */
@@ -105,11 +105,11 @@ export type ProfilePageViewProps = {
   onCloseEmailChange: () => void;
   onSubmitEmailChange: () => void;
   onSignOut: () => void;
-  onDeleteRule: (id: string) => void;
+  onDeleteRule: (_id: string) => void;
   onCloseDeleteRule: () => void;
   onConfirmDeleteRule: () => void;
-  onDuplicateRule: (id: string) => void;
-  onInviteMembers: (id: string) => void;
+  onDuplicateRule: (_id: string) => void;
+  onInviteMembers: (_id: string) => void;
   onContinueDraft: () => void;
   /** Continue is already reading the account draft or waiting on confirm. */
   continueDraftBusy?: boolean;
@@ -119,8 +119,8 @@ export type ProfilePageViewProps = {
   onOpenDeleteAccount: () => void;
   onCloseDeleteAccount: () => void;
   onConfirmDeleteAccount: () => void;
-  onExportRulePdf: (id: string) => void;
-  onExportRuleMarkdown: (id: string) => void;
+  onExportRulePdf: (_id: string) => void;
+  onExportRuleMarkdown: (_id: string) => void;
   onDismissProfileSuccess: () => void;
   onDismissActionError: () => void;
   onDismissRulesError: () => void;

@@ -43,7 +43,7 @@ const SelectOptionContainer = forwardRef<HTMLDivElement, SelectOptionProps>(
       text-[var(--color-content-default-primary)]
       ${getTextSize()}
       cursor-pointer
-      transition-colors duration-150
+      motion-control
       ${
         selected
           ? "bg-[var(--color-surface-default-secondary)] rounded-[var(--radius-300)]"

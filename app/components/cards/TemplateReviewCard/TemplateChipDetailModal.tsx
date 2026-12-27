@@ -31,6 +31,7 @@ export function TemplateChipDetailModal({
   const t = useTranslation("create.templateReview.chipDetailModal");
 
   const resolved = useMemo(() => resolveChipContent(detail, m), [detail, m]);
+  const isValue = detail?.groupKey === "coreValues";
 
   return (
     <Create
@@ -49,12 +50,18 @@ export function TemplateChipDetailModal({
           {resolved.parts.map(({ label, text }) => (
             <div
               key={label}
-              className="flex flex-col gap-1 rounded-[var(--radius-300)] border border-[var(--color-border-default-secondary)] bg-[var(--color-surface-default-secondary)] p-3 text-medium-paragraph"
+              className="flex flex-col gap-1 rounded-[var(--radius-300)] border border-[var(--color-border-default-secondary)] bg-[var(--color-surface-default-secondary)] p-3"
             >
-              <dt className="text-[color:var(--color-content-default-primary)]">
+              <dt className="text-medium-label text-[color:var(--color-content-default-primary)]">
                 {label}
               </dt>
-              <dd className="whitespace-pre-line text-[color:var(--color-content-default-tertiary)]">
+              <dd
+                className={`whitespace-pre-line ${
+                  isValue
+                    ? "text-small-paragraph text-[color:var(--color-content-default-secondary)]"
+                    : "text-medium-paragraph text-[color:var(--color-content-default-tertiary)]"
+                }`}
+              >
                 {text}
               </dd>
             </div>
@@ -86,8 +93,8 @@ function resolveChipContent(
   if (!detail.groupKey) return noPreset;
 
   if (detail.groupKey === "coreValues") {
-    const { values, detailModal } = custom.coreValues;
-    const preset = findCoreValuePreset(values, title);
+    const { values, retiredValues, detailModal } = custom.coreValues;
+    const preset = findCoreValuePreset([...values, ...retiredValues], title);
     if (!preset) return noPreset;
     return {
       title,

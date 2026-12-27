@@ -11,6 +11,8 @@ vi.mock("../../lib/server/env", () => ({
 
 vi.mock("../../lib/server/db", () => ({
   prisma: {
+    $transaction: (steps: Promise<unknown>[]) => Promise.all(steps),
+    $executeRaw: async () => 1,
     publishedRule: {
       create: (...args: unknown[]) => createMock(...args),
       count: vi.fn().mockResolvedValue(0),
@@ -149,7 +151,8 @@ describe("POST /api/use-cases/[slug]/duplicate", () => {
       makeContext("mutual-aid-colorado"),
     );
     const { rule } = (await res.json()) as { rule: Record<string, unknown> };
-    expect(rule.copiedNameHit).toMatchObject({ categoryName: "Communication" });
+    expect(rule.copiedFromTitle).toBe("Mutual Aid Colorado");
+    expect(rule.copiedNameHit).toMatchObject({ categoryName: "Values" });
   });
 
   it("looks for the short name a group goes by in its Rule", async () => {

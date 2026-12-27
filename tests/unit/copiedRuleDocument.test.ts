@@ -41,6 +41,21 @@ describe("stripCopiedRuleDocument", () => {
       },
     ]);
   });
+
+  it("drops added sections of what is not in the Rule", () => {
+    const text = (id: string) => [
+      { kind: "text", id, blockTitle: "Who", placeholderText: "Everyone" },
+    ];
+    const out = stripCopiedRuleDocument({
+      sections: [],
+      coreValues: [{ chipId: "care", label: "Care" }],
+      customMethodCardFieldBlocksById: {
+        care: text("a"),
+        "tools-first": text("b"),
+      },
+    });
+    expect(out.customMethodCardFieldBlocksById).toEqual({ care: text("a") });
+  });
 });
 
 describe("findCopiedNameHit", () => {
@@ -65,6 +80,32 @@ describe("findCopiedNameHit", () => {
     ).toEqual({
       categoryName: "Values",
       entryTitle: "Solidarity",
+      lines: 1,
+      isOneEntry: true,
+    });
+  });
+
+  it("finds the name in a section added to a value", () => {
+    expect(
+      findCopiedNameHit(
+        {
+          coreValues: [{ chipId: "care", label: "Care", meaning: "We care." }],
+          customMethodCardFieldBlocksById: {
+            care: [
+              {
+                kind: "text",
+                id: "b1",
+                blockTitle: "How we welcome people",
+                placeholderText: "Say hello from Juniper Street Food Share.",
+              },
+            ],
+          },
+        },
+        "Juniper Street Food Share",
+      ),
+    ).toEqual({
+      categoryName: "Values",
+      entryTitle: "Care",
       lines: 1,
       isOneEntry: true,
     });

@@ -66,6 +66,7 @@ function MultiSelectView({
   const chipLabelClass = isSmall ? "text-x-small-label" : "text-medium-label";
   const legendText = groupName?.trim();
   const Root = legendText ? "fieldset" : "div";
+  const rowUnderChips = flag || note;
   const isRadioGroup = selectionMode === "single";
 
   return (
@@ -170,72 +171,57 @@ function MultiSelectView({
           );
         })}
 
-        {(showAddButton || flag) && (
-          <span className="inline-flex max-w-full min-w-0 flex-nowrap items-center gap-[var(--space-200)]">
-            {showAddButton ? (
-              <Button
-                id={addButtonId}
-                buttonType={addButtonText ? "ghost" : "outline"}
-                size={isSmall ? "small" : "large"}
-                palette={palette}
-                ariaLabel={addButtonAriaLabel}
-                disabled={atLimit}
-                hasText={Boolean(addButtonText)}
+        {showAddButton ? (
+          <Button
+            id={addButtonId}
+            buttonType={addButtonText ? "ghost" : "outline"}
+            size={isSmall ? "small" : "large"}
+            palette={palette}
+            ariaLabel={addButtonAriaLabel}
+            disabled={atLimit}
+            hasText={Boolean(addButtonText)}
+            className={
+              hasCompactAddButton
+                ? `${COMPACT_ADD_CLASS} ${isSmall ? "p-[var(--space-200)] enabled:[--edge:1.25px]" : "p-[var(--space-300)] enabled:[--edge:2px]"}`
+                : addButtonText
+                  ? "px-0"
+                  : ""
+            }
+            leadingIcon={
+              <Icon
+                name="add"
                 className={
-                  hasCompactAddButton
-                    ? `${COMPACT_ADD_CLASS} ${isSmall ? "p-[var(--space-200)] enabled:[--edge:1.25px]" : "p-[var(--space-300)] enabled:[--edge:2px]"}`
-                    : addButtonText
-                      ? "px-0"
-                      : ""
+                  isInverse || atLimit
+                    ? ""
+                    : "text-[color:var(--color-content-default-brand-primary)]"
                 }
-                leadingIcon={
-                  <Icon
-                    name="add"
-                    className={
-                      isInverse || atLimit
-                        ? ""
-                        : "text-[color:var(--color-content-default-brand-primary)]"
-                    }
-                  />
-                }
-                onClick={(event) => {
-                  event.stopPropagation();
-                  onAddClick?.();
-                }}
-              >
-                <span className={hasCompactAddButton ? "md:sr-only" : ""}>
-                  {addButtonText}
-                </span>
-              </Button>
-            ) : null}
-            {flag ? (
-              <span
-                className={`inline-flex min-w-0 items-center gap-[var(--space-100)] text-x-small-paragraph ${
-                  isInverse
-                    ? "text-[color:var(--color-content-invert-primary)]"
-                    : "text-[color:var(--color-content-default-primary)]"
-                }`}
-              >
-                <Icon
-                  name="warning"
-                  size={12}
-                  className="shrink-0 text-current"
-                />
-                {flag}
-              </span>
-            ) : null}
-          </span>
-        )}
+              />
+            }
+            onClick={(event) => {
+              event.stopPropagation();
+              onAddClick?.();
+            }}
+          >
+            <span className={hasCompactAddButton ? "md:sr-only" : ""}>
+              {addButtonText}
+            </span>
+          </Button>
+        ) : null}
       </div>
-      {note ? (
+      {rowUnderChips ? (
         <p
-          className={`-mt-[2px] w-full text-x-small-label wrap-break-word ${
+          className={`-mt-[2px] flex w-full gap-[var(--space-100)] text-x-small-label ${
             isInverse
-              ? "text-[color:var(--color-content-default-brand-accent)]"
-              : "text-[color:var(--color-content-default-tertiary)]"
+              ? "text-[color:var(--color-content-invert-primary)]"
+              : flag
+                ? "text-[color:var(--color-content-default-primary)]"
+                : "text-[color:var(--color-content-default-tertiary)]"
           }`}
         >
-          {note}
+          {flag ? (
+            <Icon name="warning" size={14} className="shrink-0 text-current" />
+          ) : null}
+          <span className="min-w-0 wrap-break-word">{rowUnderChips}</span>
         </p>
       ) : null}
       {errorMessage ? (

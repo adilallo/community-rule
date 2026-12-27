@@ -2,7 +2,7 @@ import type { ListSize } from "./ListEntry/ListEntry.types";
 
 export const rowShellBase =
   "flex w-full cursor-pointer items-center text-left text-[var(--color-content-default-primary)] outline-none " +
-  "transition-colors " +
+  "motion-control " +
   "hover:bg-[var(--color-surface-default-tertiary)] " +
   "focus-visible:ring-2 focus-visible:ring-[var(--color-content-default-primary)] " +
   "focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--color-surface-default-primary)]";

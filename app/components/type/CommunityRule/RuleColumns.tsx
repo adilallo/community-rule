@@ -64,7 +64,8 @@ export function RuleColumns({
       ) : (
         <RuleDocumentScrollRegion
           label={`${communityPossessive(title)} Rule`}
-          className="scrollbar-hide relative flex min-w-0 shrink-0 flex-col tall:lg:min-h-0 tall:lg:overflow-x-hidden tall:lg:overflow-y-auto"
+          // The side padding keeps the open section menu inside the scroll box, which cuts at its edge.
+          className="scrollbar-hide relative flex min-w-0 shrink-0 flex-col lg:-mx-[var(--space-400)] lg:px-[var(--space-400)] tall:lg:min-h-0 tall:lg:overflow-x-hidden tall:lg:overflow-y-auto"
         >
           <div
             className="pointer-events-none sticky top-0 z-10 hidden h-4 shrink-0 bg-gradient-to-b from-[var(--section-surface)]/55 from-0% via-[var(--section-surface)]/20 via-50% to-transparent tall:lg:block"

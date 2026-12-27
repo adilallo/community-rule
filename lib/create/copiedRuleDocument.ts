@@ -1,5 +1,6 @@
 import type { CommunityRuleSection } from "../../app/components/type/CommunityRule/CommunityRule.types";
 import { parsePublishedDocumentForCommunityRuleDisplay } from "./publishedDocumentToDisplaySections";
+import { withoutExtraSections } from "./withoutExtraSections";
 
 const IDENTITY_KEYS = [
   "communityAvatarUrl",
@@ -27,7 +28,10 @@ export type CopiedNameHit = {
   namesPeople?: boolean;
 };
 
-/** Copy cards and text; drop name, description, photo, color, and save-email. */
+/**
+ * Copy cards and text; drop name, description, photo, color, save-email, and
+ * sections of what is not in the Rule.
+ */
 export function stripCopiedRuleDocument(
   document: unknown,
 ): Record<string, unknown> {
@@ -38,7 +42,7 @@ export function stripCopiedRuleDocument(
   for (const key of IDENTITY_KEYS) {
     delete copy[key];
   }
-  return copy;
+  return withoutExtraSections(copy);
 }
 
 type RuleEntry = CommunityRuleSection["entries"][number];

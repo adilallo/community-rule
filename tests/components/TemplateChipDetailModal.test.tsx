@@ -99,6 +99,16 @@ describe("TemplateChipDetailModal", () => {
     expect(dialog.queryByText(/^Edit or add/)).not.toBeInTheDocument();
   });
 
+  it.each([
+    ["coreValues", coreValues.values[0], "text-small-paragraph"],
+    ["communication", communication.methods[0], "text-medium-paragraph"],
+  ] as const)("sets the text of %s in its own size", (group, card, size) => {
+    const dialog = open(group, (card as { label: string }).label);
+    for (const text of dialog.getAllByRole("definition")) {
+      expect(text).toHaveClass(size);
+    }
+  });
+
   it("finds a card by the title and deck it had before", () => {
     const card = membership.methods.find(({ id }) => id === "vouching")!;
     open("membership", "Peer Sponsorship");

@@ -8,7 +8,6 @@ import { FORM_SEND_LIMIT_MS } from "../../lib/sendForm";
 import messages from "../../messages/en/marketing";
 
 const copy = messages.modals.askOrganizerInquiry;
-const discard = messages.create.customRule.modalKebabMenu;
 const EMAIL = "person@example.org";
 const QUESTION = "How do we begin with six people?";
 
@@ -61,6 +60,54 @@ const reply = (index: number, status: number) =>
     await vi.advanceTimersByTimeAsync(0);
   });
 
+describe("The Send button while it sends", () => {
+  const button = () =>
+    document.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+
+  it("says Sending, keeps focus and sends once however it is pressed", async () => {
+    render(dialog(true));
+    expect(button()).toHaveAccessibleName(copy.submitButton);
+    ask(QUESTION);
+    await wait(500);
+    expect(button()).toHaveAccessibleName(copy.submitting);
+    expect(button()).toHaveAttribute("aria-busy", "true");
+    expect(button()).toBeEnabled();
+    expect(button()).toHaveFocus();
+
+    fireEvent.click(button());
+    const user = typist();
+    await user.keyboard("{Enter}");
+    await user.type(email(), "{Enter}");
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+
+  it("is free again after a failed send, with the words kept", async () => {
+    render(dialog(true));
+    ask(QUESTION);
+    await wait(500);
+    await reply(0, 500);
+
+    expect(screen.getAllByText(copy.sendFailed)[0]).toBeInTheDocument();
+    expect(button()).toHaveAccessibleName(copy.submitButton);
+    expect(button()).not.toHaveAttribute("aria-busy");
+    expect(email()).toHaveValue(EMAIL);
+    expect(question()).toHaveValue(QUESTION);
+
+    fireEvent.click(button());
+    expect(send).toHaveBeenCalledTimes(2);
+    await wait(500);
+    expect(button()).toHaveAccessibleName(copy.submitting);
+  });
+
+  it("does not say Sending over a field that must be corrected", async () => {
+    render(dialog(true));
+    ask("Too short");
+    await wait(500);
+    expect(button()).toHaveAccessibleName(copy.submitButton);
+    expect(send).not.toHaveBeenCalled();
+  });
+});
+
 describe("Ask an organizer when the answer never comes", () => {
   it("keeps the question, says so, and lets the reader send again", async () => {
     render(dialog(true));
@@ -87,7 +134,7 @@ describe("Ask an organizer when the answer never comes", () => {
     await wait(0);
     expect(
       screen.queryByRole("button", {
-        name: discard.discardUnsavedCustomizeChangesProceed,
+        name: copy.leaveProceed,
       }),
     ).not.toBeInTheDocument();
 
@@ -95,7 +142,7 @@ describe("Ask an organizer when the answer never comes", () => {
     fireEvent.click(closeButton());
     fireEvent.click(
       await screen.findByRole("button", {
-        name: discard.discardUnsavedCustomizeChangesProceed,
+        name: copy.leaveProceed,
       }),
     );
     await wait(0);
