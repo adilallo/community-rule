@@ -15,9 +15,11 @@ import {
   readAnonymousCreateFlowState,
 } from "./utils/anonymousDraftStorage";
 import { useCreateFlow } from "./context/CreateFlowContext";
+import { useAuthModal } from "../../contexts/AuthModalContext";
 import { loadServerDraft } from "../../../lib/create/api";
 import messages from "../../../messages/en/index";
 import { CreateFlowToast } from "./context/CreateFlowToastContext";
+import { CREATE_ROUTES } from "./utils/createFlowPaths";
 import {
   FIRST_STEP,
   isValidStep,
@@ -77,6 +79,7 @@ export function SignedInDraftHydration({
     accountDraftAttempt,
     loadAccountDraft,
   } = useCreateFlow();
+  const { openLogin } = useAuthModal();
   const touchedRef = useRef(interactionTouched);
   touchedRef.current = interactionTouched;
 
@@ -197,6 +200,14 @@ export function SignedInDraftHydration({
         if (loaded.ok === false) {
           setLoadFailed(true);
           setDraftSource("unread");
+          // Without `syncDraft`: the step then loads the draft again and lays
+          // the answers given meanwhile over it.
+          if (loaded.loggedOut) {
+            openLogin({
+              variant: "default",
+              nextPath: pathname ?? CREATE_ROUTES.createRoot,
+            });
+          }
           return;
         }
         // Saved, or started over, while this was on its way: it is out of date.
@@ -256,6 +267,7 @@ export function SignedInDraftHydration({
     accountDraftAttempt,
     waitForAccountDraft,
     setDraftSource,
+    openLogin,
   ]);
 
   if (loadFailed) {
