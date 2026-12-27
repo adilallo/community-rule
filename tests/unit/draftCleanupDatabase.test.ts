@@ -263,12 +263,14 @@ describe.skipIf(databaseUrl === "")("Drafts after a finish on Postgres", () => {
       await save(answers({ communityAvatarUrl: replaced.url }));
       const state = answers({ communityAvatarUrl: picture.url });
       const { draft } = await save(state);
-      const other = await prisma.publishedRule.create({
-        data: {
-          title: "Harbor Repair Circle",
-          document: { communityAvatarUrl: replaced.url },
-        },
-      });
+      const other = await onThrowawayDatabase(prisma, databaseUrl, (tx) =>
+        tx.publishedRule.create({
+          data: {
+            title: "Harbor Repair Circle",
+            document: { communityAvatarUrl: replaced.url },
+          },
+        }),
+      );
       try {
         const res =
           end === "finished"
@@ -283,7 +285,9 @@ describe.skipIf(databaseUrl === "")("Drafts after a finish on Postgres", () => {
         ).toMatchObject({ ruleId: null, draftId: null });
         await expectPicture(picture.id, end === "finished");
       } finally {
-        await prisma.publishedRule.delete({ where: { id: other.id } });
+        await onThrowawayDatabase(prisma, databaseUrl, (tx) =>
+          tx.publishedRule.delete({ where: { id: other.id } }),
+        );
       }
     },
   );
