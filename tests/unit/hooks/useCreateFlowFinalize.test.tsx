@@ -1132,6 +1132,115 @@ describe("useCreateFlowFinalize", () => {
     );
   });
 
+  describe("when a guest's edit of an account's Rule is refused", () => {
+    const savedCopy = {
+      id: "copy-1",
+      title: "Cedar Tenants",
+      document: {},
+      copiedFromTitle: "Elm Street Garden",
+    };
+    const savedRule = {
+      ...savedCopy,
+      copiedFromTitle: undefined,
+      ownerEmail: "owner@example.com",
+    };
+    const edit: CreateFlowState = {
+      editingPublishedRuleId: "copy-1",
+      title: "Cedar Tenants, changed",
+    };
+
+    async function saveTwice(
+      status: number,
+      stored: object | null,
+      sessionUser: typeof signedIn | null = null,
+    ) {
+      if (stored) {
+        sessionStorage.setItem(
+          CREATE_FLOW_LAST_PUBLISHED_KEY,
+          JSON.stringify(stored),
+        );
+      }
+      vi.mocked(updatePublishedRule).mockResolvedValue({
+        ok: false,
+        error: "Refused",
+        status,
+      });
+      vi.mocked(publishRule).mockResolvedValue({
+        ok: true,
+        id: "second-rule",
+        title: "Published title",
+      });
+      const { result } = renderHook(() =>
+        useCreateFlowFinalize({
+          state: edit,
+          router,
+          openLogin,
+          updateState,
+          loginReturnPath: "/create/edit-rule?syncDraft=1",
+          sessionUser,
+          checkBeforeSave: ruleIsUnchanged,
+          onGuestPublished,
+          onPublished,
+        }),
+      );
+      for (let press = 0; press < 2; press += 1) {
+        await act(async () => {
+          await result.current.finalize();
+        });
+      }
+      return result;
+    }
+
+    it.each([
+      [401, "copy", savedCopy],
+      [403, "copy", savedCopy],
+      [404, "copy", savedCopy],
+      [401, "own Rule", savedRule],
+      [403, "own Rule", savedRule],
+      [404, "own Rule", savedRule],
+    ])(
+      "asks for a login on every press after a %i for an account's %s, and loses nothing",
+      async (status, _what, stored) => {
+        const result = await saveTwice(status, stored);
+
+        expect(openLogin.mock.calls).toEqual(
+          Array(2).fill([
+            { variant: "default", nextPath: "/create/edit-rule?syncDraft=1" },
+          ]),
+        );
+        expect(result.current.isPublishing).toBe(false);
+        expect(publishRule).not.toHaveBeenCalled();
+        expect(onPublished).not.toHaveBeenCalled();
+        expect(updateState).not.toHaveBeenCalled();
+        expect(writeLastPublishedRule).not.toHaveBeenCalled();
+        expect(router.push).not.toHaveBeenCalled();
+      },
+    );
+
+    it.each([
+      ["nothing about it", null],
+      ["another copy", { ...savedCopy, id: "copy-2" }],
+      ["a guest's own Rule", { ...savedRule, ownerEmail: null }],
+      ["no owner", { ...savedRule, ownerEmail: undefined }],
+      ["another Rule of an account", { ...savedRule, id: "rule-2" }],
+    ])("publishes a new rule when this tab stored %s", async (_what, stored) => {
+      await saveTwice(403, stored);
+
+      expect(openLogin).not.toHaveBeenCalled();
+      expect(publishRule).toHaveBeenCalled();
+    });
+
+    it("tells someone logged in as another person that it did not save", async () => {
+      const result = await saveTwice(403, savedCopy, signedIn);
+
+      expect(result.current.publishBannerMessage).toBe(
+        messages.create.reviewAndComplete.publish.genericPublishFailed,
+      );
+      expect(openLogin).not.toHaveBeenCalled();
+      expect(publishRule).not.toHaveBeenCalled();
+    });
+  });
+
   it("does not publish a second rule when a guest update fails on the server", async () => {
     vi.mocked(updatePublishedRule).mockResolvedValue({
       ok: false,

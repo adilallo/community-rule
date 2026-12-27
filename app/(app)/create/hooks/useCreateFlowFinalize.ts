@@ -437,13 +437,22 @@ export function useCreateFlowFinalize({
         // An unfinished send proves the Rule is theirs: they are logged out.
         const guestCannotUpdate =
           isGuest &&
-          !sendUnfinished &&
           (updateResult.status === 401 ||
             updateResult.status === 403 ||
             updateResult.status === 404);
-        if (!guestCannotUpdate) {
+        // An account's Rule is no leftover: its owner is logged out, and a new
+        // Rule would hold the changes while theirs silently misses them. A
+        // fresh copy has an account too, but nothing has named its owner yet.
+        const needsOwner =
+          guestCannotUpdate &&
+          Boolean(sameRule?.ownerEmail || sameRule?.copiedFromTitle);
+        if (!guestCannotUpdate || sendUnfinished || needsOwner) {
           setIsPublishing(false);
-          if (updateResult.status === 401 || (isGuest && sendUnfinished)) {
+          if (
+            updateResult.status === 401 ||
+            needsOwner ||
+            (isGuest && sendUnfinished)
+          ) {
             openLogin({
               variant: "default",
               nextPath: loginReturnPath,

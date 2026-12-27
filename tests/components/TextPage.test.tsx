@@ -233,7 +233,7 @@ describe("CreateFlowTextFieldScreen (a stored value that arrives late)", () => {
       useLayoutEffect(() => {
         arrive = (stored) => updateState({ [field]: stored });
       });
-      return <output>{JSON.stringify(state[field] ?? null)}</output>;
+      return <output data-testid="stored">{JSON.stringify(state[field] ?? null)}</output>;
     }
     render(
       <>
@@ -283,7 +283,7 @@ describe("CreateFlowTextFieldScreen (a stored value that arrives late)", () => {
 
       fireEvent.blur(input);
       expect(input).toHaveValue("River");
-      expect(screen.getByRole("status")).toHaveTextContent('"River"');
+      expect(screen.getByTestId("stored")).toHaveTextContent('"River"');
     },
   );
 });
