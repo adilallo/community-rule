@@ -82,6 +82,16 @@ new assets are staged. Raster → SVG conversion is tracked in
 | `share/*.svg` (×8) | Share modal | **Done** — SVG (`shareIconPath()`) |
 | `logos/gitea.svg` | Footer / social | **Done** — SVG |
 
+### Press pictures
+
+All six screenshots and the three share images are exports of the frames in the
+Figma section
+[Press screenshots](https://www.figma.com/design/agv0VBLiBlcnSAaiAORgPR/?node-id=29117-595264),
+not captures of the site: three times the size for a screenshot (3840×2400),
+twice for a share image (2400×1260). When the words in one change, export it
+again, replace it in the zip and in both `.webp` sizes, and check its `alt` in
+`messages/en/pages/press.json`.
+
 ## Related docs
 
 - [figma-component-registry.md](../figma-component-registry.md) — Figma Asset

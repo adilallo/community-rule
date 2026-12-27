@@ -12,12 +12,12 @@ export interface PageHeaderProps {
   headingAlign?: "start" | "center";
   /**
    * Section/PageHeader minimal density ([22085-862431](https://www.figma.com/design/agv0VBLiBlcnSAaiAORgPR/Community-Rule-System?node-id=22085-862431&m=dev)):
-   * md+ **52px** display type and **56px** vertical padding (with **64px** horizontal).
+   * **56px** vertical padding (with **64px** horizontal).
    */
   sectionMinimal?: boolean;
   /**
-   * When `title` is multiple lines, break between them from `md` to `lg` only. Phones wrap
-   * it freely (25359:66947) and **`lg`** has one centered line ([21004-24825](https://www.figma.com/design/agv0VBLiBlcnSAaiAORgPR/Community-Rule-System?node-id=21004-24825&m=dev)).
+   * Run the lines of `title` on as one text. Phones wrap it freely (25359:66947), `md` to `lg`
+   * gives it lines of even length (22085:862429) and **`lg`** has one centered line ([21004-24825](https://www.figma.com/design/agv0VBLiBlcnSAaiAORgPR/Community-Rule-System?node-id=21004-24825&m=dev)).
    */
   singleLineTitleFromLg?: boolean;
   titleId?: string;

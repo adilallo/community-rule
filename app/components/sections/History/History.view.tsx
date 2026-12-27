@@ -14,10 +14,9 @@ const ACCENT_CLASS: Record<HistoryAccent, string> = {
 };
 
 const DATE_CLASS =
-  "font-bricolage-grotesque text-display-xxs text-[var(--color-content-default-primary)]";
+  "text-medium-label text-[var(--color-content-default-primary)]";
 
-const BODY_CLASS =
-  "font-inter text-paragraph-m md:text-paragraph-s lg:text-paragraph-m text-[var(--color-content-default-secondary)]";
+const BODY_CLASS = "body-text text-[var(--color-content-default-secondary)]";
 
 function DateMark({ date, accent }: { date: string; accent: HistoryAccent }) {
   return (
@@ -32,17 +31,17 @@ function HistoryItemView({ item }: { item: HistoryItem }) {
   if (item.kind === "callout") {
     return (
       <aside className="flex flex-col gap-5 border-l-[3px] border-[var(--color-content-default-brand-primary)] pl-6 md:gap-4 lg:gap-5">
-        <p className={`${DATE_CLASS} md:text-display-xs lg:text-display-xxs`}>
+        <p className="part-title text-[var(--color-content-default-primary)]">
           {item.title}
         </p>
-        <p className={`${BODY_CLASS} md:text-paragraph-m`}>{item.body}</p>
+        <p className={BODY_CLASS}>{item.body}</p>
       </aside>
     );
   }
 
   return (
     <div
-      className={`flex flex-col gap-4 md:flex-row md:gap-7 lg:gap-6 ${
+      className={`flex flex-col gap-4 md:flex-row md:items-baseline md:gap-7 lg:gap-6 ${
         item.accent === "positive" ? "lg:pt-6" : ""
       }`}
     >
@@ -71,7 +70,7 @@ function HistoryView({ heading, items }: HistoryViewProps) {
     >
       <h2
         id="about-history-heading"
-        className="page-measure text-center font-bricolage-grotesque text-heading-l text-[var(--color-content-default-primary)]"
+        className="page-measure text-center section-title text-[var(--color-content-default-primary)]"
       >
         {heading}
       </h2>
