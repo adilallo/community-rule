@@ -1,11 +1,18 @@
 import { randomUUID } from "node:crypto";
-import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { NextRequest } from "next/server";
 import {
   afterAll,
   afterEach,
+  beforeAll,
   beforeEach,
   describe,
   expect,
@@ -13,6 +20,7 @@ import {
   vi,
 } from "vitest";
 import type { CreateFlowState } from "../../app/(app)/create/types";
+import { onThrowawayDatabase } from "../utils/throwawayDatabase";
 
 const databaseUrl = process.env.TEST_DATABASE_URL?.trim() ?? "";
 const getSessionUserMock = vi.fn();
@@ -117,15 +125,17 @@ describe.skipIf(databaseUrl === "")("Drafts after a finish on Postgres", () => {
   async function uploadedPicture() {
     const id = randomUUID();
     writeFileSync(filePath(id), "picture");
-    await prisma.upload.create({
-      data: {
-        id,
-        mimeType: "image/png",
-        byteLength: 7,
-        purpose: "communityAvatar",
-        userId: owner.id,
-      },
-    });
+    await onThrowawayDatabase(prisma, databaseUrl, (tx) =>
+      tx.upload.create({
+        data: {
+          id,
+          mimeType: "image/png",
+          byteLength: 7,
+          purpose: "communityAvatar",
+          userId: owner.id,
+        },
+      }),
+    );
     return { id, url: `/api/uploads/${id}` };
   }
 
@@ -156,11 +166,11 @@ describe.skipIf(databaseUrl === "")("Drafts after a finish on Postgres", () => {
     ...over,
   });
 
-  beforeEach(async () => {
-    const { hostname } = new URL(databaseUrl);
-    if (hostname !== "127.0.0.1" && hostname !== "localhost") {
-      throw new Error("TEST_DATABASE_URL must point at this machine.");
-    }
+  beforeAll(async () => {
+    await onThrowawayDatabase(prisma, databaseUrl, async () => {});
+  });
+
+  beforeEach(async ({ onTestFinished }) => {
     uploads = mkdtempSync(path.join(tmpdir(), "draft-cleanup-"));
     vi.stubEnv("UPLOAD_ROOT", uploads);
     vi.stubEnv("CLOUDRON_POSTGRESQL_URL", databaseUrl);
@@ -169,21 +179,31 @@ describe.skipIf(databaseUrl === "")("Drafts after a finish on Postgres", () => {
     lastSave = undefined;
     slowDelete = `test_slow_${suffix}`;
     owner = { id: `owner-${suffix}`, email: `owner-${suffix}@example.org` };
-    await prisma.user.create({ data: owner });
+    await onThrowawayDatabase(prisma, databaseUrl, (tx) =>
+      tx.user.create({ data: owner }),
+    );
     getSessionUserMock.mockResolvedValue(owner);
     sendInviteMock.mockReset();
     sendInviteMock.mockResolvedValue(undefined);
+
+    onTestFinished(() =>
+      onThrowawayDatabase(prisma, databaseUrl, async (tx) => {
+        await tx.$executeRawUnsafe(
+          `DROP FUNCTION IF EXISTS ${slowDelete}() CASCADE`,
+        );
+        await tx.upload.deleteMany({ where: { userId: owner.id } });
+        await tx.publishedRule.deleteMany({ where: { userId: owner.id } });
+        await tx.user.deleteMany({ where: { id: owner.id } });
+      }),
+    );
   });
 
-  afterEach(async () => {
-    await prisma.$executeRawUnsafe(
-      `DROP FUNCTION IF EXISTS ${slowDelete}() CASCADE`,
-    );
-    await prisma.upload.deleteMany({ where: { userId: owner.id } });
-    await prisma.publishedRule.deleteMany({ where: { userId: owner.id } });
-    await prisma.user.deleteMany({ where: { id: owner.id } });
-    rmSync(uploads, { recursive: true, force: true });
-    vi.unstubAllEnvs();
+  afterEach(() => {
+    try {
+      rmSync(uploads, { recursive: true, force: true });
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 
   afterAll(() => prisma.$disconnect());
@@ -235,6 +255,43 @@ describe.skipIf(databaseUrl === "")("Drafts after a finish on Postgres", () => {
     ).toMatchObject({ ruleId: rule.id, draftId: null });
   });
 
+  it.each(["finished", "deleted"])(
+    "keeps a file that another Rule shows when the draft is %s",
+    async (end) => {
+      const replaced = await uploadedPicture();
+      const picture = await uploadedPicture();
+      await save(answers({ communityAvatarUrl: replaced.url }));
+      const state = answers({ communityAvatarUrl: picture.url });
+      const { draft } = await save(state);
+      const other = await onThrowawayDatabase(prisma, databaseUrl, (tx) =>
+        tx.publishedRule.create({
+          data: {
+            title: "Harbor Repair Circle",
+            document: { communityAvatarUrl: replaced.url },
+          },
+        }),
+      );
+      try {
+        const res =
+          end === "finished"
+            ? await finish(state, { revision: draft?.updatedAt })
+            : await deleteDraft();
+
+        expect(res.status).toBe(200);
+        expect(await reopen()).toBeNull();
+        await expectPicture(replaced.id, true);
+        expect(
+          await prisma.upload.findUnique({ where: { id: replaced.id } }),
+        ).toMatchObject({ ruleId: null, draftId: null });
+        await expectPicture(picture.id, end === "finished");
+      } finally {
+        await onThrowawayDatabase(prisma, databaseUrl, (tx) =>
+          tx.publishedRule.delete({ where: { id: other.id } }),
+        );
+      }
+    },
+  );
+
   it("clears an unchanged draft after every mail failed", async () => {
     sendInviteMock.mockRejectedValue(new Error("refused"));
     const state = answers();
@@ -271,7 +328,9 @@ describe.skipIf(databaseUrl === "")("Drafts after a finish on Postgres", () => {
     expect(await reopen()).toBeNull();
 
     // Without a Rule of these answers, the same save is an ordinary draft.
-    await prisma.publishedRule.deleteMany({ where: { userId: owner.id } });
+    await onThrowawayDatabase(prisma, databaseUrl, (tx) =>
+      tx.publishedRule.deleteMany({ where: { userId: owner.id } }),
+    );
     expect((await save(late)).draft).not.toBeNull();
   });
 
@@ -379,18 +438,35 @@ describe.skipIf(databaseUrl === "")("Drafts after a finish on Postgres", () => {
     await expectPicture(picture.id, false);
   });
 
+  it("keeps the row of a file it cannot delete, for the daily cleanup", async () => {
+    const picture = await uploadedPicture();
+    await save(answers({ communityAvatarUrl: picture.url }));
+    rmSync(filePath(picture.id));
+    mkdirSync(filePath(picture.id));
+
+    expect((await deleteDraft()).status).toBe(200);
+
+    expect(await reopen()).toBeNull();
+    await expectPicture(picture.id, true);
+    expect(
+      await prisma.upload.findUnique({ where: { id: picture.id } }),
+    ).toMatchObject({ ruleId: null, draftId: null });
+  });
+
   it("lets a save that lands during the cleanup win, with the files both use", async () => {
     const shared = await uploadedPicture();
     const old = await uploadedPicture();
     await save(answers({ communityAvatarUrl: old.url }));
     const state = answers({ communityAvatarUrl: shared.url });
     const { draft } = await save(state);
-    await prisma.$executeRawUnsafe(
-      `CREATE FUNCTION ${slowDelete}() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN PERFORM pg_sleep(0.6); RETURN OLD; END $$`,
-    );
-    await prisma.$executeRawUnsafe(
-      `CREATE TRIGGER ${slowDelete} BEFORE DELETE ON "RuleDraft" FOR EACH ROW WHEN (OLD."userId" = '${owner.id}') EXECUTE FUNCTION ${slowDelete}()`,
-    );
+    await onThrowawayDatabase(prisma, databaseUrl, async (tx) => {
+      await tx.$executeRawUnsafe(
+        `CREATE FUNCTION ${slowDelete}() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN PERFORM pg_sleep(0.6); RETURN OLD; END $$`,
+      );
+      await tx.$executeRawUnsafe(
+        `CREATE TRIGGER ${slowDelete} BEFORE DELETE ON "RuleDraft" FOR EACH ROW WHEN (OLD."userId" = '${owner.id}') EXECUTE FUNCTION ${slowDelete}()`,
+      );
+    });
 
     const cleaning = deleteDraft(
       `?revision=${encodeURIComponent(draft?.updatedAt ?? "")}`,
@@ -413,12 +489,14 @@ describe.skipIf(databaseUrl === "")("Drafts after a finish on Postgres", () => {
   it("keeps the draft and every file when the cleanup fails", async () => {
     const picture = await uploadedPicture();
     await save(answers({ communityAvatarUrl: picture.url }));
-    await prisma.$executeRawUnsafe(
-      `CREATE FUNCTION ${slowDelete}() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'injected failure'; END $$`,
-    );
-    await prisma.$executeRawUnsafe(
-      `CREATE TRIGGER ${slowDelete} BEFORE DELETE ON "RuleDraft" FOR EACH ROW WHEN (OLD."userId" = '${owner.id}') EXECUTE FUNCTION ${slowDelete}()`,
-    );
+    await onThrowawayDatabase(prisma, databaseUrl, async (tx) => {
+      await tx.$executeRawUnsafe(
+        `CREATE FUNCTION ${slowDelete}() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'injected failure'; END $$`,
+      );
+      await tx.$executeRawUnsafe(
+        `CREATE TRIGGER ${slowDelete} BEFORE DELETE ON "RuleDraft" FOR EACH ROW WHEN (OLD."userId" = '${owner.id}') EXECUTE FUNCTION ${slowDelete}()`,
+      );
+    });
 
     expect((await deleteDraft()).status).toBe(500);
 

@@ -12,6 +12,7 @@ import {
   fetchAuthSession,
   loadPublishedRuleDetail,
   loadServerDraft,
+  publishRule,
   updatePublishedRule,
 } from "../../lib/create/api";
 import { createFlowStateForEditingPublishedRule } from "../../lib/create/beginEditingPublishedRule";
@@ -51,6 +52,7 @@ vi.mock("../../lib/create/api", async (importOriginal) => ({
   fetchAuthSession: vi.fn(),
   loadPublishedRuleDetail: vi.fn(),
   loadServerDraft: vi.fn(),
+  publishRule: vi.fn(),
   updatePublishedRule: vi.fn(),
 }));
 
@@ -111,6 +113,9 @@ beforeEach(() => {
     .mockResolvedValue(answersWith(RULE.title));
   vi.mocked(updatePublishedRule).mockReset().mockResolvedValue({ ok: true });
   vi.mocked(deleteServerDraft).mockReset().mockResolvedValue(true);
+  vi.mocked(publishRule)
+    .mockReset()
+    .mockResolvedValue({ ok: true, id: "rule-2", title: RULE.title });
 });
 
 afterEach(() => {
@@ -362,6 +367,50 @@ describe("the tab the edit was started in", () => {
     await waitFor(() => expect(save()).toBeEnabled());
     await waitFor(() => expect(stored().title).toBe("Fern Street Farm"));
     expect(readLastPublishedRule()?.title).toBe("Fern Street Farm");
+  });
+
+  describe("when the page took its owner for a guest and the login then ended", () => {
+    const pressSave = async (ownerEmail: string | null) => {
+      vi.mocked(fetchAuthSession).mockResolvedValueOnce({
+        user: null,
+        failed: true,
+      });
+      vi.mocked(loadPublishedRuleDetail).mockResolvedValueOnce({
+        ok: true,
+        detail: { viewerIsOwner: true, rule: { ...RULE, ownerEmail } },
+      } as unknown as Loaded);
+      openPage();
+      await waitFor(() => expect(save()).toBeEnabled());
+
+      vi.mocked(fetchAuthSession).mockResolvedValue({ user: null });
+      vi.mocked(loadPublishedRuleDetail).mockResolvedValue(GONE);
+      await userEvent.click(save());
+    };
+
+    it.each([
+      ["finished while logged in", { ownerEmail: "ada@example.org" }],
+      ["finished as a guest and put on the account later", {}],
+    ])("asks for a login to save a Rule %s", async (_name, kept) => {
+      writeLastPublishedRule({ ...RULE, ...kept });
+      await pressSave("ada@example.org");
+
+      expect(
+        await screen.findByRole("dialog", { name: "Log in to CommunityRule" }),
+      ).toBeVisible();
+      expect(publishRule).not.toHaveBeenCalled();
+      expect(router.push).not.toHaveBeenCalled();
+      expect(stored()).toMatchObject({
+        title: "Fern Street Farm",
+        editingPublishedRuleId: "rule-1",
+      });
+    });
+
+    it("makes a new Rule for a guest whose browser may not change theirs any more", async () => {
+      await pressSave(null);
+
+      await waitFor(() => expect(publishRule).toHaveBeenCalledTimes(1));
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
   });
 });
 
