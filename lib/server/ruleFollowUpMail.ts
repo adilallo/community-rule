@@ -2,6 +2,7 @@ import { ASSETS, getAssetPath } from "../assetUtils";
 import { communityPossessive } from "../create/ruleInviteCardMeta";
 import { isPageEnabled } from "../pageSwitches";
 import { mailLegalFooterHtml, mailLegalFooterUrls } from "./mailLegalFooter";
+import { MAIL_PHONE_STYLE } from "./mailPhoneStyle";
 import {
   MAIL_MADE_BY,
   MAIL_MEDLAB_LOGO_PATH,
@@ -83,14 +84,14 @@ function invitedVersion(
     linkNote: [
       "Or ",
       { label: "download Markdown", url: markdownUrl },
-      " for a wiki or a repository.",
+      ", a plain text file for a wiki or a code repository.",
     ],
     leadIns: [
       [
-        "Give every member at least seven days to object before you call it agreed. Change anything that already reads wrong. Open the Rule and choose Edit. It is easier to fix today than in a year.",
+        "Give every member at least seven days to object before you call it agreed. If anything already looks wrong, open the Rule and choose Edit. It is easier to fix today than in a year.",
       ],
       [
-        "A Rule works when people can find it. Put it in the doc new members read, pin it in the group chat or print it for the wall where you meet.",
+        "Your Rule only helps if people can find it. Put it in the doc new members read, pin it in the group chat or print it for the wall where you meet.",
       ],
       // The kit page is the only place that lists office hours.
       ...(isPageEnabled("kit")
@@ -154,7 +155,7 @@ export function buildRuleFollowUpMail(
   };
   const buildVersion = input.invited ? invitedVersion : notInvitedVersion;
   const version = buildVersion({ ...input, communityName }, links);
-  const why = `We will not send another reminder about this Rule. You got it because you finished a Rule at ${originHost(origin)}.`;
+  const why = `We will not send another reminder about this Rule. You got this email because you finished a Rule at ${originHost(origin)}.`;
   const { aboutUrl, privacyUrl } = mailLegalFooterUrls(origin);
   const { subject, previewText } = version;
 
@@ -196,6 +197,7 @@ export function buildRuleFollowUpMail(
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
 <title>${escapeHtml(subject)}</title>
+${MAIL_PHONE_STYLE}
 </head>
 <body style="margin:0;padding:0;background:#e4e4e4;">
 <div style="display:none;max-height:0;overflow:hidden;mso-hide:all;">${escapeHtml(previewText)}</div>
@@ -204,7 +206,7 @@ export function buildRuleFollowUpMail(
     <td align="center">
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;background:#ffffff;word-break:break-word;">
         <tr>
-          <td style="background:#000000;padding:24px 32px;">
+          <td class="mail-side" style="background:#000000;padding:24px 32px;">
             <table role="presentation" cellpadding="0" cellspacing="0">
               <tr>
                 <td style="font-family:'Bricolage Grotesque',Arial,sans-serif;font-size:22px;line-height:27px;color:#ffffff;padding-right:6px;">CommunityRule</td>
@@ -216,11 +218,11 @@ export function buildRuleFollowUpMail(
           </td>
         </tr>
         <tr>
-          <td style="padding:40px 32px 56px;">
-            <h1 style="margin:0 0 16px;font-family:'Bricolage Grotesque',Arial,sans-serif;font-size:36px;line-height:44px;font-weight:700;color:#000000;">${escapeHtml(version.heading)}</h1>
-            <p style="margin:0 0 32px;font-family:Inter,Arial,sans-serif;font-size:18px;line-height:24px;color:#303030;">${escapeHtml(version.intro)}</p>
+          <td class="mail-side" style="padding:40px 32px 56px;">
+            <h1 class="mail-heading" style="margin:0 0 16px;font-family:'Bricolage Grotesque',Arial,sans-serif;font-size:36px;line-height:44px;font-weight:700;color:#000000;">${escapeHtml(version.heading)}</h1>
+            <p style="margin:0 0 32px;font-family:Inter,Arial,sans-serif;font-size:16px;line-height:24px;color:#303030;">${escapeHtml(version.intro)}</p>
             <p style="margin:0 0 16px;">
-              <a href="${escapeHtml(version.button.url)}" style="display:inline-block;background:#141414;color:#ffffff;font-family:Inter,Arial,sans-serif;font-size:16px;line-height:20px;font-weight:500;text-decoration:none;border-radius:9999px;padding:12px 16px;">${version.button.label}</a>
+              <a href="${escapeHtml(version.button.url)}" class="mail-button" style="display:inline-block;background:#141414;color:#ffffff;font-family:Inter,Arial,sans-serif;font-size:16px;line-height:20px;font-weight:500;text-decoration:none;border-radius:9999px;padding:12px 16px;">${version.button.label}</a>
             </p>
             <p style="margin:0 0 32px;font-family:Inter,Arial,sans-serif;font-size:14px;line-height:20px;color:#464646;">
               ${lineHtml(version.linkNote)}

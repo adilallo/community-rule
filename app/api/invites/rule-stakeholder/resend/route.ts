@@ -6,7 +6,10 @@ import {
 } from "../../../../../lib/server/env";
 import { hashSessionToken, newSessionToken } from "../../../../../lib/server/hash";
 import { sendRuleStakeholderInviteEmail } from "../../../../../lib/server/mail";
-import { agreementForInvite } from "../../../../../lib/server/inviteSending";
+import {
+  agreementForInvite,
+  logoForInvite,
+} from "../../../../../lib/server/inviteSending";
 import { apiRoute } from "../../../../../lib/server/apiRoute";
 import { logRouteError } from "../../../../../lib/server/requestId";
 import { stakeholderInviteVerifyUrl } from "../../../../../lib/server/ruleStakeholderInviteOps";
@@ -110,6 +113,11 @@ export const POST = apiRoute(
     const origin = getPublicOrigin(request);
     const verifyUrl = stakeholderInviteVerifyUrl(origin, nextToken);
     try {
+      const logo = await logoForInvite(
+        row.id,
+        "invites.ruleStakeholder.resendExpired",
+        requestId,
+      );
       const agreement = await agreementForInvite(row.id);
       if (!agreement) return NextResponse.json({ ok: true });
       await sendRuleStakeholderInviteEmail({
@@ -119,6 +127,7 @@ export const POST = apiRoute(
         communityName: row.rule.title,
         inviterEmail,
         agreement,
+        logo,
         summary: row.rule.summary,
         document: row.rule.document,
       });

@@ -30,9 +30,39 @@ describe("communityPossessive", () => {
 });
 
 describe("clipCommunityInviteDescription", () => {
-  it("cuts at 140 characters", () => {
-    const long = "a".repeat(160);
-    expect(clipCommunityInviteDescription(long)).toHaveLength(140);
+  const words = (length: number) => "word ".repeat(60).slice(0, length - 1);
+
+  it("keeps up to 200 characters as they are", () => {
+    const full = `${words(200)}.`;
+    expect(full).toHaveLength(200);
+    expect(clipCommunityInviteDescription(` ${full} `)).toBe(full);
+  });
+
+  it.each([
+    ["in the middle of a word", `${"word ".repeat(39)}wordless end`, 38],
+    ["right after a word", `${"word ".repeat(39)}words and more`, 39],
+  ])("ends a longer one after a whole word (%s)", (_where, long, count) => {
+    const cut = clipCommunityInviteDescription(long);
+    expect(cut.startsWith("word ".repeat(count).trim())).toBe(true);
+    expect(long.slice(cut.length - 1)).toMatch(/^\s/);
+    expect(cut).toMatch(/\w…$/);
+    expect(cut.length).toBeLessThanOrEqual(201);
+  });
+
+  it("leaves no comma or period before the dots", () => {
+    const long = `${"word ".repeat(38)}word, afterwards more`;
+    expect(clipCommunityInviteDescription(long)).toBe(
+      `${"word ".repeat(38)}word…`,
+    );
+  });
+
+  it("cuts one endless word without breaking an emoji", () => {
+    expect(clipCommunityInviteDescription("a".repeat(260))).toBe(
+      `${"a".repeat(200)}…`,
+    );
+    expect(clipCommunityInviteDescription(`${"a".repeat(199)}🌱🌱`)).toBe(
+      `${"a".repeat(199)}…`,
+    );
   });
 });
 

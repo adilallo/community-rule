@@ -1,4 +1,5 @@
 import { prisma } from "./db";
+import { readInviteLogo } from "./inviteLogo";
 import { sendRuleStakeholderInviteEmail } from "./mail";
 import { logRouteError } from "./requestId";
 import type { InviteAgreement } from "./ruleStakeholderInviteMail";
@@ -68,13 +69,30 @@ export async function agreementForInvite(
   );
 }
 
+/** The community's logo for one invitation. A mail goes out without one rather than not at all. */
+export async function logoForInvite(
+  id: string,
+  scope: string,
+  requestId: string,
+): Promise<Buffer | null> {
+  try {
+    return await readInviteLogo(id);
+  } catch (err) {
+    logRouteError(scope, requestId, err, { phase: "readInviteLogo" });
+    return null;
+  }
+}
+
 /**
  * Mails a row that is marked as sending. `removed` means the owner took the
  * person off the list while the mail was waiting, so nothing went out.
  */
 export async function sendMarkedInvite(opts: {
   id: string;
-  mail: Omit<Parameters<typeof sendRuleStakeholderInviteEmail>[0], "agreement">;
+  mail: Omit<
+    Parameters<typeof sendRuleStakeholderInviteEmail>[0],
+    "agreement" | "logo"
+  >;
   scope: string;
   requestId: string;
 }): Promise<"sent" | "failed" | "removed"> {
@@ -85,9 +103,11 @@ export async function sendMarkedInvite(opts: {
       data: { sendingAt: new Date() },
     });
     if (claimed.count === 0) return "removed";
+    const logo = await logoForInvite(opts.id, opts.scope, opts.requestId);
+    // Last, so that nothing slow comes between the record and the mail.
     const agreement = await agreementForInvite(opts.id);
     if (!agreement) return "removed";
-    await sendRuleStakeholderInviteEmail({ ...opts.mail, agreement });
+    await sendRuleStakeholderInviteEmail({ ...opts.mail, agreement, logo });
   } catch (err) {
     logRouteError(opts.scope, opts.requestId, err, {
       phase: "sendRuleStakeholderInviteEmail",

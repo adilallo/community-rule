@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { Prisma, PrismaClient } from "@prisma/client";
+import { PrismaClient, type Prisma } from "@prisma/client";
 import { NextRequest } from "next/server";
 import {
   afterAll,
@@ -272,7 +272,10 @@ describe.skipIf(databaseUrl === "")("Follow-up mail on Postgres", () => {
     type Later = { ruleId: string; ownerId: string; email: string };
 
     /** Two owners are due. `change` gets the one whose turn has not come yet. */
-    async function runWith(change: (_later: Later) => Promise<unknown>) {
+    async function runWith(
+      change: (_later: Later) => Promise<unknown>,
+      db = prisma,
+    ) {
       const other = await account("other");
       const both: Later[] = [];
       for (const { id, email } of [owner, other]) {
@@ -284,7 +287,7 @@ describe.skipIf(databaseUrl === "")("Follow-up mail on Postgres", () => {
         later = both.find(({ email }) => email !== to)!;
         await change(later);
       });
-      const result = await sendDueRuleFollowUpEmails(prisma, due);
+      const result = await sendDueRuleFollowUpEmails(db, due);
       return {
         later,
         result,
@@ -388,29 +391,42 @@ describe.skipIf(databaseUrl === "")("Follow-up mail on Postgres", () => {
     });
 
     it("waits for a change to the Rule that is under way", async () => {
+      // Other test files can wait for this change too, so the job gets a name.
+      const name = `follow-up-${randomUUID()}`;
+      const url = new URL(databaseUrl);
+      url.searchParams.set("application_name", name);
+      const job = new PrismaClient({ datasourceUrl: url.href, log: [] });
       let changing!: Promise<unknown>;
-      const { mails } = await runWith(
-        ({ ruleId }) =>
-          new Promise<void>((isUnderWay, isBroken) => {
-            changing = prisma
-              .$transaction(async (tx) => {
-                const [own] = await tx.$queryRaw<{ pid: number }[]>`
-                  SELECT pg_backend_pid() AS pid FROM "PublishedRule"
-                  WHERE "id" = ${ruleId} FOR UPDATE`;
-                await invite(tx, ruleId);
-                isUnderWay();
-                await vi.waitFor(async () => {
-                  const [row] = await prisma.$queryRaw<{ blocked: bigint }[]>`
-                    SELECT count(*) AS blocked FROM pg_stat_activity
-                    WHERE ${own!.pid} = ANY(pg_blocking_pids(pid))`;
-                  expect(Number(row!.blocked)).toBe(1);
-                }, 4_000);
-              })
-              .catch(isBroken);
-          }),
-      );
-      await changing;
-      expect(mails.map((mail) => mail.invited)).toEqual([true]);
+      try {
+        const { mails } = await runWith(
+          ({ ruleId }) =>
+            new Promise<void>((isUnderWay, isBroken) => {
+              changing = prisma.$transaction(
+                async (tx) => {
+                  await tx.$queryRaw`
+                    SELECT "id" FROM "PublishedRule"
+                    WHERE "id" = ${ruleId} FOR UPDATE`;
+                  await invite(tx, ruleId);
+                  isUnderWay();
+                  await vi.waitFor(async () => {
+                    const [row] = await prisma.$queryRaw<{ waiting: bigint }[]>`
+                      SELECT count(*) AS waiting FROM pg_stat_activity
+                      WHERE "application_name" = ${name}
+                        AND "wait_event_type" = 'Lock'`;
+                    expect(Number(row!.waiting), "job waiting").toBe(1);
+                  }, 15_000);
+                },
+                { timeout: 20_000 },
+              );
+              changing.catch(isBroken);
+            }),
+          job,
+        );
+        await changing;
+        expect(mails.map((mail) => mail.invited)).toEqual([true]);
+      } finally {
+        await job.$disconnect();
+      }
     });
   });
 
