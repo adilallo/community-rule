@@ -88,7 +88,7 @@ function ContentLockupView({
                   id={titleId}
                   className={`${styles.title} ${
                     variant === "hero"
-                      ? "flex flex-col items-start md:gap-[var(--space-100)] lg:gap-0"
+                      ? "flex flex-col items-start"
                       : styles.titleContainer
                   }`}
                 >
