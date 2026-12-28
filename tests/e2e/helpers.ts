@@ -185,9 +185,12 @@ export const baseline = (locator: Locator) =>
     mark.style.cssText = "display:inline-block;width:0;height:0";
     const text = document
       .createTreeWalker(el, NodeFilter.SHOW_TEXT)
-      .nextNode()!;
-    text.parentNode!.insertBefore(mark, text);
+      .nextNode() as Text;
+    // In a flex parent the mark alone would be placed as an item of its own.
+    const line = document.createElement("span");
+    text.replaceWith(line);
+    line.append(mark, text);
     const { bottom } = mark.getBoundingClientRect();
-    mark.remove();
+    line.replaceWith(text);
     return bottom;
   });

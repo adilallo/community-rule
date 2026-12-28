@@ -228,10 +228,10 @@ const PICTURE = Buffer.from(
   "base64",
 );
 const UPLOADED = "/api/uploads/aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee";
-const choose = (page: Page, name: string, mimeType: string) =>
+const choose = (page: Page, name: string, mimeType: string, buffer = PICTURE) =>
   page
     .locator("main input[type=file]")
-    .setInputFiles({ name, mimeType, buffer: PICTURE });
+    .setInputFiles({ name, mimeType, buffer });
 const shown = (page: Page, words: string) =>
   expect(page.getByText(words).filter({ visible: true }).first()).toBeVisible();
 const pickFirst = async (page: Page) => {
@@ -287,7 +287,7 @@ const ACTIONS: {
     what: "a logo of the wrong kind",
     step: "community-upload",
     act: async (page) => {
-      await choose(page, "notes.txt", "text/plain");
+      await choose(page, "notes.txt", "text/plain", Buffer.from("Notes"));
       await shown(page, "We cannot use that file. Try a JPG or PNG.");
     },
   },
@@ -310,6 +310,8 @@ const ACTIONS: {
       );
       await choose(page, "fern.png", "image/png");
       await expect(button(page, logo.remove)).toBeVisible();
+      // Remove takes no press in its first second.
+      await page.waitForTimeout(1_100);
       await button(page, logo.remove).click();
       await expect(button(page, logo.remove)).toHaveCount(0);
     },
