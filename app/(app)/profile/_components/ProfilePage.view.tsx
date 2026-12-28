@@ -275,6 +275,7 @@ export function ProfilePageView({
   onStartNewCustomRule,
 }: ProfilePageViewProps) {
   const t = useTranslation("pages.profile");
+  const tButtons = useTranslation("common.buttons");
   const ownedRules = useMemo(
     () => rules.filter((rule) => rule.role === "owner"),
     [rules],
@@ -664,7 +665,8 @@ export function ProfilePageView({
         cancelButtonText={t("deleteRuleCancel")}
         nextButtonText={t("deleteRuleConfirmCta")}
         danger
-        nextButtonDisabled={ruleDeleteBusy}
+        nextButtonLoading={ruleDeleteBusy}
+        nextButtonLoadingText={tButtons("deleting")}
         error={ruleDeleteError}
         onCancel={onCloseDeleteRule}
         onNext={onConfirmDeleteRule}
@@ -680,7 +682,8 @@ export function ProfilePageView({
         cancelButtonText={t("deleteDraftCancel")}
         nextButtonText={t("deleteDraftConfirmCta")}
         danger
-        nextButtonDisabled={draftDeleteBusy}
+        nextButtonLoading={draftDeleteBusy}
+        nextButtonLoadingText={tButtons("deleting")}
         error={draftDeleteError}
         onCancel={onCloseDeleteDraft}
         onNext={onConfirmDeleteDraft}

@@ -34,6 +34,7 @@ export const DeleteAccountView = memo(function DeleteAccountView({
   titleId,
   rulesHeadingId,
   copy,
+  workingText,
   understood,
   onUnderstoodChange,
 }: DeleteAccountViewProps) {
@@ -176,7 +177,9 @@ export const DeleteAccountView = memo(function DeleteAccountView({
         danger
         cancelButtonText={copy.cancel}
         nextButtonText={copy.confirm}
-        nextButtonDisabled={busy || !understood || listStatus !== "ready"}
+        nextButtonDisabled={!understood || listStatus !== "ready"}
+        nextButtonLoading={busy}
+        nextButtonLoadingText={workingText}
         error={error ?? null}
         errorPlace="beside"
         onCancel={onClose}

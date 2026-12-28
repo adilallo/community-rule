@@ -10,7 +10,8 @@
     "next": "Next",
     "remove": "Remove",
     "finish": "Finish",
-    "opening": "Opening"
+    "opening": "Opening",
+    "deleting": "Deleting"
   },
   "dialogs": {
     "changesCanBeSaved": "You can save your changes.",

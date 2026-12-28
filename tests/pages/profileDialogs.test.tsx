@@ -190,6 +190,65 @@ describe("Profile: deleting a draft", () => {
   });
 });
 
+describe("Profile: the button while something is being deleted", () => {
+  const account = messages.modals.deleteAccount;
+
+  it.each([
+    {
+      what: "a Rule",
+      key: `DELETE /api/rules/${RULE.id}`,
+      open: () => cardButton(RULE.title, /^Delete\b/),
+      confirm: copy.deleteRuleConfirmCta,
+      failure: copy.deleteRuleFailed,
+    },
+    {
+      what: "a draft",
+      key: DELETE_DRAFT,
+      open: () => cardButton("Mill Lane Tenants", /^Delete\b/),
+      confirm: copy.deleteDraftConfirmCta,
+      failure: copy.deleteDraftFailed,
+    },
+    {
+      what: "the account",
+      key: "DELETE /api/user/me",
+      open: () => screen.getByRole("button", { name: copy.deleteAccount }),
+      confirm: account.confirm,
+      failure: copy.deleteAccountFailed,
+    },
+  ])(
+    "says Deleting and keeps focus while $what is deleted, once",
+    async ({ what, key, open, confirm, failure }) => {
+      let answer = () => {};
+      replies[key] = () =>
+        new Promise((resolve) => {
+          answer = () =>
+            resolve(Response.json(failed.body, { status: failed.status }));
+        });
+      const user = await openProfile();
+      await user.click(open());
+      const dialog = screen.getByRole("dialog");
+      const button = within(dialog).getByRole("button", { name: confirm });
+      if (what === "the account") {
+        expect(button).toBeDisabled();
+        await user.click(within(dialog).getByRole("checkbox"));
+      }
+      await user.click(button);
+
+      expect(button).toHaveAttribute("aria-busy", "true");
+      expect(button).toHaveFocus();
+      await waitFor(() => expect(button).toHaveAccessibleName("Deleting"));
+      await user.click(button);
+      expect(sent(key)).toHaveLength(1);
+
+      answer();
+      await waitFor(() => expect(dialog).toHaveTextContent(failure));
+      expect(button).toHaveAccessibleName(confirm);
+      expect(button).not.toHaveAttribute("aria-busy");
+      expect(button).toHaveFocus();
+    },
+  );
+});
+
 describe("Profile: Cancel while a draft is being deleted", () => {
   it("closes at once and keeps the browser copy when the delete then fails", async () => {
     let answer: (_response: Response) => void = () => {};
