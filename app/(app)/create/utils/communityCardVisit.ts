@@ -3,7 +3,11 @@ import type { CreateFlowState, CreateFlowStep } from "../types";
 
 /** The answers each step asks for. Back puts exactly these back. */
 const ANSWERS_BY_STEP = {
-  "community-upload": ["communityAvatarUrl", "communityAvatarFileName"],
+  "community-upload": [
+    "communityAvatarUrl",
+    "communityAvatarFileName",
+    "previewSurfaceColor",
+  ],
   "community-name": ["title"],
   "community-context": ["communityContext"],
   "community-place": ["communityLocation", "communityPlace"],
@@ -86,11 +90,26 @@ export function startCommunityCardVisit(
       ANSWERS_BY_STEP[step].map((field) => [field, state[field]]),
     ),
   };
+  storeCurrentVisit();
+}
+
+function storeCurrentVisit(): void {
   try {
     window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify(current));
   } catch {
     // Storage blocked or full: Back still works until the page reloads.
   }
+}
+
+/** For an answer given earlier that arrives while its step is open. */
+export function addToCommunityCardVisitBefore(
+  step: CommunityCardStep,
+  answers: Partial<CreateFlowState>,
+): void {
+  const visit = readCommunityCardVisit();
+  if (visit?.step !== step) return;
+  Object.assign(visit.before, answers);
+  storeCurrentVisit();
 }
 
 export function readCommunityCardVisit(): CommunityCardVisit | null {

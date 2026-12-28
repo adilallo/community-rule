@@ -13,7 +13,10 @@ import {
 } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { CreateFlowProvider, useCreateFlow } from "./context/CreateFlowContext";
-import { CreateFlowUploadBusyProvider, useCreateFlowUploadBusy } from "./context/CreateFlowUploadBusyContext";
+import {
+  CommunityLogoUploadProvider,
+  useCommunityLogoUpload,
+} from "./context/CommunityLogoUploadContext";
 import {
   TemplateShownProvider,
   useTemplateShown,
@@ -221,7 +224,7 @@ function CreateFlowSessionShell({ children }: { children: ReactNode }) {
       <CreateFlowDraftSaveBannerProvider>
         <CreateFlowContinueAttemptProvider>
         <CreateFlowInviteBoxProvider>
-        <CreateFlowUploadBusyProvider>
+        <CommunityLogoUploadProvider>
         <TemplateShownProvider>
         <CreateFlowToastProvider>
         {/* No Suspense here and no loading.tsx for the steps. The step's scripts
@@ -243,7 +246,7 @@ function CreateFlowSessionShell({ children }: { children: ReactNode }) {
         </CreateFlowLayoutContent>
         </CreateFlowToastProvider>
         </TemplateShownProvider>
-        </CreateFlowUploadBusyProvider>
+        </CommunityLogoUploadProvider>
         </CreateFlowInviteBoxProvider>
         </CreateFlowContinueAttemptProvider>
       </CreateFlowDraftSaveBannerProvider>
@@ -324,7 +327,14 @@ function CreateFlowLayoutContent({
   const { draftSaveBannerMessage, setDraftSaveBannerMessage } =
     useCreateFlowDraftSaveBanner();
   const { markAttempted, clearAttempted } = useCreateFlowContinueAttempt();
-  const { busy: uploadBusy, failure: uploadFailure } = useCreateFlowUploadBusy();
+  const {
+    status: logoStatus,
+    busy: uploadBusy,
+    retry: retryLogoUpload,
+    cancel: cancelLogoUpload,
+    settled: settledLogo,
+  } = useCommunityLogoUpload();
+  const uploadFailure = logoStatus.kind === "failed" ? logoStatus : null;
   const { shown: templateShown } = useTemplateShown();
   const [communitySaveMagicLinkSubmitting, setCommunitySaveMagicLinkSubmitting] =
     useState(false);
@@ -429,6 +439,7 @@ function CreateFlowLayoutContent({
     updateState,
     loginReturnPath,
     sessionUser,
+    settledLogo,
     checkBeforeSave: checkRuleBeforeSave,
     onPublished: () => {
       finishedRef.current = true;
@@ -596,6 +607,12 @@ function CreateFlowLayoutContent({
     ],
   );
 
+  /** The mail goes out without a logo that failed. A message tells of it. */
+  const settledLogoAnswers = useCallback(async () => {
+    const logo = await settledLogo();
+    return logo.ok ? logo.answers : {};
+  }, [settledLogo]);
+
   const sendSaveLink = async (
     email: string,
     returnPath: string,
@@ -603,11 +620,15 @@ function CreateFlowLayoutContent({
   ) => {
     rememberLoginEmail(email);
     const saveId = crypto.randomUUID();
+    const logoAnswers = await settledLogoAnswers();
     const result = await requestMagicLink(
       email,
       safeInternalPath(withDraftSaveId(returnPath, saveId)),
       {
-        ...buildCreateFlowDraftPayload(latestRef.current.state, step),
+        ...buildCreateFlowDraftPayload(
+          { ...latestRef.current.state, ...logoAnswers },
+          step,
+        ),
         communitySaveEmail: email,
       },
     );
@@ -645,23 +666,13 @@ function CreateFlowLayoutContent({
   /** A press that waits for the session and the draft, or for a picture. */
   const isExitWaitingRef = useRef(false);
 
-  /** The picture step says why it failed. Any other step has to be told. */
-  const showUploadFailure = () => {
-    const { currentStep: step, uploadFailure: failure } = latestRef.current;
-    if (failure && step !== "community-upload") {
-      setDraftSaveBannerMessage(failure.message);
-    }
-  };
-
   /** The browser's copy has neither a picture on its way up nor a lost one. */
   const isKeptByPicture = () => {
     if (latestRef.current.uploadBusy) {
       isExitWaitingRef.current = true;
       return true;
     }
-    if (!hasUploadFailed()) return false;
-    showUploadFailure();
-    return true;
+    return hasUploadFailed();
   };
 
   /** Takes the draft along, back to the step it was left on. */
@@ -744,7 +755,6 @@ function CreateFlowLayoutContent({
     try {
       const outcome = await saveAndLeave();
       if (outcome === "uploading") isExitWaitingRef.current = true;
-      if (outcome === "uploadFailed") showUploadFailure();
       if (outcome === "unchecked") setPublishBannerMessage(null);
       if (outcome === "loggedOut") {
         // Answers given before the account's draft was read are laid over it
@@ -1020,7 +1030,12 @@ function CreateFlowLayoutContent({
       const nextPath = safeInternalPath(
         withDraftSaveId(createFlowStepPathWithSyncDraft(segment), saveId),
       );
-      const draftPayload = buildCreateFlowDraftPayload(state, currentStep);
+      const logoAnswers = await settledLogoAnswers();
+      if (latestRef.current.currentStep !== currentStep) return;
+      const draftPayload = buildCreateFlowDraftPayload(
+        { ...latestRef.current.state, ...logoAnswers },
+        currentStep,
+      );
       writeAnonymousCreateFlowState({
         ...draftPayload,
         communitySaveEmail: trimmed,
@@ -1044,10 +1059,11 @@ function CreateFlowLayoutContent({
       setCommunitySaveMagicLinkSubmitting(false);
     }
   }, [
-    state,
+    state.communitySaveEmail,
     currentStep,
     sessionResolved,
     sessionUser,
+    settledLogoAnswers,
     communitySaveMessages.sendError,
     updateState,
     goToNextStep,
@@ -1193,6 +1209,22 @@ function CreateFlowLayoutContent({
           title: create.draftHydration.ruleNewerTitle,
           description: create.draftHydration.ruleNewerDescription,
           onClose: acceptNewerRule,
+        }
+      : null,
+    // The logo step and Customize say it themselves.
+    uploadFailure && currentStep !== "community-upload" && !customizeDialog
+      ? {
+          key: "logoUpload",
+          status: "danger" as const,
+          title: messages.create.upload.logoFailedTitle,
+          ...(uploadFailure.reason === "failed"
+            ? {
+                description: messages.create.upload.logoFailedDescription,
+                actionLabel: messages.logoUpload.tryAgain,
+                onAction: retryLogoUpload,
+              }
+            : { description: messages.logoUpload[uploadFailure.reason] }),
+          onClose: cancelLogoUpload,
         }
       : null,
     draftSaveBannerMessage
@@ -1550,7 +1582,7 @@ function CreateFlowLayoutContent({
                 buttonType="filled"
                 palette="default"
                 size="medium"
-                disabled={isPublishing || uploadBusy}
+                disabled={isPublishing}
                 onClick={() => {
                   markCreateFlowInteraction();
                   if (
@@ -1598,9 +1630,8 @@ function CreateFlowLayoutContent({
                 buttonType="outline"
                 palette="default"
                 size="medium"
-                disabled={isPublishing || uploadBusy}
+                disabled={isPublishing}
                 onClick={() => {
-                  if (uploadBusy) return;
                   goToNextStep();
                 }}
               >
