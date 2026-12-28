@@ -19,12 +19,6 @@ interface CreateFlowTwoColumnSelectShellProps {
   hasWideGap?: boolean;
   /** Every option shows under a search box, so the title starts higher. */
   startsAtTop?: boolean;
-  /**
-   * For a heading that holds more than the step's title: the name it takes
-   * focus under while it scrolls, in place of the title. The options then keep
-   * room for their scrollbar, so a list that grows does not get narrower.
-   */
-  lgScrollHeaderLabel?: string;
 }
 
 /** The title inside an element while that holds more than it can show. */
@@ -65,7 +59,6 @@ export function CreateFlowTwoColumnSelectShell({
   lgVerticalAlign = "baseline",
   hasWideGap = false,
   startsAtTop = false,
-  lgScrollHeaderLabel,
 }: CreateFlowTwoColumnSelectShellProps) {
   const [headerRef, cutOffTitle] = useTitleWhileCutOff();
 
@@ -89,7 +82,7 @@ export function CreateFlowTwoColumnSelectShell({
           {...(cutOffTitle !== null
             ? {
                 role: "group",
-                "aria-label": lgScrollHeaderLabel ?? cutOffTitle,
+                "aria-label": cutOffTitle,
                 tabIndex: 0,
               }
             : {})}
@@ -109,9 +102,7 @@ export function CreateFlowTwoColumnSelectShell({
             lgVerticalAlign === "start"
               ? `lg:pt-[var(--space-1000)] ${CREATE_FLOW_SCROLL_END_PAD_CLASS}`
               : "pb-[var(--space-600)] lg:pt-[111px]"
-          } ${CREATE_FLOW_SCROLL_REGION_CLASS} lg:flex-1 ${
-            lgScrollHeaderLabel ? "tall:lg:[scrollbar-gutter:stable]" : ""
-          } tall:lg:max-h-full tall:lg:min-h-0 tall:lg:overflow-y-auto`}
+          } ${CREATE_FLOW_SCROLL_REGION_CLASS} lg:flex-1 tall:lg:max-h-full tall:lg:min-h-0 tall:lg:overflow-y-auto`}
         >
           {lgVerticalAlign === "start" ? (
             children
