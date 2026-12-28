@@ -945,6 +945,48 @@ describe("useCreateFlowFinalize", () => {
       vi.mocked(buildPublishPayload).mockReset();
     });
 
+    it.each([
+      ["the logo is still being read", { cardsKeepingStoredWords: {} }],
+      ["the stored words cannot be read", {}],
+    ])("mails them while %s", async (_case, marks) => {
+      const settledLogo = vi.fn(() => new Promise<never>(() => {}));
+      const fetchSpy = vi
+        .spyOn(globalThis, "fetch")
+        .mockRejectedValue(new Error("offline"));
+      const { result } = renderHook(() =>
+        useCreateFlowFinalize({
+          checkBeforeSave,
+          state: {
+            ...emptyState,
+            ...marks,
+            editingPublishedRuleId: "rule-1",
+            stakeholderEmails: ["a@example.com"],
+          },
+          router,
+          openLogin,
+          updateState,
+          loginReturnPath: "/create/confirm-stakeholders",
+          sessionUser: signedIn,
+          settledLogo,
+          onInvitesSent,
+        }),
+      );
+      await act(async () => {
+        await Promise.race([
+          result.current.finalize({ invitesOnly: true }),
+          new Promise((resolve) => setTimeout(resolve, 200)),
+        ]);
+      });
+
+      expect(onInvitesSent).toHaveBeenCalledExactlyOnceWith({
+        ruleId: "rule-1",
+        emails: ["a@example.com"],
+      });
+      expect(settledLogo).not.toHaveBeenCalled();
+      expect(fetchSpy).not.toHaveBeenCalled();
+      expect(result.current.publishBannerMessage).toBeNull();
+    });
+
     it("does nothing for a finished Rule that is not here yet", async () => {
       const result = await send(
         { ...emptyState, stakeholderEmails: ["a@example.com"] },
