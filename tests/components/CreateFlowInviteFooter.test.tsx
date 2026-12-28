@@ -27,6 +27,7 @@ import {
 import { MAX_STAKEHOLDER_EMAILS } from "../../lib/create/stakeholderLimits";
 import { announce } from "../../lib/announce";
 import { writeLastPublishedRule } from "../../lib/create/lastPublishedRule";
+import { publishedRuleVersion } from "../../lib/create/publishedRuleVersion";
 import {
   clearPendingCommunityAvatarFile,
   readPendingCommunityAvatarFile,
@@ -804,6 +805,52 @@ describe("Invite your members footer", () => {
       );
       expect(vi.mocked(addRuleStakeholder).mock.calls[0]![0]).toBe("rule-9");
       expect(await screen.findByRole("button", { name: "Done" })).toBeEnabled();
+      expect(publishRule).toHaveBeenCalledTimes(1);
+    });
+
+    it("goes on without a logo the first save left out, as no change of the person's", async () => {
+      const url = "/api/uploads/11111111-1111-4111-8111-111111111111";
+      vi.mocked(publishRule).mockResolvedValue({
+        ok: true,
+        id: "rule-9",
+        title: "Oak Park Commons",
+        logoRemoved: true,
+      });
+      renderInvitePage({
+        communityAvatarUrl: url,
+        communityAvatarFileName: "mill.png",
+      });
+      isOnRule(row("rosa@example.org"));
+      await pressWhenReady("Send invitations");
+      await screen.findByRole("button", { name: "Done" });
+
+      const { title, summary, document } =
+        vi.mocked(publishRule).mock.lastCall![0];
+      const { communityAvatarUrl, ...savedDocument } = document;
+      expect(communityAvatarUrl).toBe(url);
+      await waitFor(() =>
+        expect(storedDraft()).toMatchObject({
+          editingPublishedRuleId: "rule-9",
+          editingRuleVersion: publishedRuleVersion({
+            title,
+            summary,
+            document: savedDocument,
+          }),
+        }),
+      );
+      expect(storedDraft().communityAvatarUrl).toBeUndefined();
+      expect(storedDraft().communityAvatarFileName).toBeUndefined();
+
+      await userEvent.type(box(), "sam@example.org{Enter}");
+      await pressWhenReady("Send invitations");
+      await waitFor(() =>
+        expect(mailedTo()).toEqual([["sam@example.org", ""]]),
+      );
+      await pressWhenReady("Done");
+      expect(nav.router.push).toHaveBeenCalledExactlyOnceWith(
+        expect.stringMatching(/^\/create\/completed/),
+      );
+      expect(updatePublishedRule).not.toHaveBeenCalled();
       expect(publishRule).toHaveBeenCalledTimes(1);
     });
 
