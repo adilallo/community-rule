@@ -19,7 +19,7 @@ interface CreateFlowTwoColumnSelectShellProps {
   /**
    * `start` keeps the heading at the top beside a scrolling list;
    * `center-heading` centers it there while the list still starts at the top;
-   * `center` centers both halves on short steps.
+   * `center` centers both halves, and below `lg` the step as a whole.
    */
   lgVerticalAlign?: "center" | "center-heading" | "start";
   /** Centers the heading and the options together while they are stacked, below `lg`. */
@@ -34,6 +34,8 @@ interface CreateFlowTwoColumnSelectShellProps {
    * name while it does.
    */
   lgScrollHeaderLabel?: string;
+  /** With `center`: the height of the errors shown now, as in `CreateFlowStepShell`. */
+  errorHeight?: string;
 }
 
 /** Whether an element holds more than it can show, kept up to date. */
@@ -80,6 +82,7 @@ export function CreateFlowTwoColumnSelectShell({
   titleSpace,
   startsAtTop = false,
   lgScrollHeaderLabel,
+  errorHeight,
 }: CreateFlowTwoColumnSelectShellProps) {
   const [headerRef, headerOverflows] = useOverflowsY();
   const headerScrolls = lgScrollHeaderLabel !== undefined;
@@ -88,15 +91,16 @@ export function CreateFlowTwoColumnSelectShell({
 
   return (
     <CreateFlowStepShell
-      centered={centeredBelowLg}
+      centered={!start || centeredBelowLg}
       titleSpace={titleSpace}
+      errorHeight={errorHeight}
       contentTopBelowMd={contentTopBelowMd}
       className={`${
         centeredBelowLg
           ? `lg:before:hidden lg:after:hidden ${startsAtTop ? CREATE_FLOW_STARTS_AT_TOP_CLASS : ""}`
           : start
             ? "md:pt-[28px]"
-            : "md:my-auto md:pt-0 tall:lg:my-0"
+            : "tall:lg:before:hidden tall:lg:after:hidden"
       } lg:pt-0 tall:lg:h-full tall:lg:max-h-full tall:lg:min-h-0 tall:lg:flex-1 tall:lg:items-stretch tall:lg:self-stretch tall:lg:overflow-y-clip`}
     >
       <div
@@ -131,8 +135,12 @@ export function CreateFlowTwoColumnSelectShell({
         </div>
         <div
           data-create-flow-keep-place-scroll
-          className={`relative -mx-1 flex w-auto min-w-0 flex-col items-start gap-[var(--space-800)] overflow-x-clip px-1 ${CREATE_FLOW_SCROLL_END_PAD_CLASS} ${CREATE_FLOW_SCROLL_REGION_CLASS} lg:flex-1 ${
-            start ? "lg:pt-[var(--space-1000)]" : "lg:pt-[var(--space-1200)]"
+          className={`relative -mx-1 flex w-auto min-w-0 flex-col items-start gap-[var(--space-800)] overflow-x-clip px-1 ${
+            start
+              ? CREATE_FLOW_SCROLL_END_PAD_CLASS
+              : "tall:lg:py-[var(--space-1200)]"
+          } ${CREATE_FLOW_SCROLL_REGION_CLASS} lg:flex-1 ${
+            start ? "lg:pt-[var(--space-1000)]" : ""
           } ${
             headerScrolls ? "tall:lg:[scrollbar-gutter:stable]" : ""
           } tall:lg:max-h-full tall:lg:min-h-0 tall:lg:overflow-y-auto ${

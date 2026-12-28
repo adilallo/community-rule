@@ -44,6 +44,12 @@ export interface CreateFlowFooterProps {
    */
   backDisabled?: boolean;
   /**
+   * Smaller words on Back below 640, at the same height. For a step with two
+   * long buttons beside it.
+   * @default false
+   */
+  smallBackOnPhones?: boolean;
+  /**
    * Additional CSS classes
    */
   className?: string;

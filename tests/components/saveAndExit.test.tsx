@@ -246,7 +246,7 @@ describe("Save and exit for a guest without an email", () => {
     expect(document.activeElement).toBe(button);
   });
 
-  it("leaves when it is closed after the link is sent, but not with Keep writing", async () => {
+  it("leaves when it is closed after the link is sent, and asks for the address only once", async () => {
     const { user, dialog, button } = await openDialog();
     await user.type(within(dialog).getByRole("textbox"), EMAIL);
     await user.click(
@@ -258,14 +258,14 @@ describe("Save and exit for a guest without an email", () => {
       draft: { ...DRAFT, communitySaveEmail: EMAIL },
     });
     await waitFor(() => expect(storedDraft().communitySaveEmail).toBe(EMAIL));
-    // One is below the card and one inside it. The styles show one at a time.
-    const [keepWriting] = screen.getAllByRole("button", {
-      name: login.keepWriting,
+    await screen.findByRole("dialog", { name: login.successTitle });
+    const [closeX] = screen.getAllByRole("button", {
+      name: messages.controlsChrome.closeDialog,
     });
-    await user.click(keepWriting);
-    expect(router.push).not.toHaveBeenCalled();
+    await user.click(closeX);
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith("/"));
 
-    // The address is known now, so the next press asks for nothing.
+    router.push.mockClear();
     await user.click(button);
     await waitFor(() => expect(router.push).toHaveBeenCalledWith("/"));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
@@ -439,6 +439,20 @@ describe("Save and exit for someone logged in", () => {
       expect(draftSavedMessage.take()).not.toBeNull();
     },
   );
+
+  it("says Save and exit for the stored draft before the session answers", async () => {
+    const respond = vi.mocked(fetch).getMockImplementation()!;
+    vi.mocked(fetch).mockImplementation(async (input, init) =>
+      String(input).includes("session")
+        ? new Promise<Response>(() => {})
+        : respond(input, init),
+    );
+    openStep();
+    expect(await saveButton()).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: copy.exit }),
+    ).not.toBeInTheDocument();
+  });
 
   it("waits for the session when it is pressed before that answers", async () => {
     let answer = () => {};
