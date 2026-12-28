@@ -120,7 +120,7 @@ export function SelectInputView({
       {hint ? (
         <p
           id={hintId}
-          className={`text-x-small-paragraph ${
+          className={`measure-small text-small-paragraph ${
             error
               ? "text-[color:var(--color-content-default-negative-primary)]"
               : "text-[color:var(--color-content-default-tertiary)]"

@@ -2,10 +2,7 @@ import React from "react";
 import { describe, it, expect, vi } from "vitest";
 import RelatedArticles from "../../app/components/sections/RelatedArticles";
 import type { BlogPost } from "../../lib/content";
-import {
-  renderWithProviders as render,
-  screen,
-} from "../utils/test-utils";
+import { renderWithProviders as render, screen } from "../utils/test-utils";
 
 vi.mock("next/link", () => ({
   default: ({
@@ -115,7 +112,7 @@ describe("RelatedArticles", () => {
     expect(
       screen.getByRole("heading", { level: 2, name: "More articles" }),
     ).toHaveClass(
-      "font-bricolage-grotesque",
+      "section-title",
       "text-[var(--color-content-invert-primary)]",
     );
   });

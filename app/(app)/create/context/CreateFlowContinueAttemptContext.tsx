@@ -11,6 +11,8 @@ import {
 
 type CreateFlowContinueAttemptContextValue = {
   attempted: boolean;
+  /** Presses of the main button on this step. */
+  attempts: number;
   markAttempted: () => void;
   clearAttempted: () => void;
 };
@@ -23,12 +25,17 @@ export function CreateFlowContinueAttemptProvider({
 }: {
   children: ReactNode;
 }) {
-  const [attempted, setAttempted] = useState(false);
-  const markAttempted = useCallback(() => setAttempted(true), []);
-  const clearAttempted = useCallback(() => setAttempted(false), []);
+  const [attempts, setAttempts] = useState(0);
+  const markAttempted = useCallback(() => setAttempts((n) => n + 1), []);
+  const clearAttempted = useCallback(() => setAttempts(0), []);
   const value = useMemo(
-    () => ({ attempted, markAttempted, clearAttempted }),
-    [attempted, markAttempted, clearAttempted],
+    () => ({
+      attempted: attempts > 0,
+      attempts,
+      markAttempted,
+      clearAttempted,
+    }),
+    [attempts, markAttempted, clearAttempted],
   );
   return (
     <CreateFlowContinueAttemptContext.Provider value={value}>
@@ -42,6 +49,7 @@ export function useCreateFlowContinueAttempt(): CreateFlowContinueAttemptContext
   if (!value) {
     return {
       attempted: false,
+      attempts: 0,
       markAttempted: () => {},
       clearAttempted: () => {},
     };

@@ -42,6 +42,7 @@ function MultiSelectView({
   groupName,
   selectionMode,
   errorMessage,
+  errorLine,
   onCustomChipConfirm,
   onCustomChipClose,
   maxSelections,
@@ -56,7 +57,8 @@ function MultiSelectView({
     gapSize === "s" ? "gap-[var(--space-200)]" : "gap-[var(--space-300)]";
   const pressAreaClass =
     isSmall && gapSize === "m"
-      ? "relative before:absolute before:inset-x-0 before:-inset-y-[7px]"
+      ? // `card-edge` draws the chip's line with `::before`.
+        "relative after:absolute after:inset-x-0 after:-inset-y-[7px]"
       : "";
 
   // The open field replaces the button that opened it.
@@ -72,6 +74,14 @@ function MultiSelectView({
   const legendText = groupName?.trim();
   const Root = legendText ? "fieldset" : "div";
   const isRadioGroup = selectionMode === "single";
+  const error = errorMessage ? (
+    <p
+      className="w-full text-small-paragraph text-[color:var(--color-content-default-negative-primary)]"
+      role="alert"
+    >
+      {errorMessage}
+    </p>
+  ) : null;
 
   return (
     <Root
@@ -244,13 +254,27 @@ function MultiSelectView({
           <SentenceWithList text={note} />
         </p>
       ) : null}
-      {errorMessage ? (
-        <p
-          className={`w-full ${chipLabelClass} text-[color:var(--color-content-default-negative-primary)]`}
-          role="alert"
+      {errorLine === "kept" ? (
+        <div className="min-h-[1lh] w-full text-small-paragraph">{error}</div>
+      ) : error ? (
+        // No height, and no gap above it: a step that centers would move.
+        <div
+          className={`relative h-0 w-full ${
+            gapSize === "s"
+              ? "-mt-[var(--space-200)]"
+              : "-mt-[var(--space-300)]"
+          }`}
         >
-          {errorMessage}
-        </p>
+          <div
+            className={`pb-[var(--space-400)] ${
+              gapSize === "s"
+                ? "pt-[var(--space-200)]"
+                : "pt-[var(--space-300)]"
+            }`}
+          >
+            {error}
+          </div>
+        </div>
       ) : null}
     </Root>
   );

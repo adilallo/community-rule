@@ -1,6 +1,5 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
-import communityUpload from "../../messages/en/create/community/communityUpload.json";
 import confirmStakeholders from "../../messages/en/create/reviewAndComplete/confirmStakeholders.json";
 
 /**
@@ -108,10 +107,7 @@ for (const viewport of [
       await first.goto("/create/community-upload", {
         waitUntil: "networkidle",
       });
-      await first
-        .getByLabel(communityUpload.hintText)
-        .and(first.locator('input[type="file"]'))
-        .setInputFiles(PICTURE);
+      await first.locator('input[type="file"]').setInputFiles(PICTURE);
       let address = "";
       await expect
         .poll(async () => {

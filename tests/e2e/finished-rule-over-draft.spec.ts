@@ -1,5 +1,5 @@
 import { expect, type BrowserContext, type Page } from "@playwright/test";
-import upload from "../../messages/en/create/community/communityUpload.json";
+import upload from "../../messages/en/components/logoUpload.json";
 import completed from "../../messages/en/create/reviewAndComplete/completed.json";
 import question from "../../messages/en/components/draftQuestion.json";
 import { stageLogo, testWithStoredFiles as test } from "./helpers";

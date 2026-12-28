@@ -34,8 +34,6 @@ interface CreateFlowTwoColumnSelectShellProps {
    * name while it does.
    */
   lgScrollHeaderLabel?: string;
-  /** With `center`: the height of the errors shown now, as in `CreateFlowStepShell`. */
-  errorHeight?: string;
 }
 
 /** Whether an element holds more than it can show, kept up to date. */
@@ -82,7 +80,6 @@ export function CreateFlowTwoColumnSelectShell({
   titleSpace,
   startsAtTop = false,
   lgScrollHeaderLabel,
-  errorHeight,
 }: CreateFlowTwoColumnSelectShellProps) {
   const [headerRef, headerOverflows] = useOverflowsY();
   const headerScrolls = lgScrollHeaderLabel !== undefined;
@@ -93,7 +90,6 @@ export function CreateFlowTwoColumnSelectShell({
     <CreateFlowStepShell
       centered={!start || centeredBelowLg}
       titleSpace={titleSpace}
-      errorHeight={errorHeight}
       contentTopBelowMd={contentTopBelowMd}
       className={`${
         centeredBelowLg

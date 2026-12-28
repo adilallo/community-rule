@@ -272,16 +272,23 @@ describe("Top header chrome", () => {
     });
   });
 
-  it("puts Profile right after About, and leaves it out on Profile", () => {
+  it("puts Profile where Log in was, and keeps it as the current page on Profile", () => {
     const words = () =>
       screen.getAllByRole("link").map((link) => link.textContent);
-    const { unmount } = renderWithProviders(<Top folderTop={false} loggedIn />);
-    expect(words().slice(-3)).toEqual(["About", "Profile", "Create rule"]);
+    const profile = () =>
+      screen.getByRole("link", { name: /go to your profile/i });
+    const { unmount } = renderWithProviders(<Top folderTop={false} />);
+    expect(words().slice(-3)).toEqual(["About", "Log in", "Create rule"]);
     unmount();
+    const home = renderWithProviders(<Top folderTop={false} loggedIn />);
+    expect(words().slice(-3)).toEqual(["About", "Profile", "Create rule"]);
+    expect(profile()).not.toHaveAttribute("aria-current");
+    home.unmount();
     pathname.current = "/profile";
     try {
       renderWithProviders(<Top folderTop={false} loggedIn />);
-      expect(words().slice(-2)).toEqual(["About", "Create rule"]);
+      expect(words().slice(-3)).toEqual(["About", "Profile", "Create rule"]);
+      expect(profile()).toHaveAttribute("aria-current", "page");
     } finally {
       pathname.current = "/";
     }
@@ -301,9 +308,9 @@ describe("Top header chrome", () => {
   });
 
   it("gives Home the same boxes as every other page, plus the yellow tab", () => {
-    const draw = (folderTop: boolean) => {
+    const draw = (folderTop: boolean, loggedIn = false) => {
       const { container, unmount } = renderWithProviders(
-        <Top folderTop={folderTop} />,
+        <Top folderTop={folderTop} loggedIn={loggedIn} />,
       );
       const boxes = [...container.querySelectorAll("nav, [data-top]")].map(
         (element) => element.className,
@@ -317,6 +324,7 @@ describe("Top header chrome", () => {
     const home = draw(true);
     const other = draw(false);
     expect(home.boxes).toEqual(other.boxes);
+    expect(draw(true, true)).toEqual(home);
     expect(home.tab).toBeGreaterThan(0);
     expect(other.tab).toBe(0);
   });

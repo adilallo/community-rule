@@ -19,6 +19,7 @@ vi.mock("../../lib/create/uploadToServer", () => ({
 import {
   flushPendingCommunityAvatar,
   forgetFlushedCommunityAvatarUrl,
+  forgetRemovedCommunityAvatar,
   stateWithPendingCommunityAvatar,
 } from "../../lib/create/flushPendingCommunityAvatar";
 import { LOGO_DRAFT_KEY } from "../../lib/create/logoDraft";
@@ -104,6 +105,35 @@ describe("flushPendingCommunityAvatar", () => {
         communityAvatarFileName: "logo.png",
       }),
     ).resolves.toEqual({ ok: false, reason: "upload_failed" });
+  });
+
+  it("does not bring a removed logo back, whether it was sent or is on its way", async () => {
+    readPendingCommunityAvatarFile.mockResolvedValueOnce(pending);
+    uploadCreateFlowFile.mockResolvedValueOnce({ url: "/api/uploads/logo" });
+    await flushPendingCommunityAvatar();
+    readPendingCommunityAvatarFile.mockResolvedValue(null);
+    forgetRemovedCommunityAvatar();
+    await expect(flushPendingCommunityAvatar()).resolves.toEqual({
+      status: "none",
+    });
+
+    let finish = () => {};
+    readPendingCommunityAvatarFile.mockResolvedValueOnce(pending);
+    uploadCreateFlowFile.mockReturnValueOnce(
+      new Promise((resolve) => {
+        finish = () => resolve({ url: "/api/uploads/logo" });
+      }),
+    );
+    const flush = flushPendingCommunityAvatar();
+    await vi.waitFor(() =>
+      expect(uploadCreateFlowFile).toHaveBeenCalledTimes(2),
+    );
+    forgetRemovedCommunityAvatar();
+    finish();
+    await expect(flush).resolves.toEqual({ status: "none" });
+    await expect(flushPendingCommunityAvatar()).resolves.toEqual({
+      status: "none",
+    });
   });
 
   describe("when another draft takes over", () => {

@@ -852,7 +852,7 @@ describe("what is written while Save and exit is still saving", () => {
       await user.click(await saveButton());
       await fail();
       expect(
-        (await screen.findAllByText(messages.create.upload.errors.generic))
+        (await screen.findAllByText(messages.logoUpload.failed))
           .length,
       ).toBeGreaterThan(0);
       expect(router.push).not.toHaveBeenCalled();
@@ -861,7 +861,7 @@ describe("what is written while Save and exit is still saving", () => {
     });
 
     describe("and the upload fails during the save", () => {
-      const generic = messages.create.upload.errors.generic;
+      const failed = messages.logoUpload.failed;
       const ruleSaved = () => Response.json({ rule: { id: "rule-1" } });
 
       const targets = [
@@ -909,7 +909,7 @@ describe("what is written while Save and exit is still saving", () => {
             screen.queryByRole("button", { name: copy.saveAndExit }),
           ).toBeEnabled(),
         );
-        expect(screen.getAllByText(generic).length).toBeGreaterThan(0);
+        expect(screen.getAllByText(failed).length).toBeGreaterThan(0);
         expect(router.push).not.toHaveBeenCalled();
         expect(storedDraft().title).toMatch(DRAFT.title);
         expect(draftSavedMessage.take()).toBeNull();
@@ -1012,7 +1012,7 @@ describe("what is written while Save and exit is still saving", () => {
           await saveButton();
           await pickPicture(user);
           await fail();
-          await screen.findAllByText(generic);
+          await screen.findAllByText(failed);
           await expectNextPressLeaves(user, target);
         });
       });
@@ -1027,7 +1027,7 @@ describe("what is written while Save and exit is still saving", () => {
           document.querySelector<HTMLInputElement>('input[type="file"]')!,
           new File([], "oak.png", { type: "image/png" }),
         );
-        const words = messages.create.upload.errors.empty;
+        const words = messages.logoUpload.invalidType;
         await screen.findAllByText(words);
         await saves.answer(ok());
         await waitFor(() =>
@@ -1055,7 +1055,9 @@ describe("what is written while Save and exit is still saving", () => {
         await fail();
         saveDraft = ok;
         await saves.answer(ok());
-        expect(await screen.findByText(generic)).toBeVisible();
+        expect(
+          await screen.findByText(messages.create.upload.logoFailedTitle),
+        ).toBeVisible();
         expect(router.push).not.toHaveBeenCalled();
       });
 

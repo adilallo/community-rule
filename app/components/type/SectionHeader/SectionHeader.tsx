@@ -5,11 +5,6 @@ import { memo } from "react";
 interface SectionHeaderProps {
   title: string;
   subtitle: string;
-  /**
-   * Rule Stack keeps the phone heading up to 639 and sets its phone text at
-   * 14/20. Card Steps grows from 430 and keeps 18/24.
-   */
-  hasSmallPhoneText?: boolean;
   className?: string;
 }
 
@@ -18,24 +13,14 @@ interface SectionHeaderProps {
  * heading and its text take half the row each.
  */
 const SectionHeader = memo<SectionHeaderProps>(
-  ({ title, subtitle, hasSmallPhoneText = false, className = "" }) => (
+  ({ title, subtitle, className = "" }) => (
     <div
       className={`grid w-full gap-[var(--space-100)] lg:grid-cols-2 lg:items-baseline lg:gap-x-[var(--space-600)] ${className}`.trim()}
     >
-      <h2
-        className={`font-bricolage-grotesque text-medium-heading text-[color:var(--color-content-default-primary)] lg:max-w-[571px] ${
-          hasSmallPhoneText ? "md:text-large-heading" : "sm:text-large-heading"
-        }`}
-      >
+      <h2 className="section-title text-[color:var(--color-content-default-primary)] lg:max-w-[571px]">
         {title}
       </h2>
-      <p
-        className={`text-[color:var(--color-content-default-tertiary)] ${
-          hasSmallPhoneText
-            ? "text-small-paragraph md:text-large-paragraph"
-            : "text-large-paragraph"
-        }`}
-      >
+      <p className="body-text text-[color:var(--color-content-default-tertiary)]">
         {subtitle}
       </p>
     </div>

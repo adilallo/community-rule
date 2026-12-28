@@ -11,7 +11,6 @@ const VERTICAL = {
     title: "md:sr-only",
     gone: "md:hidden",
     coverHeading: "md:order-last md:block md:w-full",
-    description: "md:text-small-paragraph",
     cover: "md:w-full",
   },
   lg: {
@@ -20,7 +19,6 @@ const VERTICAL = {
     title: "lg:sr-only",
     gone: "lg:hidden",
     coverHeading: "lg:order-last lg:block lg:w-full",
-    description: "lg:text-small-paragraph",
     cover: "lg:w-full",
   },
 } as const;
@@ -76,15 +74,13 @@ function ZineCardView({
       >
         {/* The cover is drawn with its title, so the text gives way to it. */}
         <h3
-          className={`font-bricolage-grotesque text-xx-small-display ${
+          className={`part-title ${
             coverIsTitle ? vertical.gone : vertical.title
           }`}
         >
           {title}
         </h3>
-        <p className={`text-x-small-paragraph ${vertical.description}`}>
-          {description}
-        </p>
+        <p className="text-small-paragraph">{description}</p>
         <p className="text-x-small-paragraph">{dateLine}</p>
       </div>
       {/* eslint-disable-next-line @next/next/no-img-element */}

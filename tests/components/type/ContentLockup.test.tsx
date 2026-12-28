@@ -56,7 +56,7 @@ describe("ContentLockup", () => {
     );
     expect(
       screen.getByText("Help your community make important decisions."),
-    ).toHaveClass("text-small-paragraph", "md:text-large-paragraph");
+    ).toHaveClass("body-text");
   });
 
   it.each([
@@ -124,15 +124,17 @@ describe("ContentLockup", () => {
       name: "Still have questions?",
     });
     expect(title.tagName).toBe("H2");
-    expect(title).toHaveClass("text-medium-heading", "md:text-x-large-heading");
+    expect(title).toHaveClass("section-title");
     expect(
       screen.queryByRole("heading", {
         name: "Get answers from an experienced organizer",
       }),
     ).not.toBeInTheDocument();
-    expect(
-      screen.getByText("Get answers from an experienced organizer").tagName,
-    ).toBe("P");
+    const subtitle = screen.getByText(
+      "Get answers from an experienced organizer",
+    );
+    expect(subtitle.tagName).toBe("P");
+    expect(subtitle).toHaveClass("body-text", "mx-auto");
   });
 
   it("stacks hero titleContent and wraps about titleContent", () => {
