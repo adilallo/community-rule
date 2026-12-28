@@ -707,6 +707,7 @@ describe("useCreateFlowExit", () => {
   describe("people taken off the invitation list", () => {
     const state: CreateFlowState = {
       editingPublishedRuleId: "rule-1",
+      cardsKeepingStoredWords: {},
       serverDraftRevision: "2026-12-20T10:00:00.000Z",
       stakeholderEmails: ["sam@example.org", "ana@example.org"],
       failedInviteEmails: ["ana@example.org"],
