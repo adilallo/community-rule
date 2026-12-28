@@ -3,6 +3,7 @@ import {
   placeAnswerFrom,
   placeButton,
   savedPlaceAfter,
+  type PlaceAnswer,
   type SavedPlace,
 } from "../../app/(app)/create/utils/placeAnswer";
 import { BOULDER_COLORADO, LEEDS } from "../fixtures/places";
@@ -43,14 +44,40 @@ describe("placeAnswerFrom", () => {
 describe("placeButton", () => {
   it("follows the pick and where the question was opened", () => {
     const open = { words: "Boul", picked: null };
-    expect(placeButton(open, false)).toBe("skip");
-    expect(placeButton(open, true)).toBe("confirm");
-    expect(placeButton({ words: "Leeds", picked: "own" }, false)).toBe(
+    expect(placeButton(open, {}, false)).toBe("skip");
+    expect(placeButton(open, listed, false)).toBe("skip");
+    expect(placeButton(open, listed, true)).toBe("confirm");
+    expect(placeButton({ words: "Leeds", picked: "own" }, {}, false)).toBe(
       "confirmPlace",
     );
-    expect(placeButton({ words: LEEDS.label, picked: LEEDS }, true)).toBe(
+    expect(placeButton({ words: LEEDS.label, picked: LEEDS }, {}, true)).toBe(
       "confirmPlace",
     );
+  });
+
+  it.each(["", "   "])("confirms an emptied field (%j)", (words) => {
+    const empty = { words, picked: null };
+    expect(placeButton(empty, listed, false)).toBe("confirmPlace");
+    expect(placeButton(empty, typed, false)).toBe("confirmPlace");
+    expect(placeButton(empty, listed, true)).toBe("confirm");
+    expect(placeButton(empty, {}, false)).toBe("skip");
+    expect(placeButton(empty, { communityLocation: " " }, false)).toBe("skip");
+  });
+
+  it("never says Skip when a press would change what is saved", () => {
+    const answers: PlaceAnswer[] = [
+      { words: "", picked: null },
+      { words: "Den", picked: null },
+      { words: "Den", picked: "own" },
+      { words: LEEDS.label, picked: LEEDS },
+    ];
+    for (const saved of [{}, typed, listed])
+      for (const answer of answers)
+        if (placeButton(answer, saved, false) === "skip")
+          expect(savedPlaceAfter(answer, saved, false)).toEqual({
+            ...nothing,
+            ...saved,
+          });
   });
 });
 

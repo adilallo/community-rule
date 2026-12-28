@@ -202,7 +202,7 @@ function TopView({
             data-top="logo"
           >
             {folderTop ? (
-              <TabPiece className="-left-[var(--space-300)] right-0 rounded-tl-[var(--radius-400)] md:rounded-tl-[var(--radius-500)] md:-left-[var(--space-400)] lg:-left-[var(--space-1000)]" />
+              <TabPiece className="-left-[var(--space-300)] right-0 rounded-tl-[var(--radius-400)] sm:-left-[var(--space-250)] md:rounded-tl-[var(--radius-500)] md:-left-[var(--space-400)] lg:-left-[var(--space-1000)]" />
             ) : null}
             <Logo
               size="topNav"
