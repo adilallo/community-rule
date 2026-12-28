@@ -177,3 +177,17 @@ export const stageLogo = (page: Page) =>
       }),
     ONE_PIXEL_PNG,
   );
+
+/** Where the letters of an element's first line stand, from the top of the screen. */
+export const baseline = (locator: Locator) =>
+  locator.evaluate((el) => {
+    const mark = document.createElement("span");
+    mark.style.cssText = "display:inline-block;width:0;height:0";
+    const text = document
+      .createTreeWalker(el, NodeFilter.SHOW_TEXT)
+      .nextNode()!;
+    text.parentNode!.insertBefore(mark, text);
+    const { bottom } = mark.getBoundingClientRect();
+    mark.remove();
+    return bottom;
+  });
