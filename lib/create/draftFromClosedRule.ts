@@ -4,7 +4,7 @@ const UPLOAD_PATH = /^\/api\/uploads\/[0-9a-f-]{36}$/i;
 const UPLOAD_PATHS_IN_TEXT = /\/api\/uploads\/[0-9a-f-]{36}/gi;
 
 /** Only a clear 404 counts: a file nobody could look up may still be there. */
-async function isFileGone(path: string): Promise<boolean> {
+export async function isFileGone(path: string): Promise<boolean> {
   try {
     const res = await fetch(path, {
       method: "GET",
