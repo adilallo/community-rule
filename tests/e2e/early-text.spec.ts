@@ -60,12 +60,9 @@ async function openAndType(
     await route.continue();
   });
   await page.goto(path, { waitUntil: "commit" });
-  // Autofocus can land between `fill`'s focus and its text, which then goes to
-  // the wrong box. WebKit may not focus the box on the name and Invite steps
-  // before the scripts arrive, so a test for a second box there must retry.
-  if (path !== "/create/community-name" && path !== INVITE) {
-    await expect(page.locator("[autofocus]")).toBeFocused();
-  }
+  // Don't wait for a focus or a click here: WebKit draws a page with little text
+  // only once it has loaded. Autofocus can still land between `fill`'s focus and
+  // its text, so on a step with a second box `type` must retry.
   await type();
   const loaded = page.waitForLoadState("networkidle");
   release();
@@ -79,7 +76,10 @@ for (const { path, typed } of steps) {
     page,
   }) => {
     await openAndType(page, path, async () => {
-      for (const [name, [, text]] of boxes) await box(page, name).fill(text);
+      for (const [name, [, text]] of boxes) {
+        await box(page, name).fill(text);
+        await expect(box(page, name)).toHaveValue(text);
+      }
     });
     for (const [name, [field, text]] of boxes) {
       await expect(box(page, name)).toHaveValue(text);
