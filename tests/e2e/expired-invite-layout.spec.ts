@@ -23,8 +23,9 @@ test("the expired invitation page is drawn at 390 by 844", async ({ page }) => {
   const disc = await box(heading.locator("xpath=../preceding-sibling::*[1]"));
   expect.soft(disc).toEqual({ x: 20, y: 110, width: 56, height: 56 });
   expect.soft(words.y).toBeCloseTo(198, 0);
-  await expect.soft(heading).toHaveCSS("font-size", "32px");
-  expect.soft(words.height).toBeCloseTo(40, 0);
+  await expect.soft(heading).toHaveCSS("font-size", "28px");
+  expect.soft(words.height).toBeCloseTo(36, 0);
+  await expect.soft(home).toHaveCSS("font-size", "14px");
 
   const input = await box(field);
   const send = await box(button);
@@ -39,6 +40,19 @@ test("the expired invitation page is drawn at 390 by 844", async ({ page }) => {
   const link = await box(home);
   expect.soft(link.x + link.width / 2).toBeCloseTo(195, 0);
   expect.soft(link.y + link.height).toBeLessThanOrEqual(844);
+});
+
+test("the expired invitation page has its larger title at 1280", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const { heading, home } = parts(page);
+  await expect.soft(heading).toHaveCSS("font-size", "36px");
+  await expect.soft(heading).toHaveCSS("line-height", "44px");
+  await expect
+    .soft(page.getByText("Email address", { exact: true }))
+    .toHaveCSS("font-weight", "500");
+  await expect.soft(home).toHaveCSS("font-size", "14px");
 });
 
 test("everything on the expired invitation page can be reached in a short window", async ({

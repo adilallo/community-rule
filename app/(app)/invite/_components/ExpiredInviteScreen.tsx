@@ -77,7 +77,7 @@ export function ExpiredInviteScreen() {
             <h1
               ref={headingRef}
               tabIndex={-1}
-              className="font-bricolage-grotesque text-large-heading text-[var(--color-content-default-primary)] outline-none"
+              className="font-bricolage-grotesque text-medium-heading text-[var(--color-content-default-primary)] outline-none md:text-x-large-heading"
             >
               {heading.title}
             </h1>
@@ -94,7 +94,7 @@ export function ExpiredInviteScreen() {
               }}
               noValidate
             >
-              <div>
+              <div className="[&_label]:font-medium">
                 <TextInput
                   label={t("emailLabel")}
                   placeholder={t("emailPlaceholder")}
@@ -142,7 +142,7 @@ export function ExpiredInviteScreen() {
           )}
           <Link
             href="/"
-            className="mt-auto self-center text-medium-paragraph text-[var(--color-content-default-secondary)] underline underline-offset-[3px] md:mt-0 md:self-start"
+            className="mt-auto self-center text-small-paragraph text-[var(--color-content-default-secondary)] underline underline-offset-[3px] md:mt-0 md:self-start"
           >
             {t("backToHome")}
           </Link>

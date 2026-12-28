@@ -29,6 +29,16 @@ describe("/invite/confirm", () => {
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(title);
   });
 
+  it.each([
+    ["a-token-value-long-enough", "← Back to home"],
+    ["cut", "Back to home"],
+  ])("has a way back to the home page (%s)", async (token, name) => {
+    renderWithProviders(await InviteConfirmPage(query({ token })));
+    for (const link of screen.getAllByRole("link", { name })) {
+      expect(link).toHaveAttribute("href", "/");
+    }
+  });
+
   it("passes the site name on to every invitation page's tab", () => {
     expect(layoutMetadata.title).toEqual({
       default: "Invitation",

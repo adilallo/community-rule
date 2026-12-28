@@ -47,7 +47,7 @@ export default async function InviteConfirmPage({ searchParams }: PageProps) {
       action={inviteVerifyPath(token, { copy: opensCopy })}
       token={token}
       backHref="/"
-      backLabel={copy.backToHome}
+      backLabel={copy.confirmBackToHome}
       missingTitle={copy.confirmMissingTitle}
       missingDescription={copy.confirmMissingDescription}
       missingHref="/"
