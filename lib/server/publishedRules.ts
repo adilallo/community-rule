@@ -103,7 +103,9 @@ function toPublicRule(row: {
     id: row.id,
     title: row.title,
     summary: row.summary,
-    document: withoutExtraSections(withoutPickedPlace(row.document)),
+    document: withoutHowToSuggestChanges(
+      withoutExtraSections(withoutPickedPlace(row.document)),
+    ),
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
     isListed: isListedPublishedRule({ visibility: row.visibility }),
@@ -114,7 +116,9 @@ function toPublicRule(row: {
 function documentForReader<T>(document: T): T {
   return withoutTypeAndPlace(
     withoutExtraSections(
-      withoutPickedPlace(withoutLibraryWordingRecord(document)),
+      withoutPickedPlace(
+        withoutLibraryWordingRecord(withoutHowToSuggestChanges(document)),
+      ),
     ),
   );
 }
@@ -150,17 +154,11 @@ async function resolveAccessForRow(opts: {
     access.holdsGuestClaim && row.userId == null;
   const viewerIsOwner = signedInOwner || guestStillHoldsUnclaimedRule;
   return {
-    // Only the owner edits and republishes, which is all the record is for. How
-    // to suggest a change is for the people invited, who read at /invite.
+    // Only the owner edits and republishes, which is all the record is for.
     rule: toPublicRule(
       viewerIsOwner
         ? row
-        : {
-            ...row,
-            document: withoutHowToSuggestChanges(
-              documentForReader(row.document),
-            ),
-          },
+        : { ...row, document: documentForReader(row.document) },
     ),
     viewerIsOwner,
     viewerIsInvited:

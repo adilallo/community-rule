@@ -374,6 +374,8 @@ export async function publishRule(input: {
   document: Record<string, unknown>;
   communityPlace?: CommunityPlace;
   stakeholderEmails?: string[];
+  /** For this send only. It never becomes part of the Rule. */
+  inviteMessage?: string;
   /** The saved draft and the answers this Rule was made from. */
   draft?: { revision?: string; answers: string };
   /** A guest's id for this draft, so a second press finds the first one's Rule. */
@@ -424,7 +426,12 @@ export async function publishRule(input: {
         document: input.document,
         communityPlace: input.communityPlace,
         ...(input.stakeholderEmails?.length
-          ? { stakeholderEmails: input.stakeholderEmails }
+          ? {
+              stakeholderEmails: input.stakeholderEmails,
+              ...(input.inviteMessage
+                ? { inviteMessage: input.inviteMessage }
+                : {}),
+            }
           : {}),
         ...(input.finishId
           ? { finishId: input.finishId, finishPressedAt: input.finishPressedAt }
@@ -808,6 +815,7 @@ function mailFailedFrom(data: unknown): { mailFailed?: true } {
 export async function addRuleStakeholder(
   ruleId: string,
   email: string,
+  message?: string,
 ): Promise<RuleStakeholderMutationResult> {
   const limit = timeLimit(REQUEST_TIMEOUT_MS);
   try {
@@ -818,7 +826,7 @@ export async function addRuleStakeholder(
         credentials: "include",
         headers: jsonHeaders,
         signal: limit.signal,
-        body: JSON.stringify({ email }),
+        body: JSON.stringify({ email, ...(message ? { message } : {}) }),
       },
     );
     if (res.ok) return { ok: true };
@@ -857,36 +865,6 @@ export async function deleteRuleStakeholder(
       ok: false as const,
       error: readApiErrorMessage(data),
       status: res.status,
-    };
-  } catch {
-    return {
-      ok: false as const,
-      error: DRAFT_SAVE_NETWORK_ERROR,
-      status: 0,
-    };
-  } finally {
-    limit.clear();
-  }
-}
-
-export async function resendRuleStakeholderInvite(
-  ruleId: string,
-  stakeholderId: string,
-): Promise<RuleStakeholderMutationResult> {
-  const limit = timeLimit(REQUEST_TIMEOUT_MS);
-  try {
-    const res = await fetch(
-      `/api/rules/${encodeURIComponent(ruleId)}/stakeholders/${encodeURIComponent(stakeholderId)}/resend`,
-      { method: "POST", credentials: "include", signal: limit.signal },
-    );
-    if (res.ok) return { ok: true };
-    const data = await safeParseJsonResponse(res);
-    return {
-      ok: false as const,
-      error: readApiErrorMessage(data),
-      status: res.status,
-      retryAfterMs: retryAfterFromResponse(res, data),
-      ...mailFailedFrom(data),
     };
   } catch {
     return {

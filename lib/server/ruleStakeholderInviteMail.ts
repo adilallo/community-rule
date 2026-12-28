@@ -1,10 +1,8 @@
 import { ASSETS, getAssetPath } from "../assetUtils";
 import { mailLegalFooterHtml, mailLegalFooterUrls } from "./mailLegalFooter";
 import { MAIL_PHONE_STYLE } from "./mailPhoneStyle";
-import {
-  howToSuggestChangesSentence,
-  onOneLine,
-} from "../create/howToSuggestChanges";
+import { onOneLine } from "../create/howToSuggestChanges";
+import { tidyInviteMessage } from "../create/inviteMessage";
 import {
   clipCommunityInviteDescription,
   communityInviteInitials,
@@ -74,6 +72,8 @@ export type RuleStakeholderInviteMailInput = {
   communityName: string;
   inviterEmail: string;
   agreement: InviteAgreement;
+  /** Belongs to one send. Mails sent later for the same person have none. */
+  message?: string;
   summary?: string | null;
   document?: unknown;
   /** The community's logo, sent along as {@link INVITE_LOGO_CID}. Without it the card shows initials. */
@@ -101,10 +101,9 @@ export function buildRuleStakeholderInviteMail(
   const countsLabel = inviteRuleCountsLabel(input.document);
   const subject = `Read ${possessive} Rule`;
   const intro = `${inviterEmail} invited you. This Rule sets out how the community talks, who belongs, how it decides and what happens when people disagree. ${agreementLine(input.agreement)}`;
-  const suggest = `${SUGGEST_LEAD} ${
-    howToSuggestChangesSentence(input.document) ||
-    "Bring it to the next meeting."
-  }`;
+  const message = tidyInviteMessage(input.message);
+  const from = `From ${inviterEmail}`;
+  const suggest = `${SUGGEST_LEAD} Reply to this email to tell ${inviterEmail} or bring it to your next meeting.`;
   const privacy = `Every Rule starts private. Only the people ${communityName} invites can read it until the person who made it turns on a link that anyone can open. A Rule is public and featured only when a community asks us in writing.`;
   const ownLink =
     "This link is only for you. It works once. Anyone who opens it will be logged in as you, so do not forward this email. To read the Rule again, log in at communityrule.info with this address.";
@@ -119,6 +118,7 @@ export function buildRuleStakeholderInviteMail(
     "",
     intro,
     "",
+    ...(message ? [from, message, ""] : []),
     "Read the Rule",
     verifyUrl,
     "",
@@ -141,6 +141,8 @@ export function buildRuleStakeholderInviteMail(
   const html = inviteHtml({
     subject,
     intro,
+    message,
+    from,
     verifyUrl,
     copyUrl,
     communityName,
@@ -164,6 +166,8 @@ export function buildRuleStakeholderInviteMail(
 function inviteHtml(opts: {
   subject: string;
   intro: string;
+  message: string;
+  from: string;
   verifyUrl: string;
   copyUrl: string;
   communityName: string;
@@ -182,6 +186,19 @@ function inviteHtml(opts: {
 }): string {
   const heading = escapeHtml(opts.subject);
   const intro = escapeHtml(opts.intro);
+  const messageHtml = opts.message
+    ? `
+            <table role="presentation" cellpadding="0" cellspacing="0">
+              <tr>
+                <td style="border-left:1px solid #000000;padding:0 0 0 16px;">
+                  <p style="margin:0 0 4px;font-family:Inter,Arial,sans-serif;font-size:16px;line-height:24px;font-weight:500;color:#000000;">${escapeHtml(opts.from)}</p>
+                  <p style="margin:0;font-family:Inter,Arial,sans-serif;font-size:16px;line-height:24px;color:#303030;">${escapeHtml(
+                    opts.message,
+                  ).replace(/\n/g, "<br />")}</p>
+                </td>
+              </tr>
+            </table>`
+    : "";
   const verifyHref = escapeHtml(opts.verifyUrl);
   const copyHref = escapeHtml(opts.copyUrl);
   const name = escapeHtml(opts.communityName);
@@ -235,8 +252,8 @@ ${MAIL_PHONE_STYLE}
         <tr>
           <td class="mail-side" style="padding:40px 32px 56px;">
             <h1 class="mail-heading" style="margin:0 0 16px;font-family:'Bricolage Grotesque',Arial,sans-serif;font-size:36px;line-height:44px;font-weight:700;color:#000000;">${heading}</h1>
-            <p style="margin:0 0 32px;font-family:Inter,Arial,sans-serif;font-size:16px;line-height:24px;color:#303030;">${intro}</p>
-            <p style="margin:0 0 16px;">
+            <p style="margin:0 0 ${opts.message ? "16px" : "32px"};font-family:Inter,Arial,sans-serif;font-size:16px;line-height:24px;color:#303030;">${intro}</p>${messageHtml}
+            <p style="margin:${opts.message ? "32px" : "0"} 0 16px;">
               <a href="${verifyHref}" class="mail-button" style="display:inline-block;background:#141414;color:#ffffff;font-family:Inter,Arial,sans-serif;font-size:16px;line-height:20px;font-weight:500;text-decoration:none;border-radius:9999px;padding:12px 16px;">Read the Rule</a>
             </p>
             <p style="margin:0 0 4px;font-family:Inter,Arial,sans-serif;font-size:14px;line-height:20px;color:#464646;">Or paste this link into a browser</p>

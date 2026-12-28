@@ -601,16 +601,26 @@ test("every value shows at 1280 by 800 without scrolling", async ({ page }) => {
   ).toBeLessThanOrEqual(0);
 });
 
-for (const [step, width, height] of [
-  ["core-values", 1280, 460],
-  ["confirm-stakeholders", 1280, 800],
-] as const) {
-  test(`the title on ${step} starts at the top at ${width} by ${height}`, async ({
+test("the title on core-values starts at the top at 1280 by 460", async ({
+  page,
+}) => {
+  await open(page, "core-values", 1280, 460);
+  const { top } = await edges(page.getByRole("main"));
+  expect(Math.round((await edges(heading(page))).top - top)).toBe(28);
+});
+
+for (const [width, height] of [
+  [1024, 768],
+  [1280, 800],
+]) {
+  test(`the Invite title and message sit in the middle at ${width}`, async ({
     page,
   }) => {
-    await open(page, step, width, height);
-    const { top } = await edges(page.getByRole("main"));
-    expect(Math.round((await edges(heading(page))).top - top)).toBe(28);
+    await open(page, "confirm-stakeholders", width, height);
+    const { middle } = await edges(page.getByRole("main"));
+    expect(Math.abs((await edges(heading(page))).middle - middle)).toBeLessThan(
+      1,
+    );
   });
 }
 

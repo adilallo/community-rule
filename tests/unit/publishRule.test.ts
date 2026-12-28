@@ -150,6 +150,27 @@ describe("publishRule", () => {
     });
   });
 
+  it("sends a message only together with addresses", async () => {
+    const fetchMock = vi.fn(
+      async (_url: string, _init: RequestInit) =>
+        new Response(JSON.stringify({ rule: { id: "r1", title: "T" } })),
+    );
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+    const inviteMessage = "We meet Sunday.";
+    const stakeholderEmails = ["rosa@example.org"];
+    await publishRule({ ...input, stakeholderEmails, inviteMessage });
+    await publishRule({ ...input, stakeholderEmails, inviteMessage: "" });
+    await publishRule({ ...input, inviteMessage });
+
+    expect(
+      fetchMock.mock.calls.map(([, init]) => JSON.parse(String(init.body))),
+    ).toEqual([
+      { ...input, stakeholderEmails, inviteMessage },
+      { ...input, stakeholderEmails },
+      input,
+    ]);
+  });
+
   it("names the draft it finishes and leaves out a time it cannot read", async () => {
     const fetchMock = vi.fn(
       async (_url: string, _init: RequestInit) =>

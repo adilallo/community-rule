@@ -16,6 +16,7 @@ export function CreateFlowFooterView({
   proportionBarProgress = "1-0",
   onBackClick,
   backDisabled = false,
+  isBackReadable = false,
   smallBackOnPhones = false,
   className = "",
   footerAriaLabel,
@@ -57,8 +58,11 @@ export function CreateFlowFooterView({
               className={
                 smallBackOnPhones ? CREATE_FLOW_SMALL_FOOTER_BUTTON_CLASS : ""
               }
-              onClick={onBackClick}
-              disabled={backDisabled}
+              onClick={
+                backDisabled ? (event) => event.preventDefault() : onBackClick
+              }
+              disabled={backDisabled && !isBackReadable}
+              aria-disabled={backDisabled || undefined}
             >
               {backLabel}
             </Button>

@@ -1,5 +1,6 @@
 import { isDeepStrictEqual } from "node:util";
 import type { Prisma } from "@prisma/client";
+import { withoutHowToSuggestChanges } from "../create/howToSuggestChanges";
 import { withoutPickedPlace } from "../create/publishedRuleAnalytics";
 import { withoutExtraSections } from "../create/withoutExtraSections";
 
@@ -28,8 +29,10 @@ export async function savedRuleWithContent(
   });
   return candidates.find((rule) =>
     isDeepStrictEqual(
-      withoutExtraSections(withoutPickedPlace(rule.document)),
-      body.document,
+      withoutHowToSuggestChanges(
+        withoutExtraSections(withoutPickedPlace(rule.document)),
+      ),
+      withoutHowToSuggestChanges(body.document),
     ),
   );
 }
