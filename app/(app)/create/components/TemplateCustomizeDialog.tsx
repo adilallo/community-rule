@@ -8,8 +8,7 @@
  */
 
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
-import Button from "../../../components/buttons/Button";
-import Icon from "../../../components/asset/icon";
+import LogoUpload from "../../../components/controls/LogoUpload";
 import TextInput from "../../../components/controls/TextInput";
 import TextArea from "../../../components/controls/TextArea";
 import Create from "../../../components/modals/Create";
@@ -18,7 +17,8 @@ import { useMessages, useTranslation } from "../../../contexts/MessagesContext";
 import { COMMUNITY_TITLE_FIELD_MAX_LENGTH } from "./FinalReviewTitleEditModal";
 import { COMMUNITY_CONTEXT_FIELD_MAX_LENGTH } from "./FinalReviewCommunityContextEditModal";
 import { useBeforeUnloadGuard } from "../../../hooks/useBeforeUnloadGuard";
-import { useCommunityAvatarUpload } from "../hooks/useCommunityAvatarUpload";
+import { useCommunityLogoUpload } from "../context/CommunityLogoUploadContext";
+import { useCreateFlow } from "../context/CreateFlowContext";
 import { usePlaceField } from "../hooks/usePlaceField";
 import {
   placeAnswerFrom,
@@ -109,7 +109,9 @@ export function TemplateCustomizeDialog({
   const tName = useTranslation("create.community.communityName");
   const tDialogs = useTranslation("common.dialogs");
   const tContext = useTranslation("create.community.communityContext");
-  const { fileInputRef, ...avatar } = useCommunityAvatarUpload();
+  const { state } = useCreateFlow();
+  const logo = useCommunityLogoUpload();
+  const hasStartedLogoRef = useRef(false);
 
   const [title, setTitle] = useState(initialTitle);
   const [description, setDescription] = useState(initialDescription);
@@ -122,6 +124,7 @@ export function TemplateCustomizeDialog({
   useEffect(() => {
     if (!isOpen) {
       setAttempted(false);
+      hasStartedLogoRef.current = false;
       return;
     }
     setTitle(initialTitle);
@@ -158,9 +161,9 @@ export function TemplateCustomizeDialog({
 
   const trimmedTitle = title.trim();
   const nameError = !hideName && attempted && trimmedTitle.length === 0;
-  const canContinue =
-    (hideName ? initialTitle.trim().length > 0 : trimmedTitle.length > 0) &&
-    !avatar.busy;
+  const canContinue = hideName
+    ? initialTitle.trim().length > 0
+    : trimmedTitle.length > 0;
 
   const nameCount = tName("characterCountTemplate")
     .replace("{current}", String(title.length))
@@ -176,6 +179,7 @@ export function TemplateCustomizeDialog({
       if (trimmedTitle.length === 0) nameRef.current?.focus();
       return;
     }
+    if (!hideLogo) logo.forgetFailure();
     onContinue({
       title: hideName ? initialTitle.trim() : trimmedTitle,
       communityContext: hideDescription
@@ -193,9 +197,13 @@ export function TemplateCustomizeDialog({
     place.words !== (initialPlace.communityLocation ?? "");
   // A name already given is enough to continue without typing anything.
   const readyToContinue = isDirty || initialTitle.trim().length > 0;
+  const leave = () => {
+    if (hasStartedLogoRef.current) logo.cancel();
+    onClose();
+  };
   const requestClose = () => {
     if (isDirty) setIsAsking(true);
-    else onClose();
+    else leave();
   };
   useBeforeUnloadGuard(isOpen && isDirty);
 
@@ -212,7 +220,6 @@ export function TemplateCustomizeDialog({
       changedMessage={tDialogs("canContinue")}
       cancelButtonText={copy.cancel}
       nextButtonText={copy.continue}
-      nextButtonDisabled={avatar.busy}
       onCancel={requestClose}
       nextButtonForm={formId}
     >
@@ -244,36 +251,23 @@ export function TemplateCustomizeDialog({
           <InputLabel
             label={copy.logoLabel}
             size="s"
-            palette="default"
+            tone="primary"
           />
-          <div className="flex items-center gap-[12px]">
-            <input
-              ref={fileInputRef}
-              type="file"
-              className="sr-only"
-              tabIndex={-1}
-              accept={avatar.accept}
-              aria-label={copy.upload}
-              onChange={(event) => void avatar.handleFileChange(event)}
-            />
-            <Button
-              type="button"
-              buttonType="outline"
-              palette="default"
-              size="small"
-              leadingIcon={<Icon name="image" size={12} />}
-              disabled={avatar.busy}
-              onClick={avatar.handlePickFile}
-            >
-              {copy.upload}
-            </Button>
-            <p className="min-w-0 flex-1 text-x-small-label text-[color:var(--color-content-default-secondary)]">
-              {avatar.errorMessage ??
-                (avatar.fileName && avatar.displaySrc
-                  ? avatar.fileName
-                  : copy.logoHint)}
-            </p>
-          </div>
+          <LogoUpload
+            layout="field"
+            label={copy.logoLabel}
+            communityName={title}
+            logoUrl={state.communityAvatarUrl}
+            status={logo.status}
+            hint={copy.logoHint}
+            onFile={(file) => {
+              hasStartedLogoRef.current = true;
+              logo.start(file);
+            }}
+            onCancel={logo.cancel}
+            onRetry={logo.retry}
+            onRemove={logo.remove}
+          />
         </div>
         )}
         {hideDescription ? null : (
@@ -325,7 +319,7 @@ export function TemplateCustomizeDialog({
       cancelButtonText={copy.leave.leave}
       onCancel={() => {
         setIsAsking(false);
-        onClose();
+        leave();
       }}
       nextButtonText={copy.leave.keep}
       onNext={() => setIsAsking(false)}

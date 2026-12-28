@@ -1,8 +1,7 @@
 "use client";
 
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
 import {
-  CREATE_FLOW_ERROR_HEIGHT,
   CREATE_FLOW_NOTICES_HEIGHT,
   CREATE_FLOW_NOTICES_ID,
 } from "./createFlowLayoutTokens";
@@ -20,11 +19,10 @@ const contentTopBelowMdClass: Record<CreateFlowContentTopBelowMd, string> = {
  * Two spaces that share what is left, so a step that fits is centered, with
  * the space above its title's words (`--title-space`) as part of it. The upper
  * one never gets smaller than what puts the title 115 from the top of the
- * screen (93 under 640), so a longer step starts there and scrolls. An error
- * takes its height from the space under the step only.
+ * screen (93 under 640), so a longer step starts there and scrolls.
  */
 const CENTERED_CLASS =
-  "min-h-[calc(100%+var(--create-flow-notices-height,0px))] before:min-h-[39px] before:flex-[1_0_calc(var(--title-space,0px)+var(--create-flow-error-height,0px)/2)] md:before:min-h-[43px] after:-mb-[calc(var(--create-flow-error-height,0px)/2)] after:min-h-[calc(var(--space-600)+var(--create-flow-error-height,0px)/2)] after:flex-[1_0_0px]";
+  "min-h-[calc(100%+var(--create-flow-notices-height,0px))] before:min-h-[39px] before:flex-[1_0_var(--title-space,0px)] md:before:min-h-[43px] after:min-h-[var(--space-600)] after:flex-[1_0_0px]";
 
 /**
  * The design's title box has room above its words, and the box is what it
@@ -73,11 +71,6 @@ interface CreateFlowStepShellProps {
    * an error. It takes no part in the centering, so the title stays in place.
    */
   below?: ReactNode;
-  /**
-   * With `centered`: the height, as a CSS length, of the errors that stand
-   * between the answers now. The title then stays where it was without them.
-   */
-  errorHeight?: string;
   contentTopBelowMd?: CreateFlowContentTopBelowMd;
   className?: string;
 }
@@ -92,7 +85,6 @@ export function CreateFlowStepShell({
   centered = false,
   titleSpace = "none",
   below,
-  errorHeight,
   contentTopBelowMd = "none",
   className = "",
 }: CreateFlowStepShellProps) {
@@ -102,11 +94,6 @@ export function CreateFlowStepShell({
   return (
     <div
       ref={centered ? keepHeightUnderNotices : undefined}
-      style={
-        centered && errorHeight
-          ? ({ [CREATE_FLOW_ERROR_HEIGHT]: errorHeight } as CSSProperties)
-          : undefined
-      }
       className={`page-container flex min-w-0 shrink-0 flex-col items-center ${top} ${className}`.trim()}
     >
       {children}

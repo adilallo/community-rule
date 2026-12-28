@@ -29,6 +29,7 @@ import {
 } from "../../../../lib/create/readStoredWords";
 import { emptyRuleAgreement } from "../../../../lib/ruleAgreement";
 import messages from "../../../../messages/en/index";
+import type { SettledCommunityLogo } from "../context/CommunityLogoUploadContext";
 import type { CreateFlowState } from "../types";
 import {
   CREATE_FLOW_COMPLETED_CELEBRATE_QUERY,
@@ -118,6 +119,7 @@ export function useCreateFlowFinalize({
   updateState,
   loginReturnPath,
   sessionUser,
+  settledLogo,
   checkBeforeSave,
   onGuestPublished,
   onPublished,
@@ -134,6 +136,8 @@ export function useCreateFlowFinalize({
    * until it resolves. `null` is a guest (anonymous publish).
    */
   sessionUser: SessionUser | null | undefined;
+  /** Waits for a logo that is still being sent, and hands over its answers. */
+  settledLogo?: () => Promise<SettledCommunityLogo>;
   /** Has to allow every update of a finished Rule. */
   checkBeforeSave: CheckRuleBeforeSave;
   /** Guest publish succeeded; `skippedInvites` when stakeholder emails were not sent. */
@@ -230,15 +234,27 @@ export function useCreateFlowFinalize({
           return;
         }
       }
-      const prepared = invitesOnly
-        ? ({ ok: true, state } as const)
-        : await stateWithPendingCommunityAvatar(state);
-      if (prepared.ok === false) {
+      const showLogoFailure = () => {
         setIsPublishing(false);
         showBanner(
           publishCopy.publishBannerTitle,
           messages.create.upload.errors.generic,
         );
+      };
+      const logo = invitesOnly
+        ? undefined
+        : settledLogo && (await settledLogo());
+      if (logo?.ok === false) {
+        showLogoFailure();
+        return;
+      }
+      onPage = { ...onPage, ...logo?.answers };
+      state = { ...state, ...logo?.answers };
+      const prepared = invitesOnly
+        ? ({ ok: true, state } as const)
+        : await stateWithPendingCommunityAvatar(state);
+      if (prepared.ok === false) {
+        showLogoFailure();
         return;
       }
       if (prepared.state.communityAvatarUrl !== state.communityAvatarUrl) {
@@ -648,6 +664,7 @@ export function useCreateFlowFinalize({
       updateState,
       loginReturnPath,
       sessionUser,
+      settledLogo,
       checkBeforeSave,
       onGuestPublished,
       onPublished,

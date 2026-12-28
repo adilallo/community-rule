@@ -137,7 +137,10 @@ describe("useCreateFlowExit", () => {
     const { result } = renderHook(() =>
       useCreateFlowExit({
         checkBeforeSave: ruleIsUnchanged,
-        state: { editingPublishedRuleId: "rule-1" },
+        state: {
+          editingPublishedRuleId: "rule-1",
+          cardsKeepingStoredWords: {},
+        },
         currentStep: "edit-rule",
         clearState,
         updateState,

@@ -86,7 +86,7 @@ export function EmailChangeDialog({
           id={EMAIL_CHANGE_FORM_ID}
           aria-live="polite"
           noValidate
-          className={sent ? "hidden" : "min-h-28 md:min-h-24"}
+          className={sent ? "hidden" : "min-h-30 md:min-h-25"}
           onSubmit={(event) => {
             event.preventDefault();
             if (sent) onClose();
@@ -121,8 +121,8 @@ export function EmailChangeDialog({
           type="button"
           onClick={onClose}
           className={`cursor-pointer self-start text-small-paragraph text-[var(--color-content-default-tertiary)] hover:opacity-90 md:hidden ${
-            // Takes back the second line kept free above.
-            sent ? "" : "-mt-4"
+            // 48 below the field, against the room kept free above.
+            sent ? "" : "-mt-6"
           }`}
         >
           {t("emailChangeSentBack")}
