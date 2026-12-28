@@ -19,7 +19,6 @@ import { COMMUNITY_CONTEXT_FIELD_MAX_LENGTH } from "./FinalReviewCommunityContex
 import { useBeforeUnloadGuard } from "../../../hooks/useBeforeUnloadGuard";
 import { useCommunityLogoUpload } from "../context/CommunityLogoUploadContext";
 import { useCreateFlow } from "../context/CreateFlowContext";
-import { useFileGone } from "../hooks/useFileGone";
 import { usePlaceField } from "../hooks/usePlaceField";
 import {
   placeAnswerFrom,
@@ -112,9 +111,6 @@ export function TemplateCustomizeDialog({
   const tContext = useTranslation("create.community.communityContext");
   const { state } = useCreateFlow();
   const logo = useCommunityLogoUpload();
-  const isLogoGone = useFileGone(
-    isOpen && !hideLogo ? state.communityAvatarUrl : null,
-  );
   const hasStartedLogoRef = useRef(false);
 
   const [title, setTitle] = useState(initialTitle);
@@ -262,7 +258,6 @@ export function TemplateCustomizeDialog({
             label={copy.logoLabel}
             communityName={title}
             logoUrl={state.communityAvatarUrl}
-            isGone={isLogoGone}
             status={logo.status}
             hint={copy.logoHint}
             onFile={(file) => {
