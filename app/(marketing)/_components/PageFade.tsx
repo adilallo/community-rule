@@ -3,16 +3,9 @@
 import { usePathname } from "next/navigation";
 import { useLayoutEffect, useRef } from "react";
 import { MAIN_CONTENT_ID } from "../../../lib/mainContent";
+import { playMotion } from "../../../lib/motion";
 
 const HOME_PATH = "/";
-
-function fadeIn(element: Element | null) {
-  if (!element) return;
-  element.classList.remove("motion-fade");
-  // Without a layout in between, the browser does not start the fade again.
-  element.getBoundingClientRect();
-  element.classList.add("motion-fade");
-}
 
 /**
  * Fades the new page in under a header that stays still. Home has a header of
@@ -26,9 +19,9 @@ export default function PageFade() {
     const before = shownPathRef.current;
     if (before === pathname) return;
     shownPathRef.current = pathname;
-    fadeIn(document.getElementById(MAIN_CONTENT_ID));
+    playMotion(document.getElementById(MAIN_CONTENT_ID), "motion-fade");
     if (before === HOME_PATH || pathname === HOME_PATH) {
-      fadeIn(document.querySelector("header"));
+      playMotion(document.querySelector("header"), "motion-fade");
     }
   }, [pathname]);
 

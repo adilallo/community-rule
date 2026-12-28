@@ -102,6 +102,7 @@ import { forgetFlushedCommunityAvatarUrl } from "../../../lib/create/flushPendin
 import { clearPendingCommunityAvatarFile } from "../../../lib/create/pendingCommunityAvatarUpload";
 import { ruleSurfaceColor } from "../../../lib/create/previewSurfaceColor";
 import { useAsyncConfirm } from "../../hooks/useAsyncConfirm";
+import { useWorking } from "../../hooks/useWorking";
 import {
   CREATE_FLOW_COPIED_QUERY,
   CREATE_FLOW_COPIED_VALUE,
@@ -117,6 +118,7 @@ import { createFlowStateHasAnswers } from "../../../lib/create/finishedAnswers";
 import { loginLinkWaitMessage } from "../../../lib/create/loginLinkWait";
 import { saveLinkSentMessage } from "../../../lib/create/exitMessages";
 import { isCreateDialogOpen } from "./utils/isCreateDialogOpen";
+import { setComingBack } from "./utils/stepPlace";
 import { runCompletedStepExit } from "./utils/runCompletedStepExit";
 import { isAccountDraftUnread } from "./utils/unreadAccountDraft";
 import messages from "../../../messages/en/index";
@@ -157,6 +159,7 @@ import { PendingGuestClaimsPrompt } from "../_components/PendingGuestClaimsPromp
 import { PostLoginDraftTransfer } from "./PostLoginDraftTransfer";
 import { SignedInDraftHydration } from "./SignedInDraftHydration";
 import { CreateFlowPendingAvatarFlush } from "./components/CreateFlowPendingAvatarFlush";
+import { CreateFlowStepArrival } from "./components/CreateFlowStepArrival";
 import { CreateFlowSaveLinkAlert } from "./components/CreateFlowSaveLinkAlert";
 import Share, { ShareGuest } from "../../components/modals/Share";
 import {
@@ -302,6 +305,28 @@ function CreateFlowLayoutContent({
   const draftStep = onFirstStep && hasDraft ? draftStepToContinue(state) : null;
   /** Going on would start a second draft over one nobody could read. */
   const isDraftUnread = onFirstStep && !hasDraft && draftSource === "unread";
+  const [isOpening, , openPage] = useWorking();
+  const [isGoingBack, , openPageBack] = useWorking();
+  const [openedBy, setOpenedBy] = useState<"main" | "skip" | null>(null);
+  /** Opens the next page. The pressed button says so until it is there. */
+  const open = useCallback(
+    (button: "main" | "skip", go: () => void) => {
+      if (isOpening) return;
+      setComingBack(false);
+      setOpenedBy(button);
+      openPage(go);
+    },
+    [isOpening, openPage],
+  );
+  const openingBy = (button: "main" | "skip") => ({
+    loading: isOpening && openedBy === button,
+    loadingText: footer.opening,
+  });
+  const goBack = (go: () => void) => () => {
+    if (isGoingBack) return;
+    setComingBack(true);
+    openPageBack(go);
+  };
   const returnToCard = useCommunityCardStep(currentStep, reviewReturnTarget);
   const isPlaceFromCard = returnToCard !== null;
   const {
@@ -495,6 +520,11 @@ function CreateFlowLayoutContent({
     router.push(createFlowStepPath("completed"));
   };
 
+  const returnToReview = (step: CreateFlowStep) =>
+    router.push(
+      createFlowStepPathAfterStrippingReviewReturn(step, searchParams),
+    );
+
   const fromCreateWizard =
     searchParams.get(TEMPLATE_REVIEW_FROM_CREATE_FLOW_QUERY) ===
     TEMPLATE_REVIEW_FROM_CREATE_FLOW_VALUE;
@@ -529,15 +559,6 @@ function CreateFlowLayoutContent({
   }, [isTemplateReviewRoute]);
 
   const mainRef = useRef<HTMLElement>(null);
-  const openedPathRef = useRef(pathname);
-  useEffect(() => {
-    if (openedPathRef.current === pathname) return;
-    openedPathRef.current = pathname;
-    const main = mainRef.current;
-    // A step with a field has already taken focus.
-    if (!main || main.contains(document.activeElement)) return;
-    main.focus({ preventScroll: true });
-  }, [pathname]);
 
   useEffect(() => {
     if (currentStep !== "confirm-stakeholders") return;
@@ -1059,7 +1080,7 @@ function CreateFlowLayoutContent({
       setTransferPendingFlag(saveId);
       updateState({ communitySaveEmail: trimmed });
       startSaveLinkMessage(trimmed);
-      goToNextStep();
+      open("main", goToNextStep);
     } catch {
       setCommunitySaveMagicLinkError(communitySaveMessages.sendError);
     } finally {
@@ -1074,6 +1095,7 @@ function CreateFlowLayoutContent({
     settledLogoAnswers,
     communitySaveMessages.sendError,
     updateState,
+    open,
     goToNextStep,
     saveLinkErrorCopy,
     startSaveLinkMessage,
@@ -1420,7 +1442,10 @@ function CreateFlowLayoutContent({
             markAttempted();
             if (isCommunityNameStepBlocked(currentStep, state.title)) {
               const [nameField] = e.currentTarget.elements;
-              if (nameField instanceof HTMLInputElement) nameField.focus();
+              // Phones open the keyboard only for a focus during the press.
+              if (nameField instanceof HTMLInputElement) {
+                nameField.focus({ preventScroll: true });
+              }
               return;
             }
             if (
@@ -1432,8 +1457,10 @@ function CreateFlowLayoutContent({
               return;
             }
             if (currentStep === "community-place") confirmPlace();
-            if (returnToCard) returnToCard({ keep: true });
-            else goToNextStep();
+            open("main", () => {
+              if (returnToCard) returnToCard({ keep: true });
+              else goToNextStep();
+            });
           }}
         />
       ) : null}
@@ -1454,6 +1481,11 @@ function CreateFlowLayoutContent({
           </CreateFlowFinishingProvider>
         </CommunitySaveErrorProvider>
       </main>
+      <CreateFlowStepArrival
+        mainRef={mainRef}
+        pathname={pathname}
+        reviewReturnTarget={reviewReturnTarget}
+      />
       <div className={`relative z-[2] shrink-0 ${completedSurfaceClass}`.trim()}>
         <div
           id={CREATE_FLOW_NOTICES_ID}
@@ -1549,6 +1581,7 @@ function CreateFlowLayoutContent({
                 palette="default"
                 size="medium"
                 disabled={isPublishing}
+                {...openingBy("main")}
               >
                 {
                   footer[
@@ -1563,9 +1596,8 @@ function CreateFlowLayoutContent({
                   palette="default"
                   size="medium"
                   disabled={isPublishing}
-                  onClick={() => {
-                    goToNextStep();
-                  }}
+                  {...openingBy("skip")}
+                  onClick={() => open("skip", goToNextStep)}
                 >
                   {footer.skip}
                 </Button>
@@ -1577,10 +1609,13 @@ function CreateFlowLayoutContent({
                   palette="default"
                   size="medium"
                   disabled={isPublishing}
+                  loading={
+                    communitySaveMagicLinkSubmitting ||
+                    openingBy("main").loading
+                  }
+                  loadingText={footer.submitEmailSending}
                 >
-                  {communitySaveMagicLinkSubmitting
-                    ? footer.submitEmailSending
-                    : footer.submitEmail}
+                  {footer.submitEmail}
                 </Button>
               </div>
             ) : returnToCard &&
@@ -1591,6 +1626,7 @@ function CreateFlowLayoutContent({
                 palette="default"
                 size="medium"
                 disabled={isPublishing}
+                {...openingBy("main")}
                 onClick={() => {
                   markCreateFlowInteraction();
                   if (
@@ -1599,7 +1635,7 @@ function CreateFlowLayoutContent({
                   ) {
                     updateState({ setupTraits: { ...EMPTY_SETUP_TRAITS } });
                   }
-                  returnToCard({ keep: true });
+                  open("main", () => returnToCard({ keep: true }));
                 }}
               >
                 {footer.confirm}
@@ -1611,9 +1647,10 @@ function CreateFlowLayoutContent({
                   palette="default"
                   size="medium"
                   disabled={isPublishing}
+                  {...openingBy("main")}
                   onClick={() => {
                     markCreateFlowInteraction();
-                    goToNextStep();
+                    open("main", goToNextStep);
                   }}
                 >
                   {footer.continue}
@@ -1624,10 +1661,11 @@ function CreateFlowLayoutContent({
                   palette="default"
                   size="medium"
                   disabled={isPublishing}
+                  {...openingBy("skip")}
                   onClick={() => {
                     markCreateFlowInteraction();
                     updateState({ setupTraits: { ...EMPTY_SETUP_TRAITS } });
-                    goToNextStep();
+                    open("skip", goToNextStep);
                   }}
                 >
                   {footer.skip}
@@ -1639,9 +1677,8 @@ function CreateFlowLayoutContent({
                 palette="default"
                 size="medium"
                 disabled={isPublishing}
-                onClick={() => {
-                  goToNextStep();
-                }}
+                {...openingBy("main")}
+                onClick={() => open("main", goToNextStep)}
               >
                 {uploadBusy || hasCommunityLogo ? footer.continue : footer.skip}
               </Button>
@@ -1651,9 +1688,8 @@ function CreateFlowLayoutContent({
                 palette="default"
                 size="medium"
                 disabled={isPublishing}
-                onClick={() => {
-                  goToNextStep();
-                }}
+                {...openingBy("main")}
+                onClick={() => open("main", goToNextStep)}
               >
                 {footer.createCustom}
               </Button>
@@ -1668,7 +1704,8 @@ function CreateFlowLayoutContent({
                     palette="default"
                     size="medium"
                     disabled={isPublishing}
-                    onClick={() => goToNextStep()}
+                    {...openingBy("skip")}
+                    onClick={() => open("skip", goToNextStep)}
                   >
                     {footer.skip}
                   </Button>
@@ -1682,22 +1719,17 @@ function CreateFlowLayoutContent({
                     isPublishing ||
                     customRuleConfirmFooter.selectionIds(state).length === 0
                   }
+                  {...openingBy("main")}
                   onClick={() => {
                     const cf = customRuleConfirmFooter;
                     const facet = methodCardFacetSectionForConfirmStep(cf.step);
                     if (facet != null && cf.selectionIds(state).length > 0) {
                       setMethodSectionsPinCommitted(facet, true);
                     }
-                    if (reviewReturnTarget) {
-                      router.push(
-                        createFlowStepPathAfterStrippingReviewReturn(
-                          reviewReturnTarget,
-                          searchParams,
-                        ),
-                      );
-                      return;
-                    }
-                    goToNextStep();
+                    open("main", () => {
+                      if (reviewReturnTarget) returnToReview(reviewReturnTarget);
+                      else goToNextStep();
+                    });
                   }}
                 >
                   {footer[customRuleConfirmFooter.footerMessageKey]}
@@ -1711,14 +1743,9 @@ function CreateFlowLayoutContent({
                 disabled={
                   isPublishing || editingPublishedRuleIdTrimmed.length === 0
                 }
-                onClick={() => {
-                  router.push(
-                    createFlowStepPathAfterStrippingReviewReturn(
-                      reviewReturnTarget ?? "completed",
-                      searchParams,
-                    ),
-                  );
-                }}
+                onClick={() =>
+                  returnToReview(reviewReturnTarget ?? "completed")
+                }
               >
                 {
                   create.reviewAndComplete.confirmStakeholders.managePublished
@@ -1787,6 +1814,7 @@ function CreateFlowLayoutContent({
                     state.communityContext,
                   )
                 }
+                {...(isEditRuleStep ? {} : openingBy("main"))}
                 onClick={() => {
                   if (isEditRuleStep) {
                     void handleFinalize();
@@ -1794,7 +1822,7 @@ function CreateFlowLayoutContent({
                   }
                   if (currentStep === "final-review") {
                     if (isFinalReviewContinueBlocked(state)) return;
-                    goToNextStep();
+                    open("main", goToNextStep);
                     return;
                   }
                   markAttempted();
@@ -1815,19 +1843,6 @@ function CreateFlowLayoutContent({
                   ) {
                     return;
                   }
-                  if (returnToCard) {
-                    returnToCard({ keep: true });
-                    return;
-                  }
-                  if (reviewReturnTarget) {
-                    router.push(
-                      createFlowStepPathAfterStrippingReviewReturn(
-                        reviewReturnTarget,
-                        searchParams,
-                      ),
-                    );
-                    return;
-                  }
                   // Pressed before the stored draft is on the page.
                   const early = readAnonymousCreateFlowStateUntracked();
                   const savedStep =
@@ -1836,8 +1851,14 @@ function CreateFlowLayoutContent({
                     createFlowStateHasAnswers(early)
                       ? draftStepToContinue(early)
                       : draftStep;
-                  if (savedStep) router.push(createFlowStepPath(savedStep));
-                  else goToNextStep();
+                  open("main", () => {
+                    if (returnToCard) returnToCard({ keep: true });
+                    else if (reviewReturnTarget) {
+                      returnToReview(reviewReturnTarget);
+                    } else if (savedStep) {
+                      router.push(createFlowStepPath(savedStep));
+                    } else goToNextStep();
+                  });
                 }}
               >
                 {currentStep === "final-review"
@@ -1863,29 +1884,21 @@ function CreateFlowLayoutContent({
             isEditRuleStep
               ? cancelEdit
               : isCreateTemplatesPickerRoute
-              ? () => {
-                  router.push(CREATE_ROUTES.review);
-                }
+              ? goBack(() => router.push(CREATE_ROUTES.review))
               : isTemplateReviewRoute
-              ? () =>
+              ? goBack(() =>
                   router.push(
                     templateReviewFooterBackToCreateReview
                       ? CREATE_ROUTES.review
                       : readStoredTemplateReviewBackTarget(),
-                  )
+                  ),
+                )
               : returnToCard
-                ? () => returnToCard({ keep: false })
+                ? goBack(() => returnToCard({ keep: false }))
               : reviewReturnTarget
-                ? () => {
-                    router.push(
-                      createFlowStepPathAfterStrippingReviewReturn(
-                        reviewReturnTarget,
-                        searchParams,
-                      ),
-                    );
-                  }
+                ? goBack(() => returnToReview(reviewReturnTarget))
                 : canGoBack()
-                  ? goToPreviousStep
+                  ? goBack(goToPreviousStep)
                   : undefined
           }
         />

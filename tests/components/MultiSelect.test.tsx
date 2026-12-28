@@ -311,6 +311,42 @@ describe("MultiSelect – behaviour specifics", () => {
     );
   });
 
+  it("keeps a line free for the error without an empty message on it", () => {
+    const group = (errorMessage?: string) => (
+      <MultiSelect
+        options={defaultChipOptions}
+        errorLine="kept"
+        errorMessage={errorMessage}
+      />
+    );
+    const { container, rerender } = render(group());
+    const line = container.firstElementChild!.lastElementChild!;
+    expect(line).toHaveClass("min-h-[1lh]", "text-small-paragraph");
+    expect(line).toBeEmptyDOMElement();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+
+    rerender(group("Pick one to continue."));
+    expect(container.firstElementChild!.lastElementChild).toBe(line);
+    expect(line).toContainElement(screen.getByRole("alert"));
+  });
+
+  it("gives the error of a last question no height", () => {
+    const { container, rerender } = render(
+      <MultiSelect options={defaultChipOptions} />,
+    );
+    const parts = container.firstElementChild!.childElementCount;
+    rerender(
+      <MultiSelect
+        options={defaultChipOptions}
+        errorMessage="Pick one to continue."
+      />,
+    );
+    const room = container.firstElementChild!.lastElementChild!;
+    expect(container.firstElementChild!.childElementCount).toBe(parts + 1);
+    expect(room).toHaveClass("h-0", "-mt-[var(--space-300)]");
+    expect(room).toContainElement(screen.getByRole("alert"));
+  });
+
   it.each([
     ["s", "text-x-small-label"],
     ["m", "text-medium-label"],

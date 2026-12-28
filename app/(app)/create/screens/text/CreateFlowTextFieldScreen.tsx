@@ -16,6 +16,7 @@ import { useCreateFlowContinueAttempt } from "../../context/CreateFlowContinueAt
 import { useCommunitySaveError } from "../../context/CommunitySaveErrorContext";
 import { CreateFlowHeaderLockup } from "../../components/CreateFlowHeaderLockup";
 import { CreateFlowStepShell } from "../../components/CreateFlowStepShell";
+import { useShowMissingAnswer } from "../../hooks/useShowMissingAnswer";
 import {
   CREATE_FLOW_COMMUNITY_SAVE_FORM_ID,
   CREATE_FLOW_TEXT_STEP_FORM_ID,
@@ -41,6 +42,8 @@ type Props = {
   hasFieldHint?: boolean;
   autoFocus?: boolean;
 };
+
+const TEXT_FIELD_ID = "create-flow-text-field";
 
 function submitOnEnter(e: KeyboardEvent<HTMLInputElement>) {
   if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
@@ -160,7 +163,7 @@ export function CreateFlowTextFieldScreen({
         <span aria-hidden="true" className="invisible">
           {restingHint}
         </span>
-        <span>{errorCopy}</span>
+        <span data-missing-answer="">{errorCopy}</span>
       </span>
     ) : showFieldError ? (
       errorCopy
@@ -178,6 +181,8 @@ export function CreateFlowTextFieldScreen({
     ) : (
       hintOrError
     );
+
+  useShowMissingAnswer(nameError || emailError ? [TEXT_FIELD_ID] : []);
 
   const mainItems =
     mainAlign === "center" ? "items-center" : "items-start";
@@ -201,6 +206,7 @@ export function CreateFlowTextFieldScreen({
         </div>
         {/* Live only around a send: always live, it reads the long hint while someone types. */}
         <div
+          id={TEXT_FIELD_ID}
           aria-live={
             isEmail && (saveSending || saveError) ? "polite" : undefined
           }
