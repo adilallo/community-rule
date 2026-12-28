@@ -32,6 +32,7 @@ const rateLimitHitsMock = vi.fn(
 );
 const anonymousPublishBrowserIdMock = vi.fn(async () => "browser-1");
 const issueGuestRuleClaimCookieMock = vi.fn();
+const uploadFindUniqueMock = vi.fn();
 
 vi.mock("../../lib/server/env", () => ({
   isDatabaseConfigured: () => true,
@@ -98,8 +99,14 @@ vi.mock("../../lib/server/db", () => ({
     },
     ruleStakeholder: {
       count: (...args: unknown[]) => stakeholderCountMock(...args),
+      findUnique: async () => ({
+        rule: { agreementRecordedAt: null, agreementDate: null },
+      }),
       updateMany: (...args: unknown[]) => stakeholderUpdateManyMock(...args),
       deleteMany: (...args: unknown[]) => stakeholderDeleteManyMock(...args),
+    },
+    upload: {
+      findUnique: (...args: unknown[]) => uploadFindUniqueMock(...args),
     },
   },
 }));
@@ -118,6 +125,7 @@ const tx = {
     findUniqueOrThrow: publishedRuleFindUniqueOrThrowMock,
   },
   ruleStakeholder: { create: stakeholderCreateMock },
+  upload: { findUnique: uploadFindUniqueMock },
 };
 
 beforeEach(() => {
@@ -160,6 +168,7 @@ beforeEach(() => {
   rateLimitHitsMock.mockReset();
   anonymousPublishBrowserIdMock.mockReset();
   issueGuestRuleClaimCookieMock.mockReset();
+  uploadFindUniqueMock.mockReset();
   deleteRuleDraftForUserMock.mockReset();
   deleteRuleDraftForUserMock.mockResolvedValue(undefined);
   rateLimitKeyMock.mockReturnValue({ ok: true as const });
@@ -297,6 +306,64 @@ describe("POST /api/rules", () => {
     expect(deleteRuleDraftForUserMock).toHaveBeenCalledTimes(3);
   });
 
+  describe("with a logo", () => {
+    const ID = "11111111-1111-4111-8111-111111111111";
+    const withLogo = { sections: [], communityAvatarUrl: `/api/uploads/${ID}` };
+
+    async function finishWithLogo(over: object = {}) {
+      publishedRuleCreateMock.mockResolvedValueOnce({
+        id: "rule-logo",
+        title: "T",
+        summary: null,
+        createdAt: new Date("2026-01-01T00:00:00.000Z"),
+      });
+      const res = await POST(
+        new NextRequest("https://x.test/api/rules", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            title: "T",
+            summary: null,
+            document: withLogo,
+            ...over,
+          }),
+        }),
+        undefined,
+      );
+      expect(res.status).toBe(200);
+      return res.json();
+    }
+    const savedDocument = () =>
+      publishedRuleCreateMock.mock.calls[0][0].data.document;
+
+    it.each([
+      ["an account", { id: "user-1", email: "owner@example.com" }],
+      ["a guest", null],
+    ])(
+      "saves %s's Rule without a logo that is gone, and says so",
+      async (_who, user) => {
+        getSessionUserMock.mockResolvedValue(user);
+        uploadFindUniqueMock.mockResolvedValue(null);
+        expect(await finishWithLogo()).toMatchObject({ logoRemoved: true });
+        expect(savedDocument()).toEqual({ sections: [] });
+      },
+    );
+
+    it("looks again under the lock, as the file can go in between", async () => {
+      uploadFindUniqueMock
+        .mockResolvedValueOnce({ id: ID })
+        .mockResolvedValueOnce(null);
+      expect(await finishWithLogo()).toMatchObject({ logoRemoved: true });
+      expect(savedDocument()).toEqual({ sections: [] });
+    });
+
+    it("keeps a logo that is there and says nothing", async () => {
+      uploadFindUniqueMock.mockResolvedValue({ id: ID });
+      expect(await finishWithLogo()).not.toHaveProperty("logoRemoved");
+      expect(savedDocument()).toEqual(withLogo);
+    });
+  });
+
   it("stores place and group type from the published document", async () => {
     publishedRuleCreateMock.mockResolvedValueOnce({
       id: "rule-counts",
@@ -387,6 +454,73 @@ describe("POST /api/rules", () => {
       { answers: "v1" },
       {},
     );
+  });
+
+  const send = (body: Record<string, unknown>) =>
+    POST(
+      new NextRequest("https://x.test/api/rules", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          title: "Published title",
+          summary: null,
+          document: {},
+          stakeholderEmails: ["rosa@example.org", "dev@example.org"],
+          ...body,
+        }),
+      }),
+      undefined,
+    );
+
+  it("puts the message in every mail of the send and stores it nowhere", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    publishedRuleCreateMock.mockResolvedValueOnce({
+      id: "rule-new",
+      title: "Published title",
+      summary: null,
+      createdAt: new Date("2026-01-02T00:00:00.000Z"),
+    });
+    sendInviteMock.mockImplementation(async ({ to }: { to: string }) => {
+      if (to === "dev@example.org") throw new Error("smtp down");
+    });
+
+    const res = await send({
+      inviteMessage: "MARKER we meet Sunday.\r\nBring a chair.",
+      document: { sections: [], howToSuggestChanges: "OLD WORDS" },
+    });
+
+    expect(res.status).toBe(200);
+    expect(
+      sendInviteMock.mock.calls.map(([mail]) => [mail.to, mail.message]),
+    ).toEqual(
+      expect.arrayContaining([
+        ["rosa@example.org", "MARKER we meet Sunday.\nBring a chair."],
+        ["dev@example.org", "MARKER we meet Sunday.\nBring a chair."],
+      ]),
+    );
+    expect(log).toHaveBeenCalled();
+    const elsewhere = JSON.stringify([
+      publishedRuleCreateMock.mock.calls,
+      stakeholderCreateMock.mock.calls,
+      stakeholderUpdateManyMock.mock.calls,
+      deleteRuleDraftForUserMock.mock.calls,
+      log.mock.calls,
+      await res.json(),
+    ]);
+    expect(elsewhere).not.toContain("MARKER");
+    expect(elsewhere).not.toContain("OLD WORDS");
+    log.mockRestore();
+  });
+
+  it("refuses a message over 500 characters before anything is saved or sent", async () => {
+    const res = await send({ inviteMessage: "a".repeat(501) });
+    expect(res.status).toBe(400);
+    expect(await res.text()).toContain(
+      "The message can have 500 characters at most.",
+    );
+    expect(publishedRuleCreateMock).not.toHaveBeenCalled();
+    expect(sendInviteMock).not.toHaveBeenCalled();
+    expect(deleteRuleDraftForUserMock).not.toHaveBeenCalled();
   });
 
   it("keeps the Rule and names everyone when no mail could be sent", async () => {
@@ -573,6 +707,23 @@ describe("POST /api/rules", () => {
       const body = (await res.json()) as Record<string, unknown>;
       expect(body).toMatchObject({ rule: { id: "rule-second" } });
       expect(body).not.toHaveProperty("alreadySaved");
+    });
+
+    it("finds a Rule that still holds the older words for changes", async () => {
+      publishedRuleFindManyMock.mockResolvedValueOnce([
+        {
+          ...savedRule,
+          document: {
+            ...savedRule.document,
+            howToSuggestChanges: "Email Maya",
+          },
+        },
+      ]);
+
+      const res = await publish(savedRule.document);
+
+      expect(await res.json()).toMatchObject({ alreadySaved: true });
+      expect(publishedRuleCreateMock).not.toHaveBeenCalled();
     });
 
     it("answers with the Rule another press saved while this one waited", async () => {

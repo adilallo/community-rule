@@ -29,6 +29,7 @@ describe("publishedRuleVersion", () => {
           surfaceColor: "#e8f0dd",
           orgType: "garden",
           communityLocation: "Denver",
+          howToSuggestChanges: "Tell Maya at the Sunday meeting.",
           coreValues: coreValues.map(({ chipId, label, meaning, signals }) => ({
             signals,
             meaning,

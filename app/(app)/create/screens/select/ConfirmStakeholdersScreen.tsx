@@ -12,23 +12,39 @@ import {
 } from "react";
 import { useSearchParams } from "next/navigation";
 import Button from "../../../../components/buttons/Button";
-import InlineTextButton from "../../../../components/buttons/InlineTextButton";
+import TextArea from "../../../../components/controls/TextArea";
 import TextInput from "../../../../components/controls/TextInput";
+import Alert from "../../../../components/modals/Alert";
 import Icon from "../../../../components/asset/icon";
 import { useTranslation } from "../../../../contexts/MessagesContext";
-import { fetchAuthSession } from "../../../../../lib/create/api";
+import {
+  deleteRuleStakeholder,
+  fetchAuthSession,
+  fetchRuleStakeholders,
+  type RuleStakeholderListItem,
+  type RuleStakeholderMutationResult,
+} from "../../../../../lib/create/api";
 import { clampCreateFlowField } from "../../../../../lib/create/createFlowFieldLimits";
-import { HOW_TO_SUGGEST_CHANGES_MAX } from "../../../../../lib/create/howToSuggestChanges";
+import {
+  listAfterReading,
+  readInviteList,
+} from "../../../../../lib/create/inviteList";
+import {
+  INVITE_MESSAGE_DRAFT_MAX,
+  inviteMessageIsTooLong,
+} from "../../../../../lib/create/inviteMessage";
 import { capitalizeCountWord } from "../../../../../lib/create/inviteSendFailedCopy";
 import {
   formatInviteCountWord,
-  invitedPeople,
   parseInvitePaste,
 } from "../../../../../lib/create/parseInviteEmails";
 import { MAX_STAKEHOLDER_EMAILS } from "../../../../../lib/create/stakeholderLimits";
 import { useCreateFlow } from "../../context/CreateFlowContext";
 import { useCreateFlowFinishing } from "../../context/CreateFlowFinishingContext";
-import { useCreateFlowInviteBox } from "../../context/CreateFlowInviteBoxContext";
+import {
+  useCreateFlowInviteBox,
+  type SentInvites,
+} from "../../context/CreateFlowInviteBoxContext";
 import { CreateFlowHeaderLockup } from "../../components/CreateFlowHeaderLockup";
 import { CreateFlowTwoColumnSelectShell } from "../../components/CreateFlowTwoColumnSelectShell";
 import { InviteRulePreview } from "../../components/InviteRulePreview";
@@ -37,62 +53,87 @@ import {
   CREATE_FLOW_MANAGE_STAKEHOLDERS_QUERY,
   CREATE_FLOW_MANAGE_STAKEHOLDERS_VALUE,
 } from "../../utils/flowSteps";
-import { PublishedStakeholdersManagePanel } from "./PublishedStakeholdersManagePanel";
-
-const VISIBLE_WHEN_COLLAPSED = 6;
 
 /**
- * From `lg` the field stops 24 under the top bar and the names pass under it.
- * Without this class it scrolls away with them. The browser counts `top` from
- * inside the shell's 40 of padding, so it is negative. The first shadow covers
- * a focus ring's width around the box, the second that padding above it.
+ * The field stops under the top bar and the names pass under it. From `lg` the
+ * browser counts `top` from inside the shell's 40 of padding, so it is negative.
  */
 const PINNED_FIELD_CLASS =
-  "tall:lg:sticky tall:lg:-top-[var(--space-400)] tall:lg:z-[1] tall:lg:-mb-[var(--space-300)] tall:lg:bg-[var(--color-surface-default-primary)] tall:lg:pb-[var(--space-300)] tall:lg:shadow-[0_0_0_4px_var(--color-surface-default-primary),0_calc(var(--space-1000)*-1)_0_4px_var(--color-surface-default-primary)]";
+  "tall:sticky tall:top-0 tall:z-[1] tall:lg:-top-[var(--space-1000)] bg-[var(--color-surface-default-primary)]";
+
+/**
+ * Takes over the shell's 48 of padding, so the fade can lie in it. The height
+ * lets the field reach the top bar however short the list is: the column, its
+ * 40 of padding above and those 48.
+ */
+const LIST_PART_CLASS =
+  "-mb-[var(--space-1200)] tall:lg:min-h-[calc(100%+var(--space-1000)+var(--space-1200))]";
+
+/** Larger than the shared field's own label, so both fields bring theirs. */
+const FIELD_LABEL_CLASS =
+  "text-medium-label text-[color:var(--color-content-default-primary)]";
 
 /** A single pasted address goes into the field like any other text. */
 const LIST_PATTERN = /[\s,;<]/;
 
+type Person = {
+  email: string;
+  status: "you" | "notSent" | "sending" | "canRead" | null;
+  isRemovable: boolean;
+};
+
+const STATUS_KEY = {
+  you: "you",
+  notSent: "notSent",
+  sending: "sending",
+  canRead: "canRead",
+} as const;
+
 function InvitePersonRow({
-  email,
-  youLabel,
-  notSentLabel,
-  removeAria,
+  person: { email, status, isRemovable },
+  isNew,
+  isWaiting,
   disabled,
   onRemove,
 }: {
-  email: string;
-  youLabel?: string;
-  notSentLabel?: string;
-  removeAria: string;
+  person: Person;
+  isNew: boolean;
+  /** The server is taking them off. The button keeps focus meanwhile. */
+  isWaiting: boolean;
   disabled: boolean;
-  onRemove?: () => void;
+  onRemove: () => void;
 }) {
+  const t = useTranslation("create.reviewAndComplete.confirmStakeholders");
   return (
-    <div className="flex w-full items-center gap-[var(--space-300)] border-b border-[var(--color-border-default-secondary)] py-[var(--space-200)]">
+    <div
+      className={`flex w-full items-center gap-[var(--space-300)] border-b border-[var(--color-border-default-secondary)] py-[var(--space-200)] ${isNew ? "motion-fade" : ""}`}
+    >
       <div className="flex min-w-0 flex-1 items-center gap-[var(--space-200)]">
         <p className="truncate text-medium-paragraph text-[var(--color-content-default-primary)]">
           {email}
         </p>
-        {youLabel ? (
-          <p className="shrink-0 text-small-label text-[var(--color-content-default-tertiary)]">
-            {youLabel}
-          </p>
-        ) : null}
-        {notSentLabel ? (
-          <p className="shrink-0 text-small-label text-[var(--color-content-default-negative-primary)]">
-            {notSentLabel}
+        {status ? (
+          <p
+            key={status}
+            className={`shrink-0 text-small-label ${status === "you" ? "" : "motion-fade"} ${
+              status === "notSent"
+                ? "text-[var(--color-content-default-negative-primary)]"
+                : "text-[var(--color-content-default-tertiary)]"
+            }`}
+          >
+            {t(STATUS_KEY[status])}
           </p>
         ) : null}
       </div>
-      {onRemove ? (
+      {isRemovable ? (
         <button
           type="button"
-          data-remove-invite
+          data-remove-invite={email}
           disabled={disabled}
-          onClick={onRemove}
-          aria-label={removeAria}
-          className="flex h-[30px] w-[34px] shrink-0 cursor-pointer items-center justify-center rounded-full bg-[var(--color-surface-default-secondary)] text-[color:var(--color-content-default-primary)] outline-none focus-visible:shadow-[var(--shadow-focus-default)] disabled:cursor-not-allowed disabled:text-[color:var(--color-content-default-tertiary)]"
+          aria-disabled={isWaiting || undefined}
+          onClick={isWaiting ? undefined : onRemove}
+          aria-label={t("removeAria").replace("{email}", email)}
+          className="flex h-[30px] w-[34px] shrink-0 cursor-pointer items-center justify-center rounded-full text-[color:var(--color-content-default-primary)] outline-none focus-visible:shadow-[var(--shadow-focus-default)] disabled:cursor-not-allowed disabled:text-[color:var(--color-content-default-tertiary)] aria-disabled:cursor-default"
         >
           <Icon name="close" size={14} />
         </button>
@@ -123,28 +164,18 @@ const useTwoColumns = () =>
  * Comes before the address in two columns and after the list in one, so it has
  * two places. One place moved by CSS would send the keyboard back and forth.
  */
-function SuggestChangesField({
-  id,
-  className,
-}: {
-  id: string;
-  className: string;
-}) {
+function MessageField({ id, className }: { id: string; className: string }) {
   const { state, updateState, markCreateFlowInteraction } = useCreateFlow();
   const t = useTranslation("create.reviewAndComplete.confirmStakeholders");
   const finishing = useCreateFlowFinishing();
-  const fieldRef = useRef<HTMLInputElement>(null);
-  const value = state.howToSuggestChanges ?? "";
+  const fieldRef = useRef<HTMLTextAreaElement>(null);
+  const value = state.inviteMessage ?? "";
+  const isTooLong = inviteMessageIsTooLong(value);
 
   const save = (next: string) => {
     markCreateFlowInteraction();
     updateState(
-      {
-        howToSuggestChanges: clampCreateFlowField(
-          next,
-          HOW_TO_SUGGEST_CHANGES_MAX,
-        ),
-      },
+      { inviteMessage: clampCreateFlowField(next, INVITE_MESSAGE_DRAFT_MAX) },
       { typed: true },
     );
   };
@@ -155,27 +186,42 @@ function SuggestChangesField({
     if (!early || early === value) return;
     // A browser may put the text back itself on a reload. That is no edit.
     const stored = readAnonymousCreateFlowStateUntracked();
-    if (early !== stored.howToSuggestChanges) save(early);
+    if (early !== stored.inviteMessage) save(early);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only as the step becomes ready
   }, []);
 
   return (
-    <div className={`w-full min-w-0 max-w-[564px] ${className}`}>
-      <TextInput
+    <div
+      className={`flex w-full min-w-0 max-w-[564px] flex-col gap-[var(--space-200)] ${className}`}
+    >
+      <label htmlFor={id} className={FIELD_LABEL_CLASS}>
+        {t("messageLabel")}{" "}
+        <span className="font-normal text-[color:var(--color-content-default-tertiary)]">
+          {t("messageOptional")}
+        </span>
+      </label>
+      <TextArea
         ref={fieldRef}
         id={id}
-        inputSize="medium"
-        hasHelpIcon={false}
-        label={t("suggestChangesLabel")}
         value={value}
-        maxLength={HOW_TO_SUGGEST_CHANGES_MAX}
+        placeholder={t("messagePlaceholder")}
+        maxLength={INVITE_MESSAGE_DRAFT_MAX}
         autoComplete="off"
         disabled={finishing}
+        error={isTooLong}
+        textHint={isTooLong ? t("messageTooLong") : t("messageHint")}
         onChange={(event) => save(event.target.value)}
       />
     </div>
   );
 }
+
+const EMAIL_FIELD_ID = "invite-member-email";
+const MESSAGE_FIELD_ID = "invite-message";
+const WIDE_MESSAGE_FIELD_ID = "invite-message-wide";
+
+const emailOf = (row: RuleStakeholderListItem) =>
+  row.email.trim().toLowerCase();
 
 export function ConfirmStakeholdersScreen() {
   const searchParams = useSearchParams();
@@ -185,16 +231,36 @@ export function ConfirmStakeholdersScreen() {
   const finishing = useCreateFlowFinishing();
   const twoColumns = useTwoColumns();
 
-  const manageStakeholdersIntent =
+  const {
+    setTakeTypedAddress,
+    setHasTypedAddress,
+    setUnsentOnRule,
+    sentInvites,
+  } = useCreateFlowInviteBox();
+  const isInvitingToRule =
+    sentInvites !== null ||
     searchParams?.get(CREATE_FLOW_MANAGE_STAKEHOLDERS_QUERY) ===
-    CREATE_FLOW_MANAGE_STAKEHOLDERS_VALUE;
-  const editingPublishedRuleId = state.editingPublishedRuleId?.trim() ?? "";
+      CREATE_FLOW_MANAGE_STAKEHOLDERS_VALUE;
+  const ruleId = isInvitingToRule
+    ? (sentInvites?.ruleId ?? state.editingPublishedRuleId?.trim() ?? "")
+    : "";
 
   const [ownerEmail, setOwnerEmail] = useState<string | null>(null);
   const [draftEmail, setDraftEmail] = useState("");
   const [fieldError, setFieldError] = useState<string | null>(null);
   const [pasteResult, setPasteResult] = useState<string | null>(null);
-  const [expanded, setExpanded] = useState(false);
+  const [justAdded, setJustAdded] = useState<string[]>([]);
+  /** Who the server has on this Rule, and the send it was asked after. */
+  const [readers, setReaders] = useState<{
+    rows: RuleStakeholderListItem[];
+    after: SentInvites | null;
+  } | null>(null);
+  const [hasLoadFailed, setHasLoadFailed] = useState(false);
+  const [removing, setRemoving] = useState<string | null>(null);
+  const [removeFailure, setRemoveFailure] = useState<{
+    title: string;
+    description: string;
+  } | null>(null);
   const fieldRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const removedIndexRef = useRef<number | null>(null);
@@ -229,19 +295,87 @@ export function ConfirmStakeholdersScreen() {
       .filter((email) => email.length > 0 && email !== owner);
   }, [state.stakeholderEmails, ownerEmail]);
 
-  const rows = useMemo(() => {
-    const list: Array<{ email: string; isYou: boolean }> = [];
-    if (ownerEmail) {
-      list.push({ email: ownerEmail, isYou: true });
-    }
-    for (const email of invitees) {
-      list.push({ email, isYou: false });
-    }
-    return list;
-  }, [ownerEmail, invitees]);
+  // Both answers below can come after the list has changed.
+  const latestStateRef = useRef(state);
+  useLayoutEffect(() => {
+    latestStateRef.current = state;
+  });
 
-  const visibleRows = expanded ? rows : rows.slice(0, VISIBLE_WHEN_COLLAPSED);
-  const hiddenCount = Math.max(0, rows.length - visibleRows.length);
+  useEffect(() => {
+    if (!ruleId || finishing) return;
+    let cancelled = false;
+    void fetchRuleStakeholders(ruleId).then((rows) => {
+      if (cancelled) return;
+      setHasLoadFailed(rows === null);
+      if (rows === null) return;
+      const listed = latestStateRef.current.stakeholderEmails ?? [];
+      setReaders((before) => {
+        // Nobody changes places while the person is looking at them.
+        const onPage = [
+          ...listed,
+          ...(sentInvites?.emails ?? []),
+          ...(before?.rows ?? []).map(emailOf),
+        ];
+        const place = (row: RuleStakeholderListItem) => {
+          const index = onPage.indexOf(emailOf(row));
+          return index === -1 ? onPage.length : index;
+        };
+        return {
+          rows: [...rows].sort((a, b) => place(a) - place(b)),
+          after: sentInvites,
+        };
+      });
+      const patch = listAfterReading(latestStateRef.current, rows);
+      if (patch) updateState(patch);
+      setUnsentOnRule(
+        rows.filter((row) => row.status === "unsent").map(emailOf),
+      );
+    });
+    return () => {
+      cancelled = true;
+      // A mail that fails in the next send takes the person off the Rule.
+      setUnsentOnRule([]);
+    };
+  }, [ruleId, finishing, sentInvites, updateState, setUnsentOnRule]);
+
+  const inviteList = readInviteList(state, ownerEmail);
+  const onRule: Person[] = (readers?.rows ?? [])
+    .filter(
+      (row) => !invitees.includes(emailOf(row)) && row.status !== "unsent",
+    )
+    .map((row) => ({
+      email: emailOf(row),
+      status: row.status === "sending" ? "sending" : "canRead",
+      isRemovable: row.status !== "sending",
+    }));
+  // Known to be sent before the server has been asked again.
+  const justSent: Person[] = (
+    sentInvites && readers?.after !== sentInvites ? sentInvites.emails : []
+  )
+    .filter(
+      (email) =>
+        !invitees.includes(email) &&
+        !onRule.some((person) => person.email === email),
+    )
+    .map((email) => ({ email, status: "canRead", isRemovable: false }));
+  const statusOf = (email: string): Person["status"] => {
+    if (inviteList.notSent.includes(email)) return "notSent";
+    if (inviteList.sent.includes(email)) return "canRead";
+    const row = readers?.rows.find((reader) => emailOf(reader) === email);
+    return row?.status === "sending" ? "sending" : null;
+  };
+  const people: Person[] = [
+    ...(ownerEmail
+      ? [{ email: ownerEmail, status: "you" as const, isRemovable: false }]
+      : []),
+    ...invitees.map((email) => ({
+      email,
+      status: statusOf(email),
+      isRemovable: true,
+    })),
+    ...justSent,
+    ...onRule,
+  ];
 
   // Without this, focus falls to the page when the pressed button goes away.
   useEffect(() => {
@@ -252,22 +386,36 @@ export function ConfirmStakeholdersScreen() {
       "[data-remove-invite]",
     )[removedIndex];
     (next ?? fieldRef.current)?.focus();
-  }, [invitees]);
+  }, [invitees, readers]);
 
-  const peopleCount = invitedPeople(invitees).length;
-  const countLine =
-    peopleCount === 1
-      ? t("countOne")
-      : t("countMany").replace("{count}", capitalizeCountWord(peopleCount));
-
-  const failedInviteEmails = useMemo(() => {
-    const raw = state.failedInviteEmails ?? [];
-    return new Set(
-      raw
-        .map((email) => email.trim().toLowerCase())
-        .filter((email) => email.length > 0),
-    );
-  }, [state.failedInviteEmails]);
+  const unsentCount = inviteList.waiting.length + inviteList.notSent.length;
+  const readerCount = inviteList.sent.length + justSent.length + onRule.length;
+  const isOnTheirWay = sentInvites !== null && unsentCount === 0;
+  const countWords = (one: string, many: string, count: number) =>
+    count === 1
+      ? t(one)
+      : t(many).replace("{count}", capitalizeCountWord(count));
+  const countLine = (): string | null => {
+    if (unsentCount === 0) {
+      if (readerCount > 0 || (ruleId && readers === null)) return null;
+      return t("countNone");
+    }
+    if (inviteList.waiting.length > 0) {
+      return readerCount > 0
+        ? countWords("countNewOne", "countNewMany", unsentCount)
+        : countWords("countOne", "countMany", unsentCount);
+    }
+    const notSent = countWords("notSentOne", "notSentMany", unsentCount);
+    if (readerCount === 0) return notSent;
+    const others =
+      readerCount === 1
+        ? t("othersHaveItOne")
+        : t("othersHaveItMany").replace(
+            "{count}",
+            formatInviteCountWord(readerCount),
+          );
+    return `${notSent} ${others}`;
+  };
 
   const persistInvitees = useCallback(
     (next: string[]) => {
@@ -289,12 +437,15 @@ export function ConfirmStakeholdersScreen() {
     markCreateFlowInteraction();
     const { added, invalid, overLimit, skippedDuplicate } = parseInvitePaste(
       raw,
-      invitees,
+      [...invitees, ...[...justSent, ...onRule].map((person) => person.email)],
       MAX_STAKEHOLDER_EMAILS,
       ownerEmail,
     );
-    const everyone = [...invitees, ...added];
-    if (added.length > 0) persistInvitees(everyone);
+    const everyone = [...added, ...invitees];
+    if (added.length > 0) {
+      persistInvitees(everyone);
+      setJustAdded(added);
+    }
     const isTaken = invalid.length === 0 && overLimit.length === 0;
     // Everyone typed gets the email, so a repeat is no reason to hold it back.
     if (forSending && isTaken) {
@@ -359,17 +510,30 @@ export function ConfirmStakeholdersScreen() {
     return isTaken ? everyone : null;
   };
 
-  const { setTakeTypedAddress } = useCreateFlowInviteBox();
   useEffect(() => {
-    if (manageStakeholdersIntent) return;
     setTakeTypedAddress(() => {
-      if (draftEmail.trim() === "") return invitees;
-      const everyone = addFrom(draftEmail, true);
-      if (!everyone) fieldRef.current?.focus();
+      const everyone =
+        draftEmail.trim() === "" ? invitees : addFrom(draftEmail, true);
+      if (!everyone) {
+        fieldRef.current?.focus();
+        return null;
+      }
+      if (inviteMessageIsTooLong(state.inviteMessage)) {
+        document
+          .getElementById(twoColumns ? WIDE_MESSAGE_FIELD_ID : MESSAGE_FIELD_ID)
+          ?.focus();
+        return null;
+      }
       return everyone;
     });
     return () => setTakeTypedAddress(null);
   });
+
+  const hasTypedAddress = draftEmail.trim() !== "";
+  useEffect(() => {
+    setHasTypedAddress(hasTypedAddress);
+    return () => setHasTypedAddress(false);
+  }, [hasTypedAddress, setHasTypedAddress]);
 
   const handlePaste = (event: ClipboardEvent<HTMLDivElement>) => {
     const text = event.clipboardData.getData("text");
@@ -378,83 +542,149 @@ export function ConfirmStakeholdersScreen() {
     addFrom(draftEmail.trim() ? `${draftEmail}, ${text}` : text);
   };
 
-  const handleRemove = (email: string) => {
-    markCreateFlowInteraction();
-    setPasteResult(null);
-    removedIndexRef.current = invitees.indexOf(email);
-    persistInvitees(invitees.filter((item) => item !== email));
+  /** The server's own words only where they say more than "try again". */
+  const removeFailureText = (
+    result: Extract<RuleStakeholderMutationResult, { ok: false }>,
+  ): string => {
+    if (result.status === 409) return result.error;
+    if (result.status !== 429) return t("actionFailed");
+    if (!result.retryAfterMs || result.retryAfterMs <= 0) return result.error;
+    return t("rateLimited").replace(
+      "{seconds}",
+      String(Math.ceil(result.retryAfterMs / 1000)),
+    );
   };
 
+  const handleRemove = async (email: string) => {
+    if (removing) return;
+    markCreateFlowInteraction();
+    setPasteResult(null);
+    setRemoveFailure(null);
+    const findRow = (rows: readonly RuleStakeholderListItem[] | undefined) =>
+      rows?.find((reader) => emailOf(reader) === email);
+    const showFailure = (description: string) =>
+      setRemoveFailure({
+        title: t("removeFailedTitle").replace("{email}", email),
+        description,
+      });
+    let row = findRow(readers?.rows);
+    // The list may not have been read since they were mailed. Their link would
+    // go on working with their name gone from the page.
+    if (ruleId && !row && state.inviteAttempt?.emails.includes(email)) {
+      setRemoving(email);
+      const rows = await fetchRuleStakeholders(ruleId);
+      setRemoving(null);
+      if (rows === null) {
+        showFailure(t("actionFailed"));
+        return;
+      }
+      row = findRow(rows);
+    }
+    if (row) {
+      const { id } = row;
+      setRemoving(email);
+      const result = await deleteRuleStakeholder(ruleId, id);
+      setRemoving(null);
+      // 404: an earlier try that lost its answer already removed them.
+      if (result.ok === false && result.status !== 404) {
+        showFailure(removeFailureText(result));
+        return;
+      }
+      setReaders(
+        (before) =>
+          before && {
+            ...before,
+            rows: before.rows.filter((reader) => reader.id !== id),
+          },
+      );
+    }
+    const buttons = [
+      ...(listRef.current?.querySelectorAll<HTMLElement>(
+        "[data-remove-invite]",
+      ) ?? []),
+    ];
+    const index = buttons.findIndex(
+      (button) => button.dataset.removeInvite === email,
+    );
+    const focused = document.activeElement;
+    if (focused === document.body || focused === buttons[index]) {
+      removedIndexRef.current = index;
+    }
+    const latest = latestStateRef.current;
+    const isOther = (item: string) => item.trim().toLowerCase() !== email;
+    if ((latest.stakeholderEmails ?? []).every(isOther)) return;
+    updateState({
+      stakeholderEmails: latest.stakeholderEmails?.filter(isOther),
+      failedInviteEmails: latest.failedInviteEmails?.filter(isOther),
+    });
+  };
+
+  const shownLine =
+    ruleId && readerCount > 0 ? "descriptionInvited" : "description";
   const header = (
     <div className="flex w-full min-w-0 flex-col gap-[var(--space-300)]">
       <CreateFlowHeaderLockup
         title={t("title")}
-        description={t("description")}
+        description={
+          <span className="grid measure-medium text-medium-paragraph *:[grid-area:1/1]">
+            {/* Both lines keep their height, so nothing moves when the words change. */}
+            {(["description", "descriptionInvited"] as const).map((line) => (
+              <span
+                key={line}
+                className={
+                  isOnTheirWay || line !== shownLine ? "invisible" : ""
+                }
+              >
+                {t(line)}
+              </span>
+            ))}
+            {isOnTheirWay ? (
+              <span className="motion-fade">{t("onTheirWay")}</span>
+            ) : null}
+          </span>
+        }
         justification="left"
       />
-      <InviteRulePreview className="hidden lg:flex" />
-      {manageStakeholdersIntent || twoColumns === false ? null : (
-        <SuggestChangesField
-          id="suggest-changes-wide"
-          className="mt-[var(--space-300)] hidden lg:block"
-        />
+      {twoColumns === false ? null : (
+        <MessageField id={WIDE_MESSAGE_FIELD_ID} className="hidden lg:flex" />
       )}
     </div>
   );
-
-  if (manageStakeholdersIntent) {
-    return (
-      <CreateFlowTwoColumnSelectShell
-        header={header}
-        lgVerticalAlign="start"
-        lgScrollHeaderLabel={t("previewCaption")}
-      >
-        {editingPublishedRuleId.length > 0 ? (
-          <PublishedStakeholdersManagePanel ruleId={editingPublishedRuleId} />
-        ) : null}
-        <InviteRulePreview className="flex lg:hidden" />
-      </CreateFlowTwoColumnSelectShell>
-    );
-  }
+  const peopleLine = countLine();
 
   return (
     <CreateFlowTwoColumnSelectShell
       header={header}
       lgVerticalAlign="start"
-      lgScrollHeaderLabel={t("previewCaption")}
     >
-      {/* Holds the field at the middle of the column however long the list gets.
-          78px is what the shell's paddings, its gap and the field's own height
-          leave to take off half the column. */}
+      {/* 24 above the caption from `lg`, and 8 between the card and the row. */}
+      <InviteRulePreview className="flex -mb-[var(--space-600)] lg:-mt-[var(--space-400)]" />
       <div
-        aria-hidden
-        className="hidden shrink-0 lg:block lg:h-[calc(50%-78px)]"
-      />
-      {/* The shell leaves 48 under the last line. The margin takes that down
-          to 24 above the progress bar. */}
-      <div className="flex w-full min-w-0 flex-col gap-[var(--space-600)] lg:-mb-[var(--space-600)]">
+        className={`flex w-full max-w-[564px] shrink-0 min-w-0 flex-col gap-[var(--space-600)] ${LIST_PART_CLASS}`}
+      >
         <div
-          className={`flex w-full flex-col gap-[var(--space-600)] ${PINNED_FIELD_CLASS}`}
+          className={`-mb-[var(--space-400)] flex w-full flex-col gap-[var(--space-400)] py-[var(--space-400)] ${PINNED_FIELD_CLASS}`}
         >
           <div
             className="flex w-full items-start gap-[var(--space-200)]"
             onPasteCapture={handlePaste}
           >
-            <div className="min-w-0 flex-1">
+            <div className="flex min-w-0 flex-1 flex-col gap-[var(--space-200)]">
+              <label htmlFor={EMAIL_FIELD_ID} className={FIELD_LABEL_CLASS}>
+                {t("emailLabel")}
+              </label>
               <TextInput
                 ref={fieldRef}
-                id="invite-member-email"
+                id={EMAIL_FIELD_ID}
                 type="email"
                 inputSize="medium"
-                hasHelpIcon={false}
-                label={t("emailLabel")}
                 placeholder={t("emailPlaceholder")}
                 value={draftEmail}
                 autoComplete="off"
                 autoFocus
                 disabled={finishing}
                 error={Boolean(fieldError)}
-                textHint={fieldError || false}
+                textHint={fieldError || t("emailHint")}
                 onChange={(event) => {
                   setDraftEmail(event.target.value);
                   if (!draftRead) markCreateFlowInteraction();
@@ -489,7 +719,7 @@ export function ConfirmStakeholdersScreen() {
           {/* Stays on the page while empty, or the first result is not read out. */}
           <div
             role="status"
-            className={pasteResult ? "" : "-mt-[var(--space-600)]"}
+            className={pasteResult ? "" : "-mt-[var(--space-400)]"}
           >
             {pasteResult ? (
               <div className="flex items-center gap-[var(--space-200)]">
@@ -502,60 +732,64 @@ export function ConfirmStakeholdersScreen() {
               </div>
             ) : null}
           </div>
+          {removeFailure ? (
+            <Alert
+              type="banner"
+              status="danger"
+              size="s"
+              title={removeFailure.title}
+              description={removeFailure.description}
+              onClose={() => setRemoveFailure(null)}
+            />
+          ) : null}
         </div>
 
-        {rows.length > 0 ? (
+        {people.length > 0 ? (
           <div
             ref={listRef}
             className={`flex w-full flex-col border-t border-[var(--color-border-default-secondary)] ${
-              fieldError || pasteResult
-                ? "[&_button]:scroll-mt-60"
-                : "[&_button]:scroll-mt-32"
-            } [&_button]:scroll-mb-4`}
+              pasteResult || removeFailure
+                ? "[&_button]:scroll-mt-72"
+                : "[&_button]:scroll-mt-40"
+            } [&_button]:scroll-mb-8`}
           >
-            {visibleRows.map((row) => (
+            {people.map((person) => (
               <InvitePersonRow
-                key={row.isYou ? `you:${row.email}` : row.email}
-                email={row.email}
-                youLabel={row.isYou ? t("you") : undefined}
-                notSentLabel={
-                  !row.isYou && failedInviteEmails.has(row.email)
-                    ? t("notSent")
-                    : undefined
-                }
-                removeAria={t("removeAria").replace("{email}", row.email)}
+                key={person.email}
+                person={person}
+                isNew={justAdded.includes(person.email)}
+                isWaiting={removing === person.email}
                 disabled={finishing}
-                onRemove={row.isYou ? undefined : () => handleRemove(row.email)}
+                onRemove={() => void handleRemove(person.email)}
               />
             ))}
-            {hiddenCount > 0 ? (
-              <div className="pt-[var(--space-300)] pb-[var(--space-100)]">
-                <InlineTextButton
-                  onClick={() => {
-                    markCreateFlowInteraction();
-                    setExpanded(true);
-                  }}
-                >
-                  {t("showMore").replace("{count}", String(hiddenCount))}
-                </InlineTextButton>
-              </div>
-            ) : null}
           </div>
+        ) : null}
+        {ruleId && readers === null ? (
+          <p
+            role="status"
+            className="text-small-paragraph text-[var(--color-content-default-secondary)]"
+          >
+            {hasLoadFailed ? t("loadFailed") : t("loading")}
+          </p>
         ) : null}
 
         {twoColumns ? null : (
-          <SuggestChangesField id="suggest-changes" className="lg:hidden" />
+          <MessageField id={MESSAGE_FIELD_ID} className="lg:hidden" />
         )}
 
-        {peopleCount > 0 ? (
+        {peopleLine ? (
           <p className="text-medium-label text-[var(--color-content-default-primary)]">
-            {countLine}
+            {peopleLine}
           </p>
         ) : null}
         <p className="measure-small text-small-paragraph text-[var(--color-content-default-secondary)]">
           {t("privacy")}
         </p>
-        <InviteRulePreview className="flex lg:hidden" />
+        <div
+          aria-hidden
+          className="pointer-events-none mt-auto h-8 w-full shrink-0 bg-gradient-to-t from-[var(--color-surface-default-primary)] to-transparent tall:sticky tall:-bottom-[var(--space-1200)]"
+        />
       </div>
     </CreateFlowTwoColumnSelectShell>
   );

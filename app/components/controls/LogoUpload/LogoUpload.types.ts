@@ -14,6 +14,8 @@ export interface LogoUploadProps {
   communityName: string;
   /** The logo the community has now. */
   logoUrl?: string | null;
+  /** The file behind `logoUrl` has been deleted. */
+  isGone?: boolean;
   /** From `useLogoUpload`. */
   status: LogoUploadStatus;
   /**

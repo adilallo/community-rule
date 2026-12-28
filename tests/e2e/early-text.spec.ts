@@ -60,12 +60,9 @@ async function openAndType(
     await route.continue();
   });
   await page.goto(path, { waitUntil: "commit" });
-  // Autofocus can land between `fill`'s focus and its text, which then goes to
-  // the wrong box. WebKit may not focus the box on the name and Invite steps
-  // before the scripts arrive, so a test for a second box there must retry.
-  if (path !== "/create/community-name" && path !== INVITE) {
-    await expect(page.locator("[autofocus]")).toBeFocused();
-  }
+  // Don't wait for a focus or a click here: WebKit draws a page with little text
+  // only once it has loaded. Autofocus can still land between `fill`'s focus and
+  // its text, so on a step with a second box `type` must retry.
   await type();
   const loaded = page.waitForLoadState("networkidle");
   release();
@@ -79,7 +76,10 @@ for (const { path, typed } of steps) {
     page,
   }) => {
     await openAndType(page, path, async () => {
-      for (const [name, [, text]] of boxes) await box(page, name).fill(text);
+      for (const [name, [, text]] of boxes) {
+        await box(page, name).fill(text);
+        await expect(box(page, name)).toHaveValue(text);
+      }
     });
     for (const [name, [field, text]] of boxes) {
       await expect(box(page, name)).toHaveValue(text);
@@ -171,23 +171,23 @@ test("Confirm description takes early text along", async ({ page }) => {
 });
 
 for (const width of [390, 1280]) {
-  test(`Invite keeps how to suggest changes typed early at ${width}`, async ({
-    page,
-  }) => {
+  test(`Invite keeps a message typed early at ${width}`, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });
-    const suggest = page
-      .getByLabel("How people can suggest changes, optional")
+    const message = page
+      .getByLabel("Message to everyone")
       .filter({ visible: true });
     await openAndType(page, INVITE, () =>
       expect(async () => {
-        await suggest.fill("Email Maya");
-        await expect(suggest).toHaveValue("Email Maya", { timeout: 500 });
+        await message.fill("We meet on Sunday.");
+        await expect(message).toHaveValue("We meet on Sunday.", {
+          timeout: 500,
+        });
       }).toPass(),
     );
-    await expect(suggest).toHaveValue("Email Maya");
+    await expect(message).toHaveValue("We meet on Sunday.");
     await expect
-      .poll(async () => (await saved(page)).howToSuggestChanges)
-      .toBe("Email Maya");
+      .poll(async () => (await saved(page)).inviteMessage)
+      .toBe("We meet on Sunday.");
   });
 }
 
@@ -220,8 +220,8 @@ for (const last of [false, true]) {
       await expect(page.getByText(email, { exact: true })).toBeVisible();
     }
     expect((await saved(page)).stakeholderEmails).toEqual([
-      ...invited,
       "ana@example.org",
+      ...invited,
     ]);
   });
 }

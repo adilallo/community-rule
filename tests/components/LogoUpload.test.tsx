@@ -167,6 +167,30 @@ describe("LogoUpload", () => {
         says: words.invalidType,
       },
     ],
+    [
+      "a logo whose file is gone",
+      { logoUrl: OLD, isGone: true },
+      { buttons: [words.upload], line: words.gone, says: words.gone },
+    ],
+    [
+      "an upload in place of a logo that is gone",
+      { logoUrl: OLD, isGone: true, status: sending() },
+      {
+        buttons: [words.cancel],
+        src: "blob:new",
+        line: words.uploading,
+        says: words.uploading,
+      },
+    ],
+    [
+      "a failed upload in place of a logo that is gone",
+      { logoUrl: OLD, isGone: true, status: failed },
+      {
+        buttons: [words.tryAgain, words.cancel],
+        line: words.failed,
+        says: words.failed,
+      },
+    ],
   ])("shows %s", (_what, props, shown) => {
     open(props);
     expect(buttons()).toEqual(shown.buttons);

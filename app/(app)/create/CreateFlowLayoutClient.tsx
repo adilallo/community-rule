@@ -46,6 +46,7 @@ import CreateFlowTopNav from "../../components/navigation/CreateFlowTopNav";
 import {
   CREATE_FLOW_MANAGE_STAKEHOLDERS_QUERY,
   CREATE_FLOW_MANAGE_STAKEHOLDERS_VALUE,
+  CREATE_FLOW_REVIEW_RETURN_QUERY_KEY,
   FIRST_STEP,
   draftStepToContinue,
   getNextStep,
@@ -107,6 +108,12 @@ import {
   CREATE_FLOW_COPIED_QUERY,
   CREATE_FLOW_COPIED_VALUE,
 } from "../../../lib/create/invitePaths";
+import { SendInvitesLabel } from "./components/SendInvitesLabel";
+import { announce } from "../../../lib/announce";
+import { createFlowStateForEditingPublishedRule } from "../../../lib/create/beginEditingPublishedRule";
+import { readInviteList } from "../../../lib/create/inviteList";
+import { capitalizeCountWord } from "../../../lib/create/inviteSendFailedCopy";
+import { seedContinuedDraftLocalStorage } from "./utils/seedContinuedDraftLocalStorage";
 import { useEditFinishedRule } from "./hooks/useEditFinishedRule";
 import { useStoredWordsInEarlierDraft } from "./hooks/useStoredWordsInEarlierDraft";
 import { useLastPublishedRule } from "./hooks/useLastPublishedRule";
@@ -173,6 +180,7 @@ import {
 import {
   CreateFlowInviteBoxProvider,
   useCreateFlowInviteBox,
+  type SentInvites,
 } from "./context/CreateFlowInviteBoxContext";
 import { CommunitySaveErrorProvider } from "./context/CommunitySaveErrorContext";
 import {
@@ -348,8 +356,26 @@ function CreateFlowLayoutContent({
     CREATE_FLOW_MANAGE_STAKEHOLDERS_VALUE;
   const editingPublishedRuleIdTrimmed =
     state.editingPublishedRuleId?.trim() ?? "";
-  const isConfirmStakeholdersManagePublished =
-    currentStep === "confirm-stakeholders" && manageStakeholdersIntent;
+  const {
+    takeTypedAddress,
+    hasTypedAddress,
+    unsentOnRule,
+    sentInvites,
+    setSentInvites,
+  } = useCreateFlowInviteBox();
+  /** Inviting to a finished Rule: opened for that, or just sent. */
+  const isInvitingToRule =
+    currentStep === "confirm-stakeholders" &&
+    (manageStakeholdersIntent || sentInvites !== null);
+  const inviteList = readInviteList(state, sessionUser?.email);
+  const hasNobodyToInvite =
+    isInvitingToRule &&
+    inviteList.waiting.length === 0 &&
+    inviteList.notSent.length === 0;
+  const isAnyoneOnlyHere =
+    inviteList.waiting.length > 0 ||
+    inviteList.notSent.some((email) => !unsentOnRule.includes(email));
+  const isInvitingDone = hasNobodyToInvite && !hasTypedAddress;
   const { draftSaveBannerMessage, setDraftSaveBannerMessage } =
     useCreateFlowDraftSaveBanner();
   const { markAttempted, clearAttempted } = useCreateFlowContinueAttempt();
@@ -427,6 +453,49 @@ function CreateFlowLayoutContent({
 
   /** Finish empties the draft before the next page opens; do not fill it again. */
   const finishedRef = useRef(false);
+  /** The same for leaving Invite your members. */
+  const invitesDoneRef = useRef(false);
+
+  /**
+   * The message and the names were for this one send. The step goes on with a
+   * fresh copy of the Rule, so neither can go out again.
+   */
+  const showSentInvites = ({ ruleId, emails }: SentInvites) => {
+    const alreadySent = state.inviteAttempt?.sent ?? [];
+    const sentNow = emails.filter((email) => !alreadySent.includes(email));
+    const words = create.reviewAndComplete.confirmStakeholders;
+    if (sentNow.length > 0) {
+      announce(
+        sentNow.length === 1
+          ? words.sentOne
+          : words.sentMany.replace(
+              "{count}",
+              capitalizeCountWord(sentNow.length),
+            ),
+      );
+    }
+    const rule = readLastPublishedRule();
+    clearState();
+    if (rule?.id !== ruleId) {
+      invitesDoneRef.current = true;
+      router.push(createFlowStepPath("completed", { ruleId }));
+      return;
+    }
+    const copy = createFlowStateForEditingPublishedRule(rule);
+    seedContinuedDraftLocalStorage(copy);
+    replaceState(copy);
+    setSentInvites({ ruleId, emails });
+    window.history.replaceState(
+      null,
+      "",
+      createFlowStepPath("confirm-stakeholders", {
+        [CREATE_FLOW_MANAGE_STAKEHOLDERS_QUERY]:
+          CREATE_FLOW_MANAGE_STAKEHOLDERS_VALUE,
+        [CREATE_FLOW_REVIEW_RETURN_QUERY_KEY]: "completed",
+      }),
+    );
+  };
+
   const isEditingFinishedRule =
     currentStep === "edit-rule" ||
     (currentStep === "final-review" &&
@@ -471,9 +540,9 @@ function CreateFlowLayoutContent({
       finishedRef.current = true;
       clearState();
     },
+    onInvitesSent: showSentInvites,
   });
   const [skippingInvites, setSkippingInvites] = useState(false);
-  const { takeTypedAddress } = useCreateFlowInviteBox();
   /** Sent one render later: the finish works from the list as it then is. */
   const [mustSendInvites, setMustSendInvites] = useState(false);
   useEffect(() => {
@@ -481,15 +550,20 @@ function CreateFlowLayoutContent({
     // eslint-disable-next-line react-hooks/set-state-in-effect -- once per press
     setMustSendInvites(false);
     const canSend = currentStep === "confirm-stakeholders" && sessionUser;
-    if (!canSend || isPublishing) return;
+    if (!canSend || isPublishing || hasNobodyToInvite) return;
     setSkippingInvites(false);
-    void handleFinalize({ skipInvites: false });
+    void handleFinalize({
+      skipInvites: false,
+      invitesOnly: isInvitingToRule,
+    });
   }, [
     mustSendInvites,
     draftRead,
     currentStep,
     sessionUser,
     isPublishing,
+    hasNobodyToInvite,
+    isInvitingToRule,
     handleFinalize,
   ]);
 
@@ -509,6 +583,29 @@ function CreateFlowLayoutContent({
     }
     setMustSendInvites(true);
   };
+
+  const hasUnsentWords =
+    isAnyoneOnlyHere ||
+    hasTypedAddress ||
+    (state.inviteMessage ?? "").trim() !== "";
+  /** Asks when leaving a finished Rule's copy would delete unsent words. */
+  const mayLeaveUnsent = async () => {
+    if (!hasUnsentWords) return true;
+    const { unsentInvites } = messages.draftQuestion;
+    return requestConfirm({
+      title: unsentInvites.title,
+      description: unsentInvites.description,
+      proceedText: unsentInvites.proceed,
+      cancelText: unsentInvites.keep,
+      keepFirst: true,
+    });
+  };
+  const leaveInviting = async (openNext: () => void) => {
+    if (!(await mayLeaveUnsent())) return;
+    invitesDoneRef.current = true;
+    clearState();
+    openNext();
+  };
   const publishAlertRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (publishBannerMessage) publishAlertRef.current?.focus();
@@ -523,6 +620,11 @@ function CreateFlowLayoutContent({
   const returnToReview = (step: CreateFlowStep) =>
     router.push(
       createFlowStepPathAfterStrippingReviewReturn(step, searchParams),
+    );
+  // The question comes first: staying there is not going back.
+  const backToFinishedRule = () =>
+    void leaveInviting(
+      goBack(() => returnToReview(reviewReturnTarget ?? "completed")),
     );
 
   const fromCreateWizard =
@@ -669,6 +771,7 @@ function CreateFlowLayoutContent({
   // A template opened on its own shows nothing of a draft this browser holds.
   const hasSomethingToSave =
     !isDirectTemplateReviewEntry(pathname, searchParams) &&
+    !isInvitingToRule &&
     (uploadBusy ||
       shouldOfferCreateFlowSaveAndExit(
         currentStep,
@@ -680,7 +783,8 @@ function CreateFlowLayoutContent({
    */
   const hasDraftToSave =
     hasSomethingToSave ||
-    (!isDirectTemplateReviewEntry(pathname, searchParams) &&
+    (!isInvitingToRule &&
+      !isDirectTemplateReviewEntry(pathname, searchParams) &&
       shouldOfferCreateFlowSaveAndExit(
         currentStep,
         createFlowStateHasAnswers(storedOrShownState),
@@ -694,6 +798,10 @@ function CreateFlowLayoutContent({
   const leavingRef = useRef(false);
   /** A press that waits for the session and the draft, or for a picture. */
   const isExitWaitingRef = useRef(false);
+  /** A press during a send. Who was not reached is only known at its end. */
+  const isExitAfterSendRef = useRef(false);
+  const isSendingInvites =
+    currentStep === "confirm-stakeholders" && isPublishing && !skippingInvites;
 
   /** The browser's copy has neither a picture on its way up nor a lost one. */
   const isKeptByPicture = () => {
@@ -765,6 +873,15 @@ function CreateFlowLayoutContent({
       });
       return;
     }
+    if (isSendingInvites) {
+      isExitWaitingRef.current = true;
+      isExitAfterSendRef.current = true;
+      return;
+    }
+    if (isInvitingToRule) {
+      await leaveInviting(leaveToHome);
+      return;
+    }
     if (!hasSomethingToSave) {
       leaveToHome();
       return;
@@ -777,6 +894,11 @@ function CreateFlowLayoutContent({
       isExitWaitingRef.current = true;
       return;
     }
+
+    // Saved already by a send that did not reach everyone: the Rule holds no
+    // addresses, and leaving empties the only copy of them.
+    const isSavedRule = sessionUser && editingPublishedRuleIdTrimmed !== "";
+    if (isSavedRule && !(await mayLeaveUnsent())) return;
 
     leavingRef.current = true;
     setIsLeaving(true);
@@ -824,12 +946,18 @@ function CreateFlowLayoutContent({
 
   useEffect(() => {
     if (!isExitWaitingRef.current || !sessionResolved || !draftRead) return;
-    if (uploadBusy || leavingRef.current) return;
+    if (uploadBusy || isSendingInvites || leavingRef.current) return;
     if (isEditingFinishedRule && reopenedStatus === "loading") return;
     isExitWaitingRef.current = false;
+    const isAfterSend = isExitAfterSendRef.current;
+    isExitAfterSendRef.current = false;
     // The press came before the message. It needs another one to go on.
     if (reopenedStatus === "failed" || reopenedStatus === "closed") return;
     if (newerVersion && newerVersion !== knownNewerVersionRef.current) return;
+    const reachedAll =
+      isInvitingToRule && !hasUnsentWords && !publishBannerMessage;
+    // The page now says who was not reached, or asks for a login.
+    if (isAfterSend && !reachedAll) return;
     if (isKeptByPicture()) return;
     void leave();
   });
@@ -971,8 +1099,12 @@ function CreateFlowLayoutContent({
   ]);
 
   useEffect(() => {
-    if (currentStep !== "confirm-stakeholders") return;
-    if (!manageStakeholdersIntent) return;
+    if (currentStep !== "confirm-stakeholders") {
+      invitesDoneRef.current = false;
+      setSentInvites(null);
+      return;
+    }
+    if (!manageStakeholdersIntent || invitesDoneRef.current) return;
     if (editingPublishedRuleIdTrimmed.length > 0) return;
     const last = readLastPublishedRule();
     if (!last) {
@@ -986,6 +1118,7 @@ function CreateFlowLayoutContent({
       ...patch,
       // Typed for the draft this Rule replaces, so nobody is invited to it.
       stakeholderEmails: undefined,
+      inviteMessage: undefined,
       failedInviteEmails: undefined,
       inviteAttempt: undefined,
       methodSectionsPinCommitted: {
@@ -998,6 +1131,7 @@ function CreateFlowLayoutContent({
     isOtherDraftOnScreen,
     manageStakeholdersIntent,
     editingPublishedRuleIdTrimmed.length,
+    setSentInvites,
     router,
     updateState,
     state.methodSectionsPinCommitted,
@@ -1509,9 +1643,11 @@ function CreateFlowLayoutContent({
             />
           </Suspense>
           <p role="status" className="sr-only">
-            {isPublishing
-              ? messages.create.reviewAndComplete.publish.publishButtonPublishing
-              : ""}
+            {!isPublishing
+              ? ""
+              : currentStep === "confirm-stakeholders" && !skippingInvites
+                ? create.reviewAndComplete.confirmStakeholders.sending
+                : create.reviewAndComplete.publish.publishButtonPublishing}
           </p>
           {toasts.map((toast) => (
             <div
@@ -1735,48 +1871,50 @@ function CreateFlowLayoutContent({
                   {footer[customRuleConfirmFooter.footerMessageKey]}
                 </Button>
               </div>
-            ) : isConfirmStakeholdersManagePublished ? (
-              <Button
-                buttonType="filled"
-                palette="default"
-                size="medium"
-                disabled={
-                  isPublishing || editingPublishedRuleIdTrimmed.length === 0
-                }
-                onClick={() =>
-                  returnToReview(reviewReturnTarget ?? "completed")
-                }
-              >
-                {
-                  create.reviewAndComplete.confirmStakeholders.managePublished
-                    .footerDone
-                }
-              </Button>
             ) : currentStep === "confirm-stakeholders" ? (
               // One row with Back from 360 up. The margin takes back the footer's
               // gap, which "Finish without inviting" needs for its own padding.
               <div className="flex flex-wrap items-center justify-end gap-x-1 gap-y-3 max-md:-ml-[var(--space-300)] min-[390px]:gap-x-3">
-                <Button
-                  buttonType="ghost"
-                  palette="default"
-                  size="small"
-                  className={CREATE_FLOW_SMALL_FOOTER_BUTTON_CLASS}
-                  disabled={
-                    !sessionResolved ||
-                    !draftRead ||
-                    (isPublishing && !skippingInvites)
-                  }
-                  loading={isPublishing && skippingInvites}
-                  onClick={() => {
-                    setSkippingInvites(true);
-                    void handleFinalize({ skipInvites: true });
-                  }}
-                >
-                  {isPublishing && skippingInvites
-                    ? create.reviewAndComplete.publish.publishButtonPublishing
-                    : create.reviewAndComplete.confirmStakeholders
-                        .finishWithoutInviting}
-                </Button>
+                {isInvitingToRule ? (
+                  isInvitingDone ? null : (
+                    <Button
+                      buttonType="ghost"
+                      palette="default"
+                      size="small"
+                      className={CREATE_FLOW_SMALL_FOOTER_BUTTON_CLASS}
+                      aria-disabled={isPublishing || undefined}
+                      onClick={() => {
+                        if (!isPublishing) backToFinishedRule();
+                      }}
+                    >
+                      {create.reviewAndComplete.confirmStakeholders.done}
+                    </Button>
+                  )
+                ) : (
+                  <Button
+                    buttonType="ghost"
+                    palette="default"
+                    size="small"
+                    className={CREATE_FLOW_SMALL_FOOTER_BUTTON_CLASS}
+                    disabled={!sessionResolved || !draftRead}
+                    // Turned off it would be too gray to read during the send.
+                    aria-disabled={isPublishing || undefined}
+                    loading={isPublishing && skippingInvites}
+                    loadingText={
+                      create.reviewAndComplete.publish.publishButtonPublishing
+                    }
+                    onClick={() => {
+                      if (isPublishing) return;
+                      setSkippingInvites(true);
+                      void handleFinalize({ skipInvites: true });
+                    }}
+                  >
+                    {
+                      create.reviewAndComplete.confirmStakeholders
+                        .finishWithoutInviting
+                    }
+                  </Button>
+                )}
                 <Button
                   buttonType="filled"
                   palette="default"
@@ -1788,12 +1926,18 @@ function CreateFlowLayoutContent({
                     (isPublishing && skippingInvites)
                   }
                   loading={isPublishing && !skippingInvites}
-                  onClick={sendInvitations}
+                  loadingText={
+                    create.reviewAndComplete.confirmStakeholders.sending
+                  }
+                  onClick={() => {
+                    if (!isInvitingDone) {
+                      sendInvitations();
+                      return;
+                    }
+                    backToFinishedRule();
+                  }}
                 >
-                  {isPublishing && !skippingInvites
-                    ? create.reviewAndComplete.publish.publishButtonPublishing
-                    : create.reviewAndComplete.confirmStakeholders
-                        .sendInvitations}
+                  <SendInvitesLabel list={inviteList} isDone={isInvitingDone} />
                 </Button>
               </div>
             ) : nextStep || isFinalReviewLike ? (
@@ -1876,10 +2020,8 @@ function CreateFlowLayoutContent({
           }
           backLabel={isEditRuleStep ? footer.cancelEdit : undefined}
           backDisabled={isPublishing}
-          smallBackOnPhones={
-            currentStep === "confirm-stakeholders" &&
-            !isConfirmStakeholdersManagePublished
-          }
+          isBackReadable={currentStep === "confirm-stakeholders"}
+          smallBackOnPhones={currentStep === "confirm-stakeholders"}
           onBackClick={
             isEditRuleStep
               ? cancelEdit
@@ -1895,6 +2037,8 @@ function CreateFlowLayoutContent({
                 )
               : returnToCard
                 ? goBack(() => returnToCard({ keep: false }))
+              : isInvitingToRule
+                ? backToFinishedRule
               : reviewReturnTarget
                 ? goBack(() => returnToReview(reviewReturnTarget))
                 : canGoBack()

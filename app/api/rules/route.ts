@@ -41,6 +41,7 @@ import { getSessionUser } from "../../../lib/server/session";
 import { issueGuestRuleClaimCookie } from "../../../lib/server/guestRuleClaim";
 import { linkUploadsToRule } from "../../../lib/server/uploads/linkUploads";
 import { holdUploads } from "../../../lib/server/uploads/uploadsLock";
+import { withoutMissingLogo } from "../../../lib/server/uploads/withoutMissingLogo";
 import { invitedPeople } from "../../../lib/create/parseInviteEmails";
 import { apiRoute } from "../../../lib/server/apiRoute";
 import { getPublicOrigin } from "../../../lib/server/publicOrigin";
@@ -121,7 +122,7 @@ type GuestFinish = {
 };
 
 type SavedGuestFinish =
-  | { outcome: "saved"; rule: PublishedRule }
+  | { outcome: "saved"; rule: PublishedRule; logoRemoved: boolean }
   /** Changed or agreed since, or saved by a newer press. Left alone. */
   | { outcome: "kept"; rule: PublishedRule }
   | { outcome: "onAccount" }
@@ -153,11 +154,16 @@ function isSamePress(rule: PublishedRule, finish: GuestFinish): boolean {
  */
 async function saveGuestFinish(
   db: Prisma.TransactionClient,
-  finish: GuestFinish,
+  sent: GuestFinish,
 ): Promise<SavedGuestFinish> {
-  const { finishId, finishPressedAt, pepper, claimTokenHash, content } = finish;
+  const { finishId, finishPressedAt, pepper, claimTokenHash } = sent;
   const id = finishId ? ruleIdForFinish(finishId, pepper) : undefined;
   await holdUploads(db);
+  const { document, logoRemoved } = await withoutMissingLogo(
+    db,
+    sent.content.document,
+  );
+  const content = { ...sent.content, document };
   if (id) {
     // A press at the same moment waits here, then finds the Rule of the first.
     await db.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${id}, 0))`;
@@ -180,8 +186,8 @@ async function saveGuestFinish(
         data: { ...content, finishPressedAt, updatedAt: earlier.createdAt },
       });
       const rule = await db.publishedRule.findUniqueOrThrow({ where: { id } });
-      if (count > 0 || isSamePress(rule, finish)) {
-        return { outcome: "saved", rule };
+      if (count > 0 || isSamePress(rule, { ...sent, content })) {
+        return { outcome: "saved", rule, logoRemoved };
       }
       return rule.claimTokenHash === claimTokenHash
         ? { outcome: "kept", rule }
@@ -190,7 +196,7 @@ async function saveGuestFinish(
   }
 
   const rlIp = rateLimitHits(
-    `publish-anonymous-ip:${finish.ip}`,
+    `publish-anonymous-ip:${sent.ip}`,
     ANONYMOUS_PUBLISH_IP_MAX_HITS,
     ANONYMOUS_PUBLISH_IP_WINDOW_MS,
   );
@@ -198,7 +204,7 @@ async function saveGuestFinish(
     return { outcome: "limited", retryAfterMs: rlIp.retryAfterMs };
   }
   const rlBrowser = rateLimitKey(
-    `publish-anonymous-browser:${finish.browserId}`,
+    `publish-anonymous-browser:${sent.browserId}`,
     ANONYMOUS_PUBLISH_BROWSER_MIN_INTERVAL_MS,
   );
   if (rlBrowser.ok === false) {
@@ -217,7 +223,7 @@ async function saveGuestFinish(
       updatedAt: now,
     },
   });
-  return { outcome: "saved", rule };
+  return { outcome: "saved", rule, logoRemoved };
 }
 
 /**
@@ -293,13 +299,14 @@ export const POST = apiRoute(
     const {
       title,
       summary,
-      document,
       communityPlace,
       stakeholderEmails,
+      inviteMessage,
       draft,
       finishId,
       finishPressedAt,
     } = validated.data;
+    let { document } = validated.data;
     if (overReaderCap(stakeholderEmails, user?.email)) {
       return readerCapReached();
     }
@@ -371,9 +378,17 @@ export const POST = apiRoute(
               }
             : {}),
         },
-        ...(saved.outcome === "kept" ? { kept: true } : {}),
+        ...(saved.outcome === "kept"
+          ? { kept: true }
+          : saved.logoRemoved
+            ? { logoRemoved: true }
+            : {}),
       });
     }
+
+    // Before the look for the same Rule, which was saved without the logo.
+    let logoRemoved: boolean;
+    ({ document, logoRemoved } = await withoutMissingLogo(prisma, document));
 
     const alreadySavedResponse = async (saved: {
       id: string;
@@ -392,6 +407,7 @@ export const POST = apiRoute(
           createdAt: saved.createdAt,
         },
         alreadySaved: true,
+        ...(logoRemoved ? { logoRemoved: true } : {}),
       });
     };
 
@@ -448,6 +464,8 @@ export const POST = apiRoute(
     const stored = await prisma.$transaction(
       async (tx) => {
         await holdUploads(tx);
+        const checked = await withoutMissingLogo(tx, document);
+        if (checked.logoRemoved) ({ document, logoRemoved } = checked);
         // Two presses close together both pass the look above.
         await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${user.id}, 0))`;
         const twin = await ruleAlreadySaved(tx, user.id, {
@@ -514,6 +532,7 @@ export const POST = apiRoute(
             origin,
             communityName: title,
             inviterEmail: user.email,
+            message: inviteMessage,
             summary,
             document,
           },
@@ -541,6 +560,7 @@ export const POST = apiRoute(
         createdAt: rule.createdAt,
       },
       ...(failedEmails.length > 0 ? { failedEmails } : {}),
+      ...(logoRemoved ? { logoRemoved: true } : {}),
     });
   },
 );

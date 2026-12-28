@@ -28,6 +28,9 @@ vi.mock("../../lib/server/db", () => ({
     },
     ruleStakeholder: {
       findFirst: (...args: unknown[]) => findFirstStakeholderMock(...args),
+      findUnique: async () => ({
+        rule: { agreementRecordedAt: null, agreementDate: null },
+      }),
       count: (...args: unknown[]) => countMock(...args),
       delete: (...args: unknown[]) => deleteMock(...args),
       updateMany: (...args: unknown[]) => updateManyMock(...args),
@@ -184,6 +187,46 @@ describe("POST /api/rules/[id]/stakeholders", () => {
       60,
       60_000,
     );
+  });
+
+  const invite = (body: unknown) =>
+    POST(
+      new NextRequest("https://x.test/api/rules/rule-1/stakeholders", {
+        method: "POST",
+        body: JSON.stringify(body),
+        headers: { "content-type": "application/json" },
+      }),
+      routeCtx,
+    );
+
+  it("hands the message to the mail", async () => {
+    findFirstStakeholderMock.mockResolvedValueOnce(null).mockResolvedValueOnce({
+      id: "st-new",
+      email: "inv@example.com",
+      invitedAt: new Date("2026-01-01T00:00:00Z"),
+    });
+    const res = await invite({
+      email: "inv@example.com",
+      message: " We meet Sunday.\r\nBring a chair. ",
+    });
+    expect(res.status).toBe(201);
+    expect(createInviteMock).toHaveBeenCalledWith(
+      expect.objectContaining({ message: "We meet Sunday.\nBring a chair." }),
+    );
+    expect(await res.text()).not.toContain("Sunday");
+  });
+
+  it("refuses a message over 500 characters and invites nobody", async () => {
+    const res = await invite({
+      email: "inv@example.com",
+      message: "a".repeat(501),
+    });
+    expect(res.status).toBe(400);
+    expect(await res.text()).toContain(
+      "The message can have 500 characters at most.",
+    );
+    expect(createInviteMock).not.toHaveBeenCalled();
+    expect(rateLimitHitsConsumeMock).not.toHaveBeenCalled();
   });
 
   it("refuses the 301st reader with the organizer message", async () => {

@@ -14,5 +14,6 @@
   "invalidType": "We cannot use that file. Try a JPG or PNG.",
   "failed": "Upload failed. Check your connection.",
   "failedOldKept": "Upload failed. Your old logo is still here.",
+  "gone": "This logo is no longer here. Add it again.",
   "previewAlt": "Selected community logo preview"
 }

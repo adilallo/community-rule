@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { publishRule } from "../../lib/create/api";
+import { publishRule, updatePublishedRule } from "../../lib/create/api";
 
 const input = {
   title: "T",
@@ -60,6 +60,29 @@ describe("publishRule", () => {
       kept,
     });
   });
+
+  it.each([[true], [undefined]])(
+    "passes on whether the logo was left out: %s",
+    async (logoRemoved) => {
+      const told = logoRemoved ? { logoRemoved } : {};
+      globalThis.fetch = vi
+        .fn()
+        .mockResolvedValueOnce(
+          Response.json({ rule: { id: "r1", title: "T" }, ...told }),
+        )
+        .mockResolvedValueOnce(Response.json({ ok: true, ...told }));
+      expect(await publishRule(input)).toEqual({
+        ok: true,
+        id: "r1",
+        title: "T",
+        ...told,
+      });
+      expect(await updatePublishedRule("r1", input)).toEqual({
+        ok: true,
+        ...told,
+      });
+    },
+  );
 
   it("passes createdAt when the API includes it", async () => {
     globalThis.fetch = vi.fn().mockResolvedValue(
@@ -125,6 +148,27 @@ describe("publishRule", () => {
       ok: false,
       error: "Something went wrong. Check your connection and try again.",
     });
+  });
+
+  it("sends a message only together with addresses", async () => {
+    const fetchMock = vi.fn(
+      async (_url: string, _init: RequestInit) =>
+        new Response(JSON.stringify({ rule: { id: "r1", title: "T" } })),
+    );
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+    const inviteMessage = "We meet Sunday.";
+    const stakeholderEmails = ["rosa@example.org"];
+    await publishRule({ ...input, stakeholderEmails, inviteMessage });
+    await publishRule({ ...input, stakeholderEmails, inviteMessage: "" });
+    await publishRule({ ...input, inviteMessage });
+
+    expect(
+      fetchMock.mock.calls.map(([, init]) => JSON.parse(String(init.body))),
+    ).toEqual([
+      { ...input, stakeholderEmails, inviteMessage },
+      { ...input, stakeholderEmails },
+      input,
+    ]);
   });
 
   it("names the draft it finishes and leaves out a time it cannot read", async () => {

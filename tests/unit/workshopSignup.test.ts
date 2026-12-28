@@ -119,13 +119,13 @@ describe("buildWorkshopConfirmationMail", () => {
           "Thanks for writing to us about Northside Credit Union. Dani Shipley will read it closely and reply within two working days, usually with a question or two and a few times to talk.",
         );
         expect(body).toContain(
-          "The kit has the facilitator guide and its printable worksheets for five short meetings. It shows what people do in each meeting, at communityrule.info/kit.",
+          "The kit has the facilitator guide and printable worksheets for five short meetings. It shows what people do in each meeting. You can find it at communityrule.info/kit.",
         );
         expect(body).toContain(
           "Dani Shipley, CommunityRule workshops, Media Economies Design Lab, University of Colorado Boulder",
         );
         expect(body).toContain(
-          "Sent because you wrote to us at communityrule.info.",
+          "You got this email because you wrote to us at communityrule.info.",
         );
         expect(body.includes("Want to pick a time now?")).toBe(
           largeOrganization,

@@ -374,6 +374,8 @@ export async function publishRule(input: {
   document: Record<string, unknown>;
   communityPlace?: CommunityPlace;
   stakeholderEmails?: string[];
+  /** For this send only. It never becomes part of the Rule. */
+  inviteMessage?: string;
   /** The saved draft and the answers this Rule was made from. */
   draft?: { revision?: string; answers: string };
   /** A guest's id for this draft, so a second press finds the first one's Rule. */
@@ -389,6 +391,8 @@ export async function publishRule(input: {
       failedEmails?: string[];
       /** An earlier press saved this Rule; the server did not mail anyone now. */
       alreadySaved?: boolean;
+      /** The logo's file was gone, so the Rule was saved without it. */
+      logoRemoved?: true;
       /**
        * This Rule was changed or agreed since, or a newer press saved it.
        * The answers sent now did not replace it.
@@ -422,7 +426,12 @@ export async function publishRule(input: {
         document: input.document,
         communityPlace: input.communityPlace,
         ...(input.stakeholderEmails?.length
-          ? { stakeholderEmails: input.stakeholderEmails }
+          ? {
+              stakeholderEmails: input.stakeholderEmails,
+              ...(input.inviteMessage
+                ? { inviteMessage: input.inviteMessage }
+                : {}),
+            }
           : {}),
         ...(input.finishId
           ? { finishId: input.finishId, finishPressedAt: input.finishPressedAt }
@@ -449,6 +458,7 @@ export async function publishRule(input: {
       };
       failedEmails?: unknown;
       alreadySaved?: unknown;
+      logoRemoved?: unknown;
       kept?: unknown;
     } | null;
     const rule = data && typeof data === "object" ? data.rule : undefined;
@@ -481,6 +491,7 @@ export async function publishRule(input: {
         : {}),
       ...(failedEmails.length > 0 ? { failedEmails } : {}),
       ...(data?.alreadySaved === true ? { alreadySaved: true } : {}),
+      ...(data?.logoRemoved === true ? { logoRemoved: true as const } : {}),
       ...(data?.kept === true && rule.document
         ? {
             kept: {
@@ -510,7 +521,10 @@ export async function updatePublishedRule(
     document: Record<string, unknown>;
     communityPlace?: CommunityPlace;
   },
-): Promise<{ ok: true } | { ok: false; error: string; status?: number }> {
+): Promise<
+  | { ok: true; logoRemoved?: true }
+  | { ok: false; error: string; status?: number }
+> {
   const limit = timeLimit(REQUEST_TIMEOUT_MS);
   try {
     const res = await fetch(`/api/rules/${encodeURIComponent(id)}`, {
@@ -539,7 +553,11 @@ export async function updatePublishedRule(
         status: res.status,
       };
     }
-    return { ok: true as const };
+    const { logoRemoved } = (data ?? {}) as { logoRemoved?: unknown };
+    return {
+      ok: true as const,
+      ...(logoRemoved === true ? { logoRemoved } : {}),
+    };
   } catch {
     return {
       ok: false as const,
@@ -797,6 +815,7 @@ function mailFailedFrom(data: unknown): { mailFailed?: true } {
 export async function addRuleStakeholder(
   ruleId: string,
   email: string,
+  message?: string,
 ): Promise<RuleStakeholderMutationResult> {
   const limit = timeLimit(REQUEST_TIMEOUT_MS);
   try {
@@ -807,7 +826,7 @@ export async function addRuleStakeholder(
         credentials: "include",
         headers: jsonHeaders,
         signal: limit.signal,
-        body: JSON.stringify({ email }),
+        body: JSON.stringify({ email, ...(message ? { message } : {}) }),
       },
     );
     if (res.ok) return { ok: true };
@@ -846,36 +865,6 @@ export async function deleteRuleStakeholder(
       ok: false as const,
       error: readApiErrorMessage(data),
       status: res.status,
-    };
-  } catch {
-    return {
-      ok: false as const,
-      error: DRAFT_SAVE_NETWORK_ERROR,
-      status: 0,
-    };
-  } finally {
-    limit.clear();
-  }
-}
-
-export async function resendRuleStakeholderInvite(
-  ruleId: string,
-  stakeholderId: string,
-): Promise<RuleStakeholderMutationResult> {
-  const limit = timeLimit(REQUEST_TIMEOUT_MS);
-  try {
-    const res = await fetch(
-      `/api/rules/${encodeURIComponent(ruleId)}/stakeholders/${encodeURIComponent(stakeholderId)}/resend`,
-      { method: "POST", credentials: "include", signal: limit.signal },
-    );
-    if (res.ok) return { ok: true };
-    const data = await safeParseJsonResponse(res);
-    return {
-      ok: false as const,
-      error: readApiErrorMessage(data),
-      status: res.status,
-      retryAfterMs: retryAfterFromResponse(res, data),
-      ...mailFailedFrom(data),
     };
   } catch {
     return {

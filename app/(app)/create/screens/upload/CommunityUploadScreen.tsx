@@ -7,6 +7,7 @@ import { useCommunityLogoUpload } from "../../context/CommunityLogoUploadContext
 import { useCreateFlow } from "../../context/CreateFlowContext";
 import { CreateFlowHeaderLockup } from "../../components/CreateFlowHeaderLockup";
 import { CreateFlowStepShell } from "../../components/CreateFlowStepShell";
+import { useFileGone } from "../../hooks/useFileGone";
 import { validateCreateFlowUploadFile } from "../../../../../lib/create/createFlowUploadValidation";
 import { readLogoDraft } from "../../../../../lib/create/logoDraft";
 import {
@@ -31,6 +32,7 @@ export function CommunityUploadScreen() {
   );
 
   const storedUrl = state.communityAvatarUrl?.trim() || null;
+  const isGone = useFileGone(storedUrl);
   const storedUrlRef = useRef(storedUrl);
   useEffect(() => {
     storedUrlRef.current = storedUrl;
@@ -92,6 +94,7 @@ export function CommunityUploadScreen() {
           label={title}
           communityName={state.title ?? ""}
           logoUrl={storedUrl ?? waitingUrl}
+          isGone={isGone}
           status={status}
           onFile={start}
           onCancel={cancel}
