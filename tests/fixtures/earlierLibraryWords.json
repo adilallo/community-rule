@@ -88,5 +88,38 @@
     "Losing a space"
   ],
   "safetyLeadCorePrinciple": "Danger at an event cannot wait for a meeting. So one person at every event, shift or distribution knows that watching for safety is their job, and nobody has to wonder who acts. Their power is short and narrow. They can calm things down, keep people apart and ask someone to leave for the day, and anything longer goes to our conflict process. It pulls against an open door, and it breaks when the lead is too tired to notice or is part of the trouble.",
-  "onSiteLeadSummary": "During a shift or action, one named member makes the safety calls on the spot, and the group reviews them afterward."
+  "onSiteLeadSummary": "During a shift or action, one named member makes the safety calls on the spot, and the group reviews them afterward.",
+  "beforeRecallShare": {
+    "decisionApproaches": {
+      "elected-board-of-directors": {
+        "objectionsDeadlocks": "A director with a personal stake in a matter says so and does not vote on it. A tenth of active members can call a special general meeting to overturn a board decision or recall one director or the whole board, which takes more than half of the active members who vote. The board fills an empty seat until the next general meeting. Directors serve at most three terms in a row. When we have more roles than people, one person can hold more than one role or we can ask someone outside the group. Even then nobody checks their own work."
+      },
+      "delegated-decision-making": {
+        "objectionsDeadlocks": "Any member can question a decision made under a mandate. If the role holder and the member cannot settle it, the group reviews it, and a good faith decision inside the mandate stands unless it is unsafe. When someone does not do what the mandate says, we first remind them, then talk with them, then change who does the job. The whole group can decide to end any mandate at any time. Mandates end when their term ends unless the group renews them."
+      },
+      "rotating-roles": {
+        "objectionsDeadlocks": "Any member can opt out of a role for a term without giving a reason, and the next name on the list takes it. A member can swap a turn with another willing member. If a role keeps going unfilled, we shrink it or share it between two members. If someone in a role does not do what it needs, we start with a reminder, then a conversation. After that the next person takes over early. Nobody’s place in the group depends on taking a role."
+      },
+      "coordinating-committee": {
+        "objectionsDeadlocks": "A working group that disagrees with a committee decision about its own area can send the matter to the group, and the decision waits until the group decides. Any member can question a committee decision at the next meeting. The whole group can decide to recall the committee or any member of it. No member serves more than three terms in a row, so new members learn the job."
+      },
+      "consensus-seeking-with-delegates": {
+        "objectionsDeadlocks": "A delegate who cannot agree without new instructions asks for a pause, and the delegates meet again within two weeks once delegates have checked with their groups. If a group still objects after two rounds, the delegates vote. The proposal passes with at least three quarters of the delegates who vote. At least half of the delegates must vote. If we have two or more, at least two must vote. With more than a hundred delegates, a tenth is enough. Otherwise it fails, and any group can still act on it alone. Any group can recall its delegate at any time. Each group keeps its own Rule, its own money and its own decisions."
+      },
+      "one-person-decides": {
+        "objectionsDeadlocks": "Any member can raise a concern in writing, and the person deciding answers in writing within a week. If the person deciding cannot or will not act, the active members decide together until a new arrangement is made. An owner who keeps deciding past the end point writes down, before any hire, what staff can see, question and appeal. A project that keeps one lead, as some open source projects do, holds a yearly review instead, where more than half of the active members who vote can end it."
+      },
+      "petition-and-referendum": {
+        "stepByStepInstructions": "A member writes the question as a proposal and shares it where every member will see it. Active members sign it by name on a list that only the members collecting signatures and two checkers see. When one tenth of active members have signed, the question goes to a vote of every active member within a month, with at least a week’s notice, or fifteen days if it changes this Rule. The vote counts only if at least half of active members take part. If we have two or more, at least two must take part. In a group of more than a hundred, a tenth is enough. It passes with more than half of the votes cast. A change to this Rule needs at least three quarters of the active members who vote. Whoever is responsible for that area carries out the result."
+      }
+    },
+    "membership": {
+      "starting-with-one-person": {
+        "expectations": "Once the Rule is adopted, the person who started the group is one member among equals. Every key, account and login they set up is shared with at least one other member within a month. If they want to keep a role, such as holding the bank account, they ask the members, and the role has a set term and members can recall it like any other. Keeping control of what you started is tempting, so the founding members review this arrangement after their first season. If we ever need to remove a member we use our conflict process."
+      },
+      "a-voice-for-people-without-a-vote": {
+        "joiningProcess": "Anyone who has worked with us for a month, and anyone we serve who wants to, can come to an open forum. We hold it at least every three months and before any decision about their work, pay, hours or safety or about who may join, except a decision someone makes alone to prevent immediate harm. We report that one to the forum afterward. Those at the forum choose one or two speakers among themselves. Speakers serve six months, come to our meetings and speak on any item, and only the people they speak for can replace them. Anyone this part of our Rule covers can put an item on a meeting’s agenda by asking any member, and we discuss it within two meetings. A proposal that touches their work, pay or safety, or any aid they get from us, goes where they will see it at least seven days before we decide, unless waiting would cause immediate harm. Their comments go into our records beside the decision, without names unless the person asks to be named."
+      }
+    }
+  }
 }
