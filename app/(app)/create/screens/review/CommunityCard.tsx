@@ -56,7 +56,7 @@ function CardRow({
   part,
   label,
   className = "py-[8px] md:py-[10px]",
-  labelClassName = "leading-[28px] md:leading-[34px]",
+  labelClassName = "leading-[26px] md:leading-[34px]",
   children,
 }: {
   part: string;
