@@ -20,6 +20,7 @@ function MultiSelectView({
   hasHelpIcon,
   size,
   labelSize,
+  gapSize,
   palette,
   options,
   onChipClick,
@@ -51,9 +52,13 @@ function MultiSelectView({
   const isSmall = size === "s";
   const isInverse = palette === "inverse";
 
-  const gapClass = isSmall
-    ? "gap-[var(--space-200)]"
-    : "gap-[var(--space-300)]";
+  const gapClass =
+    gapSize === "s" ? "gap-[var(--space-200)]" : "gap-[var(--space-300)]";
+  const pressAreaClass =
+    isSmall && gapSize === "m"
+      ? // `card-edge` draws the chip's line with `::before`.
+        "relative after:absolute after:inset-x-0 after:-inset-y-[7px]"
+      : "";
 
   // The open field replaces the button that opened it.
   const showAddButton =
@@ -71,7 +76,7 @@ function MultiSelectView({
 
   return (
     <Root
-      className={`flex flex-col ${isSmall ? "gap-[var(--space-200)]" : "gap-[var(--space-300)]"} items-start relative w-full min-w-0 border-0 p-0 m-0 ${className}`}
+      className={`flex flex-col ${gapClass} items-start relative w-full min-w-0 border-0 p-0 m-0 ${className}`}
       {...(isRadioGroup ? { role: "radiogroup" } : {})}
     >
       {legendText ? (
@@ -87,7 +92,7 @@ function MultiSelectView({
             size={labelSize}
             palette={palette}
             tone="primary"
-            className={hint ? "md:w-auto" : ""}
+            className={`[&_p]:font-medium ${hint ? "md:w-auto" : ""}`}
           />
           {hint ? (
             <p
@@ -129,6 +134,7 @@ function MultiSelectView({
               selected={isSelected}
               palette={palette}
               size={size}
+              className={isCustom ? "" : pressAreaClass}
               disabled={chipDisabled || option.state === "disabled"}
               hasWarning={option.hasWarning}
               role={isRadioGroup && !isCustom ? "radio" : undefined}

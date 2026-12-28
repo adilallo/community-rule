@@ -87,28 +87,26 @@ const TopContainer = memo<TopProps>(
       logIn: t("wordWidths.logIn"),
       profile: t("wordWidths.profile"),
     };
-    const logIn: TopLink | null =
-      !loggedIn && hasLogIn
-        ? {
-            href: "/login",
-            label: t("buttons.logIn"),
-            labelWidth: authWidths.logIn,
-            ariaLabel: t("ariaLabels.logInToAccount"),
-            selected: selectedHref === "/login",
-            onClick: handleLogInClick,
-          }
-        : null;
-    const profile: TopLink | null =
-      loggedIn && hasProfile && pathname !== "/profile"
-        ? {
-            href: "/profile",
-            label: t("buttons.profile"),
-            labelWidth: authWidths.profile,
-            ariaLabel: t("ariaLabels.goToProfile"),
-            selected: selectedHref === "/profile",
-            onClick: markPressed("/profile"),
-          }
-        : null;
+    let auth: TopLink | null = null;
+    if (loggedIn && hasProfile) {
+      auth = {
+        href: "/profile",
+        label: t("buttons.profile"),
+        labelWidth: authWidths.profile,
+        ariaLabel: t("ariaLabels.goToProfile"),
+        selected: selectedHref === "/profile",
+        onClick: markPressed("/profile"),
+      };
+    } else if (!loggedIn && hasLogIn) {
+      auth = {
+        href: "/login",
+        label: t("buttons.logIn"),
+        labelWidth: authWidths.logIn,
+        ariaLabel: t("ariaLabels.logInToAccount"),
+        selected: selectedHref === "/login",
+        onClick: handleLogInClick,
+      };
+    }
 
     return (
       <TopView
@@ -120,8 +118,7 @@ const TopContainer = memo<TopProps>(
         }
         navLabel={t("ariaLabels.mainNavigation")}
         links={links}
-        logIn={logIn}
-        profile={profile}
+        auth={auth}
         authWidths={authWidths}
         createRule={{
           label: t("buttons.createRule"),

@@ -7,6 +7,7 @@ import { useMessages } from "../../../../contexts/MessagesContext";
 import { useCreateFlow } from "../../context/CreateFlowContext";
 import { useCreateFlowContinueAttempt } from "../../context/CreateFlowContinueAttemptContext";
 import { CreateFlowHeaderLockup } from "../../components/CreateFlowHeaderLockup";
+import { useCreateFlowMdUp } from "../../hooks/useCreateFlowMdUp";
 import { CreateFlowTwoColumnSelectShell } from "../../components/CreateFlowTwoColumnSelectShell";
 
 function chipRowsFromLabels(
@@ -44,12 +45,17 @@ function withSoleSelection(
   );
 }
 
-/** Create Community — Figma `24715:26346`, chips size M (one question). */
+/**
+ * One question.
+ * Figma: "Flow - Size" (24715:26346), chips size M; "Phone / Flow - Size"
+ * (24849:32390), chips size S.
+ */
 export function CommunitySizeSelectScreen() {
   const m = useMessages();
   const cs = m.create.community.communitySize;
   const { markCreateFlowInteraction, updateState, state } = useCreateFlow();
   const { attempted } = useCreateFlowContinueAttempt();
+  const mdUp = useCreateFlowMdUp();
 
   const [communitySizeOptions, setCommunitySizeOptions] = useState<
     ChipOption[]
@@ -89,13 +95,18 @@ export function CommunitySizeSelectScreen() {
   const showSizeError =
     attempted && soleSizeId(state.selectedCommunitySizeIds) == null;
 
+  const errorHeight = showSizeError
+    ? `calc(var(--space-300) + var(--text-${mdUp ? "medium" : "x-small"}-label--line-height))`
+    : undefined;
+
   const multiSelectBlock = (
     <MultiSelect
       hasFormHeader={false}
       groupName={cs.header.title}
       selectionMode="single"
       chipAriaMode="label"
-      size="m"
+      size={mdUp ? "m" : "s"}
+      gapSize="m"
       options={communitySizeOptions}
       onChipClick={handleCommunitySizeClick}
       hasAddButton={false}
@@ -105,11 +116,13 @@ export function CommunitySizeSelectScreen() {
 
   return (
     <CreateFlowTwoColumnSelectShell
+      errorHeight={errorHeight}
       header={
         <CreateFlowHeaderLockup
           title={cs.header.title}
           description={cs.header.description}
           justification="left"
+          className="max-lg:pt-0"
         />
       }
     >

@@ -34,8 +34,8 @@ export interface TopViewProps {
   headerLabel: string;
   navLabel: string;
   links: TopLink[];
-  logIn: TopLink | null;
-  profile: TopLink | null;
+  /** Log in, or Profile in its place. */
+  auth: TopLink | null;
   /** Both words' widths in em; the header keeps room for either. */
   authWidths: { logIn: string; profile: string };
   createRule: {

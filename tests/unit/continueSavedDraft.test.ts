@@ -141,6 +141,7 @@ describe("continueSavedDraftFromProfile", () => {
       description: messages.pages.profile.replaceDraft.description,
       proceedText: messages.pages.profile.replaceDraft.proceed,
       cancelText: messages.pages.profile.replaceDraft.cancel,
+      keepFirst: true,
     });
     expect(
       JSON.parse(localStorage.getItem(CREATE_FLOW_ANONYMOUS_KEY) ?? "{}"),
