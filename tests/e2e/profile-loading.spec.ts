@@ -44,7 +44,7 @@ const tops = (found: Locator) =>
   found.evaluateAll((els) => els.map((el) => el.getBoundingClientRect().top));
 
 test.describe("Profile while it loads", () => {
-  for (const width of [390, 1280]) {
+  for (const width of [390, 768, 1024, 1280]) {
     test(`puts the page where its shapes were at ${width}`, async ({
       page,
     }) => {

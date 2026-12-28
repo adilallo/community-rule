@@ -21,14 +21,12 @@ export function ProfileHeadingShapes() {
     <div
       aria-hidden="true"
       data-testid="profile-shapes"
-      className={`flex flex-col gap-1 lg:min-h-[98px] lg:justify-center lg:gap-[var(--space-200)] ${WAIT_CLASS}`}
+      className={`flex flex-col gap-1 md:gap-2 lg:min-h-[98px] lg:justify-center ${WAIT_CLASS}`}
     >
       <div
-        className={`flex h-[var(--text-x-small-heading--line-height)] items-center md:h-[var(--text-medium-heading--line-height)] lg:h-[var(--text-x-large-heading--line-height)] ${BREATH_CLASS}`}
+        className={`flex h-[var(--text-medium-heading--line-height)] items-center md:h-[var(--text-x-large-heading--line-height)] ${BREATH_CLASS}`}
       >
-        <div
-          className={`h-5 w-[170px] md:h-6 md:w-[220px] lg:h-8 lg:w-[280px] ${BAR_CLASS}`}
-        />
+        <div className={`h-6 w-[220px] md:h-8 md:w-[280px] ${BAR_CLASS}`} />
       </div>
       <div
         className={`flex h-[var(--text-small-paragraph--line-height)] items-center md:h-[var(--text-medium-paragraph--line-height)] ${BREATH_CLASS}`}

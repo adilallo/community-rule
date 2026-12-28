@@ -15,7 +15,7 @@ function LoginLoadingFallback() {
   const t = useTranslation("pages.login");
   return (
     <div className={`${loginPageBgClass} flex items-center justify-center`}>
-      <p className="text-[14px] text-[var(--color-content-default-primary)]">
+      <p className="text-small-paragraph text-[var(--color-content-default-primary)]">
         {t("loadingFallback")}
       </p>
     </div>
