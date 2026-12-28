@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import {
   renderWithProviders as render,
@@ -80,6 +81,18 @@ function LogoInState() {
   );
 }
 
+/** A draft that already has a logo when the step opens. */
+function StartWithLogo({ url }: { url: string }) {
+  const { updateState } = useCreateFlow();
+  useEffect(() => {
+    updateState({
+      communityAvatarUrl: url,
+      communityAvatarFileName: "oak.png",
+    });
+  }, [updateState, url]);
+  return null;
+}
+
 describe("CommunityUploadScreen", () => {
   beforeEach(() => {
     vi.mocked(readPendingCommunityAvatarFile).mockResolvedValue(null);
@@ -101,6 +114,7 @@ describe("CommunityUploadScreen", () => {
   afterEach(() => {
     cleanup();
     vi.useRealTimers();
+    vi.unstubAllGlobals();
     Reflect.deleteProperty(URL, "createObjectURL");
     Reflect.deleteProperty(URL, "revokeObjectURL");
   });
@@ -223,6 +237,37 @@ describe("CommunityUploadScreen", () => {
 
     expect(await shownName(copy.upload)).toBeInTheDocument();
     expect(screen.queryByRole("img", { name: copy.previewAlt })).toBeNull();
+    expect(document.querySelector("output")).toHaveTextContent(stored.url);
+  });
+
+  it("asks for a deleted logo again, leaves the draft alone, and takes a new one", async () => {
+    const old = `/api/uploads/${stored.id}`;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (path: string) =>
+        path === old
+          ? new Response(null, { status: 404 })
+          : Response.json({ user: null }),
+      ),
+    );
+    vi.mocked(uploadCreateFlowFile).mockResolvedValue(stored);
+    render(
+      <>
+        <StartWithLogo url={old} />
+        <CommunityUploadScreen />
+        <LogoInState />
+      </>,
+    );
+    expect(
+      await screen.findByText(copy.gone, { selector: "[role=status]" }),
+    ).toBeInTheDocument();
+    expect(await shownName(copy.upload)).toBeInTheDocument();
+    expect(screen.queryByRole("img", { name: copy.previewAlt })).toBeNull();
+    expect(document.querySelector("output")).toHaveTextContent(`${old}oak.png`);
+
+    fireEvent.change(fileInput(), { target: { files: [logoFile()] } });
+    expect(await shownName(copy.replace)).toBeInTheDocument();
+    expect(screen.queryByText(copy.gone)).not.toBeInTheDocument();
     expect(document.querySelector("output")).toHaveTextContent(stored.url);
   });
 

@@ -45,10 +45,9 @@ import { isAccountDraftUnread } from "../utils/unreadAccountDraft";
 import type { CheckRuleBeforeSave } from "./useReopenedRuleEdit";
 
 /** A draft started or changed since then may be here by now, and it stays. */
-function clearFinishedAnswersFromBrowser(finished: string): void {
-  if (answersVersion(readAnonymousCreateFlowStateUntracked()) !== finished) {
-    return;
-  }
+function clearFinishedAnswersFromBrowser(finished: string[]): void {
+  const stored = answersVersion(readAnonymousCreateFlowStateUntracked());
+  if (!finished.includes(stored)) return;
   clearAnonymousCreateFlowStorage();
   clearCoreValueDetailsLocalStorage();
 }
@@ -252,13 +251,10 @@ export function useCreateFlowFinalize({
         );
         return;
       }
-      const {
-        title,
-        summary,
-        document: ruleDocument,
-        communityPlace,
-      } = payloadResult;
+      const { title, summary, communityPlace } = payloadResult;
+      let ruleDocument = payloadResult.document;
       const finished = answersVersion(prepared.state);
+      const finishedVersions = [finished];
       // The page can show the answers as pressed until its next render.
       const savedVersions = [onPage, state, prepared.state].map(
         answersVersion,
@@ -283,11 +279,33 @@ export function useCreateFlowFinalize({
         typeof state.editingPublishedRuleId === "string"
           ? state.editingPublishedRuleId.trim()
           : "";
-      const savedVersion = publishedRuleVersion({
+      let savedVersion = publishedRuleVersion({
         title,
         summary,
         document: ruleDocument,
       });
+      /** The Rule was saved without its logo, and what is kept here follows. */
+      const leaveOutLogo = () => {
+        const { communityAvatarUrl: _gone, ...rest } = ruleDocument;
+        ruleDocument = rest;
+        savedVersion = publishedRuleVersion({ title, summary, document: rest });
+        const version = answersVersion({
+          ...prepared.state,
+          communityAvatarUrl: undefined,
+        });
+        finishedVersions.push(version);
+        savedVersions.push(version);
+      };
+      /** Another logo can be picked while the answer is on its way. */
+      const logoLeftOut = (logoRemoved?: true): Partial<CreateFlowState> =>
+        logoRemoved &&
+        latestStateRef.current.communityAvatarUrl ===
+          prepared.state.communityAvatarUrl
+          ? {
+              communityAvatarUrl: undefined,
+              communityAvatarFileName: undefined,
+            }
+          : {};
       let ruleVersion = state.editingRuleVersion;
       const listedEmails = uniqueInviteEmails(state.stakeholderEmails).filter(
         (email) => email !== ownerEmail,
@@ -308,7 +326,7 @@ export function useCreateFlowFinalize({
         // draft there is left alone.
         if (!isGuest && sourceRevision) await deleteSavedDraft(sourceRevision);
         if (!mountedRef.current) {
-          clearFinishedAnswersFromBrowser(finished);
+          clearFinishedAnswersFromBrowser(finishedVersions);
           return;
         }
         if (answersChangedSince()) {
@@ -345,8 +363,10 @@ export function useCreateFlowFinalize({
         ruleId: string;
         newRule: boolean;
         send: boolean;
+        logoRemoved?: true;
       }) => {
         const attempt = (emails: string[]) => ({
+          ...logoLeftOut(saved.logoRemoved),
           editingPublishedRuleId: saved.ruleId,
           editingRuleVersion: ruleVersion,
           inviteAttempt: { emails, newRule: saved.newRule },
@@ -444,7 +464,7 @@ export function useCreateFlowFinalize({
           !communityPlace &&
           sameRule !== null &&
           canonicalJson(sameRule.document) === canonicalJson(ruleDocument);
-        const updateResult =
+        const updateResult: Awaited<ReturnType<typeof updatePublishedRule>> =
           check.outcome === "loggedOut"
             ? ({ ok: false, status: 401, error: "" } as const)
             : alreadyStored
@@ -457,6 +477,8 @@ export function useCreateFlowFinalize({
                 });
         if (updateResult.ok === true) {
           if (!alreadyStored) {
+            const { logoRemoved } = updateResult;
+            if (logoRemoved) leaveOutLogo();
             writeLastPublishedRule({
               id: editingId,
               title,
@@ -473,7 +495,10 @@ export function useCreateFlowFinalize({
             });
             // Or the next edit would warn about this save.
             ruleVersion = savedVersion;
-            updateState({ editingRuleVersion: savedVersion });
+            updateState({
+              ...logoLeftOut(logoRemoved),
+              editingRuleVersion: savedVersion,
+            });
           }
           if (isGuest) onGuestPublished?.({ skippedInvites: false });
           await settleInvites({
@@ -535,7 +560,8 @@ export function useCreateFlowFinalize({
       });
       if (publishResult.ok === true) {
         const failedEmails = publishResult.failedEmails ?? [];
-        const { kept } = publishResult;
+        const { kept, logoRemoved } = publishResult;
+        if (logoRemoved) leaveOutLogo();
         const guestBanner: GuestCompletedBanner | undefined = isGuest
           ? skippedGuestInvites
             ? GUEST_COMPLETED_BANNER.invitesSkipped
@@ -556,7 +582,11 @@ export function useCreateFlowFinalize({
         ruleVersion = savedVersion;
         const saved = { ruleId: publishResult.id, newRule: true };
         if (publishResult.alreadySaved) {
-          await settleInvites({ ...saved, send: stakeholderEmails.length > 0 });
+          await settleInvites({
+            ...saved,
+            send: stakeholderEmails.length > 0,
+            logoRemoved,
+          });
           return;
         }
         if (failedEmails.length > 0) {
@@ -566,6 +596,7 @@ export function useCreateFlowFinalize({
           }
           setIsPublishing(false);
           updateState({
+            ...logoLeftOut(logoRemoved),
             editingPublishedRuleId: publishResult.id,
             editingRuleVersion: savedVersion,
             failedInviteEmails: failedEmails,
