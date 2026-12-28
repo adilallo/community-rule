@@ -33,7 +33,7 @@ import { useKeepPlaceOnLayoutSwitch } from "./hooks/useKeepPlaceOnLayoutSwitch";
 import { useCommunityCardStep } from "./hooks/useCommunityCardStep";
 import { useCommunityPlaceStep } from "./hooks/useCommunityPlaceStep";
 import { CommunityPlaceAnswerProvider } from "./context/CommunityPlaceAnswerContext";
-import { placeButton, type SavedPlace } from "./utils/placeAnswer";
+import type { SavedPlace } from "./utils/placeAnswer";
 import { useCreateFlowExit } from "./hooks/useCreateFlowExit";
 import { useDeckDraft } from "./hooks/useDeckDraft";
 import { useSaveLinkMessage } from "./hooks/useSaveLinkMessage";
@@ -303,8 +303,12 @@ function CreateFlowLayoutContent({
   const isDraftUnread = onFirstStep && !hasDraft && draftSource === "unread";
   const returnToCard = useCommunityCardStep(currentStep, reviewReturnTarget);
   const isPlaceFromCard = returnToCard !== null;
-  const { answer: placeAnswer, changeAnswer, confirmPlace } =
-    useCommunityPlaceStep(currentStep === "community-place", isPlaceFromCard);
+  const {
+    answer: placeAnswer,
+    changeAnswer,
+    button: placeButton,
+    confirmPlace,
+  } = useCommunityPlaceStep(currentStep === "community-place", isPlaceFromCard);
   const placeAnswerValue = useMemo(
     () => ({
       answer: placeAnswer,
@@ -1540,9 +1544,7 @@ function CreateFlowLayoutContent({
               >
                 {
                   footer[
-                    currentStep === "community-name"
-                      ? "confirmName"
-                      : placeButton(placeAnswer, isPlaceFromCard)
+                    currentStep === "community-name" ? "confirmName" : placeButton
                   ]
                 }
               </Button>

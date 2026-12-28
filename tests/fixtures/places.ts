@@ -20,13 +20,13 @@ export const BOULDER_COLORADO = inUnitedStates(
   "Boulder County",
   "Colorado",
 );
-export const BOULDER_COUNTY = inUnitedStates(
+const BOULDER_COUNTY = inUnitedStates(
   5574999,
   "Boulder County",
   "Boulder County",
   "Colorado",
 );
-export const BOULDER_CITY = inUnitedStates(
+const BOULDER_CITY = inUnitedStates(
   5500539,
   "Boulder City",
   "Clark County",
