@@ -127,6 +127,8 @@ type EmailedLinkResult =
       /** Missing when the server gave no answer. */
       status?: number;
       retryAfterMs?: number;
+      /** The wait is for everybody on this network, not for this address. */
+      isNetworkFull?: boolean;
       /** The address belongs to an account, this one or another. */
       isInUse?: boolean;
     };
@@ -134,6 +136,11 @@ type EmailedLinkResult =
 function namesNewEmail(data: unknown): boolean {
   const body = data as { details?: { field?: unknown } | null } | null;
   return body?.details?.field === "newEmail";
+}
+
+function namesNetwork(data: unknown): boolean {
+  const body = data as { details?: { limit?: unknown } | null } | null;
+  return body?.details?.limit === "network";
 }
 
 /** Without a limit, a server that never answers leaves the field locked for good. */
@@ -159,6 +166,7 @@ async function postEmailedLinkRequest(
       error: shownErrorMessage(res, data),
       status: res.status,
       retryAfterMs: retryAfterFromResponse(res, data),
+      isNetworkFull: namesNetwork(data),
       isInUse: namesNewEmail(data),
     };
   } catch {
