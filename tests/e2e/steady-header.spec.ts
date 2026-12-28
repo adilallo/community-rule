@@ -11,17 +11,20 @@ interface Drawn {
   height: number;
   side: number;
   tabTop: number;
+  /** How far the logo's arrow stands above the header's middle. */
+  arrowUp: number;
   tabEnd: number;
   authEnd: number;
   aboutEnd?: number;
   /** Width and height. */
   createRule: number[];
 }
-const PHONE = { height: 44, side: 20, tabTop: 8 };
+const PHONE = { height: 44, side: 20, tabTop: 8, arrowUp: 0 };
 const TABLET = {
   height: 48,
   side: 32,
   tabTop: 8,
+  arrowUp: 1.6,
   tabEnd: 194,
   authEnd: 145,
   createRule: [107, 28],
@@ -30,6 +33,7 @@ const DESKTOP = {
   height: 88,
   side: 64,
   tabTop: 16,
+  arrowUp: 1,
   tabEnd: 358,
   authEnd: 269,
   createRule: [193, 56],
@@ -38,6 +42,7 @@ const WIDE = {
   height: 96,
   side: 64,
   tabTop: 16,
+  arrowUp: 2.7,
   tabEnd: 376,
   authEnd: 273,
   createRule: [197, 64],
@@ -183,6 +188,7 @@ for (const {
   height,
   side,
   tabTop,
+  arrowUp,
   tabEnd,
   authEnd,
   aboutEnd,
@@ -233,7 +239,11 @@ for (const {
         const arrow = await boxOf(
           page.getByRole("banner").locator("img").first(),
         );
-        near(arrow.y + arrow.height / 2, height / 2, "middle of the arrow");
+        near(
+          arrow.y + arrow.height / 2,
+          height / 2 - arrowUp,
+          "middle of the arrow",
+        );
 
         const button = await boxOf(createRuleLink(page));
         near(endOf(button), side, "end of Create rule");
