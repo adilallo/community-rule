@@ -28,6 +28,7 @@ import {
 import { answersVersion } from "../../../lib/create/finishedAnswers";
 import { publishedRuleVersion } from "../../../lib/create/publishedRuleVersion";
 import { CREATE_FLOW_ANONYMOUS_KEY } from "../../../app/(app)/create/utils/anonymousDraftStorage";
+import { BOULDER_COLORADO } from "../../fixtures/places";
 import { emptyRuleAgreement } from "../../../lib/ruleAgreement";
 import { CREATE_FLOW_PENDING_KEEP_RULE_LOGIN_KEY } from "../../../lib/create/pendingKeepRuleLogin";
 import {
@@ -165,6 +166,52 @@ describe("useCreateFlowFinalize", () => {
       editingPublishedRuleId: undefined,
     });
     expect(onPublished).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["a new Rule", {}],
+    [
+      "a changed Rule",
+      { editingPublishedRuleId: "existing-id", cardsKeepingStoredWords: {} },
+    ],
+  ])("sends the picked place beside %s, not inside it", async (_name, state) => {
+    vi.mocked(buildPublishPayload).mockReturnValueOnce({
+      ok: true,
+      title: "Published title",
+      document: {},
+      communityPlace: BOULDER_COLORADO,
+    });
+    vi.mocked(publishRule).mockResolvedValue({
+      ok: true,
+      id: "new-rule-id",
+      title: "Published title",
+    });
+    vi.mocked(updatePublishedRule).mockResolvedValue({ ok: true });
+    const { result } = renderHook(() =>
+      useCreateFlowFinalize({
+        checkBeforeSave: ruleIsUnchanged,
+        state,
+        router,
+        openLogin,
+        updateState,
+        loginReturnPath: "/create/final-review",
+        sessionUser: signedIn,
+      }),
+    );
+    await act(async () => {
+      await result.current.finalize();
+    });
+
+    const sent =
+      vi.mocked(publishRule).mock.calls[0]?.[0] ??
+      vi.mocked(updatePublishedRule).mock.calls[0]?.[1];
+    expect(sent).toMatchObject({
+      document: {},
+      communityPlace: BOULDER_COLORADO,
+    });
+    expect(
+      vi.mocked(writeLastPublishedRule).mock.calls[0]?.[0],
+    ).not.toHaveProperty("communityPlace");
   });
 
   it("clears the in-progress draft after a successful first publish", async () => {
@@ -1554,15 +1601,16 @@ describe("useCreateFlowFinalize", () => {
     });
 
     it.each([
-      ["the kind", { orgType: "Collective" }],
-      ["the place", { communityLocation: "Boulder" }],
-    ])("saves %s when it changed before the second send", async (_what, document) => {
+      ["the kind", { document: { orgType: "Collective" } }],
+      ["the words of the place", { document: { communityLocation: "Boulder" } }],
+      ["the picked place", { document: {}, communityPlace: BOULDER_COLORADO }],
+    ])("saves %s when it changed before the second send", async (_what, answers) => {
       vi.mocked(fetchRuleStakeholders).mockResolvedValue([]);
       vi.mocked(buildPublishPayload).mockReturnValueOnce({
         ok: true,
         title: "Published title",
         summary: "Published summary",
-        document,
+        ...answers,
       });
       const result = renderFinalize(
         partlySent(["rosa@example.org"], [], ["rosa@exmaple.org"]),
@@ -1574,7 +1622,7 @@ describe("useCreateFlowFinalize", () => {
       expect(updatePublishedRule).toHaveBeenCalledTimes(1);
       expect(updatePublishedRule).toHaveBeenCalledWith(
         "new-rule-id",
-        expect.objectContaining({ document }),
+        expect.objectContaining(answers),
       );
       expect(router.push).toHaveBeenCalledWith(celebrate);
     });

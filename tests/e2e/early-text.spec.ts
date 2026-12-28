@@ -9,10 +9,7 @@ const steps = [
   },
   {
     path: "/create/community-context",
-    typed: {
-      "Community description": ["communityContext", "We mend bikes."],
-      "Where is your community based?": ["communityLocation", "Leeds"],
-    },
+    typed: { "Community description": ["communityContext", "We mend bikes."] },
   },
   {
     path: "/create/community-save",
@@ -134,6 +131,35 @@ for (const { path, typed } of steps) {
       .toMatchObject({ ...stored, [field]: text });
   });
 }
+
+test("the place step keeps early words and searches for them", async ({
+  page,
+}) => {
+  const label = "Leeds, United Kingdom";
+  await page.route("**/api/places/search", (route) =>
+    route.fulfill({
+      json: {
+        places: [
+          {
+            id: 2644688,
+            label,
+            name: "Leeds",
+            county: null,
+            state: null,
+            country: "United Kingdom",
+          },
+        ],
+      },
+    }),
+  );
+  const field = box(page, "Where is your community based?");
+  await openAndType(page, "/create/community-place", () => field.fill("Lee"));
+  await expect(field).toHaveValue("Lee");
+  await page.getByRole("button", { name: label }).click();
+  await expect.poll(async () => (await saved(page)).communityLocation).toBe(
+    label,
+  );
+});
 
 test("Confirm description takes early text along", async ({ page }) => {
   await openAndType(page, "/create/community-context", () =>

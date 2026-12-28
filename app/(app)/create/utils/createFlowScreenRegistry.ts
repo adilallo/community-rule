@@ -62,6 +62,11 @@ export const CREATE_FLOW_SCREEN_REGISTRY: Record<
     figmaNodeId: "25224-106030",
     messageNamespace: "create.community.communityContext",
   },
+  "community-place": {
+    layoutKind: "text",
+    figmaNodeId: "29055-631946",
+    messageNamespace: "create.community.communityPlace",
+  },
   "community-structure": {
     layoutKind: "select",
     figmaNodeId: "25224-105767",

@@ -4,8 +4,5 @@
   "inputLabel": "Community description",
   "placeholder": "Describe your community",
   "optional": "Optional",
-  "characterCountTemplate": "{current}/{max}",
-  "locationLabel": "Where is your community based?",
-  "locationPlaceholder": "City or region",
-  "locationHint": "Optional. A city or region is enough."
+  "characterCountTemplate": "{current}/{max}"
 }

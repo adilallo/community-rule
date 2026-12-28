@@ -12,7 +12,7 @@ const DRAFT = {
 };
 
 /** The steps that name their answer on the button keep doing so. */
-const CONFIRM = /^Confirm( name| description| size)?$/;
+const CONFIRM = /^Confirm( name| description| place| size)?$/;
 
 const press = (page: Page, name: string | RegExp) =>
   page.getByRole("button", { name }).click();
@@ -39,6 +39,7 @@ for (const [name, path] of [
   ["Edit logo|Add logo", "community-upload"],
   ["Edit name", "community-name"],
   ["Edit description", "community-context"],
+  ["Edit place", "community-place"],
   ["Change kind, Mutual aid", "community-structure"],
   ["Change size, 13 to 100 members", "community-size"],
   ["Add to Good to know|^Change Good to know", "setup-questions"],

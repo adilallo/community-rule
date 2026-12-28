@@ -5,7 +5,8 @@ import type { CreateFlowState, CreateFlowStep } from "../types";
 const ANSWERS_BY_STEP = {
   "community-upload": ["communityAvatarUrl", "communityAvatarFileName"],
   "community-name": ["title"],
-  "community-context": ["communityContext", "communityLocation"],
+  "community-context": ["communityContext"],
+  "community-place": ["communityLocation", "communityPlace"],
   "community-structure": [
     "selectedOrganizationTypeIds",
     "selectedScaleIds",
@@ -25,6 +26,7 @@ const FIRST_PART_BY_STEP: Record<CommunityCardStep, CommunityCardPart> = {
   "community-upload": "logo",
   "community-name": "name",
   "community-context": "description",
+  "community-place": "place",
   "community-structure": "kind",
   "community-size": "size",
   "setup-questions": "setup",
@@ -46,8 +48,9 @@ export function communityCardStepFor(
     case "name":
       return "community-name";
     case "description":
-    case "place":
       return "community-context";
+    case "place":
+      return "community-place";
     case "size":
       return "community-size";
     case "setup":

@@ -165,25 +165,3 @@ describe("Name step", () => {
     );
   });
 });
-
-describe("Description step", () => {
-  it("goes on when Enter is pressed in the city field", async () => {
-    openStep(
-      "community-context",
-      <CreateFlowTextFieldScreen
-        messageNamespace="create.community.communityContext"
-        stateField="communityContext"
-        maxLength={200}
-        multiline
-        locationField
-      />,
-    );
-    await userEvent.type(
-      await screen.findByLabelText("Where is your community based?"),
-      "Boulder{Enter}",
-    );
-    await waitFor(() =>
-      expect(nav.push).toHaveBeenCalledWith("/create/community-size"),
-    );
-  });
-});

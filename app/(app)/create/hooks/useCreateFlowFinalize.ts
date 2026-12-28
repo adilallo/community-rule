@@ -238,7 +238,12 @@ export function useCreateFlowFinalize({
         );
         return;
       }
-      const { title, summary, document: ruleDocument } = payloadResult;
+      const {
+        title,
+        summary,
+        document: ruleDocument,
+        communityPlace,
+      } = payloadResult;
       const finished = answersVersion(prepared.state);
       // The page can show the answers as pressed until its next render.
       const savedVersions = [onPage, state, prepared.state].map(
@@ -420,7 +425,9 @@ export function useCreateFlowFinalize({
           sendUnfinished &&
           check.outcome === "maySave" &&
           check.version === savedVersion &&
-          // The version leaves out the kind and the place.
+          // The version leaves out the kind and the place, and the kept copy
+          // does not have the picked place.
+          !communityPlace &&
           sameRule !== null &&
           canonicalJson(sameRule.document) === canonicalJson(ruleDocument);
         const updateResult =
@@ -432,6 +439,7 @@ export function useCreateFlowFinalize({
                   title,
                   summary: summary ?? null,
                   document: ruleDocument,
+                  ...(communityPlace ? { communityPlace } : {}),
                 });
         if (updateResult.ok === true) {
           if (!alreadyStored) {
@@ -504,6 +512,7 @@ export function useCreateFlowFinalize({
         title,
         summary,
         document: ruleDocument,
+        ...(communityPlace ? { communityPlace } : {}),
         ...(stakeholderEmails.length > 0 ? { stakeholderEmails } : {}),
         ...guestPress,
         ...(isGuest || draftUnread
