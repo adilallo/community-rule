@@ -101,6 +101,9 @@ import { POST as DUPLICATE } from "../../app/api/rules/[id]/duplicate/route";
 import { POST as MAKE_COPY } from "../../app/api/rules/[id]/make-copy/route";
 import { POST as FINISH } from "../../app/api/rules/route";
 import { DELETE as DELETE_ACCOUNT } from "../../app/api/user/me/route";
+import type { CreateFlowState } from "../../app/(app)/create/types";
+import { buildPublishPayload } from "../../lib/create/buildPublishPayload";
+import { answersVersion } from "../../lib/create/finishedAnswers";
 import { prisma } from "../../lib/server/db";
 import { claimGuestRulesByHashes } from "../../lib/server/guestRuleClaim";
 import { pruneExpiredRecords } from "../../lib/server/pruneExpiredRecords";
@@ -523,6 +526,135 @@ describe.skipIf(databaseUrl === "")("The upload cleanup on Postgres", () => {
     await rm(fileOf(id), { recursive: true });
     await writeFile(fileOf(id), "picture");
   }
+
+  describe("a Rule is saved with a logo that was deleted", () => {
+    const send = (browser: Browser, id: string, over: object = {}) => {
+      jar = browser;
+      return FINISH(
+        request("POST", "/api/rules", {
+          title: `Finished ${mark}`,
+          summary: null,
+          document: documentWith(id),
+          ...over,
+        }),
+        undefined,
+      );
+    };
+    const finished = () =>
+      prisma.publishedRule.findMany({ where: { title: `Finished ${mark}` } });
+
+    async function deletedLogo(browser: Browser) {
+      const id = await logo(browser);
+      await prisma.upload.delete({ where: { id } });
+      return id;
+    }
+
+    function expectNoLogoIn(rule: { document: unknown }) {
+      expect(rule.document).toHaveProperty("sections");
+      expect(rule.document).not.toHaveProperty("communityAvatarUrl");
+    }
+
+    beforeEach(async () => {
+      await openLink(account, await askForLink(account, await logo(account)));
+    });
+
+    it("a guest's Finish leaves it out, and sent again it finds the same Rule", async () => {
+      const gone = await deletedLogo(guest);
+      const press = { finishId: newFinishId(), finishPressedAt: 1 };
+      const answers = [];
+      for (let turn = 0; turn < 2; turn += 1) {
+        const response = await send(guest, gone, press);
+        expect(response.status).toBe(200);
+        answers.push(await response.json());
+      }
+      const [rule, ...others] = await finished();
+      expect(others).toEqual([]);
+      expectNoLogoIn(rule);
+      for (const answer of answers) {
+        expect(answer).toMatchObject({
+          rule: { id: rule.id },
+          logoRemoved: true,
+        });
+        expect(answer).not.toHaveProperty("kept");
+      }
+    });
+
+    it("an account's Finish leaves it out, and sent again it finds the same Rule", async () => {
+      const gone = await deletedLogo(account);
+      const first = await (await send(account, gone)).json();
+      const second = await (await send(account, gone)).json();
+      const [rule, ...others] = await finished();
+      expect(others).toEqual([]);
+      expectNoLogoIn(rule);
+      expect(first).toMatchObject({ rule: { id: rule.id }, logoRemoved: true });
+      expect(second).toMatchObject({
+        rule: { id: rule.id },
+        alreadySaved: true,
+        logoRemoved: true,
+      });
+    });
+
+    it("an edited Rule leaves it out and keeps the rest", async () => {
+      const { id } = await ruleWith(
+        { sections: [] },
+        { userId: await accountId() },
+      );
+      const gone = await deletedLogo(account);
+      const response = await SAVE_RULE(
+        request("PATCH", `/api/rules/${id}`, {
+          title: `Edited ${mark}`,
+          summary: null,
+          document: documentWith(gone),
+        }),
+        params(id),
+      );
+      expect(await response.json()).toEqual({ ok: true, logoRemoved: true });
+      const rule = await prisma.publishedRule.findUniqueOrThrow({
+        where: { id },
+      });
+      expect(rule.title).toBe(`Edited ${mark}`);
+      expectNoLogoIn(rule);
+    });
+
+    it("a finished draft that names it does not come back", async () => {
+      const gone = await deletedLogo(account);
+      const answers = {
+        title: `Finished ${mark}`,
+        communityContext: "We share meals.",
+        selectedCoreValueIds: ["ecology"],
+        coreValuesChipsSnapshot: [
+          { id: "ecology", label: "Ecology", state: "selected" },
+        ],
+        communityAvatarUrl: urlOf(gone),
+      } as CreateFlowState;
+      const built = buildPublishPayload(answers);
+      if (built.ok === false) throw new Error(built.error);
+      const { title, summary, document } = built;
+      const response = await send(account, gone, { title, summary, document });
+      expect(await response.json()).toMatchObject({ logoRemoved: true });
+
+      const late = await SAVE_DRAFT(
+        request("PUT", "/api/drafts/me", {
+          payload: {
+            ...answers,
+            serverDraftRevision: (await draftOf()).updatedAt.toISOString(),
+            lastFinish: answersVersion(answers),
+          },
+        }),
+        undefined,
+      );
+      expect(late.status).toBe(200);
+      expect(await late.json()).toMatchObject({ alreadyFinished: true });
+    });
+
+    it("keeps a logo that is there but belongs to somebody else", async () => {
+      const others = await logo(guest);
+      const answer = await (await send(account, others)).json();
+      expect(answer).not.toHaveProperty("logoRemoved");
+      const [rule] = await finished();
+      expect(rule.document).toMatchObject(documentWith(others));
+    });
+  });
 
   describe("a Rule or an account is deleted", () => {
     const rowOf = (id: string) => prisma.upload.findUnique({ where: { id } });

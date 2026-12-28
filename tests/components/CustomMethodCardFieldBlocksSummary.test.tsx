@@ -13,6 +13,7 @@ import type { CustomMethodCardFieldBlock } from "../../lib/create/customMethodCa
 
 afterEach(() => {
   cleanup();
+  vi.unstubAllGlobals();
 });
 
 const uploadCopy =
@@ -60,6 +61,39 @@ describe("CustomMethodCardFieldBlocksSummary", () => {
     ).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Upload" })).not.toBeInTheDocument();
     expect(screen.queryByAltText("Help")).not.toBeInTheDocument();
+  });
+
+  it("asks for a deleted file again and changes no answer", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (path: string) =>
+        path.startsWith("/api/uploads/")
+          ? new Response(null, { status: 404 })
+          : Response.json({ user: null }),
+      ),
+    );
+    const onBlocksChange = vi.fn();
+    render(
+      <CustomMethodCardFieldBlocksSummary
+        blocks={[
+          {
+            kind: "upload",
+            id: "u1",
+            blockTitle: "Attachment",
+            fileName: "photo.png",
+            assetUrl: "/api/uploads/test-id",
+          },
+        ]}
+        onBlocksChange={onBlocksChange}
+      />,
+    );
+
+    expect(
+      await screen.findByText(messages.create.upload.errors.gone),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Upload" })).toBeInTheDocument();
+    expect(screen.queryByRole("img")).not.toBeInTheDocument();
+    expect(onBlocksChange).not.toHaveBeenCalled();
   });
 
   it("after remove, parent can pass cleared blocks and Upload shows again", () => {

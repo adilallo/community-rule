@@ -33,6 +33,7 @@ const LogoUploadContainer = memo<LogoUploadProps>(
     label,
     communityName,
     logoUrl,
+    isGone = false,
     status,
     hint,
     onFile,
@@ -54,10 +55,10 @@ const LogoUploadContainer = memo<LogoUploadProps>(
     const failure = status.kind === "failed" ? status.reason : null;
     const failedToSend = failure === "failed";
 
+    const justAdded =
+      status.kind === "added" && status.url === logoUrl ? status : null;
     const storedSrc =
-      status.kind === "added" && status.url === logoUrl
-        ? status.previewUrl
-        : logoUrl || null;
+      justAdded?.previewUrl ?? (isGone ? null : logoUrl || null);
     const logoSrc = storedSrc !== brokenSrc ? storedSrc : null;
     const hasLogo = logoSrc !== null;
     const pictureSrc = isSending ? status.previewUrl : logoSrc;
@@ -108,7 +109,9 @@ const LogoUploadContainer = memo<LogoUploadProps>(
 
     const errorLine =
       failure === null
-        ? null
+        ? isGone && !isSending && !justAdded
+          ? words.gone
+          : null
         : failure === "failed" && hasLogo
           ? words.failedOldKept
           : words[failure];

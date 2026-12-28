@@ -1,9 +1,12 @@
+import { useEffect } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import "@testing-library/jest-dom/vitest";
 import { renderWithProviders as render, screen } from "../utils/test-utils";
 import { TemplateCustomizeDialog } from "../../app/(app)/create/components/TemplateCustomizeDialog";
+import { useCreateFlow } from "../../app/(app)/create/context/CreateFlowContext";
+import messages from "../../messages/en/index";
 import {
   BOULDER_COLORADO,
   LEEDS,
@@ -62,6 +65,45 @@ describe("TemplateCustomizeDialog", () => {
     expect(
       screen.queryByLabelText(/where is your community based/i),
     ).not.toBeInTheDocument();
+  });
+
+  it("asks for a deleted logo again", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (path: string) =>
+        path.startsWith("/api/uploads/")
+          ? new Response(null, { status: 404 })
+          : Response.json({ user: null }),
+      ),
+    );
+    function WithLogo() {
+      const { updateState } = useCreateFlow();
+      useEffect(() => {
+        updateState({ communityAvatarUrl: "/api/uploads/old" });
+      }, [updateState]);
+      return (
+        <TemplateCustomizeDialog
+          isOpen
+          templateTitle="Consensus"
+          valuesCount={3}
+          cardsCount={10}
+          initialTitle=""
+          initialDescription=""
+          initialPlace={NO_PLACE}
+          onClose={() => undefined}
+          onContinue={() => undefined}
+        />
+      );
+    }
+    render(<WithLogo />);
+    expect(
+      await screen.findByText(messages.logoUpload.gone, {
+        selector: "[role=status]",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: messages.logoUpload.upload }),
+    ).toBeInTheDocument();
   });
 
   describe("leaving", () => {
