@@ -171,6 +171,10 @@ export type ChipSizeValue = (typeof CHIP_SIZE_OPTIONS)[number];
 export const MULTI_SELECT_SIZE_OPTIONS = ["s", "m"] as const;
 export type MultiSelectSizeValue = (typeof MULTI_SELECT_SIZE_OPTIONS)[number];
 
+export const MULTI_SELECT_ERROR_LINE_OPTIONS = ["kept", "below"] as const;
+export type MultiSelectErrorLineValue =
+  (typeof MULTI_SELECT_ERROR_LINE_OPTIONS)[number];
+
 export const INPUT_LABEL_SIZE_OPTIONS = ["s", "m"] as const;
 export type InputLabelSizeValue = (typeof INPUT_LABEL_SIZE_OPTIONS)[number];
 

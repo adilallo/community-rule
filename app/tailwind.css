@@ -183,7 +183,24 @@
   animation: motion-fade var(--motion-change) var(--ease-arrive) backwards;
 }
 
-/* A question, dialog or toast fades in and rises. */
+/* The same, once the page has moved to them. */
+@utility motion-fade-after-move {
+  animation: motion-fade var(--motion-change) var(--ease-arrive)
+    var(--motion-arrive) backwards;
+}
+
+/* The next question of the create flow fades in where it stands. */
+@utility motion-step {
+  animation: motion-fade var(--motion-arrive) var(--ease-arrive) backwards;
+}
+
+/* An answer that was changed on another step. The rest is there at once. */
+@utility motion-new-words {
+  animation: motion-fade var(--motion-change) var(--ease-arrive)
+    var(--motion-wait) backwards;
+}
+
+/* A toast or dialog fades in and rises. */
 @utility motion-rise {
   animation: motion-rise var(--motion-arrive) var(--ease-arrive) backwards;
 }
