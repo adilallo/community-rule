@@ -76,8 +76,9 @@ export function CreateFlowTopNavView({
         role="navigation"
         aria-label={navAriaLabel}
       >
-        {/* Centered in the bar, its words would sit lower than the buttons'. */}
-        <div className="relative -top-[1.25px] flex md:-top-[3px]">
+        {/* Centered in the bar, its words would sit lower than the buttons'. Only
+            values this odd put both on one pixel row in Chromium, Firefox and WebKit. */}
+        <div className="relative -top-[0.97px] flex md:-top-[2.85px]">
           <Logo
             size={hasActions ? "createFlowTop" : "createFlow"}
             wordmark
