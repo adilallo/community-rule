@@ -75,10 +75,13 @@ export function conflict(
   return errorJson("conflict", message, 409, { details });
 }
 
-export function rateLimited(retryAfterMs: number): NextResponse {
+export function rateLimited(
+  retryAfterMs: number,
+  details?: { limit: "network" },
+): NextResponse {
   const retryAfterSec = Math.max(1, Math.ceil(retryAfterMs / 1000));
   return errorJson("rate_limited", "Too many requests", 429, {
-    details: { retryAfterMs },
+    details: { retryAfterMs, ...details },
     headers: { "retry-after": String(retryAfterSec) },
   });
 }

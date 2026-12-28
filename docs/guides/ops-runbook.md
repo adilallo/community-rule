@@ -370,7 +370,7 @@ process memory. Limits apply **per container**, not globally across instances.
 | -------------- | --- | ------------ |
 | Magic-link request | per email | 60 s |
 | Magic-link request, one early resend from Save your progress | per email, own key | 30 s after the last email, once in 15 min |
-| Magic-link request | per IP | 20 s |
+| Magic-link request | per IP | 40 links a minute and 300 an hour |
 | Email change request | per email / IP / user | 60 s |
 | Organizer inquiry | per email / IP | 60 s / 20 s |
 | Publish with stakeholder invites | per IP | 60 s |
@@ -498,6 +498,8 @@ nothing uses after one day, and replaced logos after 30 days, each with
 its file on disk. The file goes first, then its record. When a file cannot
 be deleted, the job logs `failed to unlink file` with its id, keeps the
 record and tries again in the next run. The exit code stays 0.
+The same goes for a file that fails when somebody deletes their Rule or
+account: its record stays without owner and Rule until the job succeeds.
 
 It needs `UPLOAD_ROOT` for that, and the folder it names. If one of them is
 missing, the job still deletes everything in the first paragraph, then stops
@@ -526,6 +528,18 @@ node --env-file=.env --import tsx scripts/prune-sessions.ts
 ```
 
 `.env` needs `UPLOAD_ROOT` here too, and the folder must exist.
+
+To list the files in the upload folder that have no record in the database:
+
+```bash
+cloudron exec --app staging.communityrule.info -- \
+  node /app/list-files-without-record.bundle.cjs
+```
+
+It prints id, size and date of each file, then how many there are. It leaves
+out files less than an hour old, because an upload writes its file before its
+record. It deletes nothing. Before anyone deletes a file from this list,
+somebody reads it and takes a backup.
 
 If the scheduler addon is missing after an image update, add the same
 command under the app **Cron** tab (`20 7 * * *`, UTC).
