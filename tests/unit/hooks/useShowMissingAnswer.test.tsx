@@ -104,14 +104,11 @@ describe("useShowMissingAnswer", () => {
 
   it("moves when only the red words under the question are out of view", () => {
     layOut(100);
-    const measure = Element.prototype.getBoundingClientRect;
-    vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(
-      function (this: Element) {
-        return this.textContent === "Pick kind"
-          ? ({ top: 490, bottom: 510 } as DOMRect)
-          : measure.call(this);
-      },
-    );
+    // `layOut` gives the page and both questions their own places.
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue({
+      top: 490,
+      bottom: 510,
+    } as DOMRect);
     next();
     expect(main().scrollTop).toBe(700 + 100 - 24);
     expect(screen.getByText("Pick kind")).toHaveClass("motion-fade-after-move");
