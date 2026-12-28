@@ -2431,7 +2431,7 @@ describe("useCreateFlowFinalize", () => {
       title: "Juniper Street Food Share",
     } as const;
 
-    function press() {
+    function press(state: CreateFlowState = pressed) {
       let answer!: (_result: Awaited<ReturnType<typeof publishRule>>) => void;
       vi.mocked(publishRule).mockReturnValue(
         new Promise((resolve) => {
@@ -2450,7 +2450,7 @@ describe("useCreateFlowFinalize", () => {
             sessionUser: signedIn,
             onPublished,
           }),
-        { initialProps: { state: pressed } },
+        { initialProps: { state } },
       );
       let done!: Promise<void>;
       act(() => {
@@ -2570,6 +2570,173 @@ describe("useCreateFlowFinalize", () => {
 
       expect(inBrowser()).toMatchObject({ communityContext: "We share tools." });
       expect(router.push).not.toHaveBeenCalled();
+    });
+
+    describe("and the logo's file was gone", () => {
+      const GONE = "/api/uploads/gone";
+      const withLogo = {
+        ...pressed,
+        communityAvatarUrl: GONE,
+        communityAvatarFileName: "oak.png",
+      };
+      const withoutLogo = {
+        communityAvatarUrl: undefined,
+        communityAvatarFileName: undefined,
+      };
+      const document = { sections: [] };
+      const savedVersion = publishedRuleVersion({
+        title: "Published title",
+        summary: "Published summary",
+        document,
+      });
+      const leftOut = { ...saved, logoRemoved: true } as const;
+      const mailFailed = { ...leftOut, failedEmails: ["rosa@example.org"] };
+
+      beforeEach(() => {
+        vi.mocked(buildPublishPayload).mockReturnValueOnce({
+          ok: true,
+          title: "Published title",
+          summary: "Published summary",
+          document: { ...document, communityAvatarUrl: GONE },
+        });
+      });
+
+      it("keeps the Rule here as it was saved, and goes on", async () => {
+        const { answerWith } = press(withLogo);
+        await answerWith(leftOut);
+        expect(writeLastPublishedRule).toHaveBeenCalledWith(
+          expect.objectContaining({ document }),
+        );
+        expect(onPublished).toHaveBeenCalledTimes(1);
+        expect(router.push).toHaveBeenCalledTimes(1);
+      });
+
+      it("takes it out of answers that stay on the page after failed mails", async () => {
+        const { answerWith } = press(withLogo);
+        await answerWith(mailFailed);
+        expect(updateState).toHaveBeenCalledWith(
+          expect.objectContaining({
+            ...withoutLogo,
+            editingPublishedRuleId: "new-rule-id",
+            editingRuleVersion: savedVersion,
+          }),
+        );
+      });
+
+      it("does the same when the Rule was saved already", async () => {
+        vi.mocked(fetchRuleStakeholders).mockResolvedValue([]);
+        vi.mocked(addRuleStakeholder).mockResolvedValue(MAIL_REFUSED);
+        const { answerWith } = press(withLogo);
+        await answerWith({ ...leftOut, alreadySaved: true });
+        expect(updateState).toHaveBeenCalledWith(
+          expect.objectContaining({
+            ...withoutLogo,
+            editingRuleVersion: savedVersion,
+          }),
+        );
+      });
+
+      /** The page shows what the save changed before the draft is deleted. */
+      function pressOnEditedRule() {
+        const editing: CreateFlowState = {
+          ...withLogo,
+          stakeholderEmails: [],
+          editingPublishedRuleId: "existing-id",
+          cardsKeepingStoredWords: {},
+        };
+        let state = editing;
+        let answer!: (
+          _result: Awaited<ReturnType<typeof updatePublishedRule>>,
+        ) => void;
+        vi.mocked(updatePublishedRule).mockReturnValue(
+          new Promise((resolve) => {
+            answer = resolve;
+          }),
+        );
+        const view = renderHook(
+          (props: { state: CreateFlowState }) =>
+            useCreateFlowFinalize({
+              checkBeforeSave: ruleIsUnchanged,
+              state: props.state,
+              router,
+              openLogin,
+              updateState,
+              loginReturnPath: "/create/edit-rule",
+              sessionUser: signedIn,
+              onPublished,
+            }),
+          { initialProps: { state } },
+        );
+        const change = (patch: Partial<CreateFlowState>) => {
+          state = { ...state, ...patch };
+          view.rerender({ state });
+        };
+        updateState.mockImplementation(change);
+        let done!: Promise<void>;
+        act(() => {
+          done = view.result.current.finalize();
+        });
+        return {
+          change,
+          now: () => state,
+          answered: async () => {
+            let deleted!: (_ok: boolean) => void;
+            vi.mocked(deleteServerDraft).mockReturnValue(
+              new Promise((resolve) => {
+                deleted = resolve;
+              }),
+            );
+            await act(async () => {
+              answer({ ok: true, logoRemoved: true });
+              await vi.waitFor(() =>
+                expect(deleteServerDraft).toHaveBeenCalled(),
+              );
+            });
+            await act(async () => {
+              deleted(true);
+              await done;
+            });
+          },
+        };
+      }
+
+      it("takes it out of an edited Rule's answers, which is no change of the person's", async () => {
+        const { answered, now } = pressOnEditedRule();
+        await answered();
+        expect(now()).toMatchObject({
+          ...withoutLogo,
+          editingRuleVersion: savedVersion,
+        });
+        expect(writeLastPublishedRule).toHaveBeenCalledWith(
+          expect.objectContaining({ document }),
+        );
+        expect(onPublished).toHaveBeenCalledTimes(1);
+      });
+
+      it("keeps another logo picked for an edited Rule meanwhile", async () => {
+        const { answered, change, now } = pressOnEditedRule();
+        change({ communityAvatarUrl: "/api/uploads/new" });
+        await answered();
+        expect(now().communityAvatarUrl).toBe("/api/uploads/new");
+        expect(onPublished).not.toHaveBeenCalled();
+      });
+
+      it.each([
+        ["with the logo", withLogo],
+        ["without it", { ...withLogo, ...withoutLogo }],
+      ])(
+        "clears the finished answers after the person left, stored %s",
+        async (_how, stored) => {
+          localStorage.setItem(
+            CREATE_FLOW_ANONYMOUS_KEY,
+            JSON.stringify(stored),
+          );
+          const { unmount, answerWith } = press(withLogo);
+          unmount();
+          await answerWith(leftOut);
+          expect(inBrowser()).toBeNull();
+        },
+      );
     });
 
     it("opens no login after the person left", async () => {

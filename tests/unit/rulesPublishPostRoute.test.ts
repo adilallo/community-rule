@@ -32,6 +32,7 @@ const rateLimitHitsMock = vi.fn(
 );
 const anonymousPublishBrowserIdMock = vi.fn(async () => "browser-1");
 const issueGuestRuleClaimCookieMock = vi.fn();
+const uploadFindUniqueMock = vi.fn();
 
 vi.mock("../../lib/server/env", () => ({
   isDatabaseConfigured: () => true,
@@ -104,6 +105,9 @@ vi.mock("../../lib/server/db", () => ({
       updateMany: (...args: unknown[]) => stakeholderUpdateManyMock(...args),
       deleteMany: (...args: unknown[]) => stakeholderDeleteManyMock(...args),
     },
+    upload: {
+      findUnique: (...args: unknown[]) => uploadFindUniqueMock(...args),
+    },
   },
 }));
 
@@ -121,6 +125,7 @@ const tx = {
     findUniqueOrThrow: publishedRuleFindUniqueOrThrowMock,
   },
   ruleStakeholder: { create: stakeholderCreateMock },
+  upload: { findUnique: uploadFindUniqueMock },
 };
 
 beforeEach(() => {
@@ -163,6 +168,7 @@ beforeEach(() => {
   rateLimitHitsMock.mockReset();
   anonymousPublishBrowserIdMock.mockReset();
   issueGuestRuleClaimCookieMock.mockReset();
+  uploadFindUniqueMock.mockReset();
   deleteRuleDraftForUserMock.mockReset();
   deleteRuleDraftForUserMock.mockResolvedValue(undefined);
   rateLimitKeyMock.mockReturnValue({ ok: true as const });
@@ -298,6 +304,64 @@ describe("POST /api/rules", () => {
 
     expect(res.status).toBe(200);
     expect(deleteRuleDraftForUserMock).toHaveBeenCalledTimes(3);
+  });
+
+  describe("with a logo", () => {
+    const ID = "11111111-1111-4111-8111-111111111111";
+    const withLogo = { sections: [], communityAvatarUrl: `/api/uploads/${ID}` };
+
+    async function finishWithLogo(over: object = {}) {
+      publishedRuleCreateMock.mockResolvedValueOnce({
+        id: "rule-logo",
+        title: "T",
+        summary: null,
+        createdAt: new Date("2026-01-01T00:00:00.000Z"),
+      });
+      const res = await POST(
+        new NextRequest("https://x.test/api/rules", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            title: "T",
+            summary: null,
+            document: withLogo,
+            ...over,
+          }),
+        }),
+        undefined,
+      );
+      expect(res.status).toBe(200);
+      return res.json();
+    }
+    const savedDocument = () =>
+      publishedRuleCreateMock.mock.calls[0][0].data.document;
+
+    it.each([
+      ["an account", { id: "user-1", email: "owner@example.com" }],
+      ["a guest", null],
+    ])(
+      "saves %s's Rule without a logo that is gone, and says so",
+      async (_who, user) => {
+        getSessionUserMock.mockResolvedValue(user);
+        uploadFindUniqueMock.mockResolvedValue(null);
+        expect(await finishWithLogo()).toMatchObject({ logoRemoved: true });
+        expect(savedDocument()).toEqual({ sections: [] });
+      },
+    );
+
+    it("looks again under the lock, as the file can go in between", async () => {
+      uploadFindUniqueMock
+        .mockResolvedValueOnce({ id: ID })
+        .mockResolvedValueOnce(null);
+      expect(await finishWithLogo()).toMatchObject({ logoRemoved: true });
+      expect(savedDocument()).toEqual({ sections: [] });
+    });
+
+    it("keeps a logo that is there and says nothing", async () => {
+      uploadFindUniqueMock.mockResolvedValue({ id: ID });
+      expect(await finishWithLogo()).not.toHaveProperty("logoRemoved");
+      expect(savedDocument()).toEqual(withLogo);
+    });
   });
 
   it("stores place and group type from the published document", async () => {

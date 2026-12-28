@@ -391,6 +391,8 @@ export async function publishRule(input: {
       failedEmails?: string[];
       /** An earlier press saved this Rule; the server did not mail anyone now. */
       alreadySaved?: boolean;
+      /** The logo's file was gone, so the Rule was saved without it. */
+      logoRemoved?: true;
       /**
        * This Rule was changed or agreed since, or a newer press saved it.
        * The answers sent now did not replace it.
@@ -456,6 +458,7 @@ export async function publishRule(input: {
       };
       failedEmails?: unknown;
       alreadySaved?: unknown;
+      logoRemoved?: unknown;
       kept?: unknown;
     } | null;
     const rule = data && typeof data === "object" ? data.rule : undefined;
@@ -488,6 +491,7 @@ export async function publishRule(input: {
         : {}),
       ...(failedEmails.length > 0 ? { failedEmails } : {}),
       ...(data?.alreadySaved === true ? { alreadySaved: true } : {}),
+      ...(data?.logoRemoved === true ? { logoRemoved: true as const } : {}),
       ...(data?.kept === true && rule.document
         ? {
             kept: {
@@ -517,7 +521,10 @@ export async function updatePublishedRule(
     document: Record<string, unknown>;
     communityPlace?: CommunityPlace;
   },
-): Promise<{ ok: true } | { ok: false; error: string; status?: number }> {
+): Promise<
+  | { ok: true; logoRemoved?: true }
+  | { ok: false; error: string; status?: number }
+> {
   const limit = timeLimit(REQUEST_TIMEOUT_MS);
   try {
     const res = await fetch(`/api/rules/${encodeURIComponent(id)}`, {
@@ -546,7 +553,11 @@ export async function updatePublishedRule(
         status: res.status,
       };
     }
-    return { ok: true as const };
+    const { logoRemoved } = (data ?? {}) as { logoRemoved?: unknown };
+    return {
+      ok: true as const,
+      ...(logoRemoved === true ? { logoRemoved } : {}),
+    };
   } catch {
     return {
       ok: false as const,
