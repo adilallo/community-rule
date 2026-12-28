@@ -13,6 +13,7 @@ import {
 } from "../../../lib/create/api";
 import { buildPublishPayload } from "../../../lib/create/buildPublishPayload";
 import { stateWithPendingCommunityAvatar } from "../../../lib/create/flushPendingCommunityAvatar";
+import { pressGuestFinish } from "../../../app/(app)/create/utils/guestFinishId";
 import messages from "../../../messages/en/index";
 import {
   CREATE_FLOW_LAST_PUBLISHED_KEY,
@@ -244,6 +245,7 @@ describe("useCreateFlowFinalize", () => {
         state: {
           ...emptyState,
           editingPublishedRuleId: "existing-id",
+          cardsKeepingStoredWords: {},
         },
         router,
         openLogin,
@@ -272,6 +274,7 @@ describe("useCreateFlowFinalize", () => {
         state: {
           ...emptyState,
           editingPublishedRuleId: "existing-id",
+          cardsKeepingStoredWords: {},
           serverDraftRevision: savedAt,
         },
         router,
@@ -303,6 +306,7 @@ describe("useCreateFlowFinalize", () => {
         state: {
           ...emptyState,
           editingPublishedRuleId: "existing-id",
+          cardsKeepingStoredWords: {},
           serverDraftRevision: "2026-12-20T10:00:00.000Z",
         },
         router,
@@ -465,6 +469,7 @@ describe("useCreateFlowFinalize", () => {
       summary: "Published summary",
       document: {},
       finishId: expect.any(String),
+      finishPressedAt: expect.any(Number),
     });
     expect(onGuestPublished).toHaveBeenCalledWith({ skippedInvites: true });
     expect(writeLastPublishedRule).toHaveBeenCalledWith(
@@ -526,6 +531,7 @@ describe("useCreateFlowFinalize", () => {
       summary: "Published summary",
       document: { communityAvatarUrl: "/api/uploads/guest-logo" },
       finishId: expect.any(String),
+      finishPressedAt: expect.any(Number),
     });
     expect(updateState).toHaveBeenCalledWith({
       communityAvatarUrl: "/api/uploads/guest-logo",
@@ -590,6 +596,7 @@ describe("useCreateFlowFinalize", () => {
       summary: "Published summary",
       document: {},
       finishId: expect.any(String),
+      finishPressedAt: expect.any(Number),
     });
     expect(onGuestPublished).toHaveBeenCalledWith({ skippedInvites: false });
     expect(writeLastPublishedRule).toHaveBeenCalledWith(
@@ -1095,6 +1102,7 @@ describe("useCreateFlowFinalize", () => {
         state: {
           ...emptyState,
           editingPublishedRuleId: "  existing-id  ",
+          cardsKeepingStoredWords: {},
         },
         router,
         openLogin,
@@ -1159,6 +1167,7 @@ describe("useCreateFlowFinalize", () => {
         state: {
           ...emptyState,
           editingPublishedRuleId: "existing-id",
+          cardsKeepingStoredWords: {},
         },
         router,
         openLogin,
@@ -1194,6 +1203,7 @@ describe("useCreateFlowFinalize", () => {
           checkBeforeSave: ruleIsUnchanged,
           state: {
             editingPublishedRuleId: "existing-id",
+            cardsKeepingStoredWords: {},
             editingRuleVersion: "before",
           },
           router,
@@ -1230,6 +1240,7 @@ describe("useCreateFlowFinalize", () => {
         state: {
           ...emptyState,
           editingPublishedRuleId: "guest-rule-1",
+          cardsKeepingStoredWords: {},
         },
         router,
         openLogin,
@@ -1293,6 +1304,7 @@ describe("useCreateFlowFinalize", () => {
         state: {
           ...emptyState,
           editingPublishedRuleId: "stale-rule",
+          cardsKeepingStoredWords: {},
         },
         router,
         openLogin,
@@ -1339,6 +1351,7 @@ describe("useCreateFlowFinalize", () => {
     const edit: CreateFlowState = {
       editingPublishedRuleId: "copy-1",
       title: "Cedar Tenants, changed",
+      cardsKeepingStoredWords: {},
     };
 
     async function saveTwice(
@@ -1446,6 +1459,7 @@ describe("useCreateFlowFinalize", () => {
         state: {
           ...emptyState,
           editingPublishedRuleId: "guest-rule-1",
+          cardsKeepingStoredWords: {},
         },
         router,
         openLogin,
@@ -1498,7 +1512,7 @@ describe("useCreateFlowFinalize", () => {
     expect(router.push).not.toHaveBeenCalled();
   });
 
-  it("sends the same id with every Finish of a guest's draft", async () => {
+  it("sends the same id and a later time with every Finish of a guest's draft", async () => {
     vi.mocked(publishRule).mockResolvedValue({ ok: false, error: "No answer" });
     const { result, rerender } = renderHook(
       (state: CreateFlowState) =>
@@ -1515,14 +1529,47 @@ describe("useCreateFlowFinalize", () => {
       { initialProps: emptyState },
     );
     const press = () => act(() => result.current.finalize());
-    const sentId = () => vi.mocked(publishRule).mock.lastCall?.[0].finishId;
+    const sent = () => vi.mocked(publishRule).mock.lastCall![0];
 
     await press();
-    const first = sentId();
-    expect(first).toMatch(/^[0-9a-f]{64}$/);
+    const first = sent();
+    expect(first.finishId).toMatch(/^[0-9a-f]{64}$/);
     rerender({ summary: "Changed since" });
     await press();
-    expect(sentId()).toBe(first);
+    expect(sent().finishId).toBe(first.finishId);
+    expect(sent().finishPressedAt).toBeGreaterThan(first.finishPressedAt!);
+  });
+
+  it("times a guest's press before it waits for the logo", async () => {
+    vi.mocked(publishRule).mockResolvedValue({ ok: false, error: "No answer" });
+    let logoArrives = () => {};
+    vi.mocked(stateWithPendingCommunityAvatar).mockImplementationOnce(
+      (state) =>
+        new Promise((resolve) => {
+          logoArrives = () => resolve({ ok: true, state });
+        }),
+    );
+    const { result } = renderHook(() =>
+      useCreateFlowFinalize({
+        state: emptyState,
+        router,
+        openLogin,
+        updateState,
+        loginReturnPath: "/create/final-review",
+        sessionUser: null,
+        checkBeforeSave: ruleIsUnchanged,
+        onGuestPublished,
+      }),
+    );
+    await act(async () => {
+      const older = result.current.finalize();
+      const { finishPressedAt: newer } = pressGuestFinish();
+      logoArrives();
+      await older;
+      expect(
+        vi.mocked(publishRule).mock.lastCall![0].finishPressedAt,
+      ).toBeLessThan(newer);
+    });
   });
 
   it("shows the saved Rule when it was changed after a guest's first Finish", async () => {
@@ -1603,9 +1650,9 @@ describe("useCreateFlowFinalize", () => {
       }),
     );
     await act(() => result.current.finalize());
-    expect(vi.mocked(publishRule).mock.lastCall?.[0]).not.toHaveProperty(
-      "finishId",
-    );
+    const sent = vi.mocked(publishRule).mock.lastCall?.[0];
+    expect(sent).not.toHaveProperty("finishId");
+    expect(sent).not.toHaveProperty("finishPressedAt");
   });
 
   it("tells a guest how long to wait when anonymous publish is limited", async () => {

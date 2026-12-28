@@ -46,6 +46,12 @@ const EMAIL = "ana@example.org";
 const ANA = { id: "u1", email: EMAIL };
 const SAVED_AT = "2026-01-01T00:00:00.000Z";
 const DRAFT = { title: "Oak Street Garden" };
+/** Without the last key it is an edit from before, and the Rule is read first. */
+const FINISHED_RULE = {
+  ...DRAFT,
+  editingPublishedRuleId: "rule-1",
+  cardsKeepingStoredWords: {},
+};
 /** What opening the kinds step stores before anyone presses a chip. */
 const UNTOUCHED = {
   currentStep: "community-structure",
@@ -390,10 +396,8 @@ describe("Save and exit for a guest who gave an email", () => {
 });
 
 describe("Save and exit for a guest's finished Rule", () => {
-  const edited = { ...DRAFT, editingPublishedRuleId: "rule-1" };
-
   it("saves the Rule while this browser may still change it", async () => {
-    const user = openStep(edited);
+    const user = openStep(FINISHED_RULE);
     await user.click(await saveButton());
     await waitFor(() => expect(router.push).toHaveBeenCalledWith("/"));
     expect(calls("/api/rules/rule-1", "PATCH")).toHaveLength(1);
@@ -407,7 +411,7 @@ describe("Save and exit for a guest's finished Rule", () => {
     viewerIsOwner = isTheirs;
     patchRule = () =>
       Response.json({ error: { code: "forbidden" } }, { status: 403 });
-    const user = openStep(edited);
+    const user = openStep(FINISHED_RULE);
     await user.click(await saveButton());
     expect(
       await screen.findByRole("dialog", { name: login.saveProgressTitle }),
@@ -715,7 +719,7 @@ describe("what is written while Save and exit is still saving", () => {
     it("saves later changes to a finished Rule too", async () => {
       const saves = hold();
       patchRule = saves.request;
-      const user = openStep({ ...DRAFT, editingPublishedRuleId: "rule-1" });
+      const user = openStep(FINISHED_RULE);
       await user.click(await saveButton());
       await waitFor(() => expect(saves.waiting).toHaveLength(1));
       await type(user, " North");
@@ -858,7 +862,6 @@ describe("what is written while Save and exit is still saving", () => {
 
     describe("and the upload fails during the save", () => {
       const generic = messages.create.upload.errors.generic;
-      const RULE = { ...DRAFT, editingPublishedRuleId: "rule-1" };
       const ruleSaved = () => Response.json({ rule: { id: "rule-1" } });
 
       const targets = [
@@ -873,7 +876,7 @@ describe("what is written while Save and exit is still saving", () => {
         },
         {
           what: "a finished Rule",
-          draft: RULE,
+          draft: FINISHED_RULE,
           saved: ruleSaved,
           opens: "/",
           bodies: () => calls("/api/rules/rule-1", "PATCH"),

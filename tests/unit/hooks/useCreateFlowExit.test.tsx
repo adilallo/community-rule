@@ -94,6 +94,7 @@ describe("useCreateFlowExit", () => {
 
     const state: CreateFlowState = {
       editingPublishedRuleId: "rule-1",
+      cardsKeepingStoredWords: {},
     };
 
     const { result } = renderHook(() =>
@@ -173,6 +174,7 @@ describe("useCreateFlowExit", () => {
         checkBeforeSave: ruleIsUnchanged,
         state: {
           editingPublishedRuleId: "rule-1",
+          cardsKeepingStoredWords: {},
           serverDraftRevision: savedAt,
         },
         currentStep: "edit-rule",
@@ -523,7 +525,11 @@ describe("useCreateFlowExit", () => {
     it("still saves changes to a finished Rule when account drafts are switched off", async () => {
       vi.stubEnv("NEXT_PUBLIC_ENABLE_BACKEND_SYNC", "false");
       updatePublishedRule.mockResolvedValue({ ok: true as const });
-      await exitWith({ ...draft, editingPublishedRuleId: "rule-1" });
+      await exitWith({
+        ...draft,
+        editingPublishedRuleId: "rule-1",
+        cardsKeepingStoredWords: {},
+      });
 
       expect(updatePublishedRule).toHaveBeenCalledTimes(1);
       expect(clearState).toHaveBeenCalledTimes(1);
@@ -555,6 +561,7 @@ describe("useCreateFlowExit", () => {
       const banner = await exitWith({
         ...draft,
         editingPublishedRuleId: "rule-1",
+        cardsKeepingStoredWords: {},
       });
 
       expect(banner).toHaveBeenCalledWith(saveFailed);
@@ -565,7 +572,11 @@ describe("useCreateFlowExit", () => {
 
   describe("what the header is told", () => {
     const draft: CreateFlowState = { title: "Maple Court" };
-    const edited = { ...draft, editingPublishedRuleId: "rule-1" };
+    const edited: CreateFlowState = {
+      ...draft,
+      editingPublishedRuleId: "rule-1",
+      cardsKeepingStoredWords: {},
+    };
 
     async function outcomeOf(
       state: CreateFlowState,

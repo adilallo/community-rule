@@ -74,6 +74,7 @@ const decisionApproachDetailEntrySchema = z.object({
   selectedApplicableScope: z.array(z.string().max(2000)).max(50),
   stepByStepInstructions: z.string().max(8000),
   consensusLevel: z.number().int().min(0).max(100).optional(),
+  consensusLevelLine: z.string().max(2000).optional(),
   objectionsDeadlocks: z.string().max(8000),
 });
 
@@ -230,6 +231,7 @@ export const createFlowStateSchema = z
     editingPublishedRuleId: z.string().max(200).optional(),
     editingRuleVersion: z.string().max(40).optional(),
     storedCardIds: z.array(z.string()).max(800).optional(),
+    cardsKeepingStoredWords: z.record(z.boolean()).optional(),
     currentStep: createFlowStepSchema.optional(),
     serverDraftRevision: z.string().max(40).optional(),
     lastFinish: z.string().max(40).optional(),
@@ -259,7 +261,7 @@ export const draftRevisionSchema = z
   .datetime()
   .transform((value) => new Date(value));
 
-export const publishRuleBodySchema = z.object({
+const publishRuleFieldsSchema = z.object({
   title: z
     .string()
     .max(48)
@@ -288,6 +290,14 @@ export const publishRuleBodySchema = z.object({
     .string()
     .regex(/^[0-9a-f]{64}$/, "Invalid finishId")
     .optional(),
+  /** Milliseconds, up to the last year the database client can write: 9999. */
+  finishPressedAt: z
+    .number()
+    .int()
+    .positive()
+    .max(253402300799999)
+    .transform((ms) => new Date(ms))
+    .optional(),
   /** Which saved draft this Rule was made from. Without it no draft is cleared. */
   draft: z
     .object({
@@ -296,6 +306,14 @@ export const publishRuleBodySchema = z.object({
     })
     .optional(),
 });
+
+export const publishRuleBodySchema = publishRuleFieldsSchema.refine(
+  (body) => body.finishId === undefined || body.finishPressedAt !== undefined,
+  {
+    message: "finishPressedAt required with finishId",
+    path: ["finishPressedAt"],
+  },
+);
 
 export type PublishRuleBody = z.infer<typeof publishRuleBodySchema>;
 

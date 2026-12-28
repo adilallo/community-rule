@@ -1,5 +1,5 @@
 import Link from "../../../components/navigation/Link";
-import { zinePages, zinePdfHref, type ZineNumber } from "../../../../lib/zines";
+import { zinePages, zinePdfHref, type ZineId } from "../../../../lib/zines";
 import messages from "../../../../messages/en/index";
 
 const { label, ariaLabel, pages, fold } = messages.pages.blogPost.printZine;
@@ -12,12 +12,9 @@ export default function PrintZine({
   number,
   end = false,
 }: {
-  number: ZineNumber;
+  number: ZineId;
   end?: boolean;
 }) {
-  const href = zinePdfHref(number);
-  if (!href) return null;
-
   const pageCount = zinePages(number);
   const paper = pages
     .replace("{pages}", String(pageCount))
@@ -25,7 +22,7 @@ export default function PrintZine({
 
   const link = (
     <Link
-      href={href}
+      href={zinePdfHref(number)}
       target="_blank"
       rel="noopener noreferrer"
       prefetch={false}

@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from "node:util";
 import { Prisma, type PublishedRule } from "@prisma/client";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "../../../lib/server/db";
@@ -105,6 +106,8 @@ function ruleAlreadySaved(
 type GuestFinish = {
   /** Missing from pages older than the id. Each of their presses adds a Rule. */
   finishId: string | undefined;
+  /** By the browser's clock. Always there with a `finishId`. */
+  finishPressedAt: Date | undefined;
   pepper: string;
   claimTokenHash: string;
   content: {
@@ -119,10 +122,30 @@ type GuestFinish = {
 
 type SavedGuestFinish =
   | { outcome: "saved"; rule: PublishedRule }
-  /** The Rule was changed or agreed since, and this press left it alone. */
+  /** Changed or agreed since, or saved by a newer press. Left alone. */
   | { outcome: "kept"; rule: PublishedRule }
   | { outcome: "onAccount" }
   | { outcome: "limited"; retryAfterMs: number };
+
+/** The same press sent twice. Nobody agreed since, or its answer must say so. */
+function isSamePress(rule: PublishedRule, finish: GuestFinish): boolean {
+  const { title, summary, document, communityPlace } = finish.content;
+  return (
+    rule.claimTokenHash === finish.claimTokenHash &&
+    rule.agreementRecordedAt === null &&
+    rule.finishPressedAt?.getTime() === finish.finishPressedAt?.getTime() &&
+    // Not as text: the database puts the keys in its own order.
+    isDeepStrictEqual(
+      [rule.title, rule.summary, rule.document, rule.communityPlace],
+      [
+        title,
+        summary,
+        document,
+        communityPlace === Prisma.DbNull ? null : communityPlace,
+      ],
+    )
+  );
+}
 
 /**
  * A guest's Finish. When an earlier press saved the Rule and its answer never
@@ -132,7 +155,7 @@ async function saveGuestFinish(
   db: Prisma.TransactionClient,
   finish: GuestFinish,
 ): Promise<SavedGuestFinish> {
-  const { finishId, pepper, claimTokenHash, content } = finish;
+  const { finishId, finishPressedAt, pepper, claimTokenHash, content } = finish;
   const id = finishId ? ruleIdForFinish(finishId, pepper) : undefined;
   await holdUploads(db);
   if (id) {
@@ -143,6 +166,8 @@ async function saveGuestFinish(
       // Every change someone makes moves `updatedAt`, so a Rule where it still
       // equals `createdAt` holds what Finish saved. Writing it back keeps that
       // true. Counting and place matching leave it alone for the same reason.
+      // The lock lets presses in as they arrive, so a delayed one with older
+      // answers can come last. Only its time shows that.
       const { count } = await db.publishedRule.updateMany({
         where: {
           id,
@@ -150,11 +175,14 @@ async function saveGuestFinish(
           userId: null,
           agreementRecordedAt: null,
           updatedAt: earlier.createdAt,
+          finishPressedAt: { lt: finishPressedAt },
         },
-        data: { ...content, updatedAt: earlier.createdAt },
+        data: { ...content, finishPressedAt, updatedAt: earlier.createdAt },
       });
       const rule = await db.publishedRule.findUniqueOrThrow({ where: { id } });
-      if (count > 0) return { outcome: "saved", rule };
+      if (count > 0 || isSamePress(rule, finish)) {
+        return { outcome: "saved", rule };
+      }
       return rule.claimTokenHash === claimTokenHash
         ? { outcome: "kept", rule }
         : { outcome: "onAccount" };
@@ -183,6 +211,7 @@ async function saveGuestFinish(
       ...(id ? { id } : {}),
       userId: null,
       claimTokenHash,
+      finishPressedAt,
       ...content,
       createdAt: now,
       updatedAt: now,
@@ -270,6 +299,7 @@ export const POST = apiRoute(
       inviteMessage,
       draft,
       finishId,
+      finishPressedAt,
     } = validated.data;
     if (overReaderCap(stakeholderEmails, user?.email)) {
       return readerCapReached();
@@ -291,6 +321,7 @@ export const POST = apiRoute(
         : newSessionToken();
       const finish: GuestFinish = {
         finishId,
+        finishPressedAt,
         pepper,
         claimTokenHash: hashRuleClaimToken(claimToken, pepper),
         content: {

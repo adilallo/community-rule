@@ -12,11 +12,11 @@ const mockBlogPost = {
     author: "Sample Author",
     date: "2025-01-15",
     thumbnail: {
-      horizontal: "digital-mediation-and-the-death-of-nuance-horizontal.svg",
-      vertical: "digital-mediation-and-the-death-of-nuance-vertical.svg",
+      horizontal: "sample-article-horizontal.svg",
+      vertical: "sample-article-vertical.svg",
     },
     banner: {
-      horizontal: "digital-mediation-and-the-death-of-nuance-section.svg",
+      horizontal: "sample-article-section.svg",
     },
   },
   htmlContent:

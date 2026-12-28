@@ -106,8 +106,10 @@ function startServer() {
         ...(failedEmails.length > 0 ? { failedEmails } : {}),
       });
     }
-    if (method === "PATCH" && path === `/api/rules/${RULE.id}`) {
-      return json({ rule: RULE });
+    if (path === `/api/rules/${RULE.id}`) {
+      return method === "PATCH"
+        ? json({ rule: RULE })
+        : json({ rule: { ...RULE, document: {} }, viewerIsOwner: true });
     }
     if (path === `/api/rules/${RULE.id}/share`) {
       return json({ share: shareSettings(server.rows) });
@@ -219,7 +221,7 @@ const ADD = `POST /api/rules/${RULE.id}/stakeholders`;
 const LIST = `GET /api/rules/${RULE.id}/stakeholders`;
 const FINISH = "POST /api/rules";
 const UNANSWERED =
-  "No answer came back, so this may already be saved. Your answers are still here. Check your connection and try again.";
+  "We did not get a response, so this may already be saved. Your answers are still here. Check your connection and try again.";
 const STILL_SENDING =
   "Your Rule is saved. Some invitations are still being sent. Try again in a minute to see if they all went out.";
 

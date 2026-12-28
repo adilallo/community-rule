@@ -2,15 +2,11 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import type { CSSProperties } from "react";
 import type { BlogPost } from "../../../../lib/content";
-import {
-  getBlogPostBySlug,
-  getAllBlogPosts as getAllPosts,
-} from "../../../../lib/content";
+import { getBlogPostBySlug } from "../../../../lib/content";
 import { logger } from "../../../../lib/logger";
 import { articleMetadata } from "../../../../lib/articleMetadata";
 import { getRequestSiteOrigin } from "../../../../lib/requestSiteOrigin";
 import { routeMetadata } from "../../../../lib/siteMetadata";
-import { isZineSlug } from "../../../../lib/zines";
 import messages from "../../../../messages/en/index";
 import ContentBanner from "../../../components/sections/ContentBanner";
 import ContentTemplateDecorativeShapes from "../../_components/ContentTemplateDecorativeShapes";
@@ -21,21 +17,6 @@ import "../blog.css";
 
 interface PageProps {
   params: Promise<{ slug: string }>;
-}
-
-/**
- * Every article but the zines, which have pages of their own beside this one.
- */
-export async function generateStaticParams() {
-  try {
-    const posts = getAllPosts().filter(({ slug }) => !isZineSlug(slug));
-    return posts.map((post) => ({
-      slug: post.slug,
-    }));
-  } catch (error) {
-    logger.error("Error generating static params:", error);
-    return [];
-  }
 }
 
 /**
@@ -66,7 +47,9 @@ export async function generateMetadata({
 }
 
 /**
- * Dynamic blog post page
+ * Any article without a page of its own. No `generateStaticParams`: when every
+ * article is a zine it returns none, Next then caches this page, and an unknown
+ * address answers 500 instead of 404 because the root layout reads headers.
  */
 export default async function BlogPostPage({ params }: PageProps) {
   // Get the blog post data

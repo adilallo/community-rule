@@ -372,6 +372,8 @@ export async function publishRule(input: {
   draft?: { revision?: string; answers: string };
   /** A guest's id for this draft, so a second press finds the first one's Rule. */
   finishId?: string;
+  /** When it was pressed. An older press never replaces a newer one's answers. */
+  finishPressedAt?: number;
 }): Promise<
   | {
       ok: true;
@@ -382,7 +384,7 @@ export async function publishRule(input: {
       /** An earlier press saved this Rule; the server did not mail anyone now. */
       alreadySaved?: boolean;
       /**
-       * An earlier press saved this Rule and it was changed or agreed since.
+       * This Rule was changed or agreed since, or a newer press saved it.
        * The answers sent now did not replace it.
        */
       kept?: {
@@ -421,7 +423,9 @@ export async function publishRule(input: {
                 : {}),
             }
           : {}),
-        ...(input.finishId ? { finishId: input.finishId } : {}),
+        ...(input.finishId
+          ? { finishId: input.finishId, finishPressedAt: input.finishPressedAt }
+          : {}),
         ...(input.draft
           ? {
               draft: {

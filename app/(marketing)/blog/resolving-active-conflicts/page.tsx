@@ -732,8 +732,9 @@ export default function TheSmallestRoom() {
             </p>
             <p>
               A conflict reaches them when the first two rooms fail or one
-              person will not take part, though refusing out of fear counts
-              against nobody. A member who is ill or away has not refused.
+              person will not take part. If someone refuses because they are
+              afraid, nobody holds it against them. A member who is ill or away
+              has not refused.
             </p>
             <p className={TO_LEFT}>
               <a href="#skip-ahead" className={LINK}>
@@ -742,12 +743,12 @@ export default function TheSmallestRoom() {
               start here. In a money conflict, an account signer with no part in
               it reads the statements before anyone confronts anyone. The books
               stay open to every member. The named people decide what happens
-              next and what members hear about the people in it. They still tell
-              the group what changed, as{" "}
+              next and what members are told about the people involved. They
+              still tell the group what changed, as explained under{" "}
               <a href="#either-way" className={LINK}>
                 Either way
-              </a>{" "}
-              says.
+              </a>
+              .
             </p>
             <div>
               <h3 className={HEAD}>When safety is at risk.</h3>
@@ -758,9 +759,9 @@ export default function TheSmallestRoom() {
                 hear both accounts and arrange for the two of you to work apart
                 until they decide. If a court has ordered one of you to stay
                 away, that order comes first. Carry no messages between the two.
-                The one who spoke up keeps their shifts and roles. Any change to
-                those shifts and roles waits for the named people, who check
-                that nobody is punished for speaking up.
+                The one who spoke up keeps their shifts and roles. Nobody
+                changes those shifts and roles until the named people have
+                checked that it is not a punishment for speaking up.
               </p>
             </div>
           </div>
@@ -903,7 +904,7 @@ export default function TheSmallestRoom() {
             </p>
           </div>
           <div>
-            <h3 className={HEAD}>Let distance be an answer.</h3>
+            <h3 className={HEAD}>It is okay to keep some distance.</h3>
             <p>
               Separate shifts or committees are a fair fix. Sometimes leaving
               the group is too, but that should not fall to the person harmed.
@@ -913,8 +914,8 @@ export default function TheSmallestRoom() {
             <h3 className={HEAD}>Fix what the conflict showed you.</h3>
             <p>
               Because many fights between two people are about a gap the group
-              never filled, like who decides what, take that gap to the next
-              meeting without the quarrel.
+              never filled, like who decides what, bring up that gap at the next
+              meeting and leave the quarrel out of it.
             </p>
           </div>
           <div id="exit-and-voice">

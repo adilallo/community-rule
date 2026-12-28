@@ -23,6 +23,10 @@ import {
   type GuestCompletedBanner,
 } from "../../../../lib/create/lastPublishedRule";
 import { publishedRuleVersion } from "../../../../lib/create/publishedRuleVersion";
+import {
+  isEarlierEditDraft,
+  readStoredWords,
+} from "../../../../lib/create/readStoredWords";
 import { emptyRuleAgreement } from "../../../../lib/ruleAgreement";
 import messages from "../../../../messages/en/index";
 import type { CreateFlowState } from "../types";
@@ -37,7 +41,7 @@ import {
 } from "../utils/anonymousDraftStorage";
 import { clearCoreValueDetailsLocalStorage } from "../utils/coreValueDetailsLocalStorage";
 import { deleteSavedDraft } from "../utils/deleteSavedDraft";
-import { guestFinishId } from "../utils/guestFinishId";
+import { pressGuestFinish } from "../utils/guestFinishId";
 import { isAccountDraftUnread } from "../utils/unreadAccountDraft";
 import type { CheckRuleBeforeSave } from "./useReopenedRuleEdit";
 
@@ -108,7 +112,7 @@ export type UseCreateFlowFinalizeResult = {
 
 /** Invite / Finish → publish: banner + `isPublishing`, consumed by `CreateFlowLayoutClient`. */
 export function useCreateFlowFinalize({
-  state,
+  state: shownState,
   router,
   openLogin,
   updateState,
@@ -155,11 +159,11 @@ export function useCreateFlowFinalize({
   const [isPublishing, setIsPublishing] = useState(false);
   // An answer can take minutes. By then the person may be on another step with
   // changed answers, or no longer in the create flow at all.
-  const latestStateRef = useRef(state);
+  const latestStateRef = useRef(shownState);
   const mountedRef = useRef(false);
   useEffect(() => {
-    latestStateRef.current = state;
-  }, [state]);
+    latestStateRef.current = shownState;
+  }, [shownState]);
   useEffect(() => {
     mountedRef.current = true;
     return () => {
@@ -190,30 +194,79 @@ export function useCreateFlowFinalize({
       const isGuest = sessionUser === null;
       const ownerEmail = sessionUser?.email.trim().toLowerCase();
       const skipInvites = opts?.skipInvites === true;
-      const editingId =
-        typeof state.editingPublishedRuleId === "string"
-          ? state.editingPublishedRuleId.trim()
-          : "";
+      const invitesOnly = opts?.invitesOnly === true;
       // Going on would make a new Rule out of this copy.
-      if (opts?.invitesOnly && editingId === "") return;
+      if (invitesOnly && !shownState.editingPublishedRuleId?.trim()) return;
 
       setPublishBannerTitle(null);
       setPublishBannerMessage(null);
       setIsPublishing(true);
+      // Timed with the answers: after a wait the time could be later than that
+      // of a press with newer ones, and these would replace them.
+      const guestPress = isGuest && !invitesOnly ? pressGuestFinish() : undefined;
       // An account draft that never reached this page is not what the Rule is
       // made from. Read with the answers: it can arrive during any wait below.
       const draftUnread = !isGuest && isAccountDraftUnread(sessionUser.id);
-      const pressed = answersVersion(state);
-      let finished = pressed;
+      // Invites alone need no words, logo or document. A problem with one of
+      // them would stop the emails.
+      let state = shownState;
+      let onPage = shownState;
+      let isNotTheirRule = false;
+      if (!invitesOnly && isEarlierEditDraft(state)) {
+        const read = await readStoredWords(() => latestStateRef.current);
+        if (read.ok === true) {
+          onPage = read.draft;
+          state = { ...read.draft, ...read.words };
+          updateState(read.words);
+        } else if (read.isNotTheirs) {
+          state = onPage = latestStateRef.current;
+          isNotTheirRule = true;
+        } else {
+          setIsPublishing(false);
+          showBanner(
+            publishCopy.publishBannerTitle,
+            publishCopy.changesNotSaved,
+          );
+          return;
+        }
+      }
+      const prepared = invitesOnly
+        ? ({ ok: true, state } as const)
+        : await stateWithPendingCommunityAvatar(state);
+      if (prepared.ok === false) {
+        setIsPublishing(false);
+        showBanner(
+          publishCopy.publishBannerTitle,
+          messages.create.upload.errors.generic,
+        );
+        return;
+      }
+      if (prepared.state.communityAvatarUrl !== state.communityAvatarUrl) {
+        updateState({ communityAvatarUrl: prepared.state.communityAvatarUrl });
+      }
+      const payloadResult = invitesOnly
+        ? null
+        : buildPublishPayload(prepared.state);
+      if (payloadResult?.ok === false) {
+        setIsPublishing(false);
+        showBanner(
+          publishCopy.publishBannerTitle,
+          payloadResult.error === "missingCommunityName"
+            ? publishCopy.missingCommunityName
+            : payloadResult.error,
+        );
+        return;
+      }
+      const finished = answersVersion(prepared.state);
+      // The page can show the answers as pressed until its next render.
+      const savedVersions = [onPage, state, prepared.state].map(
+        answersVersion,
+      );
       // Sending invites alone saves no answers, so the draft has to stay.
       const sourceRevision =
-        draftUnread || opts?.invitesOnly
-          ? undefined
-          : state.serverDraftRevision;
-      const answersChangedSince = () => {
-        const latest = answersVersion(latestStateRef.current);
-        return latest !== finished && latest !== pressed;
-      };
+        draftUnread || invitesOnly ? undefined : state.serverDraftRevision;
+      const answersChangedSince = () =>
+        !savedVersions.includes(answersVersion(latestStateRef.current));
       /** The Rule is saved, but it is not what is on the screen any more. */
       const keepChangedAnswers = (failedInvites: boolean) => {
         setIsPublishing(false);
@@ -225,6 +278,10 @@ export function useCreateFlowFinalize({
         );
       };
 
+      const editingId =
+        typeof state.editingPublishedRuleId === "string"
+          ? state.editingPublishedRuleId.trim()
+          : "";
       let ruleVersion = state.editingRuleVersion;
       const listedEmails = uniqueInviteEmails(state.stakeholderEmails).filter(
         (email) => email !== ownerEmail,
@@ -366,41 +423,17 @@ export function useCreateFlowFinalize({
         await finish({ ...saved, invited: saved.send ? listedEmails : [] });
       };
 
-      if (opts?.invitesOnly) {
+      if (payloadResult === null) {
         await settleInvites({ ruleId: editingId, newRule: false, send: true });
         return;
       }
 
-      const prepared = await stateWithPendingCommunityAvatar(state);
-      if (prepared.ok === false) {
-        setIsPublishing(false);
-        showBanner(
-          publishCopy.publishBannerTitle,
-          messages.create.upload.errors.generic,
-        );
-        return;
-      }
-      if (prepared.state.communityAvatarUrl !== state.communityAvatarUrl) {
-        updateState({ communityAvatarUrl: prepared.state.communityAvatarUrl });
-      }
-      const payloadResult = buildPublishPayload(prepared.state);
-      if (payloadResult.ok === false) {
-        setIsPublishing(false);
-        showBanner(
-          publishCopy.publishBannerTitle,
-          payloadResult.error === "missingCommunityName"
-            ? publishCopy.missingCommunityName
-            : payloadResult.error,
-        );
-        return;
-      }
       const {
         title,
         summary,
         document: ruleDocument,
         communityPlace,
       } = payloadResult;
-      finished = answersVersion(prepared.state);
       const savedVersion = publishedRuleVersion({
         title,
         summary,
@@ -415,6 +448,14 @@ export function useCreateFlowFinalize({
         });
         if (check.outcome === "stopped") {
           setIsPublishing(false);
+          return;
+        }
+        if (isNotTheirRule && check.outcome === "maySave") {
+          setIsPublishing(false);
+          showBanner(
+            publishCopy.publishBannerTitle,
+            publishCopy.changesNotSaved,
+          );
           return;
         }
         const previous = readLastPublishedRule();
@@ -515,7 +556,7 @@ export function useCreateFlowFinalize({
         ...(stakeholderEmails.length > 0
           ? { stakeholderEmails, inviteMessage }
           : {}),
-        ...(isGuest ? { finishId: guestFinishId() } : {}),
+        ...guestPress,
         ...(isGuest || draftUnread
           ? {}
           : { draft: { revision: sourceRevision, answers: finished } }),
@@ -601,7 +642,7 @@ export function useCreateFlowFinalize({
       showBanner(copy.title, copy.message);
     },
     [
-      state,
+      shownState,
       router,
       openLogin,
       updateState,

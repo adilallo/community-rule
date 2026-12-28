@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 import { sitemapUrl } from "./siteMetadata";
 import { GOVERNANCE_TEMPLATE_CATALOG } from "./templates/governanceTemplateCatalog";
-import { ZINE_NUMBERS, zineHref, zinePdfHref } from "./zines";
+import { ZINE_IDS, zineHref } from "./zines";
 
 /**
  * Pages for `/sitemap.xml`. Add a page in the change that ships its final
@@ -14,7 +14,7 @@ const PUBLIC_PATHS = [
   "/learn",
   "/templates",
   "/how-it-works",
-  ...ZINE_NUMBERS.filter((number) => zinePdfHref(number)).map(zineHref),
+  ...ZINE_IDS.map(zineHref),
   ...GOVERNANCE_TEMPLATE_CATALOG.map(
     ({ slug }) => `/create/review-template/${slug}`,
   ),

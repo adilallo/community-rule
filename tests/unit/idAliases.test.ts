@@ -94,6 +94,19 @@ describe("deck id aliases", () => {
     ).toEqual(coreValues.values.map(({ id, label }) => ({ id, label })));
   });
 
+  it("keeps a retired value a draft holds, under its name", () => {
+    const draft = migrateLegacyCreateFlowState({
+      selectedCoreValueIds: ["51"],
+      coreValuesChipsSnapshot: [
+        { id: "51", label: "Leadership", state: "selected" },
+      ],
+    });
+    expect(draft.selectedCoreValueIds).toEqual(["leadership"]);
+    expect(draft.coreValuesChipsSnapshot).toEqual([
+      { id: "leadership", label: "Leadership", state: "selected" },
+    ]);
+  });
+
   it("keeps the words on a value the community wrote, even an old deck name", () => {
     const rows = [
       { id: "7b0e8f0e-learning", label: "Learning", state: "selected" },

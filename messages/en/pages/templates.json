@@ -11,13 +11,13 @@
     },
     "consensus-clusters": {
       "size": "For 2 or more members",
-      "description": "Small circles decide the work in their own area. A council of their delegates settles what crosses between them.",
+      "description": "Small circles decide the work in their own area. Each circle sends a delegate to a council that decides what affects more than one circle.",
       "about": "Circles works when the work splits into clear areas and each team can decide inside its own. It strains when a decision crosses areas and nobody knows which circle owns it. Cohousing communities and worker co-ops that practice sociocracy often run this way.",
       "goodFor": "Good for groups with several teams that each own a piece of the work."
     },
     "solidarity-network": {
       "size": "For 2 or more members",
-      "description": "Each cell decides for itself. A hub passes resources between cells and gives none of them orders.",
+      "description": "Each local group decides for itself. A hub passes resources between groups but does not give them orders.",
       "about": "Solidarity Network works when pods already act on their own and need one place to match requests with what people can give. It strains when the hub starts deciding for the pods or one pod holds all the money. Neighborhood mutual aid networks often run this way.",
       "goodFor": "Good for mutual aid pods that act on their own and share one hub."
     },
@@ -41,7 +41,7 @@
     },
     "quadratic-governance": {
       "size": "For 6 or more members",
-      "description": "Each member gets a budget of votes. A second vote on one question costs four. A majority cannot easily outvote a minority that cares more.",
+      "description": "Each member gets a budget of votes. One vote on a question uses one and two votes use four. A majority cannot easily outvote a minority that cares more.",
       "about": "Quadratic Governance works when members must rank many options and some care far more than others. It strains when the math is hard to explain or members do not trust the count. Caucuses and groups that set a shared budget sometimes use it to rank priorities.",
       "goodFor": "Good for groups that weigh many options and want strong minority views to count."
     },
@@ -59,7 +59,7 @@
     },
     "benevolent-dictator": {
       "size": "For any size",
-      "description": "One person decides, with a review each year. When it ends a majority picks the next way to decide.",
+      "description": "One person decides, with a review each year. When that person’s time is up a majority picks how to decide next.",
       "about": "Benevolent Dictator works when one person started the project, carries most of the work and the others are glad to let them decide. It strains when that person burns out or stops listening, since nobody else can change anything. Many open source projects run this way while the person who started them is still active.",
       "goodFor": "Good for a project one person started and still carries."
     },

@@ -5,6 +5,7 @@ import {
   communityRuleEntryFromMethodChip,
   sectionFromDecision,
   withoutUnpublishedDecisionConsensus,
+  withPrintedLevelLine,
 } from "../../lib/create/ruleSectionsFromMethodSelections";
 
 const emptyDecisionSections = {
@@ -145,21 +146,59 @@ describe("sectionFromDecision", () => {
       "lazy consensus without one",
       "lazy-consensus",
       0,
-      "Every active member. Silence counts as consent.",
+      "Every active member. Saying nothing counts as consent.",
+    ],
+    ["weight", "weighted-voting", 51, "More than half of the weight cast"],
+    [
+      "an everyday token vote",
+      "token-votes-for-everyday-decisions",
+      51,
+      "More than half of the votes cast",
+    ],
+    [
+      "a big token vote",
+      "token-votes-for-big-decisions",
+      67,
+      "At least two thirds of the token votes cast and more than half of the members who vote",
+    ],
+    [
+      "a big token vote moved by the community",
+      "token-votes-for-big-decisions",
+      80,
+      "At least 80 percent of the token votes cast and more than half of the members who vote",
+    ],
+    ["weight at every vote", "weighted-voting", 100, "All of the weight cast"],
+    [
+      "an everyday token vote at every vote",
+      "token-votes-for-everyday-decisions",
+      100,
+      "All of the votes cast",
+    ],
+    [
+      "a big token vote at every vote",
+      "token-votes-for-big-decisions",
+      100,
+      "All of the token votes cast and more than half of the members who vote",
+    ],
+    [
+      "a token vote without a number",
+      "token-votes-for-big-decisions",
+      0,
+      "No number set. It depends on how each decision is made.",
     ],
   ])("prints %s in words", (_name, id, consensusLevel, body) => {
     const section = sectionFromDecision([
       {
         id,
         label: "Our way to decide",
-        sections: {
+        sections: withPrintedLevelLine(id, {
           corePrinciple: "We decide together.",
           applicableScope: [],
           selectedApplicableScope: [],
           stepByStepInstructions: "Post a deadline.",
           consensusLevel,
           objectionsDeadlocks: "Any member can block.",
-        },
+        }),
       },
     ]);
     expect(section?.entries[0]?.blocks ?? []).toContainEqual({
@@ -203,16 +242,16 @@ describe("sectionFromDecision", () => {
         {
           id,
           label: id,
-          sections: {
+          sections: withPrintedLevelLine(id, {
             corePrinciple: "We agree first.",
             applicableScope: [],
             selectedApplicableScope: [],
             stepByStepInstructions,
             objectionsDeadlocks: "",
-          },
+          }),
         },
       ])?.entries[0]?.blocks?.find((b) => b.label === "Consensus level")?.body;
-    const LINE = "At least three quarters of those who vote";
+    const LINE = "Three quarters of the active members who vote";
     const CARDS = [
       "modified-consensus",
       "emergency-decisions",
