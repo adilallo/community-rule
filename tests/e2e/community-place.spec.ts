@@ -110,6 +110,42 @@ test("words that are not on the list can be kept", async ({ page }) => {
   expect(await saved(page)).toEqual(["Front Range", null]);
 });
 
+const BOULDER = {
+  communityLocation: "Boulder, Colorado",
+  communityPlace: PLACES[0],
+};
+
+test("a cleared place goes only with Confirm place, also after a reload", async ({
+  page,
+}) => {
+  await open(page, { draft: BOULDER });
+  await field(page).fill("");
+  await expect(button(page, "Confirm place")).toBeVisible();
+  await page.reload({ waitUntil: "networkidle" });
+  await expect(field(page)).toHaveValue("Boulder, Colorado");
+  expect(await saved(page)).toEqual(["Boulder, Colorado", 5574991]);
+
+  await field(page).fill("Den");
+  await expect(button(page, "Skip")).toBeVisible();
+  await field(page).fill("");
+  await expect(button(page, "Skip")).toHaveCount(0);
+  await button(page, "Confirm place").click();
+  await expect(page).toHaveURL(/\/create\/community-size$/);
+  await expect.poll(() => saved(page)).toEqual([null, null]);
+  await page.goto("/create/community-place", { waitUntil: "networkidle" });
+  await expect(field(page)).toHaveValue("");
+  await expect(button(page, "Skip")).toBeVisible();
+});
+
+test("Skip over typed words leaves the saved place", async ({ page }) => {
+  await open(page, { draft: BOULDER });
+  await field(page).fill("Front Range");
+  await button(page, "Skip").click();
+  await expect(page).toHaveURL(/\/create\/community-size$/);
+  await page.reload();
+  expect(await saved(page)).toEqual(["Boulder, Colorado", 5574991]);
+});
+
 for (const [width, height] of [
   [390, 844],
   [768, 1024],

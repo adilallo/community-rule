@@ -81,10 +81,20 @@ async function open(draft: object = { title: SAVED.title }) {
   await waitFor(() => expect(field()).toHaveValue(communityLocation));
   await act(async () => {});
 }
+/** The page as a reload draws it, from what the browser kept. */
+async function reload(words: string) {
+  cleanup();
+  resetAnonymousDraftWriteTracking();
+  render(page);
+  await waitFor(() => expect(field()).toHaveValue(words));
+  await act(async () => {});
+}
 async function type(words: string) {
   await userEvent.clear(field());
   await userEvent.type(field(), words);
 }
+const noSkip = () =>
+  expect(screen.queryByRole("button", { name: "Skip" })).toBeNull();
 const wentOn = (to = "/create/community-size") =>
   waitFor(() => expect(nav.router.push).toHaveBeenCalledWith(to));
 
@@ -163,15 +173,92 @@ it("saves nothing when words are skipped and there was no place", async () => {
   expect(stored()).toEqual({ words: undefined, id: undefined });
 });
 
-it("removes the place once the field is emptied and confirmed", async () => {
+const NOTHING = { words: undefined, id: undefined };
+
+it.each([
+  ["a picked place", SAVED],
+  ["own words", { title: SAVED.title, communityLocation: "Front Range" }],
+])("removes %s only with Confirm place", async (_name, draft) => {
+  await open(draft);
+  const before = stored();
+  await userEvent.clear(field());
+  noSkip();
+  expect(stored()).toEqual(before);
+
+  await reload(draft.communityLocation);
+  expect(stored()).toEqual(before);
+  await userEvent.clear(field());
+  await press("Confirm place");
+  await wentOn();
+  await waitFor(() => expect(stored()).toEqual(NOTHING));
+  // The next step is still on its way here.
+  noSkip();
+  expect(button("Confirm place")).toBeEnabled();
+
+  await reload("");
+  expect(button("Skip")).toBeEnabled();
+  expect(stored()).toEqual(NOTHING);
+});
+
+it("removes the place with Enter on the emptied field", async () => {
   await open(SAVED);
   await userEvent.clear(field());
-  expect(stored().id).toBe(BOULDER_COLORADO.id);
+  await userEvent.type(field(), "{Enter}");
+  await wentOn();
+  await waitFor(() => expect(stored()).toEqual(NOTHING));
+});
+
+it("still confirms when other words were typed before the field was emptied", async () => {
+  await open(SAVED);
+  await type("Lee");
+  expect(button("Skip")).toBeEnabled();
+  await userEvent.click(
+    await screen.findByRole("button", { name: LEEDS.label }),
+  );
+  await waitFor(() => expect(stored().id).toBe(LEEDS.id));
+  await userEvent.clear(field());
+  noSkip();
+  await waitFor(() => expect(stored().id).toBe(BOULDER_COLORADO.id));
+  await press("Confirm place");
+  await wentOn();
+  await waitFor(() => expect(stored()).toEqual(NOTHING));
+});
+
+it("counts a pick as saved after a reload", async () => {
+  await open();
+  await type("Lee");
+  await userEvent.click(
+    await screen.findByRole("button", { name: LEEDS.label }),
+  );
+  await waitFor(() => expect(stored().id).toBe(LEEDS.id));
+  await reload(LEEDS.label);
+  await type("Den");
+  await userEvent.clear(field());
+  noSkip();
+  await press("Confirm place");
+  await wentOn();
+  await waitFor(() => expect(stored()).toEqual(NOTHING));
+});
+
+it("skips an empty field when no place is saved", async () => {
+  await open();
+  expect(button("Skip")).toBeEnabled();
+  await type("Den");
+  await userEvent.clear(field());
   await press("Skip");
   await wentOn();
-  await waitFor(() =>
-    expect(stored()).toEqual({ words: undefined, id: undefined }),
-  );
+  expect(stored()).toEqual(NOTHING);
+});
+
+it("removes the place from the community card with Confirm", async () => {
+  nav.query = "reviewReturn=review";
+  await open(SAVED);
+  await userEvent.clear(field());
+  noSkip();
+  expect(stored().id).toBe(BOULDER_COLORADO.id);
+  await press("Confirm");
+  await wentOn("/create/review");
+  await waitFor(() => expect(stored()).toEqual(NOTHING));
 });
 
 it("changes nothing in an older draft's words when it is only looked at", async () => {
