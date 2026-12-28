@@ -6,6 +6,7 @@ import {
   assignTemplateMethodSlugsToPrefill,
   templateCategoryToFacetGroupKey,
 } from "./customRuleFacets";
+import { placeOf } from "./communityPlace";
 import { decisionApproachScopeForPublish } from "./decisionApproachKeyResources";
 import type { DeckId } from "./deckTypes";
 import {
@@ -249,6 +250,7 @@ export type TemplateApplyIdentity = {
   title?: string;
   communityContext?: string;
   communityLocation?: string;
+  communityPlace?: CreateFlowState["communityPlace"];
   communityAvatarUrl?: string;
   communityAvatarFileName?: string;
   communitySaveEmail?: string;
@@ -271,6 +273,7 @@ export function communityAnswersFromState(
     title: state.title,
     communityContext: state.communityContext,
     communityLocation: state.communityLocation,
+    communityPlace: state.communityPlace,
     communityAvatarUrl: state.communityAvatarUrl,
     communityAvatarFileName: state.communityAvatarFileName,
     communitySaveEmail: state.communitySaveEmail,
@@ -325,7 +328,11 @@ export function buildAppliedTemplateCreateFlowState(args: {
     seeded.communityContext = communityContext;
     seeded.summary = communityContext;
   }
-  if (communityLocation) seeded.communityLocation = communityLocation;
+  if (communityLocation) {
+    seeded.communityLocation = communityLocation;
+    const place = placeOf(args.identity ?? {});
+    if (place) seeded.communityPlace = place;
+  }
   if (communityAvatarUrl) seeded.communityAvatarUrl = communityAvatarUrl;
   if (args.identity?.communityAvatarFileName) {
     seeded.communityAvatarFileName = args.identity.communityAvatarFileName;

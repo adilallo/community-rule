@@ -13,7 +13,10 @@ import {
 } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { CreateFlowProvider, useCreateFlow } from "./context/CreateFlowContext";
-import { CreateFlowUploadBusyProvider, useCreateFlowUploadBusy } from "./context/CreateFlowUploadBusyContext";
+import {
+  CommunityLogoUploadProvider,
+  useCommunityLogoUpload,
+} from "./context/CommunityLogoUploadContext";
 import {
   TemplateShownProvider,
   useTemplateShown,
@@ -28,6 +31,9 @@ import {
 import { useCreateFlowNavigation } from "./hooks/useCreateFlowNavigation";
 import { useKeepPlaceOnLayoutSwitch } from "./hooks/useKeepPlaceOnLayoutSwitch";
 import { useCommunityCardStep } from "./hooks/useCommunityCardStep";
+import { useCommunityPlaceStep } from "./hooks/useCommunityPlaceStep";
+import { CommunityPlaceAnswerProvider } from "./context/CommunityPlaceAnswerContext";
+import type { SavedPlace } from "./utils/placeAnswer";
 import { useCreateFlowExit } from "./hooks/useCreateFlowExit";
 import { useDeckDraft } from "./hooks/useDeckDraft";
 import { useSaveLinkMessage } from "./hooks/useSaveLinkMessage";
@@ -171,6 +177,7 @@ import {
   CreateFlowToastProvider,
 } from "./context/CreateFlowToastContext";
 
+const NO_PLACE: SavedPlace = {};
 const DRAFT_TOO_LONG = /must contain at most|too_big|String must contain/i;
 
 /**
@@ -218,7 +225,7 @@ function CreateFlowSessionShell({ children }: { children: ReactNode }) {
       <CreateFlowDraftSaveBannerProvider>
         <CreateFlowContinueAttemptProvider>
         <CreateFlowInviteBoxProvider>
-        <CreateFlowUploadBusyProvider>
+        <CommunityLogoUploadProvider>
         <TemplateShownProvider>
         <CreateFlowToastProvider>
         {/* No Suspense here and no loading.tsx for the steps. The step's scripts
@@ -240,7 +247,7 @@ function CreateFlowSessionShell({ children }: { children: ReactNode }) {
         </CreateFlowLayoutContent>
         </CreateFlowToastProvider>
         </TemplateShownProvider>
-        </CreateFlowUploadBusyProvider>
+        </CommunityLogoUploadProvider>
         </CreateFlowInviteBoxProvider>
         </CreateFlowContinueAttemptProvider>
       </CreateFlowDraftSaveBannerProvider>
@@ -296,6 +303,21 @@ function CreateFlowLayoutContent({
   /** Going on would start a second draft over one nobody could read. */
   const isDraftUnread = onFirstStep && !hasDraft && draftSource === "unread";
   const returnToCard = useCommunityCardStep(currentStep, reviewReturnTarget);
+  const isPlaceFromCard = returnToCard !== null;
+  const {
+    answer: placeAnswer,
+    changeAnswer,
+    button: placeButton,
+    confirmPlace,
+  } = useCommunityPlaceStep(currentStep === "community-place", isPlaceFromCard);
+  const placeAnswerValue = useMemo(
+    () => ({
+      answer: placeAnswer,
+      onAnswerChange: changeAnswer,
+      fromCard: isPlaceFromCard,
+    }),
+    [placeAnswer, changeAnswer, isPlaceFromCard],
+  );
   const manageStakeholdersIntent =
     searchParams?.get(CREATE_FLOW_MANAGE_STAKEHOLDERS_QUERY) ===
     CREATE_FLOW_MANAGE_STAKEHOLDERS_VALUE;
@@ -306,7 +328,14 @@ function CreateFlowLayoutContent({
   const { draftSaveBannerMessage, setDraftSaveBannerMessage } =
     useCreateFlowDraftSaveBanner();
   const { markAttempted, clearAttempted } = useCreateFlowContinueAttempt();
-  const { busy: uploadBusy, failure: uploadFailure } = useCreateFlowUploadBusy();
+  const {
+    status: logoStatus,
+    busy: uploadBusy,
+    retry: retryLogoUpload,
+    cancel: cancelLogoUpload,
+    settled: settledLogo,
+  } = useCommunityLogoUpload();
+  const uploadFailure = logoStatus.kind === "failed" ? logoStatus : null;
   const { shown: templateShown } = useTemplateShown();
   const [communitySaveMagicLinkSubmitting, setCommunitySaveMagicLinkSubmitting] =
     useState(false);
@@ -411,6 +440,7 @@ function CreateFlowLayoutContent({
     updateState,
     loginReturnPath,
     sessionUser,
+    settledLogo,
     checkBeforeSave: checkRuleBeforeSave,
     onPublished: () => {
       finishedRef.current = true;
@@ -585,6 +615,12 @@ function CreateFlowLayoutContent({
     ],
   );
 
+  /** The mail goes out without a logo that failed. A message tells of it. */
+  const settledLogoAnswers = useCallback(async () => {
+    const logo = await settledLogo();
+    return logo.ok ? logo.answers : {};
+  }, [settledLogo]);
+
   const sendSaveLink = async (
     email: string,
     returnPath: string,
@@ -592,11 +628,15 @@ function CreateFlowLayoutContent({
   ) => {
     rememberLoginEmail(email);
     const saveId = crypto.randomUUID();
+    const logoAnswers = await settledLogoAnswers();
     const result = await requestMagicLink(
       email,
       safeInternalPath(withDraftSaveId(returnPath, saveId)),
       {
-        ...buildCreateFlowDraftPayload(latestRef.current.state, step),
+        ...buildCreateFlowDraftPayload(
+          { ...latestRef.current.state, ...logoAnswers },
+          step,
+        ),
         communitySaveEmail: email,
       },
     );
@@ -634,23 +674,13 @@ function CreateFlowLayoutContent({
   /** A press that waits for the session and the draft, or for a picture. */
   const isExitWaitingRef = useRef(false);
 
-  /** The picture step says why it failed. Any other step has to be told. */
-  const showUploadFailure = () => {
-    const { currentStep: step, uploadFailure: failure } = latestRef.current;
-    if (failure && step !== "community-upload") {
-      setDraftSaveBannerMessage(failure.message);
-    }
-  };
-
   /** The browser's copy has neither a picture on its way up nor a lost one. */
   const isKeptByPicture = () => {
     if (latestRef.current.uploadBusy) {
       isExitWaitingRef.current = true;
       return true;
     }
-    if (!hasUploadFailed()) return false;
-    showUploadFailure();
-    return true;
+    return hasUploadFailed();
   };
 
   /** Takes the draft along, back to the step it was left on. */
@@ -733,7 +763,6 @@ function CreateFlowLayoutContent({
     try {
       const outcome = await saveAndLeave();
       if (outcome === "uploading") isExitWaitingRef.current = true;
-      if (outcome === "uploadFailed") showUploadFailure();
       if (outcome === "unchecked") setPublishBannerMessage(null);
       if (outcome === "loggedOut") {
         // Answers given before the account's draft was read are laid over it
@@ -1009,7 +1038,12 @@ function CreateFlowLayoutContent({
       const nextPath = safeInternalPath(
         withDraftSaveId(createFlowStepPathWithSyncDraft(segment), saveId),
       );
-      const draftPayload = buildCreateFlowDraftPayload(state, currentStep);
+      const logoAnswers = await settledLogoAnswers();
+      if (latestRef.current.currentStep !== currentStep) return;
+      const draftPayload = buildCreateFlowDraftPayload(
+        { ...latestRef.current.state, ...logoAnswers },
+        currentStep,
+      );
       writeAnonymousCreateFlowState({
         ...draftPayload,
         communitySaveEmail: trimmed,
@@ -1033,10 +1067,11 @@ function CreateFlowLayoutContent({
       setCommunitySaveMagicLinkSubmitting(false);
     }
   }, [
-    state,
+    state.communitySaveEmail,
     currentStep,
     sessionResolved,
     sessionUser,
+    settledLogoAnswers,
     communitySaveMessages.sendError,
     updateState,
     goToNextStep,
@@ -1184,6 +1219,22 @@ function CreateFlowLayoutContent({
           onClose: acceptNewerRule,
         }
       : null,
+    // The logo step and Customize say it themselves.
+    uploadFailure && currentStep !== "community-upload" && !customizeDialog
+      ? {
+          key: "logoUpload",
+          status: "danger" as const,
+          title: messages.create.upload.logoFailedTitle,
+          ...(uploadFailure.reason === "failed"
+            ? {
+                description: messages.create.upload.logoFailedDescription,
+                actionLabel: messages.logoUpload.tryAgain,
+                onAction: retryLogoUpload,
+              }
+            : { description: messages.logoUpload[uploadFailure.reason] }),
+          onClose: cancelLogoUpload,
+        }
+      : null,
     draftSaveBannerMessage
       ? {
           key: "draftSave",
@@ -1300,14 +1351,14 @@ function CreateFlowLayoutContent({
         cardsCount={customizeDialog?.cardsCount ?? 0}
         initialTitle={customizeDialog?.initial.title ?? ""}
         initialDescription={customizeDialog?.initial.communityContext ?? ""}
-        initialLocation={customizeDialog?.initial.communityLocation ?? ""}
+        initialPlace={customizeDialog?.initial ?? NO_PLACE}
         hideName={Boolean(customizeDialog?.initial.title.trim())}
         hideLogo={customizeDialog?.initial.hasLogo ?? false}
         hideDescription={Boolean(
           customizeDialog?.initial.communityContext.trim(),
         )}
-        hideLocation={Boolean(
-          customizeDialog?.initial.communityLocation.trim(),
+        hidePlace={Boolean(
+          customizeDialog?.initial.communityLocation?.trim(),
         )}
         onClose={closeCustomizeDialog}
         onContinue={confirmCustomizeDialog}
@@ -1358,7 +1409,8 @@ function CreateFlowLayoutContent({
         />
       ) : null}
       {currentStep === "community-name" ||
-      currentStep === "community-context" ? (
+      currentStep === "community-context" ||
+      currentStep === "community-place" ? (
         <form
           id={CREATE_FLOW_TEXT_STEP_FORM_ID}
           className="hidden"
@@ -1375,11 +1427,11 @@ function CreateFlowLayoutContent({
               isCommunityContextStepBlocked(
                 currentStep,
                 state.communityContext,
-                state.communityLocation,
               )
             ) {
               return;
             }
+            if (currentStep === "community-place") confirmPlace();
             if (returnToCard) returnToCard({ keep: true });
             else goToNextStep();
           }}
@@ -1395,7 +1447,9 @@ function CreateFlowLayoutContent({
         <CommunitySaveErrorProvider value={communitySaveErrorValue}>
           <CreateFlowFinishingProvider finishing={isPublishing}>
             <CompletedNoticeContext.Provider value={completedNotice}>
-              {templatePathRedirect ? null : children}
+              <CommunityPlaceAnswerProvider value={placeAnswerValue}>
+                {templatePathRedirect ? null : children}
+              </CommunityPlaceAnswerProvider>
             </CompletedNoticeContext.Provider>
           </CreateFlowFinishingProvider>
         </CommunitySaveErrorProvider>
@@ -1484,7 +1538,9 @@ function CreateFlowLayoutContent({
                   {messages.create.templateReview.footer.customize}
                 </Button>
               </div>
-            ) : currentStep === "community-name" && nextStep ? (
+            ) : (currentStep === "community-name" ||
+                currentStep === "community-place") &&
+              nextStep ? (
               <Button
                 type="submit"
                 form={CREATE_FLOW_TEXT_STEP_FORM_ID}
@@ -1494,7 +1550,11 @@ function CreateFlowLayoutContent({
                 size="medium"
                 disabled={isPublishing}
               >
-                {footer.confirmName}
+                {
+                  footer[
+                    currentStep === "community-name" ? "confirmName" : placeButton
+                  ]
+                }
               </Button>
             ) : currentStep === "community-save" && nextStep ? (
               <div className="flex flex-wrap items-center justify-end gap-3">
@@ -1530,7 +1590,7 @@ function CreateFlowLayoutContent({
                 buttonType="filled"
                 palette="default"
                 size="medium"
-                disabled={isPublishing || uploadBusy}
+                disabled={isPublishing}
                 onClick={() => {
                   markCreateFlowInteraction();
                   if (
@@ -1578,9 +1638,8 @@ function CreateFlowLayoutContent({
                 buttonType="outline"
                 palette="default"
                 size="medium"
-                disabled={isPublishing || uploadBusy}
+                disabled={isPublishing}
                 onClick={() => {
-                  if (uploadBusy) return;
                   goToNextStep();
                 }}
               >
@@ -1726,7 +1785,6 @@ function CreateFlowLayoutContent({
                   isCommunityContextStepBlocked(
                     currentStep,
                     state.communityContext,
-                    state.communityLocation,
                   )
                 }
                 onClick={() => {
@@ -1753,7 +1811,6 @@ function CreateFlowLayoutContent({
                     isCommunityContextStepBlocked(
                       currentStep,
                       state.communityContext,
-                      state.communityLocation,
                     )
                   ) {
                     return;

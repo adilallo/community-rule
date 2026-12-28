@@ -78,7 +78,7 @@ describe("CreateFlowFooter (behavioral tests)", () => {
     );
     expect(screen.getByRole("progressbar")).toHaveAttribute(
       "aria-valuenow",
-      "0.125",
+      String(1 / 9),
     );
   });
 

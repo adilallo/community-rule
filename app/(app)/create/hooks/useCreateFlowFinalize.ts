@@ -27,6 +27,7 @@ import {
 } from "../../../../lib/create/readStoredWords";
 import { emptyRuleAgreement } from "../../../../lib/ruleAgreement";
 import messages from "../../../../messages/en/index";
+import type { SettledCommunityLogo } from "../context/CommunityLogoUploadContext";
 import type { CreateFlowState } from "../types";
 import {
   CREATE_FLOW_COMPLETED_CELEBRATE_QUERY,
@@ -114,6 +115,7 @@ export function useCreateFlowFinalize({
   updateState,
   loginReturnPath,
   sessionUser,
+  settledLogo,
   checkBeforeSave,
   onGuestPublished,
   onPublished,
@@ -129,6 +131,8 @@ export function useCreateFlowFinalize({
    * until it resolves. `null` is a guest (anonymous publish).
    */
   sessionUser: SessionUser | null | undefined;
+  /** Waits for a logo that is still being sent, and hands over its answers. */
+  settledLogo?: () => Promise<SettledCommunityLogo>;
   /** Has to allow every update of a finished Rule. */
   checkBeforeSave: CheckRuleBeforeSave;
   /** Guest publish succeeded; `skippedInvites` when stakeholder emails were not sent. */
@@ -215,13 +219,23 @@ export function useCreateFlowFinalize({
           return;
         }
       }
-      const prepared = await stateWithPendingCommunityAvatar(state);
-      if (prepared.ok === false) {
+      const showLogoFailure = () => {
         setIsPublishing(false);
         showBanner(
           publishCopy.publishBannerTitle,
           messages.create.upload.errors.generic,
         );
+      };
+      const logo = settledLogo && (await settledLogo());
+      if (logo?.ok === false) {
+        showLogoFailure();
+        return;
+      }
+      onPage = { ...onPage, ...logo?.answers };
+      state = { ...state, ...logo?.answers };
+      const prepared = await stateWithPendingCommunityAvatar(state);
+      if (prepared.ok === false) {
+        showLogoFailure();
         return;
       }
       if (prepared.state.communityAvatarUrl !== state.communityAvatarUrl) {
@@ -238,7 +252,12 @@ export function useCreateFlowFinalize({
         );
         return;
       }
-      const { title, summary, document: ruleDocument } = payloadResult;
+      const {
+        title,
+        summary,
+        document: ruleDocument,
+        communityPlace,
+      } = payloadResult;
       const finished = answersVersion(prepared.state);
       // The page can show the answers as pressed until its next render.
       const savedVersions = [onPage, state, prepared.state].map(
@@ -420,7 +439,9 @@ export function useCreateFlowFinalize({
           sendUnfinished &&
           check.outcome === "maySave" &&
           check.version === savedVersion &&
-          // The version leaves out the kind and the place.
+          // The version leaves out the kind and the place, and the kept copy
+          // does not have the picked place.
+          !communityPlace &&
           sameRule !== null &&
           canonicalJson(sameRule.document) === canonicalJson(ruleDocument);
         const updateResult =
@@ -432,6 +453,7 @@ export function useCreateFlowFinalize({
                   title,
                   summary: summary ?? null,
                   document: ruleDocument,
+                  ...(communityPlace ? { communityPlace } : {}),
                 });
         if (updateResult.ok === true) {
           if (!alreadyStored) {
@@ -504,6 +526,7 @@ export function useCreateFlowFinalize({
         title,
         summary,
         document: ruleDocument,
+        ...(communityPlace ? { communityPlace } : {}),
         ...(stakeholderEmails.length > 0 ? { stakeholderEmails } : {}),
         ...guestPress,
         ...(isGuest || draftUnread
@@ -591,6 +614,7 @@ export function useCreateFlowFinalize({
       updateState,
       loginReturnPath,
       sessionUser,
+      settledLogo,
       checkBeforeSave,
       onGuestPublished,
       onPublished,

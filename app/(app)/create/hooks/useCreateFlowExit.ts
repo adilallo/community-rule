@@ -185,7 +185,7 @@ export function useCreateFlowExit({
               : saveFailed,
           );
         }
-        const { title, summary, document } = payloadResult;
+        const { title, summary, document, communityPlace } = payloadResult;
         const sending = publishedRuleVersion({ title, summary, document });
         const check = await checkBeforeSave({
           ruleId: editingId,
@@ -204,6 +204,7 @@ export function useCreateFlowExit({
           title,
           summary: summary ?? null,
           document,
+          ...(communityPlace ? { communityPlace } : {}),
         });
         if (updateResult.ok === false) {
           if (

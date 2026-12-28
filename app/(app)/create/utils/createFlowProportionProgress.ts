@@ -11,11 +11,12 @@ const PROPORTION_BY_STEP_INDEX: readonly ProportionBarState[] = [
   "1-1", // community-name
   "1-2", // community-structure
   "1-3", // community-context
-  "1-4", // community-size
-  "1-5", // setup-questions
-  "1-6", // community-upload
-  "1-7", // community-save
-  "1-8", // review
+  "1-4", // community-place
+  "1-5", // community-size
+  "1-6", // setup-questions
+  "1-7", // community-upload
+  "1-8", // community-save
+  "1-9", // review
   "2-1", // core-values
   "2-2", // communication-methods (Figma — Compact Card Stack)
   "2-3", // membership-methods (Figma — Compact Card Stack `20858:13947`)

@@ -1,5 +1,6 @@
 import { renderHook, act } from "@testing-library/react";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import type { SettledCommunityLogo } from "../../../app/(app)/create/context/CommunityLogoUploadContext";
 import type { CreateFlowState } from "../../../app/(app)/create/types";
 import { useCreateFlowFinalize } from "../../../app/(app)/create/hooks/useCreateFlowFinalize";
 import type { CheckRuleBeforeSave } from "../../../app/(app)/create/hooks/useReopenedRuleEdit";
@@ -28,6 +29,7 @@ import {
 import { answersVersion } from "../../../lib/create/finishedAnswers";
 import { publishedRuleVersion } from "../../../lib/create/publishedRuleVersion";
 import { CREATE_FLOW_ANONYMOUS_KEY } from "../../../app/(app)/create/utils/anonymousDraftStorage";
+import { BOULDER_COLORADO } from "../../fixtures/places";
 import { emptyRuleAgreement } from "../../../lib/ruleAgreement";
 import { CREATE_FLOW_PENDING_KEEP_RULE_LOGIN_KEY } from "../../../lib/create/pendingKeepRuleLogin";
 import {
@@ -165,6 +167,52 @@ describe("useCreateFlowFinalize", () => {
       editingPublishedRuleId: undefined,
     });
     expect(onPublished).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["a new Rule", {}],
+    [
+      "a changed Rule",
+      { editingPublishedRuleId: "existing-id", cardsKeepingStoredWords: {} },
+    ],
+  ])("sends the picked place beside %s, not inside it", async (_name, state) => {
+    vi.mocked(buildPublishPayload).mockReturnValueOnce({
+      ok: true,
+      title: "Published title",
+      document: {},
+      communityPlace: BOULDER_COLORADO,
+    });
+    vi.mocked(publishRule).mockResolvedValue({
+      ok: true,
+      id: "new-rule-id",
+      title: "Published title",
+    });
+    vi.mocked(updatePublishedRule).mockResolvedValue({ ok: true });
+    const { result } = renderHook(() =>
+      useCreateFlowFinalize({
+        checkBeforeSave: ruleIsUnchanged,
+        state,
+        router,
+        openLogin,
+        updateState,
+        loginReturnPath: "/create/final-review",
+        sessionUser: signedIn,
+      }),
+    );
+    await act(async () => {
+      await result.current.finalize();
+    });
+
+    const sent =
+      vi.mocked(publishRule).mock.calls[0]?.[0] ??
+      vi.mocked(updatePublishedRule).mock.calls[0]?.[1];
+    expect(sent).toMatchObject({
+      document: {},
+      communityPlace: BOULDER_COLORADO,
+    });
+    expect(
+      vi.mocked(writeLastPublishedRule).mock.calls[0]?.[0],
+    ).not.toHaveProperty("communityPlace");
   });
 
   it("clears the in-progress draft after a successful first publish", async () => {
@@ -519,6 +567,75 @@ describe("useCreateFlowFinalize", () => {
       await result.current.finalize();
     });
 
+    expect(publishRule).not.toHaveBeenCalled();
+    expect(result.current.publishBannerMessage).toBe(
+      messages.create.upload.errors.generic,
+    );
+    expect(result.current.isPublishing).toBe(false);
+  });
+
+  it("waits for a logo that is still being sent, and publishes with it", async () => {
+    vi.mocked(publishRule).mockResolvedValue({
+      ok: true,
+      id: "guest-rule-id",
+      title: "Published title",
+    });
+    let finish = () => {};
+    const settledLogo = () =>
+      new Promise<SettledCommunityLogo>((resolve) => {
+        finish = () =>
+          resolve({
+            ok: true,
+            answers: { communityAvatarUrl: "/api/uploads/late" },
+          });
+      });
+    const { result } = renderHook(() =>
+      useCreateFlowFinalize({
+        state: emptyState,
+        router,
+        openLogin,
+        updateState,
+        loginReturnPath: "/create/final-review",
+        sessionUser: null,
+        settledLogo,
+        checkBeforeSave: ruleIsUnchanged,
+      }),
+    );
+
+    let finalizing: Promise<void> | undefined;
+    await act(async () => {
+      finalizing = result.current.finalize();
+    });
+    expect(result.current.isPublishing).toBe(true);
+    expect(buildPublishPayload).not.toHaveBeenCalled();
+    const { finishPressedAt: newer } = pressGuestFinish();
+    await act(async () => {
+      finish();
+      await finalizing;
+    });
+    expect(buildPublishPayload).toHaveBeenCalledWith(
+      expect.objectContaining({ communityAvatarUrl: "/api/uploads/late" }),
+    );
+    expect(
+      vi.mocked(publishRule).mock.lastCall![0].finishPressedAt,
+    ).toBeLessThan(newer);
+  });
+
+  it("stops with a message when that logo fails", async () => {
+    const settledLogo = async () => ({ ok: false }) as const;
+    const { result } = renderHook(() =>
+      useCreateFlowFinalize({
+        state: emptyState,
+        router,
+        openLogin,
+        updateState,
+        loginReturnPath: "/create/final-review",
+        sessionUser: null,
+        settledLogo,
+        checkBeforeSave: ruleIsUnchanged,
+      }),
+    );
+    await act(() => result.current.finalize());
     expect(publishRule).not.toHaveBeenCalled();
     expect(result.current.publishBannerMessage).toBe(
       messages.create.upload.errors.generic,
@@ -1554,15 +1671,16 @@ describe("useCreateFlowFinalize", () => {
     });
 
     it.each([
-      ["the kind", { orgType: "Collective" }],
-      ["the place", { communityLocation: "Boulder" }],
-    ])("saves %s when it changed before the second send", async (_what, document) => {
+      ["the kind", { document: { orgType: "Collective" } }],
+      ["the words of the place", { document: { communityLocation: "Boulder" } }],
+      ["the picked place", { document: {}, communityPlace: BOULDER_COLORADO }],
+    ])("saves %s when it changed before the second send", async (_what, answers) => {
       vi.mocked(fetchRuleStakeholders).mockResolvedValue([]);
       vi.mocked(buildPublishPayload).mockReturnValueOnce({
         ok: true,
         title: "Published title",
         summary: "Published summary",
-        document,
+        ...answers,
       });
       const result = renderFinalize(
         partlySent(["rosa@example.org"], [], ["rosa@exmaple.org"]),
@@ -1574,7 +1692,7 @@ describe("useCreateFlowFinalize", () => {
       expect(updatePublishedRule).toHaveBeenCalledTimes(1);
       expect(updatePublishedRule).toHaveBeenCalledWith(
         "new-rule-id",
-        expect.objectContaining({ document }),
+        expect.objectContaining(answers),
       );
       expect(router.push).toHaveBeenCalledWith(celebrate);
     });

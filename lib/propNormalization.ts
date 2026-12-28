@@ -201,6 +201,9 @@ export const UPLOAD_STATE_OPTIONS = [
 ] as const;
 export type UploadStateValue = (typeof UPLOAD_STATE_OPTIONS)[number];
 
+export const LOGO_UPLOAD_LAYOUT_OPTIONS = ["panel", "field"] as const;
+export type LogoUploadLayoutValue = (typeof LOGO_UPLOAD_LAYOUT_OPTIONS)[number];
+
 export const INCREMENTER_BLOCK_STATE_OPTIONS = ["default", "disabled"] as const;
 export type IncrementerBlockStateValue =
   (typeof INCREMENTER_BLOCK_STATE_OPTIONS)[number];
@@ -215,6 +218,7 @@ export const PROPORTION_BAR_STATE_OPTIONS = [
   "1-6",
   "1-7",
   "1-8",
+  "1-9",
   "2-0",
   "2-1",
   "2-2",

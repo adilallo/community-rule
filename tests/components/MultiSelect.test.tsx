@@ -314,7 +314,7 @@ describe("MultiSelect – behaviour specifics", () => {
   it.each([
     ["s", "text-x-small-label"],
     ["m", "text-medium-label"],
-  ] as const)("writes the hint and the error like the %s chips", (size, look) => {
+  ] as const)("writes the hint like the %s chips and the error at 14 on 20", (size, look) => {
     render(
       <MultiSelect
         label="Main kind"
@@ -326,7 +326,7 @@ describe("MultiSelect – behaviour specifics", () => {
     );
     expect(screen.getByText("Option 1").closest("button")).toHaveClass(look);
     expect(screen.getByText("Pick one")).toHaveClass(look);
-    expect(screen.getByRole("alert")).toHaveClass(look);
+    expect(screen.getByRole("alert")).toHaveClass("text-small-paragraph");
   });
 
   it("hides no check mark in a chip nobody picked", () => {

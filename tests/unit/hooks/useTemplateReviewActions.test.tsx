@@ -9,6 +9,8 @@ import {
 } from "../../../app/(app)/create/utils/unreadAccountDraft";
 import { deleteServerDraft, loadServerDraft } from "../../../lib/create/api";
 import { loadTemplateReviewBySlug } from "../../../lib/create/loadTemplateReviewBySlug";
+import type { CommunityPlace } from "../../../lib/create/communityPlace";
+import { BOULDER_COLORADO, LEEDS } from "../../fixtures/places";
 
 vi.mock("../../../lib/create/api", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../../lib/create/api")>()),
@@ -19,6 +21,9 @@ vi.mock("../../../lib/create/api", async (importOriginal) => ({
 vi.mock("../../../lib/create/loadTemplateReviewBySlug", () => ({
   loadTemplateReviewBySlug: vi.fn(),
 }));
+
+const savedPlace = (place: CommunityPlace | null) =>
+  place ? { communityLocation: place.label, communityPlace: place } : {};
 
 const templateBody = {
   sections: [
@@ -143,6 +148,46 @@ describe("useTemplateReviewActions", () => {
       mode: "customize",
     });
     expect(applied?.templateReviewBackSlug).toBe("mutual-aid-mondays");
+  });
+
+  it.each([
+    { how: "picked in the dialog", before: null, picked: LEEDS, after: LEEDS },
+    {
+      how: "from the draft, untouched",
+      before: BOULDER_COLORADO,
+      picked: BOULDER_COLORADO,
+      after: BOULDER_COLORADO,
+    },
+  ])("Customize Continue takes the listed place along, $how", async (c) => {
+    const { result } = renderActions(savedPlace(c.before));
+    await act(async () => {
+      await result.current.handleCustomize();
+    });
+    act(() => {
+      result.current.confirmCustomizeDialog({
+        title: "Neighborhood",
+        communityContext: "",
+        ...savedPlace(c.picked),
+      });
+    });
+    expect(applied).toMatchObject(savedPlace(c.after));
+  });
+
+  it("Customize Continue drops the listed place for words the person wrote", async () => {
+    const { result } = renderActions({});
+    await act(async () => {
+      await result.current.handleCustomize();
+    });
+    act(() => {
+      result.current.confirmCustomizeDialog({
+        title: "Neighborhood",
+        communityContext: "",
+        communityLocation: "Front Range",
+        communityPlace: LEEDS,
+      });
+    });
+    expect(applied?.communityLocation).toBe("Front Range");
+    expect(applied?.communityPlace).toBeUndefined();
   });
 
   it("direct Use without changes keeps the community's answers and replaces the agreements", async () => {
@@ -380,7 +425,6 @@ describe("useTemplateReviewActions", () => {
       expect(result.current.customizeDialog?.initial).toEqual({
         title: "Juniper Street Tenants",
         communityContext: "We share a boiler",
-        communityLocation: "",
         hasLogo: false,
       });
     });
