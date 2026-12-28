@@ -115,6 +115,7 @@ import {
   type CheckRuleBeforeSave,
 } from "./hooks/useReopenedRuleEdit";
 import { createFlowStateHasAnswers } from "../../../lib/create/finishedAnswers";
+import { loginLinkWaitMessage } from "../../../lib/create/loginLinkWait";
 import { saveLinkSentMessage } from "../../../lib/create/exitMessages";
 import { isCreateDialogOpen } from "./utils/isCreateDialogOpen";
 import { setComingBack } from "./utils/stepPlace";
@@ -612,11 +613,18 @@ function CreateFlowLayoutContent({
   });
 
   const saveLinkErrorCopy = useCallback(
-    (failure: { error: string; retryAfterMs?: number }) =>
+    (failure: {
+      error: string;
+      retryAfterMs?: number;
+      isNetworkFull?: boolean;
+    }) =>
       failure.retryAfterMs != null && failure.retryAfterMs > 0
-        ? tLogin("errors.rateLimited").replace(
-            "{seconds}",
-            String(Math.ceil(failure.retryAfterMs / 1000)),
+        ? loginLinkWaitMessage(
+            {
+              retryAfterMs: failure.retryAfterMs,
+              isNetworkFull: failure.isNetworkFull,
+            },
+            tLogin,
           )
         : DRAFT_TOO_LONG.test(failure.error)
           ? communitySaveMessages.lengthError
