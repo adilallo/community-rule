@@ -53,9 +53,11 @@ export default async function ZinePage({
       >
         <PrintZine number={number} />
         {/* `--px` is one pixel of the zine's frame, so its lettering shrinks
-            with a page narrower than the frame. */}
+            with a page narrower than the frame. Safari keeps the height of an
+            `auto` row when a narrower window gives a written answer more lines,
+            and the answer then lies on the next one. */}
         <article
-          className={`@container relative w-full overflow-x-clip [--px:min(1px,calc(100cqw/390))] lg:[--px:min(1px,calc(100cqw/1280))] ${className}`}
+          className={`@container relative w-full overflow-x-clip [&_:has(textarea)]:auto-rows-max [--px:min(1px,calc(100cqw/390))] lg:[--px:min(1px,calc(100cqw/1280))] ${className}`}
         >
           {children}
         </article>
