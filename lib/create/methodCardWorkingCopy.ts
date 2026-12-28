@@ -25,8 +25,12 @@ import {
 } from "./finalReviewChipPresets";
 import { CONSENSUS_DEFAULT_LEVEL, stepsWithShare } from "./consensusShare";
 import { withoutDecisionApproachKeyResourceLabels } from "./decisionApproachKeyResources";
-import { isEarlierAgreementText } from "./earlierLibraryWords";
+import {
+  earlierShareSentences,
+  isEarlierAgreementText,
+} from "./earlierLibraryWords";
 import { finishedDecisionSteps } from "./finishedCardWording";
+import { isLibrarySummary } from "./isLibrarySummary";
 import { foldCopiedOwnParts } from "./methodCardOwnParts";
 import {
   removeMethodCardFromFacetSelection,
@@ -36,6 +40,7 @@ import { reorderCustomMethodCardFieldBlocks } from "./reorderCustomMethodCardFie
 import {
   isCardAtThreeQuarters,
   OWN_PART_LABELS,
+  withoutConsensusLevelLine,
 } from "./ruleSectionsFromMethodSelections";
 
 export type MethodCardDetails =
@@ -236,7 +241,7 @@ export function openMethodCardWorkingCopy(
     cardId,
     name: meta?.label ?? methodLabelFor(group, cardId),
     summary: meta?.supportText ?? methodSupportTextFor(group, cardId),
-    details: withOwnScopeTicked(details),
+    details: withoutConsensusLevelLine(withOwnScopeTicked(details)),
     addedParts,
     visitedPartIds: [],
   };
@@ -261,8 +266,13 @@ export function decisionStepsWithShare(
   const details = decisionApproachPresetFor(cardId);
   return stepsWithShare(steps, fromLevel, toLevel, {
     level: methodCardConsensusLevel({ cardId, details }) ?? 0,
-    // A copied Rule can hold the text as it was printed.
-    steps: [details.stepByStepInstructions, ...finishedDecisionSteps(cardId)],
+    // A copied Rule can hold the text as it was printed, and an older draft
+    // the library's earlier text.
+    steps: [
+      details.stepByStepInstructions,
+      ...finishedDecisionSteps(cardId),
+      ...earlierShareSentences(cardId),
+    ],
   });
 }
 
@@ -459,6 +469,9 @@ export function differsFromLibraryCard(copy: MethodCardWorkingCopy): boolean {
   );
   return hasMethodCardChanged(library, {
     ...drafted,
+    summary: isLibrarySummary(copy.group, copy.cardId, copy.summary)
+      ? library.summary
+      : copy.summary,
     details: { ...drafted.details, ...Object.fromEntries(untouched) },
   });
 }
@@ -516,6 +529,32 @@ function withoutUntickedScopes(copy: MethodCardWorkingCopy): MethodCardDetails {
     : { ...details, applicableScope: [...selectedApplicableScope] };
 }
 
+/** A card that is changed, or added again, no longer keeps the words it was stored with. */
+function keepsStoredWords(
+  state: CreateFlowState,
+  copy: MethodCardWorkingCopy,
+): boolean {
+  const { group, cardId } = copy;
+  return (
+    facetRow(group).selectionIds(state).includes(cardId) &&
+    !hasMethodCardChanged(openMethodCardWorkingCopy(state, group, cardId), copy)
+  );
+}
+
+/** The copy leaves the line out, so it comes from the stored card. */
+function withStoredLevelLine(
+  state: CreateFlowState,
+  { group, cardId }: MethodCardWorkingCopy,
+  details: MethodCardDetails,
+): MethodCardDetails {
+  const stored = detailsRecord(state, group)[cardId];
+  return stored &&
+    "consensusLevelLine" in stored &&
+    stored.consensusLevelLine !== undefined
+    ? { ...details, consensusLevelLine: stored.consensusLevelLine }
+    : details;
+}
+
 /** Saves the copy into the Rule. A card not picked yet joins at the end. */
 export function commitMethodCard(
   state: CreateFlowState,
@@ -529,19 +568,27 @@ export function commitMethodCard(
     isCatalogMethodCardId(cardId) &&
     name === methodLabelFor(group, cardId) &&
     summary === methodSupportTextFor(group, cardId);
-  return cardPatch(
-    state,
-    {
-      group,
-      cardId,
-      details: withoutUntickedScopes(copy),
-      meta: keepsLibraryName
-        ? undefined
-        : { label: name, supportText: summary },
-      addedParts: addedParts.length > 0 ? [...addedParts] : undefined,
-    },
-    selectedIds.includes(cardId) ? selectedIds : [...selectedIds, cardId],
-  );
+  const isKept = keepsStoredWords(state, copy);
+  const details = withoutUntickedScopes(copy);
+  const keeping = state.cardsKeepingStoredWords;
+  return {
+    ...cardPatch(
+      state,
+      {
+        group,
+        cardId,
+        details: isKept ? withStoredLevelLine(state, copy, details) : details,
+        meta: keepsLibraryName
+          ? undefined
+          : { label: name, supportText: summary },
+        addedParts: addedParts.length > 0 ? [...addedParts] : undefined,
+      },
+      selectedIds.includes(cardId) ? selectedIds : [...selectedIds, cardId],
+    ),
+    ...(keeping?.[cardId] && !isKept
+      ? { cardsKeepingStoredWords: { ...keeping, [cardId]: false } }
+      : {}),
+  };
 }
 
 export function deselectMethodCard(

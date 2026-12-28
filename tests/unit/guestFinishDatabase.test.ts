@@ -45,6 +45,7 @@ vi.mock("next/headers", () => ({
 }));
 
 import { prisma } from "../../lib/server/db";
+import { ruleIdForFinish } from "../../lib/server/hash";
 import { claimGuestRulesForUser } from "../../lib/server/guestRuleClaim";
 import { POST } from "../../app/api/rules/route";
 import { DELETE, PATCH } from "../../app/api/rules/[id]/route";
@@ -61,7 +62,8 @@ describe.skipIf(databaseUrl === "")("A guest's Finish on Postgres", () => {
 
   const newFinishId = () => randomBytes(32).toString("hex");
 
-  function press(finishId: string, document: Record<string, unknown> = {}) {
+  /** `sent` is what the browser adds: the id and the time of the press. */
+  function send(document: Record<string, unknown>, sent: object) {
     return POST(
       new NextRequest("https://x.test/api/rules", {
         method: "POST",
@@ -69,19 +71,42 @@ describe.skipIf(databaseUrl === "")("A guest's Finish on Postgres", () => {
           "content-type": "application/json",
           "x-forwarded-for": `finish-${randomUUID()}`,
         },
-        body: JSON.stringify({ title, summary: null, document, finishId }),
+        body: JSON.stringify({ title, summary: null, document, ...sent }),
       }),
       undefined,
     );
   }
 
+  let pressed = 0;
+
+  /** Without a time it is the newest press, as in a browser. */
+  const press = (
+    finishId: string,
+    document: Record<string, unknown> = {},
+    finishPressedAt = (pressed += 1),
+  ) => send(document, { finishId, finishPressedAt });
+
   async function finish(
     finishId: string,
     document: Record<string, unknown> = {},
+    finishPressedAt?: number,
   ) {
-    const res = await press(finishId, document);
+    const res = await press(finishId, document, finishPressedAt);
     expect(res.status).toBe(200);
     return ((await res.json()) as { rule: { id: string } }).rule.id;
+  }
+
+  /** Resolves once this many presses wait for a lock another holds. */
+  async function pressesWait(expected: number) {
+    await vi.waitFor(
+      async () => {
+        const [{ waiting }] = await prisma.$queryRaw<{ waiting: number }[]>`
+          SELECT count(*)::int AS waiting FROM pg_stat_activity
+          WHERE datname = current_database() AND wait_event_type = 'Lock'`;
+        expect(waiting).toBe(expected);
+      },
+      { timeout: 5_000, interval: 25 },
+    );
   }
 
   /** What another tab of this browser sends about the saved Rule. */
@@ -138,6 +163,150 @@ describe.skipIf(databaseUrl === "")("A guest's Finish on Postgres", () => {
     expect(deleted.status).toBe(200);
   });
 
+  it("keeps the newer answers when an older press arrives after them", async () => {
+    const id = newFinishId();
+    const first = await finish(id, { answer: "newer" }, 2);
+    const before = await savedRules();
+
+    const res = await press(id, { answer: "older" }, 1);
+
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({
+      kept: true,
+      rule: { id: first, title, document: { answer: "newer" } },
+    });
+    expect(await savedRules()).toEqual(before);
+    expect(before).toHaveLength(1);
+
+    expect(await finish(id, { answer: "newest" }, 3)).toBe(first);
+    expect(await savedRules()).toMatchObject([
+      { id: first, document: { answer: "newest" } },
+    ]);
+  });
+
+  it("keeps the newest answers when presses arrive in the order 3, 1, 2", async () => {
+    const id = newFinishId();
+    const first = await finish(id, { answer: "third" }, 3);
+    for (const [time, answer] of [
+      [1, "first"],
+      [2, "second"],
+    ] as const) {
+      const res = await press(id, { answer }, time);
+      expect(await res.json()).toMatchObject({
+        kept: true,
+        rule: { id: first, document: { answer: "third" } },
+      });
+    }
+    expect(await savedRules()).toMatchObject([
+      { id: first, document: { answer: "third" } },
+    ]);
+  });
+
+  it.each([
+    ["the newer one is let in first", [2, 1]],
+    ["the older one is let in first", [1, 2]],
+  ])(
+    "keeps the newer answers when two presses wait at once and %s",
+    async (_, order) => {
+      const id = newFinishId();
+      const row = ruleIdForFinish(id, "test-pepper-16chars");
+      const presses: Array<ReturnType<typeof finish>> = [];
+      await prisma.$transaction(
+        async (tx) => {
+          await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${row}, 0))`;
+          for (const time of order) {
+            presses.push(finish(id, { answer: time }, time));
+            // The lock lets them in as they came.
+            await pressesWait(presses.length);
+          }
+        },
+        { timeout: 15_000 },
+      );
+      expect(await Promise.all(presses)).toEqual([row, row]);
+      expect(await savedRules()).toMatchObject([
+        { id: row, document: { answer: 2 } },
+      ]);
+    },
+  );
+
+  it("changes nothing when the same press is sent twice", async () => {
+    const id = newFinishId();
+    // The database gives the keys back in another order.
+    const document = { sections: [], note: { bb: 1, a: "same" } };
+    const first = await finish(id, document, 5);
+    const before = await savedRules();
+
+    const same = await (await press(id, document, 5)).json();
+    expect(same.rule.id).toBe(first);
+    expect(same).not.toHaveProperty("kept");
+    expect(await savedRules()).toEqual(before);
+
+    const other = await (await press(id, { note: "other" }, 5)).json();
+    expect(other).toMatchObject({ kept: true, rule: { id: first, document } });
+    expect(await savedRules()).toEqual(before);
+  });
+
+  it("says so when the same press comes after the Rule was agreed", async () => {
+    const id = newFinishId();
+    const first = await finish(id, { answer: "agreed" }, 5);
+    const agreed = await PATCH_AGREEMENT(
+      change(`${first}/agreement`, { date: "25 April 2027", how: null }),
+      { params: Promise.resolve({ id: first }) },
+    );
+    expect(agreed.status).toBe(200);
+    expect(
+      await (await press(id, { answer: "agreed" }, 5)).json(),
+    ).toMatchObject({ kept: true, rule: { agreement: { recorded: true } } });
+  });
+
+  describe("two tabs, when the browser could not store the first one's press", () => {
+    afterEach(() => {
+      vi.restoreAllMocks();
+      localStorage.clear();
+    });
+
+    /** Finish in a tab with its own memory and the same storage. */
+    async function openTab() {
+      vi.resetModules();
+      const { pressGuestFinish } =
+        await import("../../app/(app)/create/utils/guestFinishId");
+      return (time: number) => {
+        const clock = vi.spyOn(Date, "now").mockReturnValue(time);
+        const sent = pressGuestFinish();
+        clock.mockRestore();
+        return sent;
+      };
+    }
+
+    it.each([["the later press arrives first"], ["they arrive in order"]])(
+      "keeps the later answers when %s",
+      async (arrival) => {
+        const start = Date.UTC(2027, 3, 25, 12);
+        const oneTab = await openTab();
+        const saved = await send({ answer: "first" }, oneTab(start));
+        const { id } = (await saved.json()).rule;
+        vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+          throw new Error("full");
+        });
+        const unseen = oneTab(start + 1_000);
+        const later = (await openTab())(start + 2_000);
+
+        const arrivals = [
+          () => send({ answer: "unseen" }, unseen),
+          () => send({ answer: "later" }, later),
+        ];
+        if (arrival === "the later press arrives first") arrivals.reverse();
+        for (const arrive of arrivals) {
+          expect((await arrive()).status).toBe(200);
+        }
+
+        expect(await savedRules()).toMatchObject([
+          { id, document: { answer: "later" } },
+        ]);
+      },
+    );
+  });
+
   it("stores and logs nothing that shows the id", async () => {
     const written: string[] = [];
     for (const stream of [process.stdout, process.stderr]) {
@@ -154,14 +323,18 @@ describe.skipIf(databaseUrl === "")("A guest's Finish on Postgres", () => {
     const id = newFinishId();
     const first = await press(id);
     const second = await press(id);
+    const older = await press(id, { older: true }, 1);
     const refused = await press(`${id}0`);
     vi.restoreAllMocks();
 
-    expect([first.status, second.status, refused.status]).toEqual([
-      200, 200, 400,
+    expect([first, second, older, refused].map((res) => res.status)).toEqual([
+      200, 200, 200, 400,
     ]);
     const answers = await Promise.all(
-      [first, second, refused].map((res) => res.text()),
+      [first, second, older, refused].map((res) => res.text()),
+    );
+    expect([...written, ...answers].join("\n")).not.toContain(
+      "finishPressedAt",
     );
     expect(written.join("\n")).not.toContain(id);
     expect(answers.join("\n")).not.toContain(id);

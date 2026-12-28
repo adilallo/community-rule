@@ -1,13 +1,13 @@
 import type { Category } from "../../app/components/cards/Rule";
 import type { ChipOption } from "../../app/components/controls/MultiSelect/MultiSelect.types";
 import type { CommunityRuleSection } from "../../app/components/type/CommunityRule/CommunityRule.types";
-import coreValuesMessages from "../../messages/en/create/customRule/coreValues.json";
 import type { TemplateFacetGroupKey } from "./customRuleFacets";
 import {
   readMethodPresetsForFacetGroup,
   templateCategoryToFacetGroupKey,
 } from "./customRuleFacets";
 import { isDocumentEntry } from "./documentEntryGuards";
+import { SAVED_CORE_VALUES } from "./savedCoreValues";
 import { templateChipsForSlug, type TemplateChipSet } from "./templatePath";
 
 export type { TemplateFacetGroupKey } from "./customRuleFacets";
@@ -133,29 +133,15 @@ const CHIP_REVIEW_GROUPS: readonly {
 ];
 
 function coreValueLabelById(id: string): string | null {
-  const values = (coreValuesMessages as { values?: unknown }).values;
-  if (!Array.isArray(values)) return null;
-  for (const raw of values) {
-    if (!raw || typeof raw !== "object") continue;
-    const row = raw as { id?: unknown; label?: unknown };
-    if (row.id === id && typeof row.label === "string" && row.label.trim()) {
-      return row.label;
-    }
-  }
-  return null;
+  return SAVED_CORE_VALUES.find((value) => value.id === id)?.label ?? null;
 }
 
 /** Same order as `coreValuesChipsSnapshot` / final review: catalog list, then leftovers. */
 function orderedCoreValueIds(ids: readonly string[]): string[] {
   const wanted = new Set(ids);
   const out: string[] = [];
-  const values = (coreValuesMessages as { values?: unknown }).values;
-  if (Array.isArray(values)) {
-    for (const raw of values) {
-      if (!raw || typeof raw !== "object") continue;
-      const id = (raw as { id?: unknown }).id;
-      if (typeof id === "string" && wanted.delete(id)) out.push(id);
-    }
+  for (const { id } of SAVED_CORE_VALUES) {
+    if (wanted.delete(id)) out.push(id);
   }
   for (const id of ids) {
     if (wanted.has(id)) out.push(id);

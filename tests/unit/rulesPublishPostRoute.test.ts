@@ -790,6 +790,7 @@ describe("POST /api/rules", () => {
             summary: null,
             document: {},
             finishId,
+            finishPressedAt: 2,
           }),
         }),
         undefined,
@@ -820,9 +821,11 @@ describe("POST /api/rules", () => {
           userId: null,
           agreementRecordedAt: null,
           updatedAt: saved.createdAt,
+          finishPressedAt: { lt: new Date(2) },
         },
         data: expect.objectContaining({
           title: "Changed name",
+          finishPressedAt: new Date(2),
           updatedAt: saved.createdAt,
         }),
       });
@@ -841,12 +844,27 @@ describe("POST /api/rules", () => {
       expect((await finish()).status).toBe(200);
 
       expect(publishedRuleCreateMock).toHaveBeenCalledWith({
-        data: expect.objectContaining({ id, userId: null, claimTokenHash }),
+        data: expect.objectContaining({
+          id,
+          userId: null,
+          claimTokenHash,
+          finishPressedAt: new Date(2),
+        }),
       });
       expect(rateLimitKeyMock).toHaveBeenCalledTimes(1);
     });
 
-    it("refuses an id that is not one", async () => {
+    it.each([
+      ["an id that is not one", { finishId: "1", finishPressedAt: 1 }],
+      ["an id without the time of the press", { finishId }],
+      ["the time 0", { finishId, finishPressedAt: 0 }],
+      ["half a millisecond", { finishId, finishPressedAt: 1.5 }],
+      ["a time as text", { finishId, finishPressedAt: "2" }],
+      [
+        "a time after the year 9999",
+        { finishId, finishPressedAt: 253402300800000 },
+      ],
+    ])("refuses %s", async (_, sent) => {
       const res = await POST(
         new NextRequest("https://x.test/api/rules", {
           method: "POST",
@@ -855,7 +873,7 @@ describe("POST /api/rules", () => {
             title: "T",
             summary: null,
             document: {},
-            finishId: "1",
+            ...sent,
           }),
         }),
         undefined,

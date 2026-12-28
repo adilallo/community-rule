@@ -82,7 +82,7 @@ for (const view of [
       const save = dialog.getByRole("button", { name: "Save" });
 
       await page
-        .getByRole("button", { name: "Add when you agreed" })
+        .getByRole("button", { name: "Add the date you agreed" })
         .press("Enter");
       await save.press("Enter");
       await expect(dialog.getByRole("alert")).toHaveText(
@@ -103,7 +103,7 @@ for (const view of [
       await expect(page.getByText("Agreed 25 April 2027")).toBeVisible();
 
       await page
-        .getByRole("button", { name: "Change when you agreed" })
+        .getByRole("button", { name: "Change the date you agreed" })
         .press("Enter");
       await expect(date).toHaveValue("25 April 2027");
       await date.fill("");

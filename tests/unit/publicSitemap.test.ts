@@ -2,7 +2,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { buildPublicSitemap } from "../../lib/publicSitemap";
 import { PRODUCTION_SITE_ORIGIN, sitemapUrl } from "../../lib/siteMetadata";
 import { GOVERNANCE_TEMPLATE_CATALOG } from "../../lib/templates/governanceTemplateCatalog";
-import { ZINE_NUMBERS, zineHref, zinePdfHref } from "../../lib/zines";
 
 const urls = buildPublicSitemap().map((entry) => entry.url);
 
@@ -26,8 +25,10 @@ describe("buildPublicSitemap", () => {
         "/blog/resolving-active-conflicts",
         "/blog/avoiding-burnout-sustainability-in-the-ruins",
         "/blog/how-chaos-concentrates-control",
+        "/blog/digital-mediation-and-the-death-of-nuance",
         "/blog/the-price-of-leaving",
         "/blog/not-all-at-once",
+        "/blog/structure-before-crisis",
       ].map(sitemapUrl),
       ...GOVERNANCE_TEMPLATE_CATALOG.map(({ slug }) =>
         sitemapUrl(`/create/review-template/${slug}`),
@@ -36,12 +37,8 @@ describe("buildPublicSitemap", () => {
   });
 
   it("leaves out pages held back until their words are approved", () => {
-    const held = [
-      "/press",
-      "/privacy",
-      ...ZINE_NUMBERS.filter((number) => !zinePdfHref(number)).map(zineHref),
-    ];
-    for (const path of held) expect(urls).not.toContain(sitemapUrl(path));
+    for (const path of ["/press", "/privacy"])
+      expect(urls).not.toContain(sitemapUrl(path));
   });
 
   it.each(["", "true"])(

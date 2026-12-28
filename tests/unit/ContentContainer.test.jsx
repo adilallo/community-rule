@@ -127,8 +127,10 @@ describe("ContentContainer", () => {
       level: 1,
       name: "Test Article Title",
     });
-    expect(title).toHaveClass("text-xx-small-display", "lg:text-medium-display");
-    expect(title).not.toHaveClass("xl:text-x-large-display");
+    expect(title).toHaveClass("text-medium-heading", "md:text-x-large-heading");
+    expect(screen.getByText(mockPost.frontmatter.description)).toHaveClass(
+      "text-medium-paragraph",
+    );
   });
 
   it("has proper spacing between icon and text", () => {

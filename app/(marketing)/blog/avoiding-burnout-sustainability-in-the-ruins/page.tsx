@@ -163,10 +163,10 @@ const QUESTIONS = [
   "Who is learning each one and where is it written down?",
   "How many hours does this crew have in a hard week?",
   "How many does the mission take?",
-  "Who do we bring in or what do we stop doing if the mission takes more?",
+  "If the mission takes more hours than the crew has, who do we bring in or what do we stop doing?",
   "What do we not do and when is the phone off?",
   "Who here could not afford to stop for a month and what would change that?",
-  "What is one thing that moves off the most loaded person before this meeting ends?",
+  "What is one thing we can take off the person carrying the most before this meeting ends?",
 ];
 
 function Step({
@@ -897,15 +897,15 @@ export default function NobodyIsTheGroup() {
         </ol>
         <p className="mt-[26px] max-w-[760px] lg:col-span-full lg:mt-12">
           Write the hours from questions 3 and 4 at the top of a page. The
-          answers go under them. Before the hour is up, decide which of the two
-          moves from{" "}
+          answers go under them. Before the hour is up, choose one of the two
+          moves under{" "}
           <a href="#arithmetic" className={LINK}>
             The arithmetic
           </a>{" "}
-          the group makes and write it beside the hours. A group with no
-          meetings can post the eight questions in the group chat and answer
-          them over a week. Anyone who would rather not answer question 7 aloud
-          can give the answer to one member they trust.
+          and write it beside the hours. A group with no meetings can post the
+          eight questions in the group chat and answer them over a week. Anyone
+          who would rather not answer question 7 aloud can give the answer to
+          one member they trust.
         </p>
       </ZineGrid>
 
