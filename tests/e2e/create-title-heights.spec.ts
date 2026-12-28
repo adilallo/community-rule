@@ -401,6 +401,44 @@ const FINISHED_RULE = {
   },
 };
 
+/** The left half as a stop for the keyboard, which it is only while cut off. */
+const headingStop = (page: Page) =>
+  page
+    .locator("main [role=group][tabindex]")
+    .filter({ has: page.locator("h1") });
+
+for (const step of [
+  "community-structure",
+  "community-size",
+  "setup-questions",
+  "core-values",
+  "decision-approaches",
+]) {
+  test(`the keyboard reaches the heading of ${step} only while it is cut off`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await open(page, step);
+    await expect(headingStop(page)).toHaveCount(0);
+
+    await page.setViewportSize({ width: 1024, height: 480 });
+    await doubleText(page);
+    const heading = headingStop(page);
+    await expect(heading).toHaveAttribute(
+      "aria-label",
+      (await page.locator("main h1").textContent())!,
+    );
+    await heading.focus();
+    await page.keyboard.press("ArrowDown");
+    await expect
+      .poll(() => heading.evaluate((half) => half.scrollTop))
+      .toBeGreaterThan(0);
+
+    await page.setViewportSize({ width: 1280, height: 1400 });
+    await expect(headingStop(page)).toHaveCount(0);
+  });
+}
+
 for (const width of [390, 768, 1280]) {
   for (const [path, words, draft] of [
     ["community-name", ["Exit"], null],

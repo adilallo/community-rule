@@ -47,14 +47,20 @@ describe("CreateFlowTwoColumnSelectShell", () => {
 
   it("adds no stop when the column fits", () => {
     windowThatFits(true);
-    const { container } = render(shell("What people will see"));
-    expect(container.querySelector("[tabindex]")).toBeNull();
-    expect(container.querySelector('[role="group"]')).toBeNull();
+    for (const label of ["What people will see", undefined]) {
+      const { container, unmount } = render(shell(label));
+      expect(container.querySelector("[tabindex]")).toBeNull();
+      expect(container.querySelector('[role="group"]')).toBeNull();
+      unmount();
+    }
   });
 
-  it("leaves steps without the setting as they were", () => {
+  it("names the column after the step's title and leaves the options' width alone", () => {
     windowThatFits(false);
     const { container } = render(shell());
-    expect(container.querySelector("[tabindex]")).toBeNull();
+    const column = container.querySelector('[role="group"]');
+    expect(column).toHaveAttribute("aria-label", "Heading");
+    expect(column).toHaveAttribute("tabindex", "0");
+    expect(container.innerHTML).not.toContain("scrollbar-gutter");
   });
 });

@@ -20,24 +20,27 @@ interface CreateFlowTwoColumnSelectShellProps {
   /** Every option shows under a search box, so the title starts higher. */
   startsAtTop?: boolean;
   /**
-   * For a heading with more under it than a short window can hold. It takes
-   * focus under this name while it scrolls apart from the options.
+   * For a heading that holds more than the step's title: the name it takes
+   * focus under while it scrolls, in place of the title. The options then keep
+   * room for their scrollbar, so a list that grows does not get narrower.
    */
   lgScrollHeaderLabel?: string;
 }
 
-/** Whether an element holds more than it can show, kept up to date. */
-function useOverflowsY(): [
+/** The title inside an element while that holds more than it can show. */
+function useTitleWhileCutOff(): [
   (_element: HTMLElement | null) => (() => void) | undefined,
-  boolean,
+  string | null,
 ] {
-  const [overflows, setOverflows] = useState(false);
+  const [title, setTitle] = useState<string | null>(null);
   const ref = useCallback((element: HTMLElement | null) => {
     if (!element || typeof ResizeObserver === "undefined") return undefined;
     const measure = () =>
-      setOverflows(
+      setTitle(
         getComputedStyle(element).overflowY === "auto" &&
-          element.scrollHeight > element.clientHeight,
+          element.scrollHeight > element.clientHeight
+          ? (element.querySelector("h1")?.textContent ?? "")
+          : null,
       );
     measure();
     const observer = new ResizeObserver(measure);
@@ -45,7 +48,7 @@ function useOverflowsY(): [
     for (const child of element.children) observer.observe(child);
     return () => observer.disconnect();
   }, []);
-  return [ref, overflows];
+  return [ref, title];
 }
 
 /** A lockup's own space above its title would add to the height the step sets. */
@@ -64,8 +67,7 @@ export function CreateFlowTwoColumnSelectShell({
   startsAtTop = false,
   lgScrollHeaderLabel,
 }: CreateFlowTwoColumnSelectShellProps) {
-  const [headerRef, headerOverflows] = useOverflowsY();
-  const takesFocus = lgScrollHeaderLabel !== undefined;
+  const [headerRef, cutOffTitle] = useTitleWhileCutOff();
 
   return (
     <CreateFlowStepShell
@@ -81,9 +83,15 @@ export function CreateFlowTwoColumnSelectShell({
         } lg:max-w-none lg:flex-row lg:items-stretch tall:lg:max-h-full tall:lg:min-h-0 tall:lg:flex-1 tall:lg:overflow-y-clip`}
       >
         <div
-          ref={takesFocus ? headerRef : undefined}
-          {...(takesFocus && headerOverflows
-            ? { role: "group", "aria-label": lgScrollHeaderLabel, tabIndex: 0 }
+          ref={headerRef}
+          // Safari gives the keyboard no way into a scrolling part without a
+          // control in it.
+          {...(cutOffTitle !== null
+            ? {
+                role: "group",
+                "aria-label": lgScrollHeaderLabel ?? cutOffTitle,
+                tabIndex: 0,
+              }
             : {})}
           className={`flex w-full min-w-0 shrink-0 flex-col lg:flex-1 ${
             startsAtTop ? "lg:pt-[43px]" : "lg:pt-[111px]"
@@ -102,7 +110,7 @@ export function CreateFlowTwoColumnSelectShell({
               ? `lg:pt-[var(--space-1000)] ${CREATE_FLOW_SCROLL_END_PAD_CLASS}`
               : "pb-[var(--space-600)] lg:pt-[111px]"
           } ${CREATE_FLOW_SCROLL_REGION_CLASS} lg:flex-1 ${
-            takesFocus ? "tall:lg:[scrollbar-gutter:stable]" : ""
+            lgScrollHeaderLabel ? "tall:lg:[scrollbar-gutter:stable]" : ""
           } tall:lg:max-h-full tall:lg:min-h-0 tall:lg:overflow-y-auto`}
         >
           {lgVerticalAlign === "start" ? (
