@@ -24,6 +24,42 @@ const DRAFT = {
   selectedMembershipMethodIds: ["open-admission"],
   selectedDecisionApproachIds: ["lazy-consensus"],
   selectedConflictManagementIds: ["conflict-ladder"],
+  // Without words in each pick, Continue on final review stays off.
+  coreValueDetailsByChipId: {
+    ecology: { meaning: "We mend the soil.", signals: "Bare beds." },
+  },
+  communicationMethodDetailsById: {
+    signal: {
+      corePrinciple: "We talk in the open.",
+      logisticsAdmin: "",
+      codeOfConduct: "",
+    },
+  },
+  membershipMethodDetailsById: {
+    "open-admission": {
+      eligibility: "Anyone who shares the work.",
+      joiningProcess: "",
+      expectations: "",
+    },
+  },
+  decisionApproachDetailsById: {
+    "lazy-consensus": {
+      corePrinciple: "Silence is assent.",
+      applicableScope: [],
+      selectedApplicableScope: [],
+      stepByStepInstructions: "",
+      objectionsDeadlocks: "",
+    },
+  },
+  conflictManagementDetailsById: {
+    "conflict-ladder": {
+      corePrinciple: "Start small.",
+      applicableScope: [],
+      selectedApplicableScope: [],
+      processProtocol: "",
+      restorationFallbacks: "",
+    },
+  },
 };
 
 /** The steps in order, with the footer button that goes on to the next. */
