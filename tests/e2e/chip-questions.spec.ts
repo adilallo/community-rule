@@ -75,7 +75,7 @@ for (const [step, width, look] of [
   ["community-size", 390, "12px 14px 500"],
   ["community-size", 1280, "12px 14px 500"],
 ] as const) {
-  test(`writes the error at 14 on 20 on ${step} at ${width}`, async ({
+  test(`writes the error like the chips on ${step} at ${width}`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height: 844 });
@@ -89,7 +89,7 @@ for (const [step, width, look] of [
     await page.locator("footer").last().getByRole("button").last().click();
     const error = page.getByText("Pick one to continue.").first();
     await expect(error).toBeVisible();
-    expect(await type(error)).toBe("14px 20px 400");
+    expect(await type(error)).toBe(look);
     expect(await type(page.getByRole("radio").first())).toBe(look);
   });
 }

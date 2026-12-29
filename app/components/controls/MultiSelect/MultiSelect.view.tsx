@@ -76,7 +76,7 @@ function MultiSelectView({
   const isRadioGroup = selectionMode === "single";
   const error = errorMessage ? (
     <p
-      className="w-full text-small-paragraph text-[color:var(--color-content-default-negative-primary)]"
+      className={`w-full ${chipLabelClass} text-[color:var(--color-content-default-negative-primary)]`}
       role="alert"
     >
       {errorMessage}
@@ -115,7 +115,7 @@ function MultiSelectView({
 
       {!hasFormHeader || !label ? (
         headerHelper ? (
-          <p className="w-full text-right text-x-small-paragraph text-[color:var(--color-content-default-tertiary)]">
+          <p className="w-full text-right text-x-small-label text-[color:var(--color-content-default-tertiary)]">
             {headerHelper}
           </p>
         ) : null
@@ -240,7 +240,7 @@ function MultiSelectView({
         </p>
       ) : null}
       {errorLine === "kept" ? (
-        <div className="min-h-[1lh] w-full text-small-paragraph">{error}</div>
+        <div className={`min-h-[1lh] w-full ${chipLabelClass}`}>{error}</div>
       ) : error ? (
         // No height, and no gap above it: what is under the options would move.
         <div
