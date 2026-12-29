@@ -556,9 +556,8 @@ export function CoreValuesSelectScreen() {
   return (
     <>
     <CreateFlowTwoColumnSelectShell
-      lgVerticalAlign="center-heading"
-      centeredBelowLg
-      titleSpace="values"
+      lgVerticalAlign="start"
+      hasWideGap
       header={
         <CreateFlowHeaderLockup
           title={cv.header.title}

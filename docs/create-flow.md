@@ -16,6 +16,8 @@ The Figma **Create Community** sequence is the **source of truth** for the first
 
 Treat these stages as the **canonical product sections** when adding chrome (e.g. stage headers, progress copy), breaking work across teams, or reusing flows in other surfaces. **Layout kind** is **not** encoded in the URL; it lives in [`CREATE_FLOW_SCREEN_REGISTRY`](../app/(app)/create/utils/createFlowScreenRegistry.ts) (Figma node id + `layoutKind` per step). Figma still names eight layout kinds: **informational**, **text**, **select**, **upload**, **review**, **card**, **right-rail**, **completed**. Question-and-options steps (**select**, **card**, **right-rail**) share [`CreateFlowTwoColumnSelectShell`](../app/(app)/create/components/CreateFlowTwoColumnSelectShell.tsx) and [`Selection`](../app/components/cards/Selection/) size variants (`s` chip, `m` tile, `l` row). `app/(app)/create/screens/` still mirrors the Figma kind names.
 
+**Where a title starts.** Every step starts its title at the same height, measured from the top of the screen: 93 below 640px, 208 from 640px and 183 from 1024px. Two starts are higher: the intro at 115 from 1024px, and a library that shows every card ("See all") at 115 from 640px. The height holds in short windows and with enlarged text too; a step that is too long scrolls. [`CreateFlowStepShell`](../app/(app)/create/components/CreateFlowStepShell.tsx) sets it for all shells, so the title stays put on Next and Back, and when an error, a match, a chosen answer or a file comes in. Only the card beside a title is centered, on the community card, the final review and a template.
+
 **Create from template:** Starting from a template skips size, kind, scale, maturity, and the six setup questions. The group enters only name, description, place, and photo. There is no recommendation engine on this path. **Customize** opens a dialog, then walks values and the four decks. Each deck shows only the template’s cards until **See all** opens the rest, with the template’s cards first. **Use without changes** skips the dialog and decks and runs the name, description, place, and photo screens, then final review with the template’s cards. Identity is collected in the Customize dialog or on those four screens. Final review shows the name and description as text on every path. The pin is `pendingTemplateAction: { slug, mode }` on `CreateFlowState`.
 
 ---
@@ -149,7 +151,7 @@ See the [API reference](api.md) for confirmation, guest claims and draft access.
 ## Known implementation gaps
 
 - **Profile + drafts:** The profile page lists the server draft. **Continue** refetches that draft, asks before replacing a different browser draft, then writes that snapshot into anonymous `localStorage` (and core-value details) and opens `/create/{currentStep}`. **Create new custom Rule** and marketing **Create rule** open the first step with the draft on it. `SignedInDraftHydration` may `router.replace` to the saved step when it applies a server draft so the URL matches hydrated state, except on the first step. Remaining edge cases (e.g. template review routes) are handled when they surface in QA.
-- **Inner “text/select shells”:** deferred until Create Community is stable; screens use **`CreateFlowStepShell`** only for Stage 1.
+- **Inner “text/select shells”:** deferred until Create Community is stable; the text, upload and intro screens use **`CreateFlowStepShell`** directly.
 
 ---
 

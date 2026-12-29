@@ -1,90 +1,40 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import "@testing-library/jest-dom/vitest";
-import { CreateFlowStepShell } from "../../app/(app)/create/components/CreateFlowStepShell";
 import {
-  CREATE_FLOW_NOTICES_HEIGHT,
-  CREATE_FLOW_NOTICES_ID,
-} from "../../app/(app)/create/components/createFlowLayoutTokens";
-import { renderWithProviders as render, screen } from "../utils/test-utils";
+  CreateFlowStepShell,
+  type CreateFlowTitleStart,
+} from "../../app/(app)/create/components/CreateFlowStepShell";
+import { renderWithProviders as render } from "../utils/test-utils";
 
-/** A message row of a given height, and a way to change it. */
-function noticesOf(height: number) {
-  let changed = () => {};
-  const disconnect = vi.fn();
-  vi.stubGlobal(
-    "ResizeObserver",
-    class {
-      constructor(callback: () => void) {
-        changed = callback;
-      }
-      observe() {}
-      disconnect = disconnect;
-    },
+/** The space above the step under 640, from 640 and from 1024. */
+function topOf(titleStart?: CreateFlowTitleStart, hasOwnTopFromLg?: boolean) {
+  const { container } = render(
+    <CreateFlowStepShell
+      titleStart={titleStart}
+      hasOwnTopFromLg={hasOwnTopFromLg}
+    >
+      <h1>Heading</h1>
+    </CreateFlowStepShell>,
   );
-  const row = document.createElement("div");
-  row.id = CREATE_FLOW_NOTICES_ID;
-  const offsetHeight = vi.spyOn(row, "offsetHeight", "get");
-  offsetHeight.mockReturnValue(height);
-  document.body.append(row);
-  return {
-    disconnect,
-    resize(next: number) {
-      offsetHeight.mockReturnValue(next);
-      changed();
-    },
-  };
+  return [...container.firstElementChild!.classList].filter((name) =>
+    /(^|:)pt-/.test(name),
+  );
 }
 
-const heightKept = (container: HTMLElement) =>
-  (container.firstElementChild as HTMLElement).style.getPropertyValue(
-    CREATE_FLOW_NOTICES_HEIGHT,
-  );
-
 describe("CreateFlowStepShell", () => {
-  afterEach(() => {
-    document.getElementById(CREATE_FLOW_NOTICES_ID)?.remove();
-    vi.unstubAllGlobals();
+  it.each([
+    [undefined, ["pt-[39px]", "md:pt-[136px]", "lg:pt-[111px]"]],
+    ["high", ["pt-[39px]", "md:pt-[43px]", "lg:pt-[43px]"]],
+    ["highFromLg", ["pt-[39px]", "md:pt-[136px]", "lg:pt-[43px]"]],
+  ] as const)("starts a title at one height per width: %s", (start, top) => {
+    expect(topOf(start)).toEqual(top);
   });
 
-  it("gives what comes and goes no height in a centered step", () => {
-    render(
-      <CreateFlowStepShell centered below={<p>Four places</p>}>
-        <h1>Heading</h1>
-      </CreateFlowStepShell>,
-    );
-    const slot = screen.getByText("Four places").parentElement?.parentElement;
-    expect(slot).toHaveClass("h-0", "relative", "shrink-0");
-    expect(slot).not.toContainElement(screen.getByText("Heading"));
-  });
-
-  it("keeps the height of the step when a message comes and goes", () => {
-    const notices = noticesOf(0);
-    const { container, unmount } = render(
-      <CreateFlowStepShell centered>
-        <h1>Heading</h1>
-      </CreateFlowStepShell>,
-    );
-    expect(heightKept(container)).toBe("0px");
-    notices.resize(64);
-    expect(heightKept(container)).toBe("64px");
-    notices.resize(0);
-    expect(heightKept(container)).toBe("0px");
-    unmount();
-    expect(notices.disconnect).toHaveBeenCalledOnce();
-  });
-
-  it("leaves other steps as they were", () => {
-    noticesOf(64);
-    const { container } = render(
-      <CreateFlowStepShell contentTopBelowMd="space-800" className="pb-12">
-        <h1>Heading</h1>
-      </CreateFlowStepShell>,
-    );
-    expect(container.firstElementChild).toHaveClass(
-      "pt-[var(--space-800)]",
-      "pb-12",
-    );
-    expect(container.firstElementChild).not.toHaveAttribute("style");
-    expect(container.firstElementChild?.className).not.toContain("min-h-");
+  it("leaves the space from lg to halves that stand side by side", () => {
+    expect(topOf("standard", true)).toEqual([
+      "pt-[39px]",
+      "md:pt-[136px]",
+      "lg:pt-0",
+    ]);
   });
 });

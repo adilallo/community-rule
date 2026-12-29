@@ -1258,7 +1258,7 @@ function CreateFlowLayoutContent({
     currentStep,
   );
 
-  /** Shells center themselves with `my-auto`, so a tall step scrolls from its top. */
+  /** The shells set where a step starts. Centered from here, a tall step would lose its top. */
   const mainContentClass = isCompletedStep
     ? "items-stretch tall:overflow-y-auto tall:lg:overflow-hidden"
     : isSelectSplitScrollStep

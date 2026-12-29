@@ -40,8 +40,8 @@ const CHIP =
 const TEXT_COLUMN =
   "relative min-w-0 pr-[44px] max-[359px]:pr-[36px] md:pr-[76px]";
 
-const NAME_TEXT = `break-words font-bricolage-grotesque text-[24px] font-bold leading-[32px] max-[359px]:text-[16px] max-[359px]:leading-[24px] md:text-[36px] md:leading-[44px] ${INK}`;
-const DESCRIPTION_TEXT = `break-words text-[14px] leading-[20px] md:text-[16px] md:leading-[24px] ${INK}`;
+const NAME_TEXT = `break-words font-bricolage-grotesque text-x-small-heading md:text-medium-heading ${INK}`;
+const DESCRIPTION_TEXT = `break-words text-medium-paragraph ${INK}`;
 
 interface CommunityCardProps {
   copy: CardCopy;
@@ -56,7 +56,7 @@ function CardRow({
   part,
   label,
   className = "py-[8px] md:py-[10px]",
-  labelClassName = "leading-[28px] md:leading-[34px]",
+  labelClassName = "leading-[26px] md:leading-[34px]",
   children,
 }: {
   part: string;
@@ -79,7 +79,7 @@ function CardRow({
     >
       <p
         id={labelId}
-        className={`text-[14px] font-medium md:text-[16px] ${INK} ${className} ${labelClassName}`}
+        className={`text-[16px] font-medium ${INK} ${className} ${labelClassName}`}
       >
         {label}
       </p>

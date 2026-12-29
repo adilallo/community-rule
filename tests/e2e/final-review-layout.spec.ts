@@ -36,17 +36,16 @@ function shownCard(page: Page) {
     .first();
 }
 
-/** The middle of the heading with its text, and the card's box. */
-async function middles(page: Page) {
+/** Where the title starts, and the card's box. */
+async function places(page: Page) {
   return page.evaluate(() => {
     const region = document.querySelector("[data-create-flow-main]")!;
     const heading = region.querySelector("h1")!.getBoundingClientRect();
-    const text = region.querySelector("h1 + p")!.getBoundingClientRect();
     const card = region
       .querySelector('[class*="rule-m"], [class*="rule-l"]')!
       .getBoundingClientRect();
     return {
-      heading: (heading.top + text.bottom) / 2,
+      title: heading.top,
       card: (card.top + card.bottom) / 2,
       cardTop: card.top,
       region: region.getBoundingClientRect().top,
@@ -87,8 +86,12 @@ test.describe("Final review layout", () => {
     await openWith(page, DRAFT);
   });
 
-  for (const width of [640, 1280]) {
-    test(`the heading stays put while the card scrolls at ${width}`, async ({
+  for (const { width, moves } of [
+    // Stacked, the heading goes up with the card and then stays at 115.
+    { width: 640, moves: 115 - 208 },
+    { width: 1280, moves: 0 },
+  ]) {
+    test(`the heading stays in view while the card scrolls at ${width}`, async ({
       page,
     }) => {
       await page.setViewportSize({ width, height: 640 });
@@ -97,7 +100,7 @@ test.describe("Final review layout", () => {
 
       const end = await scrollToEnd(page);
       expect(end.scrolled).toBeGreaterThan(50);
-      expect(Math.abs(end.moved)).toBeLessThanOrEqual(1);
+      expect(Math.abs(end.moved - moves)).toBeLessThanOrEqual(1);
       expect(Math.abs(end.spaceUnderCard - 24)).toBeLessThanOrEqual(1);
     });
   }
@@ -117,14 +120,16 @@ test.describe("Final review layout", () => {
     expect(chip!.y).toBeGreaterThanOrEqual(heading!.y + heading!.height);
   });
 
-  test("a short Rule shares the heading's middle line", async ({ page }) => {
+  test("a short Rule sits in the middle beside its heading", async ({
+    page,
+  }) => {
     await openWith(page, SHORT_DRAFT);
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto("/create/final-review");
     await shownCard(page).getByText("No values yet").waitFor();
 
-    const at = await middles(page);
-    expect(Math.abs(at.heading - 450)).toBeLessThanOrEqual(1);
+    const at = await places(page);
+    expect(Math.abs(at.title - 183)).toBeLessThanOrEqual(1);
     expect(Math.abs(at.card - 450)).toBeLessThanOrEqual(1);
     expect((await scrollToEnd(page)).scrolled).toBe(0);
   });
@@ -141,10 +146,10 @@ test.describe("Final review layout", () => {
       .getByRole("alert")
       .filter({ hasText: "These are still empty" })
       .boundingBox();
-    const at = await middles(page);
+    const at = await places(page);
     expect(warning!.y).toBeGreaterThanOrEqual(at.region);
     expect(at.cardTop).toBeGreaterThan(warning!.y);
-    expect(Math.abs(at.heading - 400)).toBeLessThanOrEqual(1);
+    expect(Math.abs(at.title - 183)).toBeLessThanOrEqual(1);
 
     const end = await scrollToEnd(page);
     expect(end.scrolled).toBeGreaterThan(200);
@@ -256,15 +261,13 @@ test.describe("Template detail layout", () => {
     await stubDestructiveApis(page);
   });
 
-  test("the card shares the heading's middle line when it fits", async ({
-    page,
-  }) => {
+  test("the card sits in the middle when it fits", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto("/create/review-template/consensus");
     await shownCard(page).waitFor();
 
-    const at = await middles(page);
-    expect(Math.abs(at.heading - 450)).toBeLessThanOrEqual(1);
+    const at = await places(page);
+    expect(Math.abs(at.title - 183)).toBeLessThanOrEqual(1);
     expect(Math.abs(at.card - 450)).toBeLessThanOrEqual(1);
   });
 
@@ -287,9 +290,9 @@ test.describe("Template detail layout", () => {
     await page.goto("/create/review-template/consensus");
     await shownCard(page).waitFor();
 
-    const at = await middles(page);
+    const at = await places(page);
     expect(at.cardTop).toBeGreaterThanOrEqual(at.region);
-    expect(Math.abs(at.heading - 280)).toBeLessThanOrEqual(1);
+    expect(Math.abs(at.title - 183)).toBeLessThanOrEqual(1);
 
     const end = await scrollToEnd(page);
     expect(end.scrolled).toBeGreaterThan(50);
