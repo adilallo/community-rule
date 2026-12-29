@@ -1,6 +1,7 @@
 "use client";
 
 import { memo } from "react";
+import { SentenceWithList } from "../../type/SentenceWithList";
 import type {
   FourQuestionTone,
   FourQuestionsViewProps,
@@ -18,7 +19,7 @@ const TONE_CLASS: Record<FourQuestionTone, string> = {
 function QuestionPart({ part, index, last }: QuestionPartProps) {
   if (index === 0) return <span className="lg:block">{part} </span>;
   if (index === last)
-    return <span className="max-md:whitespace-nowrap">{part}</span>;
+    return <span className="max-md:inline-block">{part}</span>;
   return `${part} `;
 }
 
@@ -61,7 +62,9 @@ function FourQuestionsView({
                     />
                   ))}
                 </h3>
-                <p className="body-text">{card.line}</p>
+                <p className="body-text">
+                  <SentenceWithList text={card.line} />
+                </p>
               </li>
             ))}
           </ul>

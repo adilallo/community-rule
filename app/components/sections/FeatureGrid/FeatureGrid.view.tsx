@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useTranslation } from "../../../contexts/MessagesContext";
 import Icon from "../../asset/icon";
 import ContentLockup from "../../type/ContentLockup";
+import { SentenceWithList } from "../../type/SentenceWithList";
 import type { Feature, FeatureGridViewProps } from "./FeatureGrid.types";
 
 function FeatureTileBody({ feature }: { feature: Feature }) {
@@ -14,10 +15,12 @@ function FeatureTileBody({ feature }: { feature: Feature }) {
         <Icon name="arrow_back" className="-me-1 shrink-0 rotate-180" />
       </div>
       <div className="flex flex-col gap-[var(--space-200)]">
-        <p className="part-title break-words text-[var(--color-content-invert-primary)] lg:-me-2">
+        <p className="part-title break-words text-[var(--color-content-invert-primary)] lg:-me-3">
           {feature.title}
         </p>
-        <p className="body-text">{feature.description}</p>
+        <p className="body-text break-words">
+          <SentenceWithList text={feature.description} />
+        </p>
       </div>
     </>
   );

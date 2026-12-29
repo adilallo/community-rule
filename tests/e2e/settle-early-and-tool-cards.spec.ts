@@ -118,6 +118,49 @@ for (const width of [320, 390, 640, 768, 1023, 1024, 1280, 1440]) {
   });
 }
 
+test("every tool card's title takes one line at 1280", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/", { waitUntil: "networkidle" });
+  const lines = await toolCards(page)
+    .locator("p:first-child")
+    .evaluateAll((titles) =>
+      titles.map((title) =>
+        Math.round(
+          title.getBoundingClientRect().height /
+            parseFloat(getComputedStyle(title).lineHeight),
+        ),
+      ),
+    );
+  expect(lines).toEqual([1, 1, 1, 1]);
+});
+
+for (const width of [320, 1024]) {
+  test(`text twice as large stays in its card at ${width}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    for (const [path, cards] of [
+      ["/", toolCards(page)],
+      ["/about", questions(page)],
+    ] as const) {
+      await page.goto(path, { waitUntil: "networkidle" });
+      await expect(cards).toHaveCount(4);
+      await cards.locator("p, h3").evaluateAll((texts) => {
+        const sizes = texts.map((text) => {
+          const { fontSize, lineHeight } = getComputedStyle(text);
+          return [parseFloat(fontSize) * 2, parseFloat(lineHeight) * 2];
+        });
+        texts.forEach((text, index) => {
+          const [fontSize, lineHeight] = sizes[index]!;
+          (text as HTMLElement).style.fontSize = `${fontSize}px`;
+          (text as HTMLElement).style.lineHeight = `${lineHeight}px`;
+        });
+      });
+      for (const card of await measure(cards)) expect(card.cutOff).toEqual([]);
+    }
+  });
+}
+
 test("About has the figures between the questions and the advice", async ({
   page,
 }) => {
