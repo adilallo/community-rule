@@ -7,9 +7,12 @@
     "empty": "That file is empty. Choose a file that has content.",
     "svg": "SVG files are not supported. Export a JPEG, PNG, WebP or GIF instead.",
     "invalidType": "That file is not a supported image (or PDF for attachments). Renaming the extension is not enough.",
-    "undecodable": "We could not read that image. It may be damaged. Try another file."
+    "undecodable": "We could not read that image. It may be damaged. Try another file.",
+    "gone": "This file is no longer here. Add it again."
   },
   "uploading": "Uploading…",
   "dragOverHint": "Drop your files to add them",
-  "uploadedStatus": "File uploaded"
+  "uploadedStatus": "File uploaded",
+  "logoFailedTitle": "Your logo did not upload",
+  "logoFailedDescription": "Check your connection."
 }

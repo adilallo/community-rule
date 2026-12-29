@@ -35,6 +35,14 @@ export default {
       control: "boolean",
       description: "Whether the next button is disabled",
     },
+    nextButtonLoading: {
+      control: "boolean",
+      description: "While the main button works. It ignores clicks",
+    },
+    nextButtonLoadingText: {
+      control: "text",
+      description: "The main button's word while it works",
+    },
     changed: {
       control: "boolean",
       description:
@@ -60,7 +68,7 @@ export default {
     errorPlace: {
       control: "select",
       options: ["above", "beside"],
-      description: "Where the words sit from 640. Always above on phones",
+      description: "Above the buttons or left of them, on their baseline",
     },
     danger: {
       control: "boolean",
@@ -138,5 +146,14 @@ export const ErrorBeside = {
     nextButtonText: deleteAccount.confirm,
     error: profile.deleteAccountFailed,
     errorPlace: "beside",
+  },
+};
+
+export const Working = {
+  args: {
+    showNextButton: true,
+    nextButtonText: "Send",
+    nextButtonLoading: true,
+    nextButtonLoadingText: "Sending",
   },
 };

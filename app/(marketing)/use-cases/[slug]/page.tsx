@@ -12,6 +12,7 @@ import {
   isUseCaseDetailSlug,
   USE_CASE_DETAIL_SLUGS,
   useCaseContentKeyForSlug,
+  type UseCaseDetailSlug,
 } from "../../../../lib/useCaseSyntheticPost";
 import { getRequestSiteOrigin } from "../../../../lib/requestSiteOrigin";
 import { absoluteSiteUrl, routeMetadata } from "../../../../lib/siteMetadata";
@@ -28,6 +29,14 @@ export function generateStaticParams() {
   return USE_CASE_DETAIL_SLUGS.map((slug) => ({ slug }));
 }
 
+/** Search and link previews. A banner line that misleads on its own has another here. */
+function previewWords(slug: UseCaseDetailSlug) {
+  const contentKey = useCaseContentKeyForSlug(slug);
+  const meta = messages.metadata.useCasesDetail[contentKey];
+  const { description } = messages.pages.useCasesDetail[contentKey].banner;
+  return { description, ...meta };
+}
+
 export async function generateMetadata({
   params,
 }: PageProps): Promise<Metadata> {
@@ -36,16 +45,14 @@ export async function generateMetadata({
     return {};
   }
 
-  const contentKey = useCaseContentKeyForSlug(slug);
-  const meta = messages.metadata.useCasesDetail[contentKey];
-  const { description } = messages.pages.useCasesDetail[contentKey].banner;
+  const { title, description, keywords } = previewWords(slug);
 
   return routeMetadata(`/use-cases/${slug}`, {
-    title: meta.title,
+    title,
     description,
-    keywords: meta.keywords,
+    keywords,
     openGraph: {
-      title: meta.title,
+      title,
       description,
       type: "website",
       siteName: messages.metadata.siteName,
@@ -63,14 +70,15 @@ export default async function UseCaseDetailPage({ params }: PageProps) {
   const detail = messages.pages.useCasesDetail;
   const entry = getUseCaseDetailEntry(slug, detail);
   const syntheticPost = buildUseCaseSyntheticPost(slug, detail);
-  const { ruleCard, askOrganizer } = entry;
+  const { ruleCard, askOrganizer, hasWhiteText } = entry;
+  const filledButtonClass = hasWhiteText ? "button-white" : "";
   const { storyActions } = messages.pages.useCases;
 
   const structuredData = {
     "@context": "https://schema.org",
     "@type": "WebPage",
     name: entry.banner.title,
-    description: entry.banner.description,
+    description: previewWords(slug).description,
     url: absoluteSiteUrl(`/use-cases/${slug}`, origin),
     publisher: {
       "@type": "Organization",
@@ -120,7 +128,7 @@ export default async function UseCaseDetailPage({ params }: PageProps) {
       />
 
       <div
-        className="section-tint min-h-screen"
+        className={`section-tint min-h-screen ${hasWhiteText ? "section-white-text" : ""}`.trimEnd()}
         style={{ "--section-surface": entry.pageBackground } as CSSProperties}
       >
         <ContentBanner
@@ -131,7 +139,7 @@ export default async function UseCaseDetailPage({ params }: PageProps) {
             description: ruleCard.description,
             backgroundColor: ruleCard.backgroundColor,
             iconPath: ruleCard.iconPath,
-            iconRound: ruleCard.iconRound,
+            iconWhite: hasWhiteText,
             href: `/use-cases/${slug}/rule`,
           }}
         />
@@ -139,16 +147,19 @@ export default async function UseCaseDetailPage({ params }: PageProps) {
           data-figma-node="22015:42622"
           className="page-container py-[var(--space-800)]"
         >
-          <div
-            className="use-case-body page-measure"
-            dangerouslySetInnerHTML={{ __html: syntheticPost.htmlContent }}
-          />
+          <div className="page-measure">
+            <div
+              className="use-case-body measure-medium"
+              dangerouslySetInnerHTML={{ __html: syntheticPost.htmlContent }}
+            />
+          </div>
         </article>
 
         <StoryActions
           ruleHref={`/use-cases/${slug}/rule`}
           readRule={storyActions.readRule}
           createRule={storyActions.createRule}
+          filledButtonClass={filledButtonClass}
         />
 
         <AskOrganizer
@@ -156,6 +167,7 @@ export default async function UseCaseDetailPage({ params }: PageProps) {
           subtitle={askOrganizer.subtitle}
           buttonText={askOrganizer.buttonText}
           palette="inverse"
+          buttonClassName={filledButtonClass}
         />
       </div>
     </>

@@ -64,6 +64,8 @@ describe("GET /api/rules/me", () => {
         ...r,
         role: "owner" as const,
         logoUrl: "/api/uploads/a",
+        surfaceColor: "hsl(72, 92%, 89%)",
+        hasInvitedPeople: true,
       })),
     );
     const res = await GET(
@@ -73,12 +75,21 @@ describe("GET /api/rules/me", () => {
     expect(res.status).toBe(200);
     expect(listProfileMock).toHaveBeenCalledWith("user-1", 10);
     const body = (await res.json()) as {
-      rules: Array<{ id: string; title: string; role: string; logoUrl: string }>;
+      rules: Array<{
+        id: string;
+        title: string;
+        role: string;
+        logoUrl: string;
+        surfaceColor: string;
+        hasInvitedPeople: boolean;
+      }>;
     };
     expect(body.rules).toHaveLength(1);
     expect(body.rules[0].id).toBe("r1");
     expect(body.rules[0].role).toBe("owner");
     expect(body.rules[0].logoUrl).toBe("/api/uploads/a");
+    expect(body.rules[0].surfaceColor).toBe("hsl(72, 92%, 89%)");
+    expect(body.rules[0].hasInvitedPeople).toBe(true);
   });
 
   it("asks for every Rule when no limit is given", async () => {

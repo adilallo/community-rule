@@ -15,6 +15,8 @@ import {
 } from "../../../../../lib/server/mail";
 import {
   rateLimitCoolingDown,
+  rateLimitHits,
+  rateLimitHitsCheck,
   rateLimitKey,
   rateLimitRelease,
 } from "../../../../../lib/server/rateLimit";
@@ -28,6 +30,10 @@ import {
   overReaderCap,
   readerCapReached,
 } from "../../../../../lib/server/accountCaps";
+import {
+  LOGIN_LINKS_IP_PER_HOUR,
+  LOGIN_LINKS_IP_PER_MINUTE,
+} from "../../../../../lib/server/loginLinkLimits";
 import { logRouteError } from "../../../../../lib/server/requestId";
 import { apiRoute } from "../../../../../lib/server/apiRoute";
 import { safeInternalPath } from "../../../../../lib/safeInternalPath";
@@ -36,7 +42,10 @@ import { magicLinkRequestBodySchema } from "../../../../../lib/server/validation
 import { readLimitedJson } from "../../../../../lib/server/validation/requestBody";
 import { jsonFromZodError } from "../../../../../lib/server/validation/zodHttp";
 import { MAGIC_LINK_TTL_MS } from "../../../../../lib/privacyRetention";
+import { countSaveLink } from "../../../../../lib/server/weeklyCounts";
 import { snapshotGuestClaimHashesFromCookie } from "../../../../../lib/server/guestRuleClaim";
+import { uploadIdsForLoginLink } from "../../../../../lib/server/uploads/linkUploads";
+import { holdUploads } from "../../../../../lib/server/uploads/uploadsLock";
 import { isDraftReturnPath } from "../../../../(app)/create/utils/createFlowPaths";
 
 const EMAIL_MIN_INTERVAL_MS = 60 * 1000;
@@ -47,7 +56,6 @@ const SAVE_RESEND_MIN_INTERVAL_MS = 30 * 1000;
  * save, so without this anyone could halve the wait above.
  */
 const EARLY_SAVE_RESEND_WINDOW_MS = 15 * 60 * 1000;
-const IP_MIN_INTERVAL_MS = 20 * 1000;
 const SCOPE = "auth.magicLink.request";
 
 function normalizeEmail(raw: unknown): string | null {
@@ -71,6 +79,36 @@ function isSaveProgressRequest(
     isDraftReturnPath(nextPath) &&
     normalizeEmail(draft?.communitySaveEmail) === email
   );
+}
+
+/** Each has its own key, because a window forgets every hit older than itself. */
+const NETWORK_LIMITS = [
+  {
+    key: "magic-ip-minute",
+    max: LOGIN_LINKS_IP_PER_MINUTE,
+    windowMs: 60 * 1000,
+  },
+  {
+    key: "magic-ip-hour",
+    max: LOGIN_LINKS_IP_PER_HOUR,
+    windowMs: 60 * 60 * 1000,
+  },
+];
+
+/** 0 when this network may ask for another link now. */
+function networkWaitMs(ip: string): number {
+  return Math.max(
+    ...NETWORK_LIMITS.map(({ key, max, windowMs }) => {
+      const room = rateLimitHitsCheck(`${key}:${ip}`, max, windowMs);
+      return room.ok === false ? room.retryAfterMs : 0;
+    }),
+  );
+}
+
+function countForNetwork(ip: string): void {
+  for (const { key, max, windowMs } of NETWORK_LIMITS) {
+    rateLimitHits(`${key}:${ip}`, max, windowMs);
+  }
 }
 
 export const POST = apiRoute(SCOPE, async (request: NextRequest, _ctx, { requestId }) => {
@@ -121,15 +159,14 @@ export const POST = apiRoute(SCOPE, async (request: NextRequest, _ctx, { request
 
   // A refusal under one limit must not use up another.
   if (!rateLimitCoolingDown(emailKey, emailInterval)) {
-    const rlIp = rateLimitKey(`magic-ip:${ip}`, IP_MIN_INTERVAL_MS);
-    if (rlIp.ok === false) {
-      return rateLimited(rlIp.retryAfterMs);
-    }
+    const wait = networkWaitMs(ip);
+    if (wait > 0) return rateLimited(wait, { limit: "network" });
   }
   const rlEmail = rateLimitKey(emailKey, emailInterval);
   if (rlEmail.ok === false) {
     return rateLimited(rlEmail.retryAfterMs);
   }
+  countForNetwork(ip);
   if (isEarly) rateLimitKey(earlySaveKey, EARLY_SAVE_RESEND_WINDOW_MS);
   rateLimitRelease(failedSaveKey);
 
@@ -146,16 +183,22 @@ export const POST = apiRoute(SCOPE, async (request: NextRequest, _ctx, { request
 
   const guestClaimHashes = await snapshotGuestClaimHashesFromCookie();
 
-  const created = await prisma.magicLinkToken.create({
-    data: {
-      email,
-      tokenHash,
-      expiresAt,
-      nextPath: nextPath ?? undefined,
-      ...(draftPayload !== undefined ? { draftPayload } : {}),
-      ...(guestClaimHashes.length > 0 ? { guestClaimHashes } : {}),
-    },
-  });
+  const draftUploadIds = await uploadIdsForLoginLink(draftPayload);
+
+  const [, created] = await prisma.$transaction([
+    holdUploads(prisma),
+    prisma.magicLinkToken.create({
+      data: {
+        email,
+        tokenHash,
+        expiresAt,
+        nextPath: nextPath ?? undefined,
+        ...(draftPayload !== undefined ? { draftPayload } : {}),
+        draftUploadIds,
+        ...(guestClaimHashes.length > 0 ? { guestClaimHashes } : {}),
+      },
+    }),
+  ]);
 
   const origin = getPublicOrigin(request);
   const verifyUrl = `${origin}/api/auth/magic-link/verify?token=${encodeURIComponent(token)}`;
@@ -177,6 +220,22 @@ export const POST = apiRoute(SCOPE, async (request: NextRequest, _ctx, { request
     // Nothing reached the person, so "try again" need not wait for the address.
     if (isSave) rateLimitKey(failedSaveKey, 0);
     return errorJson("mail_failed", "Could not send email", 502);
+  }
+
+  if (isSave) {
+    await countSaveLink(async () => {
+      const earlier = await prisma.magicLinkToken.findMany({
+        where: { email, id: { not: created.id } },
+        select: { nextPath: true, draftPayload: true },
+      });
+      return !earlier.some((link) =>
+        isSaveProgressRequest(
+          email,
+          link.nextPath,
+          link.draftPayload as { communitySaveEmail?: string } | undefined,
+        ),
+      );
+    });
   }
 
   // Older links go only once the new one is out, or a failed send would leave

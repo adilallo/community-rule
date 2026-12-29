@@ -67,4 +67,11 @@ describe("seedContinuedDraftLocalStorage", () => {
       title: "Garden",
     });
   });
+
+  it("names the next draft only after the old file is asked for", () => {
+    seedContinuedDraftLocalStorage({ title: "Garden" });
+    expect(
+      clearPendingCommunityAvatarFile.mock.invocationCallOrder[0],
+    ).toBeLessThan(forgetFlushedCommunityAvatarUrl.mock.invocationCallOrder[0]);
+  });
 });

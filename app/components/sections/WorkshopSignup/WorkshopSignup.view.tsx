@@ -2,7 +2,6 @@
 
 import { Fragment, memo } from "react";
 import Icon from "../../asset/icon";
-import Alert from "../../modals/Alert";
 import Button from "../../buttons/Button";
 import Checkbox from "../../controls/Checkbox";
 import { useMessages } from "../../../contexts/MessagesContext";
@@ -10,7 +9,7 @@ import {
   WORKSHOP_HONEYPOT_FIELD,
   WORKSHOP_SIGNUP_ANCHOR_ID,
   WORKSHOP_STARTED_AT_FIELD,
-  type WorkshopFieldErrors,
+  workshopErrorText as errorText,
 } from "../../../../lib/workshopSignup";
 import type { WorkshopSignupViewProps } from "./WorkshopSignup.types";
 
@@ -32,18 +31,6 @@ function describedBy(...ids: Array<string | false | undefined>) {
   return ids.filter(Boolean).join(" ") || undefined;
 }
 
-function errorText(
-  errors: WorkshopFieldErrors,
-  key: keyof WorkshopFieldErrors,
-  messages: Record<string, string>,
-): string | undefined {
-  const code = errors[key];
-  if (!code) return undefined;
-  return messages[key];
-}
-
-const NOT_SENT_ID = "workshop-not-sent";
-
 function WorkshopSignupView({
   className,
   issuedAt,
@@ -55,6 +42,7 @@ function WorkshopSignupView({
   fieldErrors,
   sentTitleRef,
   sentValues,
+  sendWidth,
   onSubmit,
   onFormClick,
 }: WorkshopSignupViewProps) {
@@ -70,10 +58,8 @@ function WorkshopSignupView({
 
   return (
     <section
-      id={WORKSHOP_SIGNUP_ANCHOR_ID}
       data-figma-node="24323-55538"
-      tabIndex={-1}
-      className={`scroll-mt-28 overflow-x-clip outline-none bg-[var(--color-surface-default-primary)] py-[var(--space-1000)] md:py-[var(--space-1800)] lg:py-[var(--space-3000)] ${className}`}
+      className={`overflow-x-clip bg-[var(--color-surface-default-primary)] py-[var(--space-1000)] md:py-[var(--space-1800)] lg:py-[var(--space-3000)] ${className}`}
     >
       <div className="page-container grid gap-6 lg:grid-cols-[minmax(0,1fr)_max(368px,calc((100%-var(--space-1200))/3))] ">
         <div className="relative min-w-0">
@@ -87,10 +73,14 @@ function WorkshopSignupView({
                 />
               ))}
           <div className="relative flex flex-col gap-4 text-[var(--color-content-default-primary)]">
-            <h2 className="font-bricolage-grotesque text-x-large-heading">
+            <h2
+              id={WORKSHOP_SIGNUP_ANCHOR_ID}
+              tabIndex={-1}
+              className="section-title scroll-mt-6 wrap-anywhere outline-none"
+            >
               {copy.title}
             </h2>
-            <p className="text-medium-paragraph text-[var(--color-content-default-tertiary)] lg:text-[var(--color-content-default-primary)]">
+            <p className="body-text text-[var(--color-content-default-tertiary)] lg:text-[var(--color-content-default-primary)]">
               {copy.intro}
             </p>
           </div>
@@ -164,18 +154,8 @@ function WorkshopSignupView({
                   </label>
                 </div>
 
-                {status === "invalid" ? (
-                  <Alert
-                    type="banner"
-                    status="danger"
-                    size="s"
-                    title={copy.errors.summary}
-                    hasBodyText={false}
-                  />
-                ) : null}
-
                 <fieldset className="flex flex-col gap-6">
-                  <legend className="mb-[var(--space-400)] text-small-label text-[var(--color-content-default-tertiary)]">
+                  <legend className="mb-[var(--space-400)] text-medium-label text-[var(--color-content-default-tertiary)]">
                     {copy.sections.takeOn}
                   </legend>
                   <div
@@ -186,7 +166,7 @@ function WorkshopSignupView({
                       Boolean(fieldErrors.challenges) &&
                         "workshop-challenges-error",
                     )}
-                    className="flex flex-col gap-3"
+                    className="flex scroll-my-6 flex-col gap-3"
                   >
                     <p
                       id="workshop-challenges-label"
@@ -245,7 +225,7 @@ function WorkshopSignupView({
                       )}
                     />
                   </div>
-                  <div className="flex flex-col gap-2">
+                  <div className="flex scroll-my-6 flex-col gap-2">
                     <label
                       htmlFor="workshop-unspokenQuestion"
                       className="text-medium-label text-[var(--color-content-default-primary)]"
@@ -287,7 +267,7 @@ function WorkshopSignupView({
                 </fieldset>
 
                 <fieldset className="flex flex-col gap-6">
-                  <legend className="mb-[var(--space-400)] text-small-label text-[var(--color-content-default-tertiary)]">
+                  <legend className="mb-[var(--space-400)] text-medium-label text-[var(--color-content-default-tertiary)]">
                     {copy.sections.organization}
                   </legend>
                   <Field
@@ -334,7 +314,7 @@ function WorkshopSignupView({
                 </fieldset>
 
                 <fieldset className="flex flex-col gap-6">
-                  <legend className="mb-[var(--space-400)] text-small-label text-[var(--color-content-default-tertiary)]">
+                  <legend className="mb-[var(--space-400)] text-medium-label text-[var(--color-content-default-tertiary)]">
                     {copy.sections.aboutYou}
                   </legend>
                   <Field
@@ -370,26 +350,26 @@ function WorkshopSignupView({
                 </fieldset>
 
                 <div className="flex flex-col items-start gap-4">
-                  {notSent ? (
-                    <div id={NOT_SENT_ID} className="w-full">
-                      <Alert
-                        type="banner"
-                        status="danger"
-                        size="s"
-                        title={notSent}
-                        hasBodyText={false}
-                      />
-                    </div>
-                  ) : null}
-                  <Button
-                    type="submit"
-                    size="large"
-                    loading={sending}
-                    aria-describedby={notSent ? NOT_SENT_ID : undefined}
-                  >
-                    {sending ? copy.sending : copy.send}
-                  </Button>
-                  <p className="text-small-paragraph text-[var(--color-content-default-tertiary)] lg:text-x-small-paragraph">
+                  <div className="flex items-baseline gap-4">
+                    <Button
+                      type="submit"
+                      size="large"
+                      className="shrink-0 max-w-full text-center max-md:whitespace-normal"
+                      loading={sending}
+                      style={{ minWidth: sendWidth }}
+                    >
+                      {sending ? copy.sending : copy.send}
+                    </Button>
+                    {/* Always here: an alert added together with its words is
+                        not read out. */}
+                    <p
+                      role="alert"
+                      className="text-small-paragraph text-[var(--color-content-default-utility-negative)]"
+                    >
+                      {notSent}
+                    </p>
+                  </div>
+                  <p className="text-small-paragraph text-[var(--color-content-default-tertiary)]">
                     {copy.assurance}
                   </p>
                 </div>
@@ -401,7 +381,7 @@ function WorkshopSignupView({
         <aside className="relative flex flex-col gap-6 lg:gap-12 lg:pt-[156px]">
           <div className="flex flex-col gap-6">
             <div className="mb-2 flex flex-col gap-2 md:px-8 lg:px-0">
-              <p className="x-small-label-caps text-[var(--color-content-default-tertiary)]">
+              <p className="text-small-paragraph text-[var(--color-content-default-tertiary)]">
                 {copy.side.eyebrow}
               </p>
               <h3 className="font-bricolage-grotesque text-x-small-heading text-[var(--color-content-default-primary)]">
@@ -410,23 +390,23 @@ function WorkshopSignupView({
             </div>
             {copy.side.questions.map((item) => (
               <div key={item.q} className="flex flex-col gap-2 md:px-8 lg:px-0">
-                <p className="text-[14px] font-bold leading-5 text-[var(--color-content-default-primary)]">
+                <p className="text-medium-label text-[var(--color-content-default-primary)]">
                   {item.q}
                 </p>
-                <p className="text-small-paragraph text-[var(--color-content-default-tertiary)]">
+                <p className="body-text text-[var(--color-content-default-tertiary)]">
                   {(!hasKit && item.aWithoutKit) || item.a}
                 </p>
               </div>
             ))}
             {hasKit ? (
               <div className="flex flex-col gap-3 rounded-[12px] bg-[var(--color-surface-default-secondary)] p-4 md:px-8 lg:px-4">
-                <p className="text-[14px] font-bold leading-5 text-[var(--color-content-default-primary)]">
+                <p className="text-medium-label text-[var(--color-content-default-primary)]">
                   {copy.side.volunteerTitle}
                 </p>
-                <p className="text-small-paragraph text-[var(--color-content-default-tertiary)]">
+                <p className="body-text text-[var(--color-content-default-tertiary)]">
                   {copy.side.volunteerBodyBefore}
                   {copy.side.volunteerLink ? (
-                    <a href={copy.side.kitHref} className="underline">
+                    <a href={copy.side.kitHref} className="underline focus-visible:rounded-[var(--radius-100)] focus-visible:outline-none focus-visible:shadow-[var(--shadow-focus-default)]">
                       {copy.side.volunteerLink}
                     </a>
                   ) : null}
@@ -444,22 +424,22 @@ function WorkshopSignupView({
             ) : null}
           </div>
           <div className="flex flex-col gap-6 rounded-[12px] bg-[var(--color-surface-default-secondary)] px-8 py-6 lg:px-6">
-            <p className="x-small-label-caps text-[var(--color-content-default-primary)]">
+            <p className="text-small-paragraph text-[var(--color-content-default-primary)]">
               {copy.side.nextTitle}
             </p>
             <ol className="flex flex-col gap-4">
               {copy.side.steps.map((step, index) => (
                 <li key={step} className="flex items-baseline gap-3">
-                  <span className="w-2.5 shrink-0 text-small-label text-[var(--color-content-default-brand-teal)]">
+                  <span className="w-2.5 shrink-0 text-medium-label text-[var(--color-content-default-brand-teal)]">
                     {index + 1}
                   </span>
-                  <span className="text-small-paragraph text-[var(--color-content-default-tertiary)]">
+                  <span className="body-text text-[var(--color-content-default-tertiary)]">
                     {step}
                   </span>
                 </li>
               ))}
             </ol>
-            <p className="border-t border-[var(--color-border-default-secondary)] pt-6 text-x-small-label text-[var(--color-content-default-tertiary)]">
+            <p className="border-t border-[var(--color-border-default-secondary)] pt-6 text-small-paragraph text-[var(--color-content-default-tertiary)]">
               {copy.side.nextCredit}
             </p>
           </div>
@@ -504,7 +484,7 @@ function Field({
 }) {
   const id = `workshop-${name}`;
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex scroll-my-6 flex-col gap-2">
       <label
         htmlFor={id}
         className="text-medium-label text-[var(--color-content-default-primary)]"
@@ -561,7 +541,7 @@ function SelectField({
   const id = `workshop-${name}`;
   const isOff = (value: string) => held !== undefined && value !== held;
   return (
-    <div className="group flex flex-col gap-2">
+    <div className="group flex scroll-my-6 flex-col gap-2">
       <label
         htmlFor={id}
         className="text-medium-label text-[var(--color-content-default-primary)]"
@@ -591,7 +571,7 @@ function SelectField({
             Boolean(hint) && `${id}-hint`,
             Boolean(message) && `${id}-error`,
           )}
-          className={`${FIELD_ROW_CLASS} cursor-pointer pr-[var(--space-1200)]`}
+          className={`${FIELD_ROW_CLASS} cursor-pointer pr-[var(--space-1200)] has-[option[value='']:checked]:text-[color:var(--color-content-default-tertiary)]`}
         >
           <option value="" disabled={isOff("")}>
             {placeholder}
@@ -601,6 +581,7 @@ function SelectField({
               key={option.id}
               value={option.id}
               disabled={isOff(option.id)}
+              className="text-[color:var(--color-content-default-primary)]"
             >
               {option.label}
             </option>

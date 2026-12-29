@@ -5,6 +5,8 @@ export interface CommunityRuleLabeledBlock {
   body: string;
   /** Image URL (e.g. custom method upload). Rendered as `<img>` when set. */
   imageUrl?: string;
+  /** Stands in for the picture in the PDF, Print and RULE.md. The page leaves it out. */
+  imageName?: string;
   /** Non-image attachment URL. Rendered as a link when set and {@link imageUrl} is absent. */
   fileUrl?: string;
 }
@@ -28,11 +30,10 @@ export interface CommunityRuleSection {
 export interface CommunityRuleProps {
   sections: CommunityRuleSection[];
   className?: string;
-  /** When true, wrap in white background with left accent bar (small breakpoint). */
-  useCardStyle?: boolean;
   /**
-   * Accent bar color when {@link useCardStyle} is true; should match the page
-   * surface behind the card (defaults to create-flow teal).
+   * Each section name opens a menu of all of them, and the one being read stays
+   * in a bar at the top. For one Rule on a page: the ids are fixed.
+   * @default false
    */
-  cardAccentColor?: string;
+  hasSectionMenu?: boolean;
 }

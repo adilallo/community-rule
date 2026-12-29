@@ -58,6 +58,8 @@ export interface AlertViewProps {
   surfaceClasses: string;
   contentClasses: string;
   actionBesideText: boolean;
+  /** An edged button that stays beside the text, in place of underlined words. */
+  isActionButton: boolean;
   actionClasses: string;
   titleClasses: string;
   descriptionClasses: string;

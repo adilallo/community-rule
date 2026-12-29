@@ -1,11 +1,12 @@
-import { readFileSync } from "node:fs";
 import { test, expect, type Page } from "@playwright/test";
+import common from "../../messages/en/common.json";
 import communitySave from "../../messages/en/create/community/communitySave.json";
 import draftQuestion from "../../messages/en/components/draftQuestion.json";
 import topNav from "../../messages/en/create/topNav.json";
-import upload from "../../messages/en/create/upload.json";
+import upload from "../../messages/en/components/logoUpload.json";
 import loginCopy from "../../messages/en/pages/login.json";
 import profileCopy from "../../messages/en/pages/profile.json";
+import { confirmLink, readLinkFor, serverLog } from "./helpers";
 
 const DRAFT = {
   title: "Oak Street Garden",
@@ -14,9 +15,6 @@ const DRAFT = {
 
 const ONE_PIXEL_PNG =
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
-
-/** The server log of a local run with no mail server, where the links are written. */
-const serverLog = process.env.E2E_SERVER_LOG?.trim() ?? "";
 
 async function openPhotoStepAsGuest(page: Page, seed = DRAFT): Promise<void> {
   await page.addInitScript((draft) => {
@@ -89,22 +87,6 @@ async function goHomeByLogo(page: Page): Promise<void> {
   await expect(
     page.getByRole("heading", { name: /Build the structure/ }),
   ).toBeVisible();
-}
-
-/** Never put the result in a test title or an assertion message: it logs a person in. */
-async function readLinkFor(email: string): Promise<string> {
-  let link = "";
-  await expect
-    .poll(() => {
-      const line = readFileSync(serverLog, "utf8")
-        .split("\n")
-        .filter((entry) => entry.includes(` link for ${email}: `))
-        .at(-1);
-      link = line?.split(`${email}: `)[1]?.trim() ?? "";
-      return link.length > 0;
-    })
-    .toBe(true);
-  return link;
 }
 
 test.describe("Save your progress to Profile", () => {
@@ -194,18 +176,13 @@ test.describe("Emailed links to Profile", () => {
     ).toBeVisible();
   }
 
-  async function confirmLink(page: Page, link: string): Promise<void> {
-    await page.goto(link);
-    await expect(
-      page.getByRole("heading", { name: "Open this login link" }),
-    ).toBeVisible();
-    await page.getByRole("button", { name: "Continue", exact: true }).click();
-  }
-
   async function saveAndOpenProfile(page: Page): Promise<void> {
     await page.getByRole("button", { name: topNav.saveAndExit }).click();
     await expect(page).toHaveURL(/\/profile$/);
     await expect(page.getByText(profileCopy.draftSavedTitle)).toBeVisible();
+    await expect(
+      page.getByText(profileCopy.draftSavedDescription),
+    ).toBeVisible();
     await expectSameDocumentWithUniqueIds(page);
     await expect(page.getByText(DRAFT.title)).toHaveCount(1);
     await expectUniqueIds(page);
@@ -367,7 +344,7 @@ test.describe("Emailed links to Profile", () => {
       buffer: Buffer.from(ONE_PIXEL_PNG, "base64"),
     });
     const reason = page
-      .getByText(upload.errors.generic)
+      .getByText(upload.failed)
       .filter({ visible: true })
       .first();
     await expect(reason).toBeVisible();
@@ -556,10 +533,21 @@ test.describe("Emailed links to Profile", () => {
           name: draftQuestion.loginLink.title,
         });
         const buttons = dialog.getByRole("button");
-        await expect(buttons).toHaveText([
-          draftQuestion.keep,
-          draftQuestion.loginLink.proceed,
-        ]);
+        const words = [draftQuestion.keep, draftQuestion.loginLink.proceed];
+        await expect(buttons).toHaveCount(words.length);
+        for (const [index, word] of words.entries()) {
+          const button = buttons.nth(index);
+          await expect(button).toHaveAccessibleName(word);
+          await expect(button.getByText(word, { exact: true })).toHaveCSS(
+            "opacity",
+            "1",
+          );
+          const opening = button.getByText(common.buttons.opening, {
+            exact: true,
+          });
+          await expect(opening).toHaveCSS("opacity", "0");
+          await expect(opening).toHaveAttribute("aria-hidden", "true");
+        }
         await expect(buttons.first()).toBeFocused();
         for (const width of [320, 390, 639, 640, 1280]) {
           const height = 800;
@@ -653,6 +641,56 @@ test.describe("Emailed links to Profile", () => {
     }
   });
 
+  test("the link opens the last step reached in the browser that asked for it, and Here is your community in another", async ({
+    page,
+    browser,
+  }, testInfo) => {
+    const stamp = `${testInfo.project.name}-${Date.now()}`;
+    const email = `last-step-${stamp}@example.org`;
+    await openPhotoStepAsGuest(page);
+    await sendSaveLink(page, email);
+    await page.goto("/create/communication-methods");
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () =>
+            JSON.parse(localStorage.getItem("create-flow-anonymous") ?? "{}")
+              .currentStep,
+        ),
+      )
+      .toBe("communication-methods");
+
+    await confirmLink(page, await readLinkFor(email));
+    await expect(page).toHaveURL(/\/create\/communication-methods$/);
+    await expectOneDraftInAccount(page);
+    expect(await pendingSave(page)).toBeNull();
+    await page.reload();
+    await expect(page).toHaveURL(/\/create\/communication-methods$/);
+
+    const other = `last-step-other-${stamp}@example.org`;
+    const guest = await browser.newContext({
+      extraHTTPHeaders: { "x-forwarded-for": `e2e-asks-${stamp}` },
+    });
+    const elsewhere = await browser.newContext({
+      extraHTTPHeaders: { "x-forwarded-for": `e2e-opens-${stamp}` },
+    });
+    try {
+      const asks = await guest.newPage();
+      await openPhotoStepAsGuest(asks);
+      await sendSaveLink(asks, other);
+      await asks.goto("/create/communication-methods");
+      const opens = await elsewhere.newPage();
+      await confirmLink(opens, await readLinkFor(other));
+      await expect(
+        opens.getByRole("heading", { name: "Here is your community" }),
+      ).toBeVisible();
+      await expect(opens).toHaveURL(/\/create\/review$/);
+    } finally {
+      await guest.close();
+      await elsewhere.close();
+    }
+  });
+
   test("answers changed after the link was asked for reach the account", async ({
     page,
   }, testInfo) => {
@@ -674,5 +712,176 @@ test.describe("Emailed links to Profile", () => {
     await expect(page).not.toHaveURL(/draftSave|syncDraft/);
     await expectOneDraftInAccount(page, later);
     expect(await pendingSave(page)).toBeNull();
+  });
+
+  test.describe("Save and exit when the account holds another draft", () => {
+    const other = {
+      title: "Mill Lane Tenants Union",
+      communityContext: "We rent on the same street.",
+    };
+    const words = draftQuestion.saveAndExit;
+    const question = (on: Page) =>
+      on.getByRole("dialog", { name: words.title });
+    const saveAndExit = (on: Page) =>
+      on.getByRole("button", { name: topNav.saveAndExit });
+
+    /** A guest whose own save link put their draft in a new account. */
+    async function startAccount(page: Page, email: string): Promise<void> {
+      await openPhotoStepAsGuest(page);
+      await sendSaveLink(page, email);
+      await confirmLink(page, await readLinkFor(email));
+      await expect(page).toHaveURL(/\/create\/review$/);
+      await expectOneDraftInAccount(page);
+    }
+
+    async function expectBothDraftsKept(second: Page): Promise<void> {
+      await expect(question(second)).toBeHidden();
+      await expect(saveAndExit(second)).toBeFocused();
+      await expectOneDraftInAccount(second);
+      expect(await browserDraftTitle(second)).toBe(other.title);
+    }
+
+    test("two devices: the second one asks, and so does the first after it", async ({
+      page,
+      browser,
+    }, testInfo) => {
+      test.setTimeout(120_000);
+      const stamp = `${testInfo.project.name}-${testInfo.testId}-${Date.now()}`;
+      await startAccount(page, `devices-${stamp}@example.org`.toLowerCase());
+
+      const context = await browser.newContext({
+        extraHTTPHeaders: { "x-forwarded-for": `e2e-device-${stamp}` },
+        storageState: { cookies: await page.context().cookies(), origins: [] },
+      });
+      try {
+        const second = await context.newPage();
+        await second.addInitScript((draft) => {
+          if (window.sessionStorage.getItem("e2e-draft-seeded")) return;
+          window.sessionStorage.setItem("e2e-draft-seeded", "1");
+          window.localStorage.setItem(
+            "create-flow-anonymous",
+            JSON.stringify(draft),
+          );
+          window.localStorage.setItem("create-flow-anonymous-rev", "1");
+        }, other);
+        await second.goto("/create/community-name");
+        const name = second.getByRole("textbox").first();
+        await expect(name).toHaveValue(other.title);
+
+        await saveAndExit(second).click();
+        await expect(question(second)).toContainText(words.description);
+        await question(second)
+          .getByRole("button", { name: words.keep })
+          .click();
+        await expectBothDraftsKept(second);
+        await expect(second).toHaveURL(/\/create\/community-name$/);
+        await second.reload();
+        await expect(name).toHaveValue(other.title);
+        await second.goto("/profile");
+        await expect(second.getByText(DRAFT.title)).toHaveCount(1);
+        await expect(second.getByText(other.title)).toHaveCount(0);
+
+        await second.goto("/create/community-name");
+        await expect(name).toHaveValue(other.title);
+        await saveAndExit(second).click();
+        await question(second)
+          .getByRole("button", { name: words.proceed })
+          .click();
+        await expect(second).toHaveURL(/\/profile$/);
+        await expect(second.getByText(other.title)).toHaveCount(1);
+        await expectOneDraftInAccount(second, other.title);
+
+        // The same draft again, on the device that saved it.
+        await second.getByRole("button", { name: /^Continue/ }).click();
+        await expect(name).toHaveValue(other.title);
+        await saveAndExit(second).click();
+        await expect(second).toHaveURL(/\/profile$/);
+        await expectOneDraftInAccount(second, other.title);
+
+        // The first device never saw that save.
+        await saveAndExit(page).click();
+        await expect(question(page)).toBeVisible();
+        await question(page).getByRole("button", { name: "Close" }).click();
+        await expect(question(page)).toBeHidden();
+        await expectOneDraftInAccount(page, other.title);
+        expect(await browserDraftTitle(page)).toBe(DRAFT.title);
+      } finally {
+        await context.close();
+      }
+    });
+
+    test("a draft started before login asks after it, by keyboard at 390 and 1280", async ({
+      page,
+      browser,
+      browserName,
+    }, testInfo) => {
+      test.setTimeout(150_000);
+      const stamp = `${testInfo.project.name}-${testInfo.testId}-${Date.now()}`;
+      const email = `before-login-${stamp}@example.org`.toLowerCase();
+      await startAccount(page, email);
+      const sentAt = Date.now();
+
+      const context = await browser.newContext({
+        extraHTTPHeaders: { "x-forwarded-for": `e2e-guest-${stamp}` },
+      });
+      try {
+        const guest = await context.newPage();
+        await openPhotoStepAsGuest(guest, other);
+        await goHomeByLogo(guest);
+        const login = await openLoginFromHeader(guest);
+        await login.locator('input[type="email"]').fill(email);
+        // Only a save link may follow after half a minute. A login waits a whole one.
+        await guest.waitForTimeout(Math.max(0, sentAt + 61_000 - Date.now()));
+        await login
+          .getByRole("button", { name: loginCopy.sendMagicLink })
+          .click();
+        await expect(
+          guest.getByRole("dialog", { name: loginCopy.successTitle }),
+        ).toBeVisible();
+        await confirmLink(guest, await readLinkFor(email));
+        await expect(guest).toHaveURL(/\/profile$/);
+        await expect(guest.getByText(DRAFT.title)).toHaveCount(1);
+
+        await guest.goto("/create/community-name");
+        await expect(guest.getByRole("textbox").first()).toHaveValue(
+          other.title,
+        );
+        const keep = question(guest).getByRole("button", { name: words.keep });
+        const proceed = question(guest).getByRole("button", {
+          name: words.proceed,
+        });
+        for (const width of [390, 1280]) {
+          const height = 800;
+          await guest.setViewportSize({ width, height });
+          await saveAndExit(guest).press("Enter");
+          await expect(question(guest)).toBeVisible();
+          const cardWidth = async () =>
+            (await question(guest).boundingBox())!.width;
+          await expect.poll(cardWidth).toBe(width === 390 ? 390 : 560);
+          await guest.keyboard.press("Escape");
+          await expectBothDraftsKept(guest);
+
+          await saveAndExit(guest).press("Enter");
+          await keep.focus();
+          // Safari tabs past buttons unless a system setting is on.
+          if (browserName !== "webkit") {
+            await guest.keyboard.press("Tab");
+            await expect(proceed).toBeFocused();
+            await guest.keyboard.press("Shift+Tab");
+            await expect(keep).toBeFocused();
+          }
+          await guest.keyboard.press("Enter");
+          await expectBothDraftsKept(guest);
+        }
+
+        await saveAndExit(guest).press("Enter");
+        await proceed.press("Enter");
+        await expect(guest).toHaveURL(/\/profile$/);
+        await expectOneDraftInAccount(guest, other.title);
+        expect(await browserDraftTitle(guest)).toBeUndefined();
+      } finally {
+        await context.close();
+      }
+    });
   });
 });

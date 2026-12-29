@@ -17,8 +17,8 @@
     "credit": "From the Media Economies Design Lab at the University of Colorado Boulder"
   },
   "openingStatement": {
-    "paragraph1": "Too many groups end up with rules nobody chose, run by whoever set up the group chat. A few people do all the work and the first real disagreement splits the community in two.",
-    "paragraph2": "A group can choose its rules before the first fight chooses them for it."
+    "paragraph1": "Too many groups end up with rules nobody chose and are run by whoever set up the group chat. A few people do all the work and the first real disagreement splits the community in two.",
+    "paragraph2": "Your group can choose its rules before its first fight."
   },
   "history": {
     "heading": "The idea is old. Our first tries fell short",
@@ -61,7 +61,7 @@
         "accent": "brand",
         "body": [
           {
-            "text": "Cassandra Dana, Drew Hornbein, Vincent Russell and Nathan Schneider turned the templates into a small book, Community Rules. Nine structures to choose from, combine or react against."
+            "text": "Cassandra Dana, Drew Hornbein, Vincent Russell and Nathan Schneider turned the templates into a small book, Community Rules. It has nine structures to choose from, combine or react against."
           }
         ]
       },
@@ -110,31 +110,31 @@
     "cards": [
       {
         "tone": "yellow",
-        "question": "How do you talk?",
-        "line": "Where do members talk and where do you write things down?"
+        "question": ["How do", "you talk?"],
+        "line": "Where do members talk and where do you write things\u00a0down?"
       },
       {
         "tone": "teal",
-        "question": "Who belongs?",
-        "line": "How does someone join, take on a role and step away?"
+        "question": ["Who", "belongs?"],
+        "line": "How does someone join, take on a role and step\u00a0away?"
       },
       {
         "tone": "lavender",
-        "question": "How do you decide?",
-        "line": "Which decisions need everyone and which can one person make?"
+        "question": ["How do", "you decide?"],
+        "line": "Which decisions need everyone and which can one person\u00a0make?"
       },
       {
         "tone": "red",
-        "question": "What happens when you disagree?",
-        "line": "What do two members do when they clash? Who helps them?"
+        "question": ["What happens", "when", "you disagree?"],
+        "line": "What do two members do when they clash? Who helps\u00a0them?"
       }
     ],
     "wishHeading": "A good Rule stays short",
     "wishParagraphs": [
-      "Written rules can also become hard to change. They can favor whoever writes well and has the most time. Name who holds the keys to the bank account and the group chat. Say how the Rule changes and how someone can leave."
+      "Written rules can also become hard to change. They can favor whoever writes well and has the most time. Write down who can get into the bank account and who runs the group chat. Say how the Rule changes and how someone can\u00a0leave."
     ],
     "statsHeading": "What unwritten rules cost",
-    "statsSource": "From interviews with members of forty groups from April 2025 to February 2026.",
+    "statsSource": "From interviews with members of forty groups from April 2025 to February\u00a02026.",
     "stats": [
       {
         "value": "9 in 10",
@@ -155,11 +155,11 @@
     "body": "Organizers told us the old tool was confusing. They could not see their options, and writing a whole Rule at once felt like too much. So we sketched each idea and put it in front of organizers, founders and co-op developers. We ran a pilot with local mutual aid groups and co-ops and fixed whatever tripped people up. Now your options are laid out as agreements other communities use. You pick the ones that fit and write your Rule one part at a time."
   },
   "narrativeBlock": {
-    "heading": "What organizers gave, we give back",
+    "heading": "We give back to the organizers who helped us",
     "paragraphs": [
       "The study exists because organizers gave their time and their stories. They see the findings before anyone else. Each of their communities can have a workshop with us at no cost to them.",
-      "What it produced is shared. The tool is free for every community, and its code is open source under the GNU General Public License version 3. The guides, the zines and the findings are published under CC BY-SA 4.0, so you can copy them, adapt them and republish them. The agreements and templates are dedicated to the public domain under CC0, so the Rule your community writes from them belongs to your community alone. A tool that asks your community to be open should show how it works too.",
-      "Some things are not shared. The notes from each conversation stay private, and nothing a community tells us is quoted or used without its permission. Your Rule starts private. Only the people you invite can read it until you turn on a link that anyone can open. You can also export it and publish it yourself. With a community’s consent, and only then, what we learn in workshops goes back into the templates and guides for the next community.",
+      "We share what came out of the study. The tool is free for every community, and its code is open source under the GNU General Public License version 3. The guides, the zines and the findings are published under CC BY-SA 4.0, so you can copy them, adapt them and republish them. The agreements and templates are dedicated to the public domain under CC0, so the Rule your community writes from them belongs to your community alone. We ask your community to be open, so we should be open about how our tool works too.",
+      "Some things are not shared. The notes from each conversation stay private, and nothing a community tells us is quoted or used without its permission. Your Rule starts private. Only the people you invite can read it until you turn on a link that anyone can open. You can also export it and publish it yourself. We use what we learn in a workshop to improve the templates and guides for the next community, but only if the community we worked with agrees.",
       "You can download any Rule as Markdown, a plain text file. If your group writes code you can keep it in the same git repository."
     ],
     "addHeading": "Add to it",
@@ -170,8 +170,8 @@
   },
   "yourTurn": {
     "heading": "Every group has rules. Write yours down together",
-    "body": "Writing it down is practice too. Each time a community settles something together it gets better at running itself. The tool is free for every community and the kit is free for volunteer-run groups. Try it together. Then tell us how your community really works so the next version fits it better.",
-    "bodyWithoutKit": "Writing it down is practice too. Each time a community settles something together it gets better at running itself. The tool is free for every community. Try it together. Then tell us how your community really works so the next version fits it better.",
+    "body": "Writing a Rule together is also practice at making decisions together. Each time a community settles something together it gets better at running itself. The tool is free for every community and the kit is free for volunteer-run groups. Try it together. Then tell us how your community really works so the next version fits it better.",
+    "bodyWithoutKit": "Writing a Rule together is also practice at making decisions together. Each time a community settles something together it gets better at running itself. The tool is free for every community. Try it together. Then tell us how your community really works so the next version fits it better.",
     "createRule": "Create rule",
     "facilitator": "Talk to a facilitator",
     "facilitatorHref": "/workshops",

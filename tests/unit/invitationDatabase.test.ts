@@ -44,6 +44,7 @@ import {
   POST as INVITE,
 } from "../../app/api/rules/[id]/stakeholders/route";
 import { POST as RESEND } from "../../app/api/rules/[id]/stakeholders/[stakeholderId]/resend/route";
+import { onThrowawayDatabase } from "../utils/throwawayDatabase";
 
 /**
  * Limits and repeated saves against stored rows, which mocks cannot count.
@@ -53,6 +54,8 @@ describe.skipIf(databaseUrl === "")("Invitations on Postgres", () => {
   let owner: { id: string; email: string };
   let neighbor: { id: string; email: string };
   let network: string;
+  /** Only then is there something to clear away, and a database to do it in. */
+  let started = false;
 
   const document = {
     zebra: { list: [1, 2.5, { b: null, a: "é" }], on: true },
@@ -77,13 +80,20 @@ describe.skipIf(databaseUrl === "")("Invitations on Postgres", () => {
     );
   }
 
-  function saveDraft(stakeholderEmails: string[]) {
+  function saveDraft(
+    stakeholderEmails: string[],
+    serverDraftRevision?: string,
+  ) {
     return SAVE(
       new NextRequest("https://x.test/api/drafts/me", {
         method: "PUT",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
-          payload: { title: "Juniper Street", stakeholderEmails },
+          payload: {
+            title: "Juniper Street",
+            stakeholderEmails,
+            serverDraftRevision,
+          },
         }),
       }),
       undefined,
@@ -128,6 +138,20 @@ describe.skipIf(databaseUrl === "")("Invitations on Postgres", () => {
   }
 
   const mailedTo = () => sendInviteMock.mock.calls.map(([mail]) => mail.to);
+  const mailedAgreement = () =>
+    sendInviteMock.mock.calls.map(([mail]) => mail.agreement);
+
+  /** The owner fills in "Your community agreed to it on…" on the Rule. */
+  async function agree(ruleId: string, date: string | null, changed = false) {
+    await prisma.publishedRule.update({
+      where: { id: ruleId },
+      data: {
+        agreementRecordedAt: new Date(),
+        agreementDate: date,
+        agreementChanged: changed,
+      },
+    });
+  }
 
   function storedRule(readers = 0, invitedAt = new Date()) {
     return prisma.publishedRule.create({
@@ -148,27 +172,30 @@ describe.skipIf(databaseUrl === "")("Invitations on Postgres", () => {
   }
 
   beforeEach(async () => {
-    const { hostname } = new URL(databaseUrl);
-    if (hostname !== "127.0.0.1" && hostname !== "localhost") {
-      throw new Error("TEST_DATABASE_URL must point at this machine.");
-    }
+    started = false;
     vi.stubEnv("CLOUDRON_POSTGRESQL_URL", databaseUrl);
     vi.stubEnv("SESSION_SECRET", "test-pepper-16chars");
     const suffix = randomUUID().slice(0, 8);
     owner = { id: `owner-${suffix}`, email: `owner-${suffix}@example.org` };
     neighbor = { id: `next-${suffix}`, email: `next-${suffix}@example.org` };
     network = `network-${suffix}`;
-    await prisma.user.createMany({ data: [owner, neighbor] });
+    await onThrowawayDatabase(prisma, databaseUrl, (tx) =>
+      tx.user.createMany({ data: [owner, neighbor] }),
+    );
+    started = true;
     getSessionUserMock.mockResolvedValue(owner);
     sendInviteMock.mockReset();
     sendInviteMock.mockResolvedValue(undefined);
   });
 
   afterEach(async () => {
-    const ids = [owner.id, neighbor.id];
-    await prisma.publishedRule.deleteMany({ where: { userId: { in: ids } } });
-    await prisma.user.deleteMany({ where: { id: { in: ids } } });
     vi.unstubAllEnvs();
+    if (!started) return;
+    const ids = [owner.id, neighbor.id];
+    await onThrowawayDatabase(prisma, databaseUrl, async (tx) => {
+      await tx.publishedRule.deleteMany({ where: { userId: { in: ids } } });
+      await tx.user.deleteMany({ where: { id: { in: ids } } });
+    });
   });
 
   afterAll(() => prisma.$disconnect());
@@ -250,7 +277,8 @@ describe.skipIf(databaseUrl === "")("Invitations on Postgres", () => {
       new NextRequest("https://x.test/api/drafts/me"),
       undefined,
     );
-    const { stakeholderEmails } = (await restored.json()).draft.payload;
+    const { payload, updatedAt } = (await restored.json()).draft;
+    const { stakeholderEmails } = payload;
 
     const { added, overLimit } = parseInvitePaste(
       "last@example.org, one-more@example.org",
@@ -262,7 +290,7 @@ describe.skipIf(databaseUrl === "")("Invitations on Postgres", () => {
     expect(overLimit).toEqual(["one-more@example.org"]);
 
     const list = [...stakeholderEmails, ...added];
-    expect((await saveDraft(list)).status).toBe(200);
+    expect((await saveDraft(list, updatedAt)).status).toBe(200);
     const res = await publish(list);
 
     expect(res.status).toBe(200);
@@ -374,7 +402,10 @@ describe.skipIf(databaseUrl === "")("Invitations on Postgres", () => {
       expect(await statuses(second.rule.id)).toEqual({
         "rosa@example.org": "pending",
       });
-      expect(mailedTo().sort()).toEqual(["dev@example.org", "rosa@example.org"]);
+      expect(mailedTo().sort()).toEqual([
+        "dev@example.org",
+        "rosa@example.org",
+      ]);
     });
 
     it("saves one Rule when two presses arrive together", async () => {
@@ -412,6 +443,28 @@ describe.skipIf(databaseUrl === "")("Invitations on Postgres", () => {
 
       expect(await (await finish).json()).not.toHaveProperty("failedEmails");
       expect(mailedTo().sort()).toEqual(waiting);
+    });
+
+    it("tells the people still waiting that the community agreed in the meantime", async () => {
+      const first = Array.from({ length: 5 }, (_, i) => `p${i}@example.org`);
+      let release!: () => void;
+      const held = new Promise<void>((resolve) => (release = resolve));
+      sendInviteMock.mockImplementation(() => held);
+      const finish = publish([...first, "last@example.org"]);
+      await vi.waitFor(() => expect(sendInviteMock).toHaveBeenCalledTimes(5));
+
+      const { id } = await prisma.publishedRule.findFirstOrThrow({
+        where: { userId: owner.id },
+      });
+      await agree(id, "25 April 2027");
+      release();
+      await finish;
+
+      expect(mailedTo()[5]).toBe("last@example.org");
+      expect(mailedAgreement()).toEqual([
+        ...first.map(() => ({ recorded: false, date: null, changed: false })),
+        { recorded: true, date: "25 April 2027", changed: false },
+      ]);
     });
 
     it("refuses a resend until the first mail is settled", async () => {
@@ -469,15 +522,42 @@ describe.skipIf(databaseUrl === "")("Invitations on Postgres", () => {
       });
 
     await markedAgo(30_000);
-    expect(await statuses(rule.id)).toEqual({ "reader-0@example.org": "sending" });
+    expect(await statuses(rule.id)).toEqual({
+      "reader-0@example.org": "sending",
+    });
     expect((await invite(rule.id, "reader-0@example.org")).status).toBe(409);
 
     await markedAgo(61_000);
-    expect(await statuses(rule.id)).toEqual({ "reader-0@example.org": "unsent" });
+    expect(await statuses(rule.id)).toEqual({
+      "reader-0@example.org": "unsent",
+    });
     expect((await invite(rule.id, "reader-0@example.org")).status).toBe(201);
 
-    expect(await statuses(rule.id)).toEqual({ "reader-0@example.org": "pending" });
+    expect(await statuses(rule.id)).toEqual({
+      "reader-0@example.org": "pending",
+    });
     expect(sendInviteMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("says in a second try and in a resend what is agreed by then", async () => {
+    const rule = await storedRule();
+    sendInviteMock.mockRejectedValueOnce(new Error("refused"));
+    expect((await invite(rule.id, "rosa@example.org")).status).toBe(502);
+
+    await agree(rule.id, null);
+    expect((await invite(rule.id, "rosa@example.org")).status).toBe(201);
+
+    await agree(rule.id, "25 April 2027", true);
+    const row = await prisma.ruleStakeholder.findFirstOrThrow({
+      where: { ruleId: rule.id },
+    });
+    expect((await resend(rule.id, row.id)).status).toBe(200);
+
+    expect(mailedAgreement()).toEqual([
+      { recorded: false, date: null, changed: false },
+      { recorded: true, date: null, changed: false },
+      { recorded: true, date: "25 April 2027", changed: true },
+    ]);
   });
 
   it("keeps the earlier link when a resend could not be mailed", async () => {

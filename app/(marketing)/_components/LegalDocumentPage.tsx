@@ -17,6 +17,7 @@ import {
 import { getAssetPath, pageBannerArtPath } from "../../../lib/assetUtils";
 import Button from "../../components/buttons/Button";
 import ContentBanner from "../../components/sections/ContentBanner";
+import SectionBar from "../../components/navigation/SectionBar";
 import LegalAskOrganizerLink from "./LegalAskOrganizerLink";
 import LegalCreateRuleLink from "./LegalCreateRuleLink";
 
@@ -26,11 +27,11 @@ type LegalDocumentPageProps = {
   page: LegalDocumentMessages;
 };
 
-const INLINE_LINK = /\[([^\]]+)\]\(([^)]+)\)/g;
+const INLINE_MARK = /\[([^\]]+)\]\(([^)]+)\)|\*\*([^*]+)\*\*/g;
 
-/** One blank line of text apart, as drawn, at every type size. */
+/** One blank line of text apart, as drawn. */
 const ARTICLE_COLUMN_CLASS =
-  "page-measure flex flex-col gap-[1lh] text-medium-paragraph md:text-large-paragraph lg:text-x-large-paragraph xl:text-xx-large-paragraph";
+  "page-measure flex flex-col gap-[1lh] text-medium-paragraph wrap-anywhere";
 
 /** The cookie page has no art of its own in the design. */
 const BANNER_ART = {
@@ -41,9 +42,10 @@ const BANNER_ART = {
 } as const;
 
 const HEADING_CLASS =
-  "font-bricolage-grotesque font-bold md:text-small-heading lg:text-large-heading xl:text-xx-large-heading";
+  "font-bricolage-grotesque text-x-small-heading";
 
-const LINK_CLASS = "underline decoration-solid underline-offset-2";
+const LINK_CLASS =
+  "underline decoration-solid underline-offset-2 focus-visible:rounded-[var(--radius-100)] focus-visible:outline-none focus-visible:shadow-[var(--shadow-focus-invert)]";
 
 function isSafeHref(href: string): boolean {
   return (
@@ -59,16 +61,24 @@ function LegalInlineText({ text }: { text: string }) {
   let lastIndex = 0;
   let key = 0;
 
-  for (const match of text.matchAll(INLINE_LINK)) {
+  for (const match of text.matchAll(INLINE_MARK)) {
     const matchIndex = match.index ?? 0;
     if (matchIndex > lastIndex) {
       nodes.push(text.slice(lastIndex, matchIndex));
     }
 
-    const label = match[1];
-    const href = match[2];
-    if (href === "dialog:ask-organizer") {
-      nodes.push(<LegalAskOrganizerLink key={key} label={label} />);
+    const [, label, href, bold] = match;
+    if (bold) {
+      nodes.push(<strong key={key}>{bold}</strong>);
+      key += 1;
+    } else if (href === "dialog:ask-organizer") {
+      nodes.push(
+        <LegalAskOrganizerLink
+          key={key}
+          label={label}
+          className={LINK_CLASS}
+        />,
+      );
       key += 1;
     } else if (href === CREATE_ROUTES.createFirstStep) {
       nodes.push(
@@ -159,6 +169,10 @@ export default async function LegalDocumentPage({
   const day =
     slug === "cookies" ? (page.banner.date ?? null) : pageLiveDate(slug);
   const post = buildLegalSyntheticPost(slug, page, day);
+  const menuSections = page.sections.map(({ heading }, index) => ({
+    id: `section-${index}`,
+    label: heading,
+  }));
 
   const structuredData = {
     "@context": "https://schema.org",
@@ -218,6 +232,14 @@ export default async function LegalDocumentPage({
           }
         />
 
+        {slug === "cookies" ? null : (
+          <SectionBar
+            sections={menuSections}
+            align="measure"
+            palette="inverse"
+          />
+        )}
+
         <article
           className="page-container relative z-10 pb-[var(--space-1200)] pt-[var(--space-600)] md:pb-[var(--space-2400)] md:pt-[var(--space-1200)] xl:pb-[var(--space-3000)]"
           data-node-id="19003:23574"
@@ -233,9 +255,11 @@ export default async function LegalDocumentPage({
               </div>
             ) : null}
 
-            {page.sections.map((section) => (
+            {page.sections.map((section, index) => (
               <section key={section.heading} data-name="TextBlock">
-                <h2 className={HEADING_CLASS}>{section.heading}</h2>
+                <h2 id={menuSections[index].id} className={HEADING_CLASS}>
+                  {section.heading}
+                </h2>
                 <div className="flex flex-col gap-[1lh]">
                   {shownParagraphs(section.paragraphs).map((paragraph) => (
                     <p key={paragraph}>
@@ -251,10 +275,15 @@ export default async function LegalDocumentPage({
         {page.closing ? (
           <div className="page-container pb-[var(--space-1200)] lg:pb-[var(--space-1800)]">
             <div className="page-measure flex flex-col items-start gap-[var(--space-400)] rounded-[var(--radius-500)] border border-[var(--color-content-invert-primary)] p-[var(--space-800)]">
-              <p className="text-large-paragraph lg:text-x-large-paragraph">
+              <p className="text-medium-paragraph">
                 {page.closing.text}
               </p>
-              <Button href={page.closing.href} palette="inverse" size="large">
+              <Button
+                href={page.closing.href}
+                palette="inverse"
+                size="large"
+                className="max-w-full text-center max-md:whitespace-normal"
+              >
                 {page.closing.button}
               </Button>
             </div>

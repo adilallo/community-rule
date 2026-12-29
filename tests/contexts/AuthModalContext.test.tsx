@@ -100,6 +100,9 @@ function LoginTrigger() {
       >
         Open invite login
       </button>
+      <button type="button" onClick={() => openLogin({ variant: "share" })}>
+        Open Share login
+      </button>
       <button
         type="button"
         onClick={() =>
@@ -238,9 +241,10 @@ describe("AuthModalProvider (header overlay)", () => {
       await user.click(
         screen.getByRole("button", { name: /open save and exit/i }),
       );
-      await user.click(
-        await screen.findByRole("button", { name: /leave without an email/i }),
-      );
+      const [leave] = await screen.findAllByRole("button", {
+        name: /leave without an email/i,
+      });
+      await user.click(leave);
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
       expect(screen.getByText("Left the flow: 1")).toBeInTheDocument();
     });
@@ -381,5 +385,24 @@ describe("AuthModalProvider (header overlay)", () => {
     });
     expect(setTransferPendingFlag).toHaveBeenCalledWith(sentSaveId());
     window.localStorage.removeItem("create-flow-anonymous");
+  });
+
+  it("goes back to the Rule from the login that Share opens", async () => {
+    const user = userEvent.setup();
+    renderWithProviders(
+      <Suspense fallback={null}>
+        <LoginTrigger />
+      </Suspense>,
+    );
+    await user.click(screen.getByRole("button", { name: "Open Share login" }));
+    expect(
+      await screen.findByRole("dialog", { name: "Log in to share this Rule" }),
+    ).toBeInTheDocument();
+    await user.click(
+      screen.getAllByRole("button", { name: "← Back to your Rule" })[0],
+    );
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
   });
 });

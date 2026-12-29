@@ -1,8 +1,8 @@
 import communicationMessages from "../../messages/en/create/customRule/communication.json";
 import conflictManagementMessages from "../../messages/en/create/customRule/conflictManagement.json";
-import coreValuesMessages from "../../messages/en/create/customRule/coreValues.json";
 import decisionApproachesMessages from "../../messages/en/create/customRule/decisionApproaches.json";
 import membershipMessages from "../../messages/en/create/customRule/membership.json";
+import { SAVED_CORE_VALUES } from "./savedCoreValues";
 import type { TemplateFacetGroupKey } from "./templateReviewMapping";
 import type {
   CommunicationMethodDetailEntry,
@@ -14,9 +14,8 @@ import type {
 } from "../../app/(app)/create/types";
 
 /**
- * Catalog copy for method/value sections. Generate draft inserts these into
- * empty creation-modal fields. Publish keeps blank parts blank — it does not
- * fill library text the pen holder never wrote.
+ * The library's words. A library agreement opens with them, and Generate draft
+ * puts a value's into its empty fields. Publish keeps blank parts blank.
  */
 type CustomRuleMethodRow = {
   id: string;
@@ -159,20 +158,6 @@ export function decisionApproachPresetFor(
   return entry;
 }
 
-/** Catalog scopes/consensus kept; text fields start empty for Generate draft. */
-export function emptyDecisionApproachTextFields(
-  preset: DecisionApproachDetailEntry,
-): DecisionApproachDetailEntry {
-  return {
-    ...preset,
-    corePrinciple: "",
-    stepByStepInstructions: "",
-    objectionsDeadlocks: "",
-    applicableScope: [...preset.applicableScope],
-    selectedApplicableScope: [...preset.selectedApplicableScope],
-  };
-}
-
 export function emptyDecisionApproachDetails(): DecisionApproachDetailEntry {
   return {
     corePrinciple: "",
@@ -210,64 +195,30 @@ export function emptyConflictManagementDetails(): ConflictManagementDetailEntry 
 /**
  * Preset meaning/signals for a core value chip. Used by Generate draft and
  * by publish/display merge when the author has not saved an override.
- *
- * Lookup order:
- * 1. Numeric chip id → 1-based index into `coreValues.json` `values[]`
- *    (matches `CoreValuesSelectScreen` chip ids).
- * 2. Otherwise → empty (bespoke / template-derived chip with no preset).
+ * Empty for a value the community wrote.
  */
 export function coreValuePresetFor(chipId: string): CoreValueDetailEntry {
-  const values = (coreValuesMessages as { values?: unknown }).values;
-  if (!Array.isArray(values)) return { meaning: "", signals: "" };
-  for (const row of values) {
-    if (!row || typeof row !== "object") continue;
-    const o = row as Record<string, unknown>;
-    if (o.id !== chipId) continue;
-    return {
-      meaning: asString(o.meaning),
-      signals: asString(o.signals),
-    };
-  }
-  return { meaning: "", signals: "" };
+  return coreValueDetails(SAVED_CORE_VALUES.find(({ id }) => id === chipId));
+}
+
+function coreValueDetails(
+  row: CoreValueDetailEntry | undefined,
+): CoreValueDetailEntry {
+  return { meaning: row?.meaning ?? "", signals: row?.signals ?? "" };
+}
+
+function savedCoreValueByLabel(label: string) {
+  return SAVED_CORE_VALUES.find((row) => row.label === label.trim());
 }
 
 /** Preset chip id for a core value label, or `null` when the label is bespoke. */
 export function resolveCoreValueChipIdFromLabel(label: string): string | null {
-  const t = label.trim();
-  if (!t) return null;
-  const values = (coreValuesMessages as { values?: unknown }).values;
-  if (!Array.isArray(values)) return null;
-  for (const row of values) {
-    if (!row || typeof row !== "object") continue;
-    const o = row as Record<string, unknown>;
-    if (typeof o.label === "string" && o.label.trim() === t && typeof o.id === "string") {
-      return o.id;
-    }
-  }
-  return null;
+  return savedCoreValueByLabel(label)?.id ?? null;
 }
 
 /** Match `coreValues.json` row by trimmed label (custom chip id / drift fallbacks). */
-export function coreValuePresetForLabel(label: string): CoreValueDetailEntry {
-  const t = label.trim();
-  if (!t) return { meaning: "", signals: "" };
-  const values = (coreValuesMessages as { values?: unknown }).values;
-  if (!Array.isArray(values)) return { meaning: "", signals: "" };
-  for (const row of values) {
-    if (typeof row === "string") {
-      if (row.trim() === t) return { meaning: "", signals: "" };
-      continue;
-    }
-    if (!row || typeof row !== "object") continue;
-    const o = row as Record<string, unknown>;
-    if (typeof o.label === "string" && o.label.trim() === t) {
-      return {
-        meaning: asString(o.meaning),
-        signals: asString(o.signals),
-      };
-    }
-  }
-  return { meaning: "", signals: "" };
+function coreValuePresetForLabel(label: string): CoreValueDetailEntry {
+  return coreValueDetails(savedCoreValueByLabel(label));
 }
 
 /**

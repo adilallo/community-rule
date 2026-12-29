@@ -54,6 +54,11 @@ export interface UploadProps {
    */
   fullWidth?: boolean;
   /**
+   * `medium` in a dialog, where every button is 38 tall.
+   * @default "large"
+   */
+  buttonSize?: "medium" | "large";
+  /**
    * Additional CSS classes
    */
   className?: string;
@@ -69,6 +74,7 @@ export interface UploadViewProps {
   uploadButtonLabel: string;
   previewSrc?: string;
   previewAlt: string;
+  onPreviewError: () => void;
   fileName?: string;
   onClick?: () => void;
   onDragOver: (_event: React.DragEvent<HTMLDivElement>) => void;
@@ -76,5 +82,6 @@ export interface UploadViewProps {
   onDrop: (_event: React.DragEvent<HTMLDivElement>) => void;
   statusMessage?: string;
   fullWidth?: boolean;
+  buttonSize: "medium" | "large";
   className: string;
 }

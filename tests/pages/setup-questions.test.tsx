@@ -38,7 +38,8 @@ describe("Create flow setup-questions page", () => {
 
     for (const question of copy.questions) {
       const checkbox = screen.getByRole("checkbox", { name: question.label });
-      expect(checkbox).toHaveAttribute("aria-checked", "false");
+      expect(checkbox).not.toBeChecked();
+      expect(checkbox).toHaveAccessibleDescription(question.help);
       expect(screen.getByText(question.help)).toBeInTheDocument();
     }
     expect(copy.questions).toHaveLength(6);
@@ -56,12 +57,12 @@ describe("Create flow setup-questions page", () => {
     );
     expect(
       screen.getByRole("checkbox", { name: copy.questions[2].label }),
-    ).toHaveAttribute("aria-checked", "true");
+    ).toBeChecked();
 
     await user.click(screen.getByText(copy.questions[0].help));
     expect(
       screen.getByRole("checkbox", { name: copy.questions[0].label }),
-    ).toHaveAttribute("aria-checked", "true");
+    ).toBeChecked();
   });
 
   it("restores ticked answers from the draft", () => {
@@ -73,10 +74,10 @@ describe("Create flow setup-questions page", () => {
 
     expect(
       screen.getByRole("checkbox", { name: copy.questions[2].label }),
-    ).toHaveAttribute("aria-checked", "true");
+    ).toBeChecked();
     expect(
       screen.getByRole("checkbox", { name: copy.questions[3].label }),
-    ).toHaveAttribute("aria-checked", "false");
+    ).not.toBeChecked();
   });
 
   it("does not ask about police, immigration enforcement, or protest", () => {

@@ -75,6 +75,7 @@ describe("Profile after Save and exit", () => {
     fetchServerDraftForProfile.mockResolvedValue(freshDraft);
     draftSavedMessage.leave();
     const saved = messages.pages.profile.draftSavedTitle;
+    const how = messages.pages.profile.draftSavedDescription;
     const first = render(
       <StrictMode>
         <ProfilePageClient />
@@ -84,10 +85,12 @@ describe("Profile after Save and exit", () => {
       await screen.findByRole("button", { name: "Continue Fresh draft" }),
     ).toBeVisible();
     expect(screen.getByText(saved)).toBeVisible();
+    expect(screen.getByText(how)).toBeVisible();
     first.unmount();
     render(<ProfilePageClient />);
     await screen.findByRole("button", { name: "Continue Fresh draft" });
     expect(screen.queryByText(saved)).not.toBeInTheDocument();
+    expect(screen.queryByText(how)).not.toBeInTheDocument();
   });
 });
 
@@ -111,6 +114,32 @@ describe("Profile continue draft", () => {
       JSON.parse(localStorage.getItem(CREATE_FLOW_ANONYMOUS_KEY) ?? "{}"),
     ).toEqual(freshDraft.state);
     expect(fetchServerDraftForProfile).toHaveBeenCalledTimes(2);
+  });
+
+  test("opens changes to a finished Rule on that Rule", async () => {
+    signedInProfile();
+    const edit: ServerDraftForProfile = {
+      hasDraft: true,
+      updatedAt: "2026-02-01T00:00:00.000Z",
+      state: {
+        title: "Fern Street Farm",
+        currentStep: "final-review",
+        editingPublishedRuleId: "rule-1",
+      },
+    };
+    fetchServerDraftForProfile.mockResolvedValue(edit);
+    render(<ProfilePageClient />);
+
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Continue Fern Street Farm" }),
+    );
+
+    await waitFor(() => {
+      expect(testRouter.push).toHaveBeenCalledWith("/create/edit-rule");
+    });
+    expect(
+      JSON.parse(localStorage.getItem(CREATE_FLOW_ANONYMOUS_KEY) ?? "{}"),
+    ).toEqual(edit.state);
   });
 
   test("asks to replace when the browser matches the loaded card but the server draft changed", async () => {

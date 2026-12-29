@@ -8,7 +8,7 @@ import {
   methodCardHasNoWords,
   methodCardPartHasWords,
   methodCardPartIds,
-  openMethodCardWorkingCopy,
+  savedMethodCard,
 } from "./methodCardWorkingCopy";
 import type { TemplateFacetGroupKey } from "./templateReviewMapping";
 
@@ -95,9 +95,7 @@ export function finalReviewChipBlocksContinue(
   if (groupKey === "coreValues") {
     return !valueHasMeaning(state, overrideKey);
   }
-  return methodCardHasNoWords(
-    openMethodCardWorkingCopy(state, groupKey, overrideKey),
-  );
+  return methodCardHasNoWords(savedMethodCard(state, groupKey, overrideKey));
 }
 
 /** Chip labels that still need words before Continue. */
@@ -131,7 +129,7 @@ export function finalReviewEmptySections(state: CreateFlowState): {
   for (const row of buildFinalReviewCategoryRowsDetailed(state, LABEL_NAMES)) {
     for (const { groupKey, overrideKey, label } of row.entries) {
       if (!groupKey || groupKey === "coreValues" || !overrideKey) continue;
-      const card = openMethodCardWorkingCopy(state, groupKey, overrideKey);
+      const card = savedMethodCard(state, groupKey, overrideKey);
       if (methodCardHasNoWords(card)) continue;
       const empty = methodCardPartIds(card).filter(
         (partId) => !methodCardPartHasWords(card, partId),

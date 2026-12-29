@@ -1,5 +1,6 @@
 import type { RuleAgreement } from "../ruleAgreement";
-import { parseRuleAgreement } from "../ruleAgreement";
+import { emptyRuleAgreement, parseRuleAgreement } from "../ruleAgreement";
+import type { PublishedRuleDetailForClient } from "./api";
 import type { CopiedNameHit } from "./copiedRuleDocument";
 import type { RuleExportSource } from "./ruleExportModel";
 
@@ -10,6 +11,12 @@ import type { RuleExportSource } from "./ruleExportModel";
  * readers to `/invite/[id]`.
  */
 export const CREATE_FLOW_LAST_PUBLISHED_KEY = "createFlow.lastPublished";
+
+/**
+ * Sent on `window` after a write, so a page already showing the finished Rule
+ * redraws. Clearing sends nothing: the page someone is leaving stays as it is.
+ */
+export const LAST_PUBLISHED_WRITTEN_EVENT = "createFlow.lastPublishedWritten";
 
 export const GUEST_COMPLETED_BANNER = {
   claimHint: "claimHint",
@@ -47,6 +54,7 @@ export function storedRuleToExportSource(
     agreementRecorded: stored.agreement?.recorded ?? false,
     agreementDate: stored.agreement?.date ?? null,
     agreementHow: stored.agreement?.how ?? null,
+    agreementChanged: stored.agreement?.changed ?? false,
   };
 }
 
@@ -61,9 +69,37 @@ export function finishedAtIso(value: unknown): string | undefined {
   return undefined;
 }
 
+/** Null when the Rule holds no document, so there is nothing to show or edit. */
+export function storedRuleFromDetail(
+  rule: PublishedRuleDetailForClient,
+): StoredLastPublishedRule | null {
+  const { document } = rule;
+  if (
+    document === null ||
+    typeof document !== "object" ||
+    Array.isArray(document)
+  ) {
+    return null;
+  }
+  const finishedAt = finishedAtIso(rule.createdAt);
+  const { ownerEmail } = rule;
+  return {
+    id: rule.id,
+    title: rule.title,
+    summary: rule.summary,
+    document: document as Record<string, unknown>,
+    ...(finishedAt ? { finishedAt } : {}),
+    ...(typeof ownerEmail === "string" || ownerEmail === null
+      ? { ownerEmail }
+      : {}),
+    agreement: rule.agreement ?? emptyRuleAgreement(),
+  };
+}
+
 export function writeLastPublishedRule(data: StoredLastPublishedRule): void {
   if (typeof sessionStorage === "undefined") return;
   sessionStorage.setItem(CREATE_FLOW_LAST_PUBLISHED_KEY, JSON.stringify(data));
+  window.dispatchEvent(new Event(LAST_PUBLISHED_WRITTEN_EVENT));
 }
 
 export function clearLastPublishedRule(): void {
@@ -114,6 +150,10 @@ export function readLastPublishedRule(): StoredLastPublishedRule | null {
         copiedNameHit = {
           categoryName: hit.categoryName,
           entryTitle: hit.entryTitle,
+          ...(typeof hit.lines === "number" ? { lines: hit.lines } : {}),
+          ...(typeof hit.name === "string" ? { name: hit.name } : {}),
+          isOneEntry: hit.isOneEntry === true,
+          namesPeople: hit.namesPeople === true,
         };
       }
     }

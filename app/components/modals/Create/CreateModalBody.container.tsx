@@ -9,15 +9,18 @@
 
 import { memo } from "react";
 import { CreateModalBodyView } from "./CreateModalBody.view";
+import { useFadesIn } from "./useFadesIn";
 import { useMoreBelow } from "./useMoreBelow";
 import type { CreateModalBodyProps } from "./CreateModalBody.types";
 
 const CreateModalBodyContainer = memo<CreateModalBodyProps>((props) => {
   const { endRef, hasMore, scrolls } = useMoreBelow();
+  const fadesIn = useFadesIn(props.section);
 
   return (
     <CreateModalBodyView
       {...props}
+      fadesIn={fadesIn}
       hasMore={hasMore}
       scrolls={scrolls}
       endRef={endRef}

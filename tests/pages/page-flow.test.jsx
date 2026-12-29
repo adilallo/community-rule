@@ -40,7 +40,7 @@ describe("Page Flow Integration", () => {
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
     expect(
       screen.getByText(
-        "Settle four things early. Agree how you talk, who belongs, how you decide and what happens when you disagree. Write yours down together.",
+        "Settle four things early. Agree how you talk, who belongs, how you decide and what happens when you disagree. Write your answers down together.",
       ),
     ).toBeInTheDocument();
     const ctaButtons = screen.getAllByRole("link", {
@@ -51,7 +51,7 @@ describe("Page Flow Integration", () => {
     await waitFor(() => {
       expect(screen.getByAltText("Food Not Bombs")).toBeInTheDocument();
     });
-    expect(screen.getByAltText("Boulder Street Medics")).toBeInTheDocument();
+    expect(screen.getByAltText("Boulder County Street Medics")).toBeInTheDocument();
     expect(screen.getByAltText("Mutual Aid Colorado")).toBeInTheDocument();
     expect(screen.queryByAltText("Start COOP")).not.toBeInTheDocument();
 

@@ -1,4 +1,4 @@
-import { Suspense, type ComponentProps } from "react";
+import { startTransition, Suspense, type ComponentProps } from "react";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { renderToString } from "react-dom/server";
 import { act, render, screen, waitFor } from "@testing-library/react";
@@ -195,7 +195,7 @@ describe("LoginForm", () => {
       screen.getByText(/we sent a login link to pat@example.com/i),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(/it works once, within 60 minutes/i),
+      screen.getByText(/the link works once and expires in 60 minutes\./i),
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /^close$/i })).toBeInTheDocument();
     expect(
@@ -282,7 +282,12 @@ describe("LoginForm", () => {
     expect(onSent).not.toHaveBeenCalled();
 
     await user.click(screen.getByRole("button", send));
-    await waitFor(() => expect(onSent).toHaveBeenCalledWith("new@b.co"));
+    await waitFor(() =>
+      expect(onSent).toHaveBeenCalledWith("new@b.co", {
+        ...stored,
+        communitySaveEmail: "new@b.co",
+      }),
+    );
     for (const [address, , draft] of vi.mocked(requestMagicLink).mock.calls) {
       expect(address).toBe("new@b.co");
       expect(draft).toEqual({ ...stored, communitySaveEmail: "new@b.co" });
@@ -292,7 +297,10 @@ describe("LoginForm", () => {
     ).toEqual(stored);
   });
 
-  it("keepRule variant claims without attaching a create-flow draft", async () => {
+  it.each([
+    ["keepRule", "Log in to keep this Rule on your profile"],
+    ["share", "Log in to share this Rule"],
+  ] as const)("%s variant attaches no create-flow draft", async (variant, title) => {
     const user = userEvent.setup();
     window.localStorage.setItem(
       "create-flow-anonymous",
@@ -302,16 +310,12 @@ describe("LoginForm", () => {
     renderWithProviders(
       <Suspense fallback={null}>
         <LoginForm
-          variant="keepRule"
+          variant={variant}
           magicLinkNextPath="/create/completed"
         />
       </Suspense>,
     );
-    expect(
-      screen.getByRole("heading", {
-        name: /log in to keep this rule on your profile/i,
-      }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: title })).toBeInTheDocument();
     await user.type(
       screen.getByRole("textbox", { name: /email address/i }),
       "guest@example.com",
@@ -404,8 +408,14 @@ describe("LoginForm", () => {
         />
       </Suspense>,
     );
-    await userEvent.setup().click(screen.getByRole("button", leave));
+    // One for phones and one for wider screens; the page shows one at a time.
+    const user = userEvent.setup();
+    const [line, button, ...rest] = screen.getAllByRole("button", leave);
+    expect(rest).toHaveLength(0);
+    await user.click(line);
     expect(onDismiss).toHaveBeenCalledTimes(1);
+    await user.click(button);
+    expect(onDismiss).toHaveBeenCalledTimes(2);
     expect(onSent).not.toHaveBeenCalled();
   });
 
@@ -575,6 +585,31 @@ describe("LoginForm", () => {
     expect(
       screen.getByRole("button", { name: /log out and continue/i }),
     ).toBeEnabled();
+  });
+
+  it("says Opening after a log out until the page is there", async () => {
+    let arrive = () => {};
+    navMock.push.mockImplementation(() =>
+      startTransition(() => new Promise<void>((resolve) => (arrive = resolve))),
+    );
+    navMock.searchParams = new URLSearchParams({
+      error: "stakeholder_wrong_account",
+      next: "/invite/confirm?token=abcdefghijkl",
+    });
+    renderLoginForm({ wrongAccount: WRONG_ACCOUNT });
+    await userEvent.click(
+      screen.getByRole("button", { name: /log out and continue/i }),
+    );
+    const opening = await screen.findByRole("button", { name: "Opening" });
+    expect(opening).toHaveAttribute("aria-busy", "true");
+    expect(opening).toHaveFocus();
+    await userEvent.click(opening);
+    expect(logout).toHaveBeenCalledTimes(1);
+
+    await act(async () => arrive());
+    expect(
+      screen.getByRole("button", { name: /log out and continue/i }),
+    ).not.toHaveAttribute("aria-busy");
   });
 
   it("does not name anyone from the address", () => {

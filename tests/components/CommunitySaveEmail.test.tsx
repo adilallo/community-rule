@@ -79,7 +79,10 @@ describe("community-save email", () => {
     fireEvent.change(input, { target: { value: "not-an-email" } });
     fireEvent.click(screen.getByRole("button", { name: "Send the link" }));
 
-    expect(await screen.findByText(errorCopy)).toBeInTheDocument();
+    const error = await screen.findByText(errorCopy);
+    expect(error.previousElementSibling).toHaveTextContent(/^This is optional/);
+    expect(error.previousElementSibling).toHaveClass("invisible");
+    expect(error.previousElementSibling).toHaveAttribute("aria-hidden", "true");
     expect(screen.getByRole("button", { name: "Send the link" })).toHaveAttribute(
       "formnovalidate",
     );
@@ -106,7 +109,7 @@ describe("community-save email", () => {
     renderSaveStep();
     expect(
       await screen.findByText(
-        /^This is optional\..* You can use a shared inbox\. Everyone who can open it can edit the Rule\.$/,
+        /^This is optional\..* We delete it thirty days after you finish unless you log in\. You can use a shared inbox\. Everyone who can open it can edit the Rule\.$/,
       ),
     ).toBeInTheDocument();
   });

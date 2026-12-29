@@ -6,6 +6,7 @@ import {
   mailLegalFooterHtml,
   mailLegalFooterUrls,
 } from "./server/mailLegalFooter";
+import { MAIL_PHONE_STYLE } from "./server/mailPhoneStyle";
 import type { WorkshopFormValues } from "./workshopSignup";
 
 /** The address as the kit line in `confirmationMail.kit` prints it. */
@@ -130,7 +131,7 @@ export function buildWorkshopConfirmationMail(
   const divider = `<div style="height:1px;background:#e4e4e4;margin:0 0 32px;"></div>`;
   const booking = bookingUrl
     ? `<p style="${SMALL_TEXT}margin:0 0 16px;">${escapeHtml(copy.scheduleLead)}</p>
-            <p style="margin:0 0 32px;"><a href="${escapeHtml(bookingUrl)}" style="display:inline-block;background:#141414;color:#ffffff;font-family:Inter,Arial,sans-serif;font-size:16px;line-height:20px;font-weight:500;text-decoration:none;border-radius:9999px;padding:12px 16px;">${escapeHtml(copy.scheduleButton)}</a></p>`
+            <p style="margin:0 0 32px;"><a href="${escapeHtml(bookingUrl)}" class="mail-button" style="display:inline-block;background:#141414;color:#ffffff;font-family:Inter,Arial,sans-serif;font-size:16px;line-height:20px;font-weight:500;text-decoration:none;border-radius:9999px;padding:12px 16px;">${escapeHtml(copy.scheduleButton)}</a></p>`
     : "";
 
   const html = `<!DOCTYPE html>
@@ -139,6 +140,7 @@ export function buildWorkshopConfirmationMail(
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
 <title>${escapeHtml(copy.subject)}</title>
+${MAIL_PHONE_STYLE}
 </head>
 <body style="margin:0;padding:0;background:#e4e4e4;">
 <div style="display:none;max-height:0;overflow:hidden;mso-hide:all;">${escapeHtml(preview)}</div>
@@ -147,7 +149,7 @@ export function buildWorkshopConfirmationMail(
     <td align="center">
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;background:#ffffff;word-break:break-word;">
         <tr>
-          <td style="background:#000000;padding:24px 32px;">
+          <td class="mail-side" style="background:#000000;padding:24px 32px;">
             <table role="presentation" cellpadding="0" cellspacing="0">
               <tr>
                 <td style="font-family:'Bricolage Grotesque',Arial,sans-serif;font-size:22px;line-height:27px;color:#ffffff;padding-right:6px;">CommunityRule</td>
@@ -157,9 +159,9 @@ export function buildWorkshopConfirmationMail(
           </td>
         </tr>
         <tr>
-          <td style="padding:40px 32px 56px;">
-            <h1 style="margin:0 0 16px;font-family:'Bricolage Grotesque',Arial,sans-serif;font-size:36px;line-height:44px;font-weight:700;color:#000000;">${escapeHtml(copy.heading)}</h1>
-            <p style="margin:0 0 32px;font-family:Inter,Arial,sans-serif;font-size:18px;line-height:24px;color:#303030;">${escapeHtml(intro)}</p>
+          <td class="mail-side" style="padding:40px 32px 56px;">
+            <h1 class="mail-heading" style="margin:0 0 16px;font-family:'Bricolage Grotesque',Arial,sans-serif;font-size:36px;line-height:44px;font-weight:700;color:#000000;">${escapeHtml(copy.heading)}</h1>
+            <p style="${BODY_TEXT}margin:0 0 32px;">${escapeHtml(intro)}</p>
             ${booking}
             ${divider}
             ${kitHtml}

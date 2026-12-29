@@ -68,14 +68,20 @@ export function forbidden(message = "Forbidden"): NextResponse {
   return errorJson("forbidden", message, 403);
 }
 
-export function conflict(message = "Conflict"): NextResponse {
-  return errorJson("conflict", message, 409);
+export function conflict(
+  message = "Conflict",
+  details?: unknown,
+): NextResponse {
+  return errorJson("conflict", message, 409, { details });
 }
 
-export function rateLimited(retryAfterMs: number): NextResponse {
+export function rateLimited(
+  retryAfterMs: number,
+  details?: { limit: "network" },
+): NextResponse {
   const retryAfterSec = Math.max(1, Math.ceil(retryAfterMs / 1000));
   return errorJson("rate_limited", "Too many requests", 429, {
-    details: { retryAfterMs },
+    details: { retryAfterMs, ...details },
     headers: { "retry-after": String(retryAfterSec) },
   });
 }

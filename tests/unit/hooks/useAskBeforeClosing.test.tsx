@@ -77,4 +77,19 @@ describe("useAskBeforeClosing", () => {
       screen.getByRole("button", { name: "Keep editing" }),
     ).toBeInTheDocument();
   });
+
+  test("puts the button that keeps things last when asked to", async () => {
+    const user = userEvent.setup();
+    render(
+      <Harness changed onClose={() => undefined} words={{ keepLast: true }} />,
+    );
+
+    await user.click(screen.getByRole("button", { name: "Close" }));
+
+    const keep = screen.getByRole("button", { name: "Keep editing" });
+    const discard = screen.getByRole("button", { name: "Discard" });
+    expect(
+      discard.compareDocumentPosition(keep) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
 });

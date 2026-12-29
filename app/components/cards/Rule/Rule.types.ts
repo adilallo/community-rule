@@ -16,9 +16,9 @@ export interface Category {
    * When `label`, chips are named by their label instead of Select/Deselect.
    */
   chipAriaMode?: "toggle" | "label";
-  /** Figma Has Flag: short line after the add chip in the same row. */
+  /** Figma Has Flag: a line under the chips, after a warning icon. */
   flag?: string;
-  /** The same place without the warning icon. */
+  /** The same row without the icon. */
   note?: string;
   onChipClick?: (categoryName: string, chipId: string) => void;
   onAddClick?: (categoryName: string) => void;
@@ -94,7 +94,8 @@ export interface RuleProps {
   categories?: Category[];
   logoUrl?: string;
   logoAlt?: string;
-  communityInitials?: string;
+  /** Draws the community's mark when there is no logo or it cannot be read. */
+  communityName?: string;
   /** Hide the per-category "+" add chip affordance (e.g. read-only template review). */
   hideCategoryAddButton?: boolean;
   /**
@@ -116,7 +117,7 @@ export interface RuleProps {
    * Ignored when `expanded`.
    */
   hasRecommendedTag?: boolean;
-  /** Figma Size Tag above the title, e.g. "For 2 to 12 members". */
+  /** Group size in plain text under the title, e.g. "For 2 to 12 members". */
   sizeLabel?: string;
   /**
    * Title level of a pressable card, `h3` when left out. `h2` when the cards
@@ -167,7 +168,7 @@ export interface RuleViewProps {
   categories?: Category[];
   logoUrl?: string;
   logoAlt?: string;
-  communityInitials?: string;
+  communityName?: string;
   hideCategoryAddButton?: boolean;
   interactive?: boolean;
   hasBottomLinks?: boolean;

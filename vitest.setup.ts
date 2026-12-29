@@ -15,7 +15,7 @@ import { server } from "./tests/msw/server";
 // Design tokens are accessible via CSS variables in the DOM
 // If you need to test CSS, use a CSS transformer or mock the import
 
-// Mock next/dynamic for tests - return components directly instead of lazy loading
+// Load the real component without Next's runtime.
 vi.mock("next/dynamic", () => {
   const React = require("react");
   return {
@@ -23,42 +23,35 @@ vi.mock("next/dynamic", () => {
       importFn: () => Promise<{ default?: React.ComponentType }>,
       options?: { loading?: () => React.ReactNode },
     ) => {
-      // In tests, return a component that immediately resolves and renders
       return function DynamicComponent(props: Record<string, unknown>) {
         const [Component, setComponent] = React.useState(
           null as React.ComponentType | null,
         );
-        const [loading, setLoading] = React.useState(true);
-
         React.useEffect(() => {
-          importFn()
-            .then((mod: { default?: React.ComponentType }) => {
-              setComponent(mod.default || mod);
-              setLoading(false);
-            })
-            .catch(() => {
-              setLoading(false);
-            });
+          let active = true;
+          importFn().then((mod) => {
+            if (active) setComponent(() => mod.default ?? mod);
+          });
+          return () => {
+            active = false;
+          };
         }, []);
-
-        if (loading && options?.loading) {
-          return options.loading();
-        }
 
         if (Component) {
           return React.createElement(Component, props);
         }
 
-        return null;
+        return options?.loading?.() ?? null;
       };
     },
   };
 });
 
-// Mock window.matchMedia for media query tests
+// Mock window.matchMedia for media query tests. Not a `vi.fn`, which
+// `vi.restoreAllMocks` would leave without an answer.
 Object.defineProperty(window, "matchMedia", {
   writable: true,
-  value: vi.fn().mockImplementation((query: string) => {
+  value: (query: string) => {
     // Parse the media query to determine if it matches
     const minWidthMatch = query.match(/min-width:\s*(\d+)px/);
     const maxWidthMatch = query.match(/max-width:\s*(\d+)px/);
@@ -85,7 +78,7 @@ Object.defineProperty(window, "matchMedia", {
       removeEventListener: vi.fn(),
       dispatchEvent: vi.fn(),
     };
-  }),
+  },
 });
 
 // MSW for API integration tests (mock fetch)

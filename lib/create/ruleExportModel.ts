@@ -1,11 +1,10 @@
 import type { CommunityRuleEntry } from "../../app/components/type/CommunityRule/CommunityRule.types";
 import exportCopy from "../../messages/en/create/export.json";
-import type { RuleAgreement } from "../ruleAgreement";
+import { emptyRuleAgreement, type RuleAgreement } from "../ruleAgreement";
 import { communityLogoUrl } from "./communityLogoUrl";
-import { communityInviteInitials } from "./ruleInviteCardMeta";
+import { communityMark, type CommunityMarkDrawing } from "./communityMark";
 import { parsePublishedDocumentForCommunityRuleDisplay } from "./publishedDocumentToDisplaySections";
-import { RULE_SECTION_CATEGORY } from "./ruleSectionCategory";
-import { sharedTermsSection } from "./sharedTermsSection";
+import { APPLICABLE_SCOPE_LABEL } from "./ruleSectionsFromMethodSelections";
 import { askOrganizerUrl } from "../sharePaths";
 
 export type RuleExportSource = {
@@ -17,6 +16,7 @@ export type RuleExportSource = {
   agreementRecorded?: boolean;
   agreementDate?: string | null;
   agreementHow?: string | null;
+  agreementChanged?: boolean;
 };
 
 export type RuleExportLine = {
@@ -34,24 +34,39 @@ export type RuleExportSection = {
   cards: RuleExportCard[];
 };
 
-export type RuleExportTerm = {
-  term: string;
-  meaning: string;
-};
-
 export type RuleExportDocument = {
   title: string;
   summary: string;
-  initials: string;
+  /** Stands in for a logo that is missing or cannot be read. */
+  mark: CommunityMarkDrawing;
   photoUrl?: string;
   finishedOn?: string;
   agreement?: RuleAgreement;
   sections: RuleExportSection[];
-  terms: RuleExportTerm[];
   takeaway: string;
+  takeawayLink: string;
   takeawayUrl: string;
   credit: string;
 };
+
+/** When the community agreed, and whether the Rule changed after that. */
+export function agreementWords(agreement: RuleAgreement): string {
+  if (!agreement.recorded) return exportCopy.agreementNotYet;
+  const { date, changed } = agreement;
+  if (!date) {
+    return changed ? exportCopy.agreementChanged : exportCopy.agreementAgreed;
+  }
+  return (
+    changed ? exportCopy.agreementChangedOn : exportCopy.agreementAgreedOn
+  ).replace("{date}", () => date);
+}
+
+/** Text sizes on paper and the width a paragraph stops at, in CSS pixels. */
+export const RULE_TEXT = {
+  summary: { size: 16, measure: 560 },
+  body: { size: 14, measure: 490 },
+  small: { size: 12, measure: 440 },
+} as const;
 
 function leadIn(label: string): string {
   const trimmed = label.trim();
@@ -67,87 +82,56 @@ function splitParagraphs(text: string): string[] {
     .filter((part) => part.length > 0);
 }
 
-function valueLines(body: string): RuleExportLine[] {
-  const parts = splitParagraphs(body);
-  if (parts.length === 0) return [];
-  if (parts.length === 1) {
-    const only = parts[0];
-    return only ? [{ body: only }] : [];
-  }
-  const meaning = parts[0] ?? "";
-  const signals = parts.slice(1).join(" ");
-  const lines: RuleExportLine[] = [];
-  if (meaning.length > 0) lines.push({ body: meaning });
-  if (signals.length > 0) {
-    lines.push({ lead: exportCopy.signalsLead, body: signals });
-  }
-  return lines;
-}
-
-function entryLines(
-  entry: CommunityRuleEntry,
-  valuesSection: boolean,
-): RuleExportLine[] {
-  if (valuesSection) {
-    return valueLines(entry.body ?? "");
-  }
-  const lines: RuleExportLine[] = [];
-  const intro = (entry.body ?? "").trim();
-  if (intro.length > 0) {
-    for (const paragraph of splitParagraphs(intro)) {
-      lines.push({ body: paragraph });
-    }
-  }
+function entryLines(entry: CommunityRuleEntry): RuleExportLine[] {
+  const lines: RuleExportLine[] = splitParagraphs(entry.body ?? "").map(
+    (body) => ({ body }),
+  );
   for (const block of entry.blocks ?? []) {
-    const body = block.body.trim();
-    if (body.length === 0) continue;
+    const [first = block.imageName?.trim() ?? "", ...rest] = splitParagraphs(
+      block.label === APPLICABLE_SCOPE_LABEL
+        ? block.body.trim().replace(/\s*\n\s*/g, ", ")
+        : block.body,
+    );
     const lead = leadIn(block.label);
-    if (lead.length > 0) {
-      lines.push({ lead, body });
-    } else {
-      lines.push({ body });
-    }
+    if (!first && !(block.imageUrl && lead)) continue;
+    lines.push(lead.length > 0 ? { lead, body: first } : { body: first });
+    lines.push(...rest.map((body) => ({ body })));
   }
   return lines;
 }
 
-function finishedOn(value: string | Date | null | undefined): string | undefined {
+function finishedOn(
+  value: string | Date | null | undefined,
+): string | undefined {
   if (value == null) return undefined;
   const date = typeof value === "string" ? new Date(value) : value;
   if (Number.isNaN(date.getTime())) return undefined;
   return date.toISOString().slice(0, 10);
 }
 
+const NAMELESS = "Rule";
+
+/** Something other than spaces, control characters and characters no one sees. */
+const VISIBLE = /[^\s\p{Cc}\p{Default_Ignorable_Code_Point}]/u;
+
 export function buildRuleExportDocument(
   rule: RuleExportSource,
   origin: string,
 ): RuleExportDocument {
-  const title = rule.title.trim();
-  const summary =
-    typeof rule.summary === "string" ? rule.summary.trim() : "";
+  const title = VISIBLE.test(rule.title) ? rule.title.trim() : NAMELESS;
+  const summary = typeof rule.summary === "string" ? rule.summary.trim() : "";
   const display = parsePublishedDocumentForCommunityRuleDisplay(rule.document);
-  const sharedTitle = sharedTermsSection().categoryName;
   const sections: RuleExportSection[] = [];
   for (const section of display) {
-    if (section.categoryName === sharedTitle) continue;
-    const valuesSection =
-      section.categoryName === RULE_SECTION_CATEGORY.values;
     const cards: RuleExportCard[] = [];
     for (const entry of section.entries) {
-      const lines = entryLines(entry, valuesSection);
+      const lines = entryLines(entry);
       if (lines.length === 0 && entry.title.trim().length === 0) continue;
       cards.push({ title: entry.title.trim(), lines });
     }
     if (cards.length === 0) continue;
     sections.push({ title: section.categoryName, cards });
   }
-  const terms: RuleExportTerm[] = (
-    display.find((section) => section.categoryName === sharedTitle)?.entries ??
-    []
-  ).map((entry) => ({
-    term: entry.title,
-    meaning: (entry.body ?? "").trim(),
-  }));
   const agreement: RuleAgreement | undefined = rule.agreementRecorded
     ? {
         recorded: true,
@@ -161,40 +145,46 @@ export function buildRuleExportDocument(
           rule.agreementHow.trim().length > 0
             ? rule.agreementHow.trim()
             : null,
+        changed: rule.agreementChanged === true,
       }
     : rule.agreementRecorded === false
-      ? { recorded: false, date: null, how: null }
+      ? emptyRuleAgreement()
       : undefined;
   return {
-    title: title.length > 0 ? title : "Rule",
+    title,
     summary,
-    initials: communityInviteInitials(title.length > 0 ? title : "Rule"),
+    mark: communityMark(title),
     photoUrl: communityLogoUrl(rule.document.communityAvatarUrl) ?? undefined,
     finishedOn: finishedOn(rule.finishedAt),
     ...(agreement ? { agreement } : {}),
     sections,
-    terms,
     takeaway: exportCopy.takeaway,
+    takeawayLink: exportCopy.takeawayLink,
     takeawayUrl: askOrganizerUrl(origin),
     credit: exportCopy.credit,
   };
 }
 
+/** Always quoted: a bare `yes`, `2026-12-23` or `- x` is not a string in YAML. */
 export function yamlQuote(value: string): string {
-  if (value.length === 0) return '""';
-  if (/[:#\n"'\\]/.test(value) || value !== value.trim()) {
-    return JSON.stringify(value);
-  }
-  return value;
+  return JSON.stringify(value);
+}
+
+function filenameTitle(title: string): string {
+  const cleaned = title
+    // eslint-disable-next-line no-control-regex -- control characters are refused in file names
+    .replace(/[\\/:*?"<>|\u0000-\u001f]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  return VISIBLE.test(cleaned) ? cleaned : NAMELESS;
 }
 
 export function exportPdfFilename(title: string): string {
-  const cleaned = title
-    .trim()
-    .replace(/[\\/:*?"<>|]/g, "")
-    .replace(/\s+/g, " ");
-  const base = cleaned.length > 0 ? cleaned : "Rule";
-  return `${base} Rule.pdf`;
+  return `${filenameTitle(title)} Rule.pdf`;
+}
+
+export function exportZineFilename(title: string): string {
+  return `${filenameTitle(title)} zine.pdf`;
 }
 
 export const RULE_MD_FILENAME = exportCopy.ruleMdFilename;

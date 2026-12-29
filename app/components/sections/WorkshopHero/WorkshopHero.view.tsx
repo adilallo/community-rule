@@ -40,27 +40,27 @@ function WorkshopHeroView({
       <div className="page-container flex flex-col gap-6 py-[var(--space-1200)] md:gap-12 md:py-[var(--space-1800)] lg:grid lg:grid-cols-2 lg:items-center lg:pt-[var(--space-2400)] lg:pb-[var(--space-3000)] lg:gap-6">
         <div className="order-2 flex min-w-0 flex-col gap-8 lg:order-1">
           <div className="flex flex-col gap-4">
-            <p className="x-small-label-caps text-[var(--color-content-default-tertiary)]">
+            <p className="text-small-paragraph text-[var(--color-content-default-tertiary)]">
               {copy.eyebrow}
             </p>
-            <h1 className="font-bricolage-grotesque text-small-display text-[var(--color-content-default-primary)] md:text-large-display lg:text-x-large-display">
+            <h1 className="page-title text-[var(--color-content-default-primary)]">
               {copy.title}
             </h1>
-            <p className="text-small-paragraph text-[var(--color-content-default-tertiary)] md:text-large-paragraph">
+            <p className="body-text text-[var(--color-content-default-tertiary)]">
               {copy.body}
             </p>
           </div>
           <div className="flex flex-col items-start gap-4">
             <Button
               href={href}
-              size="medium"
-              className="self-start max-md:button-l lg:button-l"
+              size="large"
+              className="max-w-full self-start text-center max-md:whitespace-normal"
             >
               {copy.button}
             </Button>
             {hasKit ? (
               <div className="flex flex-col items-start gap-1">
-                <p className="text-small-paragraph text-[var(--color-content-default-tertiary)] md:text-large-paragraph">
+                <p className="body-text text-[var(--color-content-default-tertiary)]">
                   {copy.kitLine}
                 </p>
                 <a
@@ -68,16 +68,18 @@ function WorkshopHeroView({
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label={copy.kitLinkLabel}
-                  className="text-large-paragraph text-[var(--color-content-default-primary)] underline decoration-1 underline-offset-4"
+                  className="text-medium-paragraph text-[var(--color-content-default-primary)] underline decoration-1 underline-offset-4 focus-visible:rounded-[var(--radius-100)] focus-visible:outline-none focus-visible:shadow-[var(--shadow-focus-default)]"
                 >
                   {copy.kitLink}
                 </a>
               </div>
             ) : null}
           </div>
-          <p className="border-t border-[var(--color-border-default-secondary)] pt-6 text-x-small-paragraph text-[var(--color-content-default-tertiary)]">
-            {copy.credit}
-          </p>
+          <div className="border-t border-[var(--color-border-default-secondary)] pt-6">
+            <p className="small-text text-[var(--color-content-default-tertiary)]">
+              {copy.credit}
+            </p>
+          </div>
         </div>
         <div className="order-1 min-w-0 lg:order-2">
           <div className="flex flex-col md:hidden">

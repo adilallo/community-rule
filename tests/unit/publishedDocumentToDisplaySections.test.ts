@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { CustomMethodCardFieldBlock } from "../../lib/create/customMethodCardFieldBlocks";
 import { parsePublishedDocumentForCommunityRuleDisplay } from "../../lib/create/publishedDocumentToDisplaySections";
 
 describe("parsePublishedDocumentForCommunityRuleDisplay", () => {
@@ -37,12 +38,33 @@ describe("parsePublishedDocumentForCommunityRuleDisplay", () => {
       "Communication",
     ]);
     expect(out[0].entries[0].title).toBe("Ecology");
-    expect(out[0].entries[0].body).toBe(
-      "We protect water.\n\nLitter = violation.",
-    );
-    expect(out[0].entries[0].blocks).toBeUndefined();
+    expect(out[0].entries[0].body).toBe("We protect water.");
+    expect(out[0].entries[0].blocks).toEqual([
+      { label: "Signals of violation", body: "Litter = violation." },
+    ]);
     expect(out[1].entries[0].title).toBe("Signal");
     expect(out[1].entries[0].blocks?.length).toBeGreaterThanOrEqual(3);
+  });
+
+  it("prints no Shared terms, even when a stored document holds them", () => {
+    const out = parsePublishedDocumentForCommunityRuleDisplay({
+      sections: [
+        {
+          categoryName: "Conflict management",
+          entries: [
+            {
+              title: "Binding arbitration",
+              body: "For a dispute on our list for binding arbitration, we follow it.",
+            },
+          ],
+        },
+        {
+          categoryName: "Shared terms",
+          entries: [{ title: "our list for binding arbitration", body: "x" }],
+        },
+      ],
+    });
+    expect(out.map((s) => s.categoryName)).toEqual(["Conflict management"]);
   });
 
   it("strips Overview but keeps other categories when both exist", () => {
@@ -71,7 +93,10 @@ describe("parsePublishedDocumentForCommunityRuleDisplay", () => {
     const out = parsePublishedDocumentForCommunityRuleDisplay(doc);
     expect(out.map((section) => section.categoryName)).toEqual(["Values"]);
     expect(out[0].entries[0].title).toBe("Should not duplicate");
-    expect(out[0].entries[0].body).toBe("x\n\ny");
+    expect(out[0].entries[0].body).toBe("x");
+    expect(out[0].entries[0].blocks).toEqual([
+      { label: "Signals of violation", body: "y" },
+    ]);
   });
 
   it("keeps empty core value copy blank instead of filling library text", () => {
@@ -102,9 +127,7 @@ describe("parsePublishedDocumentForCommunityRuleDisplay", () => {
       ],
     };
     const out = parsePublishedDocumentForCommunityRuleDisplay(doc);
-    expect(
-      out.map((s) => s.categoryName).filter((name) => name !== "Shared terms"),
-    ).toEqual(["Values", "Communication"]);
+    expect(out.map((s) => s.categoryName)).toEqual(["Values", "Communication"]);
     expect(out[0].entries[0].body).not.toContain("Suggested focus");
     expect(out[0].entries[0].body.length).toBeGreaterThan(20);
     expect(out[1].entries[0].blocks?.length).toBeGreaterThanOrEqual(1);
@@ -250,6 +273,7 @@ describe("parsePublishedDocumentForCommunityRuleDisplay", () => {
         label: "Site photo",
         body: "",
         imageUrl: "/api/uploads/11111111-1111-4111-8111-111111111111",
+        imageName: "garden.jpg",
       },
     ]);
   });
@@ -284,21 +308,141 @@ describe("parsePublishedDocumentForCommunityRuleDisplay", () => {
       },
     ]);
   });
+});
 
-  it("adds Shared terms unless the document says to omit them", () => {
-    const sections = [
-      {
-        categoryName: "Communication",
-        entries: [{ title: "Meetings", body: "Notes go into our records." }],
-      },
-    ];
-    const names = (document: unknown) =>
-      parsePublishedDocumentForCommunityRuleDisplay(document).map(
-        (section) => section.categoryName,
-      );
-    expect(names({ sections })).toEqual(["Communication", "Shared terms"]);
-    expect(names({ sections, omitSharedTerms: true })).toEqual([
-      "Communication",
-    ]);
+describe("the sections people add to a value", () => {
+  const FILE = "/api/uploads/11111111-1111-4111-8111-111111111111";
+  const text = (
+    id: string,
+    blockTitle: string,
+    placeholderText: string,
+  ): CustomMethodCardFieldBlock => ({
+    kind: "text",
+    id,
+    blockTitle,
+    placeholderText,
+  });
+  const upload = (fileName: string): CustomMethodCardFieldBlock => ({
+    kind: "upload",
+    id: fileName,
+    blockTitle: "Sign for the gate",
+    fileName,
+    assetUrl: FILE,
+  });
+  const added: CustomMethodCardFieldBlock[] = [
+    text("b1", "How we welcome people", " Two people greet everyone. "),
+    {
+      kind: "badges",
+      id: "b2",
+      blockTitle: "Where this applies",
+      options: ["Sunday share", "Home deliveries"],
+    },
+    upload("everyone-eats.pdf"),
+    {
+      kind: "proportion",
+      id: "b4",
+      blockTitle: "Food saved for people who cannot come",
+      defaultPercent: 10,
+    },
+  ];
+  const shown = [
+    { label: "How we welcome people", body: "Two people greet everyone." },
+    { label: "Where this applies", body: "Sunday share, Home deliveries" },
+    { label: "Sign for the gate", body: "everyone-eats.pdf", fileUrl: FILE },
+    { label: "Food saved for people who cannot come", body: "10%" },
+  ];
+  const signals = {
+    label: "Signals of violation",
+    body: "Someone is asked for ID.",
+  };
+
+  const solidarity = (
+    blocks: CustomMethodCardFieldBlock[],
+    words: { meaning?: string; signals?: string } = {},
+    blocksId = "solidarity",
+  ) =>
+    parsePublishedDocumentForCommunityRuleDisplay({
+      coreValues: [
+        {
+          chipId: "solidarity",
+          label: "Solidarity",
+          meaning: "Everyone eats.",
+          signals: signals.body,
+          ...words,
+        },
+      ],
+      customMethodCardFieldBlocksById: { [blocksId]: blocks },
+    });
+  const values = (entry: object) => [
+    { categoryName: "Values", entries: [{ title: "Solidarity", ...entry }] },
+  ];
+
+  it("stand below its signals in their own order", () => {
+    expect(solidarity(added)).toEqual(
+      values({ body: "Everyone eats.", blocks: [signals, ...shown] }),
+    );
+    expect(solidarity([...added].reverse())).toEqual(
+      values({
+        body: "Everyone eats.",
+        blocks: [signals, ...[...shown].reverse()],
+      }),
+    );
+  });
+
+  it("stand below its meaning when it has no signals", () => {
+    expect(solidarity(added, { signals: "" })).toEqual(
+      values({ body: "Everyone eats.", blocks: shown }),
+    );
+  });
+
+  it("are all there is when nothing else was written", () => {
+    expect(solidarity(added, { meaning: "", signals: "" })).toEqual(
+      values({ body: "", blocks: shown }),
+    );
+  });
+
+  it("show a picture as a picture", () => {
+    expect(solidarity([upload("gate.png")], { signals: "" })).toEqual(
+      values({
+        body: "Everyone eats.",
+        blocks: [
+          {
+            label: "Sign for the gate",
+            body: "",
+            imageUrl: FILE,
+            imageName: "gate.png",
+          },
+        ],
+      }),
+    );
+  });
+
+  it("do not show while they are empty", () => {
+    expect(
+      solidarity(
+        [
+          text("b1", "How we welcome people", "  "),
+          { kind: "badges", id: "b2", blockTitle: "Where", options: [] },
+          { kind: "upload", id: "b3", blockTitle: "Sign" },
+        ],
+        { signals: "" },
+      ),
+    ).toEqual(values({ body: "Everyone eats." }));
+  });
+
+  it("print meaning and signals once, though Customize saved them there too", () => {
+    expect(
+      solidarity([
+        text("b1", "How we welcome people", "Two people greet everyone."),
+        text("facet-signals", "Signals of violation", signals.body),
+        text("facet-meaning", "What it means", "Everyone eats."),
+      ]),
+    ).toEqual(values({ body: "Everyone eats.", blocks: [signals, shown[0]] }));
+  });
+
+  it("do not show when their value is not in the Rule", () => {
+    expect(solidarity(added, {}, "care")).toEqual(
+      values({ body: "Everyone eats.", blocks: [signals] }),
+    );
   });
 });

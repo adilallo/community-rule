@@ -34,16 +34,18 @@ componentTestSuite<TextInputProps>({
 });
 
 describe("TextInput", () => {
-  it("is 44px tall by default and 40px on phones", () => {
+  it("is 44px tall at every width by default", () => {
     const { container } = render(<TextInput label="Test" />);
-    expect(container.querySelector("input")).toHaveClass("h-10", "md:h-11");
+    const input = container.querySelector("input");
+    expect(input).toHaveClass("h-11");
+    expect(input).not.toHaveClass("h-10");
   });
 
   it("stays 40px at every width when small", () => {
     const { container } = render(<TextInput label="Test" inputSize="small" />);
     const input = container.querySelector("input");
     expect(input).toHaveClass("h-10");
-    expect(input).not.toHaveClass("md:h-11");
+    expect(input).not.toHaveClass("h-11");
   });
 
   it("forwards maxLength to the native input", () => {

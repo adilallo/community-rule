@@ -15,6 +15,7 @@ const ChipContainer = memo<ChipProps>(
     type = "default",
     selected = false,
     disabled = false,
+    pressableWhenDisabled = false,
     palette = "default",
     size = "s",
     className = "",
@@ -24,6 +25,7 @@ const ChipContainer = memo<ChipProps>(
     hasWarning = false,
     ariaLabel,
     role,
+    isToggle = true,
   }) => {
     const t = useTranslation("controlsChrome");
     const isCustom = type === "custom";
@@ -70,6 +72,7 @@ const ChipContainer = memo<ChipProps>(
         type={type}
         selected={selected}
         disabled={disabled}
+        pressableWhenDisabled={pressableWhenDisabled}
         palette={palette}
         size={size}
         className={className}
@@ -90,6 +93,7 @@ const ChipContainer = memo<ChipProps>(
         typeToAddPlaceholder={t("chipTypeToAdd")}
         closeAriaLabel={t("chipClose")}
         role={role}
+        isToggle={isToggle}
       />
     );
   },

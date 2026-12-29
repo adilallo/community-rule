@@ -1,9 +1,9 @@
 import { describe, it, expect } from "vitest";
 import {
   buildPublishPayload,
-  parseDocumentSectionsForDisplay,
   parseSectionsFromCreateFlowState,
 } from "../../lib/create/buildPublishPayload";
+import { parseDocumentSectionsForDisplay } from "../../lib/create/documentSections";
 import type { CreateFlowState } from "../../app/(app)/create/types";
 
 describe("buildPublishPayload", () => {
@@ -59,6 +59,20 @@ describe("buildPublishPayload", () => {
     if (!r.ok) return;
     expect(r.document.communityLocation).toBe("Boulder");
     expect(r.document.orgType).toBe("mutualAid");
+  });
+
+  it("saves the review card's color with the Rule", () => {
+    const withColor = (previewSurfaceColor: string | undefined) => {
+      const r = buildPublishPayload({
+        title: "Oak Park Commons",
+        previewSurfaceColor,
+      });
+      return r.ok ? r.document.surfaceColor : r;
+    };
+    expect(withColor("hsl(72, 92%, 89%)")).toBe("hsl(72, 92%, 89%)");
+    // Too dark for the text on it.
+    expect(withColor("hsl(12, 50%, 20%)")).toBeUndefined();
+    expect(withColor(undefined)).toBeUndefined();
   });
 
   it("returns title and fallback Overview section when no sections", () => {

@@ -45,17 +45,16 @@ describe("Selection Component", () => {
     const edges = container.querySelectorAll("svg rect");
     expect(edges).toHaveLength(1);
     expect(edges[0]).toHaveAttribute("stroke-dasharray", "3 12");
-    expect(container.firstElementChild.className).not.toMatch(/hover:outline/);
+    expect(container.firstElementChild).toHaveClass("card-edge", "card-fill");
   });
 
-  it("shows the pale hover edge only while the card can be picked", () => {
-    const hoverEdge =
-      "hover:outline-[var(--color-border-default-brand-primary)]";
+  it("answers a mouse and a press only while the card can be picked", () => {
     const { container, rerender } = render(<Selection {...defaultProps} />);
-    expect(container.firstElementChild).toHaveClass(hoverEdge);
+    expect(container.firstElementChild).toHaveClass("card-edge", "card-fill");
 
     rerender(<Selection {...defaultProps} disabled />);
-    expect(container.firstElementChild).not.toHaveClass(hoverEdge);
+    expect(container.firstElementChild).not.toHaveClass("card-edge");
+    expect(container.firstElementChild).not.toHaveClass("card-fill");
   });
 
   it("describes a recommended card until it is picked", () => {
@@ -144,5 +143,41 @@ describe("Selection Component", () => {
       "aria-label",
       "Label only",
     );
+  });
+
+  describe("what fades in", () => {
+    const fading = (container) =>
+      [...container.querySelectorAll(".motion-fade")].map(
+        (part) => part.textContent || "edge",
+      );
+
+    it("shows a card that is already in the Rule without a fade", () => {
+      const { container } = render(<Selection {...defaultProps} selected />);
+      expect(fading(container)).toEqual([]);
+    });
+
+    it("fades in the tag and the edge when the card is picked", () => {
+      const { container, rerender } = render(<Selection {...defaultProps} />);
+      rerender(<Selection {...defaultProps} selected />);
+      expect(fading(container)).toEqual(["SELECTED", "edge"]);
+    });
+
+    it("fades in only the words that came back changed", () => {
+      const { container, rerender } = render(<Selection {...defaultProps} />);
+      rerender(
+        <Selection {...defaultProps} supportText="Our own words" selected />,
+      );
+      expect(fading(container)).toEqual(["SELECTED", "Our own words", "edge"]);
+    });
+
+    it("changes at once when the card is let go", () => {
+      const { container, rerender } = render(
+        <Selection {...defaultProps} supportText="Our own words" selected />,
+      );
+      rerender(<Selection {...defaultProps} hasRecommendedTag />);
+      expect(fading(container)).toEqual([]);
+      expect(screen.queryByText("SELECTED")).not.toBeInTheDocument();
+      expect(container.querySelector("svg rect")).toBeNull();
+    });
   });
 });

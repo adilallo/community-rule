@@ -34,10 +34,27 @@ export interface CreateFlowFooterProps {
    */
   onBackClick?: () => void;
   /**
+   * Label of the left button.
+   * @default "Back"
+   */
+  backLabel?: string;
+  /**
    * Keeps Back in its place, turned off.
    * @default false
    */
   backDisabled?: boolean;
+  /**
+   * With `backDisabled`, keeps Back's own color, for a wait the person should
+   * be able to read through.
+   * @default false
+   */
+  isBackReadable?: boolean;
+  /**
+   * Smaller words on Back below 640, at the same height. For a step with two
+   * long buttons beside it.
+   * @default false
+   */
+  smallBackOnPhones?: boolean;
   /**
    * Additional CSS classes
    */
@@ -48,6 +65,20 @@ export interface CreateFlowFooterProps {
   footerAriaLabel?: string;
 }
 
-export interface CreateFlowFooterViewProps extends CreateFlowFooterProps {
+/** The words beside the second button. A new `key` for each change. */
+export interface FooterLine {
+  key: number;
+  message?: string;
+  shortMessage?: string;
+  fadesIn: boolean;
+}
+
+export interface CreateFlowFooterViewProps extends Omit<
+  CreateFlowFooterProps,
+  "message" | "shortMessage"
+> {
+  line: FooterLine;
+  /** The words that just changed, on their way out. */
+  leavingLine: FooterLine | null;
   backLabel: string;
 }

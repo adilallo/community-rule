@@ -43,11 +43,11 @@ export function AskOrganizerInquiryModalView({
       nextButtonText={success ? copy.closeAfterSuccess : copy.submitButton}
       nextButtonForm={success ? undefined : ASK_ORGANIZER_INQUIRY_FORM_ID}
       nextButtonAutoFocus={success}
+      nextButtonLoading={submitting}
+      nextButtonLoadingText={success ? undefined : copy.submitting}
       error={success ? undefined : sendFailed ? copy.sendFailed : null}
       onNext={onClose}
       ariaLabel={copy.ariaDialog}
-      // Turning Send off would drop the focus on it, so it only dims.
-      className={submitting ? "[&_button[type=submit]]:opacity-60" : ""}
       startContent={
         <span role="status" className="sr-only">
           {success ? `${copy.successTitle}. ${copy.successDescription}` : null}
@@ -74,7 +74,6 @@ export function AskOrganizerInquiryModalView({
             readOnly={submitting}
             error={emailError !== null}
             textHint={emailError ?? false}
-            className="max-md:h-11"
             inputSize="medium"
             hasHelpIcon={false}
           />
@@ -93,7 +92,7 @@ export function AskOrganizerInquiryModalView({
             />
             <p
               id={EMERGENCY_HINT_ID}
-              className="text-x-small-paragraph text-[color:var(--color-content-default-tertiary)]"
+              className="text-small-paragraph text-[color:var(--color-content-default-tertiary)]"
             >
               {copy.emergencyHint}
             </p>

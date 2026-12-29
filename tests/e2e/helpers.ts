@@ -1,4 +1,5 @@
-import { Locator, Page, Route } from "@playwright/test";
+import { readFileSync } from "node:fs";
+import { expect, Locator, Page, Route, test } from "@playwright/test";
 
 const MUTATING = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 
@@ -51,3 +52,145 @@ export async function findVisibleElement(
 
   throw new Error(`No visible element with selector "${selector}" found`);
 }
+
+/** Back on an open dialog. Its history entry comes back a frame after a step back. */
+export async function goBackInDialog(page: Page) {
+  await page.waitForFunction(() => window.history.state?.createFlowDialog);
+  await page.goBack();
+}
+
+/**
+ * Notes where an element starts in each frame the browser paints. A plain read,
+ * also one just after the paint, can fall between a change and its correction
+ * in the same frame, which nobody sees. An intersection observer measures as
+ * the last step before the paint.
+ *
+ * @param mayBeMissing Leaves out frames without the element. Otherwise one such
+ * frame makes the returned function throw.
+ * @returns A function that waits half a second more and gives every top.
+ */
+export async function recordPaintedTops(
+  page: Page,
+  selector: string,
+  { mayBeMissing = false } = {},
+): Promise<() => Promise<number[]>> {
+  const recorder = await page.evaluateHandle((target) => {
+    const record = { tops: [] as number[], missing: 0, stop: () => {} };
+    const onFrame = () => {
+      const element = document.querySelector(target);
+      const beforePaint = new IntersectionObserver(([entry]) => {
+        record.tops.push(entry!.boundingClientRect.top);
+        beforePaint.disconnect();
+      });
+      if (element) beforePaint.observe(element);
+      else record.missing += 1;
+      const frame = requestAnimationFrame(onFrame);
+      record.stop = () => cancelAnimationFrame(frame);
+    };
+    onFrame();
+    return record;
+  }, selector);
+  return async () => {
+    const { tops, missing } = await recorder.evaluate(async (record) => {
+      await new Promise((done) => setTimeout(done, 500));
+      record.stop();
+      return { tops: record.tops, missing: record.missing };
+    });
+    if (missing > 0 && !mayBeMissing) {
+      throw new Error(`"${selector}" was missing in ${missing} frames`);
+    }
+    return tops;
+  };
+}
+
+/** The server log of a local run with no mail server, where the links are written. */
+export const serverLog = process.env.E2E_SERVER_LOG?.trim() ?? "";
+
+/** Never put the result in a test title or an assertion message: it logs a person in. */
+export async function readLinkFor(email: string): Promise<string> {
+  let link = "";
+  await expect
+    .poll(() => {
+      const line = readFileSync(serverLog, "utf8")
+        .split("\n")
+        .filter((entry) => entry.includes(` for ${email}: `))
+        .at(-1);
+      link = line?.split(`${email}: `)[1]?.trim() ?? "";
+      return link.length > 0;
+    })
+    .toBe(true);
+  return link;
+}
+
+export async function confirmLink(page: Page, link: string): Promise<void> {
+  await page.goto(link);
+  await expect(
+    page.getByRole("heading", { name: "Open this login link" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
+}
+
+export const testWithStoredFiles = test.extend({
+  // A private WebKit window cannot keep a file in IndexedDB, and that is the
+  // only kind the usual `context` opens.
+  context: async ({ context, browserName, playwright }, provide, testInfo) => {
+    if (browserName !== "webkit") return provide(context);
+    const lasting = await playwright.webkit.launchPersistentContext(
+      "",
+      testInfo.project.use,
+    );
+    await provide(lasting);
+    await lasting.close();
+  },
+});
+
+const ONE_PIXEL_PNG =
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
+
+/** A picture waiting for its upload, picked for the draft now in this browser. */
+export const stageLogo = (page: Page) =>
+  page.evaluate(
+    (base64) =>
+      new Promise<void>((resolve, reject) => {
+        const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+        const file = new File([bytes], "mill.png", { type: "image/png" });
+        const request = indexedDB.open("community-rule-pending-uploads", 1);
+        request.onupgradeneeded = () =>
+          request.result.createObjectStore("communityAvatar");
+        request.onerror = () => reject(request.error);
+        request.onsuccess = () => {
+          const db = request.result;
+          const write = db.transaction("communityAvatar", "readwrite");
+          write.objectStore("communityAvatar").put(
+            {
+              file,
+              draft: localStorage.getItem("create-flow-logo-draft") ?? "",
+            },
+            "pending",
+          );
+          write.onerror = () => reject(write.error);
+          write.oncomplete = () => {
+            db.close();
+            resolve();
+          };
+        };
+      }),
+    ONE_PIXEL_PNG,
+  );
+
+/** Where the letters of an element's first line stand, from the top of the screen. */
+export const baseline = (locator: Locator) =>
+  locator.evaluate((el) => {
+    const mark = document.createElement("span");
+    mark.style.cssText = "display:inline-block;width:0;height:0";
+    const text = document
+      .createTreeWalker(el, NodeFilter.SHOW_TEXT)
+      .nextNode() as Text;
+    // In a flex parent the mark alone would be placed as an item of its own.
+    const line = document.createElement("span");
+    text.replaceWith(line);
+    line.append(mark, text);
+    const { bottom } = mark.getBoundingClientRect();
+    line.replaceWith(text);
+    return bottom;
+  });

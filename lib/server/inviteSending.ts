@@ -1,6 +1,9 @@
 import { prisma } from "./db";
+import { readInviteLogo } from "./inviteLogo";
 import { sendRuleStakeholderInviteEmail } from "./mail";
 import { logRouteError } from "./requestId";
+import type { InviteAgreement } from "./ruleStakeholderInviteMail";
+import { countFirstInvite } from "./weeklyCounts";
 
 const SENDING_REFRESH_MS = 15_000;
 /** Several refreshes missed: the server that was sending is gone. */
@@ -45,12 +48,58 @@ export async function whileMarkedSending<T>(
 }
 
 /**
+ * Read right before each mail: one that waited its turn for minutes would call
+ * a Rule a first version after its community agreed. `null` when the person is
+ * off the list.
+ */
+export async function agreementForInvite(
+  id: string,
+): Promise<InviteAgreement | null> {
+  const row = await prisma.ruleStakeholder.findUnique({
+    where: { id },
+    select: {
+      rule: {
+        select: {
+          agreementRecordedAt: true,
+          agreementDate: true,
+          agreementChanged: true,
+        },
+      },
+    },
+  });
+  return (
+    row && {
+      recorded: row.rule.agreementRecordedAt != null,
+      date: row.rule.agreementDate,
+      changed: row.rule.agreementChanged,
+    }
+  );
+}
+
+/** The community's logo for one invitation. A mail goes out without one rather than not at all. */
+export async function logoForInvite(
+  id: string,
+  scope: string,
+  requestId: string,
+): Promise<Buffer | null> {
+  try {
+    return await readInviteLogo(id);
+  } catch (err) {
+    logRouteError(scope, requestId, err, { phase: "readInviteLogo" });
+    return null;
+  }
+}
+
+/**
  * Mails a row that is marked as sending. `removed` means the owner took the
  * person off the list while the mail was waiting, so nothing went out.
  */
 export async function sendMarkedInvite(opts: {
   id: string;
-  mail: Parameters<typeof sendRuleStakeholderInviteEmail>[0];
+  mail: Omit<
+    Parameters<typeof sendRuleStakeholderInviteEmail>[0],
+    "agreement" | "logo"
+  >;
   scope: string;
   requestId: string;
 }): Promise<"sent" | "failed" | "removed"> {
@@ -61,13 +110,18 @@ export async function sendMarkedInvite(opts: {
       data: { sendingAt: new Date() },
     });
     if (claimed.count === 0) return "removed";
-    await sendRuleStakeholderInviteEmail(opts.mail);
+    const logo = await logoForInvite(opts.id, opts.scope, opts.requestId);
+    // Last, so that nothing slow comes between the record and the mail.
+    const agreement = await agreementForInvite(opts.id);
+    if (!agreement) return "removed";
+    await sendRuleStakeholderInviteEmail({ ...opts.mail, agreement, logo });
   } catch (err) {
     logRouteError(opts.scope, opts.requestId, err, {
       phase: "sendRuleStakeholderInviteEmail",
     });
     return "failed";
   }
+  void countFirstInvite(opts.id);
 
   let lastError: unknown;
   for (let attempt = 0; attempt < CLEAR_ATTEMPTS; attempt += 1) {

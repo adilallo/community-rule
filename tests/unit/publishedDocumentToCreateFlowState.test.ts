@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
+import { methodSupportTextFor } from "../../lib/create/finalReviewChipPresets";
+import { PREVIEW_SURFACE_TINTS } from "../../lib/create/previewSurfaceColor";
 import {
   createFlowStateFromPublishedRule,
+  createFlowStateOpenedWithTodaysWords,
   isPublishedRuleHydratePatchIncomplete,
   isPublishedRuleSelectionMissing,
   methodSectionsPinsForHydratedSelections,
@@ -388,8 +391,8 @@ describe("createFlowStateFromPublishedRule", () => {
     });
   });
 
-  it("does not take an old library name for the community's own", () => {
-    const patch = createFlowStateFromPublishedRule({
+  it("keeps the name a finished Rule printed when the library's is new", () => {
+    const rule = {
       id: "r1",
       title: "T",
       summary: "",
@@ -408,9 +411,18 @@ describe("createFlowStateFromPublishedRule", () => {
           ],
         },
       },
-    });
+    };
+    const patch = createFlowStateFromPublishedRule(rule);
     expect(patch.selectedMembershipMethodIds).toEqual(["open-admission"]);
-    expect(patch.customMethodCardMetaById).toBeUndefined();
+    expect(patch.customMethodCardMetaById).toEqual({
+      "open-admission": {
+        label: "Open Access",
+        supportText: methodSupportTextFor("membership", "open-admission"),
+      },
+    });
+    expect(
+      createFlowStateOpenedWithTodaysWords(rule).customMethodCardMetaById,
+    ).toBeUndefined();
   });
 
   it("sets sections to [] even when methodSelections is missing (edit hydrate)", () => {
@@ -423,5 +435,18 @@ describe("createFlowStateFromPublishedRule", () => {
       },
     });
     expect(partial.sections).toEqual([]);
+  });
+
+  it.each([
+    ["keeps the Rule's own color", "hsl(23, 48%, 82%)", "hsl(23, 48%, 82%)"],
+    ["opens a Rule without a color on teal", undefined, PREVIEW_SURFACE_TINTS[0]],
+  ])("%s", (_name, surfaceColor, expected) => {
+    const partial = createFlowStateFromPublishedRule({
+      id: "rule-3",
+      title: "Elm",
+      summary: "",
+      document: { coreValues: [], surfaceColor },
+    });
+    expect(partial.previewSurfaceColor).toBe(expected);
   });
 });

@@ -97,7 +97,7 @@ describe("Community card", () => {
     ["Edit logo", "community-upload"],
     ["Edit name", "community-name"],
     ["Edit description", "community-context"],
-    ["Edit place", "community-context"],
+    ["Edit place", "community-place"],
     ["Change kind, Mutual aid", "community-structure"],
     ["Add another kind", "community-structure"],
     ["Change where you work, Works locally", "community-structure"],

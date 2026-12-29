@@ -8,8 +8,8 @@ const { stories } = messages.pages.press;
 const ART: Record<string, { src: string; tile: string; fit: string }> = {
   "mutual-aid-colorado": {
     src: "/assets/case-study/case-study-mutual-aid.svg",
-    tile: "bg-[var(--color-surface-invert-brand-lavender)]",
-    fit: "object-contain",
+    tile: "bg-[var(--color-surface-default-brand-mutual-aid)]",
+    fit: "object-contain px-[13.1%]",
   },
   "food-not-bombs": {
     src: "/assets/case-study/case-study-food-not-bombs.svg",
@@ -23,6 +23,9 @@ const ART: Record<string, { src: string; tile: string; fit: string }> = {
   },
 };
 
+/** Communities whose card offers no interview. */
+const NO_INTERVIEW = new Set(["boulder-county-street-medics"]);
+
 /** Figma: "Section / Press Stories" (24808:44996). */
 export default function PressStories() {
   return (
@@ -34,11 +37,11 @@ export default function PressStories() {
       <div className="flex flex-col gap-[var(--space-400)]">
         <h2
           id="press-stories-title"
-          className="font-bricolage-grotesque text-[length:28px]/[40px] font-bold text-[var(--color-content-default-primary)] md:text-large-heading"
+          className="section-title text-[var(--color-content-default-primary)]"
         >
           {stories.title}
         </h2>
-        <p className="page-measure ms-0 text-large-paragraph text-[var(--color-content-default-secondary)]">
+        <p className="body-text text-[var(--color-content-default-secondary)]">
           {stories.intro}
         </p>
       </div>
@@ -61,17 +64,17 @@ export default function PressStories() {
                 />
               </div>
               <div className="flex flex-col gap-[var(--space-300)]">
-                <h3 className="order-2 font-bricolage-grotesque text-small-heading text-[var(--color-content-default-primary)]">
+                <h3 className="order-2 part-title text-[var(--color-content-default-primary)]">
                   {story.name}
                 </h3>
                 <p className="order-1 text-x-small-uppercase uppercase text-[var(--color-content-default-tertiary)]">
                   {story.kind}
                 </p>
-                <p className="order-3 text-medium-paragraph text-[var(--color-content-default-secondary)]">
+                <p className="order-3 body-text text-[var(--color-content-default-secondary)]">
                   {story.body}
                 </p>
               </div>
-              <div className="flex flex-wrap gap-x-[var(--space-600)] gap-y-[var(--space-200)] [--link-line:24px] [--link-text:16px]">
+              <div className="flex flex-wrap gap-x-[var(--space-600)] gap-y-[var(--space-200)] [--link-line:20px] [--link-text:14px]">
                 <NavLink
                   href={`/use-cases/${story.slug}`}
                   variant="paragraph"
@@ -80,20 +83,22 @@ export default function PressStories() {
                 >
                   {stories.readLink}
                 </NavLink>
-                <NavLink
-                  href={PRESS_MAILTO}
-                  variant="paragraph"
-                  palette="inverse"
-                  aria-label={`${stories.interviewLink}, ${story.name}`}
-                >
-                  {stories.interviewLink}
-                </NavLink>
+                {NO_INTERVIEW.has(story.slug) ? null : (
+                  <NavLink
+                    href={PRESS_MAILTO}
+                    variant="paragraph"
+                    palette="inverse"
+                    aria-label={`${stories.interviewLink}, ${story.name}`}
+                  >
+                    {stories.interviewLink}
+                  </NavLink>
+                )}
               </div>
             </li>
           );
         })}
       </ul>
-      <p className="text-small-paragraph text-[var(--color-content-default-tertiary)]">
+      <p className="small-text text-[var(--color-content-default-tertiary)]">
         {stories.note}
       </p>
     </section>

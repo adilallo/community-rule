@@ -1,10 +1,14 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import Rule, { type Category } from "../../../../components/cards/Rule";
 import Alert from "../../../../components/modals/Alert";
 import { TemplateChipDetailModal } from "../../../../components/cards/TemplateReviewCard/TemplateChipDetailModal";
-import { useMessages, useTranslation } from "../../../../contexts/MessagesContext";
+import {
+  useMessages,
+  useTranslation,
+} from "../../../../contexts/MessagesContext";
 import { useCreateFlow } from "../../context/CreateFlowContext";
 import type { CreateFlowState } from "../../types";
 import { useCreateFlowMdUp } from "../../hooks/useCreateFlowMdUp";
@@ -17,28 +21,24 @@ import {
   type FinalReviewCategoryNames,
   type FinalReviewCategoryRowDetailed,
 } from "../../../../../lib/create/buildFinalReviewCategories";
-import { communityInitialsFromTitle } from "../../../../../lib/create/communityInitials";
 import {
   finalReviewChipWarningKind,
   finalReviewMissingWordsLabels,
 } from "../../../../../lib/create/finalReviewChipWarnings";
-import { applyFinalReviewChipEditPatch } from "../../../../../lib/create/applyFinalReviewChipEditPatch";
 import type {
   TemplateChipDetail,
   TemplateFacetGroupKey,
 } from "../../../../../lib/create/templateReviewMapping";
-import {
-  FinalReviewChipEditModal,
-  type FinalReviewChipEditPatch,
-  type FinalReviewChipEditTarget,
-} from "../../components/FinalReviewChipEditModal";
 import { FinalReviewCommunityContextEditModal } from "../../components/FinalReviewCommunityContextEditModal";
 import { FinalReviewEmptySectionsNotice } from "../../components/FinalReviewEmptySectionsNotice";
 import { FinalReviewTitleEditModal } from "../../components/FinalReviewTitleEditModal";
 import { useCommunityAvatarDisplayUrl } from "../../hooks/useCommunityAvatarDisplayUrl";
 import { usePreviewSurfaceColor } from "../../hooks/usePreviewSurfaceColor";
 import { useCreateFlowNavigation } from "../../hooks/useCreateFlowNavigation";
-import { useMethodCardEditor } from "../../hooks/useMethodCardEditor";
+import { CREATE_ROUTES } from "../../utils/createFlowPaths";
+import { hasBrowserCreateFlowDraft } from "../../utils/createRuleEntry";
+import { findCard, useMethodCardEditor } from "../../hooks/useMethodCardEditor";
+import { useValueEditor } from "../../hooks/useValueEditor";
 import { createFlowStepForFacetGroup } from "../../utils/facetGroupToCreateFlowStep";
 import { createFlowStateHasProgress } from "../../../../../lib/create/draftHydrationUtils";
 import { isPreviewSurfaceColor } from "../../../../../lib/create/previewSurfaceColor";
@@ -80,34 +80,42 @@ export function FinalReviewScreen({
 }: {
   variant?: "default" | "editPublished";
 } = {}) {
-  const { state, updateState, replaceState, markCreateFlowInteraction } = useCreateFlow();
+  const { state, updateState, replaceState, markCreateFlowInteraction } =
+    useCreateFlow();
+  const router = useRouter();
   const { goToStep } = useCreateFlowNavigation();
+  const [openedWithDraft] = useState(() => createFlowStateHasProgress(state));
   const mdUp = useCreateFlowMdUp();
   const t = useTranslation("create.reviewAndComplete.finalReview");
   const m = useMessages();
 
   /**
-   * A chip opens one of three dialogs: a value its own
-   * ({@link FinalReviewChipEditModal}), a card the decks' editor
+   * Checked once, on arrival: Finish clears the draft while this screen is
+   * still up. A logged-in person's draft kept on the server still loads from
+   * the first step, and opens the step it was left on.
+   */
+  useEffect(() => {
+    if (variant === "editPublished") return;
+    if (openedWithDraft || hasBrowserCreateFlowDraft()) return;
+    router.replace(CREATE_ROUTES.createFirstStep);
+  }, [variant, openedWithDraft, router]);
+
+  /**
+   * A chip opens one of three dialogs: a value the one of the values step
+   * ({@link useValueEditor}), a card the decks' editor
    * ({@link useMethodCardEditor}), and an entry no card or value matches the
    * read-only {@link TemplateChipDetailModal}.
    */
-  const { openCard, dialogs } = useMethodCardEditor("review");
-  const [activeEditTarget, setActiveEditTarget] =
-    useState<FinalReviewChipEditTarget | null>(null);
+  const { openCard, showRemoved, dialogs } = useMethodCardEditor("review");
+  const { openValue, dialogs: valueDialogs } = useValueEditor({
+    showRemoved,
+    findValue: (_id, name) => findCard("", name),
+  });
   const [activeReadOnlyDetail, setActiveReadOnlyDetail] =
     useState<TemplateChipDetail | null>(null);
   const [communityContextModalOpen, setCommunityContextModalOpen] =
     useState(false);
   const [titleModalOpen, setTitleModalOpen] = useState(false);
-
-  const handleSave = useCallback(
-    (patch: FinalReviewChipEditPatch) => {
-      markCreateFlowInteraction();
-      updateState(applyFinalReviewChipEditPatch(state, patch));
-    },
-    [markCreateFlowInteraction, updateState, state],
-  );
 
   const { categories: finalReviewCategories } = useMemo(() => {
     const copy = m.create.reviewAndComplete.finalReview;
@@ -117,29 +125,31 @@ export function FinalReviewScreen({
 
     const lookup = new Map<
       string,
-      { target: FinalReviewChipEditTarget | null; readOnly: TemplateChipDetail }
+      { overrideKey: string | null; readOnly: TemplateChipDetail }
     >();
 
     const cats: Category[] = rowsToRender.map((row) => {
       const effectiveGroupKey: TemplateFacetGroupKey | null = row.groupKey;
       const reviewReturn =
-        variant === "editPublished" ? ("edit-rule" as const) : ("final-review" as const);
+        variant === "editPublished"
+          ? ("edit-rule" as const)
+          : ("final-review" as const);
       const isEmpty = row.entries.length === 0;
       const flag =
-        isEmpty && effectiveGroupKey === "coreValues"
-          ? copy.flags.noValues
-          : isEmpty && effectiveGroupKey != null
-            ? copy.flags.noCard
-            : undefined;
-      const note =
-        effectiveGroupKey && effectiveGroupKey !== "coreValues"
-          ? missingPartsSentence(
-              effectiveGroupKey,
-              row.entries.map((entry) => entry.overrideKey ?? entry.label),
-              m.create.customRule.recommendations.missingParts,
-              { short: !mdUp },
-            )
-          : "";
+        isEmpty && effectiveGroupKey && effectiveGroupKey !== "coreValues"
+          ? copy.flags.noCard
+          : undefined;
+      let note = "";
+      if (effectiveGroupKey === "coreValues") {
+        if (isEmpty) note = copy.flags.noValues;
+      } else if (effectiveGroupKey) {
+        note = missingPartsSentence(
+          effectiveGroupKey,
+          row.entries.map((entry) => entry.overrideKey ?? entry.label),
+          m.create.customRule.recommendations.missingParts,
+          { decisionDetailsById: state.decisionApproachDetailsById },
+        );
+      }
       const addButtonText =
         effectiveGroupKey === "coreValues" ? copy.addValue : copy.addCard;
       const addButtonAriaLabel =
@@ -156,14 +166,10 @@ export function FinalReviewScreen({
           groupKey: entry.groupKey,
           body: "",
         };
-        const target: FinalReviewChipEditTarget | null =
-          entry.groupKey && entry.overrideKey
-            ? {
-                overrideKey: entry.overrideKey,
-                chipLabel: entry.label,
-              }
-            : null;
-        lookup.set(chipId, { target, readOnly });
+        lookup.set(chipId, {
+          overrideKey: entry.overrideKey ?? null,
+          readOnly,
+        });
         const warningKind = finalReviewChipWarningKind(
           state,
           entry.groupKey,
@@ -195,13 +201,13 @@ export function FinalReviewScreen({
           const hit = lookup.get(chipId);
           if (!hit) return;
           markCreateFlowInteraction();
-          const { groupKey } = hit.readOnly;
-          if (!hit.target || !groupKey) {
+          const { groupKey, chipLabel } = hit.readOnly;
+          if (!hit.overrideKey || !groupKey) {
             setActiveReadOnlyDetail(hit.readOnly);
           } else if (groupKey === "coreValues") {
-            setActiveEditTarget(hit.target);
+            openValue({ id: hit.overrideKey, label: chipLabel, inRule: true });
           } else {
-            openCard(groupKey, hit.target.overrideKey);
+            openCard(groupKey, hit.overrideKey);
           }
         },
         onAddClick:
@@ -219,10 +225,10 @@ export function FinalReviewScreen({
   }, [
     m.create.reviewAndComplete.finalReview,
     m.create.customRule.recommendations.missingParts,
-    mdUp,
     state,
     markCreateFlowInteraction,
     openCard,
+    openValue,
     goToStep,
     variant,
   ]);
@@ -247,8 +253,7 @@ export function FinalReviewScreen({
   const rawCommunityContextForModal =
     typeof state.communityContext === "string" ? state.communityContext : "";
 
-  const rawTitleForModal =
-    typeof state.title === "string" ? state.title : "";
+  const rawTitleForModal = typeof state.title === "string" ? state.title : "";
 
   const descriptionEmptyHint = t("communityContextEditModal.emptyHint");
 
@@ -315,29 +320,37 @@ export function FinalReviewScreen({
           ? t("editPublishedDescription")
           : t("description")
       }
-    >
-      {missingWordsLabels.length > 0 ? (
-        <Alert
-          type="banner"
-          status="warning"
-          title={t("missingWordsWarning.title")}
-          description={t("missingWordsWarning.description").replace(
-            "{labels}",
-            missingWordsLabels.join(", "),
+      pinLockup
+      hasProgressBar={variant !== "editPublished"}
+      notices={
+        <>
+          {missingWordsLabels.length > 0 ? (
+            <Alert
+              type="banner"
+              status="warning"
+              title={t("missingWordsWarning.title")}
+              description={t("missingWordsWarning.description").replace(
+                "{labels}",
+                missingWordsLabels.join(", "),
+              )}
+              hasTrailingIcon={false}
+            />
+          ) : null}
+          {bindingArbitrationNeedsSeparateYes(state) ? (
+            <Alert
+              type="banner"
+              status="warning"
+              title={t("bindingArbitrationWarning.title")}
+              description={t("bindingArbitrationWarning.description")}
+              hasTrailingIcon={false}
+            />
+          ) : null}
+          {variant === "editPublished" ? null : (
+            <FinalReviewEmptySectionsNotice />
           )}
-          hasTrailingIcon={false}
-        />
-      ) : null}
-      {bindingArbitrationNeedsSeparateYes(state) ? (
-        <Alert
-          type="banner"
-          status="warning"
-          title={t("bindingArbitrationWarning.title")}
-          description={t("bindingArbitrationWarning.description")}
-          hasTrailingIcon={false}
-        />
-      ) : null}
-      {variant === "editPublished" ? null : <FinalReviewEmptySectionsNotice />}
+        </>
+      }
+    >
       <Rule
         title={ruleCardTitle}
         description={ruleCardDescription}
@@ -350,32 +363,18 @@ export function FinalReviewScreen({
         descriptionEmptyHint={descriptionEmptyHint}
         descriptionEditAriaLabel={t(
           "communityContextEditModal.ariaEditDescription",
-        ).replace(
-          "{description}",
-          ruleCardDescription ?? descriptionEmptyHint,
-        )}
+        ).replace("{description}", ruleCardDescription ?? descriptionEmptyHint)}
         size={mdUp ? "L" : "M"}
         expanded={true}
         backgroundColor="bg-transparent"
         surfaceColor={surfaceColor}
         logoUrl={avatarUrl ?? undefined}
         logoAlt={ruleCardTitle}
-        communityInitials={
-          avatarUrl ? undefined : communityInitialsFromTitle(ruleCardTitle)
-        }
+        communityName={ruleCardTitle}
         categories={finalReviewCategories}
         className={`${CREATE_FLOW_REVIEW_RULE_LAYOUT_CLASS} ${surfaceColor ? "" : "invisible"}`}
       />
-      <FinalReviewChipEditModal
-        isOpen={activeEditTarget !== null}
-        onClose={() => setActiveEditTarget(null)}
-        target={activeEditTarget}
-        state={state}
-        onSave={handleSave}
-        replaceState={replaceState}
-        onInteract={markCreateFlowInteraction}
-        onEditTargetChange={setActiveEditTarget}
-      />
+      {valueDialogs}
       {dialogs}
       <TemplateChipDetailModal
         isOpen={activeReadOnlyDetail !== null}

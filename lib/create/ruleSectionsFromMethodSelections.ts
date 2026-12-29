@@ -7,7 +7,11 @@ import type { PublishedMethodSelections } from "./buildPublishPayload";
 import type { CustomMethodCardFieldBlock } from "./customMethodCardFieldBlocks";
 import decisionApproachesMessages from "../../messages/en/create/customRule/decisionApproaches.json";
 import { decisionApproachScopeForPublish } from "./decisionApproachKeyResources";
-import { consensusSentence } from "./consensusShare";
+import {
+  CONSENSUS_STOPS,
+  consensusSentence,
+  namesThreeQuarters,
+} from "./consensusShare";
 import { isCatalogMethodCardId } from "./customRuleFacets";
 import {
   COPIED_CONSENSUS_LEVEL_ID,
@@ -15,6 +19,12 @@ import {
 } from "./methodCardOwnParts";
 import { RULE_SECTION_CATEGORY } from "./ruleSectionCategory";
 import { templateCategoryToGroupKey } from "./templateReviewMapping";
+
+/**
+ * Given to a picture that was saved without a name, so that it still shows as
+ * a picture. Nobody chose it, so it is never printed.
+ */
+export const UNNAMED_PICTURE = "image.png";
 
 /** Uses filename extension and/or URL path so uploads render as `<img>` vs file link on read-only surfaces. */
 export function wizardUploadDisplaysAsImage(
@@ -57,6 +67,7 @@ export function labeledBlocksFromCustomMethodCardFieldBlocks(
               label: b.blockTitle,
               body: "",
               imageUrl: url,
+              ...(name && name !== UNNAMED_PICTURE ? { imageName: name } : {}),
             });
           } else {
             out.push({
@@ -95,7 +106,11 @@ export type CommunityRuleEntryFromChipOptions = {
   supportText?: string;
   /** Catalog method id, used when stored consensus copy is not a percentage. */
   methodId?: string;
+  /** Words that print in place of today's, where a level prints at all. */
+  consensusLevelLine?: string;
 };
+
+export const APPLICABLE_SCOPE_LABEL = "Applicable scope";
 
 const COMM_LABELS: Record<string, string> = {
   corePrinciple: "Core principle and scope",
@@ -111,7 +126,7 @@ const MEM_LABELS: Record<string, string> = {
 
 const DEC_LABELS: Record<string, string> = {
   corePrinciple: "Core principle",
-  applicableScope: "Applicable scope",
+  applicableScope: APPLICABLE_SCOPE_LABEL,
   stepByStepInstructions: "Step-by-step instructions",
   consensusLevel: "Consensus level",
   objectionsDeadlocks: "Objections and deadlocks",
@@ -119,7 +134,7 @@ const DEC_LABELS: Record<string, string> = {
 
 const CM_LABELS: Record<string, string> = {
   corePrinciple: "Core principle",
-  applicableScope: "Applicable scope",
+  applicableScope: APPLICABLE_SCOPE_LABEL,
   processProtocol: "How it works",
   restorationFallbacks: "Protections and fallbacks",
 };
@@ -132,23 +147,121 @@ export const OWN_PART_LABELS = {
   conflictManagement: CM_LABELS,
 } as const;
 
-function consensusLevelBody(
+/** Agreements that count something other than members, such as tokens. */
+const LEVEL_SENTENCE_BY_ID: ReadonlyMap<string, string> = new Map(
+  decisionApproachesMessages.methods.flatMap((method) =>
+    "levelSentence" in method && method.levelSentence
+      ? [[method.id, method.levelSentence] as const]
+      : [],
+  ),
+);
+
+/** Lazy consensus is the only card where saying nothing counts as a yes. */
+export function silenceCountsAsYes(methodId: string | undefined): boolean {
+  return methodId === "lazy-consensus";
+}
+
+/** The words for a card's level. `whenMissing` is for a card that stores none. */
+export function consensusLevelBody(
   value: unknown,
   whenMissing: string | null,
   methodId?: string,
 ): string | null {
   const copy = decisionApproachesMessages.consensusLevelDisplay;
-  const isLazy = methodId === "lazy-consensus";
-  if (isLazy && !value) return copy.lazyConsensus;
+  const isLazy = silenceCountsAsYes(methodId);
+  if (isLazy && (!value || value === 100)) return copy.lazyConsensus;
   if (typeof value !== "number" || Number.isNaN(value)) return whenMissing;
   // A Rule from the old slider can hold half or less, which has no words here.
   if (value > 0 && value <= 50) return `${value}%`;
-  return consensusSentence(value, isLazy);
+  return consensusSentence(
+    value,
+    isLazy,
+    methodId === undefined ? undefined : LEVEL_SENTENCE_BY_ID.get(methodId),
+  );
 }
 
 // Rules finished before the share was printed in words still hold these lines.
 const OLD_NO_NUMBER_LINE = "No set share";
-const OLD_THREE_QUARTERS_LINE = "Our supermajority share";
+const OLD_THREE_QUARTERS_LINES: readonly string[] = [
+  "Our supermajority share",
+  "At least three quarters of those who vote",
+];
+const OLD_LAZY_CONSENSUS_LINES: readonly string[] = [
+  "Every active member. Silence counts as consent.",
+  consensusSentence(100, true),
+];
+
+/** Counted in members before it had a sentence of its own. */
+const CARD_ONCE_COUNTED_IN_MEMBERS = "weighted-voting";
+
+/**
+ * Each line a level has now or had before, with the one line that stands for
+ * it when two Rules are compared.
+ */
+const COMPARABLE_LEVEL_LINES: ReadonlyMap<string, string> = new Map([
+  ...OLD_LAZY_CONSENSUS_LINES.map(
+    (line) =>
+      [
+        line,
+        decisionApproachesMessages.consensusLevelDisplay.lazyConsensus,
+      ] as const,
+  ),
+  ...OLD_THREE_QUARTERS_LINES.map(
+    (line) =>
+      [
+        line,
+        decisionApproachesMessages.consensusLevelDisplay.supermajorityShare,
+      ] as const,
+  ),
+  ...[...LEVEL_SENTENCE_BY_ID.values()].flatMap((sentence) =>
+    Array.from({ length: 101 - CONSENSUS_STOPS[0] }, (_, index) => {
+      const level = CONSENSUS_STOPS[0] + index;
+      return [
+        consensusSentence(level, false, sentence),
+        consensusSentence(level),
+      ] as const;
+    }),
+  ),
+]);
+
+/** For comparing two Rules only: a reworded level line is not an edit. */
+export function withComparableLevelLines(
+  document: Record<string, unknown>,
+): Record<string, unknown> {
+  const selections = document.methodSelections as
+    | PublishedMethodSelections
+    | undefined;
+  const withoutLines = Array.isArray(selections?.decisionApproaches)
+    ? {
+        ...document,
+        methodSelections: {
+          ...selections,
+          decisionApproaches: selections.decisionApproaches.map((row) =>
+            row?.sections
+              ? { ...row, sections: withoutConsensusLevelLine(row.sections) }
+              : row,
+          ),
+        },
+      }
+    : document;
+  if (!Array.isArray(document.sections)) return withoutLines;
+  const blockWithLine = (block: Partial<CommunityRuleLabeledBlock>) =>
+    block?.label === DEC_LABELS.consensusLevel && typeof block.body === "string"
+      ? { ...block, body: COMPARABLE_LEVEL_LINES.get(block.body) ?? block.body }
+      : block;
+  const entryWithLine = (entry: Partial<CommunityRuleEntry>) =>
+    Array.isArray(entry?.blocks)
+      ? { ...entry, blocks: entry.blocks.map(blockWithLine) }
+      : entry;
+  return {
+    ...withoutLines,
+    sections: document.sections.map((section) =>
+      Array.isArray(section?.entries)
+        ? { ...section, entries: section.entries.map(entryWithLine) }
+        : section,
+    ),
+  };
+}
 
 /**
  * Reads back what this card would print under "Consensus level". `{}` is the
@@ -163,8 +276,14 @@ export function readPrintedConsensusLevel(
   if (number && Number(number[1]) <= 100) return { level: Number(number[1]) };
   if (words === OLD_NO_NUMBER_LINE) return { level: 0 };
   if (
+    silenceCountsAsYes(methodId) &&
+    OLD_LAZY_CONSENSUS_LINES.includes(words)
+  ) {
+    return { level: 0 };
+  }
+  if (
     CARDS_AT_THREE_QUARTERS.has(methodId) &&
-    (words === OLD_THREE_QUARTERS_LINE ||
+    (OLD_THREE_QUARTERS_LINES.includes(words) ||
       words ===
         decisionApproachesMessages.consensusLevelDisplay.supermajorityShare)
   ) {
@@ -172,6 +291,13 @@ export function readPrintedConsensusLevel(
   }
   for (let level = 0; level <= 100; level++) {
     if (consensusLevelBody(level, null, methodId) === words) return { level };
+    // Rules finished before this agreement had a sentence of its own.
+    if (
+      LEVEL_SENTENCE_BY_ID.has(methodId) &&
+      consensusSentence(level) === words
+    ) {
+      return { level };
+    }
   }
   return null;
 }
@@ -218,6 +344,7 @@ export function blocksFromKeyedRecord(
     consensusLevelKey?: string;
     missingConsensusBody?: string | null;
     methodId?: string;
+    consensusLevelLine?: string;
   },
 ): CommunityRuleLabeledBlock[] {
   const blocks: CommunityRuleLabeledBlock[] = [];
@@ -232,7 +359,8 @@ export function blocksFromKeyedRecord(
         whenMissing,
         options.methodId,
       );
-      if (body) blocks.push({ label, body });
+      const line = body && (options.consensusLevelLine ?? body);
+      if (line) blocks.push({ label, body: line });
       continue;
     }
     const raw = sections[key];
@@ -259,6 +387,7 @@ export function communityRuleEntryFromMethodChip(
           consensusLevelKey: options.consensusLevelKey,
           missingConsensusBody: options.missingConsensusBody,
           methodId: options.methodId,
+          consensusLevelLine: options.consensusLevelLine,
         }
       : undefined,
   );
@@ -383,22 +512,157 @@ const CARDS_AT_THREE_QUARTERS: ReadonlySet<string> = new Set(
     .map((method) => method.id),
 );
 
-export function isCardAtThreeQuarters(methodId: string): boolean {
-  return CARDS_AT_THREE_QUARTERS.has(methodId);
+/**
+ * True while such a card's steps still say so. A finished Rule can hold steps
+ * without a vote, and a community can write its own.
+ */
+export function isCardAtThreeQuarters(
+  methodId: string,
+  steps: unknown,
+): boolean {
+  return (
+    CARDS_AT_THREE_QUARTERS.has(methodId) &&
+    typeof steps === "string" &&
+    namesThreeQuarters(steps)
+  );
 }
 
 /** The line this card prints under "Consensus level", or `null` for none. */
 export function printedConsensusLevel(
-  level: number | undefined,
+  level: number,
   methodId: string,
 ): string | null {
-  return consensusLevelBody(
-    level,
-    isCardAtThreeQuarters(methodId)
-      ? decisionApproachesMessages.consensusLevelDisplay.supermajorityShare
-      : null,
-    methodId,
+  return consensusLevelBody(level, null, methodId);
+}
+
+type LevelLines = { today: string; older: string };
+
+/** What prints under "Consensus level" now, and what printed before the lines were reworded. */
+function levelLines(
+  methodId: string,
+  value: unknown,
+  whenMissing: string | null,
+): LevelLines | null {
+  const today = consensusLevelBody(value, whenMissing, methodId);
+  if (!today) return null;
+  if (silenceCountsAsYes(methodId) && (!value || value === 100)) {
+    return { today, older: OLD_LAZY_CONSENSUS_LINES[value ? 1 : 0] };
+  }
+  if (typeof value !== "number" || Number.isNaN(value)) {
+    return { today, older: OLD_THREE_QUARTERS_LINES[1] };
+  }
+  return {
+    today,
+    older:
+      methodId === CARD_ONCE_COUNTED_IN_MEMBERS && value > 50
+        ? consensusSentence(value)
+        : today,
+  };
+}
+
+/** How a finished Rule prints one decision card. */
+function decisionParts(
+  methodId: string,
+  sections: Record<string, unknown>,
+  savedBlocks: CustomMethodCardFieldBlock[] | undefined,
+) {
+  const { details: sec, addedParts } = foldCopiedOwnParts(
+    DEC_LABELS,
+    sections,
+    savedBlocks,
   );
+  const hasOwnLevel =
+    isCatalogMethodCardId(methodId) ||
+    savedBlocks?.some((block) => block.id === COPIED_CONSENSUS_LEVEL_ID);
+  const hasNumber =
+    typeof sec.consensusLevel === "number" && !Number.isNaN(sec.consensusLevel);
+  // The card's standard line would contradict a level written by hand.
+  const isLevelInWords =
+    !hasNumber &&
+    addedParts.some(
+      ({ blockTitle }) =>
+        blockTitle.trim().toLowerCase() ===
+        DEC_LABELS.consensusLevel.toLowerCase(),
+    );
+  const merged: Record<string, unknown> = { ...sec };
+  const scope = formatScopePayload(
+    decisionApproachScopeForPublish(
+      Array.isArray(sec.applicableScope) ? sec.applicableScope : [],
+      Array.isArray(sec.selectedApplicableScope)
+        ? sec.selectedApplicableScope
+        : [],
+    ),
+  );
+  if (scope) merged.applicableScope = scope;
+  delete merged.selectedApplicableScope;
+  const printed = withoutUnpublishedDecisionConsensus(
+    merged,
+    hasOwnLevel ? undefined : addedParts,
+  );
+  const whenMissing =
+    !hasNumber && isCardAtThreeQuarters(methodId, sec.stepByStepInstructions)
+      ? decisionApproachesMessages.consensusLevelDisplay.supermajorityShare
+      : null;
+  return {
+    printed,
+    addedParts,
+    whenMissing,
+    isLevelInWords,
+    lines: isLevelInWords
+      ? null
+      : levelLines(methodId, printed.consensusLevel, whenMissing),
+  };
+}
+
+export function withoutConsensusLevelLine<T extends object>(sections: T): T {
+  if (!("consensusLevelLine" in sections)) return sections;
+  const next = { ...sections };
+  delete next.consensusLevelLine;
+  return next;
+}
+
+/**
+ * For saving: holds on to the line this card prints. Without a kept line that
+ * is today's. The one from before the rewording is what reads back when none
+ * is stored, so it is left out and an older Rule is stored as it was.
+ */
+export function withPrintedLevelLine<T extends object>(
+  methodId: string,
+  sections: T,
+  savedBlocks?: CustomMethodCardFieldBlock[],
+): T {
+  const { consensusLevelLine: kept } = sections as Record<string, unknown>;
+  const rest = withoutConsensusLevelLine(sections);
+  const { lines } = decisionParts(
+    methodId,
+    rest as Record<string, unknown>,
+    savedBlocks,
+  );
+  const line = typeof kept === "string" ? kept : lines?.today;
+  return !lines || line === lines.older
+    ? rest
+    : { ...rest, consensusLevelLine: line };
+}
+
+/**
+ * For opening a finished Rule: names the line it prints when that is not
+ * today's. The Rule can hold the card under an id it no longer has.
+ */
+export function withKeptLevelLine<T extends object>(
+  { storedId, methodId }: { storedId: string; methodId: string },
+  sections: T,
+  savedBlocks?: CustomMethodCardFieldBlock[],
+): T {
+  const { consensusLevelLine: stored } = sections as Record<string, unknown>;
+  const rest = withoutConsensusLevelLine(sections);
+  const linesOf = (id: string) =>
+    decisionParts(id, rest as Record<string, unknown>, savedBlocks).lines;
+  const kept =
+    typeof stored === "string" ? stored : (linesOf(storedId)?.older ?? "");
+  const today = linesOf(methodId)?.today;
+  return today === undefined || today === kept
+    ? rest
+    : { ...rest, consensusLevelLine: kept };
 }
 
 export function sectionFromDecision(
@@ -408,53 +672,20 @@ export function sectionFromDecision(
   if (ms.length === 0) return null;
   const entries: CommunityRuleEntry[] = [];
   for (const m of ms) {
-    const savedBlocks = customFieldBlocksById?.[m.id];
-    const { details: sec, addedParts } = foldCopiedOwnParts(
-      DEC_LABELS,
-      m.sections as unknown as Record<string, unknown>,
-      savedBlocks,
-    );
-    const hasOwnLevel =
-      isCatalogMethodCardId(m.id) ||
-      savedBlocks?.some((block) => block.id === COPIED_CONSENSUS_LEVEL_ID);
-    const hasNumber =
-      typeof sec.consensusLevel === "number" &&
-      !Number.isNaN(sec.consensusLevel);
-    // The card's standard line would contradict a level written by hand.
-    const isLevelInWords =
-      !hasNumber &&
-      addedParts.some(
-        ({ blockTitle }) =>
-          blockTitle.trim().toLowerCase() ===
-          DEC_LABELS.consensusLevel.toLowerCase(),
+    const { printed, addedParts, whenMissing, isLevelInWords, lines } =
+      decisionParts(
+        m.id,
+        m.sections as unknown as Record<string, unknown>,
+        customFieldBlocksById?.[m.id],
       );
-    const merged: Record<string, unknown> = { ...sec };
-    const scope = formatScopePayload(
-      decisionApproachScopeForPublish(
-        Array.isArray(sec.applicableScope) ? sec.applicableScope : [],
-        Array.isArray(sec.selectedApplicableScope)
-          ? sec.selectedApplicableScope
-          : [],
-      ),
-    );
-    if (scope) merged.applicableScope = scope;
-    delete merged.selectedApplicableScope;
-    const e = communityRuleEntryFromMethodChip(
-      m.label,
-      withoutUnpublishedDecisionConsensus(
-        merged,
-        hasOwnLevel ? undefined : addedParts,
-      ),
-      DEC_LABELS,
-      {
-        consensusLevelKey: isLevelInWords ? undefined : "consensusLevel",
-        missingConsensusBody:
-          CARDS_AT_THREE_QUARTERS.has(m.id) && !hasNumber ? undefined : null,
-        customFieldBlocks: addedParts,
-        supportText: m.supportText,
-        methodId: m.id,
-      },
-    );
+    const e = communityRuleEntryFromMethodChip(m.label, printed, DEC_LABELS, {
+      consensusLevelKey: isLevelInWords ? undefined : "consensusLevel",
+      missingConsensusBody: whenMissing,
+      customFieldBlocks: addedParts,
+      supportText: m.supportText,
+      methodId: m.id,
+      consensusLevelLine: m.sections.consensusLevelLine ?? lines?.older,
+    });
     if (e) entries.push(e);
   }
   return entries.length > 0

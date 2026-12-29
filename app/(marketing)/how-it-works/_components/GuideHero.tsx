@@ -64,7 +64,7 @@ function PathTile({
     >
       <p
         aria-hidden={isFirst ? undefined : true}
-        className={`mb-[var(--space-300)] h-6 whitespace-nowrap text-large-label lg:mb-[var(--space-400)] ${isFirst ? "" : "invisible max-[767px]:hidden"}`}
+        className={`mb-[var(--space-300)] h-6 whitespace-nowrap text-medium-label lg:mb-[var(--space-400)] ${isFirst ? "" : "invisible max-[767px]:hidden"}`}
       >
         {isFirst ? (
           <>
@@ -79,14 +79,14 @@ function PathTile({
         className={`relative flex flex-1 flex-col gap-[var(--space-100)] rounded-[var(--radius-300)] ${TILE_CLASSES[stage.number][index] ?? ""} p-[var(--space-400)] min-[768px]:max-lg2:p-[var(--space-300)] ${isMeeting ? "min-[768px]:gap-[var(--space-400)]" : "min-[768px]:max-lg:min-h-[84px]"} lg:min-h-[216px] lg2:min-h-[264px]`}
       >
         {stage.number === "1" ? <DashedEdge /> : null}
-        <p className="font-bricolage-grotesque text-x-small-display min-[768px]:max-lg2:text-xx-small-display">
-          {tile.title}
-        </p>
+        <p className="part-title">{tile.title}</p>
         <p className="mt-auto text-small-paragraph">
           {tile.details.map((detail, index) => (
             <span
               key={detail}
-              className={isMeeting ? "min-[768px]:block" : "lg:block"}
+              className={
+                isMeeting ? "first:font-medium min-[768px]:block" : "lg:block"
+              }
             >
               {index > 0 ? (
                 <span
@@ -114,12 +114,8 @@ export default function GuideHero() {
       className="page-container flex flex-col gap-[var(--space-800)] text-[var(--color-content-default-primary)] pt-[var(--space-800)] pb-[var(--space-1000)] md:gap-[var(--space-1200)] md:pt-[var(--space-1200)] md:pb-[var(--space-1800)] lg:gap-[var(--space-1400)] lg:pt-[var(--space-1400)] lg:pb-[80px]"
     >
       <div className="flex flex-col items-start gap-[var(--space-500)] md:gap-[var(--space-600)]">
-        <h1 className="max-w-[760px] font-bricolage-grotesque text-medium-display md:text-x-large-display">
-          {hero.title}
-        </h1>
-        <p className="max-w-[760px] text-large-paragraph md:text-x-large-paragraph">
-          {hero.lead}
-        </p>
+        <h1 className="page-title max-w-[760px] wrap-anywhere">{hero.title}</h1>
+        <p className="body-text">{hero.lead}</p>
         <div className="flex flex-wrap gap-[var(--space-300)]">
           <CreateRuleButton href={links.createRule.href} size="large">
             {links.createRule.text}
@@ -130,7 +126,7 @@ export default function GuideHero() {
             </Button>
           ) : null}
         </div>
-        <p className="text-medium-paragraph">
+        <p className="body-text">
           <SmallestRoomText text={hero.dispute} />
         </p>
       </div>
@@ -147,7 +143,7 @@ export default function GuideHero() {
             )),
           )}
         </ol>
-        <p className="text-medium-paragraph">{hero.note}</p>
+        <p className="body-text">{hero.note}</p>
       </div>
     </section>
   );

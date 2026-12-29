@@ -69,7 +69,7 @@ const ADOPTED_PARTS = [
   [
     "Decision-making",
     "Lazy consensus",
-    "This is how we make every big decision. A proposal goes to all three of us and passes after three working days if none of us objects. If one of us is away we wait up to ten. An objection stops it even if it comes late and we talk it through.",
+    "This is how we make every big decision. A proposal goes to all three of us and passes after three working days if none of us objects. If one of us is away we wait up to ten. An objection stops it even if it comes late. Then we talk it through.",
   ],
   [
     "Decision-making",
@@ -170,19 +170,15 @@ describe("adopted team Rule", () => {
 
   it("carries no card ids or vote share the deck text could come back through", () => {
     const { document } = buildAdoptedTeamRule();
-    expect(Object.keys(document).sort()).toEqual([
-      "omitSharedTerms",
-      "sections",
-    ]);
+    expect(Object.keys(document)).toEqual(["sections"]);
   });
 
-  it("exports the same words, with no terms list", () => {
+  it("exports the same words", () => {
     const { title, summary, document } = buildAdoptedTeamRule();
     const exported = buildRuleExportDocument(
       { id: "team", title, summary, document },
       "https://example.org",
     );
-    expect(exported.terms).toEqual([]);
     expect(
       exported.sections.flatMap((section) =>
         section.cards.map((card) => [

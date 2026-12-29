@@ -9,7 +9,7 @@ export const WORKSHOP_HONEYPOT_FIELD = "company_website";
 
 export const WORKSHOP_STARTED_AT_FIELD = "startedAt";
 
-/** Ignore submits that arrive faster than a person can fill the form. */
+/** Refuse submits that arrive faster than a person can fill the form. */
 export const WORKSHOP_MIN_FILL_MS = 4_000;
 
 export const WORKSHOP_CHALLENGE_IDS = [
@@ -183,6 +183,19 @@ export function checkWorkshopFormValues(
   if (values.role.length > 0 && !ROLE_SET.has(values.role)) fieldErrors.role = "invalid";
 
   return fieldErrors;
+}
+
+/** The words under a field with an error, `undefined` for a field without one. */
+export function workshopErrorText(
+  fieldErrors: WorkshopFieldErrors,
+  key: keyof WorkshopFieldErrors,
+  words: Record<keyof WorkshopFieldErrors | "emailInvalid", string>,
+): string | undefined {
+  const code = fieldErrors[key];
+  if (!code) return undefined;
+  return key === "email" && code === "invalid"
+    ? words.emailInvalid
+    : words[key];
 }
 
 export interface WorkshopRouteSuggestion {

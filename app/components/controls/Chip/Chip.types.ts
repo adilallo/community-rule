@@ -24,6 +24,12 @@ export interface ChipProps {
    */
   disabled?: boolean;
   /**
+   * Keeps a disabled chip's `onClick`, for a list that says why the chip is off
+   * when someone presses it.
+   * @default false
+   */
+  pressableWhenDisabled?: boolean;
+  /**
    * Chip palette (Figma prop).
    * @default "default"
    */
@@ -48,6 +54,12 @@ export interface ChipProps {
   ariaLabel?: string;
   /** When `radio`, the chip is one answer in a named group. */
   role?: "radio";
+  /**
+   * Whether pressing the chip picks it. Off where it opens something instead,
+   * so screen readers don't hear it as pressed.
+   * @default true
+   */
+  isToggle?: boolean;
 }
 
 export interface ChipViewProps {
@@ -55,6 +67,7 @@ export interface ChipViewProps {
   type: ChipTypeValue;
   selected: boolean;
   disabled: boolean;
+  pressableWhenDisabled: boolean;
   palette: ChipPaletteValue;
   size: ChipSizeValue;
   className: string;
@@ -69,6 +82,7 @@ export interface ChipViewProps {
   inputRef: React.RefObject<HTMLInputElement | null>;
   ariaLabel?: string;
   role?: "radio";
+  isToggle: boolean;
   confirmAriaLabel: string;
   typeToAddPlaceholder: string;
   closeAriaLabel: string;

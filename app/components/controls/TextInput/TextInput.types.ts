@@ -5,7 +5,7 @@ export interface TextInputProps extends Omit<
   "size" | "value" | "onChange" | "onFocus" | "onBlur"
 > {
   /**
-   * "medium" is 40px on phones and 44px from 640. "small" stays 40px.
+   * "medium" is 44px and "small" is 40px, at every width.
    * @default "medium"
    */
   inputSize?: TextInputSizeValue;
@@ -29,7 +29,7 @@ export interface TextInputProps extends Omit<
    * Can be a boolean or a string to display custom text (e.g., character count).
    * @default false
    */
-  textHint?: boolean | string;
+  textHint?: React.ReactNode;
   /**
    * Whether to show form header (label and help icon) above input (Figma prop).
    * @default true
@@ -48,7 +48,7 @@ export interface TextInputViewProps extends Omit<
   label?: string;
   hasHelpIcon: boolean;
   hasFormHeader: boolean;
-  hint?: string;
+  hint?: React.ReactNode;
   hintId?: string;
   isActive: boolean;
 }

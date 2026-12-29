@@ -9,13 +9,15 @@
  * ({@link useMethodCardEditor}).
  */
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo } from "react";
 import { useMessages } from "../../../../contexts/MessagesContext";
 import { useCreateFlow } from "../../context/CreateFlowContext";
 import { useDeckDraft } from "../../hooks/useDeckDraft";
 import { useCreateFlowMdUp } from "../../hooks/useCreateFlowMdUp";
+import { useKeptSeeAll } from "../../hooks/useKeptSeeAll";
 import { useMethodCardDeckOrdering } from "../../hooks/useMethodCardDeckOrdering";
 import { useMethodCardEditor } from "../../hooks/useMethodCardEditor";
+import { useShownAfterDialog } from "../../hooks/useShownAfterDialog";
 import { CreateFlowHeaderLockup } from "../../components/CreateFlowHeaderLockup";
 import { CreateFlowDeckShell } from "../../components/CreateFlowDeckShell";
 import CardStack from "../../../../components/cards/CardStack";
@@ -28,7 +30,7 @@ export function ConflictManagementScreen() {
   const rec = m.create.customRule.recommendations;
   const { markCreateFlowInteraction } = useCreateFlow();
   const { state } = useDeckDraft();
-  const [expanded, setExpanded] = useState(false);
+  const [expanded, setExpanded] = useKeptSeeAll("conflict-management");
 
   const selectedIds = state.selectedConflictManagementIds ?? [];
   const mergedMethods = useMemo(
@@ -47,10 +49,11 @@ export function ConflictManagementScreen() {
     compactLimit,
     adviceFor,
   } = useMethodCardDeckOrdering("conflictManagement", mergedMethods, selectedIds);
-  const { openCard, openOwnCard, dialogs } = useMethodCardEditor(
+  const { isOpen, openCard, openOwnCard, dialogs } = useMethodCardEditor(
     "conflictManagement",
     adviceFor,
   );
+  const shownIds = useShownAfterDialog(selectedIds, isOpen);
   const writeOwnCard = useCallback(
     (name?: string) => openOwnCard("conflictManagement", name),
     [openOwnCard],
@@ -70,7 +73,7 @@ export function ConflictManagementScreen() {
       >
         <CardStack
           cards={sampleCards}
-          selectedIds={selectedIds}
+          selectedIds={shownIds}
           onCardSelect={(id) => openCard("conflictManagement", id)}
           expanded={expanded}
           onToggleExpand={() => {

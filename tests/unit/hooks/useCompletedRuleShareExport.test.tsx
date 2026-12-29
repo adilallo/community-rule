@@ -5,6 +5,7 @@ import { MessagesProvider } from "../../../app/contexts/MessagesContext";
 import messages from "../../../messages/en/index";
 import { useCompletedRuleShareExport } from "../../../app/(app)/create/hooks/useCompletedRuleShareExport";
 import { readLastPublishedRule } from "../../../lib/create/lastPublishedRule";
+import { readPdfFont } from "../../../lib/server/pdfFonts";
 import {
   DISCORD_WEB_DM_HUB_URL,
   DISCORD_NATIVE_DM_HUB_URL,
@@ -23,6 +24,13 @@ vi.mock("../../../lib/create/lastPublishedRule", async (importOriginal) => {
 
 function wrapper({ children }: { children: React.ReactNode }) {
   return <MessagesProvider messages={messages}>{children}</MessagesProvider>;
+}
+
+/** The browser fetches the PDF's fonts from the site. */
+async function fontFromDisk(input: RequestInfo | URL) {
+  const file = String(input).match(/^\/fonts\/pdf\/(.+)\.woff$/)?.[1];
+  if (!file) return new Response(null, { status: 404 });
+  return new Response(Buffer.from(await readPdfFont(file)));
 }
 
 describe("useCompletedRuleShareExport", () => {
@@ -80,6 +88,7 @@ describe("useCompletedRuleShareExport", () => {
       "noopener,noreferrer",
     );
     expect(setBanner).not.toHaveBeenCalledWith(
+      "share",
       expect.objectContaining({
         key: "completedShareCopyFailed",
         status: "danger",
@@ -121,6 +130,7 @@ describe("useCompletedRuleShareExport", () => {
 
     expect(writeText).not.toHaveBeenCalled();
     expect(setBanner).not.toHaveBeenCalledWith(
+      "share",
       expect.objectContaining({ key: "completedShareCopyFailed" }),
     );
     hasFocusSpy.mockRestore();
@@ -164,6 +174,7 @@ describe("useCompletedRuleShareExport", () => {
 
     expect(writeText).toHaveBeenCalled();
     expect(setBanner).not.toHaveBeenCalledWith(
+      "share",
       expect.objectContaining({ key: "completedShareCopyFailed" }),
     );
     hasFocusSpy.mockRestore();
@@ -204,6 +215,7 @@ describe("useCompletedRuleShareExport", () => {
       `${window.location.origin}/rules/rule-1`,
     );
     expect(setBanner).toHaveBeenCalledWith(
+      "share",
       expect.objectContaining({
         key: "completedShareSlackFallback",
         status: "positive",
@@ -285,6 +297,7 @@ describe("useCompletedRuleShareExport", () => {
       `${window.location.origin}/rules/rule-1`,
     );
     expect(setBanner).toHaveBeenCalledWith(
+      "share",
       expect.objectContaining({
         key: "completedShareDiscordPaste",
         status: "positive",
@@ -294,13 +307,15 @@ describe("useCompletedRuleShareExport", () => {
     openSpy.mockRestore();
   });
 
-  it("onSelectExportFormat pdf triggers download with community-rule pdf filename", () => {
+  it("names each file after the community and says it is downloaded", async () => {
     vi.mocked(readLastPublishedRule).mockReturnValue({
       ...mockRule,
       document: {
         sections: [
           { categoryName: "Values", entries: [{ title: "Norm", body: "Text." }] },
         ],
+        // Not on the disk: the mark stands in for a picture that cannot be read.
+        communityAvatarUrl: "/api/uploads/logo-1",
       },
     });
 
@@ -317,6 +332,8 @@ describe("useCompletedRuleShareExport", () => {
       configurable: true,
     });
 
+    const fetchFile = vi.fn(fontFromDisk);
+    vi.stubGlobal("fetch", fetchFile);
     const clickSpy = vi
       .spyOn(HTMLAnchorElement.prototype, "click")
       .mockImplementation(() => {});
@@ -331,8 +348,8 @@ describe("useCompletedRuleShareExport", () => {
         { wrapper },
       );
 
-      act(() => {
-        result.current.onSelectExportFormat("pdf");
+      await act(async () => {
+        await result.current.onSelectExportFormat("pdf");
       });
 
       expect(createObjectURL).toHaveBeenCalledWith(expect.any(Blob));
@@ -344,11 +361,109 @@ describe("useCompletedRuleShareExport", () => {
       const anchorEl = anchorUnknown as HTMLAnchorElement;
       expect(anchorEl.getAttribute("download")).toBe("Garden norms Rule.pdf");
       expect(anchorEl.getAttribute("href")).toBe("blob:unit-test");
-      expect(setBanner).not.toHaveBeenCalled();
+      expect(setBanner).toHaveBeenCalledExactlyOnceWith("export", {
+        key: "completedPdfDownloaded",
+        status: "positive",
+        title: "Your PDF is downloaded",
+        description: "Print a copy for anyone who reads on paper.",
+      });
+
+      await act(async () => {
+        fetchFile.mockClear();
+        await result.current.onSelectExportFormat("zine");
+      });
+      expect(fetchFile).toHaveBeenCalledWith("/api/uploads/logo-1");
+      const zine = clickSpy.mock.instances.at(-1) as unknown;
+      expect((zine as HTMLAnchorElement).getAttribute("download")).toBe(
+        "Garden norms zine.pdf",
+      );
+      expect(setBanner).toHaveBeenLastCalledWith("export", {
+        key: "completedZineDownloaded",
+        status: "positive",
+        title: "Your zine is downloaded",
+        description:
+          "Print on both sides and flip on the short edge. Fold it in half and staple the fold.",
+      });
+
+      await act(async () => {
+        await result.current.onSelectExportFormat("markdown");
+      });
+      expect(setBanner).toHaveBeenLastCalledWith("export", {
+        key: "completedMarkdownDownloaded",
+        status: "positive",
+        title: "Markdown is downloaded",
+        description:
+          "Put it in a wiki or a shared folder so your community can find it.",
+      });
     } finally {
       Reflect.deleteProperty(URL, "createObjectURL");
       Reflect.deleteProperty(URL, "revokeObjectURL");
       clickSpy.mockRestore();
     }
+  });
+
+  it("says so when the PDF cannot be made", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(null, { status: 503 })),
+    );
+    const setBanner = vi.fn();
+    const { result } = renderHook(
+      () => useCompletedRuleShareExport({ setActionBanner: setBanner }),
+      { wrapper },
+    );
+
+    await act(async () => {
+      await result.current.onSelectExportFormat("pdf");
+    });
+
+    expect(setBanner).toHaveBeenCalledWith(
+      "export",
+      expect.objectContaining({ key: "completedExportFailed" }),
+    );
+  });
+
+  it("clears the blocked-print message once Print opens, and prints after the page loads", async () => {
+    const openSpy = vi
+      .spyOn(window, "open")
+      .mockReturnValueOnce(null)
+      .mockReturnValueOnce(window);
+    const createObjectURL = vi
+      .fn()
+      .mockReturnValue("blob:http://localhost/print");
+    Object.defineProperty(URL, "createObjectURL", {
+      value: createObjectURL,
+      configurable: true,
+    });
+    const setBanner = vi.fn();
+    const { result } = renderHook(
+      () => useCompletedRuleShareExport({ setActionBanner: setBanner }),
+      { wrapper },
+    );
+
+    await act(async () => {
+      await result.current.onSelectExportFormat("print");
+    });
+    expect(setBanner).toHaveBeenLastCalledWith(
+      "export",
+      expect.objectContaining({ key: "completedPrintBlocked" }),
+    );
+
+    await act(async () => {
+      await result.current.onSelectExportFormat("print");
+    });
+    expect(setBanner).toHaveBeenLastCalledWith("export", null);
+    expect(openSpy).toHaveBeenLastCalledWith(
+      "blob:http://localhost/print",
+      "_blank",
+    );
+    const page = await new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.readAsText(createObjectURL.mock.lastCall?.[0] as Blob);
+    });
+    Reflect.deleteProperty(URL, "createObjectURL");
+    expect(page).toContain(`<base href="${window.location.origin}/"/>`);
+    expect(page).toContain("document.fonts.ready.then(() => print())");
   });
 });

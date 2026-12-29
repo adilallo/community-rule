@@ -1,5 +1,5 @@
 import { describe, test, expect, vi } from "vitest";
-import RootLayout, { metadata } from "../../app/layout";
+import RootLayout, { generateMetadata } from "../../app/layout";
 import MarketingLayout from "../../app/(marketing)/layout";
 import AppLayout from "../../app/(app)/layout";
 import { AppMain } from "../../app/(app)/_components/AppMain";
@@ -7,6 +7,10 @@ import LoginLayout from "../../app/(app)/login/layout";
 import ProfileLayout from "../../app/(app)/profile/layout";
 import InviteLayout from "../../app/(app)/invite/layout";
 import EmailChangeLayout from "../../app/(app)/email-change/layout";
+
+vi.mock("next/headers", () => ({
+  headers: async () => new Headers({ host: "example.test" }),
+}));
 
 // Mock the font imports since they're Next.js specific
 vi.mock("next/font/google", () => ({
@@ -96,8 +100,8 @@ describe("RootLayout", () => {
     expect(childText).toBeTruthy();
   });
 
-  test("declares svg, ico, png, and apple-touch icons for cross-browser support", () => {
-    const icons = metadata.icons;
+  test("declares svg, ico, png, and apple-touch icons for cross-browser support", async () => {
+    const { icons } = await generateMetadata();
     expect(icons?.icon).toEqual(
       expect.arrayContaining([
         expect.objectContaining({

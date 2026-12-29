@@ -13,14 +13,21 @@ import {
   refuseRuleRequest,
 } from "../../../../lib/server/ruleAccess";
 import { getReadablePublishedRule } from "../../../../lib/server/publishedRules";
-import { getSessionUser } from "../../../../lib/server/session";
+import { getRuleReader, getSessionUser } from "../../../../lib/server/session";
 import { apiRoute } from "../../../../lib/server/apiRoute";
-import { deleteUploadsForRule } from "../../../../lib/server/uploads/deleteUploadedFiles";
+import { DRAFT_TRANSACTION_TIMEOUT_MS } from "../../../../lib/server/ruleDrafts";
+import { deleteRuleWithFiles } from "../../../../lib/server/uploads/deleteWithFiles";
 import { linkUploadsToRule } from "../../../../lib/server/uploads/linkUploads";
+import { holdUploads } from "../../../../lib/server/uploads/uploadsLock";
+import { withoutMissingLogo } from "../../../../lib/server/uploads/withoutMissingLogo";
 import { publishRuleBodySchema } from "../../../../lib/server/validation/createFlowSchemas";
 import { readLimitedJson } from "../../../../lib/server/validation/requestBody";
 import { jsonFromZodError } from "../../../../lib/server/validation/zodHttp";
 import { publishedRuleAnalyticsColumns } from "../../../../lib/server/publishedRulePersist";
+import {
+  listedPlace,
+  savedPlaceColumn,
+} from "../../../../lib/server/rulePlace";
 import { publishedRuleSaveIsEdit } from "../../../../lib/create/beginEditingPublishedRule";
 import {
   isOlderDuplicate,
@@ -28,6 +35,8 @@ import {
 } from "../../../../lib/create/publishedRuleAnalytics";
 
 type RouteContext = { params: Promise<{ id: string }> };
+
+const UPDATE_REFUSED_MESSAGE = "You do not have permission to update this rule";
 
 export const GET = apiRoute<RouteContext>(
   "rules.byId",
@@ -37,15 +46,17 @@ export const GET = apiRoute<RouteContext>(
     }
 
     const { id } = await context.params;
-    const user = await getSessionUser();
+    const { user, isInviteSession } = await getRuleReader(id);
     const resolved = await getReadablePublishedRule({
       idOrSlug: id,
       user,
       viaShareSlug: false,
       requestPath: request.nextUrl.pathname,
+      // The create flow takes a 404 for a deleted Rule.
+      throwOnFailedLookup: true,
     });
     if (!resolved) {
-      return notFound();
+      return isInviteSession ? unauthorized() : notFound();
     }
 
     return NextResponse.json({
@@ -71,14 +82,7 @@ export const PATCH = apiRoute<RouteContext>(
 
     const row = await prisma.publishedRule.findUnique({
       where: { id },
-      select: {
-        ...RULE_READER_SELECT,
-        summary: true,
-        document: true,
-        orgType: true,
-        communityLocation: true,
-        uneditedCopy: true,
-      },
+      select: RULE_READER_SELECT,
     });
     // This browser published the Rule and nobody has claimed it yet.
     const claimUpdate =
@@ -93,11 +97,7 @@ export const PATCH = apiRoute<RouteContext>(
       return unauthorized();
     }
     if (user && row.userId !== user.id && !claimUpdate) {
-      return refuseRuleRequest(
-        row,
-        user,
-        "You do not have permission to update this rule",
-      );
+      return refuseRuleRequest(row, user, UPDATE_REFUSED_MESSAGE);
     }
 
     const parsedBody = await readLimitedJson(request);
@@ -110,37 +110,86 @@ export const PATCH = apiRoute<RouteContext>(
       return jsonFromZodError(validated.error);
     }
 
-    const { title, summary } = validated.data;
-    const document = keepStoredTypeAndPlace(
-      validated.data.document,
-      row.document,
-    );
+    const { title, summary, communityPlace } = validated.data;
+    const listed = await listedPlace(communityPlace);
 
-    await prisma.publishedRule.update({
-      where: { id: row.id },
-      data: {
-        title,
-        summary,
-        document: document as Prisma.InputJsonValue,
-        ...publishedRuleAnalyticsColumns(document),
-        ...(row.uneditedCopy || isOlderDuplicate(row)
-          ? {
-              uneditedCopy: !publishedRuleSaveIsEdit(row, {
-                title,
-                summary,
-                document,
-              }),
-            }
-          : {}),
+    const saved = await prisma.$transaction(
+      async (tx) => {
+        await holdUploads(tx);
+        // An agreement, a claim or another save may have come in since the read
+        // above. From here on they wait, so decide from the row as it is now.
+        await tx.$queryRaw`SELECT "id" FROM "PublishedRule" WHERE "id" = ${row.id} FOR UPDATE`;
+        const stored = await tx.publishedRule.findUnique({
+          where: { id: row.id },
+          select: {
+            ...RULE_READER_SELECT,
+            summary: true,
+            document: true,
+            orgType: true,
+            communityLocation: true,
+            communityPlace: true,
+            uneditedCopy: true,
+            agreementRecordedAt: true,
+            agreementChanged: true,
+          },
+        });
+        if (!stored) return { outcome: "gone" as const };
+        const mayUpdate =
+          stored.userId == null
+            ? claimUpdate && stored.claimTokenHash === row.claimTokenHash
+            : stored.userId === user?.id;
+        if (!mayUpdate) return { outcome: "refused" as const, stored };
+
+        const { document, logoRemoved } = await withoutMissingLogo(
+          tx,
+          keepStoredTypeAndPlace(validated.data.document, stored.document),
+        );
+        const isEdit = () =>
+          publishedRuleSaveIsEdit(stored, { title, summary, document });
+        const agreementChanged =
+          stored.agreementRecordedAt != null &&
+          (stored.agreementChanged || isEdit());
+        await tx.publishedRule.update({
+          where: { id: row.id },
+          data: {
+            title,
+            summary,
+            document: document as Prisma.InputJsonValue,
+            ...publishedRuleAnalyticsColumns(document),
+            ...savedPlaceColumn(document, listed, stored.communityPlace),
+            ...(stored.uneditedCopy || isOlderDuplicate(stored)
+              ? { uneditedCopy: !isEdit() }
+              : {}),
+            ...(agreementChanged ? { agreementChanged } : {}),
+          },
+        });
+        return {
+          outcome: "saved" as const,
+          document,
+          logoRemoved,
+          agreementChanged,
+        };
       },
-    });
+      { timeout: DRAFT_TRANSACTION_TIMEOUT_MS },
+    );
+    if (saved.outcome === "gone") return notFound();
+    if (saved.outcome === "refused") {
+      return user
+        ? refuseRuleRequest(saved.stored, user, UPDATE_REFUSED_MESSAGE)
+        : unauthorized();
+    }
+    const { document, logoRemoved, agreementChanged } = saved;
     await linkUploadsToRule({
       ruleId: row.id,
       document,
       userId: user?.id ?? null,
     });
 
-    return NextResponse.json({ ok: true });
+    return NextResponse.json({
+      ok: true,
+      ...(agreementChanged ? { agreementChanged } : {}),
+      ...(logoRemoved ? { logoRemoved: true } : {}),
+    });
   },
 );
 
@@ -177,8 +226,7 @@ export const DELETE = apiRoute<RouteContext>(
       );
     }
 
-    await deleteUploadsForRule(row.id);
-    await prisma.publishedRule.delete({ where: { id: row.id } });
+    await deleteRuleWithFiles(row.id);
 
     return NextResponse.json({
       ok: true,

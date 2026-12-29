@@ -2,16 +2,20 @@ import type {
   CommunityRuleLabeledBlock,
   CommunityRuleSection,
 } from "../../app/components/type/CommunityRule/CommunityRule.types";
+import coreValuesMessages from "../../messages/en/create/customRule/coreValues.json";
 import decisionApproachesMessages from "../../messages/en/create/customRule/decisionApproaches.json";
 import type { PublishedMethodSelections } from "./buildPublishPayload";
-import { parseDocumentSectionsForDisplay } from "./buildPublishPayload";
+import { parseDocumentSectionsForDisplay } from "./documentSections";
 import type { CustomMethodCardFieldBlock } from "./customMethodCardFieldBlocks";
 import { CUSTOM_METHOD_CARD_WIZARD_MAX_DESCRIPTION_CHARS } from "./customMethodCardWizardConstants";
 import {
+  UNNAMED_PICTURE,
+  isCardAtThreeQuarters,
   readPrintedConsensusLevel,
   wizardUploadDisplaysAsImage,
+  withPrintedLevelLine,
 } from "./ruleSectionsFromMethodSelections";
-import { resolveMethodPresetIdFromLabel } from "./buildFinalReviewCategories";
+import { resolveMethodPresetIdFromLabel } from "./methodPresetFromLabel";
 import { withDecisionApproachKeyResourceScopes } from "./decisionApproachKeyResources";
 import {
   emptyCommunicationDetails,
@@ -20,6 +24,7 @@ import {
   emptyMembershipDetails,
   resolveCoreValueChipIdFromLabel,
 } from "./finalReviewChipPresets";
+import { isLibrarySummary } from "./isLibrarySummary";
 import { enrichDisplaySection } from "./publishedDocumentToDisplaySections";
 import { templateCategoryToGroupKey } from "./templateReviewMapping";
 import type { TemplateFacetGroupKey } from "./templateReviewMapping";
@@ -160,7 +165,7 @@ function addedPartsFromBlock(
   // The page shows a picture only when a file ending says it is one.
   const picture = wizardUploadDisplaysAsImage(null, url)
     ? upload
-    : { ...upload, fileName: "image.png" };
+    : { ...upload, fileName: UNNAMED_PICTURE };
   return body ? [picture, text] : [picture];
 }
 
@@ -202,10 +207,8 @@ function cardFromEntry(
         added.push(block);
         continue;
       }
-      if (read.level !== undefined) {
-        sections.consensusLevel = read.level;
-        level = { block, place: added.length };
-      }
+      if (read.level !== undefined) sections.consensusLevel = read.level;
+      level = { block, place: added.length };
     } else if (key === "applicableScope") {
       sections.applicableScope = scopesFromText(body, groupKey);
       sections.selectedApplicableScope = sections.applicableScope;
@@ -216,30 +219,49 @@ function cardFromEntry(
   }
 
   const intro = (entry.body ?? "").trim();
-  const hasIntroOfItsOwn =
-    !isLibraryCard &&
-    filled.size + added.length > 0 &&
-    intro.length <= CUSTOM_METHOD_CARD_WIZARD_MAX_DESCRIPTION_CHARS;
-  if (intro && !hasIntroOfItsOwn) {
-    const [firstPart] = Object.keys(PART_NAMES_BY_GROUP[groupKey]);
-    sections[firstPart] = [intro, sections[firstPart]]
-      .filter(Boolean)
-      .join("\n\n");
+  // The library's own summary never prints, see `publishedRowSupportText`.
+  const isSummary =
+    (filled.size > 0 || (!isLibraryCard && added.length > 0)) &&
+    intro.length <= CUSTOM_METHOD_CARD_WIZARD_MAX_DESCRIPTION_CHARS &&
+    !isLibrarySummary(groupKey, methodId, intro);
+  if (intro && !isSummary) {
+    if (filled.size === 0) {
+      added.unshift({ label: "", body: intro });
+    } else {
+      // Added parts print after the card's own, so this one goes in the first.
+      const [firstPart] = Object.keys(PART_NAMES_BY_GROUP[groupKey]);
+      sections[firstPart] = [intro, sections[firstPart]]
+        .filter(Boolean)
+        .join("\n\n");
+    }
   }
 
   // A community's own card prints its number only beside words in its own parts
-  // and with no added part, see `withoutUnpublishedDecisionConsensus`.
-  if (level && !isLibraryCard && (added.length > 0 || !hasOwnWords(sections))) {
+  // and with no added part, see `withoutUnpublishedDecisionConsensus`. A library
+  // card that stores no number prints the line only while its steps name it.
+  const printsLevelAgain = isLibraryCard
+    ? "consensusLevel" in sections ||
+      isCardAtThreeQuarters(methodId, sections.stepByStepInstructions)
+    : added.length === 0 && hasOwnWords(sections);
+  if (level && !printsLevelAgain) {
     delete sections.consensusLevel;
     added.splice(level.place, 0, level.block);
   }
 
+  const addedParts = added
+    .flatMap(addedPartsFromBlock)
+    .map((part, index) => ({ ...part, id: `added-${index + 1}` }));
   return {
-    sections,
-    ...(intro && hasIntroOfItsOwn ? { supportText: intro } : {}),
-    addedParts: added
-      .flatMap(addedPartsFromBlock)
-      .map((part, index) => ({ ...part, id: `added-${index + 1}` })),
+    sections:
+      level && printsLevelAgain
+        ? withPrintedLevelLine(
+            methodId,
+            { ...sections, consensusLevelLine: level.block.body.trim() },
+            addedParts,
+          )
+        : sections,
+    ...(intro && isSummary ? { supportText: intro } : {}),
+    addedParts,
   };
 }
 
@@ -256,10 +278,14 @@ function coreValuesFromValuesSection(
   for (const entry of section.entries) {
     const label = entry.title.trim();
     if (!label) continue;
-    const body = (entry.body ?? "").trim();
-    const parts = body.length > 0 ? body.split(/\n\n+/) : [];
-    const meaning = (parts[0] ?? "").trim();
-    const signals = parts.slice(1).join("\n\n").trim();
+    const meaning = (entry.body ?? "").trim();
+    const signals =
+      entry.blocks
+        ?.find(
+          (block) =>
+            block.label === coreValuesMessages.detailModal.signalsLabel,
+        )
+        ?.body.trim() ?? "";
     const chipId =
       resolveCoreValueChipIdFromLabel(label) ??
       `hydrated-${label.toLowerCase()}`;
@@ -285,7 +311,10 @@ type PublishedMethodRow = {
  * Added parts are stored by card id for all four decks together, so two cards
  * with one title need an id each or they would share their parts.
  */
-function unusedCardId(title: string, taken: ReadonlySet<string>): string {
+export function unusedCardId(
+  title: string,
+  taken: ReadonlySet<string>,
+): string {
   const base = `custom-${slugifyId(title)}`.slice(0, MAX_ID_CHARS);
   let id = base;
   for (let n = 2; taken.has(id); n++) id = `${base}-${n}`;

@@ -25,8 +25,6 @@ function viewProps(
     greeting: "return",
     hadRule: false,
     hasKit: true,
-    profileLgUp: true,
-    profileListSize: "l",
     rules: [],
     rulesLoaded: true,
     rulesError: false,
@@ -83,7 +81,7 @@ function viewProps(
 }
 
 describe("ProfilePageView", () => {
-  test("puts delete account in the options list as a danger row, its icon red from 1024 up", () => {
+  test("puts delete account in the options list as a danger row, its icon as red as its words", () => {
     render(<ProfilePageView {...viewProps()} />);
 
     const options = screen.getByRole("navigation", {
@@ -104,8 +102,10 @@ describe("ProfilePageView", () => {
       "!text-[var(--color-content-default-negative-primary)]",
     );
     expect(deleteAccount.firstElementChild).toHaveClass(
+      "text-[var(--color-content-default-negative-primary)]",
+    );
+    expect(deleteAccount.firstElementChild).not.toHaveClass(
       "text-[var(--color-content-default-primary)]",
-      "lg:text-[var(--color-content-default-negative-primary)]",
     );
     expect(deleteAccount.lastElementChild?.className).not.toContain(
       "negative-primary",
@@ -137,6 +137,7 @@ describe("ProfilePageView", () => {
               updatedAt: "2026-11-01T00:00:00.000Z",
               role: "owner",
               logoUrl: null,
+              surfaceColor: null,
             },
           ],
         })}
@@ -208,6 +209,67 @@ describe("ProfilePageView", () => {
     ]) {
       expect(screen.queryByText(words)).not.toBeInTheDocument();
     }
+  });
+
+  test("asks to invite people only while no Rule has any", () => {
+    const rule = {
+      id: "rule-1",
+      title: "Garden coop",
+      summary: null,
+      createdAt: "2026-11-01T00:00:00.000Z",
+      updatedAt: "2026-11-01T00:00:00.000Z",
+      role: "owner" as const,
+      logoUrl: null,
+      surfaceColor: null,
+    };
+    const finished = (rules: ProfilePageViewProps["rules"]) => (
+      <ProfilePageView {...viewProps({ greeting: "finished", rules })} />
+    );
+    const { rerender } = render(
+      finished([{ ...rule, hasInvitedPeople: false }]),
+    );
+    expect(screen.getByText(copy.welcomeBodyFirstRule)).toBeInTheDocument();
+
+    rerender(
+      finished([
+        { ...rule, hasInvitedPeople: false },
+        { ...rule, id: "rule-2", hasInvitedPeople: true },
+      ]),
+    );
+    expect(
+      screen.queryByText(copy.welcomeBodyFirstRule),
+    ).not.toBeInTheDocument();
+    expect(screen.getByText(copy.welcomeBodyReturn)).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { level: 1, name: copy.welcomeTitle }),
+    ).toBeInTheDocument();
+  });
+
+  test("shows shapes nobody can reach until the session is known, then the options", () => {
+    const { rerender } = render(
+      <ProfilePageView {...viewProps({ waitingFor: "session" })} />,
+    );
+    expect(screen.getAllByRole("status")).toHaveLength(1);
+    expect(screen.getByRole("status")).toHaveTextContent(copy.loadingStatus);
+    expect(screen.getByRole("status")).toHaveClass("sr-only");
+    for (const shapes of screen.getAllByTestId("profile-shapes")) {
+      expect(shapes).toHaveAttribute("aria-hidden", "true");
+    }
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
+
+    rerender(<ProfilePageView {...viewProps({ waitingFor: "lists" })} />);
+    expect(
+      screen.getByRole("button", { name: copy.optionLogout }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { name: copy.emptyCardTitle }),
+    ).not.toBeInTheDocument();
+    expect(screen.getAllByTestId("profile-shapes")).toHaveLength(2);
+
+    rerender(<ProfilePageView {...viewProps()} />);
+    expect(screen.queryByTestId("profile-shapes")).not.toBeInTheDocument();
+    expect(screen.queryByText(copy.loadingStatus)).not.toBeInTheDocument();
   });
 
   test("the No Rules card does not name the kit while that page is off", () => {
@@ -353,6 +415,7 @@ describe("ProfilePageView", () => {
               updatedAt: "2026-11-01T00:00:00.000Z",
               role: "owner",
               logoUrl: null,
+              surfaceColor: null,
             },
           ],
         })}
@@ -402,6 +465,7 @@ describe("ProfilePageView", () => {
               updatedAt: "2026-11-01T00:00:00.000Z",
               role: "owner",
               logoUrl: null,
+              surfaceColor: null,
             },
             {
               id: "rule-invited",
@@ -411,6 +475,7 @@ describe("ProfilePageView", () => {
               updatedAt: "2026-10-01T00:00:00.000Z",
               role: "stakeholder",
               logoUrl: null,
+              surfaceColor: null,
             },
           ],
         })}
@@ -458,6 +523,7 @@ describe("ProfilePageView", () => {
               updatedAt: "2026-11-01T00:00:00.000Z",
               role: "owner",
               logoUrl: null,
+              surfaceColor: null,
             },
           ],
         })}
@@ -470,7 +536,7 @@ describe("ProfilePageView", () => {
   });
 
   test.each(["draft", "owned", "invited"] as const)(
-    "the %s card shows the community's logo, and initials without one",
+    "the %s card shows the community's logo, and its mark without one",
     (card) => {
       const props = (logo: string | null) =>
         viewProps(
@@ -496,6 +562,7 @@ describe("ProfilePageView", () => {
                     updatedAt: "2026-11-01T00:00:00.000Z",
                     role: card === "owned" ? "owner" : "stakeholder",
                     logoUrl: logo,
+                    surfaceColor: null,
                   },
                 ],
               },
@@ -507,15 +574,79 @@ describe("ProfilePageView", () => {
       expect(
         screen.getByRole("img", { name: "Garden Coop" }),
       ).toHaveAttribute("src", "/api/uploads/garden-logo");
-      expect(screen.queryByText("GC")).not.toBeInTheDocument();
+      expect(screen.queryByText("G")).not.toBeInTheDocument();
 
       rerender(<ProfilePageView {...props(null)} />);
       expect(
         screen.queryByRole("img", { name: "Garden Coop" }),
       ).not.toBeInTheDocument();
-      expect(screen.getByText("GC")).toBeInTheDocument();
+      expect(screen.getByText("G")).toBeInTheDocument();
     },
   );
+
+  test.each([
+    ["owner", "var(--color-surface-invert-brand-teal)"],
+    ["stakeholder", "var(--color-lime-lime100)"],
+  ] as const)(
+    "a %s's finished Rule keeps its own color, and an older one the usual color",
+    (role, usual) => {
+      const rule = (id: string, surfaceColor: string | null) => ({
+        id,
+        title: `Rule ${id}`,
+        summary: null,
+        createdAt: "2026-11-01T00:00:00.000Z",
+        updatedAt: "2026-11-01T00:00:00.000Z",
+        role,
+        logoUrl: null,
+        surfaceColor,
+      });
+      render(
+        <ProfilePageView
+          {...viewProps({
+            rules: [rule("new", "hsl(72, 92%, 89%)"), rule("old", null)],
+          })}
+        />,
+      );
+      const styleOf = (name: string) =>
+        screen
+          .getByRole("link", { name })
+          .closest("[style]")
+          ?.getAttribute("style") ?? "";
+      const probe = document.createElement("div");
+      probe.style.backgroundColor = "hsl(72, 92%, 89%)";
+      expect(styleOf("Rule new")).toContain(probe.style.backgroundColor);
+      expect(styleOf("Rule old")).toContain(usual);
+    },
+  );
+
+  test.each([
+    ["its own color", "hsl(72, 92%, 89%)", true],
+    ["lavender without one", undefined, false],
+    ["lavender when the saved one is too dark", "hsl(240, 80%, 20%)", false],
+  ])("a draft has %s", (_name, previewSurfaceColor, own) => {
+    render(
+      <ProfilePageView
+        {...viewProps({
+          showDraftCard: true,
+          draft: {
+            hasDraft: true,
+            updatedAt: "2026-11-01T00:00:00.000Z",
+            state: { title: "Mill Lane Tenants", previewSurfaceColor },
+          } as ProfilePageViewProps["draft"],
+        })}
+      />,
+    );
+    const probe = document.createElement("div");
+    probe.style.backgroundColor = "hsl(72, 92%, 89%)";
+    expect(
+      screen
+        .getByText("Mill Lane Tenants")
+        .closest("[style]")
+        ?.getAttribute("style"),
+    ).toContain(
+      own ? probe.style.backgroundColor : "var(--color-lavender-lavender150)",
+    );
+  });
 
   test("uses the return-visit greeting when a draft is in progress", () => {
     render(
@@ -585,6 +716,7 @@ describe("ProfilePageView", () => {
       updatedAt: "2026-10-01T00:00:00.000Z",
       role: "stakeholder" as const,
       logoUrl: null,
+      surfaceColor: null,
     };
     const { rerender } = render(
       <ProfilePageView {...viewProps({ greeting: "first", rules: [invited] })} />,

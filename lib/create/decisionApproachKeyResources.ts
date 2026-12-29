@@ -1,5 +1,7 @@
 import { defaultScopeChips } from "../../messages/en/create/customRule/decisionApproaches.json";
 
+export const CHANGING_THIS_RULE_SCOPE = "Changing this Rule";
+
 /**
  * The names a checklist beside the deck once ticked on a card. Saved Rules hold
  * them in these words, and a card can have them ticked and none of its own.
@@ -7,7 +9,7 @@ import { defaultScopeChips } from "../../messages/en/create/customRule/decisionA
 const CHECKLIST_SCOPES: ReadonlySet<string> = new Set([
   "Everyday decisions",
   "Big decisions",
-  "Changing this Rule",
+  CHANGING_THIS_RULE_SCOPE,
   "Emergencies",
   "Shared money",
   "Spending",
@@ -42,11 +44,7 @@ export function decisionApproachScopeForPublish(
     asStrings(applicableScope),
   );
   const selected = asStrings(selectedApplicableScope);
-  const selectedOther = withoutDecisionApproachKeyResourceLabels(selected);
-  return [
-    ...new Set([
-      ...(selectedOther.length > 0 ? selectedOther : original),
-      ...selected.filter((scope) => CHECKLIST_SCOPES.has(scope)),
-    ]),
-  ];
+  const hasSelectedOther =
+    withoutDecisionApproachKeyResourceLabels(selected).length > 0;
+  return [...new Set(hasSelectedOther ? selected : [...original, ...selected])];
 }

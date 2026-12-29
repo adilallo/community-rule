@@ -70,19 +70,18 @@ describe("HeroBanner (behavioral tests)", () => {
       name: "Talk to a facilitator",
     })[0];
     expect(cta).toHaveAttribute("href", "/workshops");
-    expect(cta?.className).toContain(
-      "bg-[var(--color-surface-default-secondary)]",
-    );
   });
 
-  it("renders both Talk to a facilitator and Create rule", () => {
+  it("puts a filled Create rule before an outlined Talk to a facilitator", () => {
     render(<HeroBanner title="Test" />);
-    expect(
-      screen.getByRole("link", { name: "Talk to a facilitator" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getAllByRole("link", { name: "Create rule" }).length,
-    ).toBeGreaterThan(0);
+    const links = screen.getAllByRole("link");
+    expect(links.map((link) => link.textContent)).toEqual([
+      "Create rule",
+      "Talk to a facilitator",
+    ]);
+    const filled = "bg-[var(--color-surface-default-secondary)]";
+    expect(links[0].className).toContain(filled);
+    expect(links[1].className).not.toContain(filled);
   });
 
   it("opens the team Rule from the card and a part from a chip", async () => {
@@ -128,7 +127,7 @@ describe("HeroBanner (behavioral tests)", () => {
     ).not.toBeInTheDocument();
     expect(
       screen.getByText(
-        "This is how we make every big decision. A proposal goes to all three of us and passes after three working days if none of us objects. If one of us is away we wait up to ten. An objection stops it even if it comes late and we talk it through.",
+        "This is how we make every big decision. A proposal goes to all three of us and passes after three working days if none of us objects. If one of us is away we wait up to ten. An objection stops it even if it comes late. Then we talk it through.",
       ),
     ).toBeInTheDocument();
   });

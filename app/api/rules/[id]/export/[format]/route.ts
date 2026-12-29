@@ -5,6 +5,8 @@ import {
   getSessionPepper,
   isDatabaseConfigured,
 } from "../../../../../../lib/server/env";
+import { readPdfFont } from "../../../../../../lib/server/pdfFonts";
+import { readPdfLogo } from "../../../../../../lib/server/pdfLogo";
 import { getPublicOrigin } from "../../../../../../lib/server/publicOrigin";
 import {
   dbUnavailable,
@@ -59,6 +61,7 @@ export const GET = apiRoute<RouteContext>(
         agreementRecordedAt: true,
         agreementDate: true,
         agreementHow: true,
+        agreementChanged: true,
       },
     });
     // Read the session first so an admin's export is logged even when the
@@ -112,10 +115,16 @@ export const GET = apiRoute<RouteContext>(
       agreementRecorded: row.agreementRecordedAt != null,
       agreementDate: row.agreementDate,
       agreementHow: row.agreementHow,
+      agreementChanged: row.agreementChanged,
     };
 
     if (format === "pdf") {
-      const bytes = buildStoredRulePdfBytes(source, origin);
+      const bytes = await buildStoredRulePdfBytes(
+        source,
+        origin,
+        readPdfFont,
+        (url) => readPdfLogo(row.id, url),
+      );
       return new NextResponse(Buffer.from(bytes), {
         headers: {
           "Content-Type": "application/pdf",

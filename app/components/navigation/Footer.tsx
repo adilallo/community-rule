@@ -32,17 +32,17 @@ const Footer = memo(({
   const tChrome = useTranslation("controlsChrome");
 
   const linkFocusClass =
-    "touch-manipulation [-webkit-tap-highlight-color:transparent] hover:opacity-80 active:opacity-60 outline-none rounded-[var(--radius-200)] focus-visible:shadow-[var(--shadow-focus-default)] transition-opacity duration-150 ease-out";
+    "touch-manipulation [-webkit-tap-highlight-color:transparent] hover:opacity-80 active:opacity-60 outline-none rounded-[var(--radius-200)] focus-visible:shadow-[var(--shadow-focus-default)] motion-control";
 
   const bodyTextClass =
-    "text-[var(--color-content-default-primary)] text-medium-label lg:text-x-large-label";
+    "text-[var(--color-content-default-primary)] text-medium-label";
 
   /** Figma 18411:62925 (1024+): org name is one line, `w-full whitespace-nowrap`. */
   const orgNameClass = `${bodyTextClass} lg:whitespace-nowrap`;
 
-  const primaryLinkClass = `inline-flex w-fit max-w-full shrink-0 whitespace-nowrap self-start md:ml-auto md:self-end text-left md:text-right md:justify-end text-[var(--color-content-default-primary)] text-medium-label ${linkFocusClass} p-3 -m-3 cursor-pointer md:p-2 md:-m-2 lg:text-x-large-label`;
+  const primaryLinkClass = `inline-flex w-fit max-w-full shrink-0 whitespace-nowrap self-start md:ml-auto md:self-end text-left md:text-right md:justify-end text-[var(--color-content-default-primary)] text-medium-label ${linkFocusClass} p-3 -m-3 cursor-pointer md:p-2 md:-m-2`;
 
-  const legalLinkClass = `inline-flex w-fit max-w-full whitespace-nowrap text-[var(--color-content-default-primary)] text-small-paragraph ${linkFocusClass} p-2 -m-2 cursor-pointer md:px-0 md:py-1 md:mx-0 md:text-x-small-paragraph lg:text-small-paragraph`;
+  const legalLinkClass = `inline-flex w-fit max-w-full whitespace-nowrap text-[var(--color-content-default-primary)] text-small-paragraph ${linkFocusClass} p-2 -m-2 cursor-pointer md:px-0 md:py-1 md:mx-0`;
 
   // Schema markup for organization information
   const schemaData = {
@@ -85,7 +85,7 @@ const Footer = memo(({
             <div
               className="flex w-full flex-col
               gap-[var(--space-1200)]
-              md:grid md:grid-cols-12 md:items-start md:gap-x-[var(--space-600)]"
+              md:grid md:grid-cols-12 md:items-baseline md:gap-x-[var(--space-600)]"
             >
               <div
                 className="flex min-w-0 flex-col
@@ -100,7 +100,7 @@ const Footer = memo(({
                   <div className={orgNameClass}>{t("organization.name")}</div>
                   <a
                     href={`mailto:${t("organization.email")}`}
-                    className={`inline-flex w-fit max-w-full ${bodyTextClass} ${linkFocusClass} p-2 -m-2 cursor-pointer`}
+                    className={`inline-flex w-fit max-w-full wrap-anywhere ${bodyTextClass} ${linkFocusClass} p-2 -m-2 cursor-pointer`}
                   >
                     {t("organization.email")}
                   </a>
@@ -121,7 +121,7 @@ const Footer = memo(({
                       alt=""
                       width={24}
                       height={22}
-                      className="h-[21px] w-[24px] flex-shrink-0 transition-transform group-hover:scale-110"
+                      className="h-[21px] w-[24px] flex-shrink-0"
                     />
                     <div className={bodyTextClass}>{t("social.bluesky.label")}</div>
                   </a>
@@ -136,7 +136,7 @@ const Footer = memo(({
                       alt=""
                       width={22}
                       height={22}
-                      className="h-5 w-[22px] flex-shrink-0 grayscale transition-transform group-hover:scale-110"
+                      className="h-5 w-[22px] flex-shrink-0 grayscale"
                     />
                     <div className={bodyTextClass}>{t("social.gitea.label")}</div>
                   </a>
@@ -151,14 +151,14 @@ const Footer = memo(({
                       alt=""
                       width={22}
                       height={22}
-                      className="h-5 w-[22px] flex-shrink-0 grayscale transition-transform group-hover:scale-110"
+                      className="h-5 w-[22px] flex-shrink-0 grayscale"
                     />
                     <div className={bodyTextClass}>{t("social.mastodon.label")}</div>
                   </a>
                 </div>
               </div>
 
-              <p className="text-medium-paragraph text-[var(--color-content-default-primary)] md:col-span-4 md:text-small-paragraph lg:text-large-paragraph">
+              <p className="body-text text-[var(--color-content-default-primary)] md:col-span-4">
                 {t("changed.question")}{" "}
                 <Link
                   href={t("changed.href")}
@@ -186,7 +186,7 @@ const Footer = memo(({
               </nav>
             </div>
 
-            <p className="text-small-paragraph text-[var(--color-content-default-secondary)] md:text-x-small-paragraph lg:text-small-paragraph">
+            <p className="text-small-paragraph text-[var(--color-content-default-secondary)]">
               {t("privacyLine")}
             </p>
           </div>
@@ -198,16 +198,12 @@ const Footer = memo(({
             gap-[var(--space-800)]
             text-[var(--color-content-default-primary)]
             md:gap-[var(--space-300)]
-            md:text-x-small-paragraph
-            lg:flex-row lg:items-center lg:justify-between lg:gap-[var(--space-800)]
-            lg:text-small-paragraph"
+            lg:flex-row lg:items-baseline lg:justify-between lg:gap-[var(--space-800)]"
           >
             <p
               className="w-full text-small-paragraph
               text-[var(--color-content-default-secondary)]
-              md:text-x-small-paragraph
-              lg:w-auto lg:whitespace-nowrap
-              lg:text-small-paragraph"
+              lg:w-auto lg:whitespace-nowrap"
             >
               <a
                 href={t("license.href")}
@@ -218,14 +214,12 @@ const Footer = memo(({
               </a>
             </p>
             <div
-              className="flex w-full min-w-0 flex-wrap items-center
+              className="flex w-full min-w-0 flex-wrap items-baseline
               gap-x-[var(--space-600)] gap-y-[28px]
               text-small-paragraph
               text-[var(--color-content-default-primary)]
               md:gap-x-[var(--space-800)] md:gap-y-0
-              md:text-x-small-paragraph
-              lg:w-auto lg:justify-end
-              lg:text-small-paragraph"
+              lg:w-auto lg:justify-end"
             >
               {enabledPages.privacy ? (
                 <Link href={t("legal.privacyPolicyHref")} className={legalLinkClass}>

@@ -1,8 +1,20 @@
 import type { CreateFlowState } from "../../app/(app)/create/types";
-import type { RuleShareSettings } from "../ruleShareTypes";
+import type {
+  GuestRuleShareSettings,
+  RuleShareSettings,
+} from "../ruleShareTypes";
+import {
+  emptyRuleAgreement,
+  parseRuleAgreement,
+  type RuleAgreement,
+} from "../ruleAgreement";
 import { isRuleVisibility } from "../ruleVisibility";
+import type { CommunityPlace } from "./communityPlace";
+import type { CopiedNameHit } from "./copiedRuleDocument";
 import { noteCopiedRuleId } from "./copiedRuleIds";
+import { dropStaleKeptShare, forgetKeptShare } from "./keptShare";
 import { migrateLegacyCreateFlowState } from "./migrateLegacyCreateFlowState";
+import { ruleLinkAnswer } from "./ruleLinkNews";
 import { finishTimeLimitMs } from "./stakeholderLimits";
 import { timeLimit } from "./timeLimit";
 
@@ -75,15 +87,24 @@ export type PendingGuestRuleForClient = {
 export async function fetchAuthSession(): Promise<{
   user: { id: string; email: string } | null;
   pendingGuestRules?: PendingGuestRuleForClient[];
+  /** Only an opened invitation in this browser. Never store or log it. */
+  invitedEmail?: string;
   /** The session could not be read, so `user: null` does not mean logged out. */
   failed?: true;
 }> {
+  // Before the request, because the hour ends without an answer too.
+  dropStaleKeptShare(null);
   try {
     const res = await fetch("/api/auth/session", {
       credentials: "include",
     });
     if (!res.ok) return { user: null, failed: true };
-    return await parseJson(res);
+    const session = await parseJson<{
+      user: { id: string; email: string } | null;
+      pendingGuestRules?: PendingGuestRuleForClient[];
+    }>(res);
+    dropStaleKeptShare(session.user?.email ?? null);
+    return session;
   } catch {
     // The create flow keeps answers in the browser only once this settles.
     return { user: null, failed: true };
@@ -116,7 +137,21 @@ type EmailedLinkResult =
       /** Missing when the server gave no answer. */
       status?: number;
       retryAfterMs?: number;
+      /** The wait is for everybody on this network, not for this address. */
+      isNetworkFull?: boolean;
+      /** The address belongs to an account, this one or another. */
+      isInUse?: boolean;
     };
+
+function namesNewEmail(data: unknown): boolean {
+  const body = data as { details?: { field?: unknown } | null } | null;
+  return body?.details?.field === "newEmail";
+}
+
+function namesNetwork(data: unknown): boolean {
+  const body = data as { details?: { limit?: unknown } | null } | null;
+  return body?.details?.limit === "network";
+}
 
 /** Without a limit, a server that never answers leaves the field locked for good. */
 const EMAILED_LINK_TIMEOUT_MS = 20_000;
@@ -141,6 +176,8 @@ async function postEmailedLinkRequest(
       error: shownErrorMessage(res, data),
       status: res.status,
       retryAfterMs: retryAfterFromResponse(res, data),
+      isNetworkFull: namesNetwork(data),
+      isInUse: namesNewEmail(data),
     };
   } catch {
     return { ok: false, error: DRAFT_SAVE_NETWORK_ERROR };
@@ -162,6 +199,7 @@ export async function requestMagicLink(
 }
 
 export async function logout(): Promise<{ ok: true } | { ok: false }> {
+  forgetKeptShare();
   try {
     const res = await fetch("/api/auth/logout", {
       method: "POST",
@@ -182,7 +220,7 @@ export async function requestEmailChange(
 
 export type LoadServerDraftResult =
   | { ok: true; draft: CreateFlowState | null }
-  | { ok: false };
+  | { ok: false; loggedOut?: true };
 
 /** Review stays blank until the draft is in, so a silent server needs a limit. */
 const DRAFT_LOAD_TIMEOUT_MS = 20_000;
@@ -214,7 +252,7 @@ export async function loadServerDraft(): Promise<LoadServerDraftResult> {
       credentials: "include",
       signal: limit.signal,
     });
-    if (res.status === 401) return { ok: true, draft: null };
+    if (res.status === 401) return { ok: false, loggedOut: true };
     if (!res.ok) return { ok: false };
     const data = await parseJson<{
       draft: { payload: unknown; updatedAt?: unknown } | null;
@@ -234,11 +272,6 @@ export async function loadServerDraft(): Promise<LoadServerDraftResult> {
   } finally {
     limit.clear();
   }
-}
-
-export async function fetchDraftFromServer(): Promise<CreateFlowState | null> {
-  const result = await loadServerDraft();
-  return result.ok ? result.draft : null;
 }
 
 const PUBLISH_FAILED_FALLBACK =
@@ -262,19 +295,22 @@ export type SaveDraftResult =
       /** Missing when nothing was stored: these answers are a finished Rule. */
       revision?: string;
     }
-  | { ok: false; message: string; status?: number };
+  | {
+      ok: false;
+      message: string;
+      status?: number;
+      /**
+       * Nothing was saved, because it would replace this save of another draft.
+       * Sent back as `serverDraftRevision` it allows exactly that.
+       */
+      anotherDraft?: string;
+    };
 
-async function errorBodyMessage(res: Response): Promise<string> {
-  try {
-    const data: unknown = await res.json();
-    const msg = readApiErrorMessage(data);
-    if (msg !== "Request failed") return msg;
-  } catch {
-    /* non-JSON body */
-  }
-  const statusText = res.statusText?.trim();
-  if (statusText) return statusText;
-  return "Save failed";
+function anotherDraftFromBody(data: unknown): string | undefined {
+  const details = (data as { details?: { anotherDraft?: unknown } } | null)
+    ?.details;
+  const revision = details?.anotherDraft;
+  return typeof revision === "string" ? revision : undefined;
 }
 
 /**
@@ -301,6 +337,11 @@ export async function deleteServerDraft(revision?: string): Promise<boolean> {
   }
 }
 
+/**
+ * Save the account's draft. `state.serverDraftRevision` names the save these
+ * answers were made from. The server refuses to put them in the place of any
+ * other draft.
+ */
 export async function saveDraftToServer(
   state: CreateFlowState,
 ): Promise<SaveDraftResult> {
@@ -318,11 +359,17 @@ export async function saveDraftToServer(
       const revision = data?.draft?.updatedAt;
       return { ok: true as const, ...(revision ? { revision } : {}) };
     }
-    const message = await errorBodyMessage(res);
+    const data = await safeParseJsonResponse(res);
+    const message = readApiErrorMessage(data);
+    const anotherDraft = anotherDraftFromBody(data);
     return {
       ok: false as const,
-      message,
+      message:
+        message === "Request failed"
+          ? res.statusText?.trim() || "Save failed"
+          : message,
       status: res.status,
+      ...(anotherDraft ? { anotherDraft } : {}),
     };
   } catch {
     return {
@@ -336,9 +383,16 @@ export async function publishRule(input: {
   title: string;
   summary?: string;
   document: Record<string, unknown>;
+  communityPlace?: CommunityPlace;
   stakeholderEmails?: string[];
+  /** For this send only. It never becomes part of the Rule. */
+  inviteMessage?: string;
   /** The saved draft and the answers this Rule was made from. */
   draft?: { revision?: string; answers: string };
+  /** A guest's id for this draft, so a second press finds the first one's Rule. */
+  finishId?: string;
+  /** When it was pressed. An older press never replaces a newer one's answers. */
+  finishPressedAt?: number;
 }): Promise<
   | {
       ok: true;
@@ -348,6 +402,17 @@ export async function publishRule(input: {
       failedEmails?: string[];
       /** An earlier press saved this Rule; the server did not mail anyone now. */
       alreadySaved?: boolean;
+      /** The logo's file was gone, so the Rule was saved without it. */
+      logoRemoved?: true;
+      /**
+       * This Rule was changed or agreed since, or a newer press saved it.
+       * The answers sent now did not replace it.
+       */
+      kept?: {
+        summary: string | null;
+        document: Record<string, unknown>;
+        agreement: RuleAgreement;
+      };
     }
   | {
       ok: false;
@@ -370,8 +435,17 @@ export async function publishRule(input: {
         title: input.title,
         summary: input.summary,
         document: input.document,
+        communityPlace: input.communityPlace,
         ...(input.stakeholderEmails?.length
-          ? { stakeholderEmails: input.stakeholderEmails }
+          ? {
+              stakeholderEmails: input.stakeholderEmails,
+              ...(input.inviteMessage
+                ? { inviteMessage: input.inviteMessage }
+                : {}),
+            }
+          : {}),
+        ...(input.finishId
+          ? { finishId: input.finishId, finishPressedAt: input.finishPressedAt }
           : {}),
         ...(input.draft
           ? {
@@ -385,9 +459,18 @@ export async function publishRule(input: {
     });
     const data = (await safeParseJsonResponse(res)) as {
       error?: string | { message?: string };
-      rule?: { id: string; title: string; createdAt?: string };
+      rule?: {
+        id: string;
+        title: string;
+        createdAt?: string;
+        summary?: string | null;
+        document?: Record<string, unknown>;
+        agreement?: unknown;
+      };
       failedEmails?: unknown;
       alreadySaved?: unknown;
+      logoRemoved?: unknown;
+      kept?: unknown;
     } | null;
     const rule = data && typeof data === "object" ? data.rule : undefined;
     if (!res.ok || !rule) {
@@ -419,6 +502,17 @@ export async function publishRule(input: {
         : {}),
       ...(failedEmails.length > 0 ? { failedEmails } : {}),
       ...(data?.alreadySaved === true ? { alreadySaved: true } : {}),
+      ...(data?.logoRemoved === true ? { logoRemoved: true as const } : {}),
+      ...(data?.kept === true && rule.document
+        ? {
+            kept: {
+              summary: rule.summary ?? null,
+              document: rule.document,
+              agreement:
+                parseRuleAgreement(rule.agreement) ?? emptyRuleAgreement(),
+            },
+          }
+        : {}),
     };
   } catch {
     return {
@@ -436,8 +530,12 @@ export async function updatePublishedRule(
     title: string;
     summary?: string | null;
     document: Record<string, unknown>;
+    communityPlace?: CommunityPlace;
   },
-): Promise<{ ok: true } | { ok: false; error: string; status?: number }> {
+): Promise<
+  | { ok: true; agreementChanged?: true; logoRemoved?: true }
+  | { ok: false; error: string; status?: number }
+> {
   const limit = timeLimit(REQUEST_TIMEOUT_MS);
   try {
     const res = await fetch(`/api/rules/${encodeURIComponent(id)}`, {
@@ -449,6 +547,7 @@ export async function updatePublishedRule(
         title: input.title,
         summary: input.summary ?? null,
         document: input.document,
+        communityPlace: input.communityPlace,
       }),
     });
     const data = await safeParseJsonResponse(res);
@@ -465,7 +564,15 @@ export async function updatePublishedRule(
         status: res.status,
       };
     }
-    return { ok: true as const };
+    const { agreementChanged, logoRemoved } = (data ?? {}) as {
+      agreementChanged?: unknown;
+      logoRemoved?: unknown;
+    };
+    return {
+      ok: true as const,
+      ...(agreementChanged === true ? { agreementChanged } : {}),
+      ...(logoRemoved === true ? { logoRemoved } : {}),
+    };
   } catch {
     return {
       ok: false as const,
@@ -485,6 +592,9 @@ export type MyPublishedRule = {
   /** `owner` = authored rule; `stakeholder` = accepted invite (view only). */
   role: "owner" | "stakeholder";
   logoUrl: string | null;
+  /** On the person's own Rules only. */
+  hasInvitedPeople?: boolean;
+  surfaceColor: string | null;
 };
 
 /**
@@ -524,11 +634,7 @@ export type PublishedRuleDetailForClient = {
   document: unknown;
   createdAt?: string;
   ownerEmail?: string | null;
-  agreement?: {
-    recorded: boolean;
-    date: string | null;
-    how: string | null;
-  };
+  agreement?: RuleAgreement;
 };
 
 export type FetchPublishedRuleDetailResult = {
@@ -537,18 +643,32 @@ export type FetchPublishedRuleDetailResult = {
 };
 
 /**
- * Fetches a published rule for the browser (credentials included).
- * Returns `null` on network failure or non-OK response.
+ * `notFound` is only the server's own answer: the Rule was deleted, or this
+ * person may not read it. Anything else that went wrong is `failed`.
  */
-export async function fetchPublishedRuleDetail(
+export type LoadPublishedRuleDetailResult =
+  | { ok: true; detail: FetchPublishedRuleDetailResult }
+  | { ok: false; reason: "notFound" | "failed" };
+
+/** Loads a published Rule for the browser (credentials included). */
+export async function loadPublishedRuleDetail(
   id: string,
-): Promise<FetchPublishedRuleDetailResult | null> {
+): Promise<LoadPublishedRuleDetailResult> {
+  const failed = { ok: false, reason: "failed" } as const;
   try {
     const res = await fetch(`/api/rules/${encodeURIComponent(id)}`, {
       credentials: "include",
       cache: "no-store",
     });
-    if (!res.ok) return null;
+    if (res.status === 404) {
+      const body = (await safeParseJsonResponse(res)) as {
+        error?: { code?: unknown };
+      } | null;
+      return body?.error?.code === "not_found"
+        ? { ok: false, reason: "notFound" }
+        : failed;
+    }
+    if (!res.ok) return failed;
     const data = (await safeParseJsonResponse(res)) as {
       rule?: PublishedRuleDetailForClient;
       viewerIsOwner?: unknown;
@@ -560,7 +680,7 @@ export async function fetchPublishedRuleDetail(
       typeof data.rule.title !== "string" ||
       typeof data.viewerIsOwner !== "boolean"
     ) {
-      return null;
+      return failed;
     }
     const ownerEmailRaw = data.rule.ownerEmail;
     const ownerEmail =
@@ -569,34 +689,29 @@ export async function fetchPublishedRuleDetail(
         : ownerEmailRaw === null
           ? null
           : undefined;
-    const agreementRaw = data.rule.agreement;
-    const agreement =
-      agreementRaw &&
-      typeof agreementRaw === "object" &&
-      typeof (agreementRaw as { recorded?: unknown }).recorded === "boolean"
-        ? {
-            recorded: (agreementRaw as { recorded: boolean }).recorded,
-            date:
-              typeof (agreementRaw as { date?: unknown }).date === "string"
-                ? (agreementRaw as { date: string }).date
-                : null,
-            how:
-              typeof (agreementRaw as { how?: unknown }).how === "string"
-                ? (agreementRaw as { how: string }).how
-                : null,
-          }
-        : undefined;
+    const agreement = parseRuleAgreement(data.rule.agreement);
     return {
-      rule: {
-        ...data.rule,
-        ...(ownerEmail !== undefined ? { ownerEmail } : {}),
-        ...(agreement ? { agreement } : {}),
+      ok: true,
+      detail: {
+        rule: {
+          ...data.rule,
+          ...(ownerEmail !== undefined ? { ownerEmail } : {}),
+          ...(agreement ? { agreement } : {}),
+        },
+        viewerIsOwner: data.viewerIsOwner,
       },
-      viewerIsOwner: data.viewerIsOwner,
     };
   } catch {
-    return null;
+    return failed;
   }
+}
+
+/** {@link loadPublishedRuleDetail} for callers that treat every failure alike. */
+export async function fetchPublishedRuleDetail(
+  id: string,
+): Promise<FetchPublishedRuleDetailResult | null> {
+  const loaded = await loadPublishedRuleDetail(id);
+  return loaded.ok ? loaded.detail : null;
 }
 
 /** `unsent`: the server stopped before the mail went out. */
@@ -695,6 +810,7 @@ function mailFailedFrom(data: unknown): { mailFailed?: true } {
 export async function addRuleStakeholder(
   ruleId: string,
   email: string,
+  message?: string,
 ): Promise<RuleStakeholderMutationResult> {
   const limit = timeLimit(REQUEST_TIMEOUT_MS);
   try {
@@ -705,7 +821,7 @@ export async function addRuleStakeholder(
         credentials: "include",
         headers: jsonHeaders,
         signal: limit.signal,
-        body: JSON.stringify({ email }),
+        body: JSON.stringify({ email, ...(message ? { message } : {}) }),
       },
     );
     if (res.ok) return { ok: true };
@@ -744,36 +860,6 @@ export async function deleteRuleStakeholder(
       ok: false as const,
       error: readApiErrorMessage(data),
       status: res.status,
-    };
-  } catch {
-    return {
-      ok: false as const,
-      error: DRAFT_SAVE_NETWORK_ERROR,
-      status: 0,
-    };
-  } finally {
-    limit.clear();
-  }
-}
-
-export async function resendRuleStakeholderInvite(
-  ruleId: string,
-  stakeholderId: string,
-): Promise<RuleStakeholderMutationResult> {
-  const limit = timeLimit(REQUEST_TIMEOUT_MS);
-  try {
-    const res = await fetch(
-      `/api/rules/${encodeURIComponent(ruleId)}/stakeholders/${encodeURIComponent(stakeholderId)}/resend`,
-      { method: "POST", credentials: "include", signal: limit.signal },
-    );
-    if (res.ok) return { ok: true };
-    const data = await safeParseJsonResponse(res);
-    return {
-      ok: false as const,
-      error: readApiErrorMessage(data),
-      status: res.status,
-      retryAfterMs: retryAfterFromResponse(res, data),
-      ...mailFailedFrom(data),
     };
   } catch {
     return {
@@ -838,27 +924,64 @@ export type MakeCopyRuleResult =
       summary: string | null;
       document: Record<string, unknown>;
       copiedFromTitle: string;
-      copiedNameHit: {
-        categoryName: string;
-        entryTitle: string;
-      } | null;
+      copiedNameHit: CopiedNameHit | null;
     }
-  | { ok: false; error: string; status: number };
+  | {
+      ok: false;
+      error: string;
+      status: number;
+      /** Set when this account made a copy of the same Rule a moment ago. */
+      retryAfterMs?: number;
+    };
 
-export async function makeCopyPublishedRule(
+export type MakeCopyRuleFailure = Extract<MakeCopyRuleResult, { ok: false }>;
+
+export function makeCopyPublishedRule(
   id: string,
   title: string,
+  logoUrl: string | null,
+): Promise<MakeCopyRuleResult> {
+  return requestCopy(
+    `/api/rules/${encodeURIComponent(id)}/make-copy`,
+    title,
+    logoUrl,
+  );
+}
+
+export function copyTeamRule(
+  title: string,
+  logoUrl: string | null,
+): Promise<MakeCopyRuleResult> {
+  return requestCopy("/api/team-rule/duplicate", title, logoUrl);
+}
+
+export function duplicateUseCaseTemplate(
+  slug: string,
+  title: string,
+  logoUrl: string | null,
+): Promise<MakeCopyRuleResult> {
+  return requestCopy(
+    `/api/use-cases/${encodeURIComponent(slug)}/duplicate`,
+    title,
+    logoUrl,
+  );
+}
+
+async function requestCopy(
+  path: string,
+  title: string,
+  logoUrl: string | null,
 ): Promise<MakeCopyRuleResult> {
   try {
-    const res = await fetch(
-      `/api/rules/${encodeURIComponent(id)}/make-copy`,
-      {
-        method: "POST",
-        credentials: "include",
-        headers: jsonHeaders,
-        body: JSON.stringify({ title }),
-      },
-    );
+    const res = await fetch(path, {
+      method: "POST",
+      credentials: "include",
+      headers: jsonHeaders,
+      body: JSON.stringify({
+        title,
+        ...(logoUrl ? { communityAvatarUrl: logoUrl } : {}),
+      }),
+    });
     const data = (await safeParseJsonResponse(res)) as {
       rule?: {
         id: string;
@@ -866,10 +989,7 @@ export async function makeCopyPublishedRule(
         summary?: string | null;
         document?: Record<string, unknown>;
         copiedFromTitle?: string;
-        copiedNameHit?: {
-          categoryName: string;
-          entryTitle: string;
-        } | null;
+        copiedNameHit?: CopiedNameHit | null;
       };
     } | null;
     const rule = data && typeof data === "object" ? data.rule : undefined;
@@ -893,6 +1013,7 @@ export async function makeCopyPublishedRule(
         ok: false as const,
         error: msg,
         status: res.status,
+        retryAfterMs: retryAfterFromResponse(res, data),
       };
     }
     noteCopiedRuleId(rule.id);
@@ -983,90 +1104,66 @@ export async function duplicatePublishedRule(
   }
 }
 
-export async function duplicateUseCaseTemplate(
-  slug: string,
-): Promise<DuplicateRuleResult> {
-  try {
-    const res = await fetch(
-      `/api/use-cases/${encodeURIComponent(slug)}/duplicate`,
-      {
-        method: "POST",
-        credentials: "include",
-      },
-    );
-    const data = (await safeParseJsonResponse(res)) as {
-      rule?: { id: string; title: string };
-    } | null;
-    const rule = data && typeof data === "object" ? data.rule : undefined;
-    if (!res.ok || !rule) {
-      const fromBody =
-        data && typeof data === "object" ? readApiErrorMessage(data) : null;
-      const msg =
-        fromBody && fromBody !== "Request failed"
-          ? fromBody
-          : PUBLISH_FAILED_FALLBACK;
-      return {
-        ok: false as const,
-        error: msg,
-        status: res.status,
-      };
-    }
-    noteCopiedRuleId(rule.id);
-    return { ok: true, id: rule.id, title: rule.title };
-  } catch {
-    return {
-      ok: false as const,
-      error: DRAFT_SAVE_NETWORK_ERROR,
-      status: 0,
-    };
-  }
-}
-
-export type FetchRuleShareResult =
-  | { ok: true; share: RuleShareSettings }
+type RuleShareResult<T> =
+  | { ok: true; share: T }
   | { ok: false; status: number; error: string };
 
-function isRuleShareSettings(value: unknown): value is RuleShareSettings {
+export type FetchRuleShareResult = RuleShareResult<RuleShareSettings>;
+
+type FetchGuestRuleShareResult = RuleShareResult<GuestRuleShareSettings>;
+
+function isGuestRuleShareSettings(
+  value: unknown,
+): value is GuestRuleShareSettings {
   if (!value || typeof value !== "object") return false;
   const o = value as Record<string, unknown>;
   return (
     isRuleVisibility(o.visibility) &&
     typeof o.shareUrl === "string" &&
-    typeof o.title === "string" &&
-    typeof o.ownerEmail === "string" &&
-    Array.isArray(o.readers)
+    typeof o.title === "string"
   );
 }
 
-export async function fetchRuleShare(
+function isRuleShareSettings(value: unknown): value is RuleShareSettings {
+  if (!isGuestRuleShareSettings(value)) return false;
+  const o = value as Record<string, unknown>;
+  return typeof o.ownerEmail === "string" && Array.isArray(o.readers);
+}
+
+async function requestRuleShare<
+  T extends Pick<GuestRuleShareSettings, "visibility">,
+>(
   ruleId: string,
-): Promise<FetchRuleShareResult> {
+  isShare: (_value: unknown) => _value is T,
+  init?: RequestInit,
+): Promise<RuleShareResult<T>> {
   const limit = timeLimit(REQUEST_TIMEOUT_MS);
+  const tellThePage = ruleLinkAnswer(ruleId, init?.method === "PATCH");
   try {
     const res = await fetch(
       `/api/rules/${encodeURIComponent(ruleId)}/share`,
-      { credentials: "include", signal: limit.signal },
+      { credentials: "include", signal: limit.signal, ...init },
     );
+    const data = await safeParseJsonResponse(res);
     if (!res.ok) {
-      const data = await safeParseJsonResponse(res);
       return {
         ok: false as const,
         status: res.status,
         error: readApiErrorMessage(data),
       };
     }
-    const data = await safeParseJsonResponse(res);
     const share =
       data && typeof data === "object" && "share" in data
         ? (data as { share: unknown }).share
         : null;
-    if (!isRuleShareSettings(share)) {
+    if (!isShare(share)) {
       return {
         ok: false as const,
         status: res.status,
         error: DRAFT_SAVE_NETWORK_ERROR,
       };
     }
+    tellThePage(share.visibility);
     return { ok: true as const, share };
   } catch {
     return {
@@ -1079,66 +1176,59 @@ export async function fetchRuleShare(
   }
 }
 
-export async function patchRuleShare(
+function patchShareInit(
+  visibility: "private" | "shared_by_link",
+  communityAgreed?: boolean,
+): RequestInit {
+  return {
+    method: "PATCH",
+    headers: jsonHeaders,
+    body: JSON.stringify({
+      visibility,
+      ...(communityAgreed !== undefined ? { communityAgreed } : {}),
+    }),
+  };
+}
+
+export function fetchRuleShare(ruleId: string): Promise<FetchRuleShareResult> {
+  return requestRuleShare(ruleId, isRuleShareSettings);
+}
+
+export function patchRuleShare(
   ruleId: string,
   visibility: "private" | "shared_by_link",
   communityAgreed?: boolean,
 ): Promise<FetchRuleShareResult> {
-  const limit = timeLimit(REQUEST_TIMEOUT_MS);
-  try {
-    const res = await fetch(
-      `/api/rules/${encodeURIComponent(ruleId)}/share`,
-      {
-        method: "PATCH",
-        credentials: "include",
-        headers: jsonHeaders,
-        signal: limit.signal,
-        body: JSON.stringify({
-          visibility,
-          ...(communityAgreed !== undefined ? { communityAgreed } : {}),
-        }),
-      },
-    );
-    if (!res.ok) {
-      const data = await safeParseJsonResponse(res);
-      return {
-        ok: false as const,
-        status: res.status,
-        error: readApiErrorMessage(data),
-      };
-    }
-    const data = await safeParseJsonResponse(res);
-    const share =
-      data && typeof data === "object" && "share" in data
-        ? (data as { share: unknown }).share
-        : null;
-    if (!isRuleShareSettings(share)) {
-      return {
-        ok: false as const,
-        status: res.status,
-        error: DRAFT_SAVE_NETWORK_ERROR,
-      };
-    }
-    return { ok: true as const, share };
-  } catch {
-    return {
-      ok: false as const,
-      status: 0,
-      error: DRAFT_SAVE_NETWORK_ERROR,
-    };
-  } finally {
-    limit.clear();
-  }
+  return requestRuleShare(
+    ruleId,
+    isRuleShareSettings,
+    patchShareInit(visibility, communityAgreed),
+  );
+}
+
+/** Logged out, in the browser that finished the Rule. Any other gets a 401. */
+export function fetchGuestRuleShare(
+  ruleId: string,
+): Promise<FetchGuestRuleShareResult> {
+  return requestRuleShare(ruleId, isGuestRuleShareSettings);
+}
+
+export function patchGuestRuleShare(
+  ruleId: string,
+  visibility: "private" | "shared_by_link",
+  communityAgreed?: boolean,
+): Promise<FetchGuestRuleShareResult> {
+  return requestRuleShare(
+    ruleId,
+    isGuestRuleShareSettings,
+    patchShareInit(visibility, communityAgreed),
+  );
 }
 
 export type PatchRuleAgreementResult =
   | {
       ok: true;
-      agreement: {
-        recorded: boolean;
-        date: string | null;
-        how: string | null;
-      };
+      agreement: RuleAgreement;
     }
   | { ok: false; error: string; status: number };
 
@@ -1167,34 +1257,17 @@ export async function patchRuleAgreement(
         status: res.status,
       };
     }
-    const agreement =
-      data && typeof data === "object" && "agreement" in data
-        ? (data as { agreement: unknown }).agreement
-        : null;
-    if (
-      !agreement ||
-      typeof agreement !== "object" ||
-      typeof (agreement as { recorded?: unknown }).recorded !== "boolean"
-    ) {
+    const agreement = parseRuleAgreement(
+      (data as { agreement?: unknown } | null)?.agreement,
+    );
+    if (!agreement) {
       return {
         ok: false as const,
         error: DRAFT_SAVE_NETWORK_ERROR,
         status: res.status,
       };
     }
-    const a = agreement as {
-      recorded: boolean;
-      date?: unknown;
-      how?: unknown;
-    };
-    return {
-      ok: true as const,
-      agreement: {
-        recorded: a.recorded,
-        date: typeof a.date === "string" ? a.date : null,
-        how: typeof a.how === "string" ? a.how : null,
-      },
-    };
+    return { ok: true as const, agreement };
   } catch {
     return {
       ok: false as const,

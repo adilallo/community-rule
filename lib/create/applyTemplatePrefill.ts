@@ -2,9 +2,17 @@ import type {
   CommunityStructureChipSnapshotRow,
   CreateFlowState,
 } from "../../app/(app)/create/types";
-import coreValuesMessages from "../../messages/en/create/customRule/coreValues.json";
-import { assignTemplateMethodSlugsToPrefill } from "./customRuleFacets";
-import { methodSlugFromTitle } from "./methodSlugFromTitle";
+import {
+  assignTemplateMethodSlugsToPrefill,
+  templateCategoryToFacetGroupKey,
+} from "./customRuleFacets";
+import { placeOf } from "./communityPlace";
+import { decisionApproachScopeForPublish } from "./decisionApproachKeyResources";
+import type { DeckId } from "./deckTypes";
+import {
+  methodFromTemplateTitle,
+  methodSlugFromTitle,
+} from "./methodSlugFromTitle";
 import {
   communicationPresetFor,
   conflictManagementPresetFor,
@@ -13,6 +21,7 @@ import {
   membershipPresetFor,
 } from "./finalReviewChipPresets";
 import { methodSectionsPinsForHydratedSelections } from "./publishedDocumentToCreateFlowState";
+import { isRetiredCoreValue, SAVED_CORE_VALUES } from "./savedCoreValues";
 import {
   templateChipsForSlug,
   type TemplateChipSet,
@@ -45,20 +54,16 @@ function normaliseCategoryKey(name: string): string {
   return name.toLowerCase().replace(/[^a-z]+/g, "");
 }
 
-/** Preset core values keyed by the stable id in `coreValues.json`. */
-type CorePresetRow = { id: string; label: string };
-const CORE_VALUE_PRESETS: readonly CorePresetRow[] = (() => {
-  const raw = (coreValuesMessages as { values: unknown }).values;
-  if (!Array.isArray(raw)) return [];
-  const out: CorePresetRow[] = [];
-  for (const value of raw) {
-    if (!value || typeof value !== "object") continue;
-    const row = value as { id?: unknown; label?: unknown };
-    if (typeof row.id !== "string" || typeof row.label !== "string") continue;
-    out.push({ id: row.id, label: row.label });
-  }
-  return out;
-})();
+/** The rows of the values step. A retired value shows only when it is picked. */
+function coreValueRows(
+  isPicked: (_value: { id: string; label: string }) => boolean,
+): CommunityStructureChipSnapshotRow[] {
+  return SAVED_CORE_VALUES.flatMap(({ id, label }) => {
+    const picked = isPicked({ id, label });
+    if (!picked && isRetiredCoreValue(id)) return [];
+    return [{ id, label, state: picked ? "selected" : "unselected" }];
+  });
+}
 
 function buildCoreValuePrefill(
   titles: readonly string[],
@@ -66,18 +71,12 @@ function buildCoreValuePrefill(
   const wantedByLower = new Map<string, string>();
   for (const t of titles) wantedByLower.set(t.toLowerCase(), t);
 
-  const selected: string[] = [];
-  const snapshot: CommunityStructureChipSnapshotRow[] = [];
-
-  for (const preset of CORE_VALUE_PRESETS) {
-    const isSelected = wantedByLower.delete(preset.label.toLowerCase());
-    snapshot.push({
-      id: preset.id,
-      label: preset.label,
-      state: isSelected ? "selected" : "unselected",
-    });
-    if (isSelected) selected.push(preset.id);
-  }
+  const snapshot = coreValueRows(({ label }) =>
+    wantedByLower.delete(label.toLowerCase()),
+  );
+  const selected = snapshot
+    .filter(({ state }) => state === "selected")
+    .map(({ id }) => id);
 
   // Any template labels not matching a preset ride along as custom chip rows
   // so templates authored with bespoke values still pre-select on the screen.
@@ -106,8 +105,8 @@ function buildCoreValuePrefill(
  *   values still appear selected.
  * - `selectedCommunicationMethodIds`, `selectedMembershipMethodIds`,
  *   `selectedDecisionApproachIds`, `selectedConflictManagementIds` — chip
- *   ids derived via {@link methodSlugFromTitle}, matching the `methods[].id`
- *   produced by the one-time messages ingest.
+ *   ids derived via {@link methodFromTemplateTitle}. An old title can name a
+ *   card that now sits in another deck, so it is selected there.
  *
  * Returns an empty object for malformed bodies (no sections array).
  */
@@ -117,11 +116,7 @@ function prefillFromTemplateChips(slug: string): Partial<CreateFlowState> | null
   const selected = new Set(chips.coreValues);
   return {
     selectedCoreValueIds: [...chips.coreValues],
-    coreValuesChipsSnapshot: CORE_VALUE_PRESETS.map((preset) => ({
-      id: preset.id,
-      label: preset.label,
-      state: selected.has(preset.id) ? "selected" : "unselected",
-    })),
+    coreValuesChipsSnapshot: coreValueRows(({ id }) => selected.has(id)),
     selectedDecisionApproachIds: [...chips.decisionApproaches],
     selectedMembershipMethodIds: [...chips.membership],
     selectedConflictManagementIds: [...chips.conflictManagement],
@@ -142,22 +137,29 @@ export function buildTemplateCustomizePrefill(
   if (!Array.isArray(sections)) return {};
 
   const prefill: Partial<CreateFlowState> = {};
+  const idsByDeck = new Map<DeckId, string[]>();
 
   for (const raw of sections) {
     if (!isTemplateSection(raw)) continue;
-    const key = normaliseCategoryKey(raw.categoryName as string);
+    const group = templateCategoryToFacetGroupKey(raw.categoryName as string);
     const titles = entryTitles(raw.entries);
-    if (titles.length === 0) continue;
+    if (!group || titles.length === 0) continue;
 
-    if (key === "values" || key === "corevalues") {
+    if (group === "coreValues") {
       Object.assign(prefill, buildCoreValuePrefill(titles));
       continue;
     }
 
-    const slugs = titles.map(methodSlugFromTitle).filter((s) => s.length > 0);
-    if (slugs.length === 0) continue;
-
-    assignTemplateMethodSlugsToPrefill(prefill, key, slugs);
+    for (const title of titles) {
+      const method = methodFromTemplateTitle(group, title);
+      if (!method) continue;
+      const ids = idsByDeck.get(method.deck) ?? [];
+      if (!ids.includes(method.id)) ids.push(method.id);
+      idsByDeck.set(method.deck, ids);
+    }
+  }
+  for (const [deck, ids] of idsByDeck) {
+    assignTemplateMethodSlugsToPrefill(prefill, normaliseCategoryKey(deck), ids);
   }
 
   return prefill;
@@ -185,6 +187,7 @@ export function buildCoreValuesPrefillFromTemplateBody(
  */
 export function templatePresetDetailsFromPrefill(
   prefill: Partial<CreateFlowState>,
+  decisionScopes: TemplateChipSet["decisionScopes"] = {},
 ): Partial<CreateFlowState> {
   const communicationMethodDetailsById: NonNullable<
     CreateFlowState["communicationMethodDetailsById"]
@@ -202,7 +205,16 @@ export function templatePresetDetailsFromPrefill(
     CreateFlowState["decisionApproachDetailsById"]
   > = {};
   for (const id of prefill.selectedDecisionApproachIds ?? []) {
-    decisionApproachDetailsById[id] = decisionApproachPresetFor(id);
+    const preset = decisionApproachPresetFor(id);
+    // Final review lists only selected scopes, while a finished Rule prints a
+    // card's own scopes when none are selected. Select them so the two agree.
+    decisionApproachDetailsById[id] = {
+      ...preset,
+      selectedApplicableScope: decisionApproachScopeForPublish(
+        preset.applicableScope,
+        decisionScopes[id] ?? [],
+      ),
+    };
   }
   const conflictManagementDetailsById: NonNullable<
     CreateFlowState["conflictManagementDetailsById"]
@@ -238,10 +250,12 @@ export type TemplateApplyIdentity = {
   title?: string;
   communityContext?: string;
   communityLocation?: string;
+  communityPlace?: CreateFlowState["communityPlace"];
   communityAvatarUrl?: string;
   communityAvatarFileName?: string;
   communitySaveEmail?: string;
   stakeholderEmails?: string[];
+  inviteMessage?: string;
   previewSurfaceColor?: CreateFlowState["previewSurfaceColor"];
   serverDraftRevision?: string;
   selectedCommunitySizeIds?: string[];
@@ -260,10 +274,12 @@ export function communityAnswersFromState(
     title: state.title,
     communityContext: state.communityContext,
     communityLocation: state.communityLocation,
+    communityPlace: state.communityPlace,
     communityAvatarUrl: state.communityAvatarUrl,
     communityAvatarFileName: state.communityAvatarFileName,
     communitySaveEmail: state.communitySaveEmail,
     stakeholderEmails: state.stakeholderEmails,
+    inviteMessage: state.inviteMessage,
     previewSurfaceColor: state.previewSurfaceColor,
     serverDraftRevision: state.serverDraftRevision,
     selectedCommunitySizeIds: state.selectedCommunitySizeIds,
@@ -288,7 +304,10 @@ export function buildAppliedTemplateCreateFlowState(args: {
   fromCreateFlow?: boolean;
 }): CreateFlowState {
   const prefill = buildTemplateCustomizePrefill(args.body, args.slug);
-  const details = templatePresetDetailsFromPrefill(prefill);
+  const details = templatePresetDetailsFromPrefill(
+    prefill,
+    templateChipsForSlug(args.slug)?.decisionScopes,
+  );
   const pinPatch = methodSectionsPinsForHydratedSelections(prefill);
   const title = args.identity?.title?.trim();
   const communityContext = args.identity?.communityContext?.trim();
@@ -311,7 +330,11 @@ export function buildAppliedTemplateCreateFlowState(args: {
     seeded.communityContext = communityContext;
     seeded.summary = communityContext;
   }
-  if (communityLocation) seeded.communityLocation = communityLocation;
+  if (communityLocation) {
+    seeded.communityLocation = communityLocation;
+    const place = placeOf(args.identity ?? {});
+    if (place) seeded.communityPlace = place;
+  }
   if (communityAvatarUrl) seeded.communityAvatarUrl = communityAvatarUrl;
   if (args.identity?.communityAvatarFileName) {
     seeded.communityAvatarFileName = args.identity.communityAvatarFileName;
@@ -321,6 +344,9 @@ export function buildAppliedTemplateCreateFlowState(args: {
   }
   if (args.identity?.stakeholderEmails?.length) {
     seeded.stakeholderEmails = args.identity.stakeholderEmails;
+  }
+  if (args.identity?.inviteMessage) {
+    seeded.inviteMessage = args.identity.inviteMessage;
   }
   if (args.identity?.previewSurfaceColor) {
     seeded.previewSurfaceColor = args.identity.previewSurfaceColor;

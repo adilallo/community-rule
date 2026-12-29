@@ -1,8 +1,8 @@
 "use client";
 
-import Image from "next/image";
 import NextLink from "next/link";
 import type { CSSProperties } from "react";
+import CommunityLogo from "../../asset/CommunityLogo";
 import Icon from "../../asset/icon";
 import InlineTextButton from "../../buttons/InlineTextButton";
 import MultiSelect from "../../controls/MultiSelect";
@@ -13,18 +13,10 @@ import InputLabel from "../../type/InputLabel";
 import Tag from "../../utility/Tag";
 import type { RuleBottomLink, RuleViewProps } from "./Rule.types";
 
-/**
- * `next/image` cannot load blob previews or localhost optimizer targets. It also
- * asks for uploads without the reader's session, so a private logo comes back 404.
- */
-const NATIVE_IMAGE_URL = /^(blob:|data:|https?:\/\/localhost|\/api\/uploads\/)/;
-
-const MARK_CIRCLE = "size-[var(--rule-mark)] shrink-0 rounded-full";
 const INK = "text-[color:var(--color-content-invert-primary)]";
 const TITLE = `w-full min-w-0 break-words font-bricolage-grotesque text-[length:var(--rule-title)] font-bold leading-[var(--rule-title-line)] ${INK}`;
-const TEXT = `w-full min-w-0 break-words text-[length:var(--rule-text)] font-medium leading-[var(--rule-text-line)] ${INK}`;
-const HOVER_EDGE =
-  "outline-2 -outline-offset-2 outline-transparent outline-solid hover:outline-[var(--color-border-invert-brand-primary)]";
+const TEXT = `w-full max-w-[640px] min-w-0 break-words text-[length:var(--rule-text)] font-[number:var(--rule-text-weight)] leading-[var(--rule-text-line)] ${INK}`;
+const SECTION_NAME = `w-full min-w-0 break-words [font-family:var(--rule-section-font)] text-[length:var(--rule-section)] font-[number:var(--rule-section-weight)] leading-[var(--rule-section-line)] ${INK}`;
 const FOCUS_RING =
   "focus-visible:shadow-[var(--shadow-focus-default)] focus-visible:outline-none";
 /** As wide as the words, so a press beside a short name does nothing. */
@@ -54,7 +46,7 @@ export function RuleView({
   categories,
   logoUrl,
   logoAlt,
-  communityInitials,
+  communityName,
   hideCategoryAddButton = false,
   interactive = false,
   hasBottomLinks = false,
@@ -83,9 +75,9 @@ export function RuleView({
   const cardClassName = [
     backgroundColor,
     size === "L" ? "rule-l" : "rule-m",
-    "relative flex w-full flex-col items-start shadow-[0px_0px_48px_0px_rgba(0,0,0,0.1)]",
+    "relative flex w-full flex-col items-start shadow-[0px_0px_48px_0px_rgba(0,0,0,0.1)] print:shadow-none print:outline print:-outline-offset-1 print:outline-[var(--color-content-invert-primary)]",
     interactive
-      ? `cursor-pointer ${HOVER_EDGE} focus-visible:shadow-[var(--shadow-focus-default)]`
+      ? "cursor-pointer card-edge focus-visible:shadow-[var(--shadow-focus-default)]"
       : "",
     isLinkCard ? "text-inherit no-underline" : "",
     className,
@@ -105,42 +97,27 @@ export function RuleView({
   };
 
   const renderMark = () => {
-    if (logoUrl) {
-      const logo = {
-        src: logoUrl,
-        alt: logoAlt || title,
-        width: 106,
-        height: 106,
-        className: `${MARK_CIRCLE} bg-[var(--color-gray-000)] object-cover`,
-      };
-      return NATIVE_IMAGE_URL.test(logoUrl) ? (
-        // eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text
-        <img {...logo} />
-      ) : (
-        // eslint-disable-next-line jsx-a11y/alt-text
-        <Image {...logo} />
-      );
-    }
-    if (icon) {
+    if (icon && !logoUrl) {
       return (
         <div className="flex size-[var(--rule-mark)] shrink-0 items-center justify-center">
           {icon}
         </div>
       );
     }
-    if (communityInitials) {
+    if (logoUrl || communityName !== undefined) {
       return (
-        <div
-          className={`${MARK_CIRCLE} flex items-center justify-center bg-[var(--color-surface-default-primary)] text-[length:24px] font-medium leading-[28px] text-[color:var(--color-content-default-primary)]`}
-        >
-          {communityInitials}
-        </div>
+        <CommunityLogo
+          src={logoUrl ?? null}
+          name={communityName ?? title}
+          alt={logoAlt || title}
+          className="size-[var(--rule-mark)]"
+        />
       );
     }
     if (hasNameField) {
       return (
         <span
-          className={`${MARK_CIRCLE} flex items-center justify-center border border-dashed border-[var(--color-content-invert-primary)] ${INK}`}
+          className={`flex size-[var(--rule-mark)] shrink-0 items-center justify-center rounded-full border border-dashed border-[var(--color-content-invert-primary)] ${INK}`}
         >
           <Icon name="add" />
         </span>
@@ -170,18 +147,18 @@ export function RuleView({
   const hasBody = hasBottomLinks || expanded || Boolean(description);
   const header = (
     <div
-      className={`flex min-h-[var(--rule-header)] w-full shrink-0 items-stretch ${
+      className={`flex w-full shrink-0 items-center gap-[var(--rule-mark-space)] ${
         hasBody
-          ? "border-b border-solid border-[var(--color-content-invert-primary)]"
+          ? "border-b border-solid pb-[var(--rule-mark-space)] border-[var(--color-content-invert-primary)]"
           : ""
       } ${hasNameField ? "max-[374px]:flex-wrap" : ""}`}
     >
       {mark ? (
-        <div className="flex shrink-0 items-center justify-center p-[var(--rule-mark-pad)]">
+        <>
           {onLogoClick ? (
             <button
               type="button"
-              className={`cursor-pointer rounded-full p-0 ${FOCUS_RING}`}
+              className={`shrink-0 cursor-pointer rounded-full p-0 ${FOCUS_RING}`}
               aria-label={logoUploadAriaLabel}
               onClick={(event) => {
                 event.stopPropagation();
@@ -193,19 +170,21 @@ export function RuleView({
           ) : (
             mark
           )}
-        </div>
+          <div
+            className={`h-[var(--rule-mark)] shrink-0 border-l border-solid border-[var(--color-content-invert-primary)] ${
+              hasNameField ? "max-[374px]:hidden" : ""
+            }`}
+          />
+        </>
       ) : null}
       <div
-        className={`flex min-w-0 flex-1 flex-col items-start justify-center gap-[var(--rule-tag-gap)] border-l border-solid border-[var(--color-content-invert-primary)] p-[var(--rule-title-pad)] ${
-          hasNameField
-            ? "max-[374px]:basis-full max-[374px]:border-l-0 max-[374px]:px-0"
-            : ""
+        className={`flex min-w-0 flex-1 flex-col items-start justify-center gap-[var(--rule-tag-gap)] ${
+          hasNameField ? "max-[374px]:basis-full" : ""
         }`}
       >
         {hasRecommendedTag && !expanded ? (
           <Tag variant="selected">{recommendedLabel}</Tag>
         ) : null}
-        {sizeLabel ? <Tag variant="outline">{sizeLabel}</Tag> : null}
         {hasNameField && onNameChange ? (
           <div
             className="flex w-full min-w-0 flex-col gap-[var(--space-150)]"
@@ -262,6 +241,11 @@ export function RuleView({
         ) : (
           <p className={TITLE}>{title}</p>
         )}
+        {sizeLabel ? (
+          <p className={`w-full min-w-0 text-small-paragraph ${INK}`}>
+            {sizeLabel}
+          </p>
+        ) : null}
       </div>
     </div>
   );
@@ -305,7 +289,8 @@ export function RuleView({
             </Tag>
           ) : null}
           <div
-            className="flex min-w-0 flex-wrap items-center justify-end gap-x-[var(--rule-links-gap)] gap-y-[var(--space-250)]"
+            // The links' own gray is too light on a colored card.
+            className="flex min-w-0 flex-wrap items-center justify-end [--color-link-primary-active:var(--color-content-invert-tertiary)] [--color-link-primary-focus:var(--color-content-invert-tertiary)] [--color-link-primary-hover:var(--color-content-invert-tertiary)] gap-x-[var(--rule-links-gap)] gap-y-[var(--space-250)]"
             data-figma-node="21867:46099"
           >
             {bottomLinks.map(renderBottomLink)}
@@ -325,44 +310,47 @@ export function RuleView({
   const expandedBody = (
     <>
       {hasCategories ? (
-        <div className="flex w-full shrink-0 flex-col items-start gap-[var(--rule-section-gap)] px-[var(--rule-inset)]">
+        <div className="flex w-full shrink-0 flex-col items-start gap-[var(--rule-section-gap)]">
           {categories?.map((category, categoryIndex) => (
-            <MultiSelect
+            <div
               key={categoryIndex}
-              label={category.name}
-              hasHelpIcon={false}
-              size="s"
-              palette="inverse"
-              chipSelectAriaLabel={category.chipSelectAriaLabel}
-              options={category.chipOptions}
-              onChipClick={(chipId) => {
-                category.onChipClick?.(category.name, chipId);
-              }}
-              onAddClick={() => {
-                category.onAddClick?.(category.name);
-              }}
-              onCustomChipConfirm={(chipId, value) => {
-                category.onCustomChipConfirm?.(category.name, chipId, value);
-              }}
-              onCustomChipClose={(chipId) => {
-                category.onCustomChipClose?.(category.name, chipId);
-              }}
-              hasAddButton={
-                !hideCategoryAddButton && category.hasAddButton !== false
-              }
-              addButtonText={category.addButtonText ?? ""}
-              addButtonAriaLabel={category.addButtonAriaLabel}
-              chipAriaMode={category.chipAriaMode}
-              flag={category.flag}
-              note={category.note}
-              className="w-full"
-            />
+              className="flex w-full min-w-0 flex-col gap-[var(--space-200)]"
+            >
+              <p className={SECTION_NAME}>{category.name}</p>
+              <MultiSelect
+                hasFormHeader={false}
+                size="s"
+                palette="inverse"
+                chipSelectAriaLabel={category.chipSelectAriaLabel}
+                options={category.chipOptions}
+                onChipClick={(chipId) => {
+                  category.onChipClick?.(category.name, chipId);
+                }}
+                onAddClick={() => {
+                  category.onAddClick?.(category.name);
+                }}
+                onCustomChipConfirm={(chipId, value) => {
+                  category.onCustomChipConfirm?.(category.name, chipId, value);
+                }}
+                onCustomChipClose={(chipId) => {
+                  category.onCustomChipClose?.(category.name, chipId);
+                }}
+                hasAddButton={
+                  !hideCategoryAddButton && category.hasAddButton !== false
+                }
+                addButtonText={category.addButtonText ?? ""}
+                addButtonAriaLabel={category.addButtonAriaLabel}
+                chipAriaMode={category.chipAriaMode}
+                flag={category.flag}
+                note={category.note}
+              />
+            </div>
           ))}
         </div>
       ) : null}
       {showExpandedDescription ? (
         <div
-          className={`w-full shrink-0 px-[var(--rule-description-inset,0px)] ${
+          className={`w-full shrink-0 ${
             hasCategories
               ? "border-t border-solid border-[var(--color-content-invert-primary)] pt-[var(--rule-edge-space)]"
               : ""

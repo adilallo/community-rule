@@ -5,15 +5,13 @@
  * Includes logo and action buttons (Share, Export, Edit, Exit).
  */
 
-import type { Dispatch, RefObject, SetStateAction } from "react";
-import type { IconName } from "../../asset/icon";
-
-export type CreateFlowTopNavActionMenuItem = {
-  id: string;
-  label: string;
-  leadingIcon: IconName;
-  onClick: () => void;
-};
+import type {
+  Dispatch,
+  KeyboardEventHandler,
+  MouseEvent,
+  RefObject,
+  SetStateAction,
+} from "react";
 
 export interface CreateFlowTopNavProps {
   /**
@@ -37,17 +35,19 @@ export interface CreateFlowTopNavProps {
    */
   hasDuplicate?: boolean;
   /**
-   * Whether to show **Manage Stakeholders** (published-rule invite management).
-   * Used on `/create/edit-rule` only.
-   * @default false
+   * Whether to show the Exit button. Off on Edit your Rule, whose footer has
+   * Cancel and Save changes.
+   * @default true
    */
-  hasManageStakeholders?: boolean;
+  hasExit?: boolean;
   /**
    * When true, exit control is "Save & Exit" and `onExit` receives `{ saveDraft: true }`.
    * When false, shows "Exit" and `{ saveDraft: false }` (caller may confirm data loss).
    * @default false
    */
   saveDraftOnExit?: boolean;
+  /** Runs before the logo opens Home. `preventDefault()` keeps the page. */
+  onLogoClick?: (_event: MouseEvent<HTMLAnchorElement>) => void;
   /**
    * Callback when Share button is clicked
    */
@@ -55,7 +55,9 @@ export interface CreateFlowTopNavProps {
   /**
    * Callback when user picks an export format from the Export menu.
    */
-  onSelectExportFormat?: (_format: "pdf" | "markdown" | "print") => void;
+  onSelectExportFormat?: (
+    _format: "pdf" | "zine" | "markdown" | "print",
+  ) => void;
   /**
    * Callback when Edit button is clicked
    */
@@ -71,10 +73,10 @@ export interface CreateFlowTopNavProps {
   /** Label for Duplicate when {@link hasDuplicate} is true. */
   duplicateLabel?: string;
   duplicateAriaLabel?: string;
-  /**
-   * Callback when Manage Stakeholders is clicked
-   */
-  onManageStakeholders?: () => void;
+  /** Name of the header, for pages outside the create flow. */
+  bannerAriaLabel?: string;
+  /** Name of the buttons' navigation, for pages outside the create flow. */
+  navAriaLabel?: string;
   /**
    * Callback when Exit/Save & Exit button is clicked.
    * When `saveDraftOnExit` is true, called with `{ saveDraft: true }`.
@@ -94,30 +96,22 @@ export interface CreateFlowTopNavProps {
 /** Resolved copy and menu state; supplied by the container. */
 export type CreateFlowTopNavViewProps = CreateFlowTopNavProps & {
   exitButtonText: string;
-  useKebabMenu: boolean;
   exportMenuOpen: boolean;
   setExportMenuOpen: Dispatch<SetStateAction<boolean>>;
-  actionsMenuOpen: boolean;
-  setActionsMenuOpen: Dispatch<SetStateAction<boolean>>;
   exportWrapRef: RefObject<HTMLDivElement | null>;
-  actionsWrapRef: RefObject<HTMLDivElement | null>;
+  onExportMenuKeyDown: KeyboardEventHandler<HTMLDivElement>;
   exportMenuId: string;
-  actionsMenuId: string;
-  actionMenuItems: CreateFlowTopNavActionMenuItem[];
   exportPopoverMenuAriaLabel: string;
   exportPopoverPdfLabel: string;
+  exportPopoverZineLabel: string;
   exportPopoverMarkdownLabel: string;
   exportPopoverPrintLabel: string;
-  moreOptionsAriaLabel: string;
-  actionsMenuAriaLabel: string;
   shareLabel: string;
   exportLabel: string;
   editLabel: string;
-  manageStakeholdersLabel: string;
   shareAriaLabel: string;
   exportAriaLabel: string;
   editAriaLabel: string;
-  manageStakeholdersAriaLabel: string;
   bannerAriaLabel: string;
   navAriaLabel: string;
 };

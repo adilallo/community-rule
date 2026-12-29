@@ -2,7 +2,6 @@ import {
   renderWithProviders as render,
   screen,
   cleanup,
-  waitFor,
 } from "../utils/test-utils";
 import userEvent from "@testing-library/user-event";
 import { describe, test, expect, afterEach, beforeEach, vi } from "vitest";
@@ -17,17 +16,10 @@ import {
   rememberTemplateReviewBackFromPath,
 } from "../../lib/create/templateReviewBackTarget";
 
-/** Seed localStorage as if a stale anonymous draft were already in place. */
-function seedStaleDraft() {
-  window.localStorage.setItem(
-    CREATE_FLOW_ANONYMOUS_KEY,
-    JSON.stringify({ title: "Stale Community" }),
-  );
-  window.localStorage.setItem(
-    CORE_VALUE_DETAILS_STORAGE_KEY,
-    JSON.stringify({ "1": { meaning: "stale", signals: "stale" } }),
-  );
-}
+const draft = JSON.stringify({ title: "Oak Park Commons" });
+const valueDetails = JSON.stringify({
+  1: { meaning: "Trust", signals: "Share the minutes" },
+});
 
 beforeEach(() => {
   testRouter.push.mockClear();
@@ -100,52 +92,35 @@ describe("Templates page (/templates)", () => {
     expect(readStoredTemplateReviewBackTarget()).toBe("/templates");
   });
 
-  test("direct entry (no ?fromFlow=1): wipes anonymous draft before navigating", async () => {
-    seedStaleDraft();
-    const user = userEvent.setup();
-    render(
-      <TemplatesPageClient initialGridEntries={GOVERNANCE_TEMPLATE_CATALOG} />,
-    );
+  test.each([
+    ["direct", ""],
+    ["in-flow", "?fromFlow=1"],
+  ])(
+    "%s entry preserves the draft and value details on preview",
+    async (_, query) => {
+      vi.mocked(useSearchParams).mockReturnValue(new URLSearchParams(query));
+      window.localStorage.setItem(CREATE_FLOW_ANONYMOUS_KEY, draft);
+      window.localStorage.setItem(CORE_VALUE_DETAILS_STORAGE_KEY, valueDetails);
+      const user = userEvent.setup();
+      render(
+        <TemplatesPageClient
+          initialGridEntries={GOVERNANCE_TEMPLATE_CATALOG}
+        />,
+      );
 
-    await user.click(
-      screen.getByRole("link", { name: /Consensus/i }),
-    );
+      const link = screen.getByRole("link", { name: /Consensus/i });
+      expect(link).toHaveAttribute(
+        "href",
+        `/create/review-template/consensus${query}`,
+      );
+      await user.click(link);
 
-    await waitFor(() => {
-      expect(window.localStorage.getItem(CREATE_FLOW_ANONYMOUS_KEY)).toBeNull();
-      expect(
-        window.localStorage.getItem(CORE_VALUE_DETAILS_STORAGE_KEY),
-      ).toBeNull();
-    });
-  });
-
-  test("in-flow entry (?fromFlow=1): preserves the anonymous draft", async () => {
-    vi.mocked(useSearchParams).mockReturnValue(
-      new URLSearchParams("fromFlow=1"),
-    );
-    seedStaleDraft();
-    const user = userEvent.setup();
-    render(
-      <TemplatesPageClient initialGridEntries={GOVERNANCE_TEMPLATE_CATALOG} />,
-    );
-
-    await user.click(
-      screen.getByRole("link", { name: /Consensus/i }),
-    );
-
-    expect(window.localStorage.getItem(CREATE_FLOW_ANONYMOUS_KEY)).toBe(
-      JSON.stringify({ title: "Stale Community" }),
-    );
-    expect(
-      window.localStorage.getItem(CORE_VALUE_DETAILS_STORAGE_KEY),
-    ).toBe(
-      JSON.stringify({ "1": { meaning: "stale", signals: "stale" } }),
-    );
-    expect(
-      screen.getByRole("link", { name: /Consensus/i }),
-    ).toHaveAttribute(
-      "href",
-      "/create/review-template/consensus?fromFlow=1",
-    );
-  });
+      expect(window.localStorage.getItem(CREATE_FLOW_ANONYMOUS_KEY)).toBe(
+        draft,
+      );
+      expect(window.localStorage.getItem(CORE_VALUE_DETAILS_STORAGE_KEY)).toBe(
+        valueDetails,
+      );
+    },
+  );
 });

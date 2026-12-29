@@ -2,6 +2,7 @@
 
 import { memo, useId } from "react";
 import TextInput from "../../../../components/controls/TextInput";
+import { onEnterKey } from "../../../../../lib/onEnterKey";
 import { clampCreateFlowField } from "../../../../../lib/create/createFlowFieldLimits";
 import { MethodCardFieldLabel } from "./MethodCardFieldLabel";
 
@@ -9,15 +10,20 @@ import { MethodCardFieldLabel } from "./MethodCardFieldLabel";
 function MethodCardLineFieldComponent({
   label,
   tip,
+  placeholder,
   value,
   onChange,
   maxLength,
+  onEnter,
 }: {
   label: string;
   tip?: string;
+  placeholder?: string;
   value: string;
   onChange: (_value: string) => void;
   maxLength: number;
+  /** What the dialog's main button does. */
+  onEnter?: () => void;
 }) {
   const id = useId();
   return (
@@ -26,8 +32,10 @@ function MethodCardLineFieldComponent({
       <TextInput
         id={id}
         hasFormHeader={false}
+        placeholder={placeholder}
         value={value}
         maxLength={maxLength}
+        onKeyDown={onEnter ? onEnterKey(onEnter) : undefined}
         onChange={(event) =>
           onChange(clampCreateFlowField(event.target.value, maxLength))
         }

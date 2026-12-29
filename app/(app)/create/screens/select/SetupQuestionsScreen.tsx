@@ -40,7 +40,7 @@ export function SetupQuestionsScreen() {
         }))}
         aria-label={copy.title}
         size="m"
-        className="w-full !gap-[20px]"
+        className="w-full !gap-[20px] [&_label>span:last-child]:self-baseline"
       />
     </CreateFlowTwoColumnSelectShell>
   );

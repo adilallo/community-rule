@@ -122,12 +122,36 @@ If migration fails, stop the rollout. Review the failed migration with the
 database operator. Follow the [migration policy](../README.md#prisma-migrations)
 for any correction. Rolling back code does not reverse a migration.
 
+#### Once: end every session after `session_invite_rule_ids`
+
+An opened invitation now reaches only its own Rule. Browsers that opened one
+before `Session.kind` existed are stored as a normal login and would keep the
+whole account for up to 30 days. After the first deploy with the migration
+`20261225180000_session_invite_rule_ids`, end every session in that app:
+
+```bash
+cloudron exec --app staging.communityrule.info -- node -e '
+  const { PrismaClient } = require("@prisma/client");
+  new PrismaClient().session.deleteMany().then(({ count }) => console.log("Sessions ended:", count));
+'
+```
+
+It worked if it prints `Sessions ended:` and a number, `0` included. If it
+prints an error instead, run it again. Nothing else depends on this step and
+running it twice does no harm, but until it works those older sessions keep the
+whole account.
+
+Everyone logs in again, named admins too. Rules, saved drafts, login links and
+unopened invitations are untouched. Someone who had already opened an
+invitation now logs in with that address to read the Rule.
+
 ### 3.4 Seed data (not every deploy)
 
 The [full seed](../../prisma/seed.ts) writes templates and facets and also
 runs the team and [pilot Rule writers](../../prisma/seed/pilotRules.ts).
 The pilot writer matches title aliases on Rules without an account owner.
-Those matches can include guest Rules. It can replace content, feature a
+It skips a guest Rule that a browser can still claim, but those matches can
+include an older guest Rule stored without a claim. It can replace content, feature a
 Rule or make other featured matches private.
 
 **Hold the first seed and every rerun** until the operator explicitly
@@ -136,6 +160,36 @@ authorizes that run, verifies a current backup and completes the
 pilot aliases. Resolve any ownership, content or visibility conflicts
 before proceeding. Missing recommendations alone do not justify a rerun.
 
+After the backup and before the seed, have the operator look for Rules the
+pilot writer could mistake for a pilot's. These have no owner (`userId` is
+empty), no claim (`claimTokenHash` is empty), are not marked as seeded
+(`seeded` is false) and carry one of the pilots' present or former names:
+
+- Mutual Aid Colorado
+- Boulder Food Not Bombs, Food Not Bombs Boulder
+- Boulder County Street Medics, Boulder Street Medics
+
+If there is any besides the pilot's own Rule, stop. The seed could write
+over it or take it off the public list.
+
+Also record every Rule under these five names, whoever owns it. This query
+only reads. It shows yes or no for the owner and the claim, never an email
+address or a token hash. Keep the result in private operator records.
+
+```sql
+SELECT id, title,
+       "userId" IS NOT NULL AS has_owner,
+       "claimTokenHash" IS NOT NULL AS has_claim,
+       seeded, visibility, "createdAt", "updatedAt"
+FROM "PublishedRule"
+WHERE title IN (
+  'Mutual Aid Colorado',
+  'Boulder Food Not Bombs', 'Food Not Bombs Boulder',
+  'Boulder County Street Medics', 'Boulder Street Medics'
+)
+ORDER BY title, "createdAt";
+```
+
 After approval, the staging seed command reads bundled data from `/app/seed-data/`.
 
 ```bash
@@ -143,12 +197,98 @@ cloudron exec --app staging.communityrule.info -- \
   node prisma/seed.bundle.cjs
 ```
 
+Afterwards `/api/rules?limit=100` must list each pilot group once. It returns
+at most the 100 most recently updated featured Rules, so it cannot prove that
+a group has only one.
+
+The check that counts is the database. Run the query above again and compare
+it with the first result. The seed prints titles and no ids, so go by these fields:
+
+- Each pilot group has exactly one Rule that is `seeded` and
+  `public_and_featured`. It carries the group's present name and has no owner
+  and no claim. If the first result had Rules for this group that the seed may
+  write (no owner, and either seeded or without a claim), its id is one of
+  theirs. Otherwise it is new.
+- No other Rule under the group's names is `public_and_featured`.
+- Every Rule that had an owner, or had a claim and was not seeded, is
+  unchanged, `updatedAt` included.
+
+If a group is listed twice or any of these checks fails, stop and ask. Someone
+may have claimed the old Rule before the seed ran, so the seed left it alone and
+made a new one. Or another featured Rule has the same name and the seed must
+not touch it, because it has an owner or a browser can still claim it. Do not
+rerun the seed or change a Rule's visibility to make the list look right.
+
 ### 3.5 Smoke after deploy
 
 Require the [connected health result](#health-check) before proceeding.
 Use the [smoke checklist](ops-backend-deploy.md#smoke-checklist)
 for the approved target. Obtain explicit permission for test mail and
 writes. Never use the live smoke procedure on a restored copy.
+
+### 3.6 Load the list of places
+
+The place question searches the `Place` table. The data comes from
+[GeoNames](https://www.geonames.org/) and is not in the repository, so load it
+once per database, and again when you want a newer list. Until then the search
+answers 503 and people can keep the place as they typed it.
+
+```bash
+cloudron exec --app staging.communityrule.info -- \
+  node --max-old-space-size=160 load-places.bundle.cjs
+```
+
+It downloads four files from `download.geonames.org` and prints how many places
+are new or changed.
+
+- **Memory: check first.** The load needs about 335 MB beside the running site,
+  and the app's limit is 768 MB for both. Choose a quiet hour and have the
+  operator look at the app's memory graph in Cloudron. With less than 400 MB
+  free, do not start: the app could be stopped for lack of memory.
+- **Disk.** The list takes about 53 MB in the database after the first load. A
+  reload once a year writes the changed rows anew, and Postgres uses the space
+  of the old ones again. With every row changed it grew to 137 MB and stayed
+  there through further reloads. There is nothing to clean up. A backup grows by
+  the list, not by the old rows.
+
+The new list replaces the old one in one step. After any error, a lost
+connection or a stop half way, the old list stays in use and you can run it
+again. A second run with the same data changes nothing. It never touches Rules
+or drafts. A place that a newer list no longer has is not offered any more, but
+its row stays for drafts that hold its number.
+
+- **The site cannot be reached.** Download `cities500.zip`,
+  `admin1CodesASCII.txt`, `admin2Codes.txt` and `countryInfo.txt` from
+  <https://download.geonames.org/export/dump/> elsewhere, copy them to a folder
+  under `/tmp` in the container and add `--from /tmp/<folder>`.
+- **The new list is much shorter.** The script refuses a list with less than
+  80% of the places in use, because a file may be incomplete. Compare the two
+  numbers it prints. Add `--allow-smaller` only if the shorter list is right.
+
+### 3.7 Match the places people typed before the list
+
+Rules finished before the list existed hold only typed words, so they count as
+"Not on the list". This step gives a Rule its place when exactly one place in
+the list fits the words. Load the list first ([3.6](#36-load-the-list-of-places)).
+
+1. **Look first, always.** This changes nothing and prints how many Rules have
+   a place, are already matched, fit one place, fit several and fit none. It
+   never prints what people typed.
+
+   ```bash
+   cloudron exec --app staging.communityrule.info -- \
+     node --max-old-space-size=160 match-places.bundle.cjs
+   ```
+
+2. **Back up.** Have the operator make a fresh backup of the app and confirm
+   that it succeeded.
+3. **Write.** Run the same command with `--write` at the end.
+
+Only the matched place is added. The typed words, the finished Rule and its
+last-changed date stay as they are. "Boulder" fits several places and is left
+alone; "Boulder, CO" fits one. A name without a state or country is matched
+only when nothing else in the list begins with it. After an error or a stop half way, run it again: Rules already matched are
+skipped. Drafts are not touched.
 
 ## 4. Roll back to an earlier image
 
@@ -238,12 +378,13 @@ process memory. Limits apply **per container**, not globally across instances.
 | -------------- | --- | ------------ |
 | Magic-link request | per email | 60 s |
 | Magic-link request, one early resend from Save your progress | per email, own key | 30 s after the last email, once in 15 min |
-| Magic-link request | per IP | 20 s |
+| Magic-link request | per IP | 40 links a minute and 300 an hour |
 | Email change request | per email / IP / user | 60 s |
 | Organizer inquiry | per email / IP | 60 s / 20 s |
 | Publish with stakeholder invites | per IP | 60 s |
 | Stakeholder add / resend | per IP / invite | 60 s |
-| File upload | per user | 5 s |
+| File upload | per user, or per IP for a guest | 12 in a minute |
+| Place search | per IP | 2,000 an hour, counted in the route itself without times |
 
 Before horizontal scale-out, replace with a shared store (e.g. Redis) or edge
 rate limits.
@@ -269,8 +410,8 @@ persist across image updates unless changed:
 | -------- | ------- |
 | `SESSION_SECRET` | Session cookie signing (≥ 16 chars). Rotating logs everyone out. |
 | `SMTP_FROM` | Visible From on sign-in emails (e.g. `CommunityRule <hello@communityrule.info>`). The app rewrites a leftover `Community Rule` display name to one word. |
-| `RULE_FOLLOW_UP_ENABLED` | Only the exact value `true` enables 48-hour print mail. Unset or any other value pauses it. Review the [pending volume](#91-unused-links-and-sessions) before enabling. |
-| `RULE_FOLLOW_UP_FROM` | Sets From and Reply-To for print mail only. Leave unset for the usual sender and no explicit Reply-To. Set it only once the mailbox exists. It never enables or pauses delivery. |
+| `RULE_FOLLOW_UP_ENABLED` | Only exact lowercase `true` enables 48-hour print mail. New and upgraded installations default to paused. [Check before upgrading or enabling](#91-unused-links-and-sessions). |
+| `RULE_FOLLOW_UP_FROM` | Sets From and Reply-To for print follow-ups and replies to workshop forms. It never controls the pause. Unset uses the usual sender without an explicit Reply-To. Set it only once the mailbox exists. |
 | `ENABLE_PRIVACY_POLICY` | `true` on staging so `/privacy` is reachable. Unset in production until counsel has read the policy (404, no public links). |
 | `ENABLE_TERMS`, `ENABLE_KIT`, `ENABLE_PRESS` | The same for `/terms`, `/kit` and `/press`. `true` on staging. In production, set each one the day its words are approved (§7.1). |
 | `PRIVACY_POLICY_LIVE_DATE`, `TERMS_LIVE_DATE`, `KIT_LIVE_DATE` | The day the page went live, as `YYYY-MM-DD`, for its "Last updated" line. Unset or not a day: no date is shown (§7.1). |
@@ -278,9 +419,9 @@ persist across image updates unless changed:
 | `UPLOAD_ROOT` | `/app/data/uploads` on Cloudron — required for file uploads. |
 | `OPS_PRUNE_TOKEN` | Bearer token for `POST /api/ops/prune` and `GET /api/ops/rule-counts`. Unset hides prune. Optional for the daily scheduler, which runs prune inside the container without it. |
 | `WORKSHOP_INQUIRY_PURGE_TOKEN` | Bearer token for `POST /api/workshop-inquiries/purge`. Unset hides that route. |
+| `WORKSHOP_INQUIRY_ADMIN_TOKEN` | Shared password for `/workshop-inquiries`, its CSV export and `/weekly-counts`. Whoever has it can read both. Unset hides them. |
+| `WEEKLY_COUNTS_START` | When the weekly counts begin, as a full date and time with its zone, such as `2027-01-19T12:00:00-07:00`. Unset or without a zone: 19 January 2027, midnight in Denver (§9.1). |
 | `RULE_ADMIN_EMAILS` | Named admins. Comma-separated. Can open private Rules, `/rule-counts` and `/monitor` after logging in with a login link; opening an invitation email is not enough. Unset: nobody can open `/monitor`. Every admin read or change of a private Rule is logged. If the log row cannot be written, the admin gets an error and the Rule stays closed and unchanged. |
-| `NEXT_PUBLIC_UMAMI_SRC` | Umami script URL. Unset: no tracker. Pair with `NEXT_PUBLIC_UMAMI_WEBSITE_ID`. Read at request time. |
-| `NEXT_PUBLIC_UMAMI_WEBSITE_ID` | Umami website id for this hostname. |
 
 Full detail: [`ops-backend-deploy.md` §3](ops-backend-deploy.md#3-environment-variables).
 
@@ -321,7 +462,7 @@ cloudron env set --app <app> ENABLE_TERMS=true TERMS_LIVE_DATE=2027-02-18
 | Magic link not sent | Mail addon, `SMTP_FROM`, or SES DNS | Cloudron mail logs (`CLOUDRON_MAIL_SMTP_*`); inbox/spam; SPF/DKIM for SES (§8.1) |
 | Upload `server_misconfigured` | `UPLOAD_ROOT` unset | `cloudron env set --app <app> UPLOAD_ROOT=/app/data/uploads` |
 | `/api/ops/rule-counts` is 404 | Neither `RULE_ADMIN_EMAILS` nor `OPS_PRUNE_TOKEN` is set | Set at least one. Strangers then get 401; a named admin or the bearer token gets 200. |
-| No Umami script in the HTML | Tracker env unset, or cookies still on in Umami | Install Umami with `--no-sso` (§9.3), turn cookies off, set both `NEXT_PUBLIC_UMAMI_*` vars |
+| Visit totals stay at zero | The browser asks not to be tracked, or the count fails | Try a browser without that setting, then look in the log for the scopes `visits` and `visits.post` (§9.3) |
 | `/privacy`, `/terms`, `/kit` or `/press` is 404 | Its switch is not `true`, or its text still has square brackets | Check the setting, then the log (§7.1) |
 | No “Recommended” on method cards | Facet data may be missing | Check the catalog and follow the [seed safeguards](#34-seed-data-not-every-deploy). |
 | Rate limit too aggressive after deploy | Expected per §6.1 | Single instance only; limits reset on container restart |
@@ -361,6 +502,21 @@ tokens and the drafts they carry, and workshop inquiries older than 12
 months. It leaves invitation token hashes in place: an expired link cannot
 be used to join, and that hash is how the person requests a new link.
 
+It also deletes guest Rules nobody claimed within 30 days, uploads that
+nothing uses after one day, and replaced logos after 30 days, each with
+its file on disk. The file goes first, then its record. When a file cannot
+be deleted, the job logs `failed to unlink file` with its id, keeps the
+record and tries again in the next run. The exit code stays 0.
+The same goes for a file that fails when somebody deletes their Rule or
+account: its record stays without owner and Rule until the job succeeds.
+
+It needs `UPLOAD_ROOT` for that, and the folder it names. If one of them is
+missing, the job still deletes everything in the first paragraph, then stops
+with exit code 1 and keeps the guest Rules and uploads. The route below also
+retries the workshop mail, then answers `500`. Both log a line that names
+`UPLOAD_ROOT`. Fix it and run the job again. On a new server the first
+upload creates the folder, so the job reports this until then.
+
 Manual runs:
 
 ```bash
@@ -380,52 +536,96 @@ Local:
 node --env-file=.env --import tsx scripts/prune-sessions.ts
 ```
 
+`.env` needs `UPLOAD_ROOT` here too, and the folder must exist.
+
+To list the files in the upload folder that have no record in the database:
+
+```bash
+cloudron exec --app staging.communityrule.info -- \
+  node /app/list-files-without-record.bundle.cjs
+```
+
+It prints id, size and date of each file, then how many there are. It leaves
+out files less than an hour old, because an upload writes its file before its
+record. It deletes nothing. Before anyone deletes a file from this list,
+somebody reads it and takes a backup.
+
 If the scheduler addon is missing after an image update, add the same
 command under the app **Cron** tab (`20 7 * * *`, UTC).
 
-**48-hour print mail** runs through `follow-up-mail` at 15 minutes
-past every hour. Unless `RULE_FOLLOW_UP_ENABLED` is exactly `true`, the
-follow-up returns before reading or marking any Rules. Leave the scheduler
-running. This switch affects only print follow-ups.
+**48-hour print mail** defaults to paused on every installation, including
+after an upgrade. Only the exact lowercase string `true` enables it.
+`follow-up-mail` remains scheduled for 15 minutes past every hour. With any
+other value or no setting, the print job returns before reading or claiming Rules.
+The switch leaves workshop replies and all other mail alone. Keep the
+scheduler running for independent work.
 
-**Hold rollout to existing installations** until Andy decides whether each
-should pause or continue sending. Earlier images can send with the flag
-unset. Before enabling, check the setting in the scheduler's runtime
-environment without running the job (`false` means paused on this version).
+**Before upgrading**, verify the target image and inspect the scheduler's
+runtime setting without running the job. Check what the new image will
+inherit too. An existing `true` can resume the entire backlog on the first
+run without further review. If it is present, hold the upgrade until the
+checks below are complete or the operator has separately authorized and
+verified a pause. Older images can ignore the switch (§4).
 
 ```sh
 node -p 'process.env.RULE_FOLLOW_UP_ENABLED === "true"'
 ```
 
-Review the backlog with this read-only query in an authorized PostgreSQL
-session. It returns counts only.
+**Before enabling**, review the pending volume in an authorized read-only
+PostgreSQL session. Count each eligible Rule once, even if several have the
+same owner. The address and age subsets can overlap. The last column counts
+additional Rules that would become due within an hour if nothing changes.
 
 ```sql
-SELECT count(*) AS eligible_rules,
-       count(*) FILTER (WHERE u.email LIKE '%@%') AS with_owner_address,
-       count(*) FILTER (
-         WHERE r."createdAt" < (CURRENT_TIMESTAMP(3) AT TIME ZONE 'UTC') - interval '72 hours'
-       ) AS over_72_hours
-FROM "PublishedRule" r
-LEFT JOIN "User" u ON u.id = r."userId"
-WHERE r."followUpEmailSentAt" IS NULL
-  AND r."userId" IS NOT NULL
-  AND NOT r."uneditedCopy"
-  AND r."createdAt" <= (CURRENT_TIMESTAMP(3) AT TIME ZONE 'UTC') - interval '48 hours';
+WITH candidates AS (
+  SELECT (CURRENT_TIMESTAMP(3) AT TIME ZONE 'UTC') - r."createdAt" AS age,
+         u.email LIKE '%@%' AS has_address
+  FROM "PublishedRule" r
+  LEFT JOIN "User" u ON u.id = r."userId"
+  WHERE r."followUpEmailSentAt" IS NULL
+    AND r."userId" IS NOT NULL
+    AND NOT r."uneditedCopy"
+    AND r."createdAt" <= (CURRENT_TIMESTAMP(3) AT TIME ZONE 'UTC') - interval '47 hours'
+)
+SELECT count(*) FILTER (WHERE age >= interval '48 hours') AS eligible_rules,
+       count(*) FILTER (WHERE age >= interval '48 hours' AND has_address) AS with_owner_address,
+       count(*) FILTER (WHERE age > interval '72 hours') AS over_72_hours,
+       count(*) FILTER (WHERE age < interval '48 hours') AS due_next_hour
+FROM candidates;
 ```
 
-The next enabled run considers **all** eligible Rules, including those
-overdue by weeks. Each Rule counts separately. The two subsets can overlap.
-The job rechecks each owner and requires an address containing `@`, so these
-counts do not predict successful deliveries. Mail for Rules older than 72
-hours omits the two-day wording.
+The job rechecks each Rule and requires an owner address containing `@`.
+These counts cannot guarantee delivery. Guest Rules wait for an owner and
+unedited copies wait for an edit. Unsent Rules remain eligible even after
+weeks of downtime. The original migration marked Rules more than seven days
+old at that time. There is no rolling cutoff. Mail after 72 hours omits the
+two-day wording.
 
-At 48 hours the current owner is due a print follow-up with PDF and RULE.md
-links. Guest Rules wait for an owner and unedited copies wait for an edit.
-The original migration marked Rules already older than seven days at that
-time. There is no rolling seven-day cutoff. The job marks each Rule before
-sending to prevent overlapping claims and tries to clear the mark if sending
-fails. A mark alone does not prove delivery. A Rule
+**Check capacity on the actual host** before enabling. Each run loads the
+IDs and last-change times of all eligible Rules at once, then sends serially
+without a batch cap. Claims protect individual Rules. The app has no lock
+around an entire print run. Plan for possible overlap between hourly runs,
+repeated scans and competing claims. The daily prune is scheduled for
+07:20 UTC, five minutes after the 07:15 run.
+
+Have the operator check queue growth, SMTP rate and volume limits, database
+connections and load, CPU and peak memory for the web app and workers. The
+manifest declares 768 MiB. Actual headroom is unknown. Verify that existing
+resources can handle concurrent web traffic and jobs. Estimate the duration
+of the whole hourly task under web load, including any pending PDF retries.
+Require a safe margin under the scheduler's time limit. A long print run
+could delay independent retries even though the switch leaves them alone.
+Never enable mail as a probe.
+
+Keep follow-ups paused until the operator confirms the whole backlog fits,
+checks recovery after an outage and signs off. If backlog or capacity is
+uncertain, require a separately reviewed plan with limits on volume,
+runtime and resource use before proceeding. This guidance authorizes no
+settings change, backlog delivery or deletion, deployment or cutover.
+
+Each eligible Rule is due a print follow-up at 48 hours. The current owner
+gets PDF and RULE.md links. The job marks the Rule before sending and tries
+to clear the mark on failure. A mark alone does not prove delivery. A Rule
 saved during the run waits for the next one. The mail leads with inviting
 members when nobody was invited, and with the PDF otherwise.
 
@@ -438,7 +638,23 @@ Obtain separate authorization before running either.
 
 Named admins can read finished-Rule counts (folded under five) at
 `/rule-counts`, or `GET /api/ops/rule-counts` with the same session or
-`Authorization: Bearer $OPS_PRUNE_TOKEN`.
+`Authorization: Bearer $OPS_PRUNE_TOKEN`. Places count by their number in the
+list. All places written in someone's own words count together as "Not on the
+list".
+
+The team can read four totals a week at `/weekly-counts`, with the
+workshop password: Rules started, save links sent, Rules finished and, of
+those, Rules with a first invitation sent within seven days. Weeks begin on
+Monday in Denver. The `WeeklyCount` table holds only the numbers, so nothing
+in it can be corrected or traced back later:
+
+- Test Rules made after the start stay in the totals. Test before it, or
+  move `WEEKLY_COUNTS_START` to after the test.
+- A total never holds up or undoes what it counts. A log line with the scope
+  `weeklyCounts` means one event is missing from the total it names.
+- A log line with the scope `createFlow.started` means more than 200 Rules
+  were started in an hour, or someone is sending false ones. The rest of that
+  hour is not counted.
 
 ### 9.2 Logs
 
@@ -456,39 +672,44 @@ host for longer than 14 days.
 
 Sign-in mail failures log a request id, not the email address.
 
-### 9.3 Umami (site counts)
+### 9.3 Visit totals
 
-Umami is a **second Cloudron app**, not this image. Install the store
-package with Cloudron SSO off so logged-out visitors can load the
-tracker:
+The app counts visits itself and keeps only totals. The team reads them at
+`/weekly-counts`, below the four weekly totals, one week at a time:
 
-```bash
-cloudron install --appstore-id is.umami.cloudronapp \
-  --location analytics.communityrule.info --no-sso
-```
+- **Pages, by day.** Public pages count under their address. Other pages count
+  under their kind, such as `/create/`, or as `/other/`. Pages that show a Rule
+  (`/r/`, `/rules/`, `/invite/`) are not counted. A new page is counted as
+  `/other/` until it is added to `publicPagePaths()` in `lib/publicPages.ts`.
+- **Outside sites, by week.** Only the site's name. After 100 different names
+  in a week, new names count as "Other".
 
-Create a website for this app’s public origin (staging:
-`https://staging.communityrule.info`). Umami 3’s tracker **sets no
-cookies** by default; leave session replay off. Change the package
-default admin password on first login. Copy the website id.
+Days and weeks are in Denver time. Visits count from the first deploy, also on
+staging, so staging's totals move with its database to `communityrule.info`.
+Browsers that ask not to be tracked send nothing. Robots that open pages like a
+browser do count.
 
-Then on this CommunityRule app:
+- A log line with the scope `visits` means one visit is missing from the total
+  it names.
+- A log line with the scope `visits.post` means 20,000 visits were counted in
+  an hour. The rest of that hour is not counted. One network can add 1,000 an
+  hour, and beyond that is not counted either.
 
-```bash
-cloudron env set --app staging.communityrule.info \
-  NEXT_PUBLIC_UMAMI_SRC=https://analytics.communityrule.info/script.js
-cloudron env set --app staging.communityrule.info \
-  NEXT_PUBLIC_UMAMI_WEBSITE_ID=<website-id>
-```
+**Umami is no longer used.** The app loads nothing from
+`analytics.communityrule.info` any more. For the operator:
 
-The app reads those two names at request time. Unset both to ship no
-tracker. The app adds the tracker from the browser, together with a
-filter that hides private addresses and all page titles (see *Analytics*
-in [`../privacy-policy-facts.md`](../privacy-policy-facts.md)). Never
-paste Umami's own snippet into the page: without the filter it sends
-share links and group names. A new page is counted as `/other/` until it
-is added to `umamiPublicPaths()` in `lib/umami.ts`. The content security
-policy always allows `https://analytics.communityrule.info`.
+1. After the deploy, open a few public pages and check that their totals go up
+   at `/weekly-counts`.
+2. Remove the two old settings. They do nothing now:
+
+   ```bash
+   cloudron env unset --app staging.communityrule.info \
+     NEXT_PUBLIC_UMAMI_SRC NEXT_PUBLIC_UMAMI_WEBSITE_ID
+   ```
+
+3. Leave the Umami app and its data as they are. It holds one row for every
+   page view, so what happens to it is a separate decision: ask Dan before
+   turning it off or deleting anything.
 
 ### 9.4 Backups
 

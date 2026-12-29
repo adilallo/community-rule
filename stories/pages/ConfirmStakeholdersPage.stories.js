@@ -8,7 +8,7 @@ export default {
     docs: {
       description: {
         component:
-          "Invite people to read the Rule after final review. Membership card beside the email list; Finish without inviting and Send invitations in the footer.",
+          "Invite people to read the Rule after final review. What people will see, the email field and the list in one column; Message to everyone under the title from 1024, under the list below it.",
       },
     },
   },

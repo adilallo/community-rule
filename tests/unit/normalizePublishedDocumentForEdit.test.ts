@@ -4,6 +4,7 @@ import { createFlowStateFromPublishedRule } from "../../lib/create/publishedDocu
 import type { PublishedMethodSelections } from "../../lib/create/buildPublishPayload";
 import { membershipPresetFor } from "../../lib/create/finalReviewChipPresets";
 import { normalizePublishedDocumentForEdit } from "../../lib/create/normalizePublishedDocumentForEdit";
+import { textOnlyRule } from "../fixtures/textOnlyRule";
 
 describe("normalizePublishedDocumentForEdit", () => {
   it("derives methodSelections and coreValues from use-case display sections", () => {
@@ -60,25 +61,67 @@ describe("words of a Rule stored only as text", () => {
       sections: [{ categoryName, entries: [{ body: "", ...entry }] }],
     }).methodSelections as PublishedMethodSelections;
 
-  it("keeps membership words that were stored as one text", () => {
-    const ms = selectionsFrom("Membership", {
-      title: "Open admission",
-      body: "Anyone on the street can join.",
+  it("keeps membership words that were stored as one text without a heading", () => {
+    const document = normalizePublishedDocumentForEdit({
+      sections: [
+        {
+          categoryName: "Membership",
+          entries: [
+            { title: "Open admission", body: "Anyone on the street can join." },
+          ],
+        },
+      ],
     });
-    expect(ms.membership?.[0]?.sections).toEqual({
-      eligibility: "Anyone on the street can join.",
+    const { membership } =
+      document.methodSelections as PublishedMethodSelections;
+    expect(membership?.[0]?.sections).toEqual({
+      eligibility: "",
       joiningProcess: "",
       expectations: "",
+    });
+    expect(document.customMethodCardFieldBlocksById).toEqual({
+      "open-admission": [
+        {
+          kind: "text",
+          id: "added-1",
+          blockTitle: "",
+          placeholderText: "Anyone on the street can join.",
+        },
+      ],
     });
   });
 
   it("knows the older names of the parts", () => {
-    const { document } = useCasesCompletedRules.mutualAidColorado;
+    const olderNames = [
+      ["Conflict management", "Conflict Management"],
+      ["Decision-making", "Decision-Making"],
+      ["Eligibility and philosophy", "Eligibility & Philosophy"],
+      ["Joining process", "Joining Process"],
+      ["Expectations and removal", "Expectations & Removal"],
+      ["Core principle and scope", "Core Principle & Scope"],
+      ["Norms", "Code of Conduct"],
+      ["Core principle", "Core Principle"],
+      ["Applicable scope", "Applicable Scope"],
+      ["Consensus level", "Consensus Level"],
+      ["Step-by-step instructions", "Step-by-Step Instructions"],
+      ["Objections and deadlocks", "Objections & Deadlocks"],
+      ["Process protocol", "Process Protocol"],
+      ["Restoration and fallbacks", "Restoration & Fallbacks"],
+    ];
+    const document: typeof useCasesCompletedRules.foodNotBombs.document =
+      JSON.parse(
+        olderNames.reduce(
+          (text, [now, older]) => text.replaceAll(`"${now}"`, `"${older}"`),
+          JSON.stringify(useCasesCompletedRules.foodNotBombs.document),
+        ),
+      );
     const textOf = (categoryName: string, label: string) => {
       const entry: TextEntry | undefined = document.sections.find(
         (section) => section.categoryName === categoryName,
       )?.entries[0];
-      return entry?.blocks?.find((block) => block.label === label)?.body;
+      const block = entry?.blocks?.find((each) => each.label === label);
+      expect(block, label).toBeDefined();
+      return block?.body;
     };
     const ms = normalizePublishedDocumentForEdit(document)
       .methodSelections as PublishedMethodSelections;
@@ -103,6 +146,7 @@ describe("words of a Rule stored only as text", () => {
         "Step-by-Step Instructions",
       ),
       consensusLevel: 100,
+      consensusLevelLine: textOf("Decision-Making", "Consensus Level"),
       objectionsDeadlocks: textOf("Decision-Making", "Objections & Deadlocks"),
     });
     const conflictScope = [textOf("Conflict Management", "Applicable Scope")];
@@ -170,10 +214,9 @@ describe("words of a Rule stored only as text", () => {
     ]);
   });
 
-  it("reads the scopes an example Rule lists on one line of a decision card one by one", () => {
-    const ms = normalizePublishedDocumentForEdit(
-      useCasesCompletedRules.boulderCountyStreetMedics.document,
-    ).methodSelections as PublishedMethodSelections;
+  it("reads the scopes a Rule lists on one line of a decision card one by one", () => {
+    const ms = normalizePublishedDocumentForEdit(textOnlyRule)
+      .methodSelections as PublishedMethodSelections;
     const scopeOf = (label: string) => {
       const sections = ms.decisionApproaches?.find(
         (row) => row.label === label,
@@ -253,8 +296,7 @@ describe("words of a Rule stored only as text", () => {
   });
 
   it("brings back parts with names of their own for a copy that was stored without them", () => {
-    const { document } = useCasesCompletedRules.boulderCountyStreetMedics;
-    const whole = normalizePublishedDocumentForEdit(document);
+    const whole = normalizePublishedDocumentForEdit(textOnlyRule);
     const { customMethodCardFieldBlocksById: added, ...rest } = whole;
     const ms = whole.methodSelections as PublishedMethodSelections;
     expect(Object.keys(added ?? {})).not.toHaveLength(0);

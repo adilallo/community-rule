@@ -79,20 +79,30 @@ afterEach(() => vi.unstubAllEnvs());
 
 describe("sendDueRuleFollowUpEmails", () => {
   it.each([undefined, "", "false", "1", "TRUE", " true "])(
-    "does no work with RULE_FOLLOW_UP_ENABLED set to %j, even with a sender",
+    "leaves a large backlog alone with RULE_FOLLOW_UP_ENABLED set to %j",
     async (value) => {
       vi.stubEnv("RULE_FOLLOW_UP_ENABLED", value);
       vi.stubEnv("RULE_FOLLOW_UP_FROM", "hello@example.org");
-      isDue();
+      const pausedDb = { ...db, $transaction: vi.fn() };
+      findManyMock.mockImplementationOnce(async () =>
+        Array.from({ length: 10_000 }, (_, i) => ({
+          id: `rule-${i}`,
+          updatedAt: lastSaved,
+        })),
+      );
 
-      expect(await sendDueRuleFollowUpEmails(db as never)).toEqual({
+      expect(await sendDueRuleFollowUpEmails(pausedDb as never)).toEqual({
         sent: 0,
         failed: 0,
         skipped: 0,
       });
       expect(getSessionPepperMock).not.toHaveBeenCalled();
+      expect(originFromHostMock).not.toHaveBeenCalled();
       expect(findManyMock).not.toHaveBeenCalled();
+      expect(pausedDb.$transaction).not.toHaveBeenCalled();
+      expect(findFirstMock).not.toHaveBeenCalled();
       expect(updateMock).not.toHaveBeenCalled();
+      expect(updateManyMock).not.toHaveBeenCalled();
       expect(sendFollowUpMock).not.toHaveBeenCalled();
     },
   );

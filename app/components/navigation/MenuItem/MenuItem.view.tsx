@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { memo } from "react";
 import type { MenuItemViewProps } from "./MenuItem.types";
 
@@ -17,9 +18,14 @@ function MenuItemView({
   }
 
   return (
-    <a {...props} href={href} onClick={onClick} data-figma-node="5944-15738">
+    <Link
+      {...props}
+      href={href}
+      onClick={onClick}
+      data-figma-node="5944-15738"
+    >
       {children}
-    </a>
+    </Link>
   );
 }
 

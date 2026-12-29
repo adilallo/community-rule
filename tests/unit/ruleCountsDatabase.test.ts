@@ -1,14 +1,16 @@
-import { randomUUID } from "node:crypto";
+import { randomInt, randomUUID } from "node:crypto";
 import { NextRequest } from "next/server";
 import {
   afterAll,
   afterEach,
+  beforeAll,
   beforeEach,
   describe,
   expect,
   it,
   vi,
 } from "vitest";
+import { onThrowawayDatabase } from "../utils/throwawayDatabase";
 
 const databaseUrl = process.env.TEST_DATABASE_URL?.trim() ?? "";
 const getSessionUserMock = vi.fn();
@@ -32,6 +34,7 @@ import { PATCH } from "../../app/api/rules/[id]/route";
 import { POST as DUPLICATE } from "../../app/api/rules/[id]/duplicate/route";
 import { createFlowStateForEditingPublishedRule } from "../../lib/create/beginEditingPublishedRule";
 import { buildPublishPayload } from "../../lib/create/buildPublishPayload";
+import type { CommunityPlace } from "../../lib/create/communityPlace";
 import { prisma } from "../../lib/server/db";
 import { publishedRuleAnalyticsColumns } from "../../lib/server/publishedRulePersist";
 import { loadRuleLaunchCounts } from "../../lib/server/ruleLaunchCounts";
@@ -43,6 +46,8 @@ import { loadRuleLaunchCounts } from "../../lib/server/ruleLaunchCounts";
 describe.skipIf(databaseUrl === "")("Launch counts on Postgres", () => {
   let accounts: Array<{ id: string; email: string }>;
   let place: string;
+  /** Not in the `Place` table: another test file empties it. */
+  let listed: CommunityPlace;
 
   async function finishedRule(userId: string) {
     const payload = buildPublishPayload({
@@ -54,15 +59,18 @@ describe.skipIf(databaseUrl === "")("Launch counts on Postgres", () => {
     } as CreateFlowState);
     if (payload.ok === false) throw new Error(payload.error);
     const document = JSON.parse(JSON.stringify(payload.document));
-    return prisma.publishedRule.create({
-      data: {
-        userId,
-        title: payload.title,
-        summary: payload.summary,
-        document,
-        ...publishedRuleAnalyticsColumns(document),
-      },
-    });
+    return onThrowawayDatabase(prisma, databaseUrl, (tx) =>
+      tx.publishedRule.create({
+        data: {
+          userId,
+          title: payload.title,
+          summary: payload.summary,
+          document,
+          communityPlace: listed,
+          ...publishedRuleAnalyticsColumns(document),
+        },
+      }),
+    );
   }
 
   /** A Duplicate as it was stored before copies were marked. Its original is gone. */
@@ -76,13 +84,15 @@ describe.skipIf(databaseUrl === "")("Launch counts on Postgres", () => {
       { params: Promise.resolve({ id: original.id }) },
     );
     expect(res.ok).toBe(true);
-    await prisma.publishedRule.delete({ where: { id: original.id } });
-    const copy = await prisma.publishedRule.findFirstOrThrow({
-      where: { userId: owner.id },
-    });
-    return prisma.publishedRule.update({
-      where: { id: copy.id },
-      data: { uneditedCopy: false },
+    return onThrowawayDatabase(prisma, databaseUrl, async (tx) => {
+      await tx.publishedRule.delete({ where: { id: original.id } });
+      const copy = await tx.publishedRule.findFirstOrThrow({
+        where: { userId: owner.id },
+      });
+      return tx.publishedRule.update({
+        where: { id: copy.id },
+        data: { uneditedCopy: false },
+      });
     });
   }
 
@@ -114,14 +124,17 @@ describe.skipIf(databaseUrl === "")("Launch counts on Postgres", () => {
   /** The cell for this test's place, or undefined while it is folded. */
   async function cell() {
     const { cells } = await loadRuleLaunchCounts();
-    return cells.find((shown) => shown.place === place);
+    return cells.find(
+      (shown) =>
+        typeof shown.place === "object" && shown.place?.id === listed.id,
+    );
   }
 
-  beforeEach(async () => {
-    const { hostname } = new URL(databaseUrl);
-    if (hostname !== "127.0.0.1" && hostname !== "localhost") {
-      throw new Error("TEST_DATABASE_URL must point at this machine.");
-    }
+  beforeAll(async () => {
+    await onThrowawayDatabase(prisma, databaseUrl, async () => {});
+  });
+
+  beforeEach(async ({ onTestFinished }) => {
     vi.stubEnv("CLOUDRON_POSTGRESQL_URL", databaseUrl);
     vi.stubEnv("SESSION_SECRET", "test-pepper-16chars");
     const suffix = randomUUID().slice(0, 8);
@@ -130,15 +143,28 @@ describe.skipIf(databaseUrl === "")("Launch counts on Postgres", () => {
       id: `account-${i}-${suffix}`,
       email: `account-${i}-${suffix}@example.org`,
     }));
-    await prisma.user.createMany({ data: accounts });
+    await onThrowawayDatabase(prisma, databaseUrl, (tx) =>
+      tx.user.createMany({ data: accounts }),
+    );
+    listed = {
+      id: randomInt(2_000_000_000, 2_100_000_000),
+      label: place,
+      name: `Testville ${suffix}`,
+      county: null,
+      state: "Colorado",
+      country: "United States",
+    };
+
+    onTestFinished(() =>
+      onThrowawayDatabase(prisma, databaseUrl, async (tx) => {
+        const ids = accounts.map((account) => account.id);
+        await tx.publishedRule.deleteMany({ where: { userId: { in: ids } } });
+        await tx.user.deleteMany({ where: { id: { in: ids } } });
+      }),
+    );
   });
 
-  afterEach(async () => {
-    const ids = accounts.map((account) => account.id);
-    await prisma.publishedRule.deleteMany({ where: { userId: { in: ids } } });
-    await prisma.user.deleteMany({ where: { id: { in: ids } } });
-    vi.unstubAllEnvs();
-  });
+  afterEach(() => vi.unstubAllEnvs());
 
   afterAll(() => prisma.$disconnect());
 
@@ -163,7 +189,7 @@ describe.skipIf(databaseUrl === "")("Launch counts on Postgres", () => {
     await save(copy.id, { communityContext: "We share food and tools." });
     expect(await cell()).toEqual({
       orgType: "mutualAid",
-      place,
+      place: { id: listed.id, label: place },
       count: 5,
       folded: false,
     });

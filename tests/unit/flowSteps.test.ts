@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
+  FIRST_STEP,
   FLOW_STEP_ORDER,
   buildTemplateReviewHref,
   getNextStep,
@@ -12,6 +13,9 @@ import {
   resolveCreateFlowBackTarget,
   shouldOfferCreateFlowSaveAndExit,
   templatePathSkippedCommunityRedirect,
+  draftStepAfterLink,
+  draftStepToContinue,
+  draftStepToKeep,
   isDirectTemplateReviewEntry,
   isCreateFlowTemplatesPickerPath,
   createFlowStepUsesDeckLayout,
@@ -56,6 +60,15 @@ describe("flowSteps", () => {
     expect(resumeCreateFlowStep(null)).toBe("informational");
   });
 
+  it("resumeCreateFlowStep opens an edit on the finished Rule", () => {
+    expect(
+      resumeCreateFlowStep({
+        currentStep: "core-values",
+        editingPublishedRuleId: "rule-1",
+      }),
+    ).toBe("edit-rule");
+  });
+
   it("isValidStep allows branch-only edit-rule URL segment", () => {
     expect(isValidStep("edit-rule")).toBe(true);
   });
@@ -72,17 +85,19 @@ describe("flowSteps", () => {
     expect(getStepIndex("bogus")).toBe(-1);
   });
 
-  it("places community-structure before community-context and community-size (Figma order)", () => {
+  it("asks kind, description, place, then size", () => {
     expect(getStepIndex("community-structure")).toBe(2);
     expect(getStepIndex("community-context")).toBe(3);
-    expect(getStepIndex("community-size")).toBe(4);
+    expect(getStepIndex("community-place")).toBe(4);
+    expect(getStepIndex("community-size")).toBe(5);
     expect(getNextStep("community-name")).toBe("community-structure");
     expect(getNextStep("community-structure")).toBe("community-context");
-    expect(getNextStep("community-context")).toBe("community-size");
+    expect(getNextStep("community-context")).toBe("community-place");
+    expect(getNextStep("community-place")).toBe("community-size");
   });
 
   it("places setup-questions after community-size and before the logo upload", () => {
-    expect(getStepIndex("setup-questions")).toBe(5);
+    expect(getStepIndex("setup-questions")).toBe(6);
     expect(getNextStep("community-size")).toBe("setup-questions");
     expect(getNextStep("setup-questions")).toBe("community-upload");
     expect(getPreviousStep("community-upload")).toBe("setup-questions");
@@ -114,18 +129,20 @@ describe("flowSteps", () => {
     expect(getPreviousStep("final-review", opts)).toBe("conflict-management");
   });
 
-  it("templatePathMode useWithoutChanges runs name, description, and photo, then skips the decks", () => {
+  it("templatePathMode useWithoutChanges runs name, description, place and logo, then skips the decks", () => {
     const opts = { templatePathMode: "useWithoutChanges" as const };
     expect(getNextStep("informational", opts)).toBe("community-name");
     expect(getNextStep("community-name", opts)).toBe("community-context");
-    expect(getNextStep("community-context", opts)).toBe("community-upload");
+    expect(getNextStep("community-context", opts)).toBe("community-place");
+    expect(getNextStep("community-place", opts)).toBe("community-upload");
     expect(getNextStep("community-upload", opts)).toBe("final-review");
     expect(getNextStep("setup-questions", opts)).toBe("community-upload");
     expect(getNextStep("core-values", opts)).toBe("final-review");
     expect(getNextStep("final-review", opts)).toBe("confirm-stakeholders");
     expect(getPreviousStep("community-name", opts)).toBeNull();
     expect(getPreviousStep("community-context", opts)).toBe("community-name");
-    expect(getPreviousStep("community-upload", opts)).toBe("community-context");
+    expect(getPreviousStep("community-upload", opts)).toBe("community-place");
+    expect(getPreviousStep("community-place", opts)).toBe("community-context");
     expect(getPreviousStep("final-review", opts)).toBe("community-upload");
   });
 
@@ -169,6 +186,60 @@ describe("flowSteps", () => {
     expect(
       templatePathSkippedCommunityRedirect("community-save", "customize"),
     ).toBeNull();
+    expect(
+      templatePathSkippedCommunityRedirect(FIRST_STEP, "customize"),
+    ).toBeNull();
+  });
+
+  it("continues a draft on the step it was left on", () => {
+    expect(draftStepToContinue({ currentStep: "community-size" })).toBe(
+      "community-size",
+    );
+    expect(
+      draftStepToContinue({
+        currentStep: "core-values",
+        editingPublishedRuleId: "rule-1",
+      }),
+    ).toBe("edit-rule");
+    for (const currentStep of [undefined, FIRST_STEP, "completed"] as const) {
+      expect(draftStepToContinue({ currentStep })).toBeNull();
+    }
+  });
+
+  it("keeps a draft's step while the first step only shows it", () => {
+    const draft = { currentStep: "core-values" } as const;
+    expect(draftStepToKeep(FIRST_STEP, draft)).toBe("core-values");
+    expect(draftStepToKeep("community-size", draft)).toBe("community-size");
+    expect(draftStepToKeep(FIRST_STEP, {})).toBe(FIRST_STEP);
+  });
+
+  it("takes a draft from a login link only to a later step", () => {
+    expect(draftStepAfterLink("review", { currentStep: "core-values" })).toBe(
+      "core-values",
+    );
+    expect(
+      draftStepAfterLink("community-name", { currentStep: "community-save" }),
+    ).toBe("review");
+    for (const currentStep of [
+      undefined,
+      "community-name",
+      "community-save",
+      "review",
+      "completed",
+    ] as const) {
+      expect(draftStepAfterLink("review", { currentStep })).toBeNull();
+    }
+    expect(
+      draftStepAfterLink("review", {
+        currentStep: "core-values",
+        editingPublishedRuleId: "rule-1",
+      }),
+    ).toBeNull();
+    for (const page of [null, "edit-rule"] as const) {
+      expect(
+        draftStepAfterLink(page, { currentStep: "core-values" }),
+      ).toBeNull();
+    }
   });
 
   it("templatePathMode composes with skipCommunitySave", () => {
@@ -295,7 +366,7 @@ describe("flowSteps", () => {
 
   it("offers Save and exit on every step once there is an answer", () => {
     for (const step of FLOW_STEP_ORDER) {
-      if (step === "completed") continue;
+      if (step === "completed" || step === FIRST_STEP) continue;
       expect(shouldOfferCreateFlowSaveAndExit(step, true)).toBe(true);
       expect(shouldOfferCreateFlowSaveAndExit(step, false)).toBe(
         step === "edit-rule",
@@ -306,7 +377,8 @@ describe("flowSteps", () => {
     expect(shouldOfferCreateFlowSaveAndExit(null, false)).toBe(false);
   });
 
-  it("offers it on an edited Rule, and Exit on a finished one", () => {
+  it("offers it on an edited Rule, and Exit on a finished one and on the first step", () => {
+    expect(shouldOfferCreateFlowSaveAndExit(FIRST_STEP, true)).toBe(false);
     expect(shouldOfferCreateFlowSaveAndExit("edit-rule", false)).toBe(true);
     expect(shouldOfferCreateFlowSaveAndExit("completed", true)).toBe(false);
   });

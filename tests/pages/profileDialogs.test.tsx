@@ -190,6 +190,65 @@ describe("Profile: deleting a draft", () => {
   });
 });
 
+describe("Profile: the button while something is being deleted", () => {
+  const account = messages.modals.deleteAccount;
+
+  it.each([
+    {
+      what: "a Rule",
+      key: `DELETE /api/rules/${RULE.id}`,
+      open: () => cardButton(RULE.title, /^Delete\b/),
+      confirm: copy.deleteRuleConfirmCta,
+      failure: copy.deleteRuleFailed,
+    },
+    {
+      what: "a draft",
+      key: DELETE_DRAFT,
+      open: () => cardButton("Mill Lane Tenants", /^Delete\b/),
+      confirm: copy.deleteDraftConfirmCta,
+      failure: copy.deleteDraftFailed,
+    },
+    {
+      what: "the account",
+      key: "DELETE /api/user/me",
+      open: () => screen.getByRole("button", { name: copy.deleteAccount }),
+      confirm: account.confirm,
+      failure: copy.deleteAccountFailed,
+    },
+  ])(
+    "says Deleting and keeps focus while $what is deleted, once",
+    async ({ what, key, open, confirm, failure }) => {
+      let answer = () => {};
+      replies[key] = () =>
+        new Promise((resolve) => {
+          answer = () =>
+            resolve(Response.json(failed.body, { status: failed.status }));
+        });
+      const user = await openProfile();
+      await user.click(open());
+      const dialog = screen.getByRole("dialog");
+      const button = within(dialog).getByRole("button", { name: confirm });
+      if (what === "the account") {
+        expect(button).toBeDisabled();
+        await user.click(within(dialog).getByRole("checkbox"));
+      }
+      await user.click(button);
+
+      expect(button).toHaveAttribute("aria-busy", "true");
+      expect(button).toHaveFocus();
+      await waitFor(() => expect(button).toHaveAccessibleName("Deleting"));
+      await user.click(button);
+      expect(sent(key)).toHaveLength(1);
+
+      answer();
+      await waitFor(() => expect(dialog).toHaveTextContent(failure));
+      expect(button).toHaveAccessibleName(confirm);
+      expect(button).not.toHaveAttribute("aria-busy");
+      expect(button).toHaveFocus();
+    },
+  );
+});
+
 describe("Profile: Cancel while a draft is being deleted", () => {
   it("closes at once and keeps the browser copy when the delete then fails", async () => {
     let answer: (_response: Response) => void = () => {};
@@ -339,9 +398,21 @@ describe("Profile: New email", () => {
     return { user, field };
   }
 
-  it("starts empty", async () => {
-    const { field } = await openChangeEmail();
+  it("starts empty, with no hint and a way back to Profile", async () => {
+    const { user, field } = await openChangeEmail();
     expect(field).toHaveValue("");
+    expect(field).not.toHaveAccessibleDescription();
+    const dialog = screen.getByRole("dialog", {
+      name: copy.emailChangeModalTitle,
+    });
+    expect(dialog).toHaveTextContent(copy.emailChangeModalDescription);
+
+    await user.click(
+      within(dialog).getByRole("button", { name: copy.emailChangeSentBack }),
+    );
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
   });
 
   it("sends the link when Enter is pressed in the field", async () => {
@@ -378,10 +449,13 @@ describe("Profile: New email", () => {
   });
 
   it("puts a refused address under the field, once, and keeps what was typed", async () => {
-    const taken = "That email is already used by another account";
+    const taken = copy.emailChangeInUse;
     replies["POST /api/user/email-change/request"] = () => ({
       status: 400,
-      body: { error: { code: "validation_error", message: taken } },
+      body: {
+        error: { code: "validation_error", message: "The server's own words." },
+        details: { field: "newEmail" },
+      },
     });
     const { user, field } = await openChangeEmail();
     await user.clear(field);
@@ -398,6 +472,28 @@ describe("Profile: New email", () => {
 });
 
 describe("Profile: New email, waiting and closing", () => {
+  it("says Sending on the button while the link is sent, and keeps focus there", async () => {
+    let answer = () => {};
+    replies["POST /api/user/email-change/request"] = () =>
+      new Promise((resolve) => {
+        answer = () => resolve(Response.json({ ok: true }));
+      });
+    const { user } = await openAndType("bo@example.org");
+    const button = screen.getByRole("button", { name: copy.emailChangeSubmit });
+    await user.click(button);
+
+    expect(button).toHaveAttribute("aria-busy", "true");
+    await waitFor(() => expect(button).toHaveAccessibleName("Sending"));
+    await user.click(button);
+    expect(sent("POST /api/user/email-change/request")).toHaveLength(1);
+
+    answer();
+    await waitFor(() =>
+      expect(button).toHaveAccessibleName(copy.emailChangeConfirmationClose),
+    );
+    expect(button).toHaveFocus();
+  });
+
   async function openAndType(address: string) {
     const user = await openProfile();
     await user.click(
@@ -420,7 +516,7 @@ describe("Profile: New email, waiting and closing", () => {
 
   it.each([
     {
-      name: "how long to wait when links are asked for too fast",
+      name: "to wait when links are asked for too fast",
       reply: {
         status: 429,
         body: {
@@ -428,7 +524,26 @@ describe("Profile: New email, waiting and closing", () => {
           details: { retryAfterMs: 45_000 },
         },
       },
-      words: copy.emailChangeRateLimited.replace("{{seconds}}", "45"),
+      words: copy.emailChangeRateLimited,
+    },
+    {
+      name: "that the login has ended",
+      reply: {
+        status: 401,
+        body: { error: { code: "unauthorized", message: "Unauthorized" } },
+      },
+      words: copy.emailChangeLoggedOut,
+    },
+    {
+      name: "how an address looks when the server cannot read it",
+      reply: {
+        status: 400,
+        body: {
+          error: { code: "validation_error", message: "Invalid email" },
+          details: { formErrors: [], fieldErrors: { newEmail: ["Invalid"] } },
+        },
+      },
+      words: messages.pages.login.errors.emailInvalid,
     },
     {
       name: "that the link was not sent, without the server's own words",
@@ -650,5 +765,49 @@ describe("Profile: exports before the account is deleted", () => {
     await waitFor(() => expect(dialog).toHaveTextContent(copy.actionError));
     expect(files).toHaveLength(0);
     expect(screen.getAllByText(copy.actionError)).toHaveLength(1);
+  });
+});
+
+describe("Profile: nobody logged in", () => {
+  const LOGIN = messages.pages.login.title;
+
+  it("opens the login with the invited address, and keeps it nowhere", async () => {
+    replies["GET /api/auth/session"] = () => ({
+      body: { user: null, invitedEmail: "ro@example.org" },
+    });
+    renderWithProviders(<ProfilePageClient />);
+    const dialog = await screen.findByRole("dialog", { name: LOGIN });
+    expect(within(dialog).getByRole("textbox")).toHaveValue("ro@example.org");
+    expect(calls.map((call) => call.key)).not.toContain("GET /api/rules/me");
+    expect(calls.map((call) => call.key)).not.toContain("GET /api/drafts/me");
+    expect(JSON.stringify([{ ...localStorage }, { ...sessionStorage }])).not
+      .toContain("ro@example.org");
+
+    await userEvent.click(
+      within(dialog).getByRole("button", {
+        name: messages.pages.login.sendMagicLink,
+      }),
+    );
+    await waitFor(() =>
+      expect(sent("POST /api/auth/magic-link/request")[0]?.body).toMatchObject({
+        email: "ro@example.org",
+        next: expect.stringMatching(/^\/profile/),
+      }),
+    );
+  });
+
+  it("waits for a press when no invitation was opened here", async () => {
+    replies["GET /api/auth/session"] = () => ({ body: { user: null } });
+    renderWithProviders(<ProfilePageClient />);
+    const logIn = await screen.findByRole("button", {
+      name: copy.signInCta,
+    });
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    await userEvent.click(logIn);
+    expect(
+      within(await screen.findByRole("dialog", { name: LOGIN })).getByRole(
+        "textbox",
+      ),
+    ).toHaveValue("");
   });
 });

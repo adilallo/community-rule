@@ -74,6 +74,7 @@ describe("Create", () => {
     const overlay = screen.getByRole("dialog").parentElement!;
     fireEvent.pointerDown(overlay);
     fireEvent.pointerUp(overlay);
+    fireEvent.click(overlay);
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 

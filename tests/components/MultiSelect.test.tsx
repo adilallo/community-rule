@@ -56,6 +56,23 @@ describe("MultiSelect – behaviour specifics", () => {
     expect(screen.getByText("Test Label")).toBeInTheDocument();
   });
 
+  it("draws the question in medium weight", () => {
+    render(<MultiSelect options={defaultChipOptions} label="Where you work" />);
+    expect(
+      screen.getByText("Where you work").closest("[class*='font-medium']"),
+    ).not.toBeNull();
+  });
+
+  it("gives small chips 44 to press only when there is room around them", () => {
+    const { rerender } = render(
+      <MultiSelect options={defaultChipOptions} size="s" />,
+    );
+    const chip = () => screen.getByRole("button", { name: /Option 1/ });
+    expect(chip()).not.toHaveClass("after:-inset-y-[7px]");
+    rerender(<MultiSelect options={defaultChipOptions} size="s" gapSize="m" />);
+    expect(chip()).toHaveClass("after:-inset-y-[7px]");
+  });
+
   it("renders all chip options", () => {
     render(<MultiSelect options={defaultChipOptions} />);
     expect(screen.getByText("Option 1")).toBeInTheDocument();
@@ -197,7 +214,7 @@ describe("MultiSelect – behaviour specifics", () => {
         selectionCountText="1 of 6 picked"
       />,
     );
-    expect(screen.getByText("1 of 6 picked")).toBeInTheDocument();
+    expect(screen.getByText("1 of 6 picked")).toHaveClass("text-x-small-label");
   });
 
   it("hides the add button while its field is open", () => {
@@ -294,6 +311,42 @@ describe("MultiSelect – behaviour specifics", () => {
     );
   });
 
+  it("keeps a line free for the error without an empty message on it", () => {
+    const group = (errorMessage?: string) => (
+      <MultiSelect
+        options={defaultChipOptions}
+        errorLine="kept"
+        errorMessage={errorMessage}
+      />
+    );
+    const { container, rerender } = render(group());
+    const line = container.firstElementChild!.lastElementChild!;
+    expect(line).toHaveClass("min-h-[1lh]", "text-medium-label");
+    expect(line).toBeEmptyDOMElement();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+
+    rerender(group("Pick one to continue."));
+    expect(container.firstElementChild!.lastElementChild).toBe(line);
+    expect(line).toContainElement(screen.getByRole("alert"));
+  });
+
+  it("gives the error of a last question no height", () => {
+    const { container, rerender } = render(
+      <MultiSelect options={defaultChipOptions} />,
+    );
+    const parts = container.firstElementChild!.childElementCount;
+    rerender(
+      <MultiSelect
+        options={defaultChipOptions}
+        errorMessage="Pick one to continue."
+      />,
+    );
+    const room = container.firstElementChild!.lastElementChild!;
+    expect(container.firstElementChild!.childElementCount).toBe(parts + 1);
+    expect(room).toHaveClass("h-0", "-mt-[var(--space-300)]");
+    expect(room).toContainElement(screen.getByRole("alert"));
+  });
+
   it.each([
     ["s", "text-x-small-label"],
     ["m", "text-medium-label"],
@@ -330,43 +383,30 @@ describe("MultiSelect – behaviour specifics", () => {
     expect(screen.getByText("Pick one")).toBeInTheDocument();
   });
 
-  it("shows a flag after the add chip in the same row", () => {
-    render(
-      <MultiSelect
-        options={[]}
-        hasAddButton
-        addButtonText="Add card"
-        flag="No agreement yet. Add one to finish."
-      />,
-    );
-    const flag = screen.getByText("No agreement yet. Add one to finish.");
-    expect(flag.parentElement).toHaveClass("flex-nowrap");
-    expect(
-      screen.getByRole("button", { name: "Add card" }),
-    ).toBeInTheDocument();
-  });
-
-  it("shows a note in its own row under the add chip without the warning mark", () => {
-    const { container } = render(
-      <MultiSelect
-        options={[{ id: "1", label: "Signal", state: "selected" }]}
-        hasAddButton
-        addButtonText="Add card"
-        note="No agreement yet for meetings."
-      />,
-    );
-    const note = screen.getByText("No agreement yet for meetings.");
-    expect(
-      screen
-        .getByRole("button", { name: "Add card" })
-        .compareDocumentPosition(note) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
-    expect(
-      screen.getByRole("button", { name: "Add card" }).parentElement,
-    ).not.toContainElement(note);
-    expect(note.querySelector("svg, img")).toBeNull();
-    expect(container.querySelector('[role="alert"]')).toBeNull();
-  });
+  it.each([
+    ["flag", "No agreement yet. Add one to finish.", 1],
+    ["note", "No agreement yet for meetings.", 0],
+  ])(
+    "shows a %s in its own row under the chips",
+    (prop, sentence, warningIcons) => {
+      const { container } = render(
+        <MultiSelect
+          options={[]}
+          hasAddButton
+          addButtonText="Add card"
+          {...{ [prop]: sentence }}
+        />,
+      );
+      const row = screen.getByText(sentence).closest("p");
+      const button = screen.getByRole("button", { name: "Add card" });
+      expect(
+        button.compareDocumentPosition(row!) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+      expect(button.parentElement).not.toContainElement(row);
+      expect(row?.querySelectorAll("svg, img")).toHaveLength(warningIcons);
+      expect(container.querySelector('[role="alert"]')).toBeNull();
+    },
+  );
 
   it("names add chips with a section-specific aria label", () => {
     render(
@@ -383,7 +423,7 @@ describe("MultiSelect – behaviour specifics", () => {
     ).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Signal" }),
-    ).toBeInTheDocument();
+    ).not.toHaveAttribute("aria-pressed");
     expect(
       screen.queryByRole("button", { name: "Select Signal" }),
     ).not.toBeInTheDocument();

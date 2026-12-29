@@ -6,10 +6,16 @@ import {
   screen,
 } from "../utils/test-utils";
 import "@testing-library/jest-dom/vitest";
+import { CreateFlowScreenView } from "../../app/(app)/create/screens/CreateFlowScreenView";
 import { CreateFlowTextFieldScreen } from "../../app/(app)/create/screens/text/CreateFlowTextFieldScreen";
 import { useCreateFlow } from "../../app/(app)/create/context/CreateFlowContext";
+import {
+  CreateFlowContinueAttemptProvider,
+  useCreateFlowContinueAttempt,
+} from "../../app/(app)/create/context/CreateFlowContinueAttemptContext";
 import { CREATE_FLOW_COMMUNITY_SAVE_FORM_ID } from "../../app/(app)/create/utils/createFlowPaths";
 import { buildAppliedTemplateCreateFlowState } from "../../lib/create/applyTemplatePrefill";
+import messages from "../../messages/en/index";
 
 describe("CreateFlowTextFieldScreen (community name)", () => {
   it("renders main heading", () => {
@@ -47,13 +53,50 @@ describe("CreateFlowTextFieldScreen (community name)", () => {
   });
 });
 
+describe("the name step", () => {
+  function PressContinue() {
+    const { markAttempted } = useCreateFlowContinueAttempt();
+    return (
+      <button type="button" onClick={() => markAttempted()}>
+        Continue
+      </button>
+    );
+  }
+
+  it("says where the name shows beside the count, which an error leaves in place", () => {
+    render(
+      <CreateFlowContinueAttemptProvider>
+        <CreateFlowScreenView screenId="community-name" />
+        <PressContinue />
+      </CreateFlowContinueAttemptProvider>,
+    );
+    const input = screen.getByRole("textbox", { name: "Community name" });
+    expect(input).toHaveAccessibleDescription(
+      "This name shows at the top of your Rule. 0/48",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    expect(input).toHaveAccessibleDescription(
+      `${messages.create.community.communityName.errorMessage} 0/48`,
+    );
+    expect(input).toBeInvalid();
+  });
+
+  it("keeps the line under the title at 16 on 24", () => {
+    render(<CreateFlowScreenView screenId="community-name" />);
+    expect(
+      screen
+        .getByRole("heading", { level: 1 })
+        .closest("[class*='h1+*]:text-medium-paragraph']"),
+    ).not.toBeNull();
+  });
+});
+
 describe("CreateFlowTextFieldScreen (community description)", () => {
   it("uses a textarea and treats the field as optional", () => {
     render(
       <CreateFlowTextFieldScreen
         messageNamespace="create.community.communityContext"
         stateField="communityContext"
-        locationField
         maxLength={200}
         multiline
       />,
@@ -68,21 +111,8 @@ describe("CreateFlowTextFieldScreen (community description)", () => {
     });
     expect(field.tagName).toBe("TEXTAREA");
     expect(field).not.toBeRequired();
-    const location = screen.getByRole("textbox", {
-      name: "Where is your community based?",
-    });
-    expect(location).toHaveAttribute("placeholder", "City or region");
-    expect(location).not.toBeRequired();
-    expect(
-      screen.getByText("Optional. A city or region is enough."),
-    ).toBeInTheDocument();
+    expect(screen.getAllByRole("textbox")).toEqual([field]);
     expect(field).toHaveAttribute("maxLength", "200");
-    expect(location).toHaveAttribute("maxLength", "200");
-    const locationHintId = location.getAttribute("aria-describedby");
-    expect(locationHintId).toBeTruthy();
-    expect(document.getElementById(locationHintId!)).toHaveTextContent(
-      "Optional. A city or region is enough.",
-    );
     const countId = field.getAttribute("aria-describedby");
     expect(countId).toBeTruthy();
     expect(document.getElementById(countId!)).toHaveTextContent("0/200");
@@ -93,7 +123,6 @@ describe("CreateFlowTextFieldScreen (community description)", () => {
       <CreateFlowTextFieldScreen
         messageNamespace="create.community.communityContext"
         stateField="communityContext"
-        locationField
         maxLength={200}
         multiline
       />,
@@ -145,7 +174,6 @@ describe("CreateFlowTextFieldScreen (community description)", () => {
           <CreateFlowTextFieldScreen
             messageNamespace="create.community.communityContext"
             stateField="communityContext"
-            locationField
             maxLength={200}
             multiline
           />
@@ -182,7 +210,6 @@ describe("CreateFlowTextFieldScreen (a stored value that arrives late)", () => {
       stateField="communityContext"
       maxLength={200}
       multiline
-      locationField
       autoFocus
     />
   );
@@ -191,11 +218,6 @@ describe("CreateFlowTextFieldScreen (a stored value that arrives late)", () => {
     {
       label: "Community description",
       field: "communityContext",
-      step: descriptionStep,
-    },
-    {
-      label: "Where is your community based?",
-      field: "communityLocation",
       step: descriptionStep,
     },
   ] as const;
@@ -211,7 +233,7 @@ describe("CreateFlowTextFieldScreen (a stored value that arrives late)", () => {
       useLayoutEffect(() => {
         arrive = (stored) => updateState({ [field]: stored });
       });
-      return <output>{JSON.stringify(state[field] ?? null)}</output>;
+      return <output data-testid="stored">{JSON.stringify(state[field] ?? null)}</output>;
     }
     render(
       <>
@@ -261,7 +283,7 @@ describe("CreateFlowTextFieldScreen (a stored value that arrives late)", () => {
 
       fireEvent.blur(input);
       expect(input).toHaveValue("River");
-      expect(screen.getByRole("status")).toHaveTextContent('"River"');
+      expect(screen.getByTestId("stored")).toHaveTextContent('"River"');
     },
   );
 });

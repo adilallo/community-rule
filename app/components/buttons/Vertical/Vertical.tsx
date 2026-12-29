@@ -5,7 +5,7 @@ import { memo } from "react";
 /**
  * Figma: Community Rule System — **Vertical button** (`19787:10896`).
  *
- * Tile control: column layout, brand-primary border on transparent surface,
+ * Tile control: column layout, gray border on transparent surface,
  * 32px icon slot + centered 14/18 medium label (label rendered by `children`).
  */
 export interface VerticalProps {
@@ -28,7 +28,7 @@ function VerticalComponent({
   "data-testid": dataTestId,
 }: VerticalProps) {
   const base =
-    "box-border flex w-full min-w-0 cursor-pointer flex-col items-center gap-[var(--space-200)] rounded-[var(--space-100)] border border-solid border-[var(--color-border-default-brand-primary)] bg-transparent px-[var(--space-200)] py-[var(--space-300)] outline-none focus-visible:shadow-[var(--shadow-focus-default)] disabled:cursor-not-allowed disabled:opacity-60";
+    "box-border flex w-full min-w-0 cursor-pointer flex-col items-center gap-[var(--space-200)] rounded-[var(--space-100)] border border-solid border-[var(--color-border-default-control)] bg-transparent px-[var(--space-200)] py-[var(--space-300)] outline-none focus-visible:shadow-[var(--shadow-focus-default)] disabled:cursor-not-allowed disabled:opacity-60";
 
   return (
     <button

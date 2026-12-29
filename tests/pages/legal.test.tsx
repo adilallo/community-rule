@@ -38,11 +38,12 @@ async function renderLegalPage(
 describe("legal document pages", () => {
   afterEach(() => vi.unstubAllEnvs());
 
-  test("privacy copy names Umami and cookieless counts", () => {
+  test("privacy copy says visits are counted as totals, without cookies", () => {
     const collect = messages.pages.privacy.sections.find(
       (section) => section.heading === "What we collect",
     );
-    expect(collect?.paragraphs.join(" ")).toMatch(/Umami/);
+    expect(collect?.paragraphs.join(" ")).toMatch(/We keep only these totals/);
+    expect(JSON.stringify(messages.pages.privacy)).not.toMatch(/Umami/);
     expect(collect?.paragraphs.join(" ")).toMatch(/sets no cookies/);
   });
 
@@ -108,6 +109,19 @@ describe("legal document pages", () => {
       "href",
       "https://www.colorado.edu/compliance/policies/privacy-statement",
     );
+  });
+
+  test("headings are 20, the text is 16 and links show the site's focus ring", async () => {
+    await renderLegalPage("privacy", messages.pages.privacy);
+
+    const heading = screen.getByRole("heading", { name: "What we collect" });
+    expect(heading).toHaveClass("text-x-small-heading");
+    expect(heading.closest(".text-medium-paragraph")).not.toBeNull();
+    for (const link of screen.getAllByRole("link")) {
+      expect(link).toHaveClass(
+        "focus-visible:shadow-[var(--shadow-focus-invert)]",
+      );
+    }
   });
 
   test("terms page opens with what each side can expect and no licensing claim", async () => {

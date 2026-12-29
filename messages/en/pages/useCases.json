@@ -9,7 +9,7 @@
   "caseStudyTiles": {
     "mutualAidColoradoAlt": "Mutual Aid Colorado logo",
     "foodNotBombsAlt": "Food Not Bombs logo",
-    "boulderCountyStreetMedicsAlt": "Boulder Street Medics logo",
+    "boulderCountyStreetMedicsAlt": "Boulder County Street Medics logo",
     "links": [
       {
         "href": "/use-cases/mutual-aid-colorado",
@@ -21,7 +21,7 @@
       },
       {
         "href": "/use-cases/boulder-county-street-medics",
-        "ariaLabel": "View Boulder Street Medics use case"
+        "ariaLabel": "View Boulder County Street Medics use case"
       }
     ]
   },

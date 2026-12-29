@@ -1,6 +1,16 @@
 import { randomUUID } from "node:crypto";
+import type { Prisma } from "@prisma/client";
 import { NextRequest } from "next/server";
-import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
+import { onThrowawayDatabase } from "../utils/throwawayDatabase";
 
 const PEPPER = "test-pepper-16chars";
 const databaseUrl = process.env.TEST_DATABASE_URL?.trim() ?? "";
@@ -49,17 +59,20 @@ describe.skipIf(databaseUrl === "")("Emailed links on Postgres", () => {
   const draft = { title: "QA Tenants Union", currentStep: "community-size" };
 
   async function failWrites(table: string, event: string, condition: string) {
-    await prisma.$executeRawUnsafe(
-      `CREATE FUNCTION ${fault}() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'injected failure'; END $$`,
-    );
-    await prisma.$executeRawUnsafe(
-      `CREATE TRIGGER ${fault} BEFORE ${event} ON "${table}" FOR EACH ROW WHEN (${condition}) EXECUTE FUNCTION ${fault}()`,
-    );
+    await onThrowawayDatabase(prisma, databaseUrl, async (tx) => {
+      await tx.$executeRawUnsafe(
+        `CREATE FUNCTION ${fault}() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'injected failure'; END $$`,
+      );
+      await tx.$executeRawUnsafe(
+        `CREATE TRIGGER ${fault} BEFORE ${event} ON "${table}" FOR EACH ROW WHEN (${condition}) EXECUTE FUNCTION ${fault}()`,
+      );
+    });
   }
 
-  async function allowWrites() {
-    await prisma.$executeRawUnsafe(`DROP FUNCTION IF EXISTS ${fault}() CASCADE`);
-  }
+  const dropFault = (tx: Prisma.TransactionClient) =>
+    tx.$executeRawUnsafe(`DROP FUNCTION IF EXISTS ${fault}() CASCADE`);
+
+  const allowWrites = () => onThrowawayDatabase(prisma, databaseUrl, dropFault);
 
   function post(
     handler: typeof OPEN_LOGIN_LINK,
@@ -75,13 +88,23 @@ describe.skipIf(databaseUrl === "")("Emailed links on Postgres", () => {
     );
   }
 
-  const openLoginLink = async (
-    token: string,
-    choice?: Record<string, string>,
-  ) =>
-    (
-      await post(OPEN_LOGIN_LINK, "/api/auth/magic-link/verify", token, choice)
-    ).headers.get("location");
+  /** The save a link names must be the one the account holds. */
+  async function openLoginLink(token: string, choice?: Record<string, string>) {
+    const res = await post(
+      OPEN_LOGIN_LINK,
+      "/api/auth/magic-link/verify",
+      token,
+      choice,
+    );
+    const [path, revision] = (res.headers.get("location") ?? "").split(
+      "&draftRevision=",
+    );
+    if (revision) {
+      const draft = await prisma.ruleDraft.findUnique({ where: { userId } });
+      expect(decodeURIComponent(revision)).toBe(draft?.updatedAt.toISOString());
+    }
+    return path;
+  }
 
   const openEmailChangeLink = async (token: string) =>
     (
@@ -90,41 +113,53 @@ describe.skipIf(databaseUrl === "")("Emailed links on Postgres", () => {
 
   async function loginLink() {
     const token = `login-${randomUUID()}`;
-    await prisma.magicLinkToken.create({
-      data: {
-        email,
-        tokenHash: hashSessionToken(token, PEPPER),
-        expiresAt: new Date(Date.now() + 60_000),
-        nextPath: "/create/review?syncDraft=1",
-        draftPayload: draft,
-      },
-    });
+    await onThrowawayDatabase(prisma, databaseUrl, (tx) =>
+      tx.magicLinkToken.create({
+        data: {
+          email,
+          tokenHash: hashSessionToken(token, PEPPER),
+          expiresAt: new Date(Date.now() + 60_000),
+          nextPath: "/create/review?syncDraft=1",
+          draftPayload: draft,
+        },
+      }),
+    );
     return token;
   }
 
   async function emailChangeLink() {
     const token = `change-${randomUUID()}`;
-    await prisma.emailChangeToken.create({
-      data: {
-        userId,
-        newEmail,
-        tokenHash: hashSessionToken(token, PEPPER),
-        expiresAt: new Date(Date.now() + 60_000),
-      },
-    });
+    await onThrowawayDatabase(prisma, databaseUrl, (tx) =>
+      tx.emailChangeToken.create({
+        data: {
+          userId,
+          newEmail,
+          tokenHash: hashSessionToken(token, PEPPER),
+          expiresAt: new Date(Date.now() + 60_000),
+        },
+      }),
+    );
     return token;
   }
 
-  beforeEach(async () => {
-    await prisma.user.create({ data: { id: userId, email } });
+  beforeAll(async () => {
+    await onThrowawayDatabase(prisma, databaseUrl, async () => {});
   });
 
-  afterEach(async () => {
-    await allowWrites();
-    await prisma.magicLinkToken.deleteMany({ where: { email } });
-    await prisma.user.deleteMany({
-      where: { email: { in: [email, newEmail] } },
-    });
+  beforeEach(async ({ onTestFinished }) => {
+    await onThrowawayDatabase(prisma, databaseUrl, (tx) =>
+      tx.user.create({ data: { id: userId, email } }),
+    );
+
+    onTestFinished(() =>
+      onThrowawayDatabase(prisma, databaseUrl, async (tx) => {
+        await dropFault(tx);
+        await tx.magicLinkToken.deleteMany({ where: { email } });
+        await tx.user.deleteMany({
+          where: { email: { in: [email, newEmail] } },
+        });
+      }),
+    );
   });
 
   afterAll(async () => {
@@ -176,7 +211,9 @@ describe.skipIf(databaseUrl === "")("Emailed links on Postgres", () => {
       `https://x.test/login/confirm?token=${token}`;
 
     beforeEach(async () => {
-      await prisma.ruleDraft.create({ data: { userId, payload: saved } });
+      await onThrowawayDatabase(prisma, databaseUrl, (tx) =>
+        tx.ruleDraft.create({ data: { userId, payload: saved } }),
+      );
     });
 
     it("spends and deletes nothing until a choice is made", async () => {
@@ -232,10 +269,12 @@ describe.skipIf(databaseUrl === "")("Emailed links on Postgres", () => {
         const token = await loginLink();
         const revision = (await draftQuestionForLoginLink(token)) ?? "";
         const later = { ...saved, title: "Mill Lane Tenants Union" };
-        await prisma.ruleDraft.update({
-          where: { userId },
-          data: { payload: later },
-        });
+        await onThrowawayDatabase(prisma, databaseUrl, (tx) =>
+          tx.ruleDraft.update({
+            where: { userId },
+            data: { payload: later },
+          }),
+        );
 
         expect(await openLoginLink(token, { draft: choice, revision })).toBe(
           confirmPage(token),
@@ -253,12 +292,15 @@ describe.skipIf(databaseUrl === "")("Emailed links on Postgres", () => {
       },
     );
 
-    const goneStates: [string, () => Promise<unknown>][] = [
-      ["deleted", () => prisma.ruleDraft.delete({ where: { userId } })],
+    const goneStates: [
+      string,
+      (_tx: Prisma.TransactionClient) => Promise<unknown>,
+    ][] = [
+      ["deleted", (tx) => tx.ruleDraft.delete({ where: { userId } })],
       [
         "emptied",
-        () =>
-          prisma.ruleDraft.update({
+        (tx) =>
+          tx.ruleDraft.update({
             where: { userId },
             data: { payload: { currentStep: "review" } },
           }),
@@ -273,7 +315,7 @@ describe.skipIf(databaseUrl === "")("Emailed links on Postgres", () => {
       async ({ change, choice }) => {
         const token = await loginLink();
         const revision = (await draftQuestionForLoginLink(token)) ?? "";
-        await change();
+        await onThrowawayDatabase(prisma, databaseUrl, change);
         const left = await prisma.ruleDraft.findMany({ where: { userId } });
 
         expect(await openLoginLink(token, { draft: choice, revision })).toBe(
@@ -317,7 +359,9 @@ describe.skipIf(databaseUrl === "")("Emailed links on Postgres", () => {
   it("asks nothing when the account has no draft, or none the link would change", async () => {
     const token = await loginLink();
     expect(await draftQuestionForLoginLink(token)).toBeNull();
-    await prisma.ruleDraft.create({ data: { userId, payload: draft } });
+    await onThrowawayDatabase(prisma, databaseUrl, (tx) =>
+      tx.ruleDraft.create({ data: { userId, payload: draft } }),
+    );
     expect(await draftQuestionForLoginLink(token)).toBeNull();
     expect(await draftQuestionForLoginLink(`login-${randomUUID()}`)).toBeNull();
   });

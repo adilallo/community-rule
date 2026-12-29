@@ -11,8 +11,9 @@ for the deployment handoff.
 
 ## Quick start
 
-1. Follow [local setup](CONTRIBUTING.md#local-setup) to choose the runtime,
-   configure `.env` and start Postgres on your machine.
+1. Use the Node.js version in [`.nvmrc`](.nvmrc) with its bundled npm.
+   Follow [local setup](CONTRIBUTING.md#local-setup) to configure `.env`
+   and start Postgres on your machine.
 2. [Install dependencies and load the sample Rules](CONTRIBUTING.md#install-and-run).
 3. Open [Community Rule](http://127.0.0.1:3000). Try
    [sign-in without sending mail](CONTRIBUTING.md#try-sign-in-and-drafts).
@@ -78,3 +79,8 @@ Copyright (C) 2020 Media Enterprise Design Lab.
 User-facing content (guides, template copy, marketing text) is licensed
 under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/),
 as stated on [communityrule.info/about](https://communityrule.info/about/).
+
+The list of places is made from [GeoNames](https://www.geonames.org/) data,
+licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). It
+is not in this repository. We leave out some entries, shorten the labels and
+add search forms of the names.

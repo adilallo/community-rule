@@ -54,6 +54,9 @@ const draft = {
   },
 };
 
+// A dialog that is still moving in has no fixed place to measure.
+test.use({ contextOptions: { reducedMotion: "reduce" } });
+
 const saveDraft = (page: Page) =>
   page.addInitScript(
     ([key, value]) => localStorage.setItem(key, value),
@@ -94,7 +97,7 @@ async function profile(page: Page, titles = ["Fern Street Garden"]) {
 const RULE = { id: "r0", title: "Fern Street Garden" };
 const LINK = "http://127.0.0.1/rules/fern-street-garden";
 /** The finished Rule's page, opened by its owner, with its link turned on. */
-async function finished(page: Page) {
+async function finished(page: Page, readers = ["rosa@example.org"]) {
   await page.route("**/api/auth/session", (route) =>
     route.fulfill({ json: { user: { id: "u1", email: "ana@example.org" } } }),
   );
@@ -109,14 +112,12 @@ async function finished(page: Page) {
           title: RULE.title,
           ownerEmail: "ana@example.org",
           ownerInitials: "A",
-          readers: [
-            {
-              id: "s1",
-              email: "rosa@example.org",
-              initials: "R",
-              role: "reader",
-            },
-          ],
+          readers: readers.map((email, i) => ({
+            id: `s${i + 1}`,
+            email,
+            initials: email[0].toUpperCase(),
+            role: "reader",
+          })),
           copyEnabled: true,
         },
       },
@@ -144,6 +145,16 @@ type Dialogs = {
   sheet?: true;
   open: (_page: Page) => Promise<void>;
 };
+/** Below 640 Share is in the menu. */
+async function share(page: Page) {
+  const button = page.getByRole("button", { name: "Share", exact: true });
+  const more = page.getByRole("button", { name: "More options" });
+  await expect(button.or(more).first()).toBeVisible();
+  if (await more.isVisible()) {
+    await more.click();
+    await page.getByRole("menuitem", { name: "Share" }).click();
+  } else await button.click();
+}
 const askToDelete = (page: Page) =>
   page
     .getByRole("button", { name: /^Delete (my |your )?account/i })
@@ -153,7 +164,7 @@ const askToDelete = (page: Page) =>
 const dialogs: Dialogs[] = [
   {
     name: "Community name",
-    heading: "Community name",
+    heading: "What is your community called?",
     open: async (page) => {
       await review(page);
       await page
@@ -163,7 +174,7 @@ const dialogs: Dialogs[] = [
   },
   {
     name: "Community description",
-    heading: "Community description",
+    heading: "What does your community do?",
     open: async (page) => {
       await review(page);
       await page
@@ -233,10 +244,34 @@ const dialogs: Dialogs[] = [
   },
   {
     name: "Record your agreement",
-    heading: "Record your agreement",
+    heading: "When and how you agreed",
     open: async (page) => {
       await finished(page);
-      await page.getByRole("button", { name: "Record agreement" }).click();
+      await page
+        .getByRole("button", { name: "Add the date you agreed" })
+        .click();
+    },
+  },
+  {
+    name: "Share with everyone listed",
+    heading: "Share this Rule",
+    open: async (page) => {
+      await finished(page, ["rosa@example.org", "pat@example.org"]);
+      await share(page);
+      await page.getByRole("button", { name: "Show one more person" }).click();
+      await expect(page.getByRole("dialog").getByRole("listitem")).toHaveCount(
+        3,
+      );
+    },
+  },
+  {
+    name: "Turn off the link",
+    heading: "Turn off the link?",
+    sheet: true,
+    open: async (page) => {
+      await finished(page);
+      await share(page);
+      await page.getByRole("button", { name: "Turn off link" }).click();
     },
   },
   {
@@ -251,6 +286,7 @@ const dialogs: Dialogs[] = [
         .filter({ visible: true })
         .first()
         .click();
+      await page.getByRole("button", { name: "Start a new Rule" }).click();
     },
   },
 ];
@@ -485,7 +521,7 @@ for (const view of windows) {
           getComputedStyle(el).lineHeight,
           getComputedStyle(el).color,
         ]),
-      ).toEqual(["12px", "16px", "rgb(255, 106, 98)"]);
+      ).toEqual(["14px", "20px", "rgb(255, 106, 98)"]);
     });
 
     test("Tab goes through the bottom buttons left to right and stays in", async ({
@@ -536,9 +572,7 @@ for (const view of windows.filter(({ width }) => width < 640)) {
 
     async function openShare(page: Page) {
       await finished(page);
-      // At this width Share is in the header's menu, not a button of its own.
-      await page.getByRole("button", { name: "More options" }).click();
-      await page.getByRole("menuitem", { name: "Share" }).click();
+      await page.getByRole("button", { name: "Share", exact: true }).click();
       const dialog = page.getByRole("dialog", { name: "Share this Rule" });
       const copy = dialog.getByRole("button", { name: "Copy link" });
       const done = footerOf(dialog).getByRole("button", { name: "Done" });
@@ -639,10 +673,7 @@ for (const view of [
         : route.fulfill({ json: { ok: true } }),
     );
     const phone = view.width < 640;
-    if (phone) {
-      await page.getByRole("button", { name: "More options" }).click();
-      await page.getByRole("menuitem", { name: "Share" }).click();
-    } else await page.getByRole("button", { name: "Share" }).click();
+    await share(page);
     const dialog = page.getByRole("dialog", { name: "Share this Rule" });
     const field = dialog.getByRole("textbox", { name: "Add people by email" });
     const send = dialog.getByRole("button", {
@@ -693,9 +724,64 @@ for (const view of [
     // A second reader adds the line that counts the others.
     before = await dialog.boundingBox();
     await dialog.getByRole("button", { name: "Turn off link" }).click();
-    await says(
-      "That change did not save. Check your connection and try again.",
-    );
+    const question = page.getByRole("dialog", { name: "Turn off the link?" });
+    const asked = (await question.boundingBox())!;
+    const places = async () => [
+      await question
+        .getByRole("button", { name: "Turn off link" })
+        .boundingBox(),
+      await question
+        .getByRole("button", { name: "Keep the link on" })
+        .boundingBox(),
+    ];
+    const buttons = await places();
+    await question.getByRole("button", { name: "Turn off link" }).click();
+    await expect(
+      question.getByText(
+        "That change did not save. Check your connection and try again.",
+      ),
+    ).toBeInViewport({ ratio: 1 });
+    const failed = (await question.boundingBox())!;
+    if (phone) {
+      // The sheet grows upward, so nothing moves under the finger.
+      expect(failed.y + failed.height).toBe(asked.y + asked.height);
+      await expect(question.getByRole("heading")).toBeInViewport({ ratio: 1 });
+    } else expect(failed).toEqual(asked);
+    expect(await places()).toEqual(buttons);
+    await question.getByRole("button", { name: "Keep the link on" }).click();
+    expect(await dialog.boundingBox()).toEqual(before);
+  });
+}
+
+for (const width of [320, 390, 1280]) {
+  test(`Change your email keeps its buttons in place when red words come at ${width}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await profile(page);
+    await page.getByRole("button", { name: /change .*email/i }).click();
+    const dialog = page.getByRole("dialog");
+    const send = dialog.getByRole("button", { name: "Send confirmation link" });
+    const back = dialog.getByRole("button", { name: /Back to Profile/ });
+    // Only the phone's sheet has the way back.
+    const phone = width < 768;
+    await expect(back).toBeVisible({ visible: phone });
+    const buttons = phone ? [send, back] : [send];
+    const places = () =>
+      Promise.all(buttons.map(async (one) => (await one.boundingBox())!.y));
+    const before = await places();
+
+    for (const [address, words] of [
+      ["ana.example.org", "That address has no @ in it."],
+      ["ana@example", "Enter an email address like name@example.org."],
+    ]) {
+      await dialog.getByRole("textbox").fill(address);
+      await expect(dialog.getByText(words)).toHaveCount(0);
+      expect(await places()).toEqual(before);
+      await send.click();
+      await expect(dialog.getByText(words)).toBeVisible();
+      expect(await places()).toEqual(before);
+    }
   });
 }
 
@@ -786,7 +872,6 @@ const pagesWithALink = [
   { name: "Log in", path: "/login" },
   { name: "Log in after a spent link", path: "/login?error=expired_link" },
   { name: "Confirm a login link", path: `/login/confirm?token=${TOKEN}` },
-  { name: "Expired invitation", path: "/invite/expired" },
 ];
 
 for (const { name, path } of pagesWithALink) {

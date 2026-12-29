@@ -32,7 +32,7 @@ function OwnCardTile({
     <button
       type="button"
       onClick={onClick}
-      className={`flex w-full min-w-0 cursor-pointer flex-col gap-[var(--space-150)] rounded-[var(--radius-200)] border border-solid border-[var(--color-border-default-control)] p-[15px] text-left outline-none hover:border-[var(--color-border-default-brand-primary)] focus-visible:shadow-[var(--shadow-focus-default)] ${className}`}
+      className={`flex w-full min-w-0 cursor-pointer flex-col gap-[var(--space-150)] rounded-[var(--radius-200)] p-[var(--space-400)] text-left outline-1 -outline-offset-1 outline-[var(--color-border-default-control)] outline-solid card-edge card-fill [--card-edge:var(--color-border-default-brand-primary)] [--card-fill:var(--color-surface-default-secondary)] focus-visible:shadow-[var(--shadow-focus-default)] ${className}`}
     >
       <span className="flex w-full min-w-0 items-start gap-[var(--space-300)] text-medium-label text-[color:var(--color-content-default-primary)]">
         <span className="min-w-0 flex-1 break-words">{label}</span>
@@ -74,13 +74,13 @@ function LoadingTile({
     <div className={`relative w-full min-w-0 ${className}`}>
       <div className="invisible">{children}</div>
       <div
-        className={`absolute inset-0 rounded-[var(--radius-200)] border border-solid border-[var(--color-border-default-secondary)] px-[15px] pt-[18px] pb-[15px] ${
+        className={`absolute inset-0 motion-late rounded-[var(--radius-200)] border border-solid border-[var(--color-border-default-secondary)] px-[15px] pt-[18px] pb-[15px] ${
           isOwnCard ? "" : "bg-[var(--color-surface-default-secondary)]"
         }`}
       >
         {/* A line that does not fit wraps to a column out of sight, so a short
             card never shows half of one. */}
-        <div className="flex h-full animate-pulse flex-col flex-wrap content-start gap-y-[10px] overflow-hidden">
+        <div className="flex h-full motion-pulse flex-col flex-wrap content-start gap-y-[10px] overflow-hidden">
           <span className="w-full pb-[var(--space-100)]">
             <span
               className={`h-[14px] ${LOADING_BAR_CLASS} ${
@@ -112,6 +112,7 @@ export function CardStackView({
   compactCardIds,
   className,
   loadingLabel,
+  cameLate,
   ownCard,
   onWriteOwnCard,
   deckName,
@@ -125,7 +126,7 @@ export function CardStackView({
   toolsRef,
   searchButtonRef,
 }: CardStackViewProps) {
-  const isRows = layout === "singleStack";
+  const isRows = layout === "singleStack" && !expanded;
   const isLoading = Boolean(loadingLabel);
   const searched = searchQuery.trim();
 
@@ -169,8 +170,8 @@ export function CardStackView({
   return (
     <div
       className={`flex w-full min-w-0 flex-col gap-[var(--space-600)] ${
-        expanded && !isRows ? "page-measure" : ""
-      } ${className}`}
+        expanded ? "page-measure" : ""
+      } ${cameLate && !isLoading ? "motion-fade" : ""} ${className}`}
       data-figma-node="19750:19149"
     >
       {loadingLabel ? (
@@ -185,18 +186,16 @@ export function CardStackView({
         ref={listRef}
         inert={isLoading}
         aria-hidden={isLoading || undefined}
-        className={`flex w-full min-w-0 flex-col gap-[var(--space-300)] ${
+        className={`flex w-full min-w-0 flex-col gap-[var(--space-600)] md:gap-[var(--space-300)] ${
           searchOpen ? "min-h-dvh [overflow-anchor:none]" : ""
         }`}
       >
         {expanded && searchCopy ? (
           <div
             ref={toolsRef}
-            // A sticky row stops at its scroller's padding, and the column
-            // beside the Decisions heading has 40 of it with cards behind.
             className={`sticky top-0 z-20 bg-[var(--color-surface-default-primary)] ${
-              isRows ? "tall:lg:-top-[var(--space-1000)]" : ""
-            } ${isLoading ? "invisible" : ""}`}
+              isLoading ? "invisible" : ""
+            }`}
           >
             <DeckTools
               name={deckName}
@@ -213,7 +212,12 @@ export function CardStackView({
           </div>
         ) : null}
         <div
-          className={`grid auto-rows-fr grid-cols-1 gap-[var(--space-300)] ${columnsClass}`}
+          // A card scrolled to shows its own edge, and stops under the row.
+          className={`grid auto-rows-fr grid-cols-1 gap-[var(--space-300)] ${columnsClass} ${
+            expanded
+              ? "[&_[data-card-id]]:scroll-mt-[60px]"
+              : "[&_[data-card-id]]:scroll-mt-[var(--space-400)]"
+          }`}
         >
           {shownCards.map((item, index) => {
             const card = (className: string) => (
@@ -262,15 +266,17 @@ export function CardStackView({
           <button
             type="button"
             onClick={onToggleExpand}
-            className={`cursor-pointer rounded-full px-[var(--space-400)] py-[9px] text-x-small-label text-[color:var(--color-content-default-primary)] underline outline-none focus-visible:shadow-[var(--shadow-focus-default)] ${
+            className={`cursor-pointer rounded-full px-[var(--space-400)] py-[9px] text-small-paragraph text-[color:var(--color-content-default-primary)] underline outline-none focus-visible:shadow-[var(--shadow-focus-default)] ${
               isLoading ? "invisible" : ""
             }`}
           >
             {toggleLabel}
           </button>
           {isLoading ? (
-            <span className="absolute inset-x-[var(--space-400)] inset-y-0 flex animate-pulse items-center">
-              <span className={`h-[10px] w-full ${LOADING_BAR_CLASS}`} />
+            <span className="absolute inset-x-[var(--space-400)] inset-y-0 flex items-center motion-late">
+              <span
+                className={`h-[10px] w-full motion-pulse ${LOADING_BAR_CLASS}`}
+              />
             </span>
           ) : null}
         </div>

@@ -1,22 +1,32 @@
 import { describe, expect, it } from "vitest";
 import type { CreateFlowState } from "../../app/(app)/create/types";
+import { publishedRuleSaveIsEdit } from "../../lib/create/beginEditingPublishedRule";
 import { buildPublishPayload } from "../../lib/create/buildPublishPayload";
+import { stripCopiedRuleDocument } from "../../lib/create/copiedRuleDocument";
 import { withoutLibraryWordingRecord } from "../../lib/create/finishedCardWording";
+import { methodSupportTextFor } from "../../lib/create/finalReviewChipPresets";
 import { customMethodCardFieldBlocksByIdSchema } from "../../lib/create/customMethodCardFieldBlocks";
 import { consensusSentence } from "../../lib/create/consensusShare";
+import { printedConsensusLevel } from "../../lib/create/ruleSectionsFromMethodSelections";
 import {
   commitMethodCard,
   decisionStepsWithShare,
-  draftMethodCardParts,
   methodCardConsensusLevel,
   openMethodCardWorkingCopy,
   type MethodCardDetails,
 } from "../../lib/create/methodCardWorkingCopy";
 import { normalizePublishedDocumentForEdit } from "../../lib/create/normalizePublishedDocumentForEdit";
+import { PREVIEW_SURFACE_TINTS } from "../../lib/create/previewSurfaceColor";
 import { createFlowStateFromPublishedRule } from "../../lib/create/publishedDocumentToCreateFlowState";
 import { parsePublishedDocumentForCommunityRuleDisplay } from "../../lib/create/publishedDocumentToDisplaySections";
+import {
+  buildPrintableRuleHtmlDocument,
+  exportStoredRuleAsMarkdown,
+} from "../../lib/create/ruleExport";
+import { buildRuleExportDocument } from "../../lib/create/ruleExportModel";
 import type { MethodFacetGroupKey } from "../../lib/create/removeMethodCardFromFacetSelection";
 import { createFlowStateSchema } from "../../lib/server/validation/createFlowSchemas";
+import earlier from "../fixtures/earlierLibraryWords.json";
 import { savedCardsInDeckOrder, savedCardsState } from "../fixtures/savedCards";
 
 function finish(state: CreateFlowState): Record<string, unknown> {
@@ -81,13 +91,63 @@ describe("a finished Rule opened for editing", () => {
     });
   });
 
+  // Rules finished before the card's color was stored open on the first tint.
   it("finishes to the same Rule again when nothing was changed", () => {
-    expect(finish(reopened)).toEqual(document);
+    expect(finish(reopened)).toEqual({
+      ...document,
+      surfaceColor: PREVIEW_SURFACE_TINTS[0],
+    });
   });
 });
 
 describe("a finished Rule on the page", () => {
   const document = finish(savedCardsState);
+
+  // The PDF prints the export document's sections as they stand.
+  it("keeps the deck's order on screen, in RULE.md, in Print and in the PDF", () => {
+    const saved = document.methodSelections as Record<
+      string,
+      { id: string; label: string }[]
+    >;
+    const cards = Object.values(savedCardsInDeckOrder).flatMap((ids) =>
+      ids.map((id) => {
+        const card = Object.values(saved)
+          .flat()
+          .find((entry) => entry.id === id);
+        return card!.label;
+      }),
+    );
+    const inOrder = (titles: string[]) =>
+      titles.filter((title) => cards.includes(title));
+    const rule = { id: "rule-1", title: "Tern Street Tool Library", document };
+    const origin = "https://example.org";
+
+    expect(
+      inOrder(
+        parsePublishedDocumentForCommunityRuleDisplay(document).flatMap(
+          ({ entries }) => entries.map(({ title }) => title),
+        ),
+      ),
+    ).toEqual(cards);
+    expect(
+      inOrder(
+        buildRuleExportDocument(rule, origin).sections.flatMap((section) =>
+          section.cards.map(({ title }) => title),
+        ),
+      ),
+    ).toEqual(cards);
+    const headings = (text: string, pattern: RegExp) =>
+      inOrder([...text.matchAll(pattern)].map((match) => match[1]!.trim()));
+    expect(
+      headings(exportStoredRuleAsMarkdown(rule, origin), /^#+ (.+)$/gm),
+    ).toEqual(cards);
+    expect(
+      headings(
+        buildPrintableRuleHtmlDocument(rule, origin),
+        /<h\d[^>]*>([^<]+)<\/h\d>/g,
+      ),
+    ).toEqual(cards);
+  });
 
   it("prints each kind of added part and leaves the empty one out", () => {
     expect(printedCard(document, "Tuesday radio net")).toEqual({
@@ -206,15 +266,12 @@ describe("a finished Rule stored only as text", () => {
         },
       ],
     });
-    expect(
-      printedCard(finish(reopened), "Changing this Rule").blocks,
-    ).toContainEqual({
-      label: "Core principle",
-      body: "We change it at the yearly meeting.",
-    });
+    expect(printedCard(finish(reopened), "Changing this Rule").blocks).toEqual([
+      { label: "", body: "We change it at the yearly meeting." },
+    ]);
   });
 
-  const decisionInText = (title: string, level: string) => ({
+  const decisionInText = (title: string, level: string, steps = "") => ({
     sections: [
       {
         categoryName: "Decision-making",
@@ -224,6 +281,9 @@ describe("a finished Rule stored only as text", () => {
             body: "",
             blocks: [
               { label: "Core principle", body: "We decide together." },
+              ...(steps
+                ? [{ label: "Step-by-step instructions", body: steps }]
+                : []),
               { label: "Consensus level", body: level },
             ],
           },
@@ -261,8 +321,9 @@ describe("a finished Rule stored only as text", () => {
         },
       });
       const reopened = edit(asTextOnly(finished));
+      // Everyone and no number print the same line there.
       expect(reopened.decisionApproachDetailsById?.[id].consensusLevel).toBe(
-        consensusLevel,
+        id === "lazy-consensus" && consensusLevel === 100 ? 0 : consensusLevel,
       );
       expect(reopened.customMethodCardFieldBlocksById).toBeUndefined();
       expect(printedLevels(finished, title)).toHaveLength(1);
@@ -273,36 +334,118 @@ describe("a finished Rule stored only as text", () => {
   });
 
   it.each([
-    ["67%", 67, "At least two thirds of the active members who vote"],
-    ["67", 67, "At least two thirds of the active members who vote"],
-    [
-      "No set share",
-      0,
-      "No number set. It depends on how each decision is made.",
-    ],
-  ])("still reads the older line %s", (line, level, sentence) => {
+    ["67%", 67],
+    ["67", 67],
+    ["No set share", 0],
+  ])("reads the older line %s and keeps it", (line, level) => {
     const reopened = edit(decisionInText("Majority rule", line));
     expect(
       reopened.decisionApproachDetailsById?.["majority-rule"].consensusLevel,
     ).toBe(level);
-    expect(printedLevels(finish(reopened), "Majority rule")).toEqual([
-      sentence,
-    ]);
+    expect(printedLevels(finish(reopened), "Majority rule")).toEqual([line]);
   });
 
   it.each([
+    ["weighted-voting", "Weighted voting"],
+    [
+      "token-votes-for-everyday-decisions",
+      "Token votes for everyday decisions",
+    ],
+    ["token-votes-for-big-decisions", "Token votes for big decisions"],
+  ])(
+    "reads every level of %s back from its own line and the older one",
+    (id, title) => {
+      for (const level of [0, 51, 67, 72, 75, 100]) {
+        const own = printedConsensusLevel(level, id)!;
+        for (const line of [own, consensusSentence(level)]) {
+          const reopened = edit(decisionInText(title, line));
+          expect(
+            reopened.decisionApproachDetailsById?.[id].consensusLevel,
+            line,
+          ).toBe(level);
+          expect(printedLevels(finish(reopened), title)).toEqual([line]);
+        }
+      }
+    },
+  );
+
+  it.each([
+    "Every active member. Silence counts as consent.",
+    "All of the members we ask. Saying nothing counts as a yes.",
+  ])("reads this older line on Lazy consensus only: %s", (older) => {
+    const lazy = edit(decisionInText("Lazy consensus", older));
+    expect(
+      lazy.decisionApproachDetailsById?.["lazy-consensus"].consensusLevel,
+    ).toBe(0);
+    expect(printedLevels(finish(lazy), "Lazy consensus")).toEqual([older]);
+    const other = edit(decisionInText("Majority rule", older));
+    expect(printedLevels(finish(other), "Majority rule")).toEqual([older]);
+  });
+
+  it.each([
+    "Every active member. Silence counts as consent.",
+    "All of the members we ask. Saying nothing counts as a yes.",
+    "Every active member. Saying nothing counts as consent.",
+  ])("keeps this line of Lazy consensus in saves and copies: %s", (line) => {
+    const summary = "We lend tools to our neighbors.";
+    const original = decisionInText("Lazy consensus", line);
+    for (const stored of [
+      original,
+      stripCopiedRuleDocument(original),
+      normalizePublishedDocumentForEdit(original),
+    ]) {
+      let document: Record<string, unknown> = stored;
+      expect(printedLevels(document, "Lazy consensus")).toEqual([line]);
+      for (let save = 0; save < 2; save++) {
+        const saved = finish(edit(document));
+        expect(printedLevels(saved, "Lazy consensus")).toEqual([line]);
+        expect(
+          publishedRuleSaveIsEdit(
+            { summary, document },
+            { title: "Tern Street Tool Library", summary, document: saved },
+          ),
+        ).toBe(false);
+        document = saved;
+      }
+    }
+  });
+
+  const LINES_WITHOUT_A_LEVEL = [
+    "Three quarters of the active members who vote",
     "At least three quarters of those who vote",
     "Our supermajority share",
-  ])("stores no level for a card that never had one: %s", (line) => {
-    const reopened = edit(decisionInText("Supermajority rule", line));
-    expect(
-      reopened.decisionApproachDetailsById?.["supermajority-rule"],
-    ).not.toHaveProperty("consensusLevel");
-    expect(reopened.customMethodCardFieldBlocksById).toBeUndefined();
-    expect(printedLevels(finish(reopened), "Supermajority rule")).toEqual([
-      "At least three quarters of those who vote",
-    ]);
-  });
+  ];
+
+  it.each(LINES_WITHOUT_A_LEVEL)(
+    "stores no level for a card that never had one: %s",
+    (line) => {
+      const reopened = edit(
+        decisionInText(
+          "Supermajority rule",
+          line,
+          "It passes with three quarters of the votes.",
+        ),
+      );
+      expect(
+        reopened.decisionApproachDetailsById?.["supermajority-rule"],
+      ).not.toHaveProperty("consensusLevel");
+      expect(reopened.customMethodCardFieldBlocksById).toBeUndefined();
+      expect(printedLevels(finish(reopened), "Supermajority rule")).toEqual([
+        line,
+      ]);
+    },
+  );
+
+  it.each(LINES_WITHOUT_A_LEVEL)(
+    "keeps that line where the steps do not name the share: %s",
+    (line) => {
+      const finished = finish(
+        edit(decisionInText("Supermajority rule", line, "We count hands.")),
+      );
+      expect(printedLevels(finished, "Supermajority rule")).toEqual([line]);
+      expect(finish(edit(finished))).toEqual(finished);
+    },
+  );
 
   it.each([
     ["Majority rule", "Two thirds, or everyone if it is about money"],
@@ -349,6 +492,115 @@ describe("a finished Rule stored only as text", () => {
         words,
       ]);
     }
+  });
+});
+
+describe("the words above the parts of a card stored only as text", () => {
+  const own = "How the garden decides";
+  const inText = (
+    title: string,
+    body: string,
+    blocks: Array<{ label: string; body: string }> = [],
+  ) => ({
+    sections: [
+      {
+        categoryName: "Decision-making",
+        entries: [{ title, body, blocks }],
+      },
+    ],
+  });
+  const principle = { label: "Core principle", body: "We decide together." };
+  const added = { label: "In the rain", body: "We meet in the porch." };
+  const long = "We ask everyone before we dig. ".repeat(30).trim();
+
+  it.each([
+    ["alone on a library card", "Majority rule", long, []],
+    ["alone on an own card", own, long, []],
+    [
+      "short, above a library card's part",
+      "Majority rule",
+      "We vote.",
+      [principle],
+    ],
+    ["short, above an own card's part", own, "We vote.", [principle]],
+    ["short, above an added part", own, "We vote.", [added]],
+    ["long, above an added part", own, long, [added]],
+    ["long, above a library card's added part", "Majority rule", long, [added]],
+  ])("stay first and get no heading: %s", (_name, title, words, blocks) => {
+    const finished = finish(edit(inText(title, words, blocks)));
+    const { body, blocks: printed = [] } = printedCard(finished, title);
+    expect([...(body ? [{ label: "", body }] : []), ...printed]).toEqual([
+      { label: "", body: words },
+      ...blocks,
+    ]);
+    expect(finish(edit(finished))).toEqual(finished);
+  });
+
+  it("go in the first part when they are too long to stand above it", () => {
+    const { body, blocks } = printedCard(
+      finish(edit(inText("Majority rule", long, [principle]))),
+      "Majority rule",
+    );
+    expect(body).toBe("");
+    expect(blocks).toEqual([
+      { ...principle, body: `${long}\n\n${principle.body}` },
+    ]);
+  });
+
+  it.each([
+    [
+      "own summary",
+      "Majority rule",
+      methodSupportTextFor("decisionApproaches", "majority-rule"),
+    ],
+    ["earlier summary", "On-site lead", earlier.onSiteLeadSummary],
+  ])("are printed also when they are the library's %s", (_, title, summary) => {
+    const finished = finish(edit(inText(title, summary, [principle])));
+    expect(JSON.stringify(printedCard(finished, title))).toContain(summary);
+  });
+
+  it("can be changed without losing a word", () => {
+    const reopened = edit(inText("Majority rule", long));
+    const [opening] =
+      reopened.customMethodCardFieldBlocksById!["majority-rule"];
+    const words = `${long} ${long}`;
+    const draft: Partial<CreateFlowState> = {
+      ...reopened,
+      customMethodCardFieldBlocksById: {
+        "majority-rule": [
+          { ...opening, placeholderText: words } as typeof opening,
+        ],
+      },
+    };
+    const changed = createFlowStateSchema.parse(
+      JSON.parse(JSON.stringify(draft)),
+    ) as CreateFlowState;
+    expect(printedCard(finish(changed), "Majority rule").blocks).toEqual([
+      { label: "", body: words },
+    ]);
+  });
+});
+
+describe("what a value means", () => {
+  it("keeps its paragraphs apart from the signals", () => {
+    const words = {
+      meaning: "We check in.\n\nWe ask twice.",
+      signals: "Nobody called.\n\nNobody came.",
+    };
+    const finished = finish({
+      title: "Tern Street Tool Library",
+      selectedCoreValueIds: ["ecology"],
+      coreValuesChipsSnapshot: [
+        { id: "ecology", label: "Ecology", state: "selected" },
+      ],
+      coreValueDetailsByChipId: { ecology: words },
+    });
+    const reopened = edit({
+      sections: parsePublishedDocumentForCommunityRuleDisplay(finished),
+    });
+    expect(Object.values(reopened.coreValueDetailsByChipId ?? {})).toEqual([
+      words,
+    ]);
   });
 });
 
@@ -407,10 +659,10 @@ describe("a decision card saved from its dialog", () => {
     "keeps a consensus level of %i",
     (consensusLevel) => {
       const { document, card } = save({ consensusLevel });
-      expect(methodCardConsensusLevel(card)).toBe(consensusLevel);
+      expect(methodCardConsensusLevel(card)).toBe(consensusLevel || 100);
       expect(printed(document, "Consensus level")).toBe(
-        consensusLevel === 0
-          ? "Every active member. Silence counts as consent."
+        consensusLevel === 0 || consensusLevel === 100
+          ? "Every active member. Saying nothing counts as consent."
           : consensusSentence(consensusLevel, true),
       );
     },
@@ -448,7 +700,7 @@ describe("the share in the steps of a finished Rule opened again", () => {
     cardId: string,
     change: (_steps: string) => string = (steps) => steps,
   ) => {
-    const card = draftMethodCardParts(open(base, cardId));
+    const card = open(base, cardId);
     const document = finish({
       ...base,
       ...commitMethodCard(base, {
@@ -475,9 +727,9 @@ describe("the share in the steps of a finished Rule opened again", () => {
   const CARDS = [
     [
       "weighted-voting",
-      "It passes with at least three quarters of the weight cast, if holders",
-      "It passes with at least 60 percent of the weight cast, if holders",
-      "closing the group needs at least three quarters of the weight cast. It also needs at least three quarters of the members who vote, counted one each.",
+      "It passes with at least three quarters of the weight cast, as long as",
+      "It passes with at least 60 percent of the weight cast, as long as",
+      "closing the group needs at least three quarters of the weight cast.",
     ],
     [
       "petition-and-referendum",
@@ -502,7 +754,7 @@ describe("the share in the steps of a finished Rule opened again", () => {
   it.each(CARDS)(
     "leaves a reworded sentence alone in %s",
     (cardId, own, _moved, other) => {
-      const reworded = "Three quarters of us say yes and it passes, if holders";
+      const reworded = "Three quarters of us say yes and it passes";
       const steps = reopenedSteps(cardId, (text) =>
         text.replace(own, reworded),
       );
@@ -542,14 +794,14 @@ describe("the share in the steps of a finished Rule opened again", () => {
     const picked = ["majority-rule", "changing-this-rule"].reduce(
       (state, cardId): CreateFlowState => ({
         ...state,
-        ...commitMethodCard(state, draftMethodCardParts(open(state, cardId))),
+        ...commitMethodCard(state, open(state, cardId)),
       }),
       base,
     );
     const copy = edit(withoutLibraryWordingRecord(finish(picked)));
     const steps = stepsOf(open(copy as CreateFlowState, "changing-this-rule"));
     const printed =
-      "decided as a decision of the whole group, and these fifteen days count as that method’s notice and deadline. The vote needs at least three quarters of";
+      "The whole group then decides on it, and these fifteen days count as the notice and the deadline for the method we use. The vote needs at least three quarters of";
     expect(steps).toContain(printed);
     expect(decisionStepsWithShare("changing-this-rule", steps, 75, 60)).toBe(
       steps.replace(printed, printed.replace("three quarters", "60 percent")),
@@ -571,7 +823,7 @@ describe("the summary of a library card", () => {
       finish({
         ...state,
         ...commitMethodCard(state, {
-          ...draftMethodCardParts(openMethodCardWorkingCopy(state, group, id)),
+          ...openMethodCardWorkingCopy(state, group, id),
           ...change,
         }),
       });

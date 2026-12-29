@@ -2,6 +2,7 @@
 
 import { memo, useCallback, useRef, useState } from "react";
 import { useTranslation } from "../../../../contexts/MessagesContext";
+import { useFileGone } from "../../hooks/useFileGone";
 import type { CustomMethodCardFieldBlock } from "../../../../../lib/create/customMethodCardFieldBlocks";
 import {
   createFlowUploadFailureMessageKey,
@@ -35,6 +36,7 @@ function CustomMethodCardUploadBlockRowContainerComponent({
   const [isSending, setIsSending] = useState(false);
   const busy = isSending || isUploading;
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const isGone = useFileGone(block.assetUrl);
 
   const clearUpload = useCallback(() => {
     onPatch(
@@ -101,7 +103,9 @@ function CustomMethodCardUploadBlockRowContainerComponent({
 
   return (
     <CustomMethodCardUploadBlockRowView
-      block={block}
+      block={
+        isGone ? { ...block, assetUrl: undefined, fileName: undefined } : block
+      }
       uploadFileInputAriaLabel={uploadFileInputAriaLabel}
       uploadHint={uploadHint}
       clearPendingUploadAriaLabel={clearPendingUploadAriaLabel}
@@ -110,7 +114,9 @@ function CustomMethodCardUploadBlockRowContainerComponent({
       uploadInputRef={uploadInputRef}
       busy={busy}
       uploadingHint={tUpload("uploading")}
-      errorMessage={errorMessage}
+      errorMessage={
+        errorMessage ?? (isGone && !busy ? tUpload("errors.gone") : null)
+      }
       onClearUpload={clearUpload}
       onFileInputChange={handleFileInputChange}
       onFilesDropped={handleFilesDropped}

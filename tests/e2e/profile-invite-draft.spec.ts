@@ -27,6 +27,7 @@ async function openProfile(page: Page, accountDraft: object | null) {
   const replies: Record<string, unknown> = {
     "auth/session": { user: { id: "u1", email: "ana@example.org" } },
     "rules/me": { rules: [{ ...RULE, role: "owner", logoUrl: null }] },
+    "rules/r1/stakeholders": { stakeholders: [] },
     "rules/r1": { rule: { ...RULE, document: DOCUMENT }, viewerIsOwner: true },
   };
   for (const [path, body] of Object.entries(replies)) {

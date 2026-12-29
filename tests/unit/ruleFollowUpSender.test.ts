@@ -5,7 +5,10 @@ vi.mock("nodemailer", () => ({
   default: { createTransport: () => ({ sendMail }) },
 }));
 
-import { sendRuleFollowUpEmail } from "../../lib/server/mail";
+import {
+  sendRuleFollowUpEmail,
+  sendWorkshopInquiryConfirmation,
+} from "../../lib/server/mail";
 
 const mail = {
   to: "pen@example.org",
@@ -18,7 +21,21 @@ const mail = {
   late: false,
 };
 
-describe("sendRuleFollowUpEmail sender", () => {
+const workshopMail = {
+  to: "pen@example.org",
+  largeOrganization: false,
+  schedulingUrl: "",
+  organizationName: "Northside Credit Union",
+  origin: "https://communityrule.example",
+};
+
+describe.each([
+  ["the 48-hour mail", () => sendRuleFollowUpEmail(mail)],
+  [
+    "the reply to a workshop form",
+    () => sendWorkshopInquiryConfirmation(workshopMail),
+  ],
+])("the sender of %s", (_name, send) => {
   beforeEach(() => {
     sendMail.mockReset().mockResolvedValue(undefined);
     vi.stubEnv("CLOUDRON_MAIL_SMTP_SERVER", "127.0.0.1");
@@ -30,7 +47,7 @@ describe("sendRuleFollowUpEmail sender", () => {
 
   it("comes from and takes replies at RULE_FOLLOW_UP_FROM", async () => {
     vi.stubEnv("RULE_FOLLOW_UP_FROM", "hello@example.org");
-    await sendRuleFollowUpEmail(mail);
+    await send();
     expect(sendMail).toHaveBeenCalledWith(
       expect.objectContaining({
         to: "pen@example.org",
@@ -44,7 +61,7 @@ describe("sendRuleFollowUpEmail sender", () => {
     "keeps the usual sender and no reply address when it is %j",
     async (value) => {
       vi.stubEnv("RULE_FOLLOW_UP_FROM", value);
-      await sendRuleFollowUpEmail(mail);
+      await send();
       const sent = sendMail.mock.calls[0][0];
       expect(sent.from).toBe("CommunityRule <app@example.org>");
       expect(sent.replyTo).toBeUndefined();

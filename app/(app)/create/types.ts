@@ -5,6 +5,7 @@
  * including step types, state management, and context interfaces.
  */
 
+import type { CommunityPlace } from "../../../lib/create/communityPlace";
 import type { CustomMethodCardFieldBlock } from "../../../lib/create/customMethodCardFieldBlocks";
 import type { MethodFacetApiSectionId } from "../../../lib/create/customRuleFacets";
 
@@ -18,6 +19,7 @@ export type CreateFlowStep =
   | "community-size"
   | "setup-questions"
   | "community-context"
+  | "community-place"
   | "community-structure"
   | "community-upload"
   | "community-save"
@@ -38,7 +40,6 @@ export type CreateFlowTextStateField =
   | "title"
   | "summary"
   | "communityContext"
-  | "communityLocation"
   | "communitySaveEmail";
 
 /**
@@ -92,6 +93,11 @@ export type DecisionApproachDetailEntry = {
    * the author adds a proportion field or edits consensus in the facet form.
    */
   consensusLevel?: number;
+  /**
+   * The words a finished Rule prints for its level. Left out when they are the
+   * ones from before the lines were reworded, so an older Rule stays as it is.
+   */
+  consensusLevelLine?: string;
   objectionsDeadlocks: string;
 };
 
@@ -115,6 +121,8 @@ export interface CreateFlowState {
   communityContext?: string;
   /** Optional city or region from the description step. */
   communityLocation?: string;
+  /** The place picked for that text. Read it with `placeOf`. */
+  communityPlace?: CommunityPlace;
   /** Email collected on the “Save your progress” step (Figma Flow — Text `20097:14948`). */
   communitySaveEmail?: string;
   /**
@@ -222,8 +230,8 @@ export interface CreateFlowState {
    * Set when a user starts from a template (Customize or Use without changes).
    * Kept for the rest of the wizard so community setup is skipped, decks skip
    * the engine, and Back knows which path it is. Customize walks values and
-   * the four decks; Use without changes runs name, description, and photo,
-   * then final review. Cleared when the flow is reset.
+   * the four decks; Use without changes runs name, description, place, and
+   * photo, then final review. Cleared when the flow is reset.
    */
   pendingTemplateAction?: {
     slug: string;
@@ -246,6 +254,23 @@ export interface CreateFlowState {
    * rule (PATCH) instead of POSTing a new rule or only saving a draft.
    */
   editingPublishedRuleId?: string;
+  /**
+   * What that Rule said when these changes were started, from
+   * `publishedRuleVersion`. Missing on drafts from before this was kept.
+   */
+  editingRuleVersion?: string;
+  /**
+   * Every card of a finished Rule in the order it holds them, set when the Rule
+   * is opened for editing. The library's order would move the cards about.
+   */
+  storedCardIds?: string[];
+  /**
+   * Cards whose text a finished Rule printed in words today's library would
+   * replace. While `true`, a save prints that text as it stands, because
+   * people have agreed to it. `false` once the card is changed or added again.
+   * A finished Rule always opens with this, also when it is empty.
+   */
+  cardsKeepingStoredWords?: Record<string, boolean>;
   currentStep?: CreateFlowStep;
   /** Section drafts; structure will tighten as steps persist real shapes. */
   sections?: Record<string, unknown>[];
@@ -254,7 +279,12 @@ export interface CreateFlowState {
    * invites are sent at first publish (`POST /api/rules`).
    */
   stakeholderEmails?: string[];
-  /** The invite step's optional line. Goes into the Rule's document. */
+  /**
+   * The invite step's optional message. Goes into the mails of one send and
+   * must never reach the Rule's document, a copy or an export.
+   */
+  inviteMessage?: string;
+  /** What older drafts have instead. Never published. */
   howToSuggestChanges?: string;
   /** Addresses whose invitations did not send on the last publish. */
   failedInviteEmails?: string[];
@@ -262,8 +292,9 @@ export interface CreateFlowState {
    * Everyone this draft's Send has tried, kept while the send is unfinished so
    * that taking a person off the list also takes back their invitation.
    * `newRule` is false when the send followed an edit of a finished Rule.
+   * `sent` names those whose mail certainly went out.
    */
-  inviteAttempt?: { emails: string[]; newRule: boolean };
+  inviteAttempt?: { emails: string[]; newRule: boolean; sent?: string[] };
   /** `updatedAt` of the saved draft these answers came from or went into. */
   serverDraftRevision?: string;
   /** `answersVersion` when Finish was last pressed for a new Rule. */
@@ -271,6 +302,12 @@ export interface CreateFlowState {
   /** Extra step-specific fields (must be JSON-serializable for server draft sync). */
   [key: string]: unknown;
 }
+
+/**
+ * Where the draft on the page was read. `unread`: the account may hold one that
+ * could not be loaded.
+ */
+export type CreateFlowDraftSource = "browser" | "account" | "unread";
 
 /**
  * Context value interface for CreateFlowContext
@@ -335,4 +372,10 @@ export interface CreateFlowContextValue {
    * releases only its own wait: two loads can overlap when the address changes.
    */
   waitForAccountDraft: () => () => void;
+  draftSource: CreateFlowDraftSource;
+  setDraftSource: (_source: CreateFlowDraftSource) => void;
+  /** Goes up with each {@link loadAccountDraft}. */
+  accountDraftAttempt: number;
+  /** Reads the account's draft again, after a load that failed. */
+  loadAccountDraft: () => void;
 }

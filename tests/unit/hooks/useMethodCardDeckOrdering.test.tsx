@@ -10,6 +10,7 @@ import type { CreateFlowState } from "../../../app/(app)/create/types";
 import { MessagesProvider } from "../../../app/contexts/MessagesContext";
 import { searchDeckCards } from "../../../lib/create/searchDeckCards";
 import { mergePresetMethodsWithCustom } from "../../../lib/create/mergePresetMethodsWithCustom";
+import { templateCardIdsForDeck } from "../../../lib/create/templatePath";
 import messages from "../../../messages/en/index";
 
 function wrapper({ children }: { children: React.ReactNode }) {
@@ -92,28 +93,25 @@ describe("useMethodCardDeckOrdering", () => {
     expect(deck().compactLimit).toBe(8);
   });
 
-  it.each(["communication", "membership"] as const)(
-    "shows every %s card at once after a template",
-    (section) => {
-      const { deck } = renderDeck(TEMPLATE_START, section);
-      expect(deck().showsEveryCard).toBe(true);
-      expect(deck().compactLimit).toBe(deck().sampleCards.length);
-      expect(deck().sampleCards.some((card) => card.recommended)).toBe(false);
-      expect(renderDeck({}, section).deck().showsEveryCard).toBe(false);
-    },
-  );
-
-  it.each(["decisionApproaches", "conflictManagement"] as const)(
-    "shows five %s cards after a template and a later pick after them",
+  it.each([
+    "communication",
+    "membership",
+    "decisionApproaches",
+    "conflictManagement",
+  ] as const)(
+    "shows only the template's own %s cards, and a later pick after them",
     (section) => {
       const { deck, pick } = renderDeck(TEMPLATE_START, section);
       const everyCard = deck().sampleCards.map((card) => card.id);
-      const compact = deck().compactCardIds;
-      expect(deck().showsEveryCard).toBe(false);
-      expect(compact).toEqual(everyCard.slice(0, 5));
+      const own = templateCardIdsForDeck("consensus", section);
+      expect(deck().compactCardIds).toEqual(own);
+      expect(everyCard.slice(0, own.length)).toEqual(own);
+      expect(everyCard.length).toBeGreaterThan(own.length);
+      expect(deck().sampleCards.some((card) => card.recommended)).toBe(false);
 
       pick([everyCard[7]]);
-      expect(deck().compactCardIds).toEqual([...compact, everyCard[7]]);
+      expect(deck().compactCardIds).toEqual([...own, everyCard[7]]);
+      expect(deck().compactLimit).toBe(own.length + 1);
     },
   );
 
@@ -133,12 +131,13 @@ describe("useMethodCardDeckOrdering", () => {
     },
   );
 
-  it("says nothing is written yet on an own card with no words", () => {
+  it("sums up an own agreement with its summary, or how its first section starts", () => {
     const { deck } = renderDeck({
-      selectedCommunicationMethodIds: ["own-empty", "own-words"],
+      selectedCommunicationMethodIds: ["own-empty", "own-words", "own-summary"],
       customMethodCardMetaById: {
         "own-empty": { label: "Potluck", supportText: "" },
         "own-words": { label: "Notice board", supportText: "" },
+        "own-summary": { label: "Radio net", supportText: "We talk by radio." },
       },
       customMethodCardFieldBlocksById: {
         "own-words": [
@@ -146,7 +145,15 @@ describe("useMethodCardDeckOrdering", () => {
             kind: "text",
             id: "words",
             blockTitle: "Where it hangs",
-            placeholderText: "By the kitchen door.",
+            placeholderText: "By the kitchen door. Anyone can pin a note.",
+          },
+        ],
+        "own-summary": [
+          {
+            kind: "text",
+            id: "words",
+            blockTitle: "",
+            placeholderText: "Channel 5 at 7 pm.",
           },
         ],
       },
@@ -155,6 +162,7 @@ describe("useMethodCardDeckOrdering", () => {
       deck().sampleCards.find((card) => card.id === id)?.supportText;
 
     expect(line("own-empty")).toBe("Nothing written yet");
-    expect(line("own-words")).toBe("");
+    expect(line("own-words")).toBe("By the kitchen door.");
+    expect(line("own-summary")).toBe("We talk by radio.");
   });
 });

@@ -32,7 +32,12 @@ function CustomMethodCardUploadBlockRowViewComponent({
 
   return (
     <div className="flex flex-col gap-2">
-      <InputLabel label={block.blockTitle} size="s" palette="default" />
+      <InputLabel
+        label={block.blockTitle}
+        size="s"
+        tone="primary"
+        className="[&_p]:text-medium-label"
+      />
       {!hasAsset && fileName ? (
         <p className="text-medium-paragraph text-[var(--color-content-default-secondary)]">
           {fileName}
@@ -83,10 +88,11 @@ function CustomMethodCardUploadBlockRowViewComponent({
           hintText={
             errorMessage ? errorMessage : busy ? uploadingHint : uploadHint
           }
-          statusMessage={errorMessage ?? (busy ? uploadingHint : undefined)}
+          statusMessage={busy ? uploadingHint : undefined}
           onClick={onUploadClick}
           onFiles={onFilesDropped}
           fullWidth
+          buttonSize="medium"
         />
       )}
     </div>

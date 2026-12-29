@@ -6,42 +6,44 @@ import type {
   MembershipMethodDetailEntry,
 } from "../../app/(app)/create/types";
 import type { CommunityRuleSection } from "../../app/components/type/CommunityRule/CommunityRule.types";
-import { resolveMethodPresetIdFromLabel } from "./buildFinalReviewCategories";
+import { resolveMethodPresetIdFromLabel } from "./methodPresetFromLabel";
+import { type CommunityPlace, placeOf } from "./communityPlace";
 import { isCatalogMethodCardId } from "./customRuleFacets";
 import {
   emptyCommunicationDetails,
   emptyConflictManagementDetails,
   emptyDecisionApproachDetails,
   emptyMembershipDetails,
-  methodSupportTextFor,
   publishedMethodDisplayLabel,
 } from "./finalReviewChipPresets";
-import { isDocumentEntry } from "./documentEntryGuards";
-import { tidyHowToSuggestChanges } from "./howToSuggestChanges";
 import {
+  isDocumentSection,
+  PUBLISH_FALLBACK_OVERVIEW_CATEGORY,
+} from "./documentSections";
+import { isLibrarySummary } from "./isLibrarySummary";
+import {
+  hasEarlierPrintedSteps,
   hasLibraryDecisionSteps,
+  hasLibraryMembershipSentences,
   libraryWordingRecord,
   withFinishedDecisionWording,
+  withFinishedMembershipWording,
+  withKeptDecisionWording,
 } from "./finishedCardWording";
 import { pickedCardIdsInDeckOrder } from "./methodCardDisplayOrder";
 import type { MethodFacetGroupKey } from "./removeMethodCardFromFacetSelection";
 import {
   replaceMethodSectionsWithMethodSelections,
   withoutUnpublishedDecisionConsensus,
+  withPrintedLevelLine,
 } from "./ruleSectionsFromMethodSelections";
+import { readableSurfaceColor } from "./previewSurfaceColor";
 import { publishedRuleAnalyticsFromState } from "./publishedRuleAnalytics";
 import { LAUNCH_SUPERMAJORITY_SHARE } from "./sharedTermsSection";
 import { templateCategoryToGroupKey } from "./templateReviewMapping";
+import { withoutExtraSections } from "./withoutExtraSections";
 
 export { isDocumentEntry } from "./documentEntryGuards";
-
-function isDocumentSection(x: unknown): x is CommunityRuleSection {
-  if (!x || typeof x !== "object") return false;
-  const o = x as Record<string, unknown>;
-  if (typeof o.categoryName !== "string") return false;
-  if (!Array.isArray(o.entries)) return false;
-  return o.entries.every(isDocumentEntry);
-}
 
 /** Narrow `CreateFlowState.sections` into Community Rule document sections. */
 export function parseSectionsFromCreateFlowState(
@@ -120,10 +122,10 @@ export type BuildPublishPayloadResult =
       title: string;
       summary?: string;
       document: Record<string, unknown>;
+      /** Beside the document, so that no reader and no export receives it. */
+      communityPlace?: CommunityPlace;
     }
   | { ok: false; error: string };
-
-export const PUBLISH_FALLBACK_OVERVIEW_CATEGORY = "Overview";
 
 const FALLBACK_CATEGORY = PUBLISH_FALLBACK_OVERVIEW_CATEGORY;
 
@@ -187,13 +189,28 @@ export function buildPublishPayload(
     document.methodSelections = methodSelections;
     Object.assign(
       document,
-      libraryWordingRecord(
-        (methodSelections.decisionApproaches ?? [])
+      libraryWordingRecord({
+        decisionApproaches: (methodSelections.decisionApproaches ?? [])
           .map(({ id }) => id)
           .filter((id) =>
-            hasLibraryDecisionSteps(id, state.decisionApproachDetailsById?.[id]),
+            (state.cardsKeepingStoredWords?.[id]
+              ? hasEarlierPrintedSteps
+              : hasLibraryDecisionSteps)(
+              id,
+              state.decisionApproachDetailsById?.[id],
+            ),
           ),
-      ),
+        membership: (methodSelections.membership ?? [])
+          .map(({ id }) => id)
+          .filter(
+            (id) =>
+              !state.cardsKeepingStoredWords?.[id] &&
+              hasLibraryMembershipSentences(
+                id,
+                state.membershipMethodDetailsById?.[id],
+              ),
+          ),
+      }),
     );
   }
 
@@ -206,11 +223,9 @@ export function buildPublishPayload(
     document.communityAvatarUrl = avatar;
   }
 
-  const howToSuggestChanges = tidyHowToSuggestChanges(
-    state.howToSuggestChanges,
-  );
-  if (howToSuggestChanges) {
-    document.howToSuggestChanges = howToSuggestChanges;
+  const surfaceColor = readableSurfaceColor(state.previewSurfaceColor);
+  if (surfaceColor) {
+    document.surfaceColor = surfaceColor;
   }
 
   const fieldBlocks = state.customMethodCardFieldBlocksById;
@@ -226,10 +241,14 @@ export function buildPublishPayload(
     document.orgType = analytics.orgType;
   }
 
-  if (summary !== undefined) {
-    return { ok: true, title, summary, document };
-  }
-  return { ok: true, title, document };
+  const communityPlace = placeOf(state);
+  return {
+    ok: true,
+    title,
+    ...(summary !== undefined ? { summary } : {}),
+    document: withoutExtraSections(document),
+    ...(communityPlace ? { communityPlace } : {}),
+  };
 }
 
 function hasAnyMethodSelection(m: PublishedMethodSelections): boolean {
@@ -301,7 +320,7 @@ function publishedRowSupportText(
   meta: CreateFlowState["customMethodCardMetaById"],
 ): string | undefined {
   const t = meta?.[id]?.supportText?.trim();
-  return t && t !== methodSupportTextFor(groupKey, id) ? t : undefined;
+  return t && !isLibrarySummary(groupKey, id, t) ? t : undefined;
 }
 
 /**
@@ -361,7 +380,14 @@ export function buildMethodSelectionsForDocument(
           id,
           state.customMethodCardMetaById,
         ),
-        sections: override ?? emptyMembershipDetails(),
+        sections:
+          override && state.cardsKeepingStoredWords?.[id]
+            ? override
+            : withFinishedMembershipWording(
+                id,
+                override ?? emptyMembershipDetails(),
+                memIds,
+              ),
         ...(supportText ? { supportText } : {}),
       };
     });
@@ -374,6 +400,7 @@ export function buildMethodSelectionsForDocument(
   if (daIds.length > 0) {
     out.decisionApproaches = daIds.map((id) => {
       const override = state.decisionApproachDetailsById?.[id];
+      const savedBlocks = state.customMethodCardFieldBlocksById?.[id];
       const supportText = publishedRowSupportText(
         "decisionApproaches",
         id,
@@ -386,17 +413,21 @@ export function buildMethodSelectionsForDocument(
           id,
           state.customMethodCardMetaById,
         ),
-        sections: withoutUnpublishedDecisionConsensus(
-          {
-            ...withFinishedDecisionWording(
-              id,
-              override ?? emptyDecisionApproachDetails(),
-              daIds,
-            ),
-          },
-          isCatalogMethodCardId(id)
-            ? undefined
-            : state.customMethodCardFieldBlocksById?.[id],
+        sections: withPrintedLevelLine(
+          id,
+          withoutUnpublishedDecisionConsensus(
+            {
+              ...(state.cardsKeepingStoredWords?.[id]
+                ? withKeptDecisionWording
+                : withFinishedDecisionWording)(
+                id,
+                override ?? emptyDecisionApproachDetails(),
+                daIds,
+              ),
+            },
+            isCatalogMethodCardId(id) ? undefined : savedBlocks,
+          ),
+          savedBlocks,
         ) as DecisionApproachDetailEntry,
         ...(supportText ? { supportText } : {}),
       };
@@ -429,22 +460,4 @@ export function buildMethodSelectionsForDocument(
   }
 
   return out;
-}
-
-/** Read `document.sections` from a stored published payload for display. */
-export function parseDocumentSectionsForDisplay(
-  document: unknown,
-): CommunityRuleSection[] {
-  if (!document || typeof document !== "object") return [];
-  const sections = (document as Record<string, unknown>).sections;
-  if (!Array.isArray(sections)) return [];
-  return sections
-    .filter(isDocumentSection)
-    .map((section) => ({
-      ...section,
-      entries: section.entries.map((entry) => ({
-        ...entry,
-        body: typeof entry.body === "string" ? entry.body : "",
-      })),
-    }));
 }

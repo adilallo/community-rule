@@ -1,5 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { NextResponse } from "next/server";
+import { withoutExtraSections } from "../../../../lib/create/withoutExtraSections";
 import { apiRoute } from "../../../../lib/server/apiRoute";
 import { prisma } from "../../../../lib/server/db";
 import { isDatabaseConfigured } from "../../../../lib/server/env";
@@ -9,7 +10,12 @@ import {
   serverMisconfigured,
 } from "../../../../lib/server/responses";
 import { getReadablePublishedRule } from "../../../../lib/server/publishedRules";
-import { getSessionUser } from "../../../../lib/server/session";
+import {
+  getRuleReader,
+  getSessionUser,
+  inviteSessionMayReadFile,
+} from "../../../../lib/server/session";
+import { extractUploadIdsFromUnknown } from "../../../../lib/server/uploads/extractUploadIds";
 import { isValidUploadFileId } from "../../../../lib/server/uploads/uploadConstants";
 import { resolveUploadedFileById } from "../../../../lib/server/uploads/resolveUploadedFile";
 import { getUploadRootFromEnv } from "../../../../lib/server/uploads/uploadRoot";
@@ -51,7 +57,7 @@ export const GET = apiRoute<RouteContext>(
         userId: true,
         draftId: true,
         ruleId: true,
-        rule: { select: { visibility: true } },
+        rule: { select: { visibility: true, document: true } },
         draft: { select: { userId: true } },
       },
     });
@@ -59,10 +65,15 @@ export const GET = apiRoute<RouteContext>(
       return notFound("Upload not found");
     }
 
-    const user = await getSessionUser();
+    const user = row.ruleId
+      ? (await getRuleReader(row.ruleId)).user
+      : await getSessionUser();
     let allowed = false;
-    let visibility: "private" | "shared_by_link" | "public_and_featured" | null =
-      row.rule?.visibility ?? null;
+    let visibility:
+      | "private"
+      | "shared_by_link"
+      | "public_and_featured"
+      | null = row.rule?.visibility ?? null;
 
     if (row.ruleId) {
       const resolved = await getReadablePublishedRule({
@@ -72,8 +83,16 @@ export const GET = apiRoute<RouteContext>(
         lookup: "id",
         requestPath: request.nextUrl.pathname,
       });
-      allowed = resolved != null;
-      visibility = resolved?.visibility ?? visibility;
+      // A file stays linked after its section or logo has left the Rule.
+      const isInRule = extractUploadIdsFromUnknown(
+        withoutExtraSections(row.rule?.document),
+      ).includes(row.id);
+      allowed =
+        resolved?.viewerIsOwner ||
+        (isInRule &&
+          (resolved != null || (await inviteSessionMayReadFile(row.id))));
+      // The owner's own read must not leave such a file in a public cache.
+      visibility = isInRule ? (resolved?.visibility ?? visibility) : null;
     } else if (row.draftId) {
       allowed = Boolean(user && row.draft?.userId === user.id);
     } else if (user && row.userId === user.id) {

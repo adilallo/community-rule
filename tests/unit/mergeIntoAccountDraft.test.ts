@@ -145,6 +145,31 @@ describe("mergeIntoAccountDraft", () => {
     ]);
   });
 
+  it("keeps every value of a list that is over the limit already", () => {
+    const seven = Array.from(
+      { length: MAX_SELECTED_CORE_VALUES + 1 },
+      (_, i) => `v${i}`,
+    );
+    const copied: CreateFlowState = {
+      selectedCoreValueIds: seven,
+      coreValuesChipsSnapshot: seven.map((id) => row(id, "selected")),
+      coreValueDetailsByChipId: Object.fromEntries(
+        seven.map((id) => [id, { meaning: `About ${id}`, signals: "" }]),
+      ),
+    };
+    for (const saved of [{}, account, copied]) {
+      expect(mergeIntoAccountDraft(saved, copied)).toMatchObject({
+        selectedCoreValueIds: seven,
+        coreValuesChipsSnapshot: copied.coreValuesChipsSnapshot,
+        coreValueDetailsByChipId: copied.coreValueDetailsByChipId,
+      });
+    }
+    expect(
+      mergeIntoAccountDraft(copied, { selectedCoreValueIds: ["v6"] })
+        .selectedCoreValueIds,
+    ).toEqual(["v6", ...seven.slice(0, 6)]);
+  });
+
   it("drops nobody to invite for a refused address or the owner's own", () => {
     const people = Array.from({ length: 299 }, (_, i) => `p${i}@example.org`);
     const refused = Array.from({ length: 300 }, (_, i) => `<bad${i}>`);

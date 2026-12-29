@@ -81,3 +81,39 @@ export function keepStoredTypeAndPlace(
     ...(communityLocation ? { communityLocation } : {}),
   };
 }
+
+/**
+ * The picked place has a column of its own, filled by the server and sent to no
+ * browser, not even the owner's. A request can still put one in the document,
+ * where every reader of the Rule would receive it.
+ */
+export function withoutPickedPlace<T>(document: T): T {
+  if (
+    !document ||
+    typeof document !== "object" ||
+    !("communityPlace" in document)
+  ) {
+    return document;
+  }
+  const copy = { ...document } as Record<string, unknown>;
+  delete copy.communityPlace;
+  return copy as T;
+}
+
+/**
+ * They are for the launch counts. No page shows them and the person was not
+ * told that readers receive them, so only the owner may.
+ */
+export function withoutTypeAndPlace<T>(document: T): T {
+  if (
+    !document ||
+    typeof document !== "object" ||
+    !("orgType" in document || "communityLocation" in document)
+  ) {
+    return document;
+  }
+  const copy = { ...document } as Record<string, unknown>;
+  delete copy.orgType;
+  delete copy.communityLocation;
+  return copy as T;
+}

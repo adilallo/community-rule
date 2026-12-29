@@ -46,13 +46,13 @@ export const TextInputView = forwardRef<HTMLInputElement, TextInputViewProps>(
         aria-invalid={error || undefined}
         aria-required={inputProps.required || undefined}
         className={`field px-[var(--space-300)] ${
-          inputSize === "small" ? "h-10" : "h-10 md:h-11"
+          inputSize === "small" ? "h-10" : "h-11"
         } ${className}`}
       />
       {hint ? (
         <p
           id={hintId}
-          className={`measure-x-small text-x-small-paragraph ${
+          className={`measure-small text-small-paragraph ${
             error
               ? "text-[color:var(--color-content-default-negative-primary)]"
               : "text-[color:var(--color-content-default-tertiary)]"

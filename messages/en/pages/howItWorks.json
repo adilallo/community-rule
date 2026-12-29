@@ -80,45 +80,61 @@
     "stops": [
       {
         "title": "Say who you are",
-        "body": "Your answers sort the agreements and are never published.",
-        "picture": {
-          "slug": "who-you-are",
-          "alt": "A CommunityRule screen asks what kind of community you are, and Mutual aid is picked."
-        }
+        "body": "We use your answers to sort the agreements. We never publish them.",
+        "alt": "A sheet of paper with the name CommunityRule Creative Team."
       },
       {
         "title": "Name your values",
         "body": "Pick up to six. Keep a value only if your community can say what breaking it looks like.",
-        "picture": {
-          "slug": "values",
-          "alt": "A list of values such as Autonomy, Consensus and Dignity, with Accountability picked."
-        }
+        "alt": "The same sheet with five values under the name."
       },
       {
         "title": "Answer the four questions",
         "body": "Each question has its own screen of agreements. Pick what is closest to what you do now and change the words.",
-        "picture": {
-          "slug": "four-questions",
-          "alt": "Two agreements for how a community decides, Lazy consensus and When to ask the group, with Lazy consensus tagged Recommended."
-        }
+        "alt": "The same sheet with the four questions in four colors."
       },
       {
         "title": "Read it through",
         "body": "You see your whole Rule in one place. Open any part to change it. This Rule belongs to the people who build CommunityRule.",
-        "picture": {
-          "slug": "team-rule",
-          "alt": "The Rule of the CommunityRule Creative Team on one yellow card, with its values as the first part."
-        }
+        "alt": "The same sheet with an answer under each question."
       }
     ],
+    "sheet": {
+      "name": ["CommunityRule", "Creative Team"],
+      "values": [
+        "Craft",
+        "Forkability",
+        "Documentation",
+        "Invention",
+        "Choice"
+      ],
+      "questions": [
+        {
+          "question": "How we talk",
+          "answer": "One team call a week"
+        },
+        {
+          "question": "Who belongs",
+          "answer": "Dani, Andy and Nathan"
+        },
+        {
+          "question": "How we decide",
+          "answer": "3 working days to object"
+        },
+        {
+          "question": "What happens when we disagree",
+          "answer": "Talk to each other first"
+        }
+      ]
+    },
     "settleFirst": "Six things to settle first",
-    "privacy": "Rules stay private until you share them."
+    "privacy": "Rules stay private until you turn on a link that anyone can open."
   },
   "talk": {
     "number": "2",
     "title": "Talk it through",
-    "lead": "Take the sketch into five short meetings, each inside a meeting you already hold. Any member can run them with the kit.",
-    "leadWithoutKit": "Take the sketch into five short meetings, each inside a meeting you already hold. Any member can run them.",
+    "lead": "Go through the sketch in five short meetings. Make each one part of a meeting you already hold. Any member can run them with the kit.",
+    "leadWithoutKit": "Go through the sketch in five short meetings. Make each one part of a meeting you already hold. Any member can run them.",
     "meetings": [
       {
         "time": "60 minutes",
@@ -128,12 +144,12 @@
       {
         "time": "45 minutes each",
         "title": "Meetings 2 to 4",
-        "body": "Take one question each. Say how it works now, read what the sketch says and agree what you can."
+        "body": "Take one question each. Say how it works now, read what the sketch says and agree on what you can."
       },
       {
         "time": "45 minutes",
         "title": "Meeting 5",
-        "body": "Say what it looks like when members do not live up to each value. Then someone who wrote the least reads the whole draft aloud."
+        "body": "Say what it looks like when members do not live up to each value. Then ask whoever wrote the least to read the whole draft aloud."
       }
     ],
     "kit": "The kit is free for volunteer-run groups."
@@ -141,7 +157,7 @@
   "agree": {
     "number": "3",
     "title": "Agree on it",
-    "lead": "Send the draft to every member and give them at least seven days to object. The next regular meeting settles any objections the way the draft says. If nobody objects in time your community has agreed to it.",
+    "lead": "Send the draft to every member and give them at least seven days to object. At your next regular meeting you settle any objections the way the draft says. If nobody objects in time your community has agreed to it.",
     "after": {
       "title": "Once your community has agreed",
       "steps": [
@@ -166,7 +182,7 @@
   },
   "cost": {
     "title": "A Rule costs five short meetings and at least one real argument",
-    "body": "It also costs somebody some quiet power. Somebody has been making decisions the community never handed them and a Rule takes those back. That person will feel it and it may be you.",
+    "body": "Somebody will also lose some quiet power. They have been making decisions the community never asked them to make. With a Rule the community takes those decisions back. That person will feel it and it may be you.",
     "unsure": {
       "title": "What we are not sure about",
       "body": "We are the lab and the organizers working with it. We think a community that talked its Rule through is more likely to keep it. We cannot show that yet. Tell us how yours went."
@@ -185,7 +201,7 @@
         "answer": "The tool keeps your place in one browser until someone adds an email. That email becomes the login and only that login can change the Rule later. You can use a shared inbox. Everyone who can open it can edit the Rule. Write down who can open it and check the list whenever someone leaves. Deleting that account deletes the Rule. If your community has no shared inbox, choose the person on purpose."
       },
       {
-        "title": "List the keys people forget",
+        "title": "List the logins and keys people forget",
         "answer": "Most groups know who signs for the bank. Fewer know who renews the domain and when, whose phone gets the login codes, who can post to the social pages and whose name is on the payment app. Write each one down with who holds it and how it gets handed on."
       },
       {

@@ -18,7 +18,7 @@ export default function MonitorPageContent() {
           <h1 className="text-4xl font-bold text-[var(--color-content-default-primary)] mb-[var(--space-400)]">
             {p.title}
           </h1>
-          <p className="text-[var(--font-size-body-large)] text-[var(--color-content-default-secondary)]">
+          <p className="text-medium-paragraph text-[var(--color-content-default-secondary)]">
             {p.description}
           </p>
         </div>
@@ -30,7 +30,7 @@ export default function MonitorPageContent() {
             </h2>
             <div className="space-y-[var(--space-300)]">
               <div className="flex justify-between items-center">
-                <span className="text-[var(--font-size-body-medium)]">
+                <span className="text-medium-paragraph">
                   {p.performanceTargets.loadTime}
                 </span>
                 <span className="font-semibold text-green-600">
@@ -38,7 +38,7 @@ export default function MonitorPageContent() {
                 </span>
               </div>
               <div className="flex justify-between items-center">
-                <span className="text-[var(--font-size-body-medium)]">
+                <span className="text-medium-paragraph">
                   {p.performanceTargets.lcp}
                 </span>
                 <span className="font-semibold text-green-600">
@@ -46,7 +46,7 @@ export default function MonitorPageContent() {
                 </span>
               </div>
               <div className="flex justify-between items-center">
-                <span className="text-[var(--font-size-body-medium)]">
+                <span className="text-medium-paragraph">
                   {p.performanceTargets.fid}
                 </span>
                 <span className="font-semibold text-green-600">
@@ -54,7 +54,7 @@ export default function MonitorPageContent() {
                 </span>
               </div>
               <div className="flex justify-between items-center">
-                <span className="text-[var(--font-size-body-medium)]">
+                <span className="text-medium-paragraph">
                   {p.performanceTargets.cls}
                 </span>
                 <span className="font-semibold text-green-600">
@@ -62,7 +62,7 @@ export default function MonitorPageContent() {
                 </span>
               </div>
               <div className="flex justify-between items-center">
-                <span className="text-[var(--font-size-body-medium)]">
+                <span className="text-medium-paragraph">
                   {p.performanceTargets.lighthouse}
                 </span>
                 <span className="font-semibold text-green-600">
@@ -79,37 +79,37 @@ export default function MonitorPageContent() {
             <div className="space-y-[var(--space-300)]">
               <div className="flex items-center gap-[var(--space-200)]">
                 <span className="text-green-600">✅</span>
-                <span className="text-[var(--font-size-body-medium)]">
+                <span className="text-medium-paragraph">
                   {p.optimizationStatus.codeSplitting}
                 </span>
               </div>
               <div className="flex items-center gap-[var(--space-200)]">
                 <span className="text-green-600">✅</span>
-                <span className="text-[var(--font-size-body-medium)]">
+                <span className="text-medium-paragraph">
                   {p.optimizationStatus.reactMemo}
                 </span>
               </div>
               <div className="flex items-center gap-[var(--space-200)]">
                 <span className="text-green-600">✅</span>
-                <span className="text-[var(--font-size-body-medium)]">
+                <span className="text-medium-paragraph">
                   {p.optimizationStatus.imageOptimization}
                 </span>
               </div>
               <div className="flex items-center gap-[var(--space-200)]">
                 <span className="text-green-600">✅</span>
-                <span className="text-[var(--font-size-body-medium)]">
+                <span className="text-medium-paragraph">
                   {p.optimizationStatus.fontPreloading}
                 </span>
               </div>
               <div className="flex items-center gap-[var(--space-200)]">
                 <span className="text-green-600">✅</span>
-                <span className="text-[var(--font-size-body-medium)]">
+                <span className="text-medium-paragraph">
                   {p.optimizationStatus.bundleAnalysis}
                 </span>
               </div>
               <div className="flex items-center gap-[var(--space-200)]">
                 <span className="text-green-600">✅</span>
-                <span className="text-[var(--font-size-body-medium)]">
+                <span className="text-medium-paragraph">
                   {p.optimizationStatus.errorBoundaries}
                 </span>
               </div>

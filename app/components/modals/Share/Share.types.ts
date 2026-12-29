@@ -4,7 +4,10 @@ import type {
   SharePerson,
 } from "../../../../lib/ruleShareTypes";
 
-export type SharePhase = "idle" | "confirm" | "error" | "remove";
+export type SharePhase = "idle" | "confirm" | "remove" | "turnOff";
+
+/** The dialog itself, or one of its two questions. */
+export type SharePart = "share" | "remove" | "turnOff";
 
 export type ShareProps = {
   isOpen: boolean;
@@ -50,21 +53,27 @@ export type ShareCopy = {
   inviteRateLimitedOne: string;
   peopleWithAccess: string;
   you: string;
-  holdsThePen: string;
+  canEdit: string;
   canRead: string;
   inviteUnsent: string;
   inviteSending: string;
-  overflowReaders: string;
-  overflowReadersOne: string;
+  showMorePeople: string;
+  showOneMorePerson: string;
   loading: string;
   whoCanRead: string;
   inviteOnly: string;
-  inviteOnlyHint: string;
   anyoneWithLink: string;
+  shareByLink: string;
+  shareByLinkCancel: string;
   confirmBody: string;
   communityAgreed: string;
   turnOnLink: string;
+  turningOnLink: string;
   turnOffLink: string;
+  turningOffLink: string;
+  turnOffTitle: string;
+  turnOffBody: string;
+  turnOffKeep: string;
   linkHint: string;
   copyLink: string;
   copied: string;
@@ -76,17 +85,18 @@ export type ShareCopy = {
   loadFailed: string;
   retry: string;
   remove: string;
+  removing: string;
   removeTitle: string;
   removeBody: string;
   removeCancel: string;
   removeFailed: string;
   closeDialogAriaLabel: string;
-  accessSelectAriaLabel: string;
 };
 
 export type ShareViewProps = {
   isOpen: boolean;
   onClose: () => void;
+  part: SharePart;
   className: string;
   dialogRef: RefObject<HTMLDivElement | null>;
   overlayRef: RefObject<HTMLDivElement | null>;
@@ -105,21 +115,28 @@ export type ShareViewProps = {
   justInvited: string[];
   ownerEmail: string;
   ownerInitials: string;
+  peopleLabelRef: RefObject<HTMLParagraphElement | null>;
+  /** The first few until the button below them is pressed, then everyone. */
   shownReaders: SharePerson[];
   overflowLabel: string | null;
-  selectValue: "private" | "shared_by_link";
-  onSelectValue: (_value: string) => void;
-  showLinkField: boolean;
-  showTurnOffLink: boolean;
+  onOpenEveryone: () => void;
+  whoCanReadRef: RefObject<HTMLParagraphElement | null>;
+  linkOn: boolean;
+  /** False for a featured Rule, whose link stays on. */
+  linkCanChange: boolean;
+  /** The one button in the row: Share by link, Cancel or Turn off link. */
+  onChangeLink: () => void;
   shareUrlDisplay: string;
-  onTurnOffLink: () => void;
+  onKeepLink: () => void;
+  onConfirmTurnOff: () => void;
+  turnOffBusy: boolean;
   showConfirm: boolean;
   communityAgreed: boolean;
   onCommunityAgreedChange: (_checked: boolean) => void;
   onTurnOnLink: () => void;
-  turnOnDisabled: boolean;
   turnOnBusy: boolean;
-  showError: boolean;
+  /** What stopped Turn on link, in words. */
+  turnOnError: string | null;
   showSaveError: boolean;
   linkCopied: boolean;
   copyFailed: boolean;

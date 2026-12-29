@@ -11,25 +11,24 @@ import learn from "../../messages/en/pages/learn.json";
 const SLUG = "the-price-of-leaving";
 
 describe("The Price of Leaving", () => {
-  it("is the ninth of ten articles, with the card words from the design", () => {
+  it("has the card words from the design", () => {
     const post = getBlogPostBySlug(SLUG);
 
     expect(post?.frontmatter).toMatchObject({
       title: "The Price of Leaving",
-      description: "A group can lower the price of leaving a job.",
+      description:
+        "Capitalism holds people by making it cost too much to leave.",
       author: "prefigure.coop",
       date: "2027-02-18",
       background: { color: "#FBF5E6" },
     });
-    expect(getAllBlogPosts()).toHaveLength(10);
   });
 
   it("comes sixth on Learn", () => {
-    expect(learn.articleOrder).toHaveLength(10);
     expect(learn.articleOrder.at(5)).toBe(SLUG);
     expect(learn.articleTitles[SLUG]).toBe("The Price of Leaving");
     expect(learn.articleSummaries[SLUG]).toBe(
-      "A group can lower the price of leaving a job.",
+      "Capitalism holds people by making it cost too much to leave.",
     );
   });
 

@@ -9,8 +9,10 @@ import Button from "../../buttons/Button";
 import CreateRuleButton from "../../buttons/CreateRuleButton";
 import TextInput from "../../controls/TextInput";
 import CreateModalBody from "../Create/CreateModalBody.container";
+import { useFadesIn } from "../Create/useFadesIn";
 import ModalFooter from "../ModalFooter";
 import { useResendWait } from "../../../hooks/useResendWait";
+import { useWorking } from "../../../hooks/useWorking";
 import { LoginBackLink } from "./LoginBackLink";
 import { MailHeading } from "./MailHeading";
 import { SendAgainButton } from "./SendAgainButton";
@@ -20,9 +22,11 @@ import {
   requestMagicLink,
 } from "../../../../lib/create/api";
 import { EMAIL_MAX_LEN } from "../../../../lib/create/isValidCreateFlowSaveEmail";
+import { loginLinkWaitMessage } from "../../../../lib/create/loginLinkWait";
 import { buildCreateFlowDraftPayload } from "../../../../lib/create/buildCreateFlowDraftPayload";
 import { MAGIC_LINK_TTL_MINUTES } from "../../../../lib/privacyRetention";
 import { safeInternalPath } from "../../../../lib/safeInternalPath";
+import type { CreateFlowState } from "../../../(app)/create/types";
 import type { WrongInviteAccount } from "../../../../lib/create/confirmLinkPaths";
 import {
   clearTransferPendingFlag,
@@ -35,6 +39,8 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const LOGIN_FORM_ID = "login-magic-link-form";
 /** Hangs the button's own side space outside, so its words start on the margin. */
 const LEFT_LINK_CLASS = "-ml-[var(--space-300)]";
+const LEGAL_LINK_CLASS =
+  "rounded-[var(--radius-100)] text-[var(--color-content-default-tertiary)] underline decoration-solid underline-offset-2 outline-none focus-visible:shadow-[var(--shadow-focus-default)]";
 export const LAST_LOGIN_EMAIL_KEY = "communityrule.last-login-email";
 
 function readLastLoginEmail(): string {
@@ -58,7 +64,8 @@ export type LoginFormVariant =
   | "default"
   | "saveProgress"
   | "keepRule"
-  | "invite";
+  | "invite"
+  | "share";
 
 function isExpiredLinkError(errorParam: string | null): boolean {
   return errorParam === "expired_link" || errorParam === "invalid_link";
@@ -100,6 +107,12 @@ function loginFormHeading(
       description: t("inviteSubtitle"),
     };
   }
+  if (variant === "share") {
+    return {
+      title: t("shareTitle"),
+      description: t("shareSubtitle"),
+    };
+  }
   return { title: t("title"), description: t("subtitle") };
 }
 
@@ -119,12 +132,14 @@ export type LoginFormProps = {
   variant?: LoginFormVariant;
   /** Overrides URL `next` for `requestMagicLink` (e.g. create-flow exit modal). */
   magicLinkNextPath?: string;
+  /** Fills in the address field before the last address used in this tab. */
+  initialEmail?: string;
   /** Without it the wrong account page gives general advice and names nobody. */
   wrongAccount?: WrongInviteAccount | null;
   /** The way on without an email. Its button shows only when this is given. */
   onDismiss?: () => void;
-  /** A link went to this address. */
-  onSent?: (_email: string) => void;
+  /** A link went to this address, and carried this draft if there was one. */
+  onSent?: (_email: string, _draft?: CreateFlowState) => void;
   /** Sent-state Close, and the dialog chrome close. */
   onClose?: () => void;
   /** Unique heading id shared with the dialog `aria-labelledby`. */
@@ -134,6 +149,7 @@ export type LoginFormProps = {
 export default function LoginForm({
   variant = "default",
   magicLinkNextPath,
+  initialEmail,
   wrongAccount = null,
   onDismiss,
   onSent,
@@ -142,6 +158,7 @@ export default function LoginForm({
 }: LoginFormProps) {
   const t = useTranslation("pages.login");
   const tFooter = useTranslation("footer");
+  const tCommon = useTranslation("common");
   const { privacy, terms } = useEnabledPages();
   const router = useRouter();
   const pathname = usePathname();
@@ -149,13 +166,15 @@ export default function LoginForm({
 
   const generatedHeadingId = useId();
   const titleId = headingId ?? generatedHeadingId;
-  const [email, setEmail] = useState(() => readLastLoginEmail());
+  const [email, setEmail] = useState(
+    () => initialEmail || readLastLoginEmail(),
+  );
   const emailRef = useRef<HTMLInputElement>(null);
   const emailTouchedRef = useRef(false);
   const [sending, setSending] = useState(false);
   /** The button stays on while a link is sent, so focus stays on it. */
   const sendingRef = useRef(false);
-  const [loggingOut, setLoggingOut] = useState(false);
+  const [loggingOut, runLogout, openPage] = useWorking();
   const [emailError, setEmailError] = useState("");
   const [formError, setFormError] = useState("");
   const [sent, setSent] = useState(false);
@@ -185,6 +204,8 @@ export default function LoginForm({
             : t("errors.stakeholderWrongAccount"),
         }
       : loginFormHeading(variant, sent, linkExpired, email, t);
+
+  const fade = useFadesIn(heading.title) ? "motion-fade" : "";
 
   /** Drop `error` from the URL so URL-driven messages don’t linger after a new attempt. */
   const stripErrorQuery = useCallback(() => {
@@ -235,9 +256,14 @@ export default function LoginForm({
       if (result.ok === false) {
         setSent(false);
         if (result.retryAfterMs != null && result.retryAfterMs > 0) {
-          const seconds = Math.ceil(result.retryAfterMs / 1000);
           setFormError(
-            t("errors.rateLimited").replace("{seconds}", String(seconds)),
+            loginLinkWaitMessage(
+              {
+                retryAfterMs: result.retryAfterMs,
+                isNetworkFull: result.isNetworkFull,
+              },
+              t,
+            ),
           );
         } else {
           setFormError(
@@ -255,7 +281,7 @@ export default function LoginForm({
       writeLastLoginEmail(trimmed);
       setLinkExpired(false);
       setSent(true);
-      onSent?.(trimmed);
+      onSent?.(trimmed, draft);
       startResendWait();
     } catch {
       setSent(false);
@@ -287,8 +313,8 @@ export default function LoginForm({
       setEmail(inBox);
       return;
     }
-    setEmail(readLastLoginEmail());
-  }, [searchParams, email]);
+    setEmail(initialEmail || readLastLoginEmail());
+  }, [searchParams, email, initialEmail]);
 
   // "Send a new link" is gone when a failure brings the field back.
   useEffect(() => {
@@ -316,33 +342,28 @@ export default function LoginForm({
   const urlErrorMessage =
     errorParam === "server" ? t("errors.serverError") : "";
 
-  const handleLogoutAndContinue = useCallback(async () => {
-    setFormError("");
-    setLoggingOut(true);
-    try {
-      const result = await logout();
-      if (!result.ok) {
-        setFormError(t("errors.generic"));
-        return;
+  const handleLogoutAndContinue = () =>
+    runLogout(async () => {
+      setFormError("");
+      try {
+        const result = await logout();
+        if (!result.ok) {
+          setFormError(t("errors.generic"));
+          return;
+        }
+        openPage(() => {
+          router.push(safeInternalPath(nextParam));
+          router.refresh();
+        });
+      } catch {
+        setFormError(t("errors.network"));
       }
-      router.push(safeInternalPath(nextParam));
-      router.refresh();
-    } catch {
-      setFormError(t("errors.network"));
-    } finally {
-      setLoggingOut(false);
-    }
-  }, [nextParam, router, t]);
-
-  const submitLabel = sending
-    ? t("sending")
-    : linkExpired
-      ? t("sendNewLink")
-      : t("sendMagicLink");
+    });
 
   const fieldError = emailError || formError || urlErrorMessage;
 
   const asksForEmail = !sent && !isWrongAccount && !loggedInOnSpentLink;
+  const leavesWithoutEmail = variant === "saveProgress" && Boolean(onDismiss);
 
   return (
     <>
@@ -366,6 +387,7 @@ export default function LoginForm({
             <form
               id={LOGIN_FORM_ID}
               aria-live="polite"
+              className={fade}
               onSubmit={(e) => {
                 e.preventDefault();
                 void sendLink();
@@ -400,16 +422,17 @@ export default function LoginForm({
                 }
                 hasHelpIcon={false}
                 maxLength={EMAIL_MAX_LEN}
-                className="max-md:h-11"
               />
             </form>
             {terms || privacy ? (
-              <p className="text-small-paragraph text-[var(--color-content-default-tertiary)]">
+              <p
+                className={`${fade} text-small-paragraph text-[var(--color-content-default-tertiary)]`}
+              >
                 {t("legalPrefix")}
                 {terms ? (
                   <Link
                     href={tFooter("legal.termsOfServiceHref")}
-                    className="text-[var(--color-content-default-tertiary)] underline decoration-solid underline-offset-2"
+                    className={LEGAL_LINK_CLASS}
                   >
                     {tFooter("legal.termsOfService")}
                   </Link>
@@ -418,7 +441,7 @@ export default function LoginForm({
                 {privacy ? (
                   <Link
                     href={tFooter("legal.privacyPolicyHref")}
-                    className="text-[var(--color-content-default-tertiary)] underline decoration-solid underline-offset-2"
+                    className={LEGAL_LINK_CLASS}
                   >
                     {tFooter("legal.privacyPolicy")}
                   </Link>
@@ -434,6 +457,16 @@ export default function LoginForm({
             waiting={resendWaiting}
             onClick={() => void sendLink()}
           />
+        ) : null}
+        {asksForEmail && leavesWithoutEmail ? (
+          <button
+            type="button"
+            disabled={sending}
+            onClick={onDismiss}
+            className="min-h-6 cursor-pointer self-start rounded-[var(--radius-100)] text-small-paragraph text-[var(--color-content-default-tertiary)] outline-none hover:opacity-90 focus-visible:shadow-[var(--shadow-focus-default)] disabled:cursor-default disabled:opacity-40 md:hidden"
+          >
+            {t("leaveWithoutEmail")}
+          </button>
         ) : null}
         {loggedInOnSpentLink ? null : <LoginBackLink />}
       </CreateModalBody>
@@ -451,7 +484,8 @@ export default function LoginForm({
         <ModalFooter
           showNextButton
           nextButtonText={t("logoutAndContinue")}
-          nextButtonDisabled={loggingOut}
+          nextButtonLoading={loggingOut}
+          nextButtonLoadingText={tCommon("buttons.opening")}
           onNext={() => void handleLogoutAndContinue()}
           error={formError || null}
         />
@@ -471,10 +505,12 @@ export default function LoginForm({
       ) : (
         <ModalFooter
           showNextButton
-          nextButtonText={submitLabel}
+          nextButtonText={t(linkExpired ? "sendNewLink" : "sendMagicLink")}
+          nextButtonLoading={sending}
+          nextButtonLoadingText={t("sending")}
           nextButtonForm={LOGIN_FORM_ID}
           startContent={
-            onDismiss ? (
+            onDismiss && !leavesWithoutEmail ? (
               <Button
                 buttonType="ghost"
                 size="medium"
@@ -482,11 +518,21 @@ export default function LoginForm({
                 onClick={onDismiss}
                 className={LEFT_LINK_CLASS}
               >
-                {t(
-                  variant === "saveProgress"
-                    ? "leaveWithoutEmail"
-                    : "continueWithoutSaving",
-                )}
+                {t("continueWithoutSaving")}
+              </Button>
+            ) : undefined
+          }
+          footerContent={
+            leavesWithoutEmail ? (
+              // On phones it is the line under the terms instead.
+              <Button
+                buttonType="outline"
+                size="medium"
+                disabled={sending}
+                onClick={onDismiss}
+                className="max-md:hidden"
+              >
+                {t("leaveWithoutEmail")}
               </Button>
             ) : undefined
           }

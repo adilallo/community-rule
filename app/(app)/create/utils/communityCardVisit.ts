@@ -3,9 +3,14 @@ import type { CreateFlowState, CreateFlowStep } from "../types";
 
 /** The answers each step asks for. Back puts exactly these back. */
 const ANSWERS_BY_STEP = {
-  "community-upload": ["communityAvatarUrl", "communityAvatarFileName"],
+  "community-upload": [
+    "communityAvatarUrl",
+    "communityAvatarFileName",
+    "previewSurfaceColor",
+  ],
   "community-name": ["title"],
-  "community-context": ["communityContext", "communityLocation"],
+  "community-context": ["communityContext"],
+  "community-place": ["communityLocation", "communityPlace"],
   "community-structure": [
     "selectedOrganizationTypeIds",
     "selectedScaleIds",
@@ -25,6 +30,7 @@ const FIRST_PART_BY_STEP: Record<CommunityCardStep, CommunityCardPart> = {
   "community-upload": "logo",
   "community-name": "name",
   "community-context": "description",
+  "community-place": "place",
   "community-structure": "kind",
   "community-size": "size",
   "setup-questions": "setup",
@@ -46,8 +52,9 @@ export function communityCardStepFor(
     case "name":
       return "community-name";
     case "description":
-    case "place":
       return "community-context";
+    case "place":
+      return "community-place";
     case "size":
       return "community-size";
     case "setup":
@@ -83,11 +90,26 @@ export function startCommunityCardVisit(
       ANSWERS_BY_STEP[step].map((field) => [field, state[field]]),
     ),
   };
+  storeCurrentVisit();
+}
+
+function storeCurrentVisit(): void {
   try {
     window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify(current));
   } catch {
     // Storage blocked or full: Back still works until the page reloads.
   }
+}
+
+/** For an answer given earlier that arrives while its step is open. */
+export function addToCommunityCardVisitBefore(
+  step: CommunityCardStep,
+  answers: Partial<CreateFlowState>,
+): void {
+  const visit = readCommunityCardVisit();
+  if (visit?.step !== step) return;
+  Object.assign(visit.before, answers);
+  storeCurrentVisit();
 }
 
 export function readCommunityCardVisit(): CommunityCardVisit | null {

@@ -56,7 +56,7 @@ beforeEach(() => {
 });
 
 describe("PATCH /api/rules/[id]/agreement", () => {
-  it("records agreement even when both fields are empty", async () => {
+  it("puts the Rule back to not yet agreed when both fields are empty", async () => {
     findUniqueMock.mockResolvedValueOnce({
       id: "r1",
       userId: "user-1",
@@ -65,15 +65,16 @@ describe("PATCH /api/rules/[id]/agreement", () => {
       stakeholders: [],
     });
     updateMock.mockResolvedValueOnce({
-      agreementRecordedAt: new Date("2026-12-21T00:00:00.000Z"),
+      agreementRecordedAt: null,
       agreementDate: null,
       agreementHow: null,
+      agreementChanged: false,
     });
     const res = await PATCH(
       new NextRequest("https://x.test/api/rules/r1/agreement", {
         method: "PATCH",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ date: "", how: "" }),
+        body: JSON.stringify({ date: "", how: "  " }),
       }),
       makeContext("r1"),
     );
@@ -82,8 +83,10 @@ describe("PATCH /api/rules/[id]/agreement", () => {
       expect.objectContaining({
         where: { id: "r1" },
         data: expect.objectContaining({
+          agreementRecordedAt: null,
           agreementDate: null,
           agreementHow: null,
+          agreementChanged: false,
         }),
       }),
     );
@@ -92,9 +95,10 @@ describe("PATCH /api/rules/[id]/agreement", () => {
       agreement: { recorded: boolean; date: string | null; how: string | null };
     };
     expect(body.agreement).toEqual({
-      recorded: true,
+      recorded: false,
       date: null,
       how: null,
+      changed: false,
     });
   });
 
@@ -110,6 +114,7 @@ describe("PATCH /api/rules/[id]/agreement", () => {
       agreementRecordedAt: new Date("2026-12-21T00:00:00.000Z"),
       agreementDate: "25 April 2027",
       agreementHow: null,
+      agreementChanged: false,
     });
     const res = await PATCH(
       new NextRequest("https://x.test/api/rules/r1/agreement", {
@@ -120,6 +125,9 @@ describe("PATCH /api/rules/[id]/agreement", () => {
       makeContext("r1"),
     );
     expect(res.status).toBe(200);
+    expect(updateMock.mock.calls[0][0].data.agreementRecordedAt).toBeInstanceOf(
+      Date,
+    );
     const body = (await res.json()) as {
       agreement: { date: string | null; how: string | null };
     };

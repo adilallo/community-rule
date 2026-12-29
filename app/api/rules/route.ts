@@ -1,7 +1,11 @@
-import type { Prisma } from "@prisma/client";
+import { isDeepStrictEqual } from "node:util";
+import { Prisma, type PublishedRule } from "@prisma/client";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "../../../lib/server/db";
-import { listListedPublishedRules } from "../../../lib/server/publishedRules";
+import {
+  listListedPublishedRules,
+  toAgreement,
+} from "../../../lib/server/publishedRules";
 import {
   getSessionPepper,
   isDatabaseConfigured,
@@ -10,6 +14,8 @@ import {
   hashSessionToken,
   hashRuleClaimToken,
   newSessionToken,
+  ruleClaimTokenForFinish,
+  ruleIdForFinish,
 } from "../../../lib/server/hash";
 import {
   sendFirstInvite,
@@ -22,6 +28,7 @@ import {
   rateLimitKey,
 } from "../../../lib/server/rateLimit";
 import {
+  conflict,
   dbUnavailable,
   internalError,
   rateLimited,
@@ -33,6 +40,8 @@ import { STAKEHOLDER_INVITE_TTL_MS } from "../../../lib/server/ruleStakeholders"
 import { getSessionUser } from "../../../lib/server/session";
 import { issueGuestRuleClaimCookie } from "../../../lib/server/guestRuleClaim";
 import { linkUploadsToRule } from "../../../lib/server/uploads/linkUploads";
+import { holdUploads } from "../../../lib/server/uploads/uploadsLock";
+import { withoutMissingLogo } from "../../../lib/server/uploads/withoutMissingLogo";
 import { invitedPeople } from "../../../lib/create/parseInviteEmails";
 import { apiRoute } from "../../../lib/server/apiRoute";
 import { getPublicOrigin } from "../../../lib/server/publicOrigin";
@@ -43,6 +52,7 @@ import {
 import { readLimitedJson } from "../../../lib/server/validation/requestBody";
 import { jsonFromZodError } from "../../../lib/server/validation/zodHttp";
 import { publishedRuleAnalyticsColumns } from "../../../lib/server/publishedRulePersist";
+import { rulePlaceColumn } from "../../../lib/server/rulePlace";
 import {
   deleteRuleDraftForUser,
   type DraftVersion,
@@ -58,6 +68,7 @@ import {
   overReaderCap,
   readerCapReached,
 } from "../../../lib/server/accountCaps";
+import { countFinishedRule } from "../../../lib/server/weeklyCounts";
 
 /** One anonymous publish per browser per minute. */
 const ANONYMOUS_PUBLISH_BROWSER_MIN_INTERVAL_MS = 60_000;
@@ -91,6 +102,128 @@ function ruleAlreadySaved(
     body,
     new Date(Date.now() - REPEATED_PUBLISH_WINDOW_MS),
   );
+}
+
+type GuestFinish = {
+  /** Missing from pages older than the id. Each of their presses adds a Rule. */
+  finishId: string | undefined;
+  /** By the browser's clock. Always there with a `finishId`. */
+  finishPressedAt: Date | undefined;
+  pepper: string;
+  claimTokenHash: string;
+  content: {
+    title: string;
+    summary: string | null;
+    document: Prisma.InputJsonValue;
+  } & ReturnType<typeof publishedRuleAnalyticsColumns> &
+    Awaited<ReturnType<typeof rulePlaceColumn>>;
+  browserId: string;
+  ip: string;
+};
+
+type SavedGuestFinish =
+  | { outcome: "saved"; rule: PublishedRule; logoRemoved: boolean }
+  /** Changed or agreed since, or saved by a newer press. Left alone. */
+  | { outcome: "kept"; rule: PublishedRule }
+  | { outcome: "onAccount" }
+  | { outcome: "limited"; retryAfterMs: number };
+
+/** The same press sent twice. Nobody agreed since, or its answer must say so. */
+function isSamePress(rule: PublishedRule, finish: GuestFinish): boolean {
+  const { title, summary, document, communityPlace } = finish.content;
+  return (
+    rule.claimTokenHash === finish.claimTokenHash &&
+    rule.agreementRecordedAt === null &&
+    rule.finishPressedAt?.getTime() === finish.finishPressedAt?.getTime() &&
+    // Not as text: the database puts the keys in its own order.
+    isDeepStrictEqual(
+      [rule.title, rule.summary, rule.document, rule.communityPlace],
+      [
+        title,
+        summary,
+        document,
+        communityPlace === Prisma.DbNull ? null : communityPlace,
+      ],
+    )
+  );
+}
+
+/**
+ * A guest's Finish. When an earlier press saved the Rule and its answer never
+ * arrived, this one finds it, and adds no Rule for the limits to count.
+ */
+async function saveGuestFinish(
+  db: Prisma.TransactionClient,
+  sent: GuestFinish,
+): Promise<SavedGuestFinish> {
+  const { finishId, finishPressedAt, pepper, claimTokenHash } = sent;
+  const id = finishId ? ruleIdForFinish(finishId, pepper) : undefined;
+  await holdUploads(db);
+  const { document, logoRemoved } = await withoutMissingLogo(
+    db,
+    sent.content.document,
+  );
+  const content = { ...sent.content, document };
+  if (id) {
+    // A press at the same moment waits here, then finds the Rule of the first.
+    await db.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${id}, 0))`;
+    const earlier = await db.publishedRule.findUnique({ where: { id } });
+    if (earlier) {
+      // Every change someone makes moves `updatedAt`, so a Rule where it still
+      // equals `createdAt` holds what Finish saved. Writing it back keeps that
+      // true. Counting and place matching leave it alone for the same reason.
+      // The lock lets presses in as they arrive, so a delayed one with older
+      // answers can come last. Only its time shows that.
+      const { count } = await db.publishedRule.updateMany({
+        where: {
+          id,
+          claimTokenHash,
+          userId: null,
+          agreementRecordedAt: null,
+          updatedAt: earlier.createdAt,
+          finishPressedAt: { lt: finishPressedAt },
+        },
+        data: { ...content, finishPressedAt, updatedAt: earlier.createdAt },
+      });
+      const rule = await db.publishedRule.findUniqueOrThrow({ where: { id } });
+      if (count > 0 || isSamePress(rule, { ...sent, content })) {
+        return { outcome: "saved", rule, logoRemoved };
+      }
+      return rule.claimTokenHash === claimTokenHash
+        ? { outcome: "kept", rule }
+        : { outcome: "onAccount" };
+    }
+  }
+
+  const rlIp = rateLimitHits(
+    `publish-anonymous-ip:${sent.ip}`,
+    ANONYMOUS_PUBLISH_IP_MAX_HITS,
+    ANONYMOUS_PUBLISH_IP_WINDOW_MS,
+  );
+  if (rlIp.ok === false) {
+    return { outcome: "limited", retryAfterMs: rlIp.retryAfterMs };
+  }
+  const rlBrowser = rateLimitKey(
+    `publish-anonymous-browser:${sent.browserId}`,
+    ANONYMOUS_PUBLISH_BROWSER_MIN_INTERVAL_MS,
+  );
+  if (rlBrowser.ok === false) {
+    return { outcome: "limited", retryAfterMs: rlBrowser.retryAfterMs };
+  }
+
+  const now = new Date();
+  const rule = await db.publishedRule.create({
+    data: {
+      ...(id ? { id } : {}),
+      userId: null,
+      claimTokenHash,
+      finishPressedAt,
+      ...content,
+      createdAt: now,
+      updatedAt: now,
+    },
+  });
+  return { outcome: "saved", rule, logoRemoved };
 }
 
 /**
@@ -163,31 +296,22 @@ export const POST = apiRoute(
       return jsonFromZodError(validated.error);
     }
 
-    const { title, summary, document, stakeholderEmails, draft } =
-      validated.data;
+    const {
+      title,
+      summary,
+      communityPlace,
+      stakeholderEmails,
+      inviteMessage,
+      draft,
+      finishId,
+      finishPressedAt,
+    } = validated.data;
+    let { document } = validated.data;
     if (overReaderCap(stakeholderEmails, user?.email)) {
       return readerCapReached();
     }
 
     if (!user) {
-      const browserId = await anonymousPublishBrowserId();
-      const ip = clientIp(request);
-      const rlIp = rateLimitHits(
-        `publish-anonymous-ip:${ip}`,
-        ANONYMOUS_PUBLISH_IP_MAX_HITS,
-        ANONYMOUS_PUBLISH_IP_WINDOW_MS,
-      );
-      if (rlIp.ok === false) {
-        return rateLimited(rlIp.retryAfterMs);
-      }
-      const rlBrowser = rateLimitKey(
-        `publish-anonymous-browser:${browserId}`,
-        ANONYMOUS_PUBLISH_BROWSER_MIN_INTERVAL_MS,
-      );
-      if (rlBrowser.ok === false) {
-        return rateLimited(rlBrowser.retryAfterMs);
-      }
-
       let pepper: string;
       try {
         pepper = getSessionPepper();
@@ -198,19 +322,34 @@ export const POST = apiRoute(
         return serverMisconfigured();
       }
 
-      const claimToken = newSessionToken();
-      const claimTokenHash = hashRuleClaimToken(claimToken, pepper);
-
-      const rule = await prisma.publishedRule.create({
-        data: {
-          userId: null,
+      const claimToken = finishId
+        ? ruleClaimTokenForFinish(finishId, pepper)
+        : newSessionToken();
+      const finish: GuestFinish = {
+        finishId,
+        finishPressedAt,
+        pepper,
+        claimTokenHash: hashRuleClaimToken(claimToken, pepper),
+        content: {
           title,
           summary,
           document: document as Prisma.InputJsonValue,
-          claimTokenHash,
           ...publishedRuleAnalyticsColumns(document),
+          ...(await rulePlaceColumn(document, communityPlace)),
         },
-      });
+        browserId: await anonymousPublishBrowserId(),
+        ip: clientIp(request),
+      };
+      const saved = await prisma.$transaction(
+        (tx) => saveGuestFinish(tx, finish),
+        { timeout: PUBLISH_TRANSACTION_TIMEOUT_MS },
+      );
+      if (saved.outcome === "limited") return rateLimited(saved.retryAfterMs);
+      if (saved.outcome === "onAccount") {
+        return conflict("This Rule is saved in an account");
+      }
+      const { rule } = saved;
+      await countFinishedRule(rule.id);
 
       try {
         await issueGuestRuleClaimCookie(claimToken);
@@ -222,7 +361,7 @@ export const POST = apiRoute(
 
       await linkUploadsToRule({
         ruleId: rule.id,
-        document,
+        document: rule.document,
         userId: null,
       });
 
@@ -232,9 +371,24 @@ export const POST = apiRoute(
           title: rule.title,
           summary: rule.summary,
           createdAt: rule.createdAt,
+          ...(saved.outcome === "kept"
+            ? {
+                document: rule.document,
+                agreement: toAgreement(rule),
+              }
+            : {}),
         },
+        ...(saved.outcome === "kept"
+          ? { kept: true }
+          : saved.logoRemoved
+            ? { logoRemoved: true }
+            : {}),
       });
     }
+
+    // Before the look for the same Rule, which was saved without the logo.
+    let logoRemoved: boolean;
+    ({ document, logoRemoved } = await withoutMissingLogo(prisma, document));
 
     const alreadySavedResponse = async (saved: {
       id: string;
@@ -253,6 +407,7 @@ export const POST = apiRoute(
           createdAt: saved.createdAt,
         },
         alreadySaved: true,
+        ...(logoRemoved ? { logoRemoved: true } : {}),
       });
     };
 
@@ -304,9 +459,13 @@ export const POST = apiRoute(
       }
     }
 
+    const placeColumn = await rulePlaceColumn(document, communityPlace);
     const expiresAt = new Date(Date.now() + STAKEHOLDER_INVITE_TTL_MS);
     const stored = await prisma.$transaction(
       async (tx) => {
+        await holdUploads(tx);
+        const checked = await withoutMissingLogo(tx, document);
+        if (checked.logoRemoved) ({ document, logoRemoved } = checked);
         // Two presses close together both pass the look above.
         await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${user.id}, 0))`;
         const twin = await ruleAlreadySaved(tx, user.id, {
@@ -323,6 +482,7 @@ export const POST = apiRoute(
             summary,
             document: document as Prisma.InputJsonValue,
             ...publishedRuleAnalyticsColumns(document),
+            ...placeColumn,
           },
         });
         const toSend: { id: string; email: string; token: string }[] = [];
@@ -346,6 +506,7 @@ export const POST = apiRoute(
     );
     if ("twin" in stored) return alreadySavedResponse(stored.twin);
     const { rule, invites } = stored;
+    await countFinishedRule(rule.id);
 
     // Before the mails, which can take minutes: a server that stops halfway
     // must not leave the files without their Rule.
@@ -371,6 +532,7 @@ export const POST = apiRoute(
             origin,
             communityName: title,
             inviterEmail: user.email,
+            message: inviteMessage,
             summary,
             document,
           },
@@ -398,6 +560,7 @@ export const POST = apiRoute(
         createdAt: rule.createdAt,
       },
       ...(failedEmails.length > 0 ? { failedEmails } : {}),
+      ...(logoRemoved ? { logoRemoved: true } : {}),
     });
   },
 );

@@ -1,6 +1,7 @@
 import type { ReactNode, RefObject } from "react";
 import type { ModalFooterProps } from "../ModalFooter";
 import type { ModalHeaderMenuItem } from "../ModalHeader/ModalHeader.types";
+import type { CreateModalBodyProps } from "./CreateModalBody.types";
 import type { CreateModalPresentationValue } from "./CreateModalFrame.types";
 
 export interface CreateProps extends ModalFooterProps {
@@ -18,10 +19,17 @@ export interface CreateProps extends ModalFooterProps {
   backAriaLabel?: string;
   /** Default header: title + description. Omit to use title/description. */
   title?: string;
-  description?: string;
+  description?: ReactNode;
   /** Custom header slot. When set, replaces title/description for full control. */
   headerContent?: ReactNode;
   children?: ReactNode;
+  /** The part of the dialog that shows now. Another one fades in. */
+  section?: string;
+  /**
+   * The other parts of the dialog, so it opens with the height of the tallest.
+   * They are measured and never shown, so leave out `autoFocus`.
+   */
+  otherSections?: CreateModalBodyProps[];
   className?: string;
   ariaLabel?: string;
   ariaLabelledBy?: string;

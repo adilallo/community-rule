@@ -1,16 +1,19 @@
 "use client";
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useLayoutEffect, useMemo } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo } from "react";
+import { CUSTOM_RULE_FACETS } from "../../../../lib/create/customRuleFacets";
 import { createFlowStateHasProgress } from "../../../../lib/create/draftHydrationUtils";
 import { useCreateFlow } from "../context/CreateFlowContext";
 import type { CreateFlowStep } from "../types";
 import { isCommunityCardStep } from "../utils/communityCardVisit";
+import { createFlowStepPath } from "../utils/createFlowPaths";
 import {
   type CreateFlowNavigationOptions,
   type CreateFlowReviewReturnTarget,
   CREATE_FLOW_REVIEW_RETURN_QUERY_KEY,
   buildTemplateReviewHref,
+  draftStepToKeep,
   getNextStep,
   getPreviousStep,
   parseCreateFlowScreenFromPathname,
@@ -19,6 +22,18 @@ import {
   TEMPLATE_REVIEW_FROM_CREATE_FLOW_QUERY,
   TEMPLATE_REVIEW_FROM_CREATE_FLOW_VALUE,
 } from "../utils/flowSteps";
+
+type PrefetchKind = NonNullable<
+  Parameters<ReturnType<typeof useRouter>["prefetch"]>[1]
+>["kind"];
+
+/** Without it Next.js asks only for the route, not for the page. */
+const WHOLE_PAGE = { kind: "full" as PrefetchKind };
+
+const isCardStep = (step: CreateFlowStep | null) =>
+  CUSTOM_RULE_FACETS.some(
+    (facet) => facet.kind === "method" && facet.createFlowStep === step,
+  );
 
 /**
  * Options passed to navigation handlers (e.g. for blur before navigate)
@@ -40,8 +55,8 @@ const blurActiveElement = (): void => {
  * {@link resolveCreateFlowBackTarget}: template **Customize** walks values
  * then the four decks, and Back from `core-values` returns to
  * `/create/review-template/{slug}`. **Use without changes** opens name,
- * description, and photo, then `final-review`. Back from name returns to
- * the template; Back from final review returns to the photo screen.
+ * description, place, and photo, then `final-review`. Back from name returns
+ * to the template; Back from final review returns to the photo screen.
  *
  * Template review footer Back uses {@link buildTemplateReviewHref}’s
  * `?fromFlow=1` marker (and persisted `templateReviewEntryFromCreateFlow`) so
@@ -78,7 +93,7 @@ export function useCreateFlowNavigation(
     isCommunityCardStep(validStep) &&
     parseReviewReturnSearchParam(searchParams) === "review"
       ? "review"
-      : validStep;
+      : draftStepToKeep(validStep, state);
 
   useLayoutEffect(() => {
     if (!validStep || validStep === "completed" || validStep === "edit-rule") {
@@ -88,7 +103,7 @@ export function useCreateFlowNavigation(
     // Finish clears the wizard draft while this screen is still mounted.
     // Writing only `currentStep` would resurrect Invite your members.
     if (!draftHasKeys) return;
-    updateState({ currentStep: savedStep });
+    updateState({ currentStep: savedStep ?? undefined });
   }, [validStep, savedStep, state.currentStep, draftHasKeys, updateState]);
 
   useLayoutEffect(() => {
@@ -119,6 +134,12 @@ export function useCreateFlowNavigation(
 
   const nextStep = getNextStep(validStep, navigationOptions);
   const previousStep = getPreviousStep(validStep, navigationOptions);
+
+  useEffect(() => {
+    if (nextStep && isCardStep(nextStep)) {
+      router.prefetch(createFlowStepPath(nextStep), WHOLE_PAGE);
+    }
+  }, [router, nextStep]);
 
   const backTarget = useMemo(
     () =>

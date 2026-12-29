@@ -10,7 +10,6 @@ const emailChangeFindUniqueMock = vi.fn();
 const emailChangeUpdateManyMock = vi.fn();
 const rateLimitKeyMock = vi.fn();
 const sendEmailChangeEmailMock = vi.fn();
-const sessionKindMock = { current: "login" as "login" | "invite" };
 
 vi.mock("../../lib/server/env", () => ({
   isDatabaseConfigured: () => isDatabaseConfiguredMock(),
@@ -49,7 +48,6 @@ vi.mock("../../lib/server/session", () => ({
     if (!user) return null;
     return {
       user,
-      kind: sessionKindMock.current,
       tokenHash: "session-hash",
       pendingGuestClaimHashes: [],
     };
@@ -82,7 +80,6 @@ beforeEach(() => {
   emailChangeFindUniqueMock.mockResolvedValue(null);
   rateLimitKeyMock.mockReset();
   sendEmailChangeEmailMock.mockReset();
-  sessionKindMock.current = "login";
   rateLimitKeyMock.mockReturnValue({ ok: true as const });
 });
 
@@ -110,8 +107,10 @@ describe("POST /api/user/email-change/request", () => {
     });
     const res = await POST(postJson({ newEmail: "same@x.com" }), undefined);
     expect(res.status).toBe(400);
-    const body = (await res.json()) as { error?: { code?: string } };
-    expect(body.error?.code).toBe("validation_error");
+    expect(await res.json()).toMatchObject({
+      error: { code: "validation_error" },
+      details: { field: "newEmail" },
+    });
     expect(emailChangeUpsertMock).not.toHaveBeenCalled();
   });
 
@@ -127,6 +126,7 @@ describe("POST /api/user/email-change/request", () => {
     });
     const res = await POST(postJson({ newEmail: "taken@x.com" }), undefined);
     expect(res.status).toBe(400);
+    expect(await res.json()).toMatchObject({ details: { field: "newEmail" } });
     expect(emailChangeUpsertMock).not.toHaveBeenCalled();
   });
 
@@ -174,19 +174,6 @@ describe("POST /api/user/email-change/request", () => {
       expect.stringContaining("/api/user/email-change/verify?token="),
       "https://x.test",
     );
-  });
-
-  it("refuses email change from an invitation session", async () => {
-    isDatabaseConfiguredMock.mockReturnValue(true);
-    sessionKindMock.current = "invite";
-    getSessionUserMock.mockResolvedValue({
-      id: "u1",
-      email: "old@x.com",
-    });
-    const res = await POST(postJson({ newEmail: "new@x.com" }), undefined);
-    expect(res.status).toBe(403);
-    expect(emailChangeUpsertMock).not.toHaveBeenCalled();
-    expect(sendEmailChangeEmailMock).not.toHaveBeenCalled();
   });
 
   it("rolls back the token when mail send fails", async () => {

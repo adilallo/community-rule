@@ -10,6 +10,8 @@ export type RecordAgreementProps = {
   onSave: () => void;
   saveBusy: boolean;
   saveFailed: boolean;
+  /** Save was pressed on a Rule not yet agreed with both fields empty. */
+  nothingToSave: boolean;
   className?: string;
 };
 
@@ -22,7 +24,9 @@ export type RecordAgreementCopy = {
   howPlaceholder: string;
   cancel: string;
   save: string;
+  saving: string;
   saveFailed: string;
+  nothingToSave: string;
   closeDialogAriaLabel: string;
 };
 
@@ -40,5 +44,5 @@ export type RecordAgreementViewProps = {
   onHowChange: (_value: string) => void;
   onSave: () => void;
   saveBusy: boolean;
-  saveFailed: boolean;
+  error: string | null;
 };

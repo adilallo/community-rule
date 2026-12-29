@@ -12,4 +12,6 @@ export interface InputWithCounterProps {
   hasHelpIcon?: boolean;
   className?: string;
   inputClassName?: string;
+  /** Enter in the field, for example the dialog's main button. */
+  onEnter?: () => void;
 }

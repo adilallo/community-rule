@@ -179,7 +179,7 @@ describe("User Journey Integration", () => {
       const partnerLogos = logoImages.filter(
         (img) =>
           img.alt?.includes("Food Not Bombs") ||
-          img.alt?.includes("Boulder Street Medics") ||
+          img.alt?.includes("Boulder County Street Medics") ||
           img.alt?.includes("Mutual Aid Colorado"),
       );
       expect(partnerLogos.length).toBeGreaterThan(0);

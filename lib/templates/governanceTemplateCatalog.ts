@@ -13,12 +13,15 @@ export type GovernanceTemplateCatalogEntry = {
   slug: string;
   title: string;
   /**
-   * How many members the template suits, printed as a tag on its card. Not
+   * How many members the template suits, printed under its name. Not
    * derived from `templateFacet.json`: those bands rank templates and cannot
    * say "2 or more" or "member groups".
    */
   size: string;
   description: string;
+  /** When the template works, when it gets hard and who uses it. */
+  about: string;
+  goodFor: string;
   /** Tailwind background class — colors from Figma invert/brand surfaces */
   backgroundColor: string;
   /** Path under public/ for getAssetPath() — Figma Asset / Template Mark */

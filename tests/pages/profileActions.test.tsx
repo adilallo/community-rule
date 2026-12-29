@@ -257,8 +257,11 @@ describe("Profile: making a copy of a Rule", () => {
   });
 
   describe.each([
-    ["an example Rule", () => duplicateUseCaseTemplate("mutual-aid")],
-    ["an invitation", () => makeCopyPublishedRule("r9", RULE.title)],
+    [
+      "an example Rule",
+      () => duplicateUseCaseTemplate("mutual-aid", RULE.title, null),
+    ],
+    ["an invitation", () => makeCopyPublishedRule("r9", RULE.title, null)],
     ["Profile", () => duplicatePublishedRule("r9")],
   ])("from %s", (_from, makeCopy) => {
     const now = new Date().toISOString();

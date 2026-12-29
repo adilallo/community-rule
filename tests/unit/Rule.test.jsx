@@ -45,7 +45,7 @@ describe("Rule Component", () => {
     render(<Rule {...defaultProps} />);
 
     const card = screen.getByRole("article");
-    expect(card).toHaveClass("bg-[var(--color-community-teal-100)]");
+    expect(card).toHaveClass("bg-[var(--color-teal-teal100)]");
   });
 
   it("applies custom background color", () => {
@@ -190,16 +190,14 @@ describe("Rule Component", () => {
   });
 
   it("shows the hover edge only on a card that can be pressed", () => {
-    const hoverEdge =
-      "hover:outline-[var(--color-border-invert-brand-primary)]";
     const { unmount } = render(<Rule {...defaultProps} onClick={() => {}} />);
     const card = screen.getByRole("button");
-    expect(card).toHaveClass(hoverEdge);
+    expect(card).toHaveClass("card-edge");
     expect(card.className).not.toMatch(/hover:shadow/);
     unmount();
 
     render(<Rule {...defaultProps} />);
-    expect(screen.getByRole("article")).not.toHaveClass(hoverEdge);
+    expect(screen.getByRole("article")).not.toHaveClass("card-edge");
   });
 
   it("renders with proper accessibility attributes", () => {
@@ -349,10 +347,23 @@ describe("Rule Component", () => {
     expect(logo).toBeInTheDocument();
   });
 
-  it("renders with community initials fallback", () => {
-    render(<Rule {...defaultProps} communityInitials="CE" />);
+  it("draws the community's mark without a logo, or when its logo breaks", () => {
+    const { rerender } = render(
+      <Rule {...defaultProps} communityName="Elm Street" />,
+    );
+    expect(screen.getByText("E")).toBeInTheDocument();
 
-    expect(screen.getByText("CE")).toBeInTheDocument();
+    rerender(
+      <Rule
+        {...defaultProps}
+        communityName="Elm Street"
+        logoUrl="/api/uploads/gone"
+        logoAlt="Elm Street"
+      />,
+    );
+    expect(screen.queryByText("E")).not.toBeInTheDocument();
+    fireEvent.error(screen.getByAltText("Elm Street"));
+    expect(screen.getByText("E")).toBeInTheDocument();
   });
 
   it("shows the Recommended tag on a collapsed card", () => {

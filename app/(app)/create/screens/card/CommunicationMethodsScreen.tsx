@@ -9,13 +9,15 @@
  * ({@link useMethodCardEditor}).
  */
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo } from "react";
 import { useMessages } from "../../../../contexts/MessagesContext";
 import { useCreateFlow } from "../../context/CreateFlowContext";
 import { useDeckDraft } from "../../hooks/useDeckDraft";
 import { useCreateFlowMdUp } from "../../hooks/useCreateFlowMdUp";
+import { useKeptSeeAll } from "../../hooks/useKeptSeeAll";
 import { useMethodCardDeckOrdering } from "../../hooks/useMethodCardDeckOrdering";
 import { useMethodCardEditor } from "../../hooks/useMethodCardEditor";
+import { useShownAfterDialog } from "../../hooks/useShownAfterDialog";
 import { CreateFlowHeaderLockup } from "../../components/CreateFlowHeaderLockup";
 import { CreateFlowDeckShell } from "../../components/CreateFlowDeckShell";
 import CardStack from "../../../../components/cards/CardStack";
@@ -28,7 +30,7 @@ export function CommunicationMethodsScreen() {
   const rec = m.create.customRule.recommendations;
   const { markCreateFlowInteraction } = useCreateFlow();
   const { state } = useDeckDraft();
-  const [expanded, setExpanded] = useState(false);
+  const [expanded, setExpanded] = useKeptSeeAll("communication-methods");
 
   const selectedIds = state.selectedCommunicationMethodIds ?? [];
   const mergedMethods = useMemo(
@@ -45,13 +47,13 @@ export function CommunicationMethodsScreen() {
     compactCardIds,
     recommendationsReady,
     compactLimit,
-    showsEveryCard,
     adviceFor,
   } = useMethodCardDeckOrdering("communication", mergedMethods, selectedIds);
-  const { openCard, openOwnCard, dialogs } = useMethodCardEditor(
+  const { isOpen, openCard, openOwnCard, dialogs } = useMethodCardEditor(
     "communication",
     adviceFor,
   );
+  const shownIds = useShownAfterDialog(selectedIds, isOpen);
   const writeOwnCard = useCallback(
     (name?: string) => openOwnCard("communication", name),
     [openOwnCard],
@@ -60,7 +62,7 @@ export function CommunicationMethodsScreen() {
   return (
     <>
       <CreateFlowDeckShell
-        startsAtTop={expanded || showsEveryCard}
+        startsAtTop={expanded}
         header={
           <CreateFlowHeaderLockup
             title={comm.page.compactTitle}
@@ -71,9 +73,9 @@ export function CommunicationMethodsScreen() {
       >
         <CardStack
           cards={sampleCards}
-          selectedIds={selectedIds}
+          selectedIds={shownIds}
           onCardSelect={(id) => openCard("communication", id)}
-          expanded={expanded || showsEveryCard}
+          expanded={expanded}
           onToggleExpand={() => {
             markCreateFlowInteraction();
             setExpanded((prev) => !prev);

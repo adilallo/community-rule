@@ -38,24 +38,20 @@ function ContentBannerGuideView({
         </div>
       ) : null}
       <div className="page-container relative min-h-[180px] py-[var(--space-400)] md:min-h-0 md:py-[var(--space-600)] lg:py-[var(--space-1000)] xl:py-[var(--space-2100)]">
-        <div className="flex max-w-[calc(100%-91px)] flex-col gap-[var(--space-300)] md:max-w-[280px] md:gap-[18px] lg:max-w-[365px] lg:gap-[var(--space-600)] xl:max-w-[623px]">
+        <div className="flex max-w-[calc(100%-91px)] flex-col gap-[var(--space-300)] md:max-w-[280px] md:gap-[18px] lg:max-w-[365px] lg:gap-[var(--space-600)] xl:measure-medium">
           <div className="flex flex-col gap-[var(--space-100)] md:gap-[var(--space-050)] lg:gap-[var(--space-100)]">
             <h1
               id="content-banner-title"
-              className="text-balance font-bricolage-grotesque text-xx-small-display md:text-small-display lg:text-medium-display xl:text-x-large-display"
+              className="text-balance section-title"
             >
               {title}
             </h1>
             {description ? (
-              <p className="text-x-small-paragraph md:text-small-paragraph lg:text-large-paragraph xl:text-x-large-paragraph">
-                {description}
-              </p>
+              <p className="text-medium-paragraph">{description}</p>
             ) : null}
           </div>
           {updatedLabel ? (
-            <p className="text-xx-small-paragraph md:text-x-small-paragraph lg:text-small-paragraph xl:text-large-paragraph">
-              {updatedLabel}
-            </p>
+            <p className="text-small-paragraph">{updatedLabel}</p>
           ) : null}
         </div>
       </div>
@@ -135,10 +131,6 @@ function ContentBannerArticleView({
   );
 }
 
-/** The Food Not Bombs file carries its own gray (229), so 1.12 lifts that to white too. */
-const TABLET_LOGO_ON_WHITE =
-  "md:max-lg:bg-[var(--color-gray-000)] md:max-lg:brightness-[1.12]";
-
 /**
  * Figma: use case detail ContentBanner (22015:42621) — copy left, Rule preview right.
  */
@@ -173,7 +165,7 @@ function ContentBannerUseCaseView({
       >
         <div
           data-node-id="19189:9171"
-          className="flex w-full max-w-[189px] shrink-0 flex-col md:max-w-[280px] lg:max-w-[368px] xl:max-w-[421px]"
+          className="flex w-full shrink-0 flex-col md:max-w-[280px] lg:max-w-[368px] xl:max-w-[421px]"
         >
           <ContentContainer
             post={post}
@@ -194,7 +186,7 @@ function ContentBannerUseCaseView({
             ariaLabel={ruleCardLinkAriaLabel ?? rulePreview.title}
             size="M"
             backgroundColor={rulePreview.backgroundColor}
-            className={`lg:rule-l ${rulePreview.href ? "" : "pointer-events-none select-none"}`}
+            className={`lg:rule-l lg:[--rule-title-line:var(--text-heading-m--line-height)] lg:[--rule-title:var(--text-heading-m)] ${rulePreview.href ? "" : "pointer-events-none select-none"}`}
             icon={
               <Image
                 src={getAssetPath(rulePreview.iconPath)}
@@ -203,7 +195,7 @@ function ContentBannerUseCaseView({
                 height={106}
                 draggable={false}
                 unoptimized={rulePreview.iconPath.endsWith(".svg")}
-                className={`size-full object-contain ${TABLET_LOGO_ON_WHITE} ${rulePreview.iconRound ? "md:max-lg:rounded-full" : ""}`}
+                className={`size-full object-contain ${rulePreview.iconWhite ? "print:invert" : ""}`.trimEnd()}
               />
             }
           />

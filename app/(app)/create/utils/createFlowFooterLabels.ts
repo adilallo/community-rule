@@ -10,10 +10,7 @@ import {
   missingPartsSentence,
   type MissingPartsCopy,
 } from "../../../../lib/create/missingParts";
-import {
-  CREATE_FLOW_CITY_MAX_CHARS,
-  CREATE_FLOW_DESCRIPTION_MAX_CHARS,
-} from "../../../../lib/create/createFlowFieldLimits";
+import { CREATE_FLOW_DESCRIPTION_MAX_CHARS } from "../../../../lib/create/createFlowFieldLimits";
 import type { CreateFlowState, CreateFlowStep } from "../types";
 import {
   CUSTOM_RULE_CONFIRM_FOOTER_STEP_BY_STEP,
@@ -31,7 +28,7 @@ type FooterMessages = typeof footerMessages;
  * `final-review` uses Continue (gated by {@link isFinalReviewContinueBlocked}).
  * `edit-rule` is handled separately by the caller because its label also
  * depends on the in-flight publish flag (`publishButtonPublishing` vs
- * `publishCommunityRule`).
+ * `saveEdit`).
  */
 const DEFAULT_FOOTER_LABEL_BY_STEP: ReadonlyMap<
   CreateFlowStep,
@@ -76,17 +73,11 @@ export function isCommunitySizeStepBlocked(
 export function isCommunityContextStepBlocked(
   step: CreateFlowStep | null | undefined,
   communityContext: string | undefined,
-  communityLocation: string | undefined,
 ): boolean {
   if (step !== "community-context") return false;
   const description =
     typeof communityContext === "string" ? communityContext : "";
-  const location =
-    typeof communityLocation === "string" ? communityLocation : "";
-  return (
-    description.length > CREATE_FLOW_DESCRIPTION_MAX_CHARS ||
-    location.length > CREATE_FLOW_CITY_MAX_CHARS
-  );
+  return description.length > CREATE_FLOW_DESCRIPTION_MAX_CHARS;
 }
 
 const FINAL_REVIEW_BLOCK_NAMES: FinalReviewCategoryNames = {
@@ -135,9 +126,13 @@ export function createFlowFooterMessage(
   const deck = confirm && methodCardFacetSectionForConfirmStep(confirm.step);
   if (!deck) return undefined;
   const cardIds = confirm.selectionIds(state);
+  const { decisionApproachDetailsById: decisionDetailsById } = state;
   return {
-    message: missingPartsSentence(deck, cardIds, copy),
-    shortMessage: missingPartsSentence(deck, cardIds, copy, { short: true }),
+    message: missingPartsSentence(deck, cardIds, copy, { decisionDetailsById }),
+    shortMessage: missingPartsSentence(deck, cardIds, copy, {
+      short: true,
+      decisionDetailsById,
+    }),
   };
 }
 

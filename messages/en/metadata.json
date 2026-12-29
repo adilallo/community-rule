@@ -30,6 +30,9 @@
   "ruleCounts": {
     "title": "Finished Rule counts"
   },
+  "weeklyCounts": {
+    "title": "Weekly counts"
+  },
   "learn": {
     "title": "Learn",
     "description": "See how communities use CommunityRule, who it is for, and practical guides for organizing together."
@@ -61,7 +64,6 @@
     "description": "Read a CommunityRule you were invited to see."
   },
   "inviteConfirm": {
-    "title": "Open this invitation",
     "description": "Press continue to read the Rule you were invited to."
   },
   "inviteExpired": {
@@ -95,7 +97,8 @@
   },
   "useCasesDetail": {
     "mutualAidColorado": {
-      "title": "How Mutual Aid Colorado wrote its Rule",
+      "title": "How Mutual Aid Colorado decides",
+      "description": "How Mutual Aid Colorado makes decisions, works with member groups and handles disagreement.",
       "keywords": [
         "mutual aid",
         "use case",
@@ -113,7 +116,8 @@
       ]
     },
     "boulderCountyStreetMedics": {
-      "title": "How Boulder Street Medics wrote its Rule",
+      "title": "How Boulder County Street Medics started over",
+      "description": "Boulder County Street Medics teach first aid free to anyone. Read their story and the Rule they work by.",
       "keywords": [
         "street medics",
         "use case",
@@ -125,7 +129,7 @@
   "useCasesCompletedRule": {
     "mutualAidColorado": {
       "title": "Mutual Aid Colorado’s Rule",
-      "description": "Read the completed Rule Mutual Aid Colorado built with CommunityRule.",
+      "description": "Read Mutual Aid Colorado’s Rule in full.",
       "keywords": [
         "mutual aid",
         "community rule",
@@ -134,7 +138,7 @@
       ]
     },
     "foodNotBombs": {
-      "title": "Boulder Food Not Bombs’s Rule",
+      "title": "Boulder Food Not Bombs’ Rule",
       "description": "Read the completed Rule Boulder Food Not Bombs built with CommunityRule.",
       "keywords": [
         "food not bombs",
@@ -144,8 +148,8 @@
       ]
     },
     "boulderCountyStreetMedics": {
-      "title": "Boulder Street Medics’ Rule",
-      "description": "Read the completed Rule Boulder Street Medics built with CommunityRule.",
+      "title": "Boulder County Street Medics’ Rule",
+      "description": "Read the completed Rule Boulder County Street Medics built with CommunityRule.",
       "keywords": [
         "street medics",
         "community rule",

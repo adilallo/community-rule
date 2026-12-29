@@ -12,6 +12,10 @@ describe("create footer messages", () => {
     );
   });
 
+  it("exposes confirmPlace for a picked place", () => {
+    expect(messages.create.footer.confirmPlace).toBe("Confirm place");
+  });
+
   it("exposes confirmSize for the community-size footer CTA", () => {
     expect(messages.create.footer.confirmSize).toBe("Confirm size");
   });
@@ -20,8 +24,9 @@ describe("create footer messages", () => {
     expect(messages.create.footer.continue).toBe("Continue");
   });
 
-  it("exposes Finish for the edit-rule footer CTA", () => {
-    expect(messages.create.footer.publishCommunityRule).toBe("Finish");
+  it("exposes Cancel and Save changes for the edit-rule footer", () => {
+    expect(messages.create.footer.cancelEdit).toBe("Cancel");
+    expect(messages.create.footer.saveEdit).toBe("Save changes");
   });
 
   it("exposes Continue and Skip for the setup questions step", () => {

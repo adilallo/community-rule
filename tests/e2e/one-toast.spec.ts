@@ -11,6 +11,10 @@ const FOOTER_TOP = 8;
 async function expectOnlyToast(page: Page, words: string) {
   await expect(toasts(page)).toHaveCount(1);
   await expect(toasts(page)).toContainText(words);
+  // It rises 8 when it comes.
+  await toasts(page).evaluate((el) =>
+    Promise.all(el.getAnimations().map((rise) => rise.finished)),
+  );
   const toast = (await toasts(page).boundingBox())!;
   const footer = (await page.locator("footer").last().boundingBox())!;
   expect(
@@ -51,6 +55,12 @@ for (const [width, height] of [
     await expectOnlyToast(page, "You are offline");
     await connection(page, "online");
     await expectOnlyToast(page, "Back online");
+    await toasts(page).getByRole("button", { name: "Close" }).click();
+    await expectOnlyToast(page, "Check your email");
+    await page.clock.runFor(30_500);
+    await expect(
+      toasts(page).getByRole("button", { name: "send it again" }),
+    ).toBeVisible();
     await toasts(page).getByRole("button", { name: "Close" }).click();
     await expect(toasts(page)).toHaveCount(0);
 

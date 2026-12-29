@@ -33,4 +33,21 @@ describe("NoRules", () => {
       screen.getByRole("link", { name: "Browse templates" }),
     ).toHaveAttribute("href", "/templates?fromFlow=1");
   });
+
+  it("stands the button and the links on one baseline", () => {
+    renderWithProviders(
+      <NoRules
+        title="No Rules yet"
+        description="Start from a template."
+        createLabel="Create rule"
+        browseLabel="Browse templates"
+        browseHref="/templates"
+        onCreate={vi.fn()}
+      />,
+    );
+
+    expect(
+      screen.getByRole("button", { name: "Create rule" }).parentElement,
+    ).toHaveClass("items-baseline");
+  });
 });

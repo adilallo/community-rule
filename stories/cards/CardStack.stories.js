@@ -107,7 +107,9 @@ export const SingleStack = {
   args: { layout: "singleStack" },
   parameters: {
     docs: {
-      description: { story: "Rows for the right half of Decisions." },
+      description: {
+        story: "Rows for the right half of Decisions, until See all.",
+      },
     },
   },
 };

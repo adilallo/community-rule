@@ -1,13 +1,9 @@
 "use client";
 
-import { useCallback, useState } from "react";
-import { usePathname, useRouter } from "next/navigation";
-import { useAuthModal } from "../../../../../contexts/AuthModalContext";
+import { useCallback } from "react";
 import { useTranslation } from "../../../../../contexts/MessagesContext";
-import {
-  duplicateUseCaseTemplate,
-  fetchAuthSession,
-} from "../../../../../../lib/create/api";
+import { useExampleRuleCopy } from "../../../../../(app)/_components/useExampleRuleCopy";
+import { duplicateUseCaseTemplate } from "../../../../../../lib/create/api";
 import type { UseCaseDetailSlug } from "../../../../../../lib/useCaseSyntheticPost";
 import type { UseCaseCompletedRuleFixture } from "../../../../../../lib/useCaseCompletedRule";
 
@@ -27,11 +23,7 @@ export function useUseCaseCompletedRuleActions({
   fixture: UseCaseCompletedRuleFixture;
   setActionBanner: (_: UseCaseCompletedRuleActionBanner | null) => void;
 }) {
-  const router = useRouter();
-  const pathname = usePathname();
-  const { openLogin } = useAuthModal();
   const t = useTranslation("pages.useCasesCompletedRule.topNav");
-  const [duplicateBusy, setDuplicateBusy] = useState(false);
 
   const copyPageLink = useCallback(async () => {
     if (typeof window === "undefined") return false;
@@ -41,7 +33,6 @@ export function useUseCaseCompletedRuleActions({
         key: "shareCopied",
         status: "positive",
         title: t("shareLinkCopiedTitle"),
-        description: t("shareLinkCopiedDescription"),
       });
       return true;
     } catch {
@@ -63,60 +54,28 @@ export function useUseCaseCompletedRuleActions({
     window.location.href = `mailto:?subject=${subject}&body=${body}`;
   }, [fixture.summary, fixture.title]);
 
-  const handleDuplicate = useCallback(async () => {
-    if (duplicateBusy) return;
+  const copyRule = useCallback(
+    (communityName: string, logoUrl: string | null) =>
+      duplicateUseCaseTemplate(slug, communityName, logoUrl),
+    [slug],
+  );
+  const onUnavailable = useCallback(() => {
+    setActionBanner({
+      key: "duplicateFailed",
+      status: "danger",
+      title: t("duplicateFailedTitle"),
+      description: t("duplicateFailedDescription"),
+    });
+  }, [setActionBanner, t]);
+  const { openCopy: startCopy, ...copy } = useExampleRuleCopy({
+    copyRule,
+    onUnavailable,
+  });
 
+  const openCopy = useCallback(() => {
     setActionBanner(null);
-    const { user } = await fetchAuthSession();
-    if (!user) {
-      openLogin({
-        nextPath:
-          pathname && pathname.length > 0
-            ? pathname
-            : `/use-cases/${slug}/rule`,
-      });
-      return;
-    }
+    return startCopy();
+  }, [setActionBanner, startCopy]);
 
-    setDuplicateBusy(true);
-    const res = await duplicateUseCaseTemplate(slug);
-    setDuplicateBusy(false);
-
-    if (res.ok === false) {
-      if (res.status === 401) {
-        openLogin({
-          nextPath:
-            pathname && pathname.length > 0
-              ? pathname
-              : `/use-cases/${slug}/rule`,
-        });
-        return;
-      }
-
-      setActionBanner({
-        key: "duplicateFailed",
-        status: "danger",
-        title: t("duplicateFailedTitle"),
-        description:
-          res.status === 404 ? t("duplicateNotFoundDescription") : res.error,
-      });
-      return;
-    }
-
-    router.push("/profile");
-  }, [
-    duplicateBusy,
-    openLogin,
-    pathname,
-    router,
-    setActionBanner,
-    slug,
-    t,
-  ]);
-
-  return {
-    copyPageLink,
-    mailtoPageLink,
-    handleDuplicate,
-  };
+  return { copyPageLink, mailtoPageLink, openCopy, ...copy };
 }

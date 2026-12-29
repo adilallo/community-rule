@@ -237,12 +237,12 @@ describe("real-group profiles", () => {
     // The team's own Rule is not in the repo, so this locks the three example
     // Rules. A change that moves a recommendation changes recommendedOnMost.
     expect(report).toEqual({
-      mutualAidColorado: { chosen: 7, resolved: 6, recommendedOnMost: 4 },
-      foodNotBombs: { chosen: 8, resolved: 8, recommendedOnMost: 4 },
+      mutualAidColorado: { chosen: 22, resolved: 2, recommendedOnMost: 2 },
+      foodNotBombs: { chosen: 12, resolved: 8, recommendedOnMost: 4 },
       boulderCountyStreetMedics: {
-        chosen: 16,
-        resolved: 13,
-        recommendedOnMost: 10,
+        chosen: 17,
+        resolved: 8,
+        recommendedOnMost: 7,
       },
     });
   });

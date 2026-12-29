@@ -7,14 +7,26 @@ export type RuleAgreementStatusCopy = {
   notYetAgreed: string;
   agreementHelper: string;
   recordAgreement: string;
+  changeAgreement: string;
   agreed: string;
   agreedOn: string;
-  penHolder: string;
+  changedSinceAgreed: string;
+  changedSinceAgreedOn: string;
+  /** Takes the place of how the community agreed once the Rule has changed. */
+  changedSinceAgreedHelper?: string;
+  recordAgreementAgain: string;
 };
 
 type RuleAgreementStatusProps = {
   agreement: RuleAgreement;
-  ownerEmail: string | null;
+  /** One line naming who can edit the Rule, written for the person reading. */
+  whoCanEdit?: string;
+  /** For the maker only: who can read the Rule, which opens Share. */
+  whoCanRead?: {
+    /** `null` until it is known. Its room is kept. */
+    words: string | null;
+    onOpen: () => void;
+  };
   canRecord: boolean;
   onRecord?: () => void;
   copy: RuleAgreementStatusCopy;
@@ -23,53 +35,74 @@ type RuleAgreementStatusProps = {
 
 export function RuleAgreementStatus({
   agreement,
-  ownerEmail,
+  whoCanEdit,
+  whoCanRead,
   canRecord,
   onRecord,
   copy,
   className = "",
 }: RuleAgreementStatusProps) {
-  const heading = agreement.recorded
-    ? agreement.date
-      ? copy.agreedOn.replace("{date}", agreement.date)
-      : copy.agreed
-    : copy.notYetAgreed;
-  const helper = agreement.recorded
-    ? agreement.how
-    : copy.agreementHelper;
-  const penLine =
-    ownerEmail && ownerEmail.length > 0
-      ? copy.penHolder.replace("{email}", ownerEmail)
-      : null;
+  const { recorded, date, how, changed } = agreement;
+  const [agreed, agreedOn] = changed
+    ? [copy.changedSinceAgreed, copy.changedSinceAgreedOn]
+    : [copy.agreed, copy.agreedOn];
+  const heading = !recorded
+    ? copy.notYetAgreed
+    : date
+      ? agreedOn.replace("{date}", () => date)
+      : agreed;
+  const helper = !recorded
+    ? copy.agreementHelper
+    : changed
+      ? (copy.changedSinceAgreedHelper ?? how)
+      : how;
+  const buttonLabel = !recorded
+    ? copy.recordAgreement
+    : changed
+      ? copy.recordAgreementAgain
+      : copy.changeAgreement;
 
   return (
     <div
-      className={`flex w-full flex-col gap-[var(--space-300)] rounded-[var(--radius-400)] border border-[var(--color-content-invert-secondary)] p-[var(--space-400)] ${className}`}
+      className={`flex w-full flex-col gap-[var(--space-400)] rounded-[var(--radius-200)] border border-[var(--color-content-invert-primary)] p-[var(--space-500)] ${className}`}
     >
-      <p className="font-bricolage text-x-small-heading text-[var(--color-content-invert-primary)]">
-        {heading}
-      </p>
-      {helper ? (
-        <p className="text-small-paragraph text-[var(--color-content-invert-secondary)]">
-          {helper}
+      <div className="flex flex-col gap-[var(--space-100)]">
+        <p className="break-words text-medium-label text-[var(--color-content-invert-primary)]">
+          {heading}
         </p>
-      ) : null}
-      {canRecord && !agreement.recorded && onRecord ? (
+        {helper ? (
+          <p className="measure-medium break-words text-small-paragraph text-[var(--color-content-invert-primary)]">
+            {helper}
+          </p>
+        ) : null}
+      </div>
+      {canRecord && onRecord ? (
         <Button
           type="button"
           buttonType="outline"
           palette="inverse"
-          size="xsmall"
+          size="small"
           className="self-start"
           onClick={onRecord}
         >
-          {copy.recordAgreement}
+          {buttonLabel}
         </Button>
       ) : null}
-      {penLine ? (
-        <p className="text-x-small-paragraph text-[var(--color-content-invert-secondary)]">
-          {penLine}
-        </p>
+      {whoCanEdit || whoCanRead ? (
+        <div className="flex flex-col gap-[var(--space-100)] text-small-paragraph text-[var(--color-content-invert-tertiary)]">
+          {whoCanEdit ? (
+            <p className="measure-small break-words">{whoCanEdit}</p>
+          ) : null}
+          {whoCanRead ? (
+            <button
+              type="button"
+              onClick={whoCanRead.onOpen}
+              className={`motion-fade relative cursor-pointer self-start rounded-[var(--radius-100)] text-left underline outline-none after:absolute after:-inset-[12px] after:content-[''] hover:opacity-90 focus-visible:shadow-[var(--shadow-focus-invert)] ${whoCanRead.words ? "" : "invisible"}`.trimEnd()}
+            >
+              {whoCanRead.words ?? "\u00a0"}
+            </button>
+          ) : null}
+        </div>
       ) : null}
     </div>
   );

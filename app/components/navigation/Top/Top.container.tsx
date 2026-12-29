@@ -4,7 +4,7 @@
  * Figma: "Navigation / Top" (5944:17779)
  */
 
-import { memo, useCallback } from "react";
+import { memo, useCallback, useState } from "react";
 import { usePathname } from "next/navigation";
 import { useAuthModal } from "../../../contexts/AuthModalContext";
 import { useTranslation } from "../../../contexts/MessagesContext";
@@ -25,10 +25,9 @@ const AVATAR_SOURCES = [
 ] as const;
 
 const NAV_LINKS = [
-  { href: "/workshops", labelKey: "navigation.workshops" },
-  { href: "/learn", labelKey: "navigation.learn" },
-  { href: "/templates", labelKey: "navigation.templates", fromTablet: true },
-  { href: "/about", labelKey: "navigation.about" },
+  { href: "/workshops", word: "workshops" },
+  { href: "/learn", word: "learn" },
+  { href: "/about", word: "about" },
 ] as const;
 
 const TopContainer = memo<TopProps>(
@@ -44,7 +43,7 @@ const TopContainer = memo<TopProps>(
     const t = useTranslation("header");
     const tHome = useTranslation("homeHeader");
 
-    const { createRuleLink, draftQuestion } = useCreateRuleLink();
+    const { createRuleLink } = useCreateRuleLink();
 
     // Log in is a link so it works before the page's scripts run.
     const handleLogInClick = useCallback(
@@ -59,58 +58,77 @@ const TopContainer = memo<TopProps>(
       [openLogin],
     );
 
-    const links: TopLink[] = NAV_LINKS.map((link) => {
-      const { href, labelKey } = link;
-      const label = t(labelKey);
+    // The outline moves on the press; the address only changes once the new
+    // page is there.
+    const [pressed, setPressed] = useState<{
+      href: string;
+      from: string;
+    } | null>(null);
+    if (pressed && pressed.from !== pathname) setPressed(null);
+    const selectedHref = pressed?.href ?? pathname;
+
+    const markPressed = (href: string) => (event: React.MouseEvent) => {
+      if (isPlainClick(event)) setPressed({ href, from: pathname });
+    };
+
+    const links: TopLink[] = NAV_LINKS.map(({ href, word }) => {
+      const label = t(`navigation.${word}`);
       return {
         href,
         label,
+        labelWidth: t(`wordWidths.${word}`),
         ariaLabel: t("ariaLabels.navigateToPage").replace("{text}", label),
-        selected: pathname === href,
-        fromTablet: "fromTablet" in link,
+        selected: selectedHref === href,
+        onClick: markPressed(href),
       };
     });
 
-    let authLink: TopLink | null = null;
+    const authWidths = {
+      logIn: t("wordWidths.logIn"),
+      profile: t("wordWidths.profile"),
+    };
+    let auth: TopLink | null = null;
     if (loggedIn && hasProfile) {
-      authLink = {
+      auth = {
         href: "/profile",
         label: t("buttons.profile"),
+        labelWidth: authWidths.profile,
         ariaLabel: t("ariaLabels.goToProfile"),
-        selected: pathname === "/profile",
+        selected: selectedHref === "/profile",
+        onClick: markPressed("/profile"),
       };
     } else if (!loggedIn && hasLogIn) {
-      authLink = {
+      auth = {
         href: "/login",
         label: t("buttons.logIn"),
+        labelWidth: authWidths.logIn,
         ariaLabel: t("ariaLabels.logInToAccount"),
-        selected: pathname === "/login",
+        selected: selectedHref === "/login",
         onClick: handleLogInClick,
       };
     }
 
     return (
-      <>
-        <TopView
-          folderTop={folderTop}
-          headerLabel={
-            folderTop
-              ? tHome("ariaLabels.homePageNavigationHeader")
-              : t("ariaLabels.mainNavigationHeader")
-          }
-          navLabel={t("ariaLabels.mainNavigation")}
-          links={links}
-          authLink={authLink}
-          createRule={{
-            label: t("buttons.createRule"),
-            ariaLabel: t("ariaLabels.createNewRule"),
-            ...createRuleLink,
-          }}
-          avatarSources={AVATAR_SOURCES}
-          schemaData={websiteJsonLd(siteOrigin)}
-        />
-        {draftQuestion}
-      </>
+      <TopView
+        folderTop={folderTop}
+        headerLabel={
+          folderTop
+            ? tHome("ariaLabels.homePageNavigationHeader")
+            : t("ariaLabels.mainNavigationHeader")
+        }
+        navLabel={t("ariaLabels.mainNavigation")}
+        links={links}
+        auth={auth}
+        authWidths={authWidths}
+        createRule={{
+          label: t("buttons.createRule"),
+          labelWidth: t("wordWidths.createRule"),
+          ariaLabel: t("ariaLabels.createNewRule"),
+          ...createRuleLink,
+        }}
+        avatarSources={AVATAR_SOURCES}
+        schemaData={websiteJsonLd(siteOrigin)}
+      />
     );
   },
 );

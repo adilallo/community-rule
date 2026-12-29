@@ -32,7 +32,7 @@ describe("AboutPage", () => {
     ).toBeInTheDocument();
     expect(
       screen.getByText(
-        "A group can choose its rules before the first fight chooses them for it.",
+        "Your group can choose its rules before its first fight.",
       ),
     ).toBeInTheDocument();
     expect(
@@ -40,6 +40,14 @@ describe("AboutPage", () => {
         name: /CommunityRule is a tool that helps groups/i,
       }),
     ).not.toBeInTheDocument();
+  });
+
+  test("lines up A good Rule stays short with the first line of its text", () => {
+    render(<AboutPage />);
+    expect(
+      screen.getByRole("heading", { name: "A good Rule stays short" })
+        .parentElement,
+    ).toHaveClass("lg:flex-row", "lg:items-baseline");
   });
 
   test("tells the study story without the old stats, books, or FAQ", () => {
@@ -74,8 +82,12 @@ describe("AboutPage", () => {
     expect(
       within(participant as HTMLElement).queryByText(/Colorado/),
     ).not.toBeInTheDocument();
-    expect(screen.getByText("How do you talk?")).toBeInTheDocument();
-    expect(screen.getByText("What happens when you disagree?")).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "How do you talk?" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "What happens when you disagree?" }),
+    ).toBeInTheDocument();
     expect(screen.getByText("9 in 10")).toBeInTheDocument();
     expect(screen.getByText("2 in 3")).toBeInTheDocument();
     expect(screen.getByText("1 in 2")).toBeInTheDocument();
@@ -106,7 +118,7 @@ describe("AboutPage", () => {
     render(<AboutPage />);
 
     expect(
-      screen.getByRole("heading", { name: "What organizers gave, we give back" }),
+      screen.getByRole("heading", { name: "We give back to the organizers who helped us" }),
     ).toBeInTheDocument();
     expect(screen.getByText(/GNU General Public License version 3/)).toBeInTheDocument();
     expect(screen.getByText(/CC BY-SA 4.0/)).toBeInTheDocument();

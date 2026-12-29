@@ -3,7 +3,7 @@
   "heroBanner": {
     "title": "Build the structure",
     "subtitle": "before you need it",
-    "description": "Settle four things early. Agree how you talk, who belongs, how you decide and what happens when you disagree. Write yours down together."
+    "description": "Settle four things early. Agree how you talk, who belongs, how you decide and what happens when you disagree. Write your answers down together."
   },
   "cardSteps": {
     "title": "Your Rule in three steps",
@@ -26,19 +26,19 @@
     "features": {
       "decisionMaking": {
         "title": "Choose how you decide",
-        "description": "Compare ways to decide, such as everyone agreeing or a majority vote."
+        "description": "Compare ways to decide, such as everyone agreeing or a majority\u00a0vote."
       },
       "valuesAlignment": {
         "title": "Name your values",
-        "description": "Pick up to six values and name what breaking each one looks like."
+        "description": "Pick up to six values and name what breaking each one looks\u00a0like."
       },
       "membershipGuidance": {
         "title": "Define membership",
-        "description": "Spell out how people join, take on roles and step away."
+        "description": "Spell out how people join, take on roles and step\u00a0away."
       },
       "conflictResolution": {
         "title": "Plan for conflict",
-        "description": "Agree on how to handle disagreement while everyone is calm."
+        "description": "Agree on how to handle disagreement while everyone is\u00a0calm."
       }
     }
   },

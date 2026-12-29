@@ -40,6 +40,7 @@ function SeedCreateFlow({ patch }: { patch: Partial<CreateFlowState> }) {
 }
 
 const SEED_ONE_PERSON = { stakeholderEmails: ["rosa@example.org"] };
+const LONG_MESSAGE = { inviteMessage: "a".repeat(499) };
 const SEED_RULE: Partial<CreateFlowState> = {
   title: "Riverside Food Shelf",
   communityContext: "We share food every Sunday.",
@@ -106,8 +107,20 @@ describe("ConfirmStakeholdersScreen", () => {
       name: /Add people by email/i,
     });
     expect(field).toHaveAttribute("autocomplete", "off");
-    expect(field).toHaveClass("field", "min-h-11");
+    expect(field).toHaveClass("field", "h-11");
   });
+
+  it.each(["Add people by email", "Message to everyone"])(
+    "draws the label %s at 16 medium",
+    (words) => {
+      render(<ConfirmStakeholdersScreen />);
+      const labels = screen.getAllByText(words, { selector: "label" });
+      for (const label of labels) {
+        expect(label).toHaveClass("text-medium-label");
+        expect(label).not.toHaveClass("sr-only");
+      }
+    },
+  );
 
   it("does not show the old draft toast", () => {
     render(<ConfirmStakeholdersScreen />);
@@ -123,6 +136,7 @@ describe("ConfirmStakeholdersScreen", () => {
     render(<ConfirmStakeholdersScreen />);
     expect(await screen.findByText("maya@example.org")).toBeInTheDocument();
     expect(screen.getByText("You")).toBeInTheDocument();
+    expect(screen.getByText("Only you so far.")).toBeInTheDocument();
     expect(screen.queryByText(/private link to read/)).not.toBeInTheDocument();
 
     await user.type(
@@ -132,7 +146,7 @@ describe("ConfirmStakeholdersScreen", () => {
     await user.click(screen.getByRole("button", { name: "Add" }));
     expect(screen.getByText("rosa@example.org")).toBeInTheDocument();
     expect(
-      screen.getByText("One person gets a private link to read the Rule."),
+      screen.getByText("One person will get an email with a private link to read the Rule."),
     ).toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: /Remove maya@example.org/i }),
@@ -180,10 +194,11 @@ describe("ConfirmStakeholdersScreen", () => {
     const field = screen.getByRole("textbox", { name: /Add people by email/i });
     await user.type(field, "kai@example.org, not-an-address{Enter}");
 
-    const stopped = field.closest<HTMLElement>(".tall\\:lg\\:sticky");
+    const stopped = field.closest<HTMLElement>(".tall\\:sticky");
     expect(stopped).toHaveClass(
-      "tall:lg:-top-[var(--space-400)]",
-      "tall:lg:bg-[var(--color-surface-default-primary)]",
+      "tall:top-0",
+      "tall:lg:-top-[var(--space-1000)]",
+      "bg-[var(--color-surface-default-primary)]",
     );
     expect(stopped).toContainElement(
       screen.getByRole("button", { name: "Add" }),
@@ -264,7 +279,7 @@ describe("ConfirmStakeholdersScreen", () => {
     field().focus();
     await user.paste("rosa@example.org, sam@example.org");
     expect(
-      screen.getByText("300 people get a private link to read the Rule."),
+      screen.getByText("300 people will get an email with a private link to read the Rule."),
     ).toBeInTheDocument();
     expect(field()).toHaveValue("sam@example.org");
     expect(
@@ -290,14 +305,14 @@ describe("ConfirmStakeholdersScreen", () => {
     );
     await screen.findByText("maya@example.org");
     expect(
-      screen.getByText("299 people get a private link to read the Rule."),
+      screen.getByText("299 people will get an email with a private link to read the Rule."),
     ).toBeInTheDocument();
     field().focus();
     await user.paste("rosa@example.org");
     await user.click(addButton());
     expect(field()).toHaveValue("");
     expect(
-      screen.getByText("300 people get a private link to read the Rule."),
+      screen.getByText("300 people will get an email with a private link to read the Rule."),
     ).toBeInTheDocument();
 
     await user.type(field(), "sam@example.org{Enter}");
@@ -318,7 +333,10 @@ describe("ConfirmStakeholdersScreen", () => {
       </>,
     );
     await screen.findByText("<dev@example.org>");
-    expect(screen.queryByText(/gets? a private link to read the Rule/)).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/private link to read the Rule/),
+    ).not.toBeInTheDocument();
+    expect(screen.getByText("Only you so far.")).toBeInTheDocument();
   });
 
   it("turns Add on with any text and returns to the field once it is empty", async () => {
@@ -353,12 +371,14 @@ describe("ConfirmStakeholdersScreen", () => {
     await screen.findByText("maya@example.org");
     field().focus();
     await user.paste("rosa@example.org, sam@example.org");
+    await user.type(field(), "ana@example.org{Enter}");
     await user.click(
-      screen.getByRole("button", { name: "Remove rosa@example.org" }),
+      screen.getByRole("button", { name: "Remove ana@example.org" }),
     );
     expect(
-      screen.getByRole("button", { name: "Remove sam@example.org" }),
+      screen.getByRole("button", { name: "Remove rosa@example.org" }),
     ).toHaveFocus();
+    await user.keyboard("{Enter}");
     await user.keyboard("{Enter}");
     expect(field()).toHaveFocus();
   });
@@ -408,7 +428,7 @@ describe("ConfirmStakeholdersScreen", () => {
   it.each([
     ["before the address in two columns", true],
     ["after the list in one", false],
-  ])("asks how people can suggest changes %s", async (_, twoColumns) => {
+  ])("asks for a message to everyone %s", async (_, twoColumns) => {
     const { matchMedia } = window;
     window.matchMedia = (query) => ({
       ...matchMedia(query),
@@ -416,21 +436,82 @@ describe("ConfirmStakeholdersScreen", () => {
     });
     try {
       render(<ConfirmStakeholdersScreen />);
-      const suggest = screen.getByRole("textbox", {
-        name: "How people can suggest changes, optional",
+      const message = screen.getByRole("textbox", {
+        name: "Message to everyone Optional",
       });
-      const order = field().compareDocumentPosition(suggest);
+      expect(message).toHaveAccessibleDescription(
+        "It goes at the top of the invitation email.",
+      );
+      const order = field().compareDocumentPosition(message);
       expect(order).toBe(
         twoColumns
           ? Node.DOCUMENT_POSITION_PRECEDING
           : Node.DOCUMENT_POSITION_FOLLOWING,
       );
-      expect(suggest).toHaveAttribute("maxlength", "200");
-      await userEvent.type(suggest, "Come on Sunday");
-      expect(suggest).toHaveValue("Come on Sunday");
+      await userEvent.type(message, "Come on{Enter}Sunday");
+      expect(message).toHaveValue("Come on\nSunday");
     } finally {
       window.matchMedia = matchMedia;
     }
+  });
+
+  it("puts each new person in the first row under You", async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <SeedCreateFlow patch={SEED_ONE_PERSON} />
+        <ConfirmStakeholdersScreen />
+      </>,
+    );
+    await screen.findByText("maya@example.org");
+    await user.type(field(), "sam@example.org{Enter}");
+    const added = screen.getByText("sam@example.org");
+    const before = (a: HTMLElement, b: HTMLElement) =>
+      Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(before(screen.getByText("maya@example.org"), added)).toBe(true);
+    expect(before(added, screen.getByText("rosa@example.org"))).toBe(true);
+    expect(added.closest(".motion-fade")).not.toBeNull();
+    expect(
+      screen.getByText("rosa@example.org").closest(".motion-fade"),
+    ).toBeNull();
+  });
+
+  it("shows everyone, however many there are", async () => {
+    const patch = {
+      stakeholderEmails: Array.from(
+        { length: 30 },
+        (_, i) => `person${i}@example.org`,
+      ),
+    };
+    render(
+      <>
+        <SeedCreateFlow patch={patch} />
+        <ConfirmStakeholdersScreen />
+      </>,
+    );
+    await screen.findByText("maya@example.org");
+    expect(screen.getAllByRole("button", { name: /^Remove / })).toHaveLength(
+      30,
+    );
+    expect(screen.queryByRole("button", { name: /show/i })).toBeNull();
+  });
+
+  it("says a message is too long before it stops taking more", async () => {
+    render(
+      <>
+        <SeedCreateFlow patch={LONG_MESSAGE} />
+        <ConfirmStakeholdersScreen />
+      </>,
+    );
+    const message = screen.getByRole("textbox", { name: /^Message/ });
+    await waitFor(() => expect(message).toHaveValue("a".repeat(499)));
+    await userEvent.type(message, "a");
+    expect(message).toBeValid();
+    await userEvent.type(message, "a");
+    expect(message).toBeInvalid();
+    expect(message).toHaveValue("a".repeat(501));
+    expect(message).toHaveAccessibleDescription("Use 500 characters or fewer.");
+    expect(message).toHaveAttribute("maxlength", "8000");
   });
 
   it("previews the start of the Rule and nothing in it can be pressed", async () => {
@@ -440,13 +521,12 @@ describe("ConfirmStakeholdersScreen", () => {
         <ConfirmStakeholdersScreen />
       </>,
     );
-    // Drawn beside the list from 1024 and under it below that; CSS hides one.
-    await waitFor(() =>
-      expect(screen.getAllByText("Riverside Food Shelf")).toHaveLength(2),
-    );
-    const caption = screen.getAllByText("What people will see")[0];
+    await screen.findByText("Riverside Food Shelf");
+    const caption = screen.getByText("What people will see");
     const preview = within(caption.parentElement as HTMLElement);
-    expect(preview.getByText("RF")).toBeInTheDocument();
+    expect(
+      preview.getByText("Riverside Food Shelf").previousElementSibling?.tagName,
+    ).toBe("svg");
     expect(
       preview.getByText("We share food every Sunday."),
     ).toBeInTheDocument();

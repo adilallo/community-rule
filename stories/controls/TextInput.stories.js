@@ -10,7 +10,7 @@ export default {
     docs: {
       description: {
         component:
-          "One-line field. Figma: `Control / Text Input` (5944:59685). Medium is 44px tall and 40px on phones; small stays 40px. Hover, focus and active come from the browser.",
+          "One-line field. Figma: `Control / Text Input` (5944:59685). Medium is 44px tall and small is 40px, at every width. Hover, focus and active come from the browser.",
       },
     },
   },

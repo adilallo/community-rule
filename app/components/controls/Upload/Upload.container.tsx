@@ -25,10 +25,15 @@ const UploadContainer = memo<UploadProps>(
     onFiles,
     statusMessage,
     fullWidth,
+    buttonSize = "large",
     className = "",
   }) => {
     const t = useTranslation("controlsChrome");
-    const uploadButtonLabel = buttonLabel ?? t("uploadButton");
+    // The address, not a yes or no, so the next picture shows at once.
+    const [failedSrc, setFailedSrc] = useState<string>();
+    const hasFailed = previewSrc !== undefined && previewSrc === failedSrc;
+    const uploadButtonLabel =
+      (hasFailed ? undefined : buttonLabel) ?? t("uploadButton");
     const [dragOver, setDragOver] = useState(false);
     const hintId = useId();
 
@@ -92,7 +97,8 @@ const UploadContainer = memo<UploadProps>(
         }
         hintId={hintId}
         uploadButtonLabel={uploadButtonLabel}
-        previewSrc={previewSrc}
+        previewSrc={hasFailed ? undefined : previewSrc}
+        onPreviewError={() => setFailedSrc(previewSrc)}
         previewAlt={previewAlt ?? t("uploadAriaLabel")}
         fileName={fileName}
         onClick={onClick}
@@ -101,6 +107,7 @@ const UploadContainer = memo<UploadProps>(
         onDrop={handleDrop}
         statusMessage={statusMessage}
         fullWidth={fullWidth}
+        buttonSize={buttonSize}
         className={className}
       />
     );

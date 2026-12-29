@@ -25,33 +25,14 @@ const svgrLoaderOptions = {
   },
 };
 
-/** Companion Umami app. Allowed even when the tracker is off so Cloudron can turn it on without a rebuild. */
-const UMAMI_ORIGIN = "https://analytics.communityrule.info";
-
-function umamiOrigins() {
-  const origins = new Set([UMAMI_ORIGIN]);
-  const src = process.env.NEXT_PUBLIC_UMAMI_SRC?.trim() ?? "";
-  if (src) {
-    try {
-      origins.add(new URL(src).origin);
-    } catch {
-      // ignore invalid tracker URLs
-    }
-  }
-  return [...origins].join(" ");
-}
-
 function contentSecurityPolicy() {
-  const umami = umamiOrigins();
-  const scriptSrc = `'self' 'unsafe-inline' ${umami}`;
-  const connectSrc = `'self' ${umami}`;
   return [
     "default-src 'self'",
-    `script-src ${scriptSrc}`,
+    "script-src 'self' 'unsafe-inline'",
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob:",
     "font-src 'self'",
-    `connect-src ${connectSrc}`,
+    "connect-src 'self'",
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",
@@ -115,6 +96,13 @@ const nextConfig = {
     minimumCacheTTL: 31536000,
     dangerouslyAllowSVG: true,
     contentSecurityPolicy: "default-src 'self'; script-src 'none'; sandbox;",
+    // Only the site's own pictures. The optimizer keeps its copies for a year
+    // and does not check who is asking, so an uploaded logo would stay readable
+    // after its Rule went private.
+    localPatterns: [
+      { pathname: "/assets/**", search: "" },
+      { pathname: "/content/**", search: "" },
+    ],
     remotePatterns: [
       {
         protocol: "http",

@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { StrictMode, useState } from "react";
 import userEvent from "@testing-library/user-event";
 import { cleanup, fireEvent } from "@testing-library/react";
 import {
@@ -121,8 +122,10 @@ describe("Share modal", () => {
     expect(
       screen.queryByRole("button", { name: /Copy link/i }),
     ).not.toBeInTheDocument();
-    expect(screen.getByText("Five more people can read it")).toBeInTheDocument();
-    expect(screen.getByText("Only the people you invite can read it.")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Show five more people" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Only people you invite")).toBeInTheDocument();
   });
 
   it("confirms a copy when the clipboard API is denied", async () => {
@@ -171,34 +174,36 @@ describe("Share modal", () => {
   it("asks for community agreement before turning a link on", async () => {
     const user = userEvent.setup();
     openShare();
-    await user.click(screen.getByRole("button", { name: /Only people you invite/i }));
-    await user.click(
-      await screen.findByRole("option", { name: "Anyone with the link" }),
-    );
+    await user.click(screen.getByRole("button", { name: "Share by link" }));
     expect(
       screen.getByText(
         "Anyone with the link can read it without logging in and pass it on. Check with your community first.",
       ),
     ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Turn on link" })).toBeDisabled();
     expect(
       screen.queryByRole("button", { name: /Copy link/i }),
     ).not.toBeInTheDocument();
+
+    const turnOn = screen.getByRole("button", { name: "Turn on link" });
+    await user.click(turnOn);
+    expect(turnOn).toHaveAccessibleDescription("Check the box above first.");
+    expect(turnOn).toHaveFocus();
+    expect(patchRuleShare).not.toHaveBeenCalled();
+
     await user.click(
       screen.getByRole("checkbox", {
         name: "Our community agreed to share this Rule",
       }),
     );
-    expect(screen.getByRole("button", { name: "Turn on link" })).toBeEnabled();
+    expect(
+      screen.queryByText("Check the box above first."),
+    ).not.toBeInTheDocument();
   });
 
   it("turns the preview link on after community agreement", async () => {
     const user = userEvent.setup();
     openShare();
-    await user.click(screen.getByRole("button", { name: /Only people you invite/i }));
-    await user.click(
-      await screen.findByRole("option", { name: "Anyone with the link" }),
-    );
+    await user.click(screen.getByRole("button", { name: "Share by link" }));
     await user.click(
       screen.getByRole("checkbox", {
         name: "Our community agreed to share this Rule",
@@ -214,36 +219,6 @@ describe("Share modal", () => {
       screen.getByRole("button", { name: "Turn off link" }),
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Copy link/i })).toBeInTheDocument();
-  });
-
-  it("keeps the link on and says so when turning the Rule private does not save", async () => {
-    vi.mocked(patchRuleShare).mockResolvedValueOnce({
-      ok: false,
-      status: 500,
-      error: "nope",
-    });
-    const user = userEvent.setup();
-    render(
-      <Share
-        isOpen
-        onClose={vi.fn()}
-        ruleId="rule-1"
-        previewSettings={sharedSettings}
-      />,
-    );
-    await user.click(
-      screen.getByRole("button", { name: /Anyone with the link/i }),
-    );
-    await user.click(
-      await screen.findByRole("option", { name: "Only people you invite" }),
-    );
-    expect(await screen.findByText(SAVE_FAILED)).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "Turn off link" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByText("Only the people you invite can read it."),
-    ).not.toBeInTheDocument();
   });
 
   it("keeps the link on and says so when turning the link off does not save", async () => {
@@ -262,39 +237,80 @@ describe("Share modal", () => {
       />,
     );
     await user.click(screen.getByRole("button", { name: "Turn off link" }));
-    const failed = await screen.findByText(SAVE_FAILED);
-    expect(failed.closest("[role=alert]")).toHaveClass("-mb-5");
+    await user.click(screen.getByRole("button", { name: "Turn off link" }));
+    expect(await screen.findByText(SAVE_FAILED)).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Turn off link" }),
     ).toHaveAccessibleDescription(SAVE_FAILED);
+    await user.click(screen.getByRole("button", { name: "Keep the link on" }));
+    expect(screen.queryByText(SAVE_FAILED)).not.toBeInTheDocument();
     expect(
       screen.getByDisplayValue("communityrule.info/r/k7f2-9qxm"),
     ).toBeInTheDocument();
   });
 
-  it("shows both access options and picks one with arrow keys", async () => {
+  it("asks before turning the link off, and Keep the link on changes nothing", async () => {
+    vi.mocked(patchRuleShare).mockResolvedValueOnce({
+      ok: true,
+      share: previewSettings,
+    });
     const user = userEvent.setup();
-    openShare();
-    const trigger = screen.getByRole("button", {
-      name: /Only people you invite/i,
-    });
-    trigger.focus();
-    await user.keyboard("{ArrowDown}");
-    const inviteOnly = await screen.findByRole("option", {
-      name: "Only people you invite",
-    });
-    const anyone = screen.getByRole("option", { name: "Anyone with the link" });
-    expect(inviteOnly).toBeVisible();
-    expect(anyone).toBeVisible();
-    expect(screen.getByRole("dialog").contains(inviteOnly)).toBe(true);
+    render(
+      <Share
+        isOpen
+        onClose={vi.fn()}
+        ruleId="rule-1"
+        previewSettings={sharedSettings}
+      />,
+    );
+    await user.click(screen.getByRole("button", { name: "Turn off link" }));
     expect(
-      trigger.getAttribute("aria-labelledby")?.split(" ").length,
-    ).toBeGreaterThan(1);
-    await user.keyboard("{ArrowDown}{Enter}");
+      screen.getByRole("heading", { name: "Turn off the link?" }),
+    ).toHaveFocus();
     expect(
       screen.getByText(
-        "Anyone with the link can read it without logging in and pass it on. Check with your community first.",
+        "The link stops working for everyone who has it. People you invited can still read the Rule.",
       ),
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Keep the link on" }));
+    expect(screen.getByRole("button", { name: "Turn off link" })).toHaveFocus();
+    expect(patchRuleShare).not.toHaveBeenCalled();
+    expect(
+      screen.getByDisplayValue("communityrule.info/r/k7f2-9qxm"),
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Turn off link" }));
+    await user.click(screen.getByRole("button", { name: "Turn off link" }));
+    expect(
+      await screen.findByText("Only people you invite"),
+    ).toBeInTheDocument();
+    expect(patchRuleShare).toHaveBeenCalledExactlyOnceWith("rule-1", "private");
+    expect(screen.getByRole("button", { name: "Share by link" })).toHaveFocus();
+  });
+
+  it("has one button beside who can read the Rule, which keeps focus", async () => {
+    const user = userEvent.setup();
+    openShare();
+    const button = screen.getByRole("button", { name: "Share by link" });
+    await user.click(button);
+    expect(button).toHaveAccessibleName("Cancel");
+    expect(button).toHaveFocus();
+    expect(screen.getByText("Only people you invite")).toBeInTheDocument();
+    await user.click(screen.getByRole("checkbox"));
+
+    await user.click(button);
+    expect(button).toHaveAccessibleName("Share by link");
+    expect(button).toHaveFocus();
+    expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+
+    await user.click(button);
+    expect(screen.getByRole("checkbox")).not.toBeChecked();
+    await user.click(screen.getByRole("checkbox"));
+    await user.click(screen.getByRole("button", { name: "Turn on link" }));
+    expect(screen.getByText("Anyone with the link")).toHaveFocus();
+    expect(
+      screen.getByRole("button", { name: "Turn off link" }),
     ).toBeInTheDocument();
   });
 
@@ -377,14 +393,11 @@ describe("Share modal", () => {
     const done = () => screen.getByRole("button", { name: "Done" });
     openShare();
     expect(done()).toHaveClass(filled);
-    await user.click(
-      screen.getByRole("button", { name: /Only people you invite/i }),
-    );
-    await user.click(
-      await screen.findByRole("option", { name: "Anyone with the link" }),
-    );
-    expect(screen.getByRole("button", { name: "Turn on link" })).toBeInTheDocument();
-    expect(done()).not.toHaveClass(filled);
+    await user.click(screen.getByRole("button", { name: "Share by link" }));
+    expect(screen.getByRole("button", { name: "Turn on link" })).toHaveClass(filled);
+    expect(
+      screen.queryByRole("button", { name: "Done" }),
+    ).not.toBeInTheDocument();
     cleanup();
 
     openShare(sharedSettings);
@@ -392,21 +405,11 @@ describe("Share modal", () => {
     expect(done()).not.toHaveClass(filled);
   });
 
-  it("leaves out the line under the select while the link is on", () => {
-    openShare(sharedSettings);
-    expect(
-      screen.queryByText(/Anyone with the link can read it/),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.queryByText("Only the people you invite can read it."),
-    ).not.toBeInTheDocument();
-  });
-
-  it("puts what a person can do on the line of their name", () => {
+  it("puts You after the owner's address, and Remove before what a person can do", () => {
     openShare();
-    const row = screen.getByText("Holds the pen").parentElement;
-    expect(row).toHaveClass("items-baseline");
-    expect(row).toContainElement(screen.getByText("You"));
+    const [owner, reader] = screen.getAllByRole("listitem");
+    expect(owner).toHaveTextContent(/name@example\.org YouCan edit$/);
+    expect(reader).toHaveTextContent(/rosa@example\.orgRemoveCan read$/);
   });
 
   it("asks before removing a reader and drops the row", async () => {
@@ -416,7 +419,9 @@ describe("Share modal", () => {
     const removeHeading = screen.getByRole("heading", {
       name: "Remove rosa@example.org?",
     });
-    expect(removeHeading).toHaveClass("break-all");
+    expect(removeHeading.lastElementChild).toHaveTextContent(
+      /^rosa@example\.org\?$/,
+    );
     expect(removeHeading).not.toHaveClass("truncate");
     expect(
       screen.getByText(
@@ -451,6 +456,56 @@ describe("Share modal", () => {
     openShare();
     expect(screen.getByText("You")).toBeInTheDocument();
     expect(screen.getAllByRole("button", { name: "Remove" })).toHaveLength(1);
+  });
+
+  it("lists everyone in place from Show five more people, and Remove comes back to the list", async () => {
+    const user = userEvent.setup();
+    openShare();
+    await user.click(
+      screen.getByRole("button", { name: "Show five more people" }),
+    );
+    expect(screen.getByText("People with access")).toHaveFocus();
+    expect(
+      screen.getByRole("heading", { name: "Share this Rule" }),
+    ).toBeInTheDocument();
+    expect(
+      screen
+        .getByRole("list", { name: "People with access" })
+        .querySelectorAll("li"),
+    ).toHaveLength(7);
+    expect(
+      screen.queryByRole("button", { name: /^Show/ }),
+    ).not.toBeInTheDocument();
+
+    const removes = () => screen.getAllByRole("button", { name: "Remove" });
+    expect(removes()).toHaveLength(6);
+    await user.click(removes().at(-1)!);
+    expect(
+      screen.getByRole("heading", { name: "Remove e@example.org?" }),
+    ).toHaveFocus();
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(removes().at(-1)).toHaveFocus();
+
+    await user.click(removes().at(-1)!);
+    await user.click(screen.getByRole("button", { name: "Remove" }));
+    expect(
+      screen.getByRole("heading", { name: "Share this Rule" }),
+    ).toHaveFocus();
+    expect(screen.queryByText("e@example.org")).not.toBeInTheDocument();
+    expect(removes()).toHaveLength(5);
+  });
+
+  it("closes the dialog on Escape with everyone listed", async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    render(
+      <Share isOpen onClose={onClose} previewSettings={previewSettings} />,
+    );
+    await user.click(
+      screen.getByRole("button", { name: "Show five more people" }),
+    );
+    await user.keyboard("{Escape}");
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   it("ends access through the share API when Remove is confirmed", async () => {
@@ -498,7 +553,7 @@ describe("Share modal", () => {
     expect(retry).toHaveAccessibleDescription(LOAD_FAILED);
     expect(screen.getByRole("button", { name: "Send invitations" })).toBeDisabled();
     expect(
-      screen.getByRole("button", { name: /Only people you invite/i }),
+      screen.getByRole("button", { name: "Share by link" }),
     ).toBeDisabled();
     vi.mocked(fetchRuleShare).mockResolvedValueOnce({
       ok: true,
@@ -506,9 +561,11 @@ describe("Share modal", () => {
     });
     fireEvent.click(retry);
     expect(await screen.findByText("Juniper Street Food Share")).toBeInTheDocument();
-    expect(
-      screen.getByRole("textbox", { name: "Add people by email" }),
-    ).toHaveFocus();
+    await waitFor(() =>
+      expect(
+        screen.getByRole("textbox", { name: "Add people by email" }),
+      ).toHaveFocus(),
+    );
     expect(
       screen.queryByRole("button", { name: "Try again" }),
     ).not.toBeInTheDocument();
@@ -520,7 +577,7 @@ describe("Share modal", () => {
     expect(dialog).toHaveClass("h-full", "md:h-auto", "md:w-[560px]");
   });
 
-  it("lists people and uses the singular leftover line", () => {
+  it("lists people and offers the one more person", () => {
     openShare({
       readers: previewSettings.readers.slice(0, 2),
     });
@@ -529,10 +586,9 @@ describe("Share modal", () => {
     ).toBeInTheDocument();
     expect(screen.getAllByRole("listitem")).toHaveLength(2);
     expect(screen.getByText("rosa@example.org")).toBeInTheDocument();
-    expect(screen.getByText("One more person can read it")).toBeInTheDocument();
     expect(
-      screen.queryByText("One more people can read it"),
-    ).not.toBeInTheDocument();
+      screen.getByRole("button", { name: "Show one more person" }),
+    ).toBeInTheDocument();
   });
 
   it("shows a loading state until access is known", async () => {
@@ -550,9 +606,10 @@ describe("Share modal", () => {
     expect(
       screen.getByRole("heading", { level: 1, name: "Share this Rule" }),
     ).toBeInTheDocument();
-    expect(screen.getByRole("status")).toHaveTextContent(
-      "Loading sharing details",
-    );
+    const status = screen.getByRole("status");
+    expect(status).toHaveTextContent("Loading sharing details");
+    expect(status).toHaveClass("sr-only");
+    expect(screen.getAllByText(/Loading/)).toEqual([status]);
     expect(screen.queryByText("Only people you invite")).not.toBeInTheDocument();
     expect(screen.queryByText("You")).not.toBeInTheDocument();
     expect(
@@ -563,31 +620,8 @@ describe("Share modal", () => {
       await screen.findByText("Juniper Street Food Share"),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: /Only people you invite/i }),
+      screen.getByRole("button", { name: "Share by link" }),
     ).toBeInTheDocument();
-  });
-
-  it("names the access list from the visible heading and keeps Escape on the menu", async () => {
-    const user = userEvent.setup();
-    const onClose = vi.fn();
-    render(
-      <Share isOpen onClose={onClose} previewSettings={previewSettings} />,
-    );
-    const trigger = screen.getByRole("button", {
-      name: /Only people you invite/i,
-    });
-    expect(trigger).not.toHaveAttribute("aria-activedescendant");
-    await user.click(trigger);
-    const listbox = await screen.findByRole("listbox", {
-      name: "Who can read this Rule",
-    });
-    expect(listbox).toBeVisible();
-    expect(listbox).toHaveAttribute("aria-activedescendant");
-    expect(trigger).not.toHaveAttribute("aria-activedescendant");
-    await user.keyboard("{Escape}");
-    expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
-    expect(onClose).not.toHaveBeenCalled();
-    expect(screen.getByRole("dialog")).toBeInTheDocument();
   });
 
   it("draws a visible focus ring on the share link field", () => {
@@ -599,9 +633,7 @@ describe("Share modal", () => {
     );
     expect(linkField).not.toBeDisabled();
     expect(linkField).toHaveAttribute("readonly");
-    expect(linkField).toHaveClass(
-      "border-[var(--color-border-default-control)]",
-    );
+    expect(linkField).toHaveClass("border-[var(--color-border-default-field)]");
     expect(linkField).toHaveClass("focus-visible:shadow-[var(--shadow-focus-default)]");
     expect(linkField).toHaveClass("text-[16px]");
     expect(linkField).toHaveClass("leading-[20px]");
@@ -681,7 +713,7 @@ describe("Share modal", () => {
       screen.getByRole("button", { name: "Copy link" }),
     ).toBeInTheDocument();
     expect(
-      screen.queryByRole("button", { name: "Turn off link" }),
+      screen.queryByRole("button", { name: /Turn off link|Share by link/ }),
     ).not.toBeInTheDocument();
   });
 
@@ -700,12 +732,7 @@ describe("Share modal", () => {
         previewSettings={previewSettings}
       />,
     );
-    await user.click(
-      screen.getByRole("button", { name: /Only people you invite/i }),
-    );
-    await user.click(
-      await screen.findByRole("option", { name: "Anyone with the link" }),
-    );
+    await user.click(screen.getByRole("button", { name: "Share by link" }));
     await user.click(screen.getByRole("checkbox"));
     const turnOn = screen.getByRole("button", { name: "Turn on link" });
     await user.click(turnOn);
@@ -728,6 +755,40 @@ describe("Share modal", () => {
     expect(screen.queryByText(words)).not.toBeInTheDocument();
     finish({ ok: false, status: 500, error: "nope" });
     expect(await screen.findByText(words)).toBeInTheDocument();
+  });
+
+  it.each([
+    ["Turn on link", "Turning on"],
+    ["Turn off link", "Turning off"],
+    ["Remove", "Removing"],
+    ["Send invitations", "Sending"],
+  ])("%s says %s while it works and keeps focus", async (name, working) => {
+    const never = () => new Promise<never>(() => undefined);
+    vi.mocked(patchRuleShare).mockImplementation(never);
+    vi.mocked(deleteRuleStakeholder).mockImplementation(never);
+    vi.mocked(addRuleStakeholder).mockImplementation(never);
+    const user = userEvent.setup();
+    render(
+      <Share
+        isOpen
+        onClose={vi.fn()}
+        ruleId="rule-1"
+        previewSettings={
+          name === "Turn off link" ? sharedSettings : previewSettings
+        }
+      />,
+    );
+    if (name === "Turn on link") {
+      await user.click(screen.getByRole("button", { name: "Share by link" }));
+      await user.click(screen.getByRole("checkbox"));
+    } else if (name === "Send invitations") {
+      await user.type(screen.getByRole("textbox"), "pat@example.org");
+    } else await user.click(screen.getByRole("button", { name }));
+    const button = screen.getByRole("button", { name });
+    await user.click(button);
+    expect(button).toHaveAttribute("aria-busy", "true");
+    await waitFor(() => expect(button).toHaveAccessibleName(working));
+    expect(button).toHaveFocus();
   });
 
   it("says beside Remove that it failed and keeps the question open", async () => {
@@ -918,6 +979,7 @@ describe("Share modal", () => {
       [502, "Invitations were not sent", true],
       [500, "internal_error", false],
       [429, "Too many invitations today", false],
+      [400, "This Rule has its 300 people", false],
     ])(
       "never shows the server's words for a %i",
       async (status, error, mailFailed) => {
@@ -931,9 +993,11 @@ describe("Share modal", () => {
         openForRule();
         await invite("pat@example.com");
         const words =
-          status === 429
-            ? "You can send up to 300 invitations a day. Ask an organizer for more."
-            : "The invitation did not send. Check your connection and try again.";
+          {
+            400: "You can invite up to 300 people to a Rule. Ask an organizer for more.",
+            429: "You can send up to 300 invitations a day. Ask an organizer for more.",
+          }[status] ??
+          "The invitation did not send. Check your connection and try again.";
         // A 500 may have mailed them, so the list is read first.
         expect(
           await screen.findByText(words, {}, { timeout: 4000 }),
@@ -1000,8 +1064,12 @@ describe("Share modal", () => {
     });
 
     it("drops an answer that comes after the dialog closed", async () => {
-      let finish: (_value: { ok: false; status: number; error: string }) => void =
-        () => undefined;
+      let finish: (_value: {
+        ok: false;
+        status: number;
+        error: string;
+        mailFailed: true;
+      }) => void = () => undefined;
       vi.mocked(addRuleStakeholder).mockImplementationOnce(
         () =>
           new Promise((resolve) => {
@@ -1020,11 +1088,483 @@ describe("Share modal", () => {
       await invite("pat@example.com");
       rerender(share(false));
       rerender(share(true));
-      await act(async () => finish({ ok: false, status: 502, error: "no" }));
+      await act(async () =>
+        finish({ ok: false, status: 502, error: "no", mailFailed: true }),
+      );
       expect(field()).toHaveValue("");
       expect(
         screen.queryByText(/The invitation did not send/),
       ).not.toBeInTheDocument();
+    });
+  });
+
+  describe("when the login has ended", () => {
+    const loggedOut = { ok: false, status: 401, error: "Unauthorized" } as const;
+    const onRequestLogin = vi.fn();
+    const onClose = vi.fn();
+
+    function openLoggedOut(settings: RuleShareSettings) {
+      onRequestLogin.mockClear();
+      onClose.mockClear();
+      render(
+        <Share
+          isOpen
+          onClose={onClose}
+          onRequestLogin={onRequestLogin}
+          ruleId="rule-1"
+          previewSettings={settings}
+        />,
+      );
+      return userEvent.setup();
+    }
+
+    async function expectLoginAndNoFailure() {
+      await waitFor(() => expect(onRequestLogin).toHaveBeenCalledTimes(1));
+      expect(onClose).not.toHaveBeenCalled();
+      expect(screen.queryByText(/try again|Unauthorized/)).toBeNull();
+    }
+
+    it("asks for it on Send invitations and keeps who is left", async () => {
+      vi.mocked(addRuleStakeholder)
+        .mockResolvedValueOnce({ ok: true })
+        .mockResolvedValueOnce(loggedOut);
+      vi.mocked(fetchRuleShare).mockResolvedValue(loggedOut);
+      const user = openLoggedOut(previewSettings);
+      const field = screen.getByRole("textbox", {
+        name: "Add people by email",
+      });
+      fireEvent.change(field, {
+        target: { value: "pat@example.com, sam@example.com, lee@example.com" },
+      });
+      await user.click(screen.getByRole("button", { name: "Send invitations" }));
+      await expectLoginAndNoFailure();
+      expect(field).toHaveValue("sam@example.com, lee@example.com");
+      expect(
+        screen.getByText("pat@example.com").closest("li"),
+      ).toHaveTextContent("Invitation sent");
+    });
+
+    it("asks for it on Remove and keeps the question open", async () => {
+      vi.mocked(deleteRuleStakeholder).mockResolvedValueOnce(loggedOut);
+      const user = openLoggedOut(previewSettings);
+      await user.click(screen.getByRole("button", { name: "Remove" }));
+      const title = screen.getByRole("heading", { level: 1 });
+      await user.click(screen.getByRole("button", { name: "Remove" }));
+      await expectLoginAndNoFailure();
+      expect(title).toHaveTextContent(/^Remove .+@.+\?$/);
+      expect(screen.getByRole("button", { name: "Remove" })).toBeEnabled();
+    });
+
+    it("asks for it on Turn on link and keeps the check", async () => {
+      vi.mocked(patchRuleShare).mockResolvedValueOnce(loggedOut);
+      const user = openLoggedOut(previewSettings);
+      await user.click(screen.getByRole("button", { name: "Share by link" }));
+      await user.click(screen.getByRole("checkbox"));
+      await user.click(screen.getByRole("button", { name: "Turn on link" }));
+      await expectLoginAndNoFailure();
+      expect(screen.getByRole("checkbox")).toBeChecked();
+    });
+
+    it("asks for it on Turn off link", async () => {
+      vi.mocked(patchRuleShare).mockResolvedValueOnce(loggedOut);
+      const user = openLoggedOut(sharedSettings);
+      await user.click(screen.getByRole("button", { name: "Turn off link" }));
+      await user.click(screen.getByRole("button", { name: "Turn off link" }));
+      await expectLoginAndNoFailure();
+    });
+
+    /** The login link opens a new tab, which starts with a new Share. */
+    async function openAfterLogin(settings: RuleShareSettings) {
+      cleanup();
+      vi.mocked(fetchRuleShare).mockReset();
+      vi.mocked(fetchRuleShare).mockResolvedValue({
+        ok: true,
+        share: settings,
+      });
+      render(<Share isOpen onClose={onClose} ruleId="rule-1" />);
+      return screen.findByRole("heading", { level: 1 });
+    }
+    const field = () =>
+      screen.getByRole("textbox", { name: "Add people by email" });
+    const typeAddress = () =>
+      fireEvent.change(field(), { target: { value: "sam@example.com" } });
+
+    it("has the typed address again after it", async () => {
+      vi.mocked(addRuleStakeholder).mockResolvedValueOnce(loggedOut);
+      const user = openLoggedOut(previewSettings);
+      typeAddress();
+      await user.click(screen.getByRole("button", { name: "Send invitations" }));
+      await expectLoginAndNoFailure();
+      await openAfterLogin(previewSettings);
+      await waitFor(() => expect(field()).toHaveValue("sam@example.com"));
+    });
+
+    it("has the checked box and the typed address again after it", async () => {
+      vi.mocked(patchRuleShare).mockResolvedValueOnce(loggedOut);
+      const user = openLoggedOut(previewSettings);
+      typeAddress();
+      await user.click(screen.getByRole("button", { name: "Share by link" }));
+      await user.click(screen.getByRole("checkbox"));
+      await user.click(screen.getByRole("button", { name: "Turn on link" }));
+      await expectLoginAndNoFailure();
+      await openAfterLogin(previewSettings);
+      expect(await screen.findByRole("checkbox")).toBeChecked();
+      expect(field()).toHaveValue("sam@example.com");
+    });
+
+    it("asks about the same person again after it", async () => {
+      vi.mocked(deleteRuleStakeholder).mockResolvedValueOnce(loggedOut);
+      const user = openLoggedOut(previewSettings);
+      await user.click(screen.getByRole("button", { name: "Remove" }));
+      await user.click(screen.getByRole("button", { name: "Remove" }));
+      await expectLoginAndNoFailure();
+      await openAfterLogin(previewSettings);
+      await waitFor(() =>
+        expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+          "Remove rosa@example.org?",
+        ),
+      );
+    });
+
+    it("asks nothing after it when the link is off already", async () => {
+      vi.mocked(patchRuleShare).mockResolvedValueOnce(loggedOut);
+      const user = openLoggedOut(sharedSettings);
+      await user.click(screen.getByRole("button", { name: "Turn off link" }));
+      await user.click(screen.getByRole("button", { name: "Turn off link" }));
+      await expectLoginAndNoFailure();
+      await openAfterLogin(previewSettings);
+      expect(
+        await screen.findByRole("button", { name: "Share by link" }),
+      ).toBeEnabled();
+    });
+
+    it("sends nothing by coming back, and keeps nothing once it is sent", async () => {
+      vi.mocked(addRuleStakeholder).mockResolvedValueOnce(loggedOut);
+      const user = openLoggedOut(previewSettings);
+      typeAddress();
+      await user.click(screen.getByRole("button", { name: "Send invitations" }));
+      await expectLoginAndNoFailure();
+      expect(localStorage).toHaveLength(1);
+      vi.mocked(addRuleStakeholder).mockClear();
+
+      // The first tab, after the login in the second: it waits for a press too.
+      vi.mocked(addRuleStakeholder).mockResolvedValue({ ok: true });
+      expect(addRuleStakeholder).not.toHaveBeenCalled();
+      await user.click(screen.getByRole("button", { name: "Send invitations" }));
+      await waitFor(() => expect(localStorage).toHaveLength(0));
+      expect(addRuleStakeholder).toHaveBeenCalledTimes(1);
+
+      await openAfterLogin(previewSettings);
+      await screen.findByText("rosa@example.org");
+      expect(field()).toHaveValue("");
+      expect(addRuleStakeholder).toHaveBeenCalledTimes(1);
+    });
+
+    it("shows another owner nothing", async () => {
+      vi.mocked(addRuleStakeholder).mockResolvedValueOnce(loggedOut);
+      const user = openLoggedOut(previewSettings);
+      typeAddress();
+      await user.click(screen.getByRole("button", { name: "Send invitations" }));
+      await expectLoginAndNoFailure();
+      await openAfterLogin({ ...previewSettings, ownerEmail: "kim@example.org" });
+      await screen.findByText("rosa@example.org");
+      expect(field()).toHaveValue("");
+      expect(localStorage).toHaveLength(0);
+    });
+
+    it("keeps nothing once Share is closed", async () => {
+      vi.mocked(addRuleStakeholder).mockResolvedValueOnce(loggedOut);
+      const user = openLoggedOut(previewSettings);
+      typeAddress();
+      await user.click(screen.getByRole("button", { name: "Send invitations" }));
+      await expectLoginAndNoFailure();
+      await user.click(screen.getByRole("button", { name: "Done" }));
+      expect(onClose).toHaveBeenCalledTimes(1);
+      await openAfterLogin(previewSettings);
+      await screen.findByText("rosa@example.org");
+      expect(field()).toHaveValue("");
+    });
+  });
+
+  describe("an answer that comes after Share was closed", () => {
+    const loggedOut = { ok: false, status: 401, error: "Unauthorized" } as const;
+    const onRequestLogin = vi.fn();
+    const TYPED = "kim@example.org";
+    const withoutRosa = previewSettings.readers.slice(1);
+    const rosaWithoutId = { ...previewSettings.readers[0], id: undefined };
+
+    type Change = {
+      press: string;
+      before: RuleShareSettings;
+      after: RuleShareSettings;
+      /** The request that waits is the read that looks for the person's id. */
+      looksUp?: true;
+    };
+    const CHANGES: Record<string, Change> = {
+      "Turn on link": {
+        press: "Turn on link",
+        before: previewSettings,
+        after: sharedSettings,
+      },
+      "Turn off link": {
+        press: "Turn off link",
+        before: sharedSettings,
+        after: previewSettings,
+      },
+      Remove: {
+        press: "Remove",
+        before: previewSettings,
+        after: { ...previewSettings, readers: withoutRosa },
+      },
+      "Remove without a known id": {
+        press: "Remove",
+        before: { ...previewSettings, readers: [rosaWithoutId, ...withoutRosa] },
+        after: previewSettings,
+        looksUp: true,
+      },
+      "Send invitations": {
+        press: "Send invitations",
+        before: previewSettings,
+        after: previewSettings,
+      },
+    };
+
+    const field = () =>
+      screen.getByRole("textbox", { name: "Add people by email" });
+    const button = (name: string) => screen.getByRole("button", { name });
+    const serverHas = (share: RuleShareSettings) =>
+      vi.mocked(fetchRuleShare).mockResolvedValue({ ok: true, share });
+    const kept = () => localStorage.getItem("createFlow.keptShare");
+
+    function Page() {
+      const [isOpen, setIsOpen] = useState(true);
+      return (
+        <>
+          <button type="button" onClick={() => setIsOpen(true)}>
+            Open again
+          </button>
+          <Share
+            isOpen={isOpen}
+            onClose={() => setIsOpen(false)}
+            onRequestLogin={onRequestLogin}
+            ruleId="rule-1"
+          />
+        </>
+      );
+    }
+
+    /** Opens Share, types an address and presses the button of `change`. */
+    async function pressAndWait(
+      { press, before, looksUp }: Change,
+      page = <Page />,
+    ) {
+      localStorage.clear();
+      onRequestLogin.mockClear();
+      serverHas(before);
+      let answer: (_value: never) => void = () => undefined;
+      const waits = () =>
+        new Promise<never>((resolve) => {
+          answer = resolve;
+        });
+      render(page);
+      await screen.findByText("rosa@example.org");
+      const user = userEvent.setup();
+      fireEvent.change(field(), { target: { value: "sam@example.org" } });
+      if (press === "Turn on link") {
+        await user.click(button("Share by link"));
+        await user.click(screen.getByRole("checkbox"));
+      } else if (press !== "Send invitations") await user.click(button(press));
+      if (looksUp) vi.mocked(fetchRuleShare).mockImplementationOnce(waits);
+      vi.mocked(patchRuleShare).mockImplementationOnce(waits);
+      vi.mocked(deleteRuleStakeholder).mockImplementationOnce(waits);
+      if (press === "Send invitations") {
+        vi.mocked(addRuleStakeholder).mockImplementationOnce(waits);
+      }
+      await user.click(button(press));
+      return {
+        user,
+        answer: (value: unknown) => act(async () => answer(value as never)),
+      };
+    }
+
+    const LEAVING = "leaving the page";
+    async function close(user: ReturnType<typeof userEvent.setup>, by: string) {
+      if (by === LEAVING) cleanup();
+      else if (by === "Escape") await user.keyboard("{Escape}");
+      else await user.click(button("Close"));
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    }
+
+    async function openAgain(user: ReturnType<typeof userEvent.setup>) {
+      await user.click(button("Open again"));
+      await screen.findByText("rosa@example.org");
+      fireEvent.change(field(), { target: { value: TYPED } });
+    }
+
+    function expectLinkOn(isOn: boolean) {
+      expect(
+        screen.getByText(isOn ? "Anyone with the link" : "Only people you invite"),
+      ).toBeInTheDocument();
+    }
+
+    const casesFor = (ways: string[]) =>
+      Object.keys(CHANGES).flatMap((name) =>
+        ways.map((by) => [name, by] as const),
+      );
+    const CLOSINGS = ["Escape", "the header"];
+    const cases = casesFor(CLOSINGS);
+    const all = casesFor([...CLOSINGS, LEAVING]);
+
+    it.each(all)("%s, closed by %s, changes nothing", async (name, by) => {
+      for (const late of ["401", "success"]) {
+        const change = CHANGES[name];
+        const { user, answer } = await pressAndWait(change);
+        await close(user, by);
+        const reads = vi.mocked(fetchRuleShare).mock.calls.length;
+        await answer(late === "401" ? loggedOut : { ok: true, share: change.after });
+        expect(fetchRuleShare).toHaveBeenCalledTimes(reads);
+        expect(kept()).toBeNull();
+        expect(onRequestLogin).not.toHaveBeenCalled();
+        expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+        if (change.looksUp) expect(deleteRuleStakeholder).not.toHaveBeenCalled();
+        cleanup();
+      }
+    });
+
+    it.each(cases)(
+      "%s, closed by %s and opened again, asks for no login after a 401",
+      async (name, by) => {
+        const change = CHANGES[name];
+        const { user, answer } = await pressAndWait(change);
+        await close(user, by);
+        await openAgain(user);
+        await answer(loggedOut);
+        expect(kept()).toBeNull();
+        expect(onRequestLogin).not.toHaveBeenCalled();
+        expect(field()).toHaveValue(TYPED);
+        expect(screen.getByText("rosa@example.org")).toBeInTheDocument();
+        expectLinkOn(change.before.visibility !== "private");
+        expect(screen.queryByText(/try again/)).not.toBeInTheDocument();
+        if (change.looksUp) expect(deleteRuleStakeholder).not.toHaveBeenCalled();
+      },
+    );
+
+    it.each(cases)(
+      "%s, closed by %s and opened again, shows what the server has after a success",
+      async (name, by) => {
+        const change = CHANGES[name];
+        const { user, answer } = await pressAndWait(change);
+        await close(user, by);
+        await openAgain(user);
+        // Someone else was invited meanwhile, which the old answer does not know.
+        const pat = { ...rosaWithoutId, id: "st-pat", email: "pat@example.org" };
+        serverHas({ ...change.after, readers: [pat] });
+        await answer({ ok: true, share: change.after });
+        expect(field()).toHaveValue(TYPED);
+        expect(onRequestLogin).not.toHaveBeenCalled();
+        if (change.looksUp) {
+          expect(deleteRuleStakeholder).not.toHaveBeenCalled();
+          expect(screen.getByText("rosa@example.org")).toBeInTheDocument();
+          return;
+        }
+        expect(await screen.findByText("pat@example.org")).toBeInTheDocument();
+        expect(screen.queryByText("rosa@example.org")).not.toBeInTheDocument();
+        expectLinkOn(change.after.visibility !== "private");
+      },
+    );
+
+    it.each(Object.keys(CHANGES))(
+      "%s still asks for a login when effects run twice, as in development",
+      async (name) => {
+        const { answer } = await pressAndWait(
+          CHANGES[name],
+          <StrictMode>
+            <Page />
+          </StrictMode>,
+        );
+        await answer(loggedOut);
+        expect(onRequestLogin).toHaveBeenCalledTimes(1);
+        expect(kept()).toContain("sam@example.org");
+      },
+    );
+
+    it("does not show a first read that is older than the change", async () => {
+      const { user, answer } = await pressAndWait(CHANGES["Turn on link"]);
+      await close(user, "Escape");
+      let answerRead: (_value: never) => void = () => undefined;
+      vi.mocked(fetchRuleShare).mockImplementationOnce(
+        () =>
+          new Promise<never>((resolve) => {
+            answerRead = resolve;
+          }),
+      );
+      await user.click(button("Open again"));
+      serverHas(sharedSettings);
+      await answer({ ok: true, share: sharedSettings });
+      await act(async () =>
+        answerRead({ ok: true, share: previewSettings } as never),
+      );
+      expectLinkOn(true);
+    });
+
+    it("leaves alone what Share opened again has kept for a login", async () => {
+      const { user, answer } = await pressAndWait(CHANGES.Remove);
+      await close(user, "Escape");
+      await openAgain(user);
+      vi.mocked(addRuleStakeholder).mockResolvedValueOnce(loggedOut);
+      await user.click(button("Send invitations"));
+      await waitFor(() => expect(onRequestLogin).toHaveBeenCalledTimes(1));
+      serverHas(CHANGES.Remove.after);
+      await answer({ ok: true });
+      await waitFor(() =>
+        expect(screen.queryByText("rosa@example.org")).not.toBeInTheDocument(),
+      );
+      expect(kept()).toContain(TYPED);
+      expect(field()).toHaveValue(TYPED);
+    });
+
+    it("Remove closed while the list is read again shows nothing of it", async () => {
+      const { user, answer } = await pressAndWait(CHANGES.Remove);
+      let answerRead: (_value: never) => void = () => undefined;
+      vi.mocked(fetchRuleShare).mockImplementationOnce(
+        () =>
+          new Promise<never>((resolve) => {
+            answerRead = resolve;
+          }),
+      );
+      await answer({ ok: true });
+      await close(user, "Escape");
+      serverHas(previewSettings);
+      await openAgain(user);
+      await act(async () =>
+        answerRead({ ok: true, share: sharedSettings } as never),
+      );
+      expectLinkOn(false);
+      expect(field()).toHaveValue(TYPED);
+    });
+
+    it("lists who was invited before Share was opened again", async () => {
+      serverHas(previewSettings);
+      let answer: (_value: { ok: true }) => void = () => undefined;
+      vi.mocked(addRuleStakeholder).mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            answer = resolve;
+          }),
+      );
+      render(<Page />);
+      await screen.findByText("rosa@example.org");
+      const user = userEvent.setup();
+      fireEvent.change(field(), { target: { value: "pat@example.org" } });
+      await user.click(button("Send invitations"));
+      await close(user, "Escape");
+      await openAgain(user);
+      const pat = { ...rosaWithoutId, id: "st-pat", email: "pat@example.org" };
+      serverHas({ ...previewSettings, readers: [pat] });
+      await act(async () => answer({ ok: true }));
+      expect(await screen.findByText("pat@example.org")).toBeInTheDocument();
+      expect(field()).toHaveValue(TYPED);
+      expect(screen.queryByText("Invitation sent")).not.toBeInTheDocument();
     });
   });
 

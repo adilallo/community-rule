@@ -20,7 +20,10 @@ const SINGLE_ANSWER_FIELDS = new Set([
   "selectedMaturityIds",
 ]);
 
-/** Joined lists stop here, or the draft could never be saved again. */
+/**
+ * Joining two lists goes no further than a person could pick. A list that is
+ * longer already, such as one from a copied Rule, keeps its length.
+ */
 const LIST_LIMITS: Record<string, number> = {
   selectedCoreValueIds: MAX_SELECTED_CORE_VALUES,
 };
@@ -144,9 +147,12 @@ function mergeField(key: string, account: unknown, page: unknown): unknown {
   if (Array.isArray(page) && Array.isArray(account)) {
     if (page.length === 0) return account;
     const isIdList = [...page, ...account].every((x) => typeof x === "string");
-    return isIdList && !SINGLE_ANSWER_FIELDS.has(key)
-      ? union(page as string[], account as string[]).slice(0, LIST_LIMITS[key])
-      : page;
+    if (!isIdList || SINGLE_ANSWER_FIELDS.has(key)) return page;
+    const limit = LIST_LIMITS[key] ?? Infinity;
+    return union(page as string[], account as string[]).slice(
+      0,
+      Math.max(limit, page.length, account.length),
+    );
   }
   if (isRecord(page) && isRecord(account)) {
     if (!YES_FIELDS.has(key)) return { ...account, ...page };

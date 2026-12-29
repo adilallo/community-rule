@@ -1,8 +1,8 @@
 import { NextRequest } from "next/server";
-import { renderToStaticMarkup } from "react-dom/server";
 import type { ReactElement } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { RULE_VISIBILITY } from "../../lib/ruleVisibility";
+import { pageMarkup } from "../utils/pageMarkup";
 
 const OWNER_EMAIL = "pen-holder@example.org";
 const getSessionUserMock = vi.fn();
@@ -45,6 +45,10 @@ vi.mock("../../lib/server/db", () => ({
 
 vi.mock("../../lib/server/session", () => ({
   getSessionUser: () => getSessionUserMock(),
+  getRuleReader: async () => ({
+    user: await getSessionUserMock(),
+    isInviteSession: false,
+  }),
 }));
 
 vi.mock("next/headers", () => ({
@@ -85,6 +89,7 @@ beforeEach(() => {
     agreementRecordedAt: null,
     agreementDate: null,
     agreementHow: null,
+    agreementChanged: false,
     user: { id: "owner-1", email: OWNER_EMAIL },
     stakeholders: [],
   };
@@ -118,9 +123,9 @@ describe("owner email on a public and featured Rule", () => {
     expect(list.status).toBe(200);
     const outputs = [
       await list.text(),
-      renderToStaticMarkup((await RulePage(params)) as ReactElement),
+      pageMarkup((await RulePage(params)) as ReactElement),
       JSON.stringify(await ruleMetadata(params)),
-      renderToStaticMarkup((await SharedRulePage(shareParams)) as ReactElement),
+      pageMarkup((await SharedRulePage(shareParams)) as ReactElement),
       JSON.stringify(await sharedRuleMetadata(shareParams)),
     ];
     for (const output of outputs) {

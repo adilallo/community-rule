@@ -78,17 +78,13 @@ describe("InputLabel – behaviour specifics", () => {
     ).toBeInTheDocument();
   });
 
-  it("applies size s styling", () => {
-    render(<InputLabel label="Test Label" size="s" />);
-    const label = screen.getByText("Test Label");
-    expect(label).toHaveClass("text-small-paragraph");
-  });
-
-  it("applies size m styling", () => {
-    render(<InputLabel label="Test Label" size="m" />);
-    const label = screen.getByText("Test Label");
-    expect(label).toHaveClass("text-medium-paragraph");
-  });
+  it.each(["s", "m"] as const)(
+    "writes the label in the medium label type at size %s",
+    (size) => {
+      render(<InputLabel label="Test Label" size={size} />);
+      expect(screen.getByText("Test Label")).toHaveClass("text-medium-label");
+    },
+  );
 
   it("applies default palette styling", () => {
     render(<InputLabel label="Test Label" palette="default" />);

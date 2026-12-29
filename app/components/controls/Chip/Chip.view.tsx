@@ -13,18 +13,18 @@ const SIZE_CLASS = {
 const PALETTE_CLASS = {
   default: {
     unselected:
-      "text-[color:var(--color-content-default-brand-primary)] outline-[var(--color-border-default-control)] hover:outline-[var(--color-border-default-brand-primary)] hover:[--edge:1.5px]",
+      "text-[color:var(--color-content-default-brand-primary)] outline-[var(--color-border-default-control)] card-edge [--card-edge:var(--color-border-default-brand-primary)]",
     selected:
-      "bg-[var(--color-surface-invert-brand-primary)] text-[color:var(--color-content-invert-primary)] outline-[var(--color-border-default-brand-primary)] hover:[--edge:1.5px]",
+      "bg-[var(--color-surface-invert-brand-primary)] text-[color:var(--color-content-invert-primary)] outline-[var(--color-border-default-brand-primary)]",
     disabled:
       "bg-[var(--color-surface-default-secondary)] text-[color:var(--color-content-invert-tertiary)] outline-transparent",
     focus: "focus-visible:shadow-[var(--shadow-focus-default)]",
   },
   inverse: {
     unselected:
-      "text-[color:var(--color-content-invert-primary)] outline-[var(--color-border-default-primary)] hover:outline-[var(--color-border-invert-brand-primary)] hover:[--edge:1.5px]",
+      "text-[color:var(--color-content-invert-primary)] outline-[var(--color-border-default-primary)] card-edge [--card-edge:var(--color-border-invert-brand-primary)]",
     selected:
-      "bg-[var(--color-surface-default-semi-opaque)] text-[color:var(--color-content-invert-primary)] outline-[var(--color-border-default-primary)] hover:outline-[var(--color-border-invert-brand-primary)] hover:[--edge:1.5px]",
+      "text-[color:var(--color-content-invert-primary)] outline-[var(--color-border-default-primary)] card-edge [--card-edge:var(--color-border-invert-brand-primary)]",
     disabled:
       "bg-[var(--color-surface-invert-tertiary)] text-[color:var(--color-content-default-tertiary)] outline-transparent",
     focus: "focus-visible:shadow-[var(--shadow-focus-invert)]",
@@ -51,7 +51,7 @@ function CustomChip({
   const iconClass = "text-[color:var(--color-content-default-brand-primary)]";
   return (
     <div
-      className={`inline-flex max-w-full items-center rounded-[var(--radius-full)] bg-[var(--color-surface-default-secondary)] [--edge:1.5px] ${EDGE_CLASS} outline-transparent hover:outline-[var(--color-border-default-brand-primary)] has-[input:focus-visible]:shadow-[var(--shadow-focus-default)] ${
+      className={`inline-flex max-w-full items-center rounded-[var(--radius-full)] bg-[var(--color-surface-default-secondary)] [--edge:1.5px] ${EDGE_CLASS} outline-transparent motion-control hover:outline-[var(--color-border-default-brand-primary)] has-[input:focus-visible]:shadow-[var(--shadow-focus-default)] ${
         size === "s"
           ? "gap-[var(--space-200)] px-[var(--space-100)] py-[3px]"
           : "gap-[var(--space-300)] px-[var(--space-150)] py-[var(--space-250)]"
@@ -81,7 +81,7 @@ function CustomChip({
         onKeyDown={onInputKeyDown}
         placeholder={typeToAddPlaceholder}
         className={`min-w-0 flex-1 border-none bg-transparent text-[color:var(--color-content-default-primary)] caret-[var(--color-content-default-brand-secondary)] outline-none placeholder:text-[color:var(--color-content-default-tertiary)] ${
-          size === "s" ? "text-x-small-paragraph" : "text-medium-paragraph"
+          size === "s" ? "text-x-small-label" : "text-medium-label"
         }`}
       />
       <Button
@@ -105,6 +105,7 @@ function ChipView(props: ChipViewProps) {
     type,
     selected,
     disabled,
+    pressableWhenDisabled,
     palette,
     size,
     className,
@@ -112,6 +113,7 @@ function ChipView(props: ChipViewProps) {
     hasWarning,
     ariaLabel,
     role,
+    isToggle,
   } = props;
 
   if (type === "custom") return <CustomChip {...props} />;
@@ -122,14 +124,19 @@ function ChipView(props: ChipViewProps) {
   return (
     <button
       type="button"
-      disabled={disabled}
+      disabled={disabled && !pressableWhenDisabled}
+      aria-disabled={(disabled && pressableWhenDisabled) || undefined}
       onClick={onClick}
       aria-label={ariaLabel}
       {...(role === "radio"
         ? { role, "aria-checked": selected }
-        : { "aria-pressed": selected })}
-      className={`inline-flex max-w-full items-center justify-center rounded-[var(--radius-full)] ${EDGE_CLASS} transition-[background-color,outline-color,color,box-shadow] duration-200 ease-in-out ${
-        disabled ? "pointer-events-none" : "cursor-pointer"
+        : { "aria-pressed": isToggle ? selected : undefined })}
+      className={`inline-flex max-w-full items-center justify-center rounded-[var(--radius-full)] ${EDGE_CLASS} motion-change ${
+        !disabled
+          ? "cursor-pointer"
+          : pressableWhenDisabled
+            ? "cursor-default forced-colors:text-[GrayText]"
+            : "pointer-events-none"
       } ${SIZE_CLASS[size]} ${paletteClass[look]} ${paletteClass.focus} ${
         selected ? "forced-colors:forced-selected" : ""
       } ${className}`}

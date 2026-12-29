@@ -45,6 +45,14 @@ import { POST } from "../../app/api/invites/rule-stakeholder/resend/route";
 
 beforeEach(() => {
   findUniqueMock.mockReset();
+  // The second read, right before the mail.
+  findUniqueMock.mockResolvedValue({
+    rule: {
+      agreementRecordedAt: null,
+      agreementDate: null,
+      agreementChanged: false,
+    },
+  });
   updateMock.mockReset();
   sendInviteMock.mockReset();
   getSessionPepperMock.mockReset();
@@ -152,6 +160,84 @@ describe("POST /api/invites/rule-stakeholder/resend", () => {
         inviterEmail: "owner@example.com",
       }),
     );
+    expect(sendInviteMock.mock.calls[0]?.[0].message).toBeUndefined();
+  });
+
+  it("mails what the Rule's record says after the new link is stored", async () => {
+    findUniqueMock.mockResolvedValueOnce({
+      id: "st-1",
+      email: "inv@example.com",
+      inviteTokenHash: "hash-old",
+      inviteExpiresAt: new Date(Date.now() - 60_000),
+      invitedBy: { email: "owner@example.com" },
+      rule: {
+        title: "Juniper Street Food Share",
+        summary: null,
+        document: {},
+        user: { email: "owner@example.com" },
+      },
+    });
+    updateMock.mockImplementationOnce(async () => {
+      findUniqueMock.mockResolvedValue({
+        rule: {
+          agreementRecordedAt: new Date("2027-04-26T00:00:00Z"),
+          agreementDate: "25 April 2027",
+          agreementChanged: true,
+        },
+      });
+    });
+
+    await POST(
+      new NextRequest("https://x.test/api/invites/rule-stakeholder/resend", {
+        method: "POST",
+        body: JSON.stringify({
+          token: "a".repeat(12),
+          email: "inv@example.com",
+        }),
+        headers: { "content-type": "application/json" },
+      }),
+      undefined,
+    );
+
+    expect(sendInviteMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        agreement: { recorded: true, date: "25 April 2027", changed: true },
+      }),
+    );
+  });
+
+  it("sends nothing to someone taken off the list in the meantime", async () => {
+    findUniqueMock.mockResolvedValueOnce({
+      id: "st-1",
+      email: "inv@example.com",
+      inviteTokenHash: "hash-old",
+      inviteExpiresAt: new Date(Date.now() - 60_000),
+      invitedBy: { email: "owner@example.com" },
+      rule: {
+        title: "Juniper Street Food Share",
+        summary: null,
+        document: {},
+        user: { email: "owner@example.com" },
+      },
+    });
+    updateMock.mockImplementationOnce(async () => {
+      findUniqueMock.mockResolvedValue(null);
+    });
+
+    const res = await POST(
+      new NextRequest("https://x.test/api/invites/rule-stakeholder/resend", {
+        method: "POST",
+        body: JSON.stringify({
+          token: "a".repeat(12),
+          email: "inv@example.com",
+        }),
+        headers: { "content-type": "application/json" },
+      }),
+      undefined,
+    );
+
+    expect(res.status).toBe(200);
+    expect(sendInviteMock).not.toHaveBeenCalled();
   });
 
   it("restores acceptedAt when sending the new link fails", async () => {

@@ -2,11 +2,18 @@ import { Old_Standard_TT } from "next/font/google";
 import localFont from "next/font/local";
 import type { ReactNode } from "react";
 import AlsoInAnthology from "../_components/AlsoInAnthology";
-import { Blank } from "../_components/WriteIn";
+import ClearPart from "../_components/ClearPart";
+import PrintPart from "../_components/PrintPart";
+import { FOCUS } from "../_components/focus";
+import { TypedBlank, TypedBox, TypedDate } from "../_components/TypedField";
 import ZineArt from "../_components/ZineArt";
-import { DrawnButton, ZineGrid } from "../_components/ZineLayout";
+import { ZineGrid } from "../_components/ZineLayout";
 import ZineLink from "../_components/ZineLink";
 import ZinePage, { zineMetadata } from "../_components/ZinePage";
+import { CASLON, OUTLINED, SOLID } from "./_components/buttons";
+import DecisionLog from "./_components/DecisionLog";
+import PlayedDrawing from "./_components/PlayedDrawing";
+import SortADecision, { type Way } from "./_components/SortADecision";
 
 const caslon = localFont({
   src: "../../../fonts/libre-caslon-condensed-latin.woff2",
@@ -21,23 +28,35 @@ const oldStandard = Old_Standard_TT({
 
 export const metadata = zineMetadata("001");
 
-const CASLON =
-  "font-[family-name:var(--font-libre-caslon-condensed)] font-normal";
-const H2 = `${CASLON} text-[length:calc(68*var(--px))] leading-[0.86] lg:text-[length:calc(145.9*var(--px))]`;
-const COLUMN = "flex flex-col gap-4 lg:col-span-7 lg:col-start-3 lg:gap-5";
+const H2 = `${CASLON} text-[length:max(68px,11.4cqw)] leading-[0.86] max-lg:text-balance lg:text-[length:calc(145.9*var(--px))]`;
+const COLUMN =
+  "flex flex-col gap-4 md:gap-5 lg:col-span-7 lg:col-start-3 lg:gap-5";
 const BAND = "bg-[#ffe800]";
-const FIELD = `${CASLON} text-[length:calc(28*var(--px))] leading-[calc(48/28)] lg:text-[length:calc(40*var(--px))] lg:leading-[1.5]`;
+const FORM = `${CASLON} text-[28px] leading-[48px] md:text-[34px] md:leading-[54px] lg:text-[length:calc(40*var(--px))] lg:leading-[1.5]`;
 const HEAD = "text-[20px] leading-[26px] font-bold";
 const LIST =
-  "mt-2 flex flex-col gap-2 text-[17px] leading-[26px] lg:text-[18px]";
+  "mt-2 flex flex-col gap-2 text-[17px] leading-[26px] md:text-[18px]";
+/** From the foot of a heading that stands on a staff to the words under it. */
+const UNDER_STAFF = "mt-[39px] md:mt-[calc(44px+2.23cqw)] lg:mt-11";
 
-const LINK =
-  "underline decoration-1 underline-offset-[0.2em] focus-visible:outline-2 focus-visible:outline-current";
+const LINK = `underline decoration-1 underline-offset-[0.2em] ${FOCUS}`;
 
-function Dollars() {
+/** What people write in the forms, in this browser. */
+const PART = "zine-001";
+const ANSWERS = "zine-001-questions";
+const LINE = "h-10 md:h-11";
+
+function Dollars({ name, label }: { name: string; label: string }) {
   return (
     <span className="whitespace-nowrap">
-      $<Blank className="w-[4em]" />
+      $
+      <TypedBlank
+        part={PART}
+        name={name}
+        label={label}
+        inputMode="decimal"
+        className={`w-[4em] ${LINE}`}
+      />
     </span>
   );
 }
@@ -51,7 +70,9 @@ function StaffHeading({ id, children }: { id?: string; children: ReactNode }) {
         alt=""
         size={[1280, 72]}
         phone={[390, 48]}
-        className="absolute inset-x-0 bottom-0"
+        tablet={[768, 60]}
+        small={[320, 48]}
+        className="absolute inset-x-0 bottom-0 max-[375px]:-bottom-[11px] md:max-lg:-bottom-[2.23cqw]"
       />
       <ZineGrid>
         <h2 id={id} className={`relative scroll-mt-8 lg:col-span-full ${H2}`}>
@@ -62,37 +83,18 @@ function StaffHeading({ id, children }: { id?: string; children: ReactNode }) {
   );
 }
 
-function Play({ className }: { className: string }) {
-  return (
-    <DrawnButton
-      className={`absolute left-5 h-[calc(44*var(--px))] w-[calc(104*var(--px))] gap-[calc(8*var(--px))] bg-black px-0 text-[length:calc(22*var(--px))] text-white lg:left-[5%] ${className} ${CASLON}`}
-    >
-      <svg viewBox="0 0 18 16" className="w-[0.82em] fill-current">
-        <path d="M18 0v16H0z" />
-      </svg>
-      Play
-    </DrawnButton>
-  );
-}
-
 function Method({
   art,
-  play = "bottom-1",
   children,
   className = "mt-11",
 }: {
   art: ReactNode;
-  /** Where the drawn button sits on a phone. */
-  play?: string;
   children: ReactNode;
   className?: string;
 }) {
   return (
     <div className={className}>
-      <div className="relative">
-        {art}
-        <Play className={`${play} lg:top-full lg:bottom-auto lg:-mt-1.5`} />
-      </div>
+      {art}
       <ZineGrid className="mt-8 lg:mt-0">
         <div className={COLUMN}>{children}</div>
       </ZineGrid>
@@ -100,26 +102,30 @@ function Method({
   );
 }
 
-const SPEEDS: { name: string; note: string; text: string }[] = [
+const WAYS: Way[] = [
   {
-    name: "Just do it.",
-    note: "just-do-it",
+    name: "Just do it",
+    file: "just-do-it",
+    lines: ["Just do it"],
     text: "Reversible and mostly yours. Restock the shelf or answer the email without asking.",
   },
   {
-    name: "Do it and tell.",
-    note: "do-it-and-tell",
-    text: "Reversible but it touches everyone. Rearrange the storage room or move the pickup by half an hour, then post the change where everyone sees it before the next shift.",
+    name: "Do it and tell",
+    file: "do-it-and-tell",
+    lines: ["Do it", "and tell"],
+    text: "Reversible but it affects everyone. Rearrange the storage room or move the pickup by half an hour, then post the change where everyone sees it before the next shift.",
   },
   {
-    name: "Ask first.",
-    note: "ask-first",
+    name: "Ask first",
+    file: "ask-first",
+    lines: ["Ask first"],
     text: "Hard to undo but it falls mostly on you or your working group, like spending that group’s budget or promising to staff a table at a partner’s event. Post what you intend and wait a few days for objections.",
   },
   {
-    name: "Decide together.",
-    note: "decide-together",
-    text: "Leases, hires, pay, the conditions for joining, removing a member and taking the city’s grant. These are hard to undo and touch everyone. Any change to the Rule belongs here too, and so does splitting a month’s aid money when more people ask than the group can cover.",
+    name: "Decide together",
+    file: "decide-together",
+    lines: ["Decide together"],
+    text: "Leases, hires, pay, the conditions for joining, removing a member and taking the city’s grant. These are hard to undo and affect everyone. Any change to the Rule belongs here too, and so does splitting a month’s aid money when more people ask than the group can cover.",
   },
 ];
 
@@ -175,8 +181,6 @@ const LOG = [
   "REVIEW ON",
 ];
 
-const LOG_COLUMNS = "lg:grid-cols-[117fr_279fr_279fr_175fr_175fr_128fr]";
-
 const TROUBLE: { name: string; text: ReactNode }[] = [
   {
     name: "Whoever has the most time.",
@@ -192,7 +196,7 @@ const TROUBLE: { name: string; text: ReactNode }[] = [
   },
   {
     name: "Consensus fatigue.",
-    text: "Four meetings to pick a logo means the group skipped the four speeds, because a logo is Do it and tell for whoever offered to draw it.",
+    text: "If it takes four meetings to pick a logo, the group never sorted the decision first. A logo is Do it and tell for whoever offered to draw it.",
   },
   {
     name: "The quiet exit.",
@@ -204,12 +208,8 @@ const TROUBLE: { name: string; text: ReactNode }[] = [
       <>
         Without a boss somebody still has to check that jobs get done, and
         checking on a friend feels like bossing. Agree ahead of time on the
-        steps for when someone does not do what they said, like the new member
-        in{" "}
-        <a href="#who-decides" className={LINK}>
-          Who decides
-        </a>{" "}
-        who keeps missing shifts.
+        steps for when someone does not do what they said, like a new member who
+        keeps missing shifts.
       </>
     ),
   },
@@ -234,37 +234,39 @@ export default function RolesYesBossesNo() {
   return (
     <ZinePage
       number="001"
-      className={`${caslon.variable} ${oldStandard.variable} font-[family-name:var(--font-old-standard)] text-[18px] leading-[27px] text-black lg:text-[20px] lg:leading-[29px]`}
+      className={`${caslon.variable} ${oldStandard.variable} font-[family-name:var(--font-old-standard)] text-[18px] leading-[27px] text-black max-lg:text-pretty md:text-[20px] md:leading-[29px]`}
     >
       {/* The words stand on the drawing, so they grow with it. */}
       <div
-        className={`relative [--u:calc(100cqw/390)] lg:[--u:calc(100cqw/1280)] ${BAND}`}
+        className={`relative [--u:calc(100cqw/320)] min-[375px]:[--u:calc(100cqw/390)] md:[--u:calc(100cqw/768)] lg:[--u:calc(100cqw/1280)] ${BAND}`}
       >
         <ZineArt
           name="001-cover"
           alt="On yellow, five staff lines run across the page. Four large notes climb them, a black triangle, a white oval, a blue square and a green diamond."
           size={[1280, 756]}
           phone={[390, 576]}
+          tablet={[768, 438]}
+          small={[320, 531]}
           first
         />
         <h1
-          className={`absolute top-[calc(14*var(--u))] left-[calc(18.3*var(--u))] text-[length:calc(86.4*var(--u))] leading-[0.97] lg:top-[calc(20*var(--u))] lg:left-[calc(60.5*var(--u))] lg:text-[length:calc(172*var(--u))] lg:leading-[0.93] ${CASLON}`}
+          className={`absolute top-[calc(14*var(--u))] left-[calc(18.3*var(--u))] text-[length:calc(86.4*var(--u))] leading-[0.97] max-[375px]:text-[length:calc(69.14*var(--u))] md:max-lg:top-[calc(12*var(--u))] md:max-lg:left-[calc(29.9*var(--u))] md:max-lg:text-[length:calc(103.2*var(--u))] md:max-lg:leading-[0.93] lg:top-[calc(20*var(--u))] lg:left-[calc(60.5*var(--u))] lg:text-[length:calc(172*var(--u))] lg:leading-[0.93] ${CASLON}`}
         >
           Roles, Yes. <br />
           Bosses, No
         </h1>
         <p
-          className={`absolute top-[calc(197.6*var(--u))] left-[calc(20*var(--u))] w-[calc(350*var(--u))] text-[length:calc(25*var(--u))] leading-[1.12] lg:top-[calc(654*var(--u))] lg:left-[calc(64*var(--u))] lg:w-[calc(480*var(--u))] lg:text-[length:calc(30*var(--u))] lg:leading-[calc(34/30)] ${CASLON}`}
+          className={`absolute top-[calc(197.6*var(--u))] left-[calc(20*var(--u))] w-[calc(350*var(--u))] text-[length:calc(25*var(--u))] leading-[1.12] max-[375px]:top-[calc(164.1*var(--u))] max-[375px]:w-[calc(280*var(--u))] md:max-lg:top-[calc(382.4*var(--u))] md:max-lg:left-[calc(32*var(--u))] md:max-lg:w-[calc(430*var(--u))] md:max-lg:text-[length:calc(22*var(--u))] md:max-lg:leading-[calc(24/22)] lg:top-[calc(654*var(--u))] lg:left-[calc(64*var(--u))] lg:w-[calc(480*var(--u))] lg:text-[length:calc(30*var(--u))] lg:leading-[calc(34/30)] ${CASLON}`}
         >
           Somebody in your group already decides. Write down who.
         </p>
-        <div className="absolute right-[calc(20*var(--u))] bottom-[calc(24*var(--u))] text-right text-[length:calc(16*var(--u))] leading-[calc(21/16)] font-bold lg:right-[calc(64*var(--u))] lg:bottom-[calc(46*var(--u))]">
+        <div className="absolute right-[calc(20*var(--u))] bottom-[calc(24*var(--u))] text-right text-[length:calc(16*var(--u))] leading-[calc(21/16)] font-bold md:max-lg:right-[calc(32*var(--u))] md:max-lg:bottom-[calc(28*var(--u))] lg:right-[calc(64*var(--u))] lg:bottom-[calc(46*var(--u))]">
           <p>By prefigure.coop</p>
           <p>CommunityRule Anthology 001</p>
         </div>
       </div>
 
-      <ZineGrid className="mt-10 lg:mt-20">
+      <ZineGrid className="mt-10 md:mt-16 lg:mt-20">
         <h2 id="who-decides" className={`scroll-mt-8 lg:col-span-full ${H2}`}>
           Who decides
         </h2>
@@ -274,10 +276,12 @@ export default function RolesYesBossesNo() {
         alt="One huge black note stands alone on an empty staff with no name beside it."
         size={[1280, 326]}
         phone={[390, 174]}
+        tablet={[768, 326]}
+        small={[320, 174]}
       />
-      <ZineGrid className="mt-12 lg:mt-16">
+      <ZineGrid className="mt-12 md:mt-16">
         <p
-          className={`text-[length:calc(34*var(--px))] leading-[calc(39/34)] lg:col-span-full lg:max-w-[1082px] lg:text-[length:calc(60*var(--px))] lg:leading-[calc(68/60)] ${CASLON}`}
+          className={`text-[34px] leading-[39px] max-lg:text-balance md:text-[46px] md:leading-[54px] lg:col-span-full lg:max-w-[1082px] lg:text-[length:calc(60*var(--px))] lg:leading-[calc(68/60)] ${CASLON}`}
         >
           Somebody decides when the food distribution starts. Somebody decides
           whether the new member who keeps missing shifts gets another chance.
@@ -290,9 +294,11 @@ export default function RolesYesBossesNo() {
         alt="Three roles sit high on a staff above a row of twelve members, and a slur runs from each role back to a member."
         size={[1280, 152]}
         phone={[390, 140]}
-        className="mt-19 lg:mt-25"
+        tablet={[768, 140]}
+        small={[320, 140]}
+        className="mt-19 md:mt-25"
       />
-      <ZineGrid className="mt-8 mb-10 lg:mb-20">
+      <ZineGrid className="mt-8 mb-10 md:mb-16 lg:mb-20">
         <div className={COLUMN}>
           <p>
             Jo Freeman saw this happen. Many women’s liberation groups of her
@@ -326,7 +332,7 @@ export default function RolesYesBossesNo() {
         </div>
       </ZineGrid>
 
-      <div className={`pt-10 pb-11 lg:pt-18 lg:pb-20 ${BAND}`}>
+      <div className={`pt-10 pb-11 md:pt-18 md:pb-20 ${BAND}`}>
         <ZineGrid>
           <h2 className={`lg:col-span-full ${H2}`}>Four speeds</h2>
         </ZineGrid>
@@ -335,6 +341,8 @@ export default function RolesYesBossesNo() {
           alt="Four note shapes climb a staff, a black triangle for Just do it, a yellow oval for Do it and tell, a blue square for Ask first and a green diamond for Decide together."
           size={[1280, 115.5]}
           phone={[390, 69.3]}
+          tablet={[768, 92.4]}
+          small={[320, 69.3]}
         />
         <ZineGrid className="mt-8">
           <div className={COLUMN}>
@@ -347,41 +355,26 @@ export default function RolesYesBossesNo() {
             <p>
               Ask how hard the decision is to undo. A rice order can change next
               week, while a lease, a hire, a public statement or a name on the
-              bank account is hard to take back. Then ask who it touches. Moving
-              one person’s shift needs fewer voices than changing everyone’s
-              pay.
+              bank account is hard to take back. Then ask who it affects. Fewer
+              people need a say in moving one person’s shift than in changing
+              everyone’s pay.
             </p>
           </div>
         </ZineGrid>
       </div>
-      <ZineGrid className="mt-9 lg:mt-[82px]">
-        <ul className="flex flex-col gap-7 pr-6 lg:col-span-5 lg:mt-[66px]">
-          {SPEEDS.map(({ name, note, text }) => (
-            <li key={name} className="flex gap-4 lg:gap-6">
-              <ZineArt
-                name={`001-note-${note}`}
-                alt=""
-                size={[56, 56]}
-                phone={[40, 40]}
-                className="max-w-10 shrink-0 lg:max-w-14"
-              />
-              <p>
-                <strong>{name}</strong> {text}
-              </p>
-            </li>
-          ))}
-        </ul>
-        <ZineArt
-          name="001-sort-a-decision"
-          alt="A grid of four fields sorts a decision by how hard it is to undo and who it touches. Just do it holds one note, Ask first holds three, Do it and tell holds five and Decide together holds a tall stem crowded with notes."
-          size={[564, 864]}
-          phone={[350, 604]}
-          className="mt-[50px] max-w-[564px] lg:col-span-6 lg:col-start-6 lg:mt-0"
-        />
-      </ZineGrid>
+      <SortADecision
+        ways={WAYS}
+        answers={{
+          undo: ["REVERSIBLE", "HARD TO UNDO"],
+          who: ["MOSTLY YOURS", "AFFECTS EVERYONE"],
+        }}
+        alt="A grid of four fields sorts a decision by how hard it is to undo and who it affects. Just do it holds one note, Ask first holds three, Do it and tell holds five and Decide together holds a tall stem crowded with notes."
+        clear="Clear"
+        className="mt-9 md:mt-18 lg:mt-[82px]"
+      />
 
-      <ZineGrid className="mt-14 lg:mt-24">
-        <h2 className={`max-lg:max-w-[4.6em] lg:col-span-10 ${H2}`}>
+      <ZineGrid className="mt-14 md:mt-20 lg:mt-24">
+        <h2 className={`max-md:max-w-[4.6em] lg:col-span-10 ${H2}`}>
           In an emergency anyone acts
         </h2>
       </ZineGrid>
@@ -390,6 +383,8 @@ export default function RolesYesBossesNo() {
         alt="A black triangle marks the moment someone acts, then a slur leads to a yellow oval within a day and another to a green diamond at the next meeting."
         size={[1280, 266]}
         phone={[390, 198]}
+        tablet={[768, 274]}
+        small={[320, 198]}
       />
       <dl className="sr-only">
         <dt>0 H</dt>
@@ -399,7 +394,7 @@ export default function RolesYesBossesNo() {
         <dt>NEXT MEETING</dt>
         <dd>Review what happened.</dd>
       </dl>
-      <ZineGrid className="mt-8">
+      <ZineGrid className="mt-8 md:max-lg:mt-3">
         <div className={COLUMN}>
           <p>
             Suppose a pipe bursts over the pantry on a Sunday. The member with
@@ -413,60 +408,95 @@ export default function RolesYesBossesNo() {
           <p>
             Ordinary spending needs dollar amounts too. For example, any member
             can spend up to fifty dollars from petty cash without asking, as
-            long as they keep the receipt. Up to five hundred dollars takes two
-            other members agreeing in the group’s chat thread, and anything over
-            five hundred goes to the full meeting. Read the numbers aloud once a
-            year and raise them when prices rise.
+            long as they keep the receipt. Spending up to five hundred dollars
+            needs two other members to agree in the group’s chat thread, and
+            anything over five hundred goes to the full meeting. Read the
+            numbers aloud once a year and raise them when prices rise.
           </p>
         </div>
-        <div className="mt-12 mb-10 lg:col-span-9 lg:col-start-3 lg:mb-20">
+        <div className="mt-12 mb-10 md:mb-16 lg:col-span-9 lg:col-start-3 lg:mb-20">
           <h3
-            className={`text-[length:calc(52*var(--px))] leading-[calc(56/52)] lg:text-[length:calc(64*var(--px))] lg:leading-[1.125] ${CASLON}`}
+            className={`text-[52px] leading-[56px] md:text-[64px] md:leading-[72px] lg:text-[length:calc(64*var(--px))] lg:leading-[1.125] ${CASLON}`}
           >
             Our numbers
           </h3>
-          <div className={`mt-[7px] ${FIELD}`}>
+          <div className={`mt-[7px] ${FORM}`}>
             <p>
-              Anyone can spend up to <Dollars /> from petty cash.
+              Anyone can spend up to{" "}
+              <Dollars name="petty-cash" label="Dollars from petty cash" /> from
+              petty cash.
             </p>
             <p>
-              Up to <Dollars /> takes <Blank className="w-[2em]" /> members
-              agreeing in the thread.
+              Up to <Dollars name="agreement" label="Dollars with agreement" />{" "}
+              takes{" "}
+              <TypedBlank
+                part={PART}
+                name="members"
+                label="How many members"
+                inputMode="numeric"
+                className={`w-[2em] ${LINE}`}
+              />{" "}
+              members agreeing in the thread.
             </p>
             <p>
-              Over <Dollars /> goes to the full meeting.
+              Over{" "}
+              <Dollars
+                name="full-meeting"
+                label="Dollars before the full meeting"
+              />{" "}
+              goes to the full meeting.
             </p>
             <p>
-              In an emergency anyone can spend up to <Dollars /> and must tell
-              the group within <Blank className="w-[2em]" /> hours.
+              In an emergency anyone can spend up to{" "}
+              <Dollars name="emergency" label="Dollars in an emergency" /> and
+              must tell the group within{" "}
+              <TypedBlank
+                part={PART}
+                name="hours"
+                label="Hours"
+                inputMode="numeric"
+                className={`w-[2em] ${LINE}`}
+              />{" "}
+              hours.
             </p>
             <p>
-              Agreed <Blank kind="date" />
+              Agreed{" "}
+              <TypedDate
+                part={PART}
+                name="agreed"
+                label="Agreed"
+                className={LINE}
+              />
             </p>
           </div>
         </div>
       </ZineGrid>
 
-      <div className={`pt-10 pb-11 lg:pt-18 lg:pb-20 ${BAND}`}>
+      <div className={`pt-10 pb-11 md:pt-18 md:pb-20 ${BAND}`}>
         <StaffHeading>
-          <span className="block max-lg:max-w-[3.4em]">
-            Ways to decide <br className="max-lg:hidden" />
+          <span className="block max-md:max-w-[3.4em]">
+            Ways to decide <br className="max-md:hidden" />
             together
           </span>
         </StaffHeading>
-        <ZineGrid className="mt-[39px] lg:mt-11">
+        <ZineGrid className={UNDER_STAFF}>
           <p className="lg:col-span-7 lg:col-start-3">
             Most groups mix these. Write down which one you use for what.
           </p>
         </ZineGrid>
         <Method
-          play="bottom-5"
           art={
-            <ZineArt
-              name="001-consensus"
+            <PlayedDrawing
+              name="consensus"
               alt="Green diamonds start far apart on the staff and draw closer in each repeat until four share one line and one rests to stand aside."
-              size={[1280, 282]}
-              phone={[390, 252]}
+              play="Play"
+              title="Consensus"
+              labels={[
+                "Someone brings a proposal.",
+                "amend until everyone can live with it",
+                "stand aside",
+                "Everyone can live with it. One stands aside.",
+              ]}
             />
           }
         >
@@ -475,11 +505,11 @@ export default function RolesYesBossesNo() {
             amends it until everyone can live with it, though a member who still
             disagrees can stand aside or block. Standing aside says “I will not
             help and I will not stop you,” while a block says “This crosses a
-            line for the whole group.” Consensus leaves no outvoted side. Keep
+            line for the whole group.” With consensus nobody gets outvoted. Keep
             it for decisions that only work when everyone is behind them, such
             as the group’s purpose and its name. Joining follows the conditions
             written in the Rule, so one block cannot keep a newcomer out.
-            Removal has its own vote in{" "}
+            Removing a member takes a separate vote, explained under{" "}
             <a href="#trouble" className={LINK}>
               Trouble
             </a>
@@ -494,14 +524,20 @@ export default function RolesYesBossesNo() {
         </Method>
       </div>
       <Method
-        className="mt-10 lg:mt-16"
-        play="bottom-2.5"
+        className="mt-10 md:mt-16"
         art={
-          <ZineArt
-            name="001-consent"
+          <PlayedDrawing
+            name="consent"
             alt="A proposal starts as a yellow oval, an objection lifts it to a blue square and it lands as a green diamond, with a dashed line ahead for the review date."
-            size={[1280, 256]}
-            phone={[390, 244]}
+            play="Play"
+            title="Consent"
+            labels={[
+              "good enough for now",
+              "safe enough to try",
+              "REVIEW DATE",
+              "an objection improves it",
+              "The test, in writing.",
+            ]}
           />
         }
       >
@@ -518,13 +554,17 @@ export default function RolesYesBossesNo() {
         </p>
       </Method>
       <Method
-        play="bottom-2"
         art={
-          <ZineArt
-            name="001-do-ocracy"
+          <PlayedDrawing
+            name="do-ocracy"
             alt="One note says what someone plans to do, a pause leaves room for a concern and then seven notes run upward without stopping."
-            size={[1280, 216]}
-            phone={[390, 228]}
+            play="Play"
+            title="Do-ocracy"
+            labels={[
+              "say it where everyone can see it",
+              "anyone can raise a concern",
+              "if nobody does, go ahead",
+            ]}
           />
         }
       >
@@ -542,13 +582,13 @@ export default function RolesYesBossesNo() {
         </p>
       </Method>
       <Method
-        play="top-0"
         art={
-          <ZineArt
-            name="001-circles"
+          <PlayedDrawing
+            name="circles"
             alt="Notes from the whole group run along a staff that loops into three circles, each with its own notes, and three notes report back at the end."
-            size={[1280, 874]}
-            phone={[390, 422]}
+            play="Play"
+            title="Delegating to circles"
+            labels={["the whole group", "a circle", "a circle", "report back"]}
           />
         }
       >
@@ -568,18 +608,23 @@ export default function RolesYesBossesNo() {
         <p>
           Delegation fits finance, finding candidates for a new hire, the
           pickups in a food group and, in a tenant union, dealings with the
-          landlord. Send two to the landlord, because a member who goes alone
-          becomes the one the landlord pressures. The two agree to nothing on
-          the call and report back to the members.
+          landlord. Send two members to the landlord, because a member who goes
+          alone becomes the one the landlord pressures. The two agree to nothing
+          on the spot and report back to the members.
         </p>
       </Method>
       <Method
         art={
-          <ZineArt
-            name="001-voting"
+          <PlayedDrawing
+            name="voting"
             alt="Eight filled squares stand high on the staff for yes and four empty squares sit low for no."
-            size={[1280, 246]}
-            phone={[390, 204]}
+            play="Play"
+            title="Voting"
+            labels={[
+              "yes",
+              "a majority or a two-thirds share carries it",
+              "no",
+            ]}
           />
         }
       >
@@ -600,11 +645,11 @@ export default function RolesYesBossesNo() {
       </Method>
       <Method
         art={
-          <ZineArt
-            name="001-rotation"
+          <PlayedDrawing
+            name="rotation"
             alt="The same four shapes play in four bars and each bar starts with a different shape."
-            size={[1280, 160]}
-            phone={[390, 180]}
+            play="Play"
+            title="Rotation and lot"
           />
         }
       >
@@ -621,31 +666,55 @@ export default function RolesYesBossesNo() {
       </Method>
       <ZineGrid className="mt-12">
         <div className="lg:col-span-9 lg:col-start-3">
-          <ul className={FIELD}>
+          <ul className={FORM}>
             {Array.from({ length: 6 }, (_, line) => (
               <li key={line} className="flex items-baseline gap-[0.3em]">
                 <span className="shrink-0">We use</span>
-                <Blank className="w-0 grow-2" />
+                <TypedBox
+                  part={PART}
+                  name={`method-${line}`}
+                  label={`Method ${line + 1}`}
+                  className="w-0 grow-2 border-b-[1.5px] border-black"
+                  textClassName="px-1.5 pt-[0.2em] leading-[1.1]"
+                />
                 <span>for</span>
-                <Blank className="w-0 grow-3" />
+                <TypedBox
+                  part={PART}
+                  name={`decision-${line}`}
+                  label={`Kind of decision ${line + 1}`}
+                  className="w-0 grow-3 border-b-[1.5px] border-black"
+                  textClassName="px-1.5 pt-[0.2em] leading-[1.1]"
+                />
               </li>
             ))}
           </ul>
-          <div className="mt-[18px] flex flex-col leading-[44px] text-[17px] lg:flex-row lg:gap-11">
+          <div className="mt-[18px] flex flex-col text-[17px] leading-[44px] md:flex-row md:gap-11">
             <p>
-              WRITTEN <Blank kind="date" />
+              WRITTEN{" "}
+              <TypedDate
+                part={PART}
+                name="written"
+                label="Written"
+                className="h-[26px]"
+              />
             </p>
             <p>
-              REVIEWED <Blank kind="date" />
+              REVIEWED{" "}
+              <TypedDate
+                part={PART}
+                name="reviewed"
+                label="Reviewed"
+                className="h-[26px]"
+              />
             </p>
           </div>
         </div>
       </ZineGrid>
 
-      <div className="mt-13 lg:mt-24">
+      <div className="mt-13 md:mt-20 lg:mt-24">
         <StaffHeading>The meeting</StaffHeading>
       </div>
-      <ZineGrid className="mt-[39px] lg:mt-11">
+      <ZineGrid className={UNDER_STAFF}>
         <div className={COLUMN}>
           <p>
             <strong>Bring proposals.</strong> What to do about the storage unit
@@ -674,7 +743,7 @@ export default function RolesYesBossesNo() {
             className="sr-only"
             aria-label="Six bars of music, one for each round. The first holds three open notes and the last holds one large green diamond, the decision."
           />
-          <ol className="grid grid-cols-2 gap-y-7 text-[17px] leading-[22px] lg:grid-cols-[168fr_153fr_221fr_160fr_267fr_183fr] lg:text-[18px] lg:leading-[24px]">
+          <ol className="grid grid-cols-2 gap-y-7 text-[17px] leading-[22px] md:max-lg:grid-cols-[44fr_40fr_58fr] md:text-[18px] md:leading-[24px] lg:grid-cols-[168fr_153fr_221fr_160fr_267fr_183fr]">
             {ROUNDS.map((round, index) => (
               <li key={round}>
                 <ZineArt
@@ -693,6 +762,16 @@ export default function RolesYesBossesNo() {
                     )[index]
                   }
                   phone={[175, 99]}
+                  tablet={
+                    (
+                      [
+                        [218, 143],
+                        [198, 143],
+                        [288, 143],
+                      ] as const
+                    )[index % 3]
+                  }
+                  small={[140, 99]}
                 />
                 <p className="mt-3 pr-3.5">
                   <strong aria-hidden="true">{index + 1}</strong> {round}
@@ -702,7 +781,7 @@ export default function RolesYesBossesNo() {
           </ol>
         </div>
       </ZineGrid>
-      <ZineGrid className="mt-14 lg:mt-12">
+      <ZineGrid className="mt-14 md:mt-19 lg:mt-12">
         <div className={COLUMN}>
           <p>
             Between meetings the group’s chat thread can decide too. Give the
@@ -720,9 +799,9 @@ export default function RolesYesBossesNo() {
           </p>
         </div>
       </ZineGrid>
-      <ZineGrid className="mt-12 lg:mt-16">
+      <ZineGrid className="mt-12 md:mt-16">
         <h3 className="font-bold lg:col-span-full">Signals for the thread.</h3>
-        <ul className="mt-2 grid grid-cols-2 gap-y-8 text-[16px] leading-[20px] lg:col-span-full lg:mt-3 lg:grid-cols-3 lg:gap-y-12 lg:text-[18px] lg:leading-[24px]">
+        <ul className="mt-2 grid grid-cols-2 gap-y-8 text-[16px] leading-[20px] max-lg:text-wrap md:mt-3 md:grid-cols-3 md:gap-y-12 md:text-[18px] md:leading-[24px] lg:col-span-full">
           {SIGNALS.map(({ art, alt, name, rest }) => (
             <li key={art}>
               <ZineArt
@@ -730,8 +809,10 @@ export default function RolesYesBossesNo() {
                 alt={alt}
                 size={[384, 180]}
                 phone={[175, 120]}
+                tablet={[235, 180]}
+                small={[140, 120]}
               />
-              <p className="mt-0.5 max-w-[300px] pr-3 lg:mt-1">
+              <p className="mt-0.5 max-w-[300px] pr-3 md:mt-1">
                 <strong>{name}</strong>
                 {rest}
               </p>
@@ -739,7 +820,7 @@ export default function RolesYesBossesNo() {
           ))}
         </ul>
       </ZineGrid>
-      <ZineGrid className="mt-12 lg:mt-18">
+      <ZineGrid className="mt-12 md:mt-18">
         <p className="lg:col-span-7 lg:col-start-3">
           <strong>Keep a decision log.</strong> Give each decision one line in a
           shared document, with the date, what the group decided and why, who
@@ -749,58 +830,14 @@ export default function RolesYesBossesNo() {
           the people named to hear conflicts. The log records only that they
           decided.
         </p>
-        <div className="mt-12 mb-10 lg:col-span-full lg:mb-20">
-          <dl
-            className={`grid grid-cols-2 gap-x-4 border-black pt-2.5 text-[13px] leading-[18px] max-lg:border-b-2 max-lg:pb-3 lg:gap-x-0 lg:border-b lg:pt-0 lg:text-[14px] ${LOG_COLUMNS}`}
-          >
-            {LOG.map((column, index) => (
-              <div
-                key={column}
-                className={`max-lg:mb-1 lg:border-black lg:not-first:border-l ${
-                  index === 1 || index === 2
-                    ? "max-lg:col-span-2"
-                    : index === 0 || index === 5
-                      ? "max-lg:col-span-2 max-lg:w-[calc(50%-8px)]"
-                      : ""
-                }`}
-              >
-                <dt
-                  className={`lg:h-7 lg:border-b-2 lg:border-black ${index ? "lg:pl-2.5" : ""}`}
-                >
-                  {column}
-                </dt>
-                <dd className="h-9 border-black max-lg:border-b lg:h-14">
-                  <span className="sr-only">
-                    <Blank />
-                  </span>
-                </dd>
-              </div>
-            ))}
-          </dl>
-          <div aria-hidden="true" className="max-lg:hidden">
-            {[2, 3, 4].map((row) => (
-              <div
-                key={row}
-                className={`grid border-b border-black ${LOG_COLUMNS}`}
-              >
-                {LOG.map((column) => (
-                  <span
-                    key={column}
-                    className="h-14 border-black not-first:border-l"
-                  />
-                ))}
-              </div>
-            ))}
-          </div>
-          <DrawnButton
-            className={`mt-6 w-[125px] border border-black text-[22px] ${CASLON}`}
-          >
-            Add a line
-          </DrawnButton>
-        </div>
+        <DecisionLog
+          columns={LOG}
+          add="Add a line"
+          className="mt-12 mb-10 md:mb-16 lg:col-span-full lg:mb-20"
+        />
       </ZineGrid>
 
-      <div className={`pt-10 pb-11 lg:pt-18 lg:pb-20 ${BAND}`}>
+      <div className={`pt-10 pb-11 md:pt-18 md:pb-20 ${BAND}`}>
         <ZineGrid>
           <h2 id="trouble" className={`scroll-mt-8 lg:col-span-full ${H2}`}>
             Trouble
@@ -811,8 +848,10 @@ export default function RolesYesBossesNo() {
           alt="Six ovals play in the first bar, four in the second and three in the third, and the same three black ones are in every bar."
           size={[1280, 117]}
           phone={[390, 70.2]}
+          tablet={[768, 93.6]}
+          small={[320, 70.2]}
         />
-        <ZineGrid className="mt-8 gap-y-4 lg:gap-y-11">
+        <ZineGrid className="mt-8 gap-y-4 md:gap-y-5 lg:gap-y-11">
           {TROUBLE.map(({ name, text }) => (
             <p key={name} className="lg:contents">
               <strong className="lg:col-span-4 lg:-mt-0.5 lg:font-[family-name:var(--font-libre-caslon-condensed)] lg:text-[length:calc(34*var(--px))] lg:leading-[calc(36/34)] lg:font-normal">
@@ -829,7 +868,9 @@ export default function RolesYesBossesNo() {
         alt="Three black flags on tall stems stand lower with each step. The fourth bar holds only a rest."
         size={[1280, 452]}
         phone={[390, 464]}
-        className="mt-10 lg:mt-16"
+        tablet={[768, 460]}
+        small={[320, 464]}
+        className="mt-10 md:mt-16"
       />
       <ol className="sr-only">
         <li>A reminder.</li>
@@ -860,43 +901,51 @@ export default function RolesYesBossesNo() {
         </div>
       </ZineGrid>
 
-      <div className="mt-14 lg:mt-24">
+      <div className="mt-14 md:mt-20 lg:mt-24">
         <StaffHeading>One page</StaffHeading>
       </div>
-      <ZineGrid className="mt-[63px] mb-10 lg:mt-17 lg:mb-20">
-        <h3
-          className={`text-[length:calc(27*var(--px))] leading-[calc(32/27)] lg:col-span-9 lg:col-start-3 lg:text-[length:calc(32*var(--px))] lg:leading-[calc(38/32)] ${CASLON}`}
-        >
-          Answer these together on one page. That page is your Rule.
-        </h3>
-        <ol className="mt-8 border-t-2 border-black text-[18px] leading-[26px] lg:col-span-9 lg:col-start-3 lg:text-[20px]">
-          {QUESTIONS.map((question, index) => (
-            <li
-              key={question}
-              className="flex gap-0 border-b border-black pt-3.5 pb-[63px] lg:min-h-[81px] lg:pb-3.5"
-            >
-              <strong aria-hidden="true" className="w-8 shrink-0 lg:w-10">
-                {index + 1}
-              </strong>
-              <span className="lg:max-w-[377px]">{question}</span>
-              <span className="sr-only">
-                <Blank />
-              </span>
-            </li>
-          ))}
-        </ol>
-        <div
-          aria-hidden="true"
-          className={`mt-7 mb-14 flex gap-4 text-[22px] lg:col-span-9 lg:col-start-3 ${CASLON}`}
-        >
-          <DrawnButton className="w-[81px] bg-black text-white">
-            Print
-          </DrawnButton>
-          <DrawnButton className="w-[86px] border border-black">
-            Clear
-          </DrawnButton>
+      <ZineGrid className="mt-[63px] mb-10 md:mt-[calc(68px+2.23cqw)] md:mb-16 lg:mt-17 lg:mb-20">
+        <div id="one-page" className="lg:col-span-9 lg:col-start-3">
+          <h3
+            className={`text-[27px] leading-[32px] md:text-[32px] md:leading-[38px] lg:text-[length:calc(32*var(--px))] lg:leading-[calc(38/32)] ${CASLON}`}
+          >
+            Answer these together on one page. That page is your Rule.
+          </h3>
+          <ol className="mt-8 border-t-2 border-black leading-[26px]">
+            {QUESTIONS.map((question, index) => (
+              <li
+                key={question}
+                className="border-b border-black md:grid md:grid-cols-2 md:gap-x-6"
+              >
+                <label
+                  htmlFor={`question-${index + 1}`}
+                  className="flex pt-3 md:py-3.5"
+                >
+                  <strong aria-hidden="true" className="w-8 shrink-0 md:w-10">
+                    {index + 1}
+                  </strong>
+                  {question}
+                </label>
+                <TypedBox
+                  part={ANSWERS}
+                  name={String(index + 1)}
+                  id={`question-${index + 1}`}
+                  className="min-h-16 md:min-h-[70px]"
+                  textClassName="pt-1.5 pb-1.5 pl-8 md:px-1.5 md:py-3.5"
+                />
+              </li>
+            ))}
+          </ol>
+          <div className="mt-7 flex gap-4 print:hidden">
+            <PrintPart target="one-page" className={SOLID}>
+              Print
+            </PrintPart>
+            <ClearPart part={ANSWERS} target="one-page" className={OUTLINED}>
+              Clear
+            </ClearPart>
+          </div>
         </div>
-        <div className={COLUMN}>
+        <div className={`mt-14 ${COLUMN}`}>
           <p>
             Tape the page to the wall where the group meets, or pin it to the
             top of the thread. Read it aloud to the next person who joins, write
@@ -916,17 +965,23 @@ export default function RolesYesBossesNo() {
         </div>
       </ZineGrid>
 
-      <div className={`pt-10 pb-11 lg:pt-18 lg:pb-20 ${BAND}`}>
-        <div className="relative">
-          <ZineArt
-            name="001-new-britain"
-            alt="The melody of New Britain in four shape notes, with a triangle, an oval and a square for its steps."
-            size={[1280, 701]}
-            phone={[390, 652]}
-          />
-          <Play className="bottom-0" />
-        </div>
-        <ZineGrid className="mt-[77px] gap-y-12 lg:mt-[18px]">
+      <div className={`pt-10 pb-11 md:pt-18 md:pb-20 ${BAND}`}>
+        <ZineArt
+          name="001-ending"
+          alt="The four note shapes stand on one line one after another, then all four share one stem before the final bar."
+          size={[1280, 295]}
+          phone={[390, 183]}
+          tablet={[768, 274]}
+          small={[320, 183]}
+        />
+        <PlayedDrawing
+          name="new-britain"
+          alt="The melody of New Britain in four shape notes, with a triangle, an oval and a square for its steps."
+          play="Play"
+          title="New Britain"
+          className="mt-14"
+        />
+        <ZineGrid className="mt-14 gap-y-12 md:max-lg:grid-cols-2 md:max-lg:gap-x-6">
           <div className="lg:col-span-4">
             <h3 className={HEAD}>Read.</h3>
             <ul className={LIST}>
@@ -974,14 +1029,18 @@ export default function RolesYesBossesNo() {
             <AlsoInAnthology
               number="001"
               headingClassName={HEAD}
-              listClassName="mt-2 flex flex-col gap-2 text-[17px] leading-[30px] lg:text-[18px]"
+              listClassName="mt-2 flex flex-col gap-2 text-[17px] leading-[30px] md:text-[18px]"
             />
           </div>
           <div className="lg:col-span-6">
             <p
-              className={`text-[length:calc(32*var(--px))] leading-[1.125] ${CASLON}`}
+              className={`text-[32px] leading-[36px] lg:text-[length:calc(32*var(--px))] lg:leading-[1.125] ${CASLON}`}
             >
-              Write your Rule at communityrule.info.
+              Write your Rule at{" "}
+              <a href="https://communityrule.info" className={LINK}>
+                communityrule.info
+              </a>
+              .
             </p>
             <h3 className={`mt-8 ${HEAD}`}>Colophon.</h3>
             <div className={LIST}>

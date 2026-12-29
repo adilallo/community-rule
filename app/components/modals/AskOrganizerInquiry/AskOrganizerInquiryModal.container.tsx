@@ -2,7 +2,7 @@
 
 /**
  * Figma: Overlay / Modal / Ask an Organizer (22078:587823)
- * Sent 25032:48584, send failed 25032:48642
+ * Sent 25032:48584, send failed 25032:48642, leave question 26167:486418
  */
 
 import {
@@ -42,6 +42,7 @@ const AskOrganizerInquiryModalContainer = memo<AskOrganizerInquiryModalProps>(
         questionLabel: t("questionLabel"),
         questionPlaceholder: t("questionPlaceholder"),
         submitButton: t("submitButton"),
+        submitting: t("submitting"),
         closeAfterSuccess: t("closeAfterSuccess"),
         successTitle: t("successTitle"),
         successDescription: t("successDescription"),
@@ -67,6 +68,13 @@ const AskOrganizerInquiryModalContainer = memo<AskOrganizerInquiryModalProps>(
     const { requestClose, confirmDialog } = useAskBeforeClosing(
       !success && message.trim() !== "",
       onClose,
+      {
+        title: t("leaveTitle"),
+        description: t("leaveDescription"),
+        proceedText: t("leaveProceed"),
+        cancelText: t("leaveCancel"),
+        keepLast: true,
+      },
     );
     const close = useCallback(() => {
       if (!submitting) void requestClose();
@@ -120,9 +128,11 @@ const AskOrganizerInquiryModalContainer = memo<AskOrganizerInquiryModalProps>(
 
         const trimmedEmail = email.trim().toLowerCase();
         const trimmedMessage = message.trim();
-        const emailProblem = trimmedEmail.includes("@")
-          ? t("emailInvalid")
-          : t("emailMissingAt");
+        const emailProblem = !trimmedEmail
+          ? t("emailMissing")
+          : trimmedEmail.includes("@")
+            ? t("emailInvalid")
+            : t("emailMissingAt");
         const emailBad =
           !EMAIL_PATTERN.test(trimmedEmail) ||
           trimmedEmail.length > ORGANIZER_INQUIRY_EMAIL_MAX;

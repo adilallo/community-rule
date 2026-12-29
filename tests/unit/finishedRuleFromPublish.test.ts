@@ -16,15 +16,15 @@ const origin = "https://communityrule.info";
 const filledCards: CreateFlowState = {
   title: "Oak Park Commons",
   communityContext: "Neighbors who share tools.",
-  selectedCoreValueIds: ["adaptability", "care", "solidarity"],
+  selectedCoreValueIds: ["adaptability", "community-care", "solidarity"],
   coreValuesChipsSnapshot: [
     { id: "adaptability", label: "Adaptability", state: "selected" },
-    { id: "care", label: "Care", state: "selected" },
+    { id: "community-care", label: "Community care", state: "selected" },
     { id: "solidarity", label: "Solidarity", state: "selected" },
   ],
   coreValueDetailsByChipId: {
     adaptability: { meaning: "We look after each other.", signals: "" },
-    care: { meaning: "We share the load.", signals: "" },
+    "community-care": { meaning: "We share the load.", signals: "" },
     solidarity: { meaning: "We show up.", signals: "" },
   },
   selectedCommunicationMethodIds: ["signal"],
@@ -103,7 +103,7 @@ describe("finished Rule from publish", () => {
 
     expect(byCategory.Values).toEqual([
       "Adaptability",
-      "Care",
+      "Community care",
       "Solidarity",
     ]);
     expect(byCategory.Communication).toEqual(["Signal"]);
@@ -116,7 +116,7 @@ describe("finished Rule from publish", () => {
       ?.entries.find((entry) => entry.title === "Adaptability");
     expect(adaptability?.body).toBe("We look after each other.");
     expect(JSON.stringify(published.document)).not.toContain(
-      "We acknowledge a tension with Reliability",
+      "We change course when the situation changes",
     );
 
     const md = markdownFor(filledCards);
@@ -125,14 +125,60 @@ describe("finished Rule from publish", () => {
     expect(md).toContain("### Majority rule");
     expect(md).toContain("### Conflict ladder");
     expect(md).toContain("### Adaptability");
-    expect(md).not.toContain("We acknowledge a tension with Reliability");
+    expect(md).not.toContain("We change course when the situation changes");
 
     expect(inviteRuleCountsLabel(published.document)).toBe(
-      "3 VALUES AND 4 CARDS",
+      "3 VALUES AND 4 AGREEMENTS",
     );
     expect(inviteRuleCountsSpoken(published.document)).toBe(
-      "three values and four cards",
+      "three values and four agreements",
     );
+  });
+
+  it("prints values in the order of the values step, and keeps the stored order", () => {
+    const ownId = "00000000-0000-4000-8000-000000000101";
+    // The last value picked stands first in the draft.
+    const picked = [
+      { id: "solidarity", label: "Solidarity" },
+      { id: ownId, label: "Tool care" },
+      { id: "adaptability", label: "Adaptability" },
+      { id: "community-care", label: "Community care" },
+    ];
+    const state: CreateFlowState = {
+      ...filledCards,
+      selectedCoreValueIds: picked.map(({ id }) => id),
+      coreValuesChipsSnapshot: picked.map((value) => ({
+        ...value,
+        state: "selected",
+      })),
+    };
+    const shown = ["Tool care", "Adaptability", "Community care", "Solidarity"];
+    const titles = (document: unknown) =>
+      parsePublishedDocumentForCommunityRuleDisplay(document)
+        .find((section) => section.categoryName === "Values")
+        ?.entries.map((entry) => entry.title);
+    const { document } = publish(state);
+
+    expect(titles(document)).toEqual(shown);
+    expect(
+      [...markdownFor(state).matchAll(/^### (.+)$/gm)]
+        .map(([, title]) => title)
+        .slice(0, 4),
+    ).toEqual(shown);
+    expect(
+      (document.coreValues as Array<{ chipId: string }>).map(
+        ({ chipId }) => chipId,
+      ),
+    ).toEqual(picked.map(({ id }) => id));
+    // An older Rule names its values by number: 2 is Accountability.
+    expect(
+      titles({
+        coreValues: [
+          { chipId: "2", label: "Accountability", meaning: "", signals: "" },
+          { chipId: ownId, label: "Tool care", meaning: "", signals: "" },
+        ],
+      }),
+    ).toEqual(["Tool care", "Accountability"]);
   });
 
   it("prints a title-only custom card on the finished Rule and RULE.md", () => {
@@ -161,7 +207,7 @@ describe("finished Rule from publish", () => {
     expect(md).toContain("### S13 comms card");
     expect(md).toContain("### Majority rule");
     expect(inviteRuleCountsLabel(published.document)).toBe(
-      "3 VALUES AND 4 CARDS",
+      "3 VALUES AND 4 AGREEMENTS",
     );
   });
 

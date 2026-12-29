@@ -70,7 +70,7 @@ describe("Create flow communication-methods page", () => {
     ).not.toBeInTheDocument();
 
     expect(
-      within(dialogAgain).queryByRole("button", { name: "More options" }),
+      within(dialogAgain).queryByRole("button", { name: /options/i }),
     ).not.toBeInTheDocument();
   });
 
@@ -278,7 +278,7 @@ describe("Create flow communication-methods page", () => {
     expect(textarea).toHaveValue("Enter norms here");
   });
 
-  test("opening Create modal for custom policy shows its choices and lets them go", async () => {
+  test("opening Create modal for custom policy shows its choices and lets a tap leave one out", async () => {
     const user = userEvent.setup();
     const initial = {
       selectedCommunicationMethodIds: [CUSTOM_POLICY_ID],
@@ -308,15 +308,14 @@ describe("Create flow communication-methods page", () => {
     await user.click(
       within(dialog).getByRole("button", { name: "Choose channels" }),
     );
-    expect(
-      within(dialog).getByRole("button", { name: "Remove Alpha" }),
-    ).toBeEnabled();
-    await user.click(
-      within(dialog).getByRole("button", { name: "Remove Beta" }),
-    );
-    expect(
-      within(dialog).queryByRole("button", { name: "Remove Beta" }),
-    ).not.toBeInTheDocument();
+    const alpha = within(dialog).getByRole("button", { name: "Alpha" });
+    const beta = within(dialog).getByRole("button", { name: "Beta" });
+    expect(alpha).toHaveAttribute("aria-pressed", "true");
+    expect(beta).toHaveAttribute("aria-pressed", "true");
+
+    await user.click(beta);
+    expect(beta).toHaveAttribute("aria-pressed", "false");
+    expect(alpha).toHaveAttribute("aria-pressed", "true");
   });
 
   test("editing custom policy field blocks updates draft state after Save", async () => {

@@ -1,11 +1,13 @@
 import { Hedvig_Letters_Sans, Hedvig_Letters_Serif } from "next/font/google";
 import type { ReactNode } from "react";
 import AlsoInAnthology from "../_components/AlsoInAnthology";
-import { Blank } from "../_components/WriteIn";
+import { TypedBox } from "../_components/TypedField";
 import ZineArt from "../_components/ZineArt";
 import { ZineGrid } from "../_components/ZineLayout";
 import ZineLink from "../_components/ZineLink";
 import ZinePage, { zineMetadata } from "../_components/ZinePage";
+import ListenFor from "./_components/ListenFor";
+import Ring from "./_components/Ring";
 
 const serif = Hedvig_Letters_Serif({
   subsets: ["latin"],
@@ -22,17 +24,27 @@ export const metadata = zineMetadata("003");
 
 const SERIF = "font-[family-name:var(--font-hedvig-serif)] font-normal";
 const TITLE = `scroll-mt-8 text-[#ff5e1f] tracking-[-0.045em] ${SERIF}`;
-const H2 = `text-[length:calc(43*var(--px))] leading-[0.975] lg:text-[length:calc(68*var(--px))] ${TITLE}`;
-const HUGE = `text-[length:calc(62.4*var(--px))] leading-[0.88] lg:text-[length:calc(192*var(--px))] lg:leading-[0.86] ${TITLE}`;
-const LARGE = `text-[length:calc(25*var(--px))] leading-[1.32] tracking-[-0.015em] lg:text-[length:calc(36*var(--px))] lg:leading-[1.306] ${SERIF}`;
+const H2 = `text-[43px] leading-[42px] text-balance lg:text-[length:calc(68*var(--px))] lg:leading-[0.975] ${TITLE}`;
+const HUGE = `leading-[0.88] lg:text-[length:calc(192*var(--px))] lg:leading-[0.86] ${TITLE}`;
+const LARGE = `text-[25px] leading-[33px] tracking-[-0.015em] lg:text-[length:calc(36*var(--px))] lg:leading-[1.306] ${SERIF}`;
 const LABEL = `text-[21px] leading-[27px] lg:text-[28px] lg:leading-9 ${SERIF}`;
 const HEAD = `text-[22px] leading-[29px] ${SERIF}`;
 const CAPTION = "text-[15px] leading-[22px] lg:text-[17px] lg:leading-[25px]";
-const SECTION = "mt-16 lg:mt-28";
-const TEXT = "flex flex-col gap-[19.5px] lg:gap-[21px]";
-const TWO = "grid gap-x-12 gap-y-[19.5px] lg:grid-cols-2";
+const SECTION = "mt-16 md:mt-20 lg:mt-28";
+/** Running text keeps a readable line between the phone and the columns. */
+const MEASURE = "md:max-lg:max-w-[561px]";
+const TEXT = `flex flex-col gap-[19.5px] lg:gap-[21px] ${MEASURE}`;
+const TWO = "grid gap-x-12 gap-y-5 md:max-lg:*:max-w-[561px] lg:grid-cols-2";
+/** The knitting beside a text ends where the text does, whatever the width. */
+const CUT =
+  "relative max-lg:[&>img]:absolute max-lg:[&>img]:h-full max-lg:[&>img]:object-cover max-lg:[&>img]:object-top";
+const ANSWER =
+  "border-b border-current text-[18px] leading-7 font-[family-name:var(--font-hedvig-sans)]";
 const LINK =
   "underline decoration-1 underline-offset-[0.2em] focus-visible:outline-2 focus-visible:outline-current";
+
+const RING =
+  "A closed ring of knitting in purple. Orange yarn is worked into it, one for each new person, and the ring stays closed.";
 
 const COUNTER_WORDS = [
   "CLIENTS",
@@ -71,24 +83,24 @@ export default function IntegratingNewMembersWithoutDilution() {
   return (
     <ZinePage
       number="003"
-      className={`${serif.variable} ${sans.variable} font-[family-name:var(--font-hedvig-sans)] text-[17px] leading-[26px] text-[#5b3f9e] lg:text-[18px] lg:leading-[28px]`}
+      className={`${serif.variable} ${sans.variable} font-[family-name:var(--font-hedvig-sans)] text-[17px] leading-[26px] text-[#5b3f9e] max-lg:text-pretty lg:text-[18px] lg:leading-[28px]`}
     >
-      <div className="relative flex flex-col [--u:var(--px)] lg:[--u:calc(100cqw/1280)]">
-        <div className="z-10 px-5 pt-7 lg:absolute lg:top-[calc(43.5*var(--u))] lg:left-[calc(64*var(--u))] lg:p-0">
+      <div className="relative flex flex-col [--u:calc(100cqw/1280)]">
+        <div className="z-10 px-5 pt-7 md:px-8 lg:absolute lg:top-[calc(43.5*var(--u))] lg:left-[calc(64*var(--u))] lg:p-0">
           <h1
-            className={`text-[length:calc(46.8*var(--u))] leading-[1.04] lg:text-[length:calc(76.8*var(--u))] ${TITLE}`}
+            className={`text-[12cqw] leading-[1.04] text-balance lg:text-[length:calc(76.8*var(--u))] ${TITLE}`}
           >
-            Integrating <br />
-            New Members <br />
+            Integrating <br className="max-lg:hidden" />
+            New Members <br className="max-lg:hidden" />
             Without Dilution
           </h1>
           <p
-            className={`mt-[19px] w-[calc(300*var(--u))] text-[length:calc(24*var(--u))] leading-[1.245] tracking-[-0.02em] lg:mt-[calc(30*var(--u))] lg:w-[calc(360*var(--u))] lg:text-[length:calc(33*var(--u))] ${SERIF}`}
+            className={`mt-[18px] w-[300px] max-w-full text-[24px] leading-[30px] tracking-[-0.02em] lg:mt-[calc(30*var(--u))] lg:w-[calc(360*var(--u))] lg:text-[length:calc(33*var(--u))] lg:leading-[1.245] ${SERIF}`}
           >
             If new people can water your group down, what was it made of?
           </p>
           <p
-            className={`mt-3.5 text-[length:calc(18*var(--u))] leading-[1.385] lg:mt-[calc(22*var(--u))] lg:text-[length:calc(21*var(--u))] ${SERIF}`}
+            className={`mt-3.5 text-[18px] leading-[25px] lg:mt-[calc(22*var(--u))] lg:text-[length:calc(21*var(--u))] lg:leading-[1.385] ${SERIF}`}
           >
             By prefigure.coop <br />
             CommunityRule Anthology 003
@@ -99,6 +111,8 @@ export default function IntegratingNewMembersWithoutDilution() {
           alt="A round piece of knitting grown out from its middle in purple. Orange yarn from a new ball joins at the edge and winds in toward the middle, turning a third, darker color where the two are held together."
           size={[1280, 640]}
           phone={[390, 403.8]}
+          tablet="wide"
+          className="md:max-lg:mt-1.5"
           first
         />
       </div>
@@ -124,10 +138,7 @@ export default function IntegratingNewMembersWithoutDilution() {
       </ZineGrid>
 
       <ZineGrid className={SECTION}>
-        <h2 className={`lg:col-span-full ${H2}`}>
-          The counter <br className="lg:hidden" />
-          and the ladder
-        </h2>
+        <h2 className={`lg:col-span-full ${H2}`}>The counter and the ladder</h2>
         <div className={`mt-[26px] lg:col-span-full lg:mt-9 ${TWO}`}>
           <div className={TEXT}>
             <p>
@@ -162,8 +173,10 @@ export default function IntegratingNewMembersWithoutDilution() {
         <ZineArt
           name="003-concentrate"
           alt="A strip of knitting whose yarn gets thinner stitch by stitch until only hairs are left."
-          size={[1280, 151.8]}
-          phone={[390, 130.7]}
+          size={[1280, 95.8]}
+          phone={[390, 60.7]}
+          tablet="wide"
+          className="mt-[26px] mb-11 lg:mt-3"
         />
         <ZineGrid>
           <p className={`lg:col-span-full ${LABEL}`}>CULTURE</p>
@@ -171,8 +184,10 @@ export default function IntegratingNewMembersWithoutDilution() {
         <ZineArt
           name="003-culture"
           alt="A strip of knitting that gets deeper from left to right as orange yarn is worked in. It gets darker as it grows."
-          size={[1280, 255.2]}
-          phone={[390, 152.9]}
+          size={[1280, 243.2]}
+          phone={[390, 126.9]}
+          tablet="wide"
+          className="mt-[26px] lg:mt-3"
         />
         <ZineGrid>
           <figcaption className={`mt-[18px] lg:col-span-full ${CAPTION}`}>
@@ -184,18 +199,18 @@ export default function IntegratingNewMembersWithoutDilution() {
 
       <ZineGrid className={SECTION}>
         <h2 className={`lg:col-span-full ${H2}`}>
-          Sort your <br className="lg:hidden" />
-          culture before <br className="lg:hidden" />
-          you defend it
+          Sort your culture before you defend it
         </h2>
         <figure className="mt-[26px] lg:col-span-full lg:mt-9">
-          <div className="grid grid-cols-[84px_minmax(0,1fr)] grid-rows-[minmax(218px,auto)_minmax(270px,auto)_minmax(192px,auto)] gap-x-[22px] lg:grid-cols-[300px_minmax(0,600px)] lg:grid-rows-3 lg:gap-x-18">
+          <div className="grid grid-cols-[84px_minmax(0,1fr)] gap-x-[22px] max-lg:*:[p]:pb-9 min-[375px]:max-md:grid-rows-[minmax(218px,auto)_minmax(270px,auto)_minmax(192px,auto)] md:max-lg:*:max-w-[561px] lg:grid-cols-[300px_minmax(0,600px)] lg:grid-rows-3 lg:gap-x-18">
             <ZineArt
               name="003-scarf"
               alt="One scarf in three parts, a loose fringe, a patterned middle and a firm ribbed end."
               size={[300, 708]}
               phone={[84, 680]}
-              className="row-span-3"
+              tablet={[84, 368]}
+              small={[84, 940]}
+              className={`row-span-3 ${CUT}`}
             />
             <p className="lg:pt-2.5">
               <Lead>Habit.</Lead> Most of the culture is habit. The meeting
@@ -236,12 +251,16 @@ export default function IntegratingNewMembersWithoutDilution() {
           alt="Stitches on a needle. The first ones carry finished cloth and the last ones are new orange loops just cast on."
           size={[537.6, 791]}
           phone={[390, 196]}
-          className="lg:absolute lg:top-0 lg:right-0 lg:w-[42cqw]"
+          tablet={[768, 196]}
+          small={[320, 196]}
+          className="lg:absolute lg:top-0 lg:right-0 lg:w-[min(42cqw,537.6px)]"
         />
         <ZineGrid className="mt-10 lg:mt-0">
-          <h2 id="who-counts-as-everyone" className={`lg:col-span-full ${H2}`}>
-            Who counts <br />
-            as everyone
+          <h2
+            id="who-counts-as-everyone"
+            className={`lg:col-span-full lg:max-w-[564px] ${H2}`}
+          >
+            Who counts as everyone
           </h2>
           <div className={`mt-[26px] lg:col-span-6 lg:mt-9 ${TEXT}`}>
             <p>
@@ -272,11 +291,8 @@ export default function IntegratingNewMembersWithoutDilution() {
         </ZineGrid>
       </div>
 
-      <ZineGrid className="mt-32 lg:mt-28">
-        <h2 className={`lg:col-span-full ${H2}`}>
-          How the <br className="lg:hidden" />
-          counter gets in
-        </h2>
+      <ZineGrid className="mt-32 md:mt-40 lg:mt-28">
+        <h2 className={`lg:col-span-full ${H2}`}>How the counter gets in</h2>
         <div className={`mt-[26px] lg:col-span-full lg:mt-9 ${TWO}`}>
           <div className={TEXT}>
             <p>
@@ -293,25 +309,44 @@ export default function IntegratingNewMembersWithoutDilution() {
           <p>
             Sometimes the counter comes with the food. A food bank sends a sheet
             every neighbor must sign. Food from TEFAP, the federal emergency
-            food program that stocks many food banks, often requires that sheet.
-            Other times a new member brings it, and it sounds like good sense.
-            “Can we keep politics out of it?” “How do you know they really need
-            it?” “Could we track who comes and show the funders the impact?”
+            food program that stocks many food banks, needs a record of who got
+            it. Federal rules do not require a signature but your state or food
+            bank may, so ask for the shortest form. Other times a new member
+            brings it, and it sounds like good sense. “Can we keep politics out
+            of it?” “How do you know they really need it?” “Could we track who
+            comes and show the funders the impact?”
           </p>
         </div>
       </ZineGrid>
       <figure className="mt-12">
         <ZineArt
-          name="003-counter"
+          name="003-staff"
           alt="A few balls of yarn sit behind a flat band of knitting. One of them is orange. Many more balls of yarn wait in line on the other side."
-          size={[1280, 647.4]}
-          phone={[390, 549.9]}
+          size={[1280, 142]}
+          phone={[390, 90]}
+          tablet={[768, 142]}
+          small={[320, 90]}
         />
-        <ul className="sr-only">
+        <ul
+          className={`flex flex-wrap gap-x-3.5 gap-y-3 bg-[url(/content/blog/zines/003-band.svg)] bg-size-[5%] px-5 py-[22px] text-[20px] leading-[26px] md:bg-size-[calc(100%/52)] lg:justify-center lg:gap-x-10 lg:gap-y-7 lg:px-[max(64px,calc((100cqw-1312px)/2))] lg:py-12 lg:text-[30px] lg:leading-[38px] print:[print-color-adjust:exact] ${SERIF}`}
+        >
           {COUNTER_WORDS.map((word) => (
-            <li key={word}>{word}</li>
+            <li
+              key={word}
+              className="border-2 border-current bg-white px-3 pt-1 pb-1.5 whitespace-nowrap lg:px-5 lg:pt-[7px] lg:pb-2.5"
+            >
+              {word}
+            </li>
           ))}
         </ul>
+        <ZineArt
+          name="003-queue"
+          alt=""
+          size={[1280, 89.4]}
+          phone={[390, 63.9]}
+          tablet={[768, 60]}
+          small={[320, 55.3]}
+        />
         <ZineGrid>
           <figcaption
             className={`mt-3.5 text-[18.6px] leading-none tracking-[-0.015em] lg:col-span-full lg:text-[21.1px] ${SERIF}`}
@@ -321,11 +356,8 @@ export default function IntegratingNewMembersWithoutDilution() {
         </ZineGrid>
       </figure>
 
-      <ZineGrid className="mt-[67px] lg:mt-[116px]">
-        <h2 className={`lg:col-span-full ${H2}`}>
-          Listen for <br className="lg:hidden" />
-          the counter
-        </h2>
+      <ZineGrid className="mt-[67px] md:mt-[83px] lg:mt-[116px]">
+        <h2 className={`lg:col-span-full ${H2}`}>Listen for the counter</h2>
         <div className={`mt-[26px] lg:col-span-full lg:mt-9 ${TWO}`}>
           <p>
             Questions like these can put somebody on the far side of the
@@ -344,20 +376,26 @@ export default function IntegratingNewMembersWithoutDilution() {
 
       <section className={SECTION}>
         <figure>
-          <div className="relative grid place-items-center [--u:calc(100cqw/390)] lg:[--u:calc(100cqw/1280)]">
-            <ZineArt
-              name="003-ring"
-              alt="A closed ring of knitting in purple. Orange yarn is worked into it, one for each new person, and the ring stays closed."
-              size={[1280, 870]}
-              phone={[390, 585]}
-            />
+          <Ring
+            alt={RING}
+            drawing={
+              <ZineArt
+                name="003-ring"
+                alt={RING}
+                size={[1280, 870]}
+                phone={[390, 585]}
+                tablet={[768, 1152]}
+                small={[320, 480]}
+              />
+            }
+          >
             <h2
-              className={`absolute text-[length:calc(52*var(--u))] leading-[0.88] lg:text-[length:calc(112*var(--u))] lg:leading-[0.84] ${TITLE}`}
+              className={`absolute text-[52px] leading-[46px] pb-2.5 lg:text-[length:calc(112cqw/12.8)] lg:leading-[0.84] ${TITLE}`}
             >
               Keep <br />
               the ring
             </h2>
-          </div>
+          </Ring>
           <ZineGrid>
             <figcaption className={`mt-5 lg:col-span-full ${CAPTION}`}>
               fig. 3. The ring. A ring has no top and no far side.
@@ -371,12 +409,8 @@ export default function IntegratingNewMembersWithoutDilution() {
                 <Lead>Whoever eats can join in deciding.</Lead> Send a food box
                 home with everyone, whether they worked or not, and tell them
                 which tasks are open and when the group meets to decide who gets
-                what. Coming to that meeting is the first step across the edge
-                from{" "}
-                <a href="#who-counts-as-everyone" className={LINK}>
-                  Who counts as everyone
-                </a>
-                .
+                what. Coming to that meeting is their first step toward having a
+                say.
               </p>
               <p>
                 <Lead>Take people at their word.</Lead> Ask what they need.
@@ -408,7 +442,7 @@ export default function IntegratingNewMembersWithoutDilution() {
         </ZineGrid>
       </section>
 
-      <ZineGrid className="mt-16 lg:mt-27">
+      <ZineGrid className="mt-16 md:mt-20 lg:mt-27">
         <div className="grid grid-cols-[100px_minmax(0,1fr)] gap-x-5 lg:col-span-full lg:grid-cols-[230px_minmax(0,421fr)_minmax(0,405fr)] lg:grid-rows-[auto_1fr] lg:gap-x-12">
           <figure className="row-span-2">
             <figcaption
@@ -423,8 +457,11 @@ export default function IntegratingNewMembersWithoutDilution() {
               phone={[100, 622]}
             />
           </figure>
-          <h2 id="the-ladder" className={`lg:col-span-2 lg:pl-4 ${HUGE}`}>
-            The <br />
+          <h2
+            id="the-ladder"
+            className={`max-lg:text-[16cqw] lg:col-span-2 lg:pl-4 ${HUGE}`}
+          >
+            The <br className="md:max-lg:hidden" />
             ladder
           </h2>
           <div className={`mt-[34px] lg:mt-[51px] lg:pl-4 ${TEXT}`}>
@@ -515,15 +552,21 @@ export default function IntegratingNewMembersWithoutDilution() {
             the slide is not fate and a co-op can climb back.
           </p>
         </div>
-        <figure className="mt-9 lg:col-span-5 lg:col-start-8">
+        <figure className="mt-9 md:max-lg:mt-7 lg:col-span-5 lg:col-start-8">
           <dl
             className={`flex flex-col gap-[26px] text-[23px] leading-7 ${SERIF}`}
           >
             {["MANDATE", "TERM", "REPORT-BACK", "RECALL"].map((part) => (
               <div key={part}>
-                <dt>{part}</dt>
-                <dd className="mt-[9px] flex">
-                  <Blank className="min-h-14 w-full" />
+                <dt id={`part-${part}`}>{part}</dt>
+                <dd className="mt-[9px]">
+                  <TypedBox
+                    part="zine-003"
+                    name={part}
+                    labelId={`part-${part}`}
+                    className={`min-h-14 ${ANSWER}`}
+                    textClassName="py-[13px]"
+                  />
                 </dd>
               </div>
             ))}
@@ -540,9 +583,7 @@ export default function IntegratingNewMembersWithoutDilution() {
       </ZineGrid>
 
       <ZineGrid className={SECTION}>
-        <h2
-          className={`max-lg:text-[length:calc(74.1*var(--px))] lg:col-span-full ${HUGE}`}
-        >
+        <h2 className={`max-lg:text-[19cqw] lg:col-span-full ${HUGE}`}>
           The five <br />
           minutes <br className="lg:hidden" />
           after
@@ -560,8 +601,13 @@ export default function IntegratingNewMembersWithoutDilution() {
             alt="A dropped stitch is picked up again with an orange crochet hook, one rung at a time."
             size={[220, 531]}
             phone={[76, 858]}
+            tablet={[76, 442]}
+            small={[76, 1144]}
+            className={CUT}
           />
-          <div className="flex flex-col gap-[19.5px] lg:gap-8 lg:text-[20px] lg:leading-[31px]">
+          <div
+            className={`flex flex-col gap-[19.5px] lg:gap-8 lg:text-[20px] lg:leading-[31px] ${MEASURE}`}
+          >
             <p>
               <Lead>Ask what it would fix.</Lead> Thank the person first. They
               noticed something and said so. Ask what problem they saw before
@@ -586,18 +632,16 @@ export default function IntegratingNewMembersWithoutDilution() {
               at the end and a written way to take it back.
             </p>
             <p>
-              <Lead>Give the no a reason.</Lead> Tell the person why. Show them
-              where the Rule says so and how to change it.
+              <Lead>Explain the no.</Lead> Tell the person why. Show them where
+              the Rule says so and how to change it.
             </p>
           </div>
         </div>
       </ZineGrid>
 
-      <ZineGrid className="mt-[57px] lg:mt-[102px]">
-        <h2 className={`lg:col-span-full ${H2}`}>
-          When half the <br />
-          room wants <br />
-          the counter
+      <ZineGrid className="mt-15 md:mt-[73px] lg:mt-[102px]">
+        <h2 className={`lg:col-span-full lg:max-w-[564px] ${H2}`}>
+          When half the room wants the counter
         </h2>
         <div className={`mt-[26px] lg:col-span-6 lg:mt-9 ${TEXT}`}>
           <p>
@@ -625,34 +669,24 @@ export default function IntegratingNewMembersWithoutDilution() {
         </div>
         <div className="mt-9 lg:col-span-5 lg:col-start-8">
           <h3 className={H2}>Listen for</h3>
-          <ul
-            className={`mt-[35px] flex flex-col gap-[18px] text-[21px] leading-6 lg:mt-[45px] ${SERIF}`}
-          >
-            {COUNTER_WORDS.map((word) => (
-              <li key={word}>
-                {word}
-                <div
-                  aria-hidden="true"
-                  className="mt-1 mb-[3px] grid h-[35px] grid-cols-10 divide-x-2 divide-current border-2 border-current lg:mt-[5.6px] lg:mb-[1.2px] lg:h-[47.2px]"
-                >
-                  {Array.from({ length: 10 }, (_, box) => (
-                    <span key={box} />
-                  ))}
-                </div>
-              </li>
-            ))}
-          </ul>
+          <ListenFor
+            words={COUNTER_WORDS}
+            className={`mt-[26px] text-[21px] leading-6 lg:mt-9 ${SERIF}`}
+          />
         </div>
       </ZineGrid>
 
-      <figure className="mt-[73px] lg:mt-[121px]">
+      <figure className={SECTION}>
         <ZineArt
           name="003-doors"
           alt="Three open buttonholes in one piece of knitting, each with an orange button on its way through."
-          size={[1280, 297]}
-          phone={[390, 198.8]}
+          size={[1280, 234.9]}
+          phone={[390, 157.8]}
+          tablet="wide"
         />
-        <ul className="sr-only">
+        <ul
+          className={`mt-3.5 grid grid-cols-3 text-center text-[length:clamp(16px,4.4cqw,21px)] leading-[27px] lg:mt-5 lg:text-[34px] lg:leading-[42px] ${SERIF}`}
+        >
           <li>THE WORK</li>
           <li>THE SHOP</li>
           <li>THE RULE</li>
@@ -666,10 +700,7 @@ export default function IntegratingNewMembersWithoutDilution() {
       </figure>
 
       <ZineGrid className="mt-14">
-        <h2 className={`lg:col-span-full ${H2}`}>
-          Bring people <br className="lg:hidden" />
-          in together
-        </h2>
+        <h2 className={`lg:col-span-full ${H2}`}>Bring people in together</h2>
         <div className={`mt-[26px] lg:col-span-full lg:mt-9 ${TWO}`}>
           <div className={TEXT}>
             <p>
@@ -683,8 +714,8 @@ export default function IntegratingNewMembersWithoutDilution() {
               <Lead>Pair everyone.</Lead> Each new person gets a companion for
               their first three months, and a member who joined at the last
               intake will do, because they still remember what confused them.
-              The companion explains why things are done as they are and who to
-              ask when they are not.
+              The companion explains why things are done the way they are and
+              who to ask when they are not done that way.
             </p>
           </div>
           <div className={TEXT}>
@@ -710,10 +741,9 @@ export default function IntegratingNewMembersWithoutDilution() {
         </div>
       </ZineGrid>
 
-      <ZineGrid className="mt-[58px] lg:mt-26">
+      <ZineGrid className="mt-[58px] md:mt-20 lg:mt-26">
         <h2 className={`lg:col-span-full ${H2}`}>
-          Mutual aid groups <br className="lg:hidden" />
-          and worker co-ops
+          Mutual aid groups and worker co-ops
         </h2>
         <div className={`mt-[26px] lg:col-span-full lg:mt-9 ${TWO}`}>
           <p>
@@ -729,16 +759,17 @@ export default function IntegratingNewMembersWithoutDilution() {
           </p>
           <div className={TEXT}>
             <p>
-              <Lead>In a worker co-op.</Lead> Here the fear shows at hiring.
-              Hire the stranger with the skills over the friend who only seems a
-              better fit, because a co-op that hires only friends can turn into
-              one clique. Pay for the hours to teach the new hire how the ring
-              works. During a trial term the bylaws set, a candidate can read
-              the books. Then the members vote on the candidate against criteria
-              written in advance. A new member who agrees in writing can pay the
-              buy-in, their share in the co-op, out of wages. Keep take-home pay
-              at or above minimum wage. Check your state’s wage law, because
-              some states also limit such deductions.
+              <Lead>In a worker co-op.</Lead> Here the fear comes up when you
+              hire. Hire the stranger with the skills over the friend who only
+              seems a better fit, because a co-op that hires only friends can
+              turn into one clique. Pay for the hours to teach the new hire how
+              the ring works. During a trial term the bylaws set, a candidate
+              can read the books. Then the members vote on the candidate against
+              criteria written in advance. A new member can pay the buy-in,
+              their share in the co-op, out of wages. They must agree in writing
+              and can stop the deductions at any time. Keep take-home pay at or
+              above minimum wage. Check your state’s wage law, because some
+              states also limit such deductions.
             </p>
             <p>
               A co-op can also help start another, the way the first Arizmendi
@@ -754,14 +785,15 @@ export default function IntegratingNewMembersWithoutDilution() {
         alt="One purple strand and one orange strand twisted into a single yarn. Where they cross they make a third color."
         size={[1280, 130.8]}
         phone={[390, 93.4]}
+        tablet="wide"
+        className="max-lg:[&>img]:h-[93.4px] max-lg:[&>img]:object-cover max-lg:[&>img]:object-left md:max-lg:[&>img]:h-[130.8px]"
       />
 
       <ZineGrid className={SECTION}>
         <h2 className={`lg:col-span-full ${H2}`}>
-          Put these to the <br className="lg:hidden" />
-          newest people first.
+          Put these to the newest people first.
         </h2>
-        <ol className="mt-[26px] flex flex-col gap-[19px] text-[19px] leading-[27px] lg:col-span-full lg:mt-9 lg:gap-[18px]">
+        <ol className="mt-[26px] flex flex-col gap-[26px] text-[19px] leading-[27px] lg:col-span-full lg:mt-9 lg:gap-[18px]">
           {QUESTIONS.map((question, index) => (
             <li
               key={question}
@@ -773,24 +805,31 @@ export default function IntegratingNewMembersWithoutDilution() {
               >
                 {index + 1}
               </span>
-              <span className="lg:pt-[13px] lg:pr-12">{question}</span>
-              <span className="col-span-2 flex lg:col-span-1">
-                <Blank className="min-h-18 w-full" />
+              <span
+                id={`question-${index + 1}`}
+                className="lg:pt-[13px] lg:pr-12"
+              >
+                {question}
               </span>
+              <TypedBox
+                part="zine-003"
+                name={`question-${index + 1}`}
+                labelId={`question-${index + 1}`}
+                className={`col-span-2 mt-[9px] min-h-14 lg:col-span-1 lg:mt-0 lg:min-h-18 ${ANSWER}`}
+                textClassName="py-[13px]"
+              />
             </li>
           ))}
         </ol>
-        <p
-          className={`mt-[21px] text-[23px] leading-[31px] lg:col-span-6 lg:mt-7 ${SERIF}`}
-        >
-          Keep the answers beside the Rule. Ask the nine again next year with
-          whoever has joined, and change the Rule wherever it could not answer a
-          newcomer.
+        <p className={`mt-7 text-[23px] leading-[31px] lg:col-span-6 ${SERIF}`}>
+          Keep the answers beside the Rule. Ask the nine questions again next
+          year with whoever has joined, and change the Rule wherever it could
+          not answer a newcomer.
         </p>
       </ZineGrid>
 
       <ZineGrid className={`mb-16 lg:mb-28 ${SECTION}`}>
-        <div className="grid gap-x-10 gap-y-[26px] text-[17px] leading-[26px] lg:col-span-full lg:grid-cols-3">
+        <div className="grid gap-x-10 gap-y-[26px] text-[17px] leading-[26px] md:max-lg:*:max-w-[561px] lg:col-span-full lg:grid-cols-3">
           <div className="flex flex-col gap-[22px]">
             <div>
               <h3 className={HEAD}>Read.</h3>

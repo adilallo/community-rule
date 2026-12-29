@@ -20,19 +20,16 @@ export function RuleStackView({
       data-figma-node="17435:19767"
       className={`page-container section-space heading-gap flex flex-col ${className}`.trim()}
     >
-      <SectionHeader
-        title={sectionTitle}
-        subtitle={sectionSubtitle}
-        hasSmallPhoneText
-      />
+      <SectionHeader title={sectionTitle} subtitle={sectionSubtitle} />
 
       {gridEntries === null ? (
-        <GovernanceTemplateGridSkeleton count={4} />
+        <GovernanceTemplateGridSkeleton count={4} hasSize={false} />
       ) : (
         <GovernanceTemplateGrid
           entries={gridEntries}
           hrefForTemplate={hrefForTemplate}
           onTemplateClick={onTemplateClick}
+          hasSize={false}
         />
       )}
 

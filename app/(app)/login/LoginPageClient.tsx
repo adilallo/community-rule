@@ -15,7 +15,7 @@ function LoginLoadingFallback() {
   const t = useTranslation("pages.login");
   return (
     <div className={`${loginPageBgClass} flex items-center justify-center`}>
-      <p className="text-[14px] text-[var(--color-content-default-primary)]">
+      <p className="text-small-paragraph text-[var(--color-content-default-primary)]">
         {t("loadingFallback")}
       </p>
     </div>
@@ -25,9 +25,14 @@ function LoginLoadingFallback() {
 type LoginPageClientProps = {
   /** Set when an invitation for someone else was opened while logged in. */
   wrongAccount: WrongInviteAccount | null;
+  /** The address of an invitation opened in this browser. */
+  invitedEmail?: string;
 };
 
-function LoginWithSearchParams({ wrongAccount }: LoginPageClientProps) {
+function LoginWithSearchParams({
+  wrongAccount,
+  invitedEmail,
+}: LoginPageClientProps) {
   const router = useRouter();
   const t = useTranslation("pages.login");
   const headingId = useId();
@@ -44,13 +49,17 @@ function LoginWithSearchParams({ wrongAccount }: LoginPageClientProps) {
         onClose={closeToHome}
         ariaLabelledBy={headingId}
         belowCard={
-          <Link href="/" className="hover:opacity-90">
+          <Link
+            href="/"
+            className="rounded-[var(--radius-100)] outline-none hover:opacity-90 focus-visible:shadow-[var(--shadow-focus-default)] md:focus-visible:shadow-[var(--shadow-focus-invert)]"
+          >
             {t("backToHome")}
           </Link>
         }
       >
         <LoginForm
           wrongAccount={wrongAccount}
+          initialEmail={invitedEmail}
           onClose={closeToHome}
           headingId={headingId}
         />
@@ -65,10 +74,14 @@ function LoginWithSearchParams({ wrongAccount }: LoginPageClientProps) {
  */
 export default function LoginPageClient({
   wrongAccount,
+  invitedEmail,
 }: LoginPageClientProps) {
   return (
     <Suspense fallback={<LoginLoadingFallback />}>
-      <LoginWithSearchParams wrongAccount={wrongAccount} />
+      <LoginWithSearchParams
+        wrongAccount={wrongAccount}
+        invitedEmail={invitedEmail}
+      />
     </Suspense>
   );
 }

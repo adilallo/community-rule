@@ -63,7 +63,7 @@ The slug is different from the title - it's lowercase with hyphens instead of sp
 
 Each article uses SVGs in `public/content/blog/`. For a new article, duplicate an existing set and rename the files to match your slug:
 
-1. **Pick a template set** from `public/content/blog/` (e.g. `digital-mediation-and-the-death-of-nuance-*.svg`)
+1. **Pick a template set** from `public/content/blog/` (e.g. `sample-article-*.svg`)
 2. **Copy and rename** for your slug:
    - `{slug}-vertical.svg` — 260px × 390px
    - `{slug}-horizontal.svg` — 320px × 225.5px (minimum width)
@@ -80,7 +80,7 @@ Each article uses SVGs in `public/content/blog/`. For a new article, duplicate a
      horizontal: "your-article-slug-section.svg"
    ```
 
-If you omit custom SVGs, the site reuses assets from an existing catalog article as a temporary fallback until you add your own.
+If you omit custom SVGs, the site shows the `sample-article-*` set until you add your own.
 
 ## Background Color
 
@@ -99,21 +99,24 @@ background:
 ## Anthology Zines
 
 A CommunityRule Anthology zine has a page of its own instead of a Markdown body.
-[lib/zines.ts](../../lib/zines.ts) lists all ten. A zine is on when it names its PDF there. Until
-then its address opens the older article, and nothing of the zine may be in this
-repository, because anyone can read it.
+[lib/zines.ts](../../lib/zines.ts) lists all ten. Anyone can read this
+repository, so nothing of a zine goes in before its words are final.
 
-To turn one on:
+Structure Before Crisis works the same way but is not part of the Anthology. Its
+name stands where the others have a number and the lists at the end of the ten
+leave it out.
 
-1. Put the PDF in `public/zines/`. When a PDF is replaced, keep its file name:
-   printed and shared links point to it.
+To add one:
+
+1. Put the PDF in `public/zines/`, if there is one with the final words. When a
+   PDF is replaced, keep its file name: printed and shared links point to it.
 2. Add the page as `app/(marketing)/blog/{slug}/page.tsx`, inside `ZinePage`. It
    loads the zine's typefaces itself, so no other page downloads them.
 3. Put the zine's pictures and its cover (`{number}-card.svg`, 368×460) in
    `public/content/blog/zines/`.
-4. In `content/blog/{slug}.md`, keep the frontmatter with the zine's title,
-   description and colors, and remove the older article's text and `thumbnail`.
-   `related` names other zines that are on. Add the card:
+4. Add `content/blog/{slug}.md` with frontmatter only: the zine's title,
+   description and colors, and three other zines under `related`. Leave out
+   `thumbnail` and add the card:
 
    ```yaml
    card:
@@ -126,7 +129,13 @@ To turn one on:
 
 5. Run `npm run generate:og-images` for the share picture. Check that
    the generated `public/content/blog/{slug}-og.png` is staged.
-6. Name the PDF and the number of pages in `lib/zines.ts`.
+6. Add the zine, the file name of its PDF and the number of pages to
+   `lib/zines.ts`. Add it to `ZINES_TO_PRINT` there once the PDF is in place:
+   only then does the page show the print links. The ten of the Anthology wait
+   for new PDFs.
+7. Add its slug, title and line to `articleOrder`, `articleTitles` and
+   `articleSummaries` in `messages/en/pages/learn.json`. Learn and the site map
+   read them.
 
 [The zine test](../../tests/unit/zines.test.ts) fails when these do not agree.
 

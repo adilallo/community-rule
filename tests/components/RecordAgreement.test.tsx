@@ -2,9 +2,14 @@ import { useState } from "react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import RecordAgreement from "../../app/components/modals/RecordAgreement";
-import { renderWithProviders, screen, within } from "../utils/test-utils";
+import {
+  renderWithProviders,
+  screen,
+  waitFor,
+  within,
+} from "../utils/test-utils";
 
-const TITLE = "Record your agreement";
+const TITLE = "When and how you agreed";
 const DATE = "Date your community agreed";
 const HOW = "How your community agreed";
 const QUESTION = "Discard unsaved changes?";
@@ -50,6 +55,7 @@ function Host({
         onSave={onSave}
         saveBusy={saveBusy}
         saveFailed={saveFailed}
+        nothingToSave={false}
       />
     </>
   );
@@ -135,6 +141,15 @@ describe("Record your agreement asks before typed words go", () => {
     });
   });
 
+  it("says Saving while the save runs, with focus still on the button", async () => {
+    const view = renderWithProviders(<Host how="By vote" />);
+    const save = within(record()).getByRole("button", { name: "Save" });
+    save.focus();
+    view.rerender(<Host how="By vote" saveBusy />);
+    await waitFor(() => expect(save).toHaveAccessibleName("Saving"));
+    expect(save).toHaveFocus();
+  });
+
   it("compares with what the fields held at the latest opening", async () => {
     renderWithProviders(<Host how="By vote" />);
     await userEvent.type(field(HOW), "s");
@@ -155,6 +170,13 @@ describe("Record your agreement asks before typed words go", () => {
     await userEvent.click(save);
     expect(onSave).toHaveBeenCalledTimes(1);
     expect(question()).toBeNull();
+  });
+
+  it("keeps how you agreed on one line of text", async () => {
+    renderWithProviders(<Host />);
+    await userEvent.click(field(HOW));
+    await userEvent.paste("Lazy consensus.\nNobody raised a concern.");
+    expect(field(HOW)).toHaveValue("Lazy consensus. Nobody raised a concern.");
   });
 
   it("sends Escape and Tab to the question only while it is open", async () => {

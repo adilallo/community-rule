@@ -42,13 +42,18 @@ function open(step: string, screenNode: ReactNode, draft: CreateFlowState) {
 const line = () => document.getElementById("create-flow-footer-message");
 
 /** Both sentences are in the page. The window's width shows one of them. */
-function expectLine(phone: string, wide: string) {
-  expect([...line()!.children].map((words) => words.className)).toEqual([
-    "md:hidden",
-    "max-md:hidden",
-  ]);
-  expect(line()!.children[0]).toHaveTextContent(phone);
-  expect(line()!.children[1]).toHaveTextContent(wide);
+async function expectLine(phone: string, wide: string) {
+  await waitFor(() =>
+    expect(
+      [...line()!.querySelectorAll('[class$="md:hidden"]')].map((words) => [
+        words.className,
+        words.textContent,
+      ]),
+    ).toEqual([
+      ["md:hidden", phone],
+      ["max-md:hidden", wide],
+    ]),
+  );
 }
 
 describe("the line beside Confirm", () => {
@@ -80,7 +85,7 @@ describe("the line beside Confirm", () => {
     );
     await user.click(screen.getByRole("button", { name: "Add to Rule" }));
 
-    expectLine(
+    await expectLine(
       "No agreement yet for meetings, records or passwords.",
       "No agreement yet for meetings, records or passwords.",
     );
@@ -94,8 +99,8 @@ describe("the line beside Confirm", () => {
       selectedCommunicationMethodIds: ["own"],
       customMethodCardMetaById: { own: { label: "Radio", supportText: "" } },
     });
-    await waitFor(() => expect(line()?.children).toHaveLength(2));
-    expectLine(
+    await waitFor(() => expect(line()).toBeInTheDocument());
+    await expectLine(
       "Check that yours covers your group chat and 3 more.",
       "Check that your own agreement covers your group chat, meetings, records and passwords.",
     );
@@ -109,8 +114,8 @@ describe("the line beside Confirm", () => {
         own: { label: "Coin toss", supportText: "" },
       },
     });
-    await waitFor(() => expect(line()?.children).toHaveLength(2));
-    expectLine(
+    await waitFor(() => expect(line()).toBeInTheDocument());
+    await expectLine(
       "Check that yours covers everyday decisions and 6 more.",
       "Check that your own agreement covers everyday decisions, big decisions, changing this Rule, emergencies, shared money, spending and roles.",
     );
@@ -124,8 +129,8 @@ describe("the line beside Confirm", () => {
       selectedConflictManagementIds: ["conflict-ladder"],
     });
     const next = await screen.findByRole("button", { name: "Continue" });
-    await waitFor(() => expect(line()?.children).toHaveLength(2));
-    expectLine(
+    await waitFor(() => expect(line()).toBeInTheDocument());
+    await expectLine(
       "No agreement yet for membership.",
       "No agreement yet for membership.",
     );

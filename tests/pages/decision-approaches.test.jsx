@@ -227,7 +227,7 @@ describe("Create flow decision-approaches page", () => {
     ).not.toBeInTheDocument();
 
     expect(
-      within(dialogAgain).queryByRole("button", { name: "More options" }),
+      within(dialogAgain).queryByRole("button", { name: /options/i }),
     ).not.toBeInTheDocument();
   });
 
@@ -312,7 +312,7 @@ describe("Create flow decision-approaches page", () => {
     await user.click(card);
     const dialog = await screen.findByRole("dialog");
     expect(
-      within(dialog).queryByRole("button", { name: "More options" }),
+      within(dialog).queryByRole("button", { name: /options/i }),
     ).not.toBeInTheDocument();
   });
 

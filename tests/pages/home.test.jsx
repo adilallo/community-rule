@@ -23,7 +23,7 @@ describe("Page", () => {
     expect(screen.getAllByText("before you need it").length).toBeGreaterThan(0);
     expect(
       screen.getAllByText(
-        "Settle four things early. Agree how you talk, who belongs, how you decide and what happens when you disagree. Write yours down together.",
+        "Settle four things early. Agree how you talk, who belongs, how you decide and what happens when you disagree. Write your answers down together.",
       ).length,
     ).toBeGreaterThan(0);
 
@@ -70,7 +70,7 @@ describe("Page", () => {
     expect(screen.getAllByText("before you need it").length).toBeGreaterThan(0);
     expect(
       screen.getAllByText(
-        "Settle four things early. Agree how you talk, who belongs, how you decide and what happens when you disagree. Write yours down together.",
+        "Settle four things early. Agree how you talk, who belongs, how you decide and what happens when you disagree. Write your answers down together.",
       ).length,
     ).toBeGreaterThan(0);
     expect(
@@ -145,19 +145,16 @@ describe("Page", () => {
     expect(learnMore[0]).toHaveAttribute("href", "/templates");
     expect(
       screen.getByRole("link", { name: /Choose how you decide/ }),
-    ).toHaveAttribute("href", "/blog/making-decisions-without-hierarchy");
+    ).toHaveAttribute("href", "/create/decision-approaches");
     expect(
       screen.getByRole("link", { name: /Name your values/ }),
     ).toHaveAttribute("href", "/how-it-works");
     expect(
       screen.getByRole("link", { name: /Define membership/ }),
-    ).toHaveAttribute(
-      "href",
-      "/blog/integrating-new-members-without-dilution",
-    );
+    ).toHaveAttribute("href", "/create/membership-methods");
     expect(
       screen.getByRole("link", { name: /Plan for conflict/ }),
-    ).toHaveAttribute("href", "/blog/resolving-active-conflicts");
+    ).toHaveAttribute("href", "/create/conflict-management");
   });
 
   test("keeps a single page heading and leaves Card Steps unlinked", async () => {
@@ -265,7 +262,7 @@ describe("Page", () => {
     // Check main description (using getAllByText since there are multiple instances)
     expect(
       screen.getAllByText(
-        "Settle four things early. Agree how you talk, who belongs, how you decide and what happens when you disagree. Write yours down together.",
+        "Settle four things early. Agree how you talk, who belongs, how you decide and what happens when you disagree. Write your answers down together.",
       ).length,
     ).toBeGreaterThan(0);
 

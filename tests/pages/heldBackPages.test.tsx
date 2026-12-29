@@ -24,6 +24,7 @@ import WorkshopsPage from "../../app/(marketing)/workshops/page";
 import { InformationalScreen } from "../../app/(app)/create/screens/informational/InformationalScreen";
 import LoginForm from "../../app/components/modals/Login/LoginForm";
 import Footer from "../../app/components/navigation/Footer";
+import messages from "../../messages/en/index";
 
 vi.mock("next/server", () => ({ connection: async () => {} }));
 vi.mock("../../lib/requestSiteOrigin", () => ({
@@ -63,7 +64,7 @@ const PLACES: Array<
     () => LegalDocumentPage(CookiesPage().props),
     ["privacy"],
   ],
-  ["How it works", async () => HowItWorksPage(), ["kit"]],
+  ["How it works", HowItWorksPage, ["kit"]],
   ["Learn", async () => LearnPage(), ["kit"]],
   ["About", async () => AboutPage(), ["kit"]],
   [
@@ -105,7 +106,13 @@ function namedPages(container: HTMLElement): string[] {
 }
 
 async function draw(place: (typeof PLACES)[number][1]) {
-  return render(await place()).container;
+  const page = render(await place());
+  if (place === HowItWorksPage) {
+    await page.findByRole("heading", {
+      name: messages.pages.howItWorks.relatedArticles.title,
+    });
+  }
+  return page.container;
 }
 
 beforeEach(() => switchAll(""));
