@@ -441,7 +441,8 @@ persist across image updates unless changed:
 | `RULE_FOLLOW_UP_ENABLED` | Only exact lowercase `true` enables 48-hour print mail. New and upgraded installations default to paused. [Check before upgrading or enabling](#91-unused-links-and-sessions). |
 | `RULE_FOLLOW_UP_FROM` | Sets From and Reply-To for print follow-ups and replies to workshop forms. It never controls the pause. Unset uses the usual sender without an explicit Reply-To. Set it only once the mailbox exists. |
 | `ENABLE_PRIVACY_POLICY` | `true` on staging so `/privacy` is reachable. Unset in production until counsel has read the policy (404, no public links). |
-| `ENABLE_TERMS`, `ENABLE_KIT`, `ENABLE_PRESS` | The same for `/terms`, `/kit` and `/press`. `true` on staging. In production, set each one the day its words are approved (§7.1). |
+| `ENABLE_TERMS`, `ENABLE_KIT` | The same for `/terms` and `/kit`. `true` on staging. In production, set each one the day its words are approved (§7.1). |
+| `ENABLE_PRESS` | Turns on `/press`. `true` on staging, for testing the page. In production, leave it unset until all three conditions in §7.1 are true. Approved words alone are not enough. |
 | `PRIVACY_POLICY_LIVE_DATE`, `TERMS_LIVE_DATE`, `KIT_LIVE_DATE` | The day the page went live, as `YYYY-MM-DD`, for its "Last updated" line. Unset or not a day: no date is shown (§7.1). |
 | `NEXT_PUBLIC_ENABLE_BACKEND_SYNC` | `true` in staging/production — Postgres draft persistence. |
 | `UPLOAD_ROOT` | `/app/data/uploads` on Cloudron — required for file uploads. |
@@ -459,11 +460,20 @@ Full detail: [`ops-backend-deploy.md` §3](ops-backend-deploy.md#3-environment-v
 `true`. Off means a 404 and no link in the footer, the site map, the login
 dialogs, the emails or any other page.
 
-> **Before the next staging deploy:** set `ENABLE_TERMS`, `ENABLE_KIT` and
-> `ENABLE_PRESS` there. Without them all three pages, which are up today,
-> disappear with that deploy.
+> **Before the next staging deploy:** set `ENABLE_TERMS` and `ENABLE_KIT`
+> there. Without them both pages, which are up today, disappear with that
+> deploy.
 
-To put a page up, set its switch and the day together:
+`/press` has rules of its own:
+
+- **Staging:** set `ENABLE_PRESS=true` for testing the page, at a staging
+  deploy that was approved separately. Without it, `/press` is off there.
+- **Production:** leave `ENABLE_PRESS` unset until all three are true:
+  1. `hello@communityrule.info`, the address on the page, receives mail.
+  2. The words of the page are approved.
+  3. The operator has a clear yes for this setting.
+
+To put a page up, set its switch and, except for `/press`, the day together:
 
 ```bash
 cloudron env set --app <app> ENABLE_TERMS=true TERMS_LIVE_DATE=2027-02-18
