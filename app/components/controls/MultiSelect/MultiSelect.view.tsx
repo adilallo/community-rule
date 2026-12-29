@@ -242,7 +242,7 @@ function MultiSelectView({
       {errorLine === "kept" ? (
         <div className="min-h-[1lh] w-full text-small-paragraph">{error}</div>
       ) : error ? (
-        // No height, and no gap above it: a step that centers would move.
+        // No height, and no gap above it: what is under the options would move.
         <div
           className={`relative h-0 w-full ${
             gapSize === "s"

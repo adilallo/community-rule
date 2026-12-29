@@ -72,7 +72,7 @@ const pages = (isPhone: boolean): Record<string, [string, string][]> => {
       [about.participantSelection.body, BODY],
       [about.participantSelection.footnote, SMALL],
       [about.fourQuestions.heading, section],
-      [about.fourQuestions.cards[0]!.question, PART],
+      [about.fourQuestions.cards[0]!.question.join(" "), PART],
       [about.fourQuestions.cards[0]!.line, BODY],
       [about.fourQuestions.wishHeading, section],
       [about.fourQuestions.wishParagraphs[0]!, BODY],
@@ -198,6 +198,11 @@ for (const width of [1024, 1280]) {
       ["/", home.ruleStack.title, home.ruleStack.subtitle],
       ["/about", about.rebuildProcess.heading, about.rebuildProcess.body],
       [
+        "/about",
+        about.fourQuestions.wishHeading,
+        about.fourQuestions.wishParagraphs[0]!,
+      ],
+      [
         "/how-it-works",
         howItWorks.sixThings.title,
         howItWorks.sixThings.items[0]!.title,
@@ -208,12 +213,6 @@ for (const width of [1024, 1280]) {
         howItWorks.stuck.items[0]!.title,
       ],
     ];
-    if (width >= 1280)
-      pairs.push([
-        "/about",
-        about.fourQuestions.wishHeading,
-        about.fourQuestions.wishParagraphs[0]!,
-      ]);
     for (const [path, heading, text] of pairs) {
       await page.goto(path);
       const [left, right] = await Promise.all(

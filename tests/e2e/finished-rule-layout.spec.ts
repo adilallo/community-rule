@@ -148,6 +148,51 @@ test.describe("Finished Rule layout", () => {
     });
   }
 
+  for (const width of [640, 768]) {
+    test(`a long Rule keeps its color down to its last line at ${width}`, async ({
+      page,
+    }) => {
+      await page.addInitScript(
+        (rule) =>
+          sessionStorage.setItem(
+            "createFlow.lastPublished",
+            JSON.stringify(rule),
+          ),
+        {
+          ...FINISHED_RULE,
+          document: {
+            ...FINISHED_RULE.document,
+            sections: [
+              {
+                categoryName: "Values",
+                entries: [
+                  {
+                    title: "Care",
+                    body: "We look after one another. ".repeat(300),
+                  },
+                ],
+              },
+            ],
+          },
+        },
+      );
+      await page.setViewportSize({ width, height: 1024 });
+      await page.goto("/create/completed");
+      const lastLine = page.getByRole("link", {
+        name: "Tell an organizer what changed.",
+      });
+      await lastLine.scrollIntoViewIfNeeded();
+      await expect(lastLine).toBeInViewport();
+      await expect(page.locator("h1:visible")).not.toBeInViewport();
+      const [colorEnd, textEnd] = await lastLine.evaluate((line) =>
+        [line.closest(".section-tint")!, line].map(
+          (box) => box.getBoundingClientRect().bottom,
+        ),
+      );
+      expect(colorEnd).toBeGreaterThanOrEqual(textEnd);
+    });
+  }
+
   test("long names in a value's added section stay beside the Rule's line", async ({
     page,
   }) => {

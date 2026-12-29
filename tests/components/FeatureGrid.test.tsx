@@ -47,23 +47,20 @@ describe("FeatureGrid (behavioral tests)", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("links each feature card to the page that covers it", () => {
+  it("links three cards to their step of Create and one to How it works", () => {
     render(<FeatureGrid title="Test" subtitle="Test" />);
     expect(
       screen.getByRole("link", { name: /Choose how you decide/ }),
-    ).toHaveAttribute("href", "/blog/making-decisions-without-hierarchy");
+    ).toHaveAttribute("href", "/create/decision-approaches");
     expect(
       screen.getByRole("link", { name: /Name your values/ }),
     ).toHaveAttribute("href", "/how-it-works");
     expect(
       screen.getByRole("link", { name: /Define membership/ }),
-    ).toHaveAttribute(
-      "href",
-      "/blog/integrating-new-members-without-dilution",
-    );
+    ).toHaveAttribute("href", "/create/membership-methods");
     expect(
       screen.getByRole("link", { name: /Plan for conflict/ }),
-    ).toHaveAttribute("href", "/blog/resolving-active-conflicts");
+    ).toHaveAttribute("href", "/create/conflict-management");
   });
 
   it("sends Explore the patterns to the templates page", () => {
@@ -132,15 +129,17 @@ describe("FeatureGrid (behavioral tests)", () => {
     expect(screen.getByText("Test Subtitle").tagName).toBe("P");
   });
 
-  it("renders 40px decorative icons from Figma", () => {
+  it("draws an icon and an arrow on each card, hidden from screen readers", () => {
     render(<FeatureGrid title="Test" subtitle="Test" />);
-    const icons = document.querySelectorAll("section img");
-    expect(icons.length).toBe(4);
+    const icons = document.querySelectorAll("a svg");
+    expect(icons).toHaveLength(8);
     icons.forEach((icon) => {
-      expect(icon).toHaveAttribute("width", "40");
-      expect(icon).toHaveAttribute("height", "40");
-      expect(icon).toHaveAttribute("alt", "");
-      expect(icon.getAttribute("src")).toMatch(/^\/assets\/icons\/icon-/);
+      expect(icon).toHaveAttribute("aria-hidden", "true");
     });
+    expect(
+      screen.getByRole("link", {
+        name: /^Plan for conflict\s*Agree on how to handle disagreement/,
+      }),
+    ).toBeInTheDocument();
   });
 });

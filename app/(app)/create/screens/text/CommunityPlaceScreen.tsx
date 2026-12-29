@@ -64,41 +64,38 @@ export function CommunityPlaceScreen({
   }, []);
 
   return (
-    <CreateFlowStepShell
-      centered
-      below={
-        <div className="page-measure pt-[var(--space-200)] md:pt-[var(--space-300)]">
-          <PlaceChoices
-            {...choices}
-            failedMessage={
-              fromCard ? copy.searchFailedFromCard : copy.searchFailed
-            }
-          />
-        </div>
-      }
-    >
-      {/* The frames leave 6 more under the field than over the title from 640 up. */}
-      <div className="page-measure flex flex-col gap-[var(--space-200)] md:gap-[30px] md:pb-[6px]">
+    <CreateFlowStepShell>
+      <div className="page-measure flex flex-col gap-[var(--space-200)] md:gap-[30px]">
         <CreateFlowHeaderLockup
           titleId={titleId}
           title={copy.title}
           description={
-            <p id={descriptionId} className="measure-medium md:measure-large">
+            <p id={descriptionId} className="measure-medium">
               {copy.description}
             </p>
           }
           justification="left"
           className="!py-0"
         />
-        <TextInput
-          {...input}
-          ref={fieldRef}
-          form={CREATE_FLOW_TEXT_STEP_FORM_ID}
-          aria-labelledby={titleId}
-          aria-describedby={descriptionId}
-          placeholder={copy.placeholder}
-          autoFocus
-        />
+        <div>
+          <TextInput
+            {...input}
+            ref={fieldRef}
+            form={CREATE_FLOW_TEXT_STEP_FORM_ID}
+            aria-labelledby={titleId}
+            aria-describedby={descriptionId}
+            placeholder={copy.placeholder}
+            autoFocus
+          />
+          <div className="pt-[var(--space-200)] md:pt-[var(--space-300)]">
+            <PlaceChoices
+              {...choices}
+              failedMessage={
+                fromCard ? copy.searchFailedFromCard : copy.searchFailed
+              }
+            />
+          </div>
+        </div>
       </div>
     </CreateFlowStepShell>
   );

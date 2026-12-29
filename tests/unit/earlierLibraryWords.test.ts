@@ -26,19 +26,21 @@ const DECKS = {
 
 /** Every text the library had before, with the part it stood in. */
 const EARLIER: [group: Group, id: string, field: string, words: Words][] = [
-  ...Object.entries(libraryBeforePlainWords).flatMap(([group, cards]) =>
-    Object.entries(cards as Record<string, Record<string, Words>>).flatMap(
-      ([id, parts]) =>
-        Object.entries(parts).map(
-          ([field, words]): [Group, string, string, Words] => [
-            group as Group,
-            id,
-            field,
-            words,
-          ],
-        ),
+  ...[libraryBeforePlainWords, earlier.beforeRecallShare]
+    .flatMap((library) => Object.entries(library))
+    .flatMap(([group, cards]) =>
+      Object.entries(cards as Record<string, Record<string, Words>>).flatMap(
+        ([id, parts]) =>
+          Object.entries(parts).map(
+            ([field, words]): [Group, string, string, Words] => [
+              group as Group,
+              id,
+              field,
+              words,
+            ],
+          ),
+      ),
     ),
-  ),
   ...Object.entries(earlier.valueMeanings).map(
     ([id, meaning]): [Group, string, string, Words] => [
       "coreValues",

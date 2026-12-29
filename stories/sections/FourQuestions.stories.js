@@ -10,3 +10,6 @@ export default {
 };
 
 export const Default = {};
+
+/** As on Press. */
+export const WithoutFigures = { args: { hasStats: false } };

@@ -1,3 +1,5 @@
+import type { IconName } from "../../asset/icon";
+
 export interface FeatureGridProps {
   title?: string;
   subtitle?: string;
@@ -5,11 +7,10 @@ export interface FeatureGridProps {
 }
 
 export interface Feature {
-  backgroundColor: string;
+  toneClassName: string;
   title: string;
   description: string;
-  descriptionClassName: string;
-  iconSrc: string;
+  icon: IconName;
   href?: string;
 }
 
