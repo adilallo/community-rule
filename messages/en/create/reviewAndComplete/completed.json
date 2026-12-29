@@ -42,6 +42,8 @@
   "shareDiscordPasteDescription": "Paste the link into a channel or direct message in Discord.",
   "pdfDownloadedTitle": "Your PDF is downloaded",
   "pdfDownloadedDescription": "Print a copy for anyone who reads on paper.",
+  "zineDownloadedTitle": "Your zine is downloaded",
+  "zineDownloadedDescription": "Print on both sides and flip on the short edge. Fold it in half and staple the fold.",
   "markdownDownloadedTitle": "Markdown is downloaded",
   "markdownDownloadedDescription": "Put it in a wiki or a shared folder so your community can find it.",
   "exportFailedTitle": "Could not export",

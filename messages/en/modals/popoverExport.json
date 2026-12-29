@@ -1,6 +1,7 @@
 {
   "menuAriaLabel": "Export format",
   "downloadPdf": "Download PDF",
+  "downloadZine": "Download zine",
   "downloadMarkdown": "Download Markdown",
   "print": "Print"
 }

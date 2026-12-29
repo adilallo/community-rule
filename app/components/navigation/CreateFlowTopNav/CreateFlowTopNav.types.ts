@@ -52,7 +52,9 @@ export interface CreateFlowTopNavProps {
   /**
    * Callback when user picks an export format from the Export menu.
    */
-  onSelectExportFormat?: (_format: "pdf" | "markdown" | "print") => void;
+  onSelectExportFormat?: (
+    _format: "pdf" | "zine" | "markdown" | "print",
+  ) => void;
   /**
    * Callback when Edit button is clicked
    */
@@ -98,6 +100,7 @@ export type CreateFlowTopNavViewProps = CreateFlowTopNavProps & {
   exportMenuId: string;
   exportPopoverMenuAriaLabel: string;
   exportPopoverPdfLabel: string;
+  exportPopoverZineLabel: string;
   exportPopoverMarkdownLabel: string;
   exportPopoverPrintLabel: string;
   shareLabel: string;

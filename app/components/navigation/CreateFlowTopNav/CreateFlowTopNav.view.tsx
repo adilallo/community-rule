@@ -46,6 +46,7 @@ export function CreateFlowTopNavView({
   exportMenuId,
   exportPopoverMenuAriaLabel,
   exportPopoverPdfLabel,
+  exportPopoverZineLabel,
   exportPopoverMarkdownLabel,
   exportPopoverPrintLabel,
   shareLabel,
@@ -124,12 +125,19 @@ export function CreateFlowTopNavView({
                   <Popover
                     id={exportMenuId}
                     menuAriaLabel={exportPopoverMenuAriaLabel}
+                    className="min-w-[208px]!"
                   >
                     <ListItem
                       showDivider
                       leadingIcon="picture_as_pdf"
                       label={exportPopoverPdfLabel}
                       onClick={() => onSelectExportFormat("pdf")}
+                    />
+                    <ListItem
+                      showDivider
+                      leadingIcon="menu_book"
+                      label={exportPopoverZineLabel}
+                      onClick={() => onSelectExportFormat("zine")}
                     />
                     <ListItem
                       showDivider

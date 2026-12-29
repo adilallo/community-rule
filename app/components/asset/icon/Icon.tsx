@@ -26,6 +26,7 @@ import LogOutIcon from "./log_out.svg";
 import MailIcon from "./mail.svg";
 import MailRoundIcon from "./mail_round.svg";
 import MarkdownCopyIcon from "./markdown_copy.svg";
+import MenuBookIcon from "./menu_book.svg";
 import MessagesSquareIcon from "./messages_square.svg";
 import NumberIcon from "./number.svg";
 import Numeric1CircleIcon from "./numeric-1-circle.svg";
@@ -66,6 +67,7 @@ export const ICON_NAME_OPTIONS = [
   "mail",
   "mail_round",
   "markdown_copy",
+  "menu_book",
   "messages_square",
   "number",
   "numeric_1_circle",
@@ -114,6 +116,7 @@ const iconMap: Record<IconName, SvgComponent> = {
   mail: MailIcon,
   mail_round: MailRoundIcon,
   markdown_copy: MarkdownCopyIcon,
+  menu_book: MenuBookIcon,
   messages_square: MessagesSquareIcon,
   number: NumberIcon,
   numeric_1_circle: Numeric1CircleIcon,

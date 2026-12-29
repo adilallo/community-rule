@@ -4,8 +4,11 @@ import type PDFDocument from "pdfkit";
 
 export type PdfDocument = InstanceType<typeof PDFDocument>;
 
-/** `strong` is for a card part's label, `heading` for names, `mark` for the letter in a mark. */
-export type PdfTextStyle = "regular" | "strong" | "heading" | "mark";
+/**
+ * `strong` is for a card part's label, `heading` for names, `title` for large
+ * names on a cover, `mark` for the letter in a mark.
+ */
+export type PdfTextStyle = "regular" | "strong" | "heading" | "title" | "mark";
 
 export type PdfSpan = { text: string; style: PdfTextStyle; href?: string };
 
@@ -64,6 +67,7 @@ const STYLE_FONTS: Record<PdfTextStyle, readonly string[]> = {
   regular: ["Inter-400"],
   strong: ["Inter-500"],
   heading: ["Bricolage-700", "Inter-700"],
+  title: ["Bricolage-500", "Inter-500"],
   mark: ["Inter-700"],
 };
 
@@ -338,6 +342,7 @@ export function createPdfTypesetter(
     spans: readonly PdfSpan[],
     size: number,
     maxWidth: number,
+    lineHeight: number,
   ): PdfTextLine[] {
     const text = spans.map((span) => span.text).join("");
     const clusters = toClusters(spans);
@@ -372,7 +377,11 @@ export function createPdfTypesetter(
         descent = Math.max(descent, (-metrics.descender * size) / 1000);
       }
       const missing = kept.some((cluster) => cluster.missing);
-      const spare = Math.max(0, size * LINE_HEIGHT - ascent - descent);
+      const room = lineHeight - ascent - descent;
+      // Only Inter and Bricolage have letters low enough for lines this close.
+      const spare = atoms.every((atom) => MAIN_FONTS.has(atom.font))
+        ? room
+        : Math.max(0, room);
       lines.push({
         atoms: inVisualOrder(atoms),
         text: kept.map((cluster) => cluster.text).join(""),
@@ -423,6 +432,7 @@ export function createPdfTypesetter(
     spans: readonly PdfSpan[],
     size: number,
     maxWidth: number,
+    lineHeight = size * LINE_HEIGHT,
   ): PdfTextLine[] {
     const writerLines: PdfSpan[][] = [[]];
     for (const span of spans) {
@@ -435,7 +445,9 @@ export function createPdfTypesetter(
     }
     return writerLines
       .filter((line) => line.length > 0)
-      .flatMap((line) => layoutWriterLine(line, size, maxWidth));
+      .flatMap((line) =>
+        layoutWriterLine(line, size, maxWidth, lineHeight),
+      );
   }
 
   /** Draws the stretch at the baseline and returns where the next one starts. */
