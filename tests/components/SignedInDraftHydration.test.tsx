@@ -129,6 +129,36 @@ describe("SignedInDraftHydration", () => {
     expect(unreadDraft.isAccountDraftUnread(sessionUser.id)).toBe(false);
   });
 
+  it.each([
+    "membership-methods",
+    "decision-approaches",
+    "conflict-management",
+  ])("stays on %s, which Home links to, with the draft", async (step) => {
+    testPathname.mockReturnValue(`/create/${step}`);
+    openStep();
+    await answers[0](saved);
+    expect(shown()).toEqual(saved);
+    expect(testRouter.replace).not.toHaveBeenCalled();
+  });
+
+  it("opens the saved step from another step", async () => {
+    testPathname.mockReturnValue("/create/communication-methods");
+    openStep();
+    await answers[0](saved);
+    expect(testRouter.replace).toHaveBeenCalledWith("/create/core-values");
+  });
+
+  it("opens the edit of a finished Rule from a step Home links to", async () => {
+    testPathname.mockReturnValue("/create/membership-methods");
+    openStep();
+    await answers[0]({
+      ...saved,
+      editingPublishedRuleId: "rule-1",
+      currentStep: "edit-rule",
+    });
+    expect(testRouter.replace).toHaveBeenCalledWith("/create/edit-rule");
+  });
+
   it("says the draft did not load, and loads it on Try again", async () => {
     openStep();
     await answers[0]("failed");

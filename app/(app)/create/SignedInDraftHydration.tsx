@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import type { CreateFlowState } from "./types";
+import type { CreateFlowState, CreateFlowStep } from "./types";
 import {
   createFlowStateHasKeys,
   createFlowStateHasProgress,
@@ -38,6 +38,13 @@ import {
 } from "./utils/unreadAccountDraft";
 
 import { isBackendSyncEnabled } from "../../../lib/create/backendSyncEnabled";
+
+/** Steps the tool cards on Home open. */
+const LINKED_STEPS: ReadonlySet<CreateFlowStep | null> = new Set([
+  "membership-methods",
+  "decision-approaches",
+  "conflict-management",
+]);
 
 /**
  * When sync is on and the user is signed in, restore the server-side draft only
@@ -233,8 +240,17 @@ export function SignedInDraftHydration({
           });
           const saved = next.currentStep;
           // Someone answering here is not moved to another step, and the first
-          // step shows the draft instead.
-          if (!hasNewAnswers && !onFirstStep && saved && isValidStep(saved)) {
+          // step shows the draft instead. A step a public page links to stays
+          // open too, but only `edit-rule` loads a finished Rule and warns.
+          const openedFromLink =
+            LINKED_STEPS.has(urlStep) && !next.editingPublishedRuleId;
+          if (
+            !hasNewAnswers &&
+            !onFirstStep &&
+            !openedFromLink &&
+            saved &&
+            isValidStep(saved)
+          ) {
             if (urlStep !== saved) {
               router.replace(`/create/${saved}`);
             }
