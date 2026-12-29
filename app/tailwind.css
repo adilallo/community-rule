@@ -84,10 +84,11 @@
   --motion-change: 150ms;
   --motion-arrive: 200ms;
   --motion-wait: 100ms;
-  /* Gray shapes: how long they wait to show, and one of their two fades. */
+  /* Gray shapes: how long they wait to show, and one of the two fades of those
+     on a finished Rule. */
   --motion-late: 200ms;
   --motion-breath: 2500ms;
-  /* One of the five fades of the shapes in a deck. */
+  /* One of the five fades of the shapes in a deck and on a template. */
   --motion-pulse: 1000ms;
 }
 
@@ -219,9 +220,17 @@
   animation-delay: var(--motion-late) !important;
 }
 
-/* Their bars, for five seconds. They end at full strength. */
+/*
+ * The fades inside them, for five seconds. They end at full strength. Never on
+ * the element that waits: the second `animation` would replace the first.
+ */
 @utility motion-pulse {
   animation: motion-pulse var(--motion-pulse) var(--ease-change) 5 alternate;
+}
+
+/* The slower one, for a whole page of shapes. */
+@utility motion-breath {
+  animation: motion-breath var(--motion-breath) var(--motion-late) 2;
 }
 
 /* A dialog and the dark layer behind it. */
@@ -263,6 +272,12 @@
   }
 }
 
+@keyframes motion-breath {
+  50% {
+    opacity: 0.5;
+  }
+}
+
 @keyframes motion-leave {
   to {
     opacity: 0;
@@ -273,37 +288,6 @@
   from {
     opacity: 0;
     transform: translateY(8px);
-  }
-}
-
-/*
- * What stands for content that is on its way stays out of sight at first, so a
- * quick answer never flashes it. `!important` keeps this wait from the reset
- * for reduced motion above, which would show the shapes at once.
- */
-@utility loading-wait {
-  animation: loading-wait var(--motion-late) step-end !important;
-}
-
-/* The same wait, then two fades of the shapes, which then hold still. */
-@utility loading-shapes {
-  animation:
-    loading-wait var(--motion-late) step-end,
-    loading-fade var(--motion-breath) var(--motion-late) 2;
-  @media (prefers-reduced-motion: reduce) {
-    animation: loading-wait var(--motion-late) step-end !important;
-  }
-}
-
-@keyframes loading-wait {
-  from {
-    visibility: hidden;
-  }
-}
-
-@keyframes loading-fade {
-  50% {
-    opacity: 0.5;
   }
 }
 
