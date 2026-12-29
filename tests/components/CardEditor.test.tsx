@@ -182,6 +182,32 @@ describe("the tick of a section", () => {
   });
 });
 
+describe("the Selected tag on the deck", () => {
+  afterEach(() => mockReducedMotion(true));
+  const tag = () => within(cardOnDeck("signal")).queryByText("SELECTED");
+
+  it("fades in once the dialog is gone", async () => {
+    mockReducedMotion(false);
+    openDeck(CommunicationMethodsScreen);
+    await openCard("signal");
+    await press("Add to Rule");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(state.selectedCommunicationMethodIds).toEqual(["signal"]);
+    expect(tag()).not.toBeInTheDocument();
+    await waitFor(() => expect(tag()).toBeInTheDocument());
+    expect(cardOnDeck("signal").querySelector(".motion-fade")).toContainElement(
+      tag(),
+    );
+  });
+
+  it("is there at once with reduced motion", async () => {
+    openDeck(CommunicationMethodsScreen);
+    await openCard("signal");
+    await press("Add to Rule");
+    expect(tag()).toBeInTheDocument();
+  });
+});
+
 describe("a library card", () => {
   it.each([
     [
@@ -404,6 +430,20 @@ describe("a library card", () => {
     expect(scope()).toHaveAccessibleDescription(draftField.communityWords);
     await press("Token votes");
     expect(scope()).toHaveAccessibleDescription(draftField.firstDraft);
+  });
+
+  it.each([
+    ["token-votes-for-everyday-decisions", "percent of the token votes cast"],
+    ["token-votes-for-big-decisions", "percent of the token votes cast"],
+    ["weighted-voting", "percent of the weight cast"],
+    ["majority-rule", "percent of the members who vote"],
+  ])("names what %s counts beside the number", async (id, unit) => {
+    openDeck(DecisionApproachesScreen, {
+      selectedDecisionApproachIds: [id],
+    });
+    await openCard(id);
+    await press("Consensus level");
+    expect(box()).toHaveAccessibleName(`How many of us have to agree? ${unit}`);
   });
 
   it("calls the steps a first draft after only the consensus level moved", async () => {

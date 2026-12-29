@@ -166,6 +166,7 @@ export function MethodCardOwnPart({
 
   if (partId === "consensusLevel") {
     const isLazy = silenceCountsAsYes(cardId);
+    const method = m.decisionApproaches.methods.find(({ id }) => id === cardId);
     return (
       <ConsensusLevelPicker
         level={methodCardConsensusLevel(copy) ?? 0}
@@ -176,6 +177,7 @@ export function MethodCardOwnPart({
             decisionApproachPresetFor(cardId).consensusLevel === 0)
         }
         silenceCountsAsYes={isLazy}
+        unit={method && "levelUnit" in method ? method.levelUnit : undefined}
       />
     );
   }
