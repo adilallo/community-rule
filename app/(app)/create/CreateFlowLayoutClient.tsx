@@ -638,7 +638,9 @@ function CreateFlowLayoutContent({
     rule: storedFinishedRule,
     router,
     requestConfirm,
-    isLeavingRef: finishedRef,
+    onDrop: () => {
+      finishedRef.current = true;
+    },
   });
 
   const confirmDescription = () => {

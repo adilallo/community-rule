@@ -6,7 +6,6 @@ import {
   useRef,
   useState,
   type MouseEvent,
-  type RefObject,
 } from "react";
 import { ruleEditHasChanges } from "../../../../lib/create/beginEditingPublishedRule";
 import { createFlowStateHasProgress } from "../../../../lib/create/draftHydrationUtils";
@@ -38,12 +37,12 @@ function ruleIdOf(state: CreateFlowState): string {
  * @param isClosed The Rule cannot be opened any more. The changes can become a
  * new draft there, whose page must not find an entry for Back in its way.
  * @param rule The finished Rule this browser holds, to compare the edit with.
- * @param isLeavingRef Set once the edit is dropped, so the page is not filled
- * again before the next one opens.
+ * @param onDrop Called right before the edit is dropped, so the page is not
+ * filled again before the next one opens.
  *
  * @example
  * const { cancelEdit, onLogoClick } = useLeaveEditRule({
- *   isEditPage, isSaving, isClosed, rule, router, requestConfirm, isLeavingRef,
+ *   isEditPage, isSaving, isClosed, rule, router, requestConfirm, onDrop,
  * });
  */
 export function useLeaveEditRule({
@@ -53,7 +52,7 @@ export function useLeaveEditRule({
   rule,
   router,
   requestConfirm,
-  isLeavingRef,
+  onDrop,
 }: {
   isEditPage: boolean;
   isSaving: boolean;
@@ -64,7 +63,7 @@ export function useLeaveEditRule({
     replace: (_href: string) => void;
   };
   requestConfirm: (_options: AsyncConfirmOptions) => Promise<boolean>;
-  isLeavingRef: RefObject<boolean>;
+  onDrop: () => void;
 }): {
   cancelEdit: () => void;
   onLogoClick: (_event: MouseEvent<HTMLAnchorElement>) => void;
@@ -92,7 +91,7 @@ export function useLeaveEditRule({
 
   /** Another tab can have put a different draft here, and that one stays. */
   const dropEdit = (ruleId: string) => {
-    isLeavingRef.current = true;
+    onDrop();
     const now = stateRef.current;
     if (!ruleId || ruleIdOf(now) !== ruleId) return;
     // Left on the account, Profile would offer the changes again.

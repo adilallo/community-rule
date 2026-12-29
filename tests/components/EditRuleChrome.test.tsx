@@ -294,6 +294,29 @@ describe("header and footer of Edit your Rule", () => {
     );
     await waitFor(() => expect(storedDraft()).toEqual({}));
   });
+
+  it("after a save that failed, Back and a closed tab still ask", async () => {
+    vi.mocked(updatePublishedRule).mockResolvedValueOnce({
+      ok: false,
+      status: 503,
+      error: "",
+    });
+    const user = userEvent.setup();
+    await openTheEdit();
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+    await screen.findByText(
+      "Your changes did not save. Check your connection and try again.",
+    );
+    expect(opened()).toEqual([]);
+    expect(dispatchBeforeUnload()).toBe(true);
+    act(() => window.history.back());
+    await user.click(
+      within(await findQuestion()).getByRole("button", {
+        name: "Keep editing",
+      }),
+    );
+    expect(storedDraft().title).toBe("Juniper Street Kitchen");
+  });
 });
 
 describe("adding a description to a finished Rule", () => {

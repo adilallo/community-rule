@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import questions from "../../messages/en/components/draftQuestion.json";
+import publish from "../../messages/en/create/reviewAndComplete/publish.json";
 import { goBackInDialog } from "./helpers";
 
 /**
@@ -475,6 +476,37 @@ test("a visit to a deck does not switch the question off", async ({ page }) => {
   await expect(leaving(page)).toBeVisible();
   await answerLeaving(page, "keep");
   await expect(page).toHaveURL(/\/create\/edit-rule$/);
+});
+
+test("a save that fails leaves the question on, and the next one saves", async ({
+  page,
+}) => {
+  await openTheEdit(page);
+  await rename(page, "Fern Street Garden", "Fern Street Farm");
+  await settle(page);
+  const save = page.getByRole("button", { name: "Save changes", exact: true });
+  let refused = 0;
+  await page.route("**/api/rules/*", (route) => {
+    if (route.request().method() !== "PATCH") return route.fallback();
+    refused += 1;
+    return route.fulfill({ status: 503, json: {} });
+  });
+  await save.click();
+  await expect(page.getByText(publish.changesNotSaved)).toBeVisible();
+  expect(refused).toBe(1);
+
+  for (let press = 0; press < 2; press += 1) {
+    await goBackInDialog(page);
+    await expect(leaving(page)).toBeVisible();
+    await answerLeaving(page, "keep");
+    await expect(page).toHaveURL(/\/create\/edit-rule$/);
+  }
+  expect((await saved(page)).title).toBe("Fern Street Farm");
+
+  await page.unroute("**/api/rules/*");
+  await save.click();
+  await page.waitForURL("**/create/completed?ruleId=**");
+  await expect(leaving(page)).toHaveCount(0);
 });
 
 test("a closed tab asks only while something is not saved, and a save asks nothing", async ({

@@ -107,9 +107,14 @@ async function makeCopy(page: Page, logo?: string) {
   await press(page, /^Make a copy/, () =>
     expect(dialog).toBeVisible({ timeout: 2000 }),
   );
-  await dialog.getByLabel("What is your community called?").fill(copyTitle());
-  if (logo) await dialog.locator('input[type="file"]').setInputFiles(logo);
-  await dialog.getByRole("button", { name: "Make a copy" }).click();
+  const name = dialog.getByLabel("What is your community called?");
+  await name.fill(copyTitle());
+  if (logo) {
+    await dialog.locator('input[type="file"]').setInputFiles(logo);
+    await name.press("Enter");
+  } else {
+    await dialog.getByRole("button", { name: "Make a copy" }).click();
+  }
   await page.waitForURL("**/create/completed?copied=1");
   await expect(page.getByText(copyTitle()).first()).toBeVisible();
   await page.waitForLoadState("networkidle");
