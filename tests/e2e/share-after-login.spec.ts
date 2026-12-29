@@ -75,19 +75,25 @@ async function serve(context: BrowserContext) {
   return { next, changes, logIn: (email: string) => (viewer = email) };
 }
 
+/** Phones have room for Done only, the rest is under More options. */
+async function pressInHeader(page: Page, name: string) {
+  const button = page.getByRole("button", { name, exact: true });
+  const more = page.getByRole("button", { name: "More options" });
+  await expect(button.or(more).first()).toBeVisible();
+  if (await button.isVisible()) await button.click();
+  else {
+    await more.click();
+    await page.getByRole("menuitem", { name }).click();
+  }
+}
+
 async function openShare(page: Page) {
   await page.addInitScript(
     (rule) => sessionStorage.setItem("createFlow.lastPublished", rule),
     JSON.stringify(RULE),
   );
   await page.goto("/create/completed", { waitUntil: "networkidle" });
-  const button = page.getByRole("button", { name: "Share", exact: true });
-  const more = page.getByRole("button", { name: "More options" });
-  await expect(button.or(more).first()).toBeVisible();
-  if (await more.isVisible()) {
-    await more.click();
-    await page.getByRole("menuitem", { name: "Share" }).click();
-  } else await button.click();
+  await pressInHeader(page, "Share");
 }
 
 type Action = "Send invitations" | "Turn on link";
@@ -147,6 +153,48 @@ for (const action of ["Send invitations", "Turn on link"] as const) {
     await tab.reload({ waitUntil: "networkidle" });
     await expect(share(tab)).toHaveCount(0);
     expect(changes).toHaveLength(2);
+  });
+}
+
+for (const { button, leads } of [
+  { button: "Done", leads: "Home" },
+  { button: "Edit", leads: "another step" },
+]) {
+  test(`leaving Share for ${leads} with the browser's buttons drops a late answer`, async ({
+    page,
+    context,
+  }) => {
+    const { changes } = await serve(context);
+    let answer = () => {};
+    const waits = new Promise<void>((resolve) => (answer = resolve));
+    await context.route("**/api/rules/r0/stakeholders", async (route) => {
+      await waits;
+      return route.fallback();
+    });
+    await openShare(page);
+    await page.keyboard.press("Escape");
+    await pressInHeader(page, button);
+    await expect(page).not.toHaveURL(/\/create\/completed$/);
+    await page.goBack();
+    await expect(page).toHaveURL(/\/create\/completed$/);
+    await pressInHeader(page, "Share");
+    await people(page).fill(ADDRESS);
+    const sent = page.waitForRequest("**/api/rules/r0/stakeholders");
+    await share(page)
+      .getByRole("button", { name: BUTTON["Send invitations"] })
+      .click();
+    await sent;
+    await page.goForward();
+    await expect(page).not.toHaveURL(/\/create\/completed$/);
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+
+    const refused = page.waitForResponse("**/api/rules/r0/stakeholders");
+    answer();
+    await refused;
+    await page.waitForTimeout(500);
+    expect(changes).toHaveLength(1);
+    expect(await kept(page)).toBeNull();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
   });
 }
 

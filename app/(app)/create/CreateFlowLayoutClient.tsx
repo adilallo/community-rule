@@ -1144,7 +1144,10 @@ function CreateFlowLayoutContent({
   ]);
 
   useEffect(() => {
-    if (currentStep !== "completed") setCompletedNotices({});
+    if (currentStep === "completed") return;
+    setCompletedNotices({});
+    // The browser's Back leads to another step while Share is open.
+    setShareModalOpen(false);
   }, [currentStep]);
 
   // The step shows its own failure, which must not follow the person as a toast.
