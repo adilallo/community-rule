@@ -76,6 +76,9 @@ describe("GET /api/rules/me", () => {
         surfaceColor: "hsl(72, 92%, 89%)",
       })),
     );
+    loadInvitedReadersMock.mockResolvedValueOnce([
+      { id: "s1", ruleId: "r1", to: "rosa@example.org" },
+    ]);
     const res = await GET(
       new NextRequest("https://x.test/api/rules/me?limit=10"),
       undefined,
@@ -89,6 +92,7 @@ describe("GET /api/rules/me", () => {
         role: string;
         logoUrl: string;
         surfaceColor: string;
+        hasInvitedPeople: boolean;
       }>;
     };
     expect(body.rules).toHaveLength(1);
@@ -96,6 +100,7 @@ describe("GET /api/rules/me", () => {
     expect(body.rules[0].role).toBe("owner");
     expect(body.rules[0].logoUrl).toBe("/api/uploads/a");
     expect(body.rules[0].surfaceColor).toBe("hsl(72, 92%, 89%)");
+    expect(body.rules[0].hasInvitedPeople).toBe(true);
   });
 
   it("says which of the person's own Rules have invited people", async () => {

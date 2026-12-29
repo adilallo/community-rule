@@ -27,6 +27,7 @@ import PressFacts from "./_components/PressFacts";
 import PressHeader from "./_components/PressHeader";
 import PressImages from "./_components/PressImages";
 import PressStories from "./_components/PressStories";
+import PressZine from "./_components/PressZine";
 
 const PATH = "/press";
 
@@ -40,6 +41,7 @@ const SECTIONS = [
   },
   { id: "press-people", label: pages.press.people.title },
   { id: "press-images-title", label: pages.press.images.title },
+  { id: "press-zine-title", label: pages.press.zine.title },
   { id: "press-questions", label: pages.press.questions.title },
   { id: "press-closing-title", label: pages.press.closing.title },
 ];
@@ -65,6 +67,7 @@ export default async function PressPage() {
   if (!isPageEnabled("press")) notFound();
   const origin = await getRequestSiteOrigin();
   const page = messages.pages.press;
+  const [nathan, dani] = pages.workshops.whoRunsIt.people;
 
   const structuredData = {
     "@context": "https://schema.org",
@@ -118,9 +121,11 @@ export default async function PressPage() {
         <WhoRunsIt
           title={page.people.title}
           buttonHref={`/workshops#${WORKSHOP_SIGNUP_ANCHOR_ID}`}
+          people={[nathan, page.people.andy, dani]}
         />
       </div>
       <PressImages />
+      <PressZine />
       <FaqAccordion
         id="press-questions"
         title={page.questions.title}

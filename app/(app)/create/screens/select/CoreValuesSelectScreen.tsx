@@ -1,9 +1,16 @@
 "use client";
 
-import { useState, useEffect, useCallback, useMemo, useRef } from "react";
+import {
+  useState,
+  useEffect,
+  useMemo,
+  useRef,
+  type CSSProperties,
+} from "react";
 import { useSearchParams } from "next/navigation";
 import Button from "../../../../components/buttons/Button";
 import Chip from "../../../../components/controls/Chip";
+import type { ChipOption } from "../../../../components/controls/MultiSelect/MultiSelect.types";
 import { useMessages } from "../../../../contexts/MessagesContext";
 import { buildCoreValueChipOptionsFromDraft } from "../../../../../lib/create/coreValueChipOptionsFromDraft";
 import {
@@ -11,38 +18,20 @@ import {
   matchCoreValues,
 } from "../../../../../lib/create/coreValueSearch";
 import { useCreateFlow } from "../../context/CreateFlowContext";
-import { useAsyncConfirm } from "../../../../hooks/useAsyncConfirm";
-import { useBeforeUnloadGuard } from "../../../../hooks/useBeforeUnloadGuard";
-import type { CoreValueDetailEntry } from "../../types";
+import { useShownAfterDialog } from "../../hooks/useShownAfterDialog";
 import { parseReviewReturnSearchParam } from "../../utils/flowSteps";
 import { CreateFlowHeaderLockup } from "../../components/CreateFlowHeaderLockup";
 import { CreateFlowTwoColumnSelectShell } from "../../components/CreateFlowTwoColumnSelectShell";
-import CustomMethodCardModalBody from "../../components/CustomMethodCardModalBody";
-import { ValueDialog } from "../../components/ValueDialog";
-import CustomMethodCardWizard from "../../components/CustomMethodCardWizard";
-import { usesWizardFieldBlocksModalBody } from "../../../../../lib/create/usesWizardFieldBlocksModalBody";
-import { buildCustomRuleModalKebabMenu } from "../../components/customRuleModalKebabMenu";
+import { MAX_SELECTED_CORE_VALUES } from "../../../../../lib/create/coreValueChipFacet";
 import {
-  addCoreValueToDraft,
-  MAX_SELECTED_CORE_VALUES,
-  removeCoreValueChipFromDraft,
-  unpickCoreValueInDraft,
-} from "../../../../../lib/create/coreValueChipFacet";
-import { duplicateMethodCardTitle } from "../../../../../lib/create/duplicateMethodCardModalDraft";
-import { earlierValueMeanings } from "../../../../../lib/create/earlierLibraryWords";
-import {
-  buildMethodCardWizardInitialValues,
-  coreValueDetailsFromWizardFieldBlocks,
-  overlayFacetPrefillValues,
-  type MethodCardWizardInitialValues,
-} from "../../../../../lib/create/methodCardWizardPrefill";
-import type { CustomMethodCardFieldBlock } from "../../../../../lib/create/customMethodCardFieldBlocks";
-import { uploadCreateFlowFile } from "../../../../../lib/create/uploadToServer";
+  inValuesStepOrder,
+  isRetiredCoreValue,
+} from "../../../../../lib/create/savedCoreValues";
 import { isTemplateCreatePath } from "../../../../../lib/create/templatePath";
+import { useFullPicks } from "../../hooks/useFullPicks";
+import { useRemovedNotice } from "../../hooks/useRemovedNotice";
+import { useValueEditor } from "../../hooks/useValueEditor";
 import { CoreValuesTools, type CoreValuesField } from "./CoreValuesTools";
-
-/** `pending` is a value the Rule does not hold yet: closing it writes nothing. */
-type ModalSession = "pending" | "editing";
 
 /** Row in `coreValues.json` `values`. */
 type CoreValuePresetJson = {
@@ -70,10 +59,12 @@ function normalizeCoreValuePresets(
   }));
 }
 
-const EMPTY_DETAIL: CoreValueDetailEntry = { meaning: "", signals: "" };
-
 function coreValueItemId(id: string): string {
   return `core-value-${id}`;
+}
+
+function findChip(id: string): HTMLElement | null | undefined {
+  return document.getElementById(coreValueItemId(id))?.querySelector("button");
 }
 
 /**
@@ -83,39 +74,33 @@ function coreValueItemId(id: string): string {
 export function CoreValuesSelectScreen() {
   const m = useMessages();
   const cv = m.create.customRule.coreValues;
-  const modalKebabMenu = m.create.customRule.modalKebabMenu;
   const presets = useMemo(
-    () => normalizeCoreValuePresets(cv.values as CoreValuePresetJson[]),
-    [cv.values],
+    () =>
+      normalizeCoreValuePresets([
+        ...cv.values,
+        ...cv.retiredValues,
+      ] as CoreValuePresetJson[]),
+    [cv.values, cv.retiredValues],
   );
 
-  const { requestConfirm, confirmDialog } = useAsyncConfirm();
-  const { markCreateFlowInteraction, replaceState, state } = useCreateFlow();
+  const { state } = useCreateFlow();
+  const { showRemoved, notice } = useRemovedNotice();
   const opensFromReview =
     parseReviewReturnSearchParam(useSearchParams()) !== null;
   // Values the Rule or its template already holds would be lost among the rest.
   const picksFirst = opensFromReview || isTemplateCreatePath(state);
-
-  const [initialDraft, setInitialDraft] = useState<{
-    details: CoreValueDetailEntry;
-    blocks: CustomMethodCardFieldBlock[] | null;
-  } | null>(null);
 
   const coreValueOptions = useMemo(() => {
     const options = buildCoreValueChipOptionsFromDraft(
       presets,
       state.coreValuesChipsSnapshot,
       state.selectedCoreValueIds,
-    ).filter((option) => option.state !== "custom");
-    const presetIds = new Set(presets.map((preset) => preset.id));
-    const ordered = [
-      ...options.filter((option) => !presetIds.has(option.id)),
-      ...options
-        .filter((option) => presetIds.has(option.id))
-        .sort((a, b) =>
-          a.label.localeCompare(b.label, "en", { sensitivity: "base" }),
-        ),
-    ];
+    ).filter(
+      (option) =>
+        option.state !== "custom" &&
+        (option.state === "selected" || !isRetiredCoreValue(option.id)),
+    );
+    const ordered = inValuesStepOrder(options);
     if (!picksFirst) return ordered;
     const picked = (state.selectedCoreValueIds ?? []).flatMap(
       (id) => ordered.find((option) => option.id === id) ?? [],
@@ -128,418 +113,124 @@ export function CoreValuesSelectScreen() {
     state.selectedCoreValueIds,
   ]);
 
-  const [activeModalChipId, setActiveModalChipId] = useState<string | null>(
-    null,
-  );
-  const [modalSession, setModalSession] = useState<ModalSession | null>(null);
-  const [modalChipLabel, setModalChipLabel] = useState("");
-  const [draft, setDraft] = useState<CoreValueDetailEntry>(EMPTY_DETAIL);
-  const [addCustomWizardOpen, setAddCustomWizardOpen] = useState(false);
-  const [wizardCustomizeChipId, setWizardCustomizeChipId] = useState<
-    string | null
-  >(null);
-  const [wizardInitialValues, setWizardInitialValues] =
-    useState<MethodCardWizardInitialValues | null>(null);
-  const [draftFieldBlocks, setDraftFieldBlocks] = useState<
-    CustomMethodCardFieldBlock[] | null
-  >(null);
-  const [customizedPending, setCustomizedPending] = useState(false);
+  const [removedId, setRemovedId] = useState<string | null>(null);
   const [field, setField] = useState<CoreValuesField | null>(null);
   const [fieldText, setFieldText] = useState("");
+  const closeField = () => {
+    setField(null);
+    setFieldText("");
+  };
   const optionsRef = useRef<HTMLDivElement>(null);
   // Fewer results would center lower and take the field away from the typist.
-  const [optionsTop, setOptionsTop] = useState<number | null>(null);
+  const [heldHeight, setHeldHeight] = useState(0);
   const typedNameRef = useRef(false);
   const focusAfterRef = useRef<string | null>(null);
 
+  const { openValue, isOpen, dialogs } = useValueEditor({
+    showRemoved,
+    findValue: findChip,
+    onStays: (id) => {
+      if (!typedNameRef.current) return;
+      focusAfterRef.current = id;
+      closeField();
+    },
+    onDeselect: setRemovedId,
+    // A search may hide the chip.
+    onUndo: (id) => {
+      if (!findChip(id)) closeField();
+    },
+  });
+  const shownOptions = useShownAfterDialog(coreValueOptions, isOpen);
+
   // No dependencies: the new chip is there only once the draft has it.
   useEffect(() => {
-    if (!focusAfterRef.current || activeModalChipId) return;
-    document
-      .getElementById(coreValueItemId(focusAfterRef.current))
-      ?.querySelector("button")
-      ?.focus();
+    if (!focusAfterRef.current || shownOptions !== coreValueOptions) return;
+    findChip(focusAfterRef.current)?.focus();
     focusAfterRef.current = null;
   });
 
-  /** Default meaning/signals from `coreValues.json` `values`. */
-  const getPresetTexts = useCallback(
-    (chipId: string | null): CoreValueDetailEntry => {
-      const row = presets.find((p) => p.id === chipId);
-      if (!row) return EMPTY_DETAIL;
-      return { meaning: row.meaning, signals: row.signals };
-    },
-    [presets],
+  const countPicked = (options: typeof coreValueOptions) =>
+    options.filter((option) => option.state === "selected").length;
+  const pickedCount = countPicked(shownOptions);
+  // The sixth counts at once, or a quick press could open a seventh.
+  const atSelectionLimit =
+    countPicked(coreValueOptions) >= MAX_SELECTED_CORE_VALUES;
+  const { isRestDim, isCountBright, onPressWhenFull } = useFullPicks(
+    pickedCount >= MAX_SELECTED_CORE_VALUES,
+    cv.tools.limitReached,
   );
-
-  const getInitialTexts = useCallback(
-    (chipId: string): CoreValueDetailEntry => {
-      const saved = state.coreValueDetailsByChipId?.[chipId];
-      if (!saved) return EMPTY_DETAIL;
-      return {
-        meaning: saved.meaning,
-        signals: saved.signals,
-        ...(saved.supportText ? { supportText: saved.supportText } : {}),
-      };
-    },
-    [state.coreValueDetailsByChipId],
-  );
-
-  const openModal = useCallback(
-    (
-      chipId: string,
-      session: ModalSession,
-      valueLabel: string,
-      seed?: {
-        details: CoreValueDetailEntry;
-        blocks: CustomMethodCardFieldBlock[] | undefined;
-      },
-    ) => {
-      const initial = seed?.details ?? getInitialTexts(chipId);
-      const persisted = seed
-        ? seed.blocks
-        : state.customMethodCardFieldBlocksById?.[chipId];
-      const blocks =
-        Array.isArray(persisted) && persisted.length > 0
-          ? structuredClone(persisted)
-          : null;
-      setInitialDraft({ details: initial, blocks });
-      setDraftFieldBlocks(blocks);
-      setDraft(initial);
-      setActiveModalChipId(chipId);
-      setModalChipLabel(valueLabel);
-      setModalSession(session);
-      setCustomizedPending(false);
-      markCreateFlowInteraction();
-    },
-    [
-      getInitialTexts,
-      markCreateFlowInteraction,
-      state.customMethodCardFieldBlocksById,
-    ],
-  );
-
-  const handleDraftChange = useCallback(
-    (next: CoreValueDetailEntry) => {
-      markCreateFlowInteraction();
-      setDraft(next);
-    },
-    [markCreateFlowInteraction],
-  );
-
-  const finalizeModalDismiss = useCallback(() => {
-    typedNameRef.current = false;
-    setInitialDraft(null);
-    setActiveModalChipId(null);
-    setModalSession(null);
-    setDraftFieldBlocks(null);
-  }, []);
-
-  const draftChanged =
-    activeModalChipId != null &&
-    initialDraft != null &&
-    (customizedPending ||
-      draft.meaning !== initialDraft.details.meaning ||
-      draft.signals !== initialDraft.details.signals ||
-      JSON.stringify(draftFieldBlocks) !== JSON.stringify(initialDraft.blocks));
-
-  const confirmLeaveWithoutSaving = useCallback(async () => {
-    if (!draftChanged) {
-      return true;
-    }
-    const isPendingAdd = modalSession === "pending";
-    return requestConfirm({
-      title: cv.detailModal.discardTitle,
-      description: isPendingAdd
-        ? cv.detailModal.discardPendingDescription
-        : cv.detailModal.discardEditsDescription,
-      proceedText: cv.detailModal.discardProceed,
-      cancelText: cv.detailModal.discardKeepEditing,
-    });
-  }, [cv.detailModal, draftChanged, modalSession, requestConfirm]);
-
-  useBeforeUnloadGuard(draftChanged && !addCustomWizardOpen);
-
-  const handleDuplicateCoreChip = useCallback(() => {
-    if (!activeModalChipId) return;
-    openModal(
-      crypto.randomUUID(),
-      "pending",
-      duplicateMethodCardTitle(
-        modalChipLabel,
-        modalKebabMenu.duplicateTitleSuffix,
-      ),
-      {
-        details: structuredClone(draft),
-        blocks:
-          draftFieldBlocks ??
-          state.customMethodCardFieldBlocksById?.[activeModalChipId],
-      },
-    );
-  }, [
-    activeModalChipId,
-    draft,
-    draftFieldBlocks,
-    modalChipLabel,
-    modalKebabMenu.duplicateTitleSuffix,
-    openModal,
-    state.customMethodCardFieldBlocksById,
-  ]);
-
-  const handleDeselect = () => {
-    if (!activeModalChipId) return;
-    markCreateFlowInteraction();
-    const isPreset = presets.some((preset) => preset.id === activeModalChipId);
-    replaceState((prev) => ({
-      ...prev,
-      ...(isPreset
-        ? removeCoreValueChipFromDraft(prev, activeModalChipId)
-        : unpickCoreValueInDraft(prev, activeModalChipId)),
-    }));
-    finalizeModalDismiss();
-  };
-
-  const handleModalDismiss = useCallback(async () => {
-    if (await confirmLeaveWithoutSaving()) finalizeModalDismiss();
-  }, [confirmLeaveWithoutSaving, finalizeModalDismiss]);
-
-  const handleModalConfirm = () => {
-    if (!activeModalChipId) return;
-    markCreateFlowInteraction();
-    const blocks =
-      draftFieldBlocks && draftFieldBlocks.length > 0
-        ? draftFieldBlocks
-        : state.customMethodCardFieldBlocksById?.[activeModalChipId];
-    replaceState((prev) => {
-      const patch = addCoreValueToDraft(prev, {
-        id: activeModalChipId,
-        label: modalChipLabel,
-        details: draft,
-      });
-      if (!patch) return prev;
-      return {
-        ...prev,
-        ...patch,
-        ...(blocks && blocks.length > 0
-          ? {
-              customMethodCardFieldBlocksById: {
-                ...(prev.customMethodCardFieldBlocksById ?? {}),
-                [activeModalChipId]: overlayFacetPrefillValues(blocks, {
-                  group: "coreValues",
-                  draft,
-                  headings: {
-                    meaning: cv.detailModal.meaningLabel,
-                    signals: cv.detailModal.signalsLabel,
-                  },
-                }),
-              },
-            }
-          : {}),
-      };
-    });
-    if (typedNameRef.current) {
-      focusAfterRef.current = activeModalChipId;
-      setField(null);
-      setFieldText("");
-    }
-    finalizeModalDismiss();
-  };
-
-  const modalUsesWizardFieldBlocksBody = Boolean(
-    activeModalChipId &&
-      usesWizardFieldBlocksModalBody({
-        valueId: activeModalChipId,
-        fieldBlocksById: state.customMethodCardFieldBlocksById,
-        draftFieldBlocks,
-      }),
-  );
-
-  const handleCustomize = useCallback(() => {
-    if (!activeModalChipId) return;
-    markCreateFlowInteraction();
-    setWizardInitialValues(
-      buildMethodCardWizardInitialValues({
-        cardId: activeModalChipId,
-        fallbackTitle: modalChipLabel,
-        fallbackDescription: draft.supportText?.trim() || "",
-        meta: {},
-        persistedBlocks: state.customMethodCardFieldBlocksById,
-        draftFieldBlocks,
-        facetPrefill: {
-          group: "coreValues",
-          draft,
-          headings: {
-            meaning: cv.detailModal.meaningLabel,
-            signals: cv.detailModal.signalsLabel,
-          },
-        },
-      }),
-    );
-    setWizardCustomizeChipId(activeModalChipId);
-    setAddCustomWizardOpen(true);
-  }, [
-    activeModalChipId,
-    cv.detailModal.meaningLabel,
-    cv.detailModal.signalsLabel,
-    draft,
-    draftFieldBlocks,
-    markCreateFlowInteraction,
-    modalChipLabel,
-    state.customMethodCardFieldBlocksById,
-  ]);
-
-  const handleCloseAddWizard = useCallback(() => {
-    setAddCustomWizardOpen(false);
-    setWizardCustomizeChipId(null);
-    setWizardInitialValues(null);
-  }, []);
-
-  const handleFinalizeCustomCard = useCallback(
-    ({
-      title,
-      description,
-      fieldBlocks,
-    }: {
-      title: string;
-      description: string;
-      fieldBlocks: CustomMethodCardFieldBlock[];
-    }) => {
-      const trimmedTitle = title.trim();
-      const trimmedDescription = description.trim();
-      if (!trimmedTitle) return;
-      markCreateFlowInteraction();
-
-      const existingId = wizardCustomizeChipId;
-      if (!existingId) return;
-
-      const nextDetails = {
-        ...coreValueDetailsFromWizardFieldBlocks(fieldBlocks, draft),
-        ...(trimmedDescription.length > 0
-          ? { supportText: trimmedDescription }
-          : {}),
-      };
-      if (modalSession === "pending") {
-        setCustomizedPending(true);
-      } else {
-        replaceState((prev) => ({
-          ...prev,
-          ...addCoreValueToDraft(prev, {
-            id: existingId,
-            label: trimmedTitle,
-            details: nextDetails,
-          }),
-          customMethodCardFieldBlocksById: {
-            ...(prev.customMethodCardFieldBlocksById ?? {}),
-            [existingId]: structuredClone(fieldBlocks),
-          },
-        }));
-        setInitialDraft({ details: nextDetails, blocks: fieldBlocks });
-      }
-      setModalChipLabel(trimmedTitle);
-      setDraft(nextDetails);
-      setDraftFieldBlocks(structuredClone(fieldBlocks));
-      setAddCustomWizardOpen(false);
-      setWizardCustomizeChipId(null);
-      setWizardInitialValues(null);
-    },
-    [
-      draft,
-      markCreateFlowInteraction,
-      modalSession,
-      replaceState,
-      wizardCustomizeChipId,
-    ],
-  );
-
-  const pickedCount = coreValueOptions.filter(
-    (option) => option.state === "selected",
-  ).length;
-  const atSelectionLimit = pickedCount >= MAX_SELECTED_CORE_VALUES;
   const visibleOptions =
     field === "search"
-      ? matchCoreValues(coreValueOptions, fieldText)
-      : coreValueOptions;
+      ? matchCoreValues(shownOptions, fieldText)
+      : shownOptions;
   const typedName = fieldText.trim().replace(/\s+/g, " ");
   const canAddTyped =
     field === "search" &&
     typedName !== "" &&
-    !findCoreValueByName(coreValueOptions, typedName);
+    !findCoreValueByName(shownOptions, typedName);
 
-  const kebabMenuItems = useMemo(() => {
-    if (!modalSession || !activeModalChipId) return [];
-    return buildCustomRuleModalKebabMenu(modalKebabMenu, {
-      showCustomize: true,
-      onCustomize: handleCustomize,
-      onDuplicate:
-        (state.editingPublishedRuleId?.trim() ?? "") !== "" ||
-        atSelectionLimit
-          ? undefined
-          : handleDuplicateCoreChip,
+  const openOption = (option: ChipOption) => {
+    setRemovedId(null);
+    openValue({
+      id: option.id,
+      label: option.label,
+      inRule: option.state === "selected",
     });
-  }, [
-    activeModalChipId,
-    atSelectionLimit,
-    handleCustomize,
-    handleDuplicateCoreChip,
-    modalKebabMenu,
-    modalSession,
-    state.editingPublishedRuleId,
-  ]);
-
-  const openValue = (option: (typeof coreValueOptions)[number]) =>
-    openModal(
-      option.id,
-      option.state === "selected" ? "editing" : "pending",
-      option.label,
-    );
+  };
 
   const openTypedName = () => {
     if (!typedName) return;
-    const existing = findCoreValueByName(coreValueOptions, typedName);
-    if (existing) openValue(existing);
-    else openModal(crypto.randomUUID(), "pending", typedName);
     typedNameRef.current = true;
+    const existing = findCoreValueByName(coreValueOptions, typedName);
+    if (existing) openOption(existing);
+    else {
+      openValue({ id: crypto.randomUUID(), label: typedName, inRule: false });
+    }
   };
 
   return (
     <>
     <CreateFlowTwoColumnSelectShell
-      lgVerticalAlign="center-heading"
-      centerUnderHeading
-      optionsTop={field ? optionsTop : null}
+      lgVerticalAlign="start"
+      hasWideGap
       header={
         <CreateFlowHeaderLockup
           title={cv.header.title}
           justification="left"
+          className="pt-0 pb-0"
         />
       }
     >
       <div
         ref={optionsRef}
-        className="flex w-full min-w-0 flex-col gap-[var(--space-200)] md:gap-[var(--space-300)]"
+        style={
+          field
+            ? ({ "--held-height": `${heldHeight}px` } as CSSProperties)
+            : undefined
+        }
+        className="flex w-full min-w-0 flex-col gap-[var(--space-200)] max-lg:min-h-[var(--held-height,0px)] md:gap-[var(--space-300)]"
       >
         <CoreValuesTools
           copy={cv.tools}
           countText={cv.tools.selectionCount
             .replace("{count}", String(pickedCount))
             .replace("{max}", String(MAX_SELECTED_CORE_VALUES))}
-          atLimit={atSelectionLimit}
+          isCountBright={isCountBright}
+          atLimit={isRestDim}
           field={field}
           text={fieldText}
           onTextChange={setFieldText}
           onOpen={(next) => {
-            const options = optionsRef.current;
-            if (options?.parentElement)
-              setOptionsTop(
-                options.getBoundingClientRect().top -
-                  options.parentElement.getBoundingClientRect().top,
-              );
+            if (next === "write" && atSelectionLimit) {
+              onPressWhenFull();
+              return;
+            }
+            setHeldHeight(
+              optionsRef.current?.getBoundingClientRect().height ?? 0,
+            );
             setField(next);
           }}
-          onClose={() => {
-            setField(null);
-            setFieldText("");
-          }}
+          onClose={closeField}
           onWrite={openTypedName}
         />
         {field === "search" ? (
@@ -556,7 +247,7 @@ export function CoreValuesSelectScreen() {
               : cv.tools.noMatch}
           </p>
         ) : null}
-        <ul className="flex flex-wrap gap-x-[var(--space-200)] gap-y-[14px] md:gap-y-[var(--space-200)]">
+        <ul className="flex flex-wrap gap-x-[var(--space-200)] gap-y-[14px] md:gap-y-[var(--space-200)] [&_button]:scroll-mt-[var(--space-200)]">
           {visibleOptions.map((option) => {
             const picked = option.state === "selected";
             return (
@@ -568,8 +259,20 @@ export function CoreValuesSelectScreen() {
                 <Chip
                   label={option.label}
                   selected={picked}
-                  disabled={!picked && atSelectionLimit}
-                  onClick={() => openValue(option)}
+                  disabled={!picked && isRestDim}
+                  pressableWhenDisabled
+                  // A value just taken out loses its fill at once.
+                  className={
+                    !picked && option.id === removedId ? "!transition-none" : ""
+                  }
+                  onClick={() => {
+                    if (!picked && atSelectionLimit) {
+                      onPressWhenFull();
+                      return;
+                    }
+                    typedNameRef.current = false;
+                    openOption(option);
+                  }}
                 />
               </li>
             );
@@ -589,60 +292,9 @@ export function CoreValuesSelectScreen() {
           ) : null}
         </ul>
       </div>
-
-      <ValueDialog
-        isOpen={activeModalChipId !== null && !addCustomWizardOpen}
-        valueLabel={modalChipLabel}
-        session={modalSession === "editing" ? "editing" : "pending"}
-        changed={draftChanged}
-        draft={draft}
-        onDraftChange={handleDraftChange}
-        generateDraft={getPresetTexts(activeModalChipId)}
-        earlierMeanings={earlierValueMeanings(activeModalChipId)}
-        onClose={handleModalDismiss}
-        onConfirm={handleModalConfirm}
-        onDeselect={
-          modalSession === "editing" ? handleDeselect : undefined
-        }
-        kebabTriggerAriaLabel={modalKebabMenu.triggerAriaLabel}
-        kebabMenuAriaLabel={modalKebabMenu.menuAriaLabel}
-        kebabMenuItems={
-          kebabMenuItems.length > 0 ? kebabMenuItems : undefined
-        }
-        ariaLabel={modalChipLabel || "Core value details"}
-      >
-        {modalUsesWizardFieldBlocksBody && activeModalChipId ? (
-          <CustomMethodCardModalBody
-            cardId={activeModalChipId}
-            blocksById={state.customMethodCardFieldBlocksById}
-            blocksOverride={
-              draftFieldBlocks !== null ? draftFieldBlocks : undefined
-            }
-            showPolicyContentLockupWhenNoBlocks={false}
-            onFieldBlocksChange={
-              draftFieldBlocks === null
-                ? undefined
-                : (next) => {
-                    setDraftFieldBlocks(next);
-                    setDraft(
-                      coreValueDetailsFromWizardFieldBlocks(next, draft),
-                    );
-                  }
-            }
-          />
-        ) : undefined}
-      </ValueDialog>
     </CreateFlowTwoColumnSelectShell>
-    <CustomMethodCardWizard
-      isOpen={addCustomWizardOpen}
-      onClose={handleCloseAddWizard}
-      initialValues={wizardInitialValues}
-      onFinalize={handleFinalizeCustomCard}
-      onPersistCustomUploadFile={(file) =>
-        uploadCreateFlowFile(file, "customMethodAttachment")
-      }
-    />
-    {confirmDialog}
+    {dialogs}
+    {notice}
     </>
   );
 }

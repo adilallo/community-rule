@@ -5,10 +5,13 @@ import {
   buildRuleStakeholderInviteMail,
   ruleStakeholderInviteCopyUrl,
   stakeholderInviteReplyTo,
+  type InviteAgreement,
 } from "../../lib/server/ruleStakeholderInviteMail";
 
 const VERIFY_URL =
   "https://communityrule.info/api/invites/rule-stakeholder/verify?token=abc";
+
+const NOT_AGREED = { recorded: false, date: null, changed: false };
 
 describe("stakeholder invite reply address", () => {
   it("uses a mailbox as Reply-To and keeps a missing address out of the header", () => {
@@ -36,6 +39,7 @@ describe("buildRuleStakeholderInviteMail", () => {
     origin: "https://communityrule.info",
     communityName: "Juniper Street Food Share",
     inviterEmail: "maya@example.org",
+    agreement: NOT_AGREED,
     summary:
       "A food share that runs every Sunday on Juniper Street. Volunteers collect surplus from two grocers and a farm stand and share it with neighbors.",
     document: {
@@ -60,9 +64,7 @@ describe("buildRuleStakeholderInviteMail", () => {
   });
 
   it("uses the launch subject, preview, and privacy line", () => {
-    expect(mail.subject).toBe(
-      "Read the Rule of Juniper Street Food Share",
-    );
+    expect(mail.subject).toBe("Read Juniper Street Food Share’s Rule");
     expect(mail.previewText).toBe(
       "It covers how the community talks, who belongs, how it decides and what happens when people disagree.",
     );
@@ -101,7 +103,7 @@ describe("buildRuleStakeholderInviteMail", () => {
   it("carries the approved lead-ins and footer in the HTML and the plain text", () => {
     const visible = mail.html.replace(/<[^>]+>/g, "").replace(/\s+/g, " ");
     for (const line of [
-      "This link is only for you. It works once and logs in whoever opens it, so do not forward this email. To read the Rule again, log in at communityrule.info with this address.",
+      "This link is only for you. It works once. Anyone who opens it will be logged in as you, so do not forward this email. To read the Rule again, log in at communityrule.info with this address.",
       "Writing a Rule for another community? Make a copy of this one and change what does not fit.",
       "You got this email because maya@example.org invited this address to read Juniper Street Food Share’s Rule. If you do not know the community, you can ignore this email.",
       "CommunityRule is made by the Media Economies Design Lab at the University of Colorado Boulder. 1511 University Ave, Boulder, CO 80309",
@@ -110,7 +112,14 @@ describe("buildRuleStakeholderInviteMail", () => {
       expect(mail.text).toContain(line);
       expect(visible).toContain(line);
     }
-    expect(mail.html).toContain("<strong style=\"color:#000000;\">This link is only for you.</strong>");
+    const bold = [...mail.html.matchAll(/<strong[^>]*>([^<]*)</g)].map(
+      ([, words]) => words,
+    );
+    expect(bold).toEqual([
+      "Something does not fit?",
+      "Every Rule starts private.",
+      "Writing a Rule for another community?",
+    ]);
     expect(mail.html).toContain(
       `https://communityrule.info${MAIL_MEDLAB_LOGO_PATH}`,
     );
@@ -120,44 +129,139 @@ describe("buildRuleStakeholderInviteMail", () => {
     }
   });
 
-  const suggestLine = (howToSuggestChanges?: string) => {
+  const intro = (agreement: InviteAgreement) => {
     const { html, text } = buildRuleStakeholderInviteMail({
       to: "rosa@example.org",
       verifyUrl: VERIFY_URL,
       origin: "https://communityrule.info",
       communityName: "Juniper Street Food Share",
       inviterEmail: "maya@example.org",
-      document: { sections: [], howToSuggestChanges },
+      agreement,
     });
-    const line = (from: string) =>
-      from.split("\n").find((l) => l.includes("Something does not fit?"));
-    return { html: line(html), text: line(text) };
+    const after = (from: string) =>
+      from
+        .split("what happens when people disagree. ")[1]
+        ?.split(/<\/p>|\n/)[0];
+    return { html: after(html), text: after(text) };
   };
 
-  it("says how to suggest changes in the owner's words", () => {
-    const { html, text } = suggestLine("Come to the Sunday meeting");
-    expect(text).toBe("Something does not fit? Come to the Sunday meeting.");
+  it.each([
+    [
+      "nobody has agreed yet",
+      NOT_AGREED,
+      "This is a first version for your community to talk through. Nobody has agreed to it yet.",
+    ],
+    [
+      "the community agreed on a day",
+      { recorded: true, date: "25 April 2027", changed: false },
+      "Your community agreed to it on 25 April 2027.",
+    ],
+    [
+      "the typed day ends with a full stop and holds a line break",
+      { recorded: true, date: "25 April\n2027. ", changed: false },
+      "Your community agreed to it on 25 April 2027.",
+    ],
+    [
+      "no day was typed",
+      { recorded: true, date: null, changed: false },
+      "Your community agreed to it.",
+    ],
+    [
+      "the typed day is blank",
+      { recorded: true, date: " . ", changed: false },
+      "Your community agreed to it.",
+    ],
+    [
+      "the Rule changed after that day",
+      { recorded: true, date: "25 April 2027", changed: true },
+      "Your community agreed to it on 25 April 2027. Changed since then.",
+    ],
+    [
+      "the Rule changed and no day was typed",
+      { recorded: true, date: null, changed: true },
+      "Your community agreed to it. Changed since then.",
+    ],
+  ])("ends the intro with the agreement when %s", (_case, agreement, line) => {
+    expect(intro(agreement)).toEqual({ html: line, text: line });
+  });
+
+  it("sends a typed day as plain text", () => {
+    const { html, text } = intro({ recorded: true, date: "<b>May & June</b>", changed: false });
+    expect(text).toBe("Your community agreed to it on <b>May & June</b>.");
+    expect(html).toBe(
+      "Your community agreed to it on &lt;b&gt;May &amp; June&lt;/b&gt;.",
+    );
+  });
+
+  const build = (message?: string, document?: unknown) =>
+    buildRuleStakeholderInviteMail({
+      to: "rosa@example.org",
+      verifyUrl: VERIFY_URL,
+      origin: "https://communityrule.info",
+      communityName: "Juniper Street Food Share",
+      inviterEmail: "maya@example.org",
+      agreement: NOT_AGREED,
+      message,
+      document,
+    });
+
+  it("says to reply or bring it to the next meeting, whatever an older Rule stored", () => {
+    const words =
+      "Reply to this email to tell maya@example.org or bring it to your next meeting.";
+    const { html, text } = build(undefined, {
+      sections: [],
+      howToSuggestChanges: "Come to the Sunday meeting",
+    });
+    expect(text).toContain(`\nSomething does not fit? ${words}\n`);
     expect(html).toContain(
-      '<strong style="color:#000000;">Something does not fit?</strong> Come to the Sunday meeting.</p>',
+      `<strong style="color:#000000;">Something does not fit?</strong> ${words}</p>`,
     );
+    expect(html + text).not.toContain("Sunday");
   });
 
-  it.each([[undefined], ["  "]])("says the next meeting for %j", (words) => {
-    const { html, text } = suggestLine(words);
-    expect(text).toBe("Something does not fit? Bring it to the next meeting.");
-    expect(html).toContain("</strong> Bring it to the next meeting.</p>");
+  it("puts who wrote the message, then the message, under the first paragraph, once", () => {
+    const { html, text } = build("We meet on Sunday.\nBring a chair.");
+    const under = "Nobody has agreed to it yet.";
+    expect(text).toContain(
+      `${under}\n\nFrom maya@example.org\nWe meet on Sunday.\nBring a chair.\n\n`,
+    );
+    expect(
+      html.split("We meet on Sunday.<br />Bring a chair.</p>"),
+    ).toHaveLength(2);
+    const at = [
+      under,
+      ">From maya@example.org</p>",
+      "We meet on Sunday.",
+      "Read the Rule</a>",
+    ].map((part) => html.indexOf(part));
+    expect(at).not.toContain(-1);
+    expect(at).toEqual([...at].sort((a, b) => a - b));
   });
 
-  it("sends typed tags and addresses as plain text", () => {
+  it.each([[undefined], [""]])(
+    "leaves no trace of a message for %j",
+    (message) => {
+      const { html, text } = build(message);
+      expect(html).not.toContain("From ");
+      expect(html).not.toMatch(/<p[^>]*>\s*<\/p>/);
+      expect(html).not.toContain(
+        "border-left:1px solid #000000;padding:0 0 0 16px",
+      );
+      expect(text).not.toContain("From ");
+      expect(text).not.toContain("\n\n\n");
+    },
+  );
+
+  it("shows typed code, links and header lines as text in the body only", () => {
     const typed =
-      'See <a href="https://x.test">this</a>\n& https://x.test $& "now"';
-    const { html, text } = suggestLine(typed);
-    expect(text).toBe(
-      'Something does not fit? See <a href="https://x.test">this</a> & https://x.test $& "now".',
+      '<a href="https://x.test">Win</a> & $& https://x.test\nBcc: eve@example.net\nSubject: Won';
+    const { html, text, subject, previewText } = build(typed);
+    expect(text).toContain(`\n${typed}\n`);
+    expect(html).toContain(
+      "&lt;a href=&quot;https://x.test&quot;&gt;Win&lt;/a&gt; &amp; $&amp; https://x.test<br />Bcc: eve@example.net<br />Subject: Won</p>",
     );
-    expect(html).toContain("See &lt;a href=");
-    expect(html).toContain("&amp; https://x.test $&amp; ");
-    expect(html).not.toContain("<a ");
+    expect(html).not.toContain('href="https://x.test"');
+    expect(subject + previewText).not.toMatch(/x\.test|eve@example\.net|Won/);
   });
 
   it("names the privacy page Privacy", () => {
@@ -168,6 +272,7 @@ describe("buildRuleStakeholderInviteMail", () => {
       origin: "https://communityrule.info",
       communityName: "Juniper Street Food Share",
       inviterEmail: "maya@example.org",
+      agreement: NOT_AGREED,
     });
     expect(html).toContain(">Privacy</a>");
     expect(text).toContain("\nPrivacy https://communityrule.info/privacy\n");
@@ -176,7 +281,7 @@ describe("buildRuleStakeholderInviteMail", () => {
   it("heads the letter with its subject", () => {
     expect(mail.text.split("\n")[0]).toBe(mail.subject);
     expect(mail.html).toMatch(
-      /<h1[^>]*>Read the Rule of Juniper Street Food Share<\/h1>/,
+      /<h1[^>]*>Read Juniper Street Food Share’s Rule<\/h1>/,
     );
   });
 });

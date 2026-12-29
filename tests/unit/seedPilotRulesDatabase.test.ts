@@ -1,11 +1,12 @@
 import { randomUUID } from "node:crypto";
 import { PrismaClient, type Prisma } from "@prisma/client";
-import { afterAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { RULE_VISIBILITY } from "../../lib/ruleVisibility";
 import {
   PILOT_RULE_TITLES,
   seedPilotRules,
 } from "../../prisma/seed/pilotRules";
+import { onThrowawayDatabase } from "../utils/throwawayDatabase";
 
 const databaseUrl = process.env.TEST_DATABASE_URL?.trim() ?? "";
 const medics = PILOT_RULE_TITLES[2];
@@ -24,27 +25,47 @@ describe.skipIf(databaseUrl === "")("Pilot Rule seed on Postgres", () => {
   const member = `member-${randomUUID().slice(0, 8)}`;
   const named = { title: { in: [medics, oldMedics] } };
 
+  let hasFixtures = false;
+
+  beforeAll(async () => {
+    await onThrowawayDatabase(seeder, databaseUrl, async () => {});
+    await onThrowawayDatabase(visitor, databaseUrl, async () => {});
+  });
+
   afterAll(async () => {
-    await visitor.user.deleteMany({ where: { id: member } });
-    await visitor.publishedRule.deleteMany({ where: named });
-    await Promise.all([seeder.$disconnect(), visitor.$disconnect()]);
+    try {
+      if (!hasFixtures) return;
+      await onThrowawayDatabase(visitor, databaseUrl, async (tx) => {
+        await tx.user.deleteMany({ where: { id: member } });
+        await tx.publishedRule.deleteMany({ where: named });
+      });
+    } finally {
+      await Promise.all([seeder.$disconnect(), visitor.$disconnect()]);
+    }
   });
 
   async function start() {
-    await visitor.publishedRule.deleteMany({ where: named });
-    await visitor.user.upsert({
-      where: { id: member },
-      create: { id: member, email: `${member}@example.org` },
-      update: {},
+    await onThrowawayDatabase(visitor, databaseUrl, async (tx) => {
+      await tx.publishedRule.deleteMany({ where: named });
+      await tx.user.upsert({
+        where: { id: member },
+        create: { id: member, email: `${member}@example.org` },
+        update: {},
+      });
     });
+    hasFixtures = true;
     await seedPilotRules(seeder);
-    await visitor.publishedRule.deleteMany({ where: named });
+    await onThrowawayDatabase(visitor, databaseUrl, (tx) =>
+      tx.publishedRule.deleteMany({ where: named }),
+    );
   }
 
   const add = (data: Partial<Prisma.PublishedRuleUncheckedCreateInput>) =>
-    visitor.publishedRule.create({
-      data: { title: oldMedics, summary: "Ours", document: {}, ...data },
-    });
+    onThrowawayDatabase(visitor, databaseUrl, (tx) =>
+      tx.publishedRule.create({
+        data: { title: oldMedics, summary: "Ours", document: {}, ...data },
+      }),
+    );
   const pilot = {
     seeded: true,
     visibility: RULE_VISIBILITY.public_and_featured,
@@ -65,14 +86,17 @@ describe.skipIf(databaseUrl === "")("Pilot Rule seed on Postgres", () => {
 
   /** The visitor logs in just before the seed's write with this number. */
   const seedWhileClaimed = (id: string, writeNumber: number) =>
-    seedWhile(writeNumber, () =>
-      visitor.publishedRule.update({
+    seedWhile(writeNumber, (tx) =>
+      tx.publishedRule.update({
         where: { id },
         data: { userId: member, claimTokenHash: null },
       }),
     );
 
-  function seedWhile(writeNumber: number, change: () => Promise<unknown>) {
+  function seedWhile(
+    writeNumber: number,
+    change: (_tx: Prisma.TransactionClient) => Promise<unknown>,
+  ) {
     let writes = 0;
     return seedPilotRules(
       seeder.$extends({
@@ -80,7 +104,8 @@ describe.skipIf(databaseUrl === "")("Pilot Rule seed on Postgres", () => {
           publishedRule: {
             async updateMany({ args, query }) {
               writes += 1;
-              if (writes === writeNumber) await change();
+              if (writes === writeNumber)
+                await onThrowawayDatabase(visitor, databaseUrl, change);
               return query(args);
             },
           },
@@ -167,8 +192,8 @@ describe.skipIf(databaseUrl === "")("Pilot Rule seed on Postgres", () => {
       const id = writeNumber === 1 ? first.id : extra.id;
       let left: unknown;
 
-      const result = await seedWhile(writeNumber, async () => {
-        left = await visitor.publishedRule.update({
+      const result = await seedWhile(writeNumber, async (tx) => {
+        left = await tx.publishedRule.update({
           where: { id },
           data: deleting,
         });

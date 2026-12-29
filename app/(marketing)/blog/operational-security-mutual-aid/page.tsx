@@ -1,6 +1,7 @@
 import { Host_Grotesk, Sorts_Mill_Goudy } from "next/font/google";
 import type { ReactNode } from "react";
 import AlsoInAnthology from "../_components/AlsoInAnthology";
+import KeptBox from "../_components/KeptBox";
 import { Blank } from "../_components/WriteIn";
 import ZineArt from "../_components/ZineArt";
 import { ZineGrid } from "../_components/ZineLayout";
@@ -21,14 +22,16 @@ const host = Host_Grotesk({
 export const metadata = zineMetadata("002");
 
 const GOUDY = "font-[family-name:var(--font-sorts-mill-goudy)] font-normal";
-const H2 = `scroll-mt-8 whitespace-nowrap leading-[0.88] tracking-[-0.045em] ${GOUDY}`;
-const LARGE =
-  "text-[length:calc(84*var(--px))] lg:text-[length:calc(132*var(--px))]";
-const SECTION = "mt-18 lg:mt-32";
+// `--k` is the size that fills the column of the 390 and of the 1280 frame.
+const H2 = `scroll-mt-8 whitespace-nowrap text-[length:min(84px,calc(var(--k)*(100cqw-40px)/350))] leading-[0.88] tracking-[-0.045em] md:text-[84px] lg:text-[length:calc(var(--k)*var(--px))] ${GOUDY}`;
+const NARROW = "md:max-lg:max-w-[34em]";
+const HANGING =
+  "max-[375px]:pl-[18px] max-[375px]:-indent-[18px] md:max-lg:pl-[18px] md:max-lg:-indent-[18px]";
+const SECTION = "mt-18 md:mt-22 lg:mt-32";
 const TEXT = "flex flex-col gap-[14.4px] lg:gap-4";
-const BESIDE = `mt-[27px] lg:col-span-6 lg:col-start-7 lg:mt-3 ${TEXT}`;
-const LEFT = `mt-[27px] lg:col-span-5 lg:col-start-3 lg:mt-[55px] ${TEXT}`;
-const RIGHT = `mt-[14.4px] lg:col-span-5 lg:col-start-8 lg:mt-[55px] ${TEXT}`;
+const BESIDE = `mt-[27px] ${NARROW} lg:col-span-6 lg:col-start-7 lg:mt-3 ${TEXT}`;
+const LEFT = `mt-[27px] ${NARROW} lg:col-span-5 lg:col-start-3 lg:mt-[55px] ${TEXT}`;
+const RIGHT = `mt-[14.4px] ${NARROW} lg:col-span-5 lg:col-start-8 lg:mt-[55px] ${TEXT}`;
 const HEAD = "scroll-mt-8 font-bold";
 const LINK =
   "underline decoration-1 underline-offset-[0.2em] focus-visible:outline-2 focus-visible:outline-current";
@@ -56,7 +59,7 @@ function Figure({
   children: ReactNode;
 }) {
   return (
-    <ZineGrid className="mt-[45px] lg:mt-[79px]">
+    <ZineGrid className="mt-[45px] md:mt-12 lg:mt-[79px]">
       <figure className={className}>
         {children}
         <figcaption>
@@ -117,26 +120,32 @@ const NEXT_MONTHS: ReactNode[] = [
 
 function Checklist({ start, lines }: { start: number; lines: ReactNode[] }) {
   return (
-    <ol start={start} className="mt-3 lg:mt-[22px]">
+    <ol start={start} className="mt-3 max-lg:text-wrap lg:mt-[22px]">
       {lines.map((line, index) => (
         <li
           key={index}
-          className="grid grid-cols-[40px_34px_168px_minmax(0,1fr)] border-t border-current pt-4 pb-[18px] lg:grid-cols-[62px_56px_minmax(0,1fr)_272px_108px] lg:pt-[22px] lg:pb-6"
+          className="grid grid-cols-[40px_34px_minmax(0,1fr)_108px] border-t border-current pt-4 pb-[18px] lg:grid-cols-[62px_56px_minmax(0,1fr)_272px_108px] lg:pt-[22px] lg:pb-6"
         >
-          <span
-            aria-hidden="true"
-            className="size-7 rounded-full border-2 border-current"
-          />
-          <span aria-hidden="true" className="text-[18px] leading-7 font-bold">
-            {start + index}
-          </span>
-          <p className="text-[18px] leading-[24.3px] font-semibold max-lg:col-span-2 lg:pr-9 lg:text-[21px] lg:leading-[28.35px]">
-            {line}
-          </p>
+          <label className="contents *:cursor-pointer">
+            <KeptBox
+              part="zine-002"
+              name={`line-${start + index}`}
+              className="size-7 rounded-full border-2 border-current checked:bg-[#ef6752]"
+            />
+            <span
+              aria-hidden="true"
+              className="text-[18px] leading-7 font-bold"
+            >
+              {start + index}
+            </span>
+            <span className="text-[18px] leading-[24.3px] font-semibold max-lg:col-span-2 md:max-lg:max-w-[34em] lg:pr-9 lg:text-[21px] lg:leading-[28.35px]">
+              {line}
+            </span>
+          </label>
           {["Name", "Date"].map((field) => (
             <p
               key={field}
-              className="flex flex-col text-[14px] leading-none font-medium max-lg:mt-2 max-lg:first-of-type:col-start-3 nth-of-type-2:pr-4 max-lg:nth-of-type-2:col-start-3"
+              className="flex flex-col text-[14px] leading-none font-medium first-of-type:pr-4 max-lg:mt-2 max-lg:first-of-type:col-start-3"
             >
               {field} <Blank className="mt-0.5 min-h-8 w-full" />
             </p>
@@ -151,24 +160,26 @@ export default function WhoHoldsTheKeys() {
   return (
     <ZinePage
       number="002"
-      className={`${goudy.variable} ${host.variable} font-[family-name:var(--font-host-grotesk)] text-[18px] leading-[26.6px] text-[#3f4544] lg:text-[20px] lg:leading-[29.6px]`}
+      className={`${goudy.variable} ${host.variable} font-[family-name:var(--font-host-grotesk)] text-[18px] leading-[26.6px] text-[#3f4544] max-lg:text-pretty lg:text-[20px] lg:leading-[29.6px]`}
     >
       {/* The words stand on the drawing, so they grow with it. */}
-      <div className="relative [--u:calc(100cqw/390)] lg:[--u:calc(100cqw/1280)]">
+      <div className="relative [--u:calc(100cqw/390)] max-[375px]:[--u:calc(100cqw/320)] md:[--u:calc(100cqw/768)] lg:[--u:calc(100cqw/1280)]">
         <ZineArt
           name="002-cover"
           alt="The back of a sealed envelope. Its security tint is made of the letters of the title. One orange seal holds the flap shut and the title shows through the window."
           size={[1280, 860]}
           phone={[390, 800]}
+          tablet={[768, 800]}
+          small={[320, 800]}
           first
         />
         <h1
-          className={`absolute top-[calc(206*var(--u))] left-[calc(40*var(--u))] text-[length:calc(66.5*var(--u))] leading-[0.88] tracking-[-0.045em] lg:top-[calc(248*var(--u))] lg:left-[calc(104*var(--u))] lg:text-[length:calc(147.8*var(--u))] ${GOUDY}`}
+          className={`absolute top-[calc(206*var(--u))] left-[calc(40*var(--u))] text-[length:calc(66.5*var(--u))] max-[375px]:text-[length:calc(52*var(--u))] md:text-[length:calc(148.7*var(--u))] leading-[0.88] tracking-[-0.045em] lg:top-[calc(248*var(--u))] lg:left-[calc(104*var(--u))] lg:text-[length:calc(147.8*var(--u))] ${GOUDY}`}
         >
           Who Holds <br />
           the <em>Keys</em>
         </h1>
-        <div className="absolute top-[calc(448.5*var(--u))] left-[calc(42*var(--u))] w-[calc(290*var(--u))] font-medium lg:top-[calc(522*var(--u))] lg:left-[calc(110*var(--u))] lg:w-[calc(430*var(--u))]">
+        <div className="absolute top-[calc(448.5*var(--u))] left-[calc(42*var(--u))] w-[calc(290*var(--u))] font-medium max-[375px]:top-[calc(422.7*var(--u))] max-[375px]:w-[calc(222*var(--u))] md:top-[calc(474.3*var(--u))] md:w-[calc(640*var(--u))] lg:top-[calc(522*var(--u))] lg:left-[calc(110*var(--u))] lg:w-[calc(430*var(--u))]">
           <p className="text-[length:calc(19*var(--u))] leading-[1.36] lg:text-[length:calc(23*var(--u))]">
             Your group has an unwritten security policy. It says whoever set up
             the account owns it.
@@ -183,7 +194,7 @@ export default function WhoHoldsTheKeys() {
 
       <ZineGrid className={SECTION}>
         <h2
-          className={`text-[length:calc(60.7*var(--px))] leading-[0.96] lg:col-span-6 lg:text-[length:calc(91.9*var(--px))] ${H2}`}
+          className={`lg:col-span-6 [--k:60.7] lg:[--k:91.9] ${H2} leading-[0.96]`}
         >
           Who can open <br />
           your group’s <br />
@@ -205,9 +216,9 @@ export default function WhoHoldsTheKeys() {
           <p>
             This zine covers accounts, records and phones. It leaves out keeping
             people safe at events. Most groups run on a Google account, a group
-            chat, phones from a carrier and a payment app. Keep them for now.
-            Whether to leave them is the question of{" "}
-            <ZineLink number="008">008 Could We Leave Tomorrow?</ZineLink>
+            chat, phones from a carrier and a payment app. Keep them for now.{" "}
+            <ZineLink number="008">008 Could We Leave Tomorrow?</ZineLink> is
+            about whether to leave them.
           </p>
           <p>
             If your group is a target of surveillance, treat these pages as a
@@ -223,14 +234,14 @@ export default function WhoHoldsTheKeys() {
           alt="An open envelope, seen from the back, with a blank spreadsheet halfway out and its orange seal broken in two."
           size={[1152, 768.9]}
           phone={[350, 346.5]}
+          tablet={[704, 611.5]}
+          small={[280, 294.1]}
           className="lg:col-span-full"
         />
       </ZineGrid>
 
       <ZineGrid className={SECTION}>
-        <h2
-          className={`text-[length:calc(71.2*var(--px))] lg:col-span-6 lg:text-[length:calc(107.8*var(--px))] ${H2}`}
-        >
+        <h2 className={`lg:col-span-6 [--k:71.2] lg:[--k:107.8] ${H2}`}>
           The records <br />
           are the target
         </h2>
@@ -246,7 +257,9 @@ export default function WhoHoldsTheKeys() {
             Prosecutors dropped the money laundering counts in September 2024,
             and a judge dismissed the racketeering charges on 30 December 2025.
             Georgia’s attorney general appealed, and in February 2026 the
-            Georgia Court of Appeals agreed to hear the case.
+            Georgia Court of Appeals agreed to hear the case. In April 2026 the
+            three asked a court to throw out the charity fraud charge too. When
+            we checked in December 2026 we had found no ruling on either.
           </p>
           <p>
             Your group keeps records too. Many groups keep theirs on group chats
@@ -267,13 +280,13 @@ export default function WhoHoldsTheKeys() {
           alt="Rows of small sealed envelopes, each with its own printed pattern. One huge orange seal covers most of them."
           size={[1152, 633.9]}
           phone={[350, 468.2]}
+          tablet={[704, 907.2]}
+          small={[280, 381.4]}
         />
       </Figure>
 
       <ZineGrid className={SECTION}>
-        <h2
-          className={`text-[length:calc(59.5*var(--px))] lg:col-span-full lg:text-[length:calc(132*var(--px))] ${H2}`}
-        >
+        <h2 className={`lg:col-span-full [--k:59.5] lg:[--k:132] ${H2}`}>
           What you hold <br />
           and who <br className="lg:hidden" />
           wants it
@@ -330,6 +343,8 @@ export default function WhoHoldsTheKeys() {
           alt="Four numbered questions, each in its own envelope window with lines to write on, and two dates."
           size={[1152, 864.7]}
           phone={[350, 1183]}
+          tablet={[704, 1078.3]}
+          small={[280, 1212.7]}
         />
         <ol className="sr-only">
           {QUESTIONS.map((question) => (
@@ -339,7 +354,10 @@ export default function WhoHoldsTheKeys() {
       </Figure>
 
       <ZineGrid className={SECTION}>
-        <h2 id="keep-less" className={`lg:col-span-6 ${LARGE} ${H2}`}>
+        <h2
+          id="keep-less"
+          className={`lg:col-span-6 [--k:105] lg:[--k:132] ${H2}`}
+        >
           Keep <em>less</em>
         </h2>
         <div className={BESIDE}>
@@ -378,11 +396,13 @@ export default function WhoHoldsTheKeys() {
           alt="A request form. First name, a way to reach you, what you need and the deletion date are open. Six other fields are covered by the printed tint."
           size={[958, 832]}
           phone={[352, 634]}
+          tablet={[704, 634]}
+          small={[280, 634]}
         />
       </Figure>
 
       <ZineGrid className={SECTION}>
-        <h2 className={`lg:col-span-6 ${LARGE} ${H2}`}>
+        <h2 className={`lg:col-span-6 [--k:101.9] lg:[--k:132] ${H2}`}>
           Co-ops <br />
           <em>keep more</em>
         </h2>
@@ -407,8 +427,8 @@ export default function WhoHoldsTheKeys() {
             turn on disk encryption.
           </p>
           <p>
-            Keep one encrypted backup off site. Laptops die and take the only
-            copy with them.
+            Keep one encrypted backup off site. Laptops die, and if yours holds
+            the only copy you lose everything on it.
           </p>
         </div>
         <ZineArt
@@ -416,6 +436,8 @@ export default function WhoHoldsTheKeys() {
           alt="A thick stack of envelopes seen from the side, strapped together and sealed."
           size={[1152, 562]}
           phone={[350, 291]}
+          tablet={[704, 291]}
+          small={[280, 291]}
           className="lg:col-span-full"
         />
       </ZineGrid>
@@ -423,7 +445,7 @@ export default function WhoHoldsTheKeys() {
       <ZineGrid className={SECTION}>
         <h2
           id="nobody-holds-the-keys-alone"
-          className={`text-[length:calc(63.8*var(--px))] lg:col-span-full lg:text-[length:calc(106.3*var(--px))] ${H2}`}
+          className={`lg:col-span-full [--k:63.8] lg:[--k:106.3] ${H2}`}
         >
           Nobody holds <br className="lg:hidden" />
           the keys <em>alone</em>
@@ -490,6 +512,8 @@ export default function WhoHoldsTheKeys() {
           alt="A table of six accounts. Every row is an envelope with an orange seal at each end, one for the first holder and one for the second."
           size={[1232, 474.2]}
           phone={[350, 1207.3]}
+          tablet={[704, 1207.3]}
+          small={[280, 1269.1]}
           className="lg:-mx-10 lg:w-[calc(100%+80px)]"
         />
         <ul className="sr-only">
@@ -500,7 +524,7 @@ export default function WhoHoldsTheKeys() {
       </Figure>
 
       <ZineGrid className={SECTION}>
-        <h2 className={`lg:col-span-full ${LARGE} ${H2}`}>
+        <h2 className={`lg:col-span-full [--k:87.9] lg:[--k:132] ${H2}`}>
           Glass box, <br className="lg:hidden" />
           <em>locked box</em>
         </h2>
@@ -534,11 +558,13 @@ export default function WhoHoldsTheKeys() {
           alt="Two envelopes. The one marked glass box has a wide window, and names, phone numbers, addresses, needs, stories and the door code can be read through it. The one marked locked box is covered in tint and sealed."
           size={[1152, 647]}
           phone={[350, 742.9]}
+          tablet={[704, 777.5]}
+          small={[280, 752.4]}
         />
         <p className="sr-only">Who holds the key?</p>
       </Figure>
       <ZineGrid className="mt-12 lg:mt-20">
-        <p className="lg:col-span-8">
+        <p className={`lg:col-span-8 ${NARROW}`}>
           In the glass boxes you depend on, turn on two-factor authentication
           and activity logs, and give each member only the access their job
           needs. Keep the locked box for what would hurt someone if it got out,
@@ -549,9 +575,7 @@ export default function WhoHoldsTheKeys() {
       </ZineGrid>
 
       <ZineGrid className={SECTION}>
-        <h2
-          className={`text-[length:calc(59.2*var(--px))] lg:col-span-6 lg:text-[length:calc(129.5*var(--px))] ${H2}`}
-        >
+        <h2 className={`lg:col-span-6 [--k:59.2] lg:[--k:129.5] ${H2}`}>
           The group <br className="max-lg:hidden" />
           chat
         </h2>
@@ -573,11 +597,11 @@ export default function WhoHoldsTheKeys() {
           <p>
             <strong>Disappearing messages.</strong> Set them to a week for
             logistics and a day for anything about one person, unless that
-            person asks to keep it.{" "}
+            person asks to keep it. See{" "}
             <a href="#when-something-goes-wrong" className={LINK}>
               When something goes wrong
             </a>{" "}
-            says when to turn them off.
+            for when to turn them off.
           </p>
           <p>
             <strong>No records in the chat.</strong> Chat is for talk. Copy
@@ -587,9 +611,9 @@ export default function WhoHoldsTheKeys() {
           <p>
             Signal cannot help when a phone is unlocked in someone’s hand, a
             member takes screenshots or a photo shows faces and a street sign.
-            On WhatsApp the words are encrypted. Meta still keeps who talked to
-            whom and when. If your group stays there, turn on encrypted backups
-            and keep the roster somewhere else.
+            On WhatsApp the words are encrypted. Meta still keeps a record of
+            who talked to whom and when. If your group stays there, turn on
+            encrypted backups and keep the roster somewhere else.
           </p>
           <p>
             A big chat with open membership is public whatever the app says, so
@@ -601,14 +625,14 @@ export default function WhoHoldsTheKeys() {
           alt="Five envelopes whose pattern fades until the last one is blank."
           size={[1152, 219.2]}
           phone={[350, 93.4]}
+          tablet={[704, 140.2]}
+          small={[280, 84.2]}
           className="lg:col-span-full"
         />
       </ZineGrid>
 
       <ZineGrid className={SECTION}>
-        <h2
-          className={`text-[length:calc(80.5*var(--px))] lg:col-span-6 lg:text-[length:calc(122*var(--px))] ${H2}`}
-        >
+        <h2 className={`lg:col-span-6 [--k:80.5] lg:[--k:122] ${H2}`}>
           Names and <br />
           phones
         </h2>
@@ -646,14 +670,14 @@ export default function WhoHoldsTheKeys() {
           alt="The front of an envelope. The name and address are covered by the printed tint."
           size={[1152, 498.7]}
           phone={[350, 226]}
+          tablet={[704, 403]}
+          small={[280, 191]}
           className="lg:col-span-full"
         />
       </ZineGrid>
 
       <ZineGrid className={SECTION}>
-        <h2
-          className={`text-[length:calc(61*var(--px))] lg:col-span-full lg:text-[length:calc(132*var(--px))] ${H2}`}
-        >
+        <h2 className={`lg:col-span-full [--k:61] lg:[--k:132] ${H2}`}>
           The text that <br />
           asks for money
         </h2>
@@ -668,11 +692,7 @@ export default function WhoHoldsTheKeys() {
             Check any request for money or passwords through another channel. Do
             not reply. Never log in from a link. A password manager will not
             fill your password into a fake site, which is one more reason to
-            keep every login in the vault from{" "}
-            <a href="#nobody-holds-the-keys-alone" className={LINK}>
-              Nobody holds the keys alone
-            </a>
-            .
+            keep every login in the group’s password manager.
           </p>
         </div>
       </ZineGrid>
@@ -685,6 +705,8 @@ export default function WhoHoldsTheKeys() {
           alt="A text message in an envelope window. The borrowed name, the hurry and the reason not to call are marked in orange. The two halves of the pattern around it do not match."
           size={[1152, 577]}
           phone={[350, 416]}
+          tablet={[704, 287.9]}
+          small={[280, 541.3]}
         />
         <p className="sr-only">
           the treasurer: hi it’s the treasurer. need four $100 gift cards for
@@ -693,13 +715,13 @@ export default function WhoHoldsTheKeys() {
       </Figure>
       <ZineGrid className="mt-16 lg:mt-[110px]">
         <p
-          className={`text-[length:calc(27*var(--px))] leading-[1.18] lg:col-span-full lg:text-[length:calc(50*var(--px))] lg:leading-[1.14] ${GOUDY}`}
+          className={`text-[27px] leading-[1.18] lg:col-span-full lg:text-[length:calc(50*var(--px))] lg:leading-[1.14] ${GOUDY}`}
         >
           Call the number you already have. <br />
           Leave the one in the text alone.
         </p>
         <p
-          className={`mt-11 text-right text-[length:calc(33*var(--px))] leading-[1.1] lg:col-span-full lg:mt-[70px] lg:text-[length:calc(72*var(--px))] ${GOUDY}`}
+          className={`mt-11 text-right text-[33px] leading-[1.1] lg:col-span-full lg:mt-[70px] lg:text-[length:calc(72*var(--px))] ${GOUDY}`}
         >
           <em>What</em> gift cards?
         </p>
@@ -708,6 +730,8 @@ export default function WhoHoldsTheKeys() {
           alt="Two matching envelopes joined by a line, one marked you and one marked the real treasurer."
           size={[1152, 188]}
           phone={[350, 106]}
+          tablet={[704, 105.3]}
+          small={[280, 105.3]}
           className="lg:col-span-full"
         />
       </ZineGrid>
@@ -717,13 +741,15 @@ export default function WhoHoldsTheKeys() {
         alt="An envelope torn open across the top, its seal in two pieces."
         size={[1280, 296]}
         phone={[390, 175]}
-        className="mt-[60px] lg:mt-[108px]"
+        tablet={[768, 175]}
+        small={[320, 175]}
+        className="mt-[60px] md:mt-[77px] lg:mt-[108px]"
       />
-      <div className="flow-root bg-[#3f4544] pb-18 text-[#efddb5] lg:pb-32">
+      <div className="flow-root bg-[#3f4544] pb-18 text-[#efddb5] md:pb-22 lg:pb-32">
         <ZineGrid className="relative lg:-mt-[5.22cqw]">
           <h2
             id="when-something-goes-wrong"
-            className={`text-[length:calc(51.2*var(--px))] lg:col-span-full lg:text-[length:calc(132*var(--px))] ${H2}`}
+            className={`lg:col-span-full [--k:51.2] lg:[--k:132] ${H2}`}
           >
             When something <br />
             goes wrong
@@ -741,14 +767,14 @@ export default function WhoHoldsTheKeys() {
                   {index + 1}
                 </span>
                 <p
-                  className={`text-[length:calc(29*var(--px))] leading-[1.08] tracking-[-0.015em] lg:text-[length:calc(54*var(--px))] ${GOUDY}`}
+                  className={`text-[29px] leading-[1.08] tracking-[-0.015em] lg:text-[length:calc(54*var(--px))] ${GOUDY}`}
                 >
                   {step}
                 </p>
               </li>
             ))}
           </ol>
-          <div className={`mt-6 lg:col-span-6 lg:mt-[79px] ${TEXT}`}>
+          <div className={`mt-6 lg:col-span-6 lg:mt-[79px] ${NARROW} ${TEXT}`}>
             <p>
               When a member reports a bad link they clicked, thank them and
               change the password together within the hour.
@@ -757,37 +783,58 @@ export default function WhoHoldsTheKeys() {
               Write down now who the group will call, a lawyer first and then
               the Access Now Digital Security Helpline.
             </p>
+            <p>
+              A letter asking for records may not be an order, but show it to a
+              lawyer before you answer. A subpoena orders whoever holds the
+              records to hand them over. Call the lawyer the day it comes,
+              because the time to object can be two weeks or less.
+            </p>
+            <p>
+              A search warrant from a court lets police search and seize. Ask to
+              see it, but do not stand in the way. Say you do not consent to
+              anything beyond it, then call the lawyer.
+            </p>
           </div>
-          <p className="mt-[14.4px] lg:col-span-6 lg:mt-[79px]">
-            A letter asking for records is not an order. A subpoena orders you
-            to hand records over, but you can wait for a lawyer as long as you
-            do not let its date pass. A warrant lets police search and seize,
-            and you cannot refuse it or stand in the way. Say you do not consent
-            to anything beyond it, then call the lawyer. Once legal paper
-            arrives or a lawsuit or investigation looks likely, turn off
-            disappearing messages and stop every scheduled deletion until the
-            lawyer says otherwise. Deleting records to keep them from a case can
-            be a crime even before any paper comes.
-          </p>
+          <div
+            className={`mt-[14.4px] lg:col-span-6 lg:mt-[79px] ${NARROW} ${TEXT}`}
+          >
+            <p>
+              ICE also writes warrants and subpoenas that no judge signed. Those
+              alone do not make you open your home or hand over records that
+              day, but they still need a lawyer’s answer. ICE has claimed it can
+              force its way in with some of them and courts have not settled it.
+              If agents come in anyway, step back, say you do not consent and
+              never lie.
+            </p>
+            <p>
+              Once legal paper arrives, or a lawsuit, an arrest, an immigration
+              case or an investigation looks likely, turn off disappearing
+              messages and stop every scheduled deletion until the lawyer says
+              otherwise. Do not delete the app. Do not hide or move records.
+              Destroying or hiding them to keep them from a case can be a crime
+              even before any paper comes, and even if the case is about someone
+              else.
+            </p>
+          </div>
         </ZineGrid>
       </div>
 
       <ZineGrid className={SECTION}>
         <section className="lg:col-span-full">
           <h3
-            className={`text-[length:calc(40*var(--px))] leading-none tracking-[-0.03em] lg:text-[length:calc(76*var(--px))] ${GOUDY}`}
+            className={`text-[40px] leading-none tracking-[-0.03em] lg:text-[length:calc(76*var(--px))] ${GOUDY}`}
           >
             This month
           </h3>
           <Checklist start={1} lines={THIS_MONTH} />
           <h3
-            className={`mt-10 text-[length:calc(40*var(--px))] leading-none tracking-[-0.03em] lg:mt-18 lg:text-[length:calc(76*var(--px))] ${GOUDY}`}
+            className={`mt-10 text-[40px] leading-none tracking-[-0.03em] lg:mt-18 lg:text-[length:calc(76*var(--px))] ${GOUDY}`}
           >
             Over the next few months
           </h3>
           <Checklist start={4} lines={NEXT_MONTHS} />
           <Caption number={7}>Tick them off. Date them.</Caption>
-          <p className="mt-[18px] max-w-[700px]">
+          <p className="mt-[18px] max-w-[700px] md:max-lg:max-w-[34em]">
             Bring this page to the next meeting. Start with line 1. Anyone can
             take a line at the meeting or later in the group chat. The note
             taker writes that person’s name and the date beside the line.
@@ -796,9 +843,9 @@ export default function WhoHoldsTheKeys() {
       </ZineGrid>
 
       <ZineGrid
-        className={`mb-23 text-[17px] leading-[25.5px] lg:mb-[147px] ${SECTION}`}
+        className={`mb-23 text-[17px] leading-[25.5px] max-lg:text-wrap md:mb-[110px] lg:mb-[147px] ${SECTION}`}
       >
-        <div className="flex flex-col gap-[22px] lg:col-span-7">
+        <div className={`flex flex-col gap-[22px] lg:col-span-7 ${NARROW}`}>
           <div>
             <h3 className={HEAD}>Read.</h3>
             <p>Nathan Schneider, Governable Spaces. 2024.</p>
@@ -825,14 +872,14 @@ export default function WhoHoldsTheKeys() {
           </div>
           <div>
             <h3 className={HEAD}>Sources.</h3>
-            <ul>
+            <ul className={HANGING}>
               <li>
                 Fox 5 Atlanta, Atlanta Solidarity Fund racketeering charges
-                dismissed, 30 December 2025.
+                dismissed, 30&nbsp;December 2025.
               </li>
               <li>
                 Law.com, Atlanta Solidarity Fund money laundering counts
-                dropped, 17 September 2024.
+                dropped, 17&nbsp;September 2024.
               </li>
               <li>Fulton County racketeering indictment, 29 August 2023.</li>
               <li>
@@ -841,7 +888,10 @@ export default function WhoHoldsTheKeys() {
               </li>
               <li>
                 Google Transparency Report, requests for user information,
-                United States, January to June 2024.
+                United States,{" "}
+                <span className="max-lg:whitespace-nowrap">
+                  January to June 2024.
+                </span>
               </li>
               <li>
                 Signal, government requests and responses,{" "}
@@ -858,7 +908,9 @@ export default function WhoHoldsTheKeys() {
             </ul>
           </div>
         </div>
-        <div className="mt-[18px] flex flex-col gap-[22px] lg:col-span-5 lg:col-start-8 lg:mt-0">
+        <div
+          className={`mt-[22px] flex flex-col gap-[22px] lg:col-span-5 lg:col-start-8 lg:mt-0 ${NARROW}`}
+        >
           <div>
             <AlsoInAnthology number="002" headingClassName={HEAD} />
           </div>

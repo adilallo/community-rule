@@ -9,10 +9,21 @@ import {
   type CommunityPlace,
   placeOf,
 } from "../../../lib/create/communityPlace";
-import { HOW_TO_SUGGEST_CHANGES_MAX } from "../../../lib/create/howToSuggestChanges";
+import {
+  HOW_TO_SUGGEST_CHANGES_MAX,
+  withoutHowToSuggestChanges,
+} from "../../../lib/create/howToSuggestChanges";
+import {
+  INVITE_MESSAGE_DRAFT_MAX,
+  INVITE_MESSAGE_MAX,
+  inviteMessageIsTooLong,
+  tidyInviteMessage,
+} from "../../../lib/create/inviteMessage";
 import { EMAIL_MAX_LEN } from "../../../lib/create/isValidCreateFlowSaveEmail";
 import { withoutPickedPlace } from "../../../lib/create/publishedRuleAnalytics";
 import { MAX_LISTED_EMAILS } from "../../../lib/create/stakeholderLimits";
+import { withoutExtraSections } from "../../../lib/create/withoutExtraSections";
+import { isValidUploadFileId } from "../uploads/uploadConstants";
 import { assertPlainJsonValue, DEFAULT_PLAIN_JSON_LIMITS } from "./plainJson";
 
 const flowStepTuple = FLOW_STEP_ORDER as unknown as [string, ...string[]];
@@ -64,6 +75,7 @@ const decisionApproachDetailEntrySchema = z.object({
   selectedApplicableScope: z.array(z.string().max(2000)).max(50),
   stepByStepInstructions: z.string().max(8000),
   consensusLevel: z.number().int().min(0).max(100).optional(),
+  consensusLevelLine: z.string().max(2000).optional(),
   objectionsDeadlocks: z.string().max(8000),
 });
 
@@ -96,11 +108,19 @@ const stakeholderEmailListSchema = z
   .array(z.string().transform((s) => s.trim().toLowerCase()))
   .max(MAX_LISTED_EMAILS);
 
+/** Checked before anything is saved or sent, so a refusal loses nothing. */
+const inviteMessageSchema = z
+  .string()
+  .refine((message) => !inviteMessageIsTooLong(message), {
+    message: `The message can have ${INVITE_MESSAGE_MAX} characters at most.`,
+  })
+  .transform(tidyInviteMessage);
+
 export { MAX_STAKEHOLDER_EMAILS } from "../../../lib/create/stakeholderLimits";
 
 /**
  * Published rule `document` column: arbitrary JSON object with safety bounds,
- * and never a picked place.
+ * and never a picked place or sections of what is not in the Rule.
  */
 export const publishedRuleDocumentSchema = z
   .record(z.string(), z.unknown())
@@ -113,7 +133,8 @@ export const publishedRuleDocumentSchema = z
       });
     }
   })
-  .transform(withoutPickedPlace);
+  .transform(withoutPickedPlace)
+  .transform(withoutExtraSections);
 
 const placeNameSchema = z.string().min(1).max(200);
 
@@ -209,12 +230,16 @@ export const createFlowStateSchema = z
     templateReviewBackSlug: z.string().max(200).optional(),
     templateReviewEntryFromCreateFlow: z.boolean().optional(),
     editingPublishedRuleId: z.string().max(200).optional(),
+    editingRuleVersion: z.string().max(40).optional(),
     storedCardIds: z.array(z.string()).max(800).optional(),
+    cardsKeepingStoredWords: z.record(z.boolean()).optional(),
     currentStep: createFlowStepSchema.optional(),
     serverDraftRevision: z.string().max(40).optional(),
     lastFinish: z.string().max(40).optional(),
     sections: z.array(z.unknown()).optional(),
     stakeholderEmails: stakeholderEmailListSchema.optional(),
+    inviteMessage: z.string().max(INVITE_MESSAGE_DRAFT_MAX).optional(),
+    /** Still in older drafts. It goes no further than here. */
     howToSuggestChanges: z.string().max(HOW_TO_SUGGEST_CHANGES_MAX).optional(),
   })
   .passthrough()
@@ -237,7 +262,7 @@ export const draftRevisionSchema = z
   .datetime()
   .transform((value) => new Date(value));
 
-export const publishRuleBodySchema = z.object({
+const publishRuleFieldsSchema = z.object({
   title: z
     .string()
     .max(48)
@@ -253,10 +278,27 @@ export const publishRuleBodySchema = z.object({
       const t = val.trim();
       return t.length > 0 ? t : null;
     }),
-  document: publishedRuleDocumentSchema,
+  // A page opened before the message replaced these words still sends them.
+  document: publishedRuleDocumentSchema.transform((document) =>
+    withoutHowToSuggestChanges(document),
+  ),
   // A place the page got wrong must not cost the person their Rule.
   communityPlace: communityPlaceSchema.optional().catch(undefined),
   stakeholderEmails: stakeholderEmailListSchema.optional(),
+  inviteMessage: inviteMessageSchema.optional(),
+  /** A guest sends the same one with every Finish of one draft. */
+  finishId: z
+    .string()
+    .regex(/^[0-9a-f]{64}$/, "Invalid finishId")
+    .optional(),
+  /** Milliseconds, up to the last year the database client can write: 9999. */
+  finishPressedAt: z
+    .number()
+    .int()
+    .positive()
+    .max(253402300799999)
+    .transform((ms) => new Date(ms))
+    .optional(),
   /** Which saved draft this Rule was made from. Without it no draft is cleared. */
   draft: z
     .object({
@@ -265,6 +307,14 @@ export const publishRuleBodySchema = z.object({
     })
     .optional(),
 });
+
+export const publishRuleBodySchema = publishRuleFieldsSchema.refine(
+  (body) => body.finishId === undefined || body.finishPressedAt !== undefined,
+  {
+    message: "finishPressedAt required with finishId",
+    path: ["finishPressedAt"],
+  },
+);
 
 export type PublishRuleBody = z.infer<typeof publishRuleBodySchema>;
 
@@ -293,7 +343,10 @@ export type PatchRuleAgreementBody = z.infer<typeof patchRuleAgreementBodySchema
 
 export const postRuleStakeholderBodySchema = z.object({
   email: stakeholderEmailSchema,
+  message: inviteMessageSchema.optional(),
 });
+
+const UPLOAD_PATH = "/api/uploads/";
 
 export const makeCopyRuleBodySchema = z.object({
   title: z
@@ -301,6 +354,15 @@ export const makeCopyRuleBodySchema = z.object({
     .max(48)
     .transform((s) => s.trim())
     .refine((s) => s.length > 0, { message: "title required" }),
+  communityAvatarUrl: z
+    .string()
+    .refine(
+      (s) =>
+        s.startsWith(UPLOAD_PATH) &&
+        isValidUploadFileId(s.slice(UPLOAD_PATH.length)),
+      { message: "an uploaded file required" },
+    )
+    .optional(),
 });
 
 export type MakeCopyRuleBody = z.infer<typeof makeCopyRuleBodySchema>;

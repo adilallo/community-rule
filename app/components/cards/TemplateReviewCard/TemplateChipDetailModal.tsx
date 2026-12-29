@@ -5,7 +5,10 @@ import Create from "../../modals/Create";
 import { useMessages, useTranslation } from "../../../contexts/MessagesContext";
 import type { TemplateChipDetail } from "../../../../lib/create/templateReviewMapping";
 import { methodFromTemplateTitle } from "../../../../lib/create/methodSlugFromTitle";
-import { formatConflictApplicableScopeForTextarea } from "../../../../lib/create/ruleSectionsFromMethodSelections";
+import {
+  consensusLevelBody,
+  formatConflictApplicableScopeForTextarea,
+} from "../../../../lib/create/ruleSectionsFromMethodSelections";
 
 export interface TemplateChipDetailModalProps {
   isOpen: boolean;
@@ -28,6 +31,7 @@ export function TemplateChipDetailModal({
   const t = useTranslation("create.templateReview.chipDetailModal");
 
   const resolved = useMemo(() => resolveChipContent(detail, m), [detail, m]);
+  const isValue = detail?.groupKey === "coreValues";
 
   return (
     <Create
@@ -46,12 +50,18 @@ export function TemplateChipDetailModal({
           {resolved.parts.map(({ label, text }) => (
             <div
               key={label}
-              className="flex flex-col gap-1 rounded-[var(--radius-300)] border border-[var(--color-border-default-secondary)] bg-[var(--color-surface-default-secondary)] p-3 text-medium-paragraph"
+              className="flex flex-col gap-1 rounded-[var(--radius-300)] border border-[var(--color-border-default-secondary)] bg-[var(--color-surface-default-secondary)] p-3"
             >
-              <dt className="text-[color:var(--color-content-default-primary)]">
+              <dt className="text-medium-label text-[color:var(--color-content-default-primary)]">
                 {label}
               </dt>
-              <dd className="whitespace-pre-line text-[color:var(--color-content-default-tertiary)]">
+              <dd
+                className={`whitespace-pre-line ${
+                  isValue
+                    ? "text-small-paragraph text-[color:var(--color-content-default-secondary)]"
+                    : "text-medium-paragraph text-[color:var(--color-content-default-tertiary)]"
+                }`}
+              >
                 {text}
               </dd>
             </div>
@@ -83,12 +93,12 @@ function resolveChipContent(
   if (!detail.groupKey) return noPreset;
 
   if (detail.groupKey === "coreValues") {
-    const { values, detailModal } = custom.coreValues;
-    const preset = findCoreValuePreset(values, title);
+    const { values, retiredValues, detailModal } = custom.coreValues;
+    const preset = findCoreValuePreset([...values, ...retiredValues], title);
     if (!preset) return noPreset;
     return {
       title,
-      subtitle: detailModal.subtitle,
+      subtitle: "",
       parts: [
         { label: detailModal.meaningLabel, text: preset.meaning },
         { label: detailModal.signalsLabel, text: preset.signals },
@@ -147,6 +157,15 @@ function resolveChipContent(
       const preset = find(methods);
       if (!preset) return noPreset;
       const s = preset.sections;
+      const { noSetShare, supermajorityShare } = consensusLevelDisplay;
+      const level =
+        s.consensusLevel === 0 && preset.id !== "lazy-consensus"
+          ? noSetShare
+          : (consensusLevelBody(
+              s.consensusLevel,
+              supermajorityShare,
+              preset.id,
+            ) ?? "");
       return {
         title,
         subtitle: preset.supportText,
@@ -156,16 +175,8 @@ function resolveChipContent(
             label: h.applicableScope,
             text: (detail.decisionScopes ?? s.applicableScope).join(", "),
           },
+          { label: h.consensusLevel, text: level },
           { label: h.stepByStepInstructions, text: s.stepByStepInstructions },
-          {
-            label: h.consensusLevel,
-            text:
-              s.consensusLevel === undefined
-                ? consensusLevelDisplay.supermajorityShare
-                : s.consensusLevel === 0
-                  ? consensusLevelDisplay.noSetShare
-                  : `${s.consensusLevel}%`,
-          },
           { label: h.objectionsDeadlocks, text: s.objectionsDeadlocks },
         ],
       };

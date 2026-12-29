@@ -1,3 +1,9 @@
 {
-  "notFoundTitle": "Rule Not Found"
+  "notFoundTitle": "Rule Not Found",
+  "notYetAgreed": "Not yet agreed",
+  "readerNotRecorded": "{name} has not said yet when it agreed to this Rule.",
+  "agreed": "Agreed",
+  "agreedOn": "Agreed {date}",
+  "changedSinceAgreed": "Agreed. Changed since then.",
+  "changedSinceAgreedOn": "Agreed {date}. Changed since then."
 }

@@ -87,17 +87,19 @@ describe.skipIf(databaseUrl === "")("Places on Postgres", () => {
   it("matches a finished Rule's typed place once and touches nothing else", async () => {
     await savePlaceList(prisma, LIST);
     const before = new Date("2026-01-02T03:04:05.000Z");
-    const add = (communityLocation: string) =>
+    const add = (communityLocation: string, deletingSince?: Date) =>
       prisma.publishedRule.create({
         data: {
           title: "Fern Street Pantry",
           document: { communityLocation },
           communityLocation,
+          deletingSince,
           updatedAt: before,
         },
       });
     const one = await add("fernhill, CO");
     const several = await add("Fernhill");
+    const beingDeleted = await add("Fernhill, CO", before);
     const read = (id: string) =>
       prisma.publishedRule.findUniqueOrThrow({ where: { id } });
     try {
@@ -121,6 +123,7 @@ describe.skipIf(databaseUrl === "")("Places on Postgres", () => {
       });
       expect(savedRulePlace(matched)?.id).toBe(FERNHILL.id);
       expect(await read(several.id)).toEqual(several);
+      expect(await read(beingDeleted.id)).toEqual(beingDeleted);
 
       const again = await matchAndWrite();
       expect(again.written).toBe(0);
@@ -128,7 +131,7 @@ describe.skipIf(databaseUrl === "")("Places on Postgres", () => {
     } finally {
       await onThrowawayDatabase(prisma, databaseUrl, (tx) =>
         tx.publishedRule.deleteMany({
-          where: { id: { in: [one.id, several.id] } },
+          where: { id: { in: [one.id, several.id, beingDeleted.id] } },
         }),
       );
     }
@@ -232,34 +235,269 @@ describe.skipIf(databaseUrl === "")("Places on Postgres", () => {
       ]);
     });
 
-    it("puts larger places first, or those in the United States when told", async () => {
+    it("puts equal names in the United States first, then the larger", async () => {
       const abroad = { state: null, country: "France" };
       await savePlaceList(prisma, [
         ...LIST,
         row("Mossford, Iowa", 300),
+        row("Mossford, Ohio", 700),
         row("Mossford, France", 60_000, abroad),
-        row("Mossford Hill, Ohio", 200),
-        row("Mossford Bay, France", 90_000, abroad),
+        row("Mossford Hill, Ohio", 90_000),
       ]);
-      const found = async (text: string, usFirst: boolean) =>
-        (await searchPlaces(text, { usFirst }))?.map((place) => place.label);
-      expect(await found("Mossford", false)).toEqual([
-        "Mossford, France",
-        "Mossford, Iowa",
-        "Mossford Bay, France",
-        "Mossford Hill, Ohio",
-      ]);
-      expect(await found("Mossford", true)).toEqual([
+      expect(await labels("Mossford")).toEqual([
+        "Mossford, Ohio",
         "Mossford, Iowa",
         "Mossford, France",
         "Mossford Hill, Ohio",
-        "Mossford Bay, France",
       ]);
-      expect((await found("Mossford, France", true))?.[0]).toBe(
-        "Mossford, France",
-      );
-      expect((await labels("Mossford"))?.[0]).toBe("Mossford, France");
+      expect(await labels("Mossford, France")).toEqual(["Mossford, France"]);
     });
+
+    it("puts an exact name abroad before a longer one in the United States", async () => {
+      const abroad = { state: null, country: "France" };
+      await savePlaceList(prisma, [
+        ...LIST,
+        row("Mossford, France", 200, abroad),
+        row("Mossford Bay, France", 90_000, abroad),
+        row("Mossford Hill, Ohio", 5_000),
+      ]);
+      expect(await labels("Mossford")).toEqual([
+        "Mossford, France",
+        "Mossford Hill, Ohio",
+        "Mossford Bay, France",
+      ]);
+    });
+
+    it("offers Santa Cruz, California among larger ones abroad", async () => {
+      await savePlaceList(prisma, [
+        ...LIST,
+        row("Santa Cruz, California", 62_000),
+        ...["Philippines", "Chile", "Brazil", "Portugal", "Mexico"].map(
+          (country, i) =>
+            row(`Santa Cruz, ${country}`, 100_000 + i, {
+              state: null,
+              country,
+            }),
+        ),
+      ]);
+      const found = await labels("Santa Cruz");
+      expect(found).toHaveLength(4);
+      expect(found?.[0]).toBe("Santa Cruz, California");
+    });
+
+    describe("the largest match outside the United States", () => {
+      const abroad = (country: string, parts: Partial<PlaceRow> = {}) => ({
+        state: null,
+        country,
+        ...parts,
+      });
+      const inStates = (name: string, states: string[]) =>
+        states.map((state, i) => row(`${name}, ${state}`, 9_000 - i));
+
+      it("takes the last place: London", async () => {
+        await savePlaceList(prisma, [
+          ...LIST,
+          ...inStates("London", ["Ohio", "Kentucky", "Arkansas", "Texas"]),
+          row("London, Canada", 400_000, abroad("Canada")),
+          row("London, United Kingdom", 8_900_000, abroad("United Kingdom")),
+        ]);
+        const four = [
+          "London, Ohio",
+          "London, Kentucky",
+          "London, Arkansas",
+          "London, United Kingdom",
+        ];
+        expect(await labels("London")).toEqual(four);
+        expect(await labels("lo")).toEqual(four);
+        expect((await labels("London, TX"))?.[0]).toBe("London, Texas");
+        expect((await labels("London TX"))?.[0]).toBe("London, Texas");
+        expect(await labels("London TX")).not.toContain(
+          "London, United Kingdom",
+        );
+      });
+
+      it("is the city and not the larger area of its name: Paris", async () => {
+        const city = { county: "Paris", state: "Île-de-France" };
+        await savePlaceList(prisma, [
+          ...LIST,
+          ...inStates("Paris", ["Texas", "Tennessee", "Kentucky", "Illinois"]),
+          row(
+            "Paris, Île-de-France, France",
+            4_400_000,
+            abroad("France", city),
+          ),
+          row("Paris, France", 2_100_000, abroad("France", city)),
+        ]);
+        expect(await labels("Paris")).toEqual([
+          "Paris, Texas",
+          "Paris, Tennessee",
+          "Paris, Kentucky",
+          "Paris, France",
+        ]);
+      });
+
+      it("is the city and not the larger state of its name", async () => {
+        const state = { state: "Mossford" };
+        await savePlaceList(prisma, [
+          ...LIST,
+          ...inStates("Mossford", ["Iowa", "Ohio", "Texas", "Utah"]),
+          row("Mossford (state), Spain", 900_000, {
+            ...abroad("Spain", state),
+            name: "Mossford",
+            search: "mossford",
+          }),
+          row("Mossford, Spain", 300_000, abroad("Spain", state)),
+        ]);
+        expect((await labels("Mossford"))?.[3]).toBe("Mossford, Spain");
+      });
+
+      it("is not swapped for a smaller town of its name elsewhere", async () => {
+        await savePlaceList(prisma, [
+          ...LIST,
+          ...inStates("Mossford", ["Iowa", "Ohio", "Texas", "Utah"]),
+          row(
+            "Mossford, Long Alder, England, United Kingdom",
+            180_000,
+            abroad("United Kingdom", {
+              county: "Long Alder",
+              state: "England",
+            }),
+          ),
+          row(
+            "Mossford, Elm, England, United Kingdom",
+            10,
+            abroad("United Kingdom", { county: "Elm", state: "England" }),
+          ),
+        ]);
+        expect((await labels("Mossford"))?.[3]).toBe(
+          "Mossford, Long Alder, England, United Kingdom",
+        );
+      });
+
+      it("is an exact name before a longer one: Santa Cruz", async () => {
+        await savePlaceList(prisma, [
+          ...LIST,
+          row("Santa Cruz, California", 62_000),
+          row("Santa Cruz, Argentina", 300_000, abroad("Argentina")),
+          row("Santa Cruz, Philippines", 120_000, abroad("Philippines")),
+          row("Santa Cruz, Chile", 30_000, abroad("Chile")),
+          row("Santa Cruz de la Sierra, Bolivia", 1_800_000, abroad("Bolivia")),
+        ]);
+        expect(await labels("Santa Cruz")).toEqual([
+          "Santa Cruz, California",
+          "Santa Cruz, Argentina",
+          "Santa Cruz, Philippines",
+          "Santa Cruz, Chile",
+        ]);
+      });
+
+      it("is the city and not the county with a longer name: Cambridge", async () => {
+        const county = { county: "Cambridgeshire", state: "England" };
+        await savePlaceList(prisma, [
+          ...LIST,
+          ...inStates("Cambridge", ["Ohio", "Maryland", "Iowa", "Maine"]),
+          row(
+            "Cambridgeshire, United Kingdom",
+            580_000,
+            abroad("United Kingdom", county),
+          ),
+          row(
+            "Cambridge, United Kingdom",
+            145_000,
+            abroad("United Kingdom", county),
+          ),
+        ]);
+        const four = (last: string) => [
+          "Cambridge, Ohio",
+          "Cambridge, Maryland",
+          "Cambridge, Iowa",
+          last,
+        ];
+        expect(await labels("Cambridge")).toEqual(
+          four("Cambridge, United Kingdom"),
+        );
+        expect(await labels("Cambridg")).toEqual(
+          four("Cambridgeshire, United Kingdom"),
+        );
+      });
+
+      it("has a longer name only when no exact name fits", async () => {
+        await savePlaceList(prisma, [
+          ...LIST,
+          ...inStates("Mossford", ["Iowa", "Ohio", "Texas", "Utah"]),
+          row(
+            "Mossfordshire, United Kingdom",
+            60_000,
+            abroad("United Kingdom"),
+          ),
+        ]);
+        expect((await labels("Mossford"))?.[3]).toBe("Mossford, Utah");
+        expect((await labels("Mossfor"))?.[3]).toBe(
+          "Mossfordshire, United Kingdom",
+        );
+      });
+
+      it("changes nothing when the largest is in the United States", async () => {
+        await savePlaceList(prisma, [
+          ...LIST,
+          ...inStates("Mossford", ["Iowa", "Ohio", "Texas", "Utah"]),
+          row("Mossford, France", 5_000, abroad("France")),
+          row("Mossford Bay, France", 60_000, abroad("France")),
+        ]);
+        expect(await labels("Mossford")).toEqual([
+          "Mossford, Iowa",
+          "Mossford, Ohio",
+          "Mossford, Texas",
+          "Mossford, Utah",
+        ]);
+      });
+
+      it("keeps its own place when it is already offered", async () => {
+        await savePlaceList(prisma, [
+          ...LIST,
+          row("Mossford, Iowa", 300),
+          row("Mossford, France", 60_000, abroad("France")),
+          row("Mossford, Spain", 500, abroad("Spain")),
+          row("Mossford, Chile", 400, abroad("Chile")),
+          row("Mossford, Peru", 300, abroad("Peru")),
+        ]);
+        expect(await labels("Mossford")).toEqual([
+          "Mossford, Iowa",
+          "Mossford, France",
+          "Mossford, Spain",
+          "Mossford, Chile",
+        ]);
+      });
+
+      it("changes nothing with fewer than four matches", async () => {
+        await savePlaceList(prisma, [
+          ...LIST,
+          row("Mossford, Iowa", 300),
+          row("Mossford, Spain", 500, abroad("Spain")),
+          row("Mossford Bay, France", 60_000, abroad("France")),
+        ]);
+        expect(await labels("Mossford")).toEqual([
+          "Mossford, Iowa",
+          "Mossford, Spain",
+          "Mossford Bay, France",
+        ]);
+      });
+    });
+
+    it.each(["Alderton, Georgia", "Alderton Georgia"])(
+      "puts the state before the country of the same name: %s",
+      async (text) => {
+        await savePlaceList(prisma, [
+          ...LIST,
+          row("Alderton, Georgia", 300),
+          row("Alderton, Imereti", 50_000, { country: "Georgia" }),
+        ]);
+        expect(await labels(text)).toEqual([
+          "Alderton, Georgia",
+          "Alderton, Imereti",
+        ]);
+      },
+    );
 
     it("gives what the page keeps and nothing else", async () => {
       expect((await searchPlaces("Fernhill, Colorado"))?.[0]).toEqual({

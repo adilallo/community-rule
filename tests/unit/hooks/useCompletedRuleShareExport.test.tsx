@@ -307,13 +307,15 @@ describe("useCompletedRuleShareExport", () => {
     openSpy.mockRestore();
   });
 
-  it("onSelectExportFormat pdf triggers download with community-rule pdf filename", async () => {
+  it("names each file after the community and says it is downloaded", async () => {
     vi.mocked(readLastPublishedRule).mockReturnValue({
       ...mockRule,
       document: {
         sections: [
           { categoryName: "Values", entries: [{ title: "Norm", body: "Text." }] },
         ],
+        // Not on the disk: the mark stands in for a picture that cannot be read.
+        communityAvatarUrl: "/api/uploads/logo-1",
       },
     });
 
@@ -330,7 +332,8 @@ describe("useCompletedRuleShareExport", () => {
       configurable: true,
     });
 
-    vi.stubGlobal("fetch", vi.fn(fontFromDisk));
+    const fetchFile = vi.fn(fontFromDisk);
+    vi.stubGlobal("fetch", fetchFile);
     const clickSpy = vi
       .spyOn(HTMLAnchorElement.prototype, "click")
       .mockImplementation(() => {});
@@ -363,6 +366,23 @@ describe("useCompletedRuleShareExport", () => {
         status: "positive",
         title: "Your PDF is downloaded",
         description: "Print a copy for anyone who reads on paper.",
+      });
+
+      await act(async () => {
+        fetchFile.mockClear();
+        await result.current.onSelectExportFormat("zine");
+      });
+      expect(fetchFile).toHaveBeenCalledWith("/api/uploads/logo-1");
+      const zine = clickSpy.mock.instances.at(-1) as unknown;
+      expect((zine as HTMLAnchorElement).getAttribute("download")).toBe(
+        "Garden norms zine.pdf",
+      );
+      expect(setBanner).toHaveBeenLastCalledWith("export", {
+        key: "completedZineDownloaded",
+        status: "positive",
+        title: "Your zine is downloaded",
+        description:
+          "Print on both sides and flip on the short edge. Fold it in half and staple the fold.",
       });
 
       await act(async () => {

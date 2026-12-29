@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import type { CreateFlowState } from "./types";
+import type { CreateFlowState, CreateFlowStep } from "./types";
 import {
   createFlowStateHasKeys,
   createFlowStateHasProgress,
@@ -15,9 +15,11 @@ import {
   readAnonymousCreateFlowState,
 } from "./utils/anonymousDraftStorage";
 import { useCreateFlow } from "./context/CreateFlowContext";
+import { useAuthModal } from "../../contexts/AuthModalContext";
 import { loadServerDraft } from "../../../lib/create/api";
 import messages from "../../../messages/en/index";
 import { CreateFlowToast } from "./context/CreateFlowToastContext";
+import { CREATE_ROUTES } from "./utils/createFlowPaths";
 import {
   FIRST_STEP,
   isValidStep,
@@ -36,6 +38,13 @@ import {
 } from "./utils/unreadAccountDraft";
 
 import { isBackendSyncEnabled } from "../../../lib/create/backendSyncEnabled";
+
+/** Steps the tool cards on Home open. */
+const LINKED_STEPS: ReadonlySet<CreateFlowStep | null> = new Set([
+  "membership-methods",
+  "decision-approaches",
+  "conflict-management",
+]);
 
 /**
  * When sync is on and the user is signed in, restore the server-side draft only
@@ -77,6 +86,7 @@ export function SignedInDraftHydration({
     accountDraftAttempt,
     loadAccountDraft,
   } = useCreateFlow();
+  const { openLogin } = useAuthModal();
   const touchedRef = useRef(interactionTouched);
   touchedRef.current = interactionTouched;
 
@@ -197,6 +207,14 @@ export function SignedInDraftHydration({
         if (loaded.ok === false) {
           setLoadFailed(true);
           setDraftSource("unread");
+          // Without `syncDraft`: the step then loads the draft again and lays
+          // the answers given meanwhile over it.
+          if (loaded.loggedOut) {
+            openLogin({
+              variant: "default",
+              nextPath: pathname ?? CREATE_ROUTES.createRoot,
+            });
+          }
           return;
         }
         // Saved, or started over, while this was on its way: it is out of date.
@@ -222,8 +240,17 @@ export function SignedInDraftHydration({
           });
           const saved = next.currentStep;
           // Someone answering here is not moved to another step, and the first
-          // step shows the draft instead.
-          if (!hasNewAnswers && !onFirstStep && saved && isValidStep(saved)) {
+          // step shows the draft instead. A step a public page links to stays
+          // open too, but only `edit-rule` loads a finished Rule and warns.
+          const openedFromLink =
+            LINKED_STEPS.has(urlStep) && !next.editingPublishedRuleId;
+          if (
+            !hasNewAnswers &&
+            !onFirstStep &&
+            !openedFromLink &&
+            saved &&
+            isValidStep(saved)
+          ) {
             if (urlStep !== saved) {
               router.replace(`/create/${saved}`);
             }
@@ -256,13 +283,16 @@ export function SignedInDraftHydration({
     accountDraftAttempt,
     waitForAccountDraft,
     setDraftSource,
+    openLogin,
   ]);
 
   if (loadFailed) {
     const copy = messages.create.draftHydration;
-    // Without the draft the first step would look like a new Rule.
+    const failedOn = parseCreateFlowScreenFromPathname(pathname ?? null);
+    // Without the draft the first step would look like a new Rule, and an edit
+    // like a Rule nobody has changed.
     const mustRetry =
-      parseCreateFlowScreenFromPathname(pathname ?? null) === FIRST_STEP &&
+      (failedOn === FIRST_STEP || failedOn === "edit-rule") &&
       !createFlowStateHasAnswers(state);
     return (
       <CreateFlowToast

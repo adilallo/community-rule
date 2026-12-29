@@ -29,7 +29,8 @@ const DeleteAccountContainer = memo<DeleteAccountProps>((props) => {
   const listStatusRef = useRef<HTMLParagraphElement>(null);
   const titleId = useId();
   const rulesHeadingId = useId();
-  const copy = useMessages().modals.deleteAccount;
+  const messages = useMessages();
+  const copy = messages.modals.deleteAccount;
   const description =
     listStatus === "ready" && rules.length === 0
       ? copy.descriptionNoRules
@@ -70,6 +71,7 @@ const DeleteAccountContainer = memo<DeleteAccountProps>((props) => {
       rulesHeadingId={rulesHeadingId}
       copy={copy}
       description={description}
+      workingText={messages.common.buttons.deleting}
       understood={understood}
       onUnderstoodChange={setUnderstood}
     />

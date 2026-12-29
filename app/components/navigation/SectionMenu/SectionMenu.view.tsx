@@ -54,7 +54,7 @@ export const SectionMenuView = memo(function SectionMenuView({
         <Popover
           id={menuId}
           menuAriaLabel={menuLabel}
-          className={`absolute left-[calc(var(--space-400)*-1)] z-30 print:hidden ${opensUp ? "bottom-[calc(100%+4px)]" : "top-[calc(100%+4px)]"}`}
+          className={`motion-fade absolute left-[calc(var(--space-400)*-1)] z-30 print:hidden ${opensUp ? "bottom-[calc(100%+4px)]" : "top-[calc(100%+4px)]"}`}
         >
           <div
             ref={listRef}
@@ -73,14 +73,16 @@ export const SectionMenuView = memo(function SectionMenuView({
                   onClick={() => onChoose(section.id)}
                   className={`flex min-h-12 w-full cursor-pointer items-center gap-[var(--space-200)] px-[4px] py-[11px] text-left text-medium-paragraph text-[var(--color-content-default-primary)] hover:bg-[var(--color-surface-default-tertiary)] focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--color-border-invert-primary)] ${index < sections.length - 1 ? "border-b border-solid border-[var(--color-border-default-tertiary)]" : ""}`}
                 >
+                  <Icon
+                    name="check"
+                    size={20}
+                    className={`shrink-0 ${isCurrent ? "" : "invisible"}`}
+                  />
                   <span
                     className={`min-w-0 flex-1 break-words ${isCurrent ? "font-semibold" : ""}`}
                   >
                     {section.label}
                   </span>
-                  {isCurrent ? (
-                    <Icon name="check" size={20} className="shrink-0" />
-                  ) : null}
                 </button>
               );
             })}

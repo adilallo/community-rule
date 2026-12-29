@@ -10,7 +10,10 @@ import {
   CUSTOM_METHOD_CARD_WIZARD_MAX_DESCRIPTION_CHARS,
   CUSTOM_METHOD_CARD_WIZARD_MAX_FIELD_CHARS,
 } from "../../../../../lib/create/customMethodCardWizardConstants";
-import { addedPartTitle } from "../../../../../lib/create/methodCardPartRows";
+import {
+  addedPartTitle,
+  openPartTitle,
+} from "../../../../../lib/create/methodCardPartRows";
 import { CardPartRow } from "../CardPartRow";
 import { MethodCardAddedPart } from "../MethodCardEditor/MethodCardAddedPart";
 import {
@@ -32,6 +35,8 @@ function StepFields({
   onDescriptionChange,
   onOpenPart,
   onOpenPickKind,
+  onNext,
+  nextDisabled,
 }: Omit<CustomMethodCardWizardViewProps, "bodyRef"> & {
   stepTitle: string;
 }) {
@@ -44,6 +49,7 @@ function StepFields({
           value={title}
           onChange={onTitleChange}
           maxLength={CUSTOM_METHOD_CARD_WIZARD_MAX_FIELD_CHARS}
+          onEnter={nextDisabled ? undefined : onNext}
         />
       );
     case 2:
@@ -95,7 +101,6 @@ function CustomMethodCardWizardViewComponent({
     props.isExisting && "existingTitle" in step
       ? step.existingTitle
       : step.title;
-  const partTitle = part ? addedPartTitle(part, words.addSection) : "";
   const valueName = props.title.trim();
 
   const dialog: Partial<CreateProps> =
@@ -116,15 +121,17 @@ function CustomMethodCardWizardViewComponent({
           stepper: true,
         }
       : {
-          title: part ? partTitle : words.addSection.pickTitle,
+          title: part
+            ? openPartTitle(part, words.addSection)
+            : words.addSection.pickTitle,
           description: valueName,
           onHeaderBack: props.onHeaderBack,
           backAriaLabel: words.backTo.replace("{card}", valueName),
           showBackButton: false,
-          showNextButton: false,
-          showCancelButton: part !== null,
-          cancelButtonText: words.done,
-          onCancel: props.onHeaderBack,
+          showNextButton: part !== null,
+          nextButtonText: words.done,
+          onNext: props.onHeaderBack,
+          showCancelButton: false,
           showRemoveButton: Boolean(props.onRemovePart),
           removeButtonText: words.addSection.remove,
           onRemove: props.onRemovePart,
@@ -142,7 +149,7 @@ function CustomMethodCardWizardViewComponent({
           <MethodCardAddedPart
             key={part.id}
             part={part}
-            title={partTitle}
+            title={addedPartTitle(part, words.addSection)}
             canMove={props.canMove}
             isUploading={props.isUploading}
             uploadFile={props.onUploadFile}

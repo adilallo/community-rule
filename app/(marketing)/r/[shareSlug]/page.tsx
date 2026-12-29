@@ -15,9 +15,9 @@ import { ruleSurfaceColor } from "../../../../lib/create/previewSurfaceColor";
 import { parsePublishedDocumentForCommunityRuleDisplay } from "../../../../lib/create/publishedDocumentToDisplaySections";
 import { communityPossessive } from "../../../../lib/create/ruleInviteCardMeta";
 import { NO_INDEX_ROBOTS, routeMetadata } from "../../../../lib/siteMetadata";
+import { RuleReaderAgreement } from "../../../(app)/_components/RuleReaderAgreement";
 import CommunityLogo from "../../../components/asset/CommunityLogo";
-import CommunityRule from "../../../components/type/CommunityRule";
-import HeaderLockup from "../../../components/type/HeaderLockup";
+import { RuleColumns } from "../../../components/type/CommunityRule/RuleColumns";
 
 interface PageProps {
   params: Promise<{ shareSlug: string }>;
@@ -96,7 +96,7 @@ export default async function SharedRuleDetailPage({ params }: PageProps) {
   if (!resolved) {
     notFound();
   }
-  const { rule } = resolved;
+  const { rule, hasMaker, agreement } = resolved;
 
   const document = rule.document as Record<string, unknown> | null;
   const sections = parsePublishedDocumentForCommunityRuleDisplay(rule.document);
@@ -114,23 +114,23 @@ export default async function SharedRuleDetailPage({ params }: PageProps) {
         } as CSSProperties
       }
     >
-      <div className="page-container flex flex-col gap-[var(--space-800)] md:gap-[var(--space-1200)] py-[var(--space-1200)] md:py-[var(--space-1800)]">
-        <div className="flex flex-col gap-[var(--space-600)]">
+      <RuleColumns
+        title={rule.title}
+        description={description}
+        logo={
           <CommunityLogo
             src={communityLogoUrl(document?.communityAvatarUrl)}
             name={rule.title}
           />
-          <HeaderLockup
-            title={rule.title}
-            description={description}
-            justification="left"
-            size="L"
-            palette="inverse"
-            className="[&>h1]:text-balance"
-          />
-        </div>
-        <CommunityRule sections={sections} />
-      </div>
+        }
+        agreement={
+          hasMaker || agreement.recorded ? (
+            <RuleReaderAgreement title={rule.title} agreement={agreement} />
+          ) : undefined
+        }
+        sections={sections}
+        hasPageScroll
+      />
     </article>
   );
 }

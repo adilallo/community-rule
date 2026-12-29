@@ -35,6 +35,7 @@ export const DeleteAccountView = memo(function DeleteAccountView({
   rulesHeadingId,
   copy,
   description,
+  workingText,
   understood,
   onUnderstoodChange,
 }: DeleteAccountViewProps) {
@@ -64,7 +65,7 @@ export const DeleteAccountView = memo(function DeleteAccountView({
           className={
             listStatus === "ready"
               ? "sr-only"
-              : "flex flex-wrap items-center gap-3"
+              : "flex flex-wrap items-baseline gap-3"
           }
         >
           <p
@@ -85,7 +86,7 @@ export const DeleteAccountView = memo(function DeleteAccountView({
               type="button"
               buttonType="outline"
               palette="default"
-              size="small"
+              size="medium"
               onClick={onRetryList}
             >
               {copy.listRetry}
@@ -96,7 +97,7 @@ export const DeleteAccountView = memo(function DeleteAccountView({
           <div className="flex flex-col gap-3">
             <p
               id={rulesHeadingId}
-              className="w-full text-small-label text-[var(--color-content-default-secondary)]"
+              className="w-full text-medium-label text-[var(--color-content-default-secondary)]"
             >
               {copy.yourRules}
             </p>
@@ -107,19 +108,19 @@ export const DeleteAccountView = memo(function DeleteAccountView({
               {rules.map((rule) => (
                 <li
                   key={rule.id}
-                  className="flex w-full items-center gap-3 rounded-[12px] bg-[var(--color-surface-default-secondary)] px-3 py-[7px]"
+                  className="flex w-full items-center gap-3 rounded-[12px] bg-[var(--color-surface-default-secondary)] px-3 py-[3px]"
                 >
                   <CommunityMark
                     name={rule.title}
                     className="size-[var(--sizing-600)] text-[color:var(--color-surface-invert-brand-primary)]"
                   />
-                  <div className="flex min-w-0 flex-1 flex-wrap items-start gap-x-3 gap-y-2 pb-[5px]">
+                  <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3 gap-y-2 pb-[9px]">
                     {/* Under this width words break apart, so the buttons go below. */}
-                    <div className="flex min-w-[104px] flex-1 flex-col gap-0.5 pt-[5px]">
+                    <div className="flex min-w-[104px] flex-1 flex-col gap-0.5 pt-[9px]">
                       <p className="text-small-label text-[var(--color-content-default-primary)] wrap-anywhere">
                         {rule.title}
                       </p>
-                      <p className="text-x-small-paragraph text-[var(--color-content-default-secondary)]">
+                      <p className="text-small-paragraph text-[var(--color-content-default-secondary)]">
                         {rule.status}
                       </p>
                     </div>
@@ -128,7 +129,7 @@ export const DeleteAccountView = memo(function DeleteAccountView({
                         type="button"
                         buttonType="outline"
                         palette="default"
-                        size="small"
+                        size="medium"
                         disabled={busy}
                         leadingIcon={<Icon name="picture_as_pdf" size={14} />}
                         ariaLabel={fillTitle(copy.exportPdfNamed, rule.title)}
@@ -140,7 +141,7 @@ export const DeleteAccountView = memo(function DeleteAccountView({
                         type="button"
                         buttonType="outline"
                         palette="default"
-                        size="small"
+                        size="medium"
                         disabled={busy}
                         leadingIcon={<Icon name="markdown_copy" size={14} />}
                         ariaLabel={fillTitle(
@@ -159,6 +160,7 @@ export const DeleteAccountView = memo(function DeleteAccountView({
           </div>
         ) : null}
         <Checkbox
+          size="m"
           checked={understood}
           disabled={busy}
           label={copy.confirmLabel}
@@ -172,7 +174,9 @@ export const DeleteAccountView = memo(function DeleteAccountView({
         danger
         cancelButtonText={copy.cancel}
         nextButtonText={copy.confirm}
-        nextButtonDisabled={busy || !understood || listStatus !== "ready"}
+        nextButtonDisabled={!understood || listStatus !== "ready"}
+        nextButtonLoading={busy}
+        nextButtonLoadingText={workingText}
         error={error ?? null}
         errorPlace="beside"
         onCancel={onClose}

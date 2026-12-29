@@ -108,11 +108,11 @@ describe("words of a Rule stored only as text", () => {
       ["Process protocol", "Process Protocol"],
       ["Restoration and fallbacks", "Restoration & Fallbacks"],
     ];
-    const document: typeof useCasesCompletedRules.mutualAidColorado.document =
+    const document: typeof useCasesCompletedRules.foodNotBombs.document =
       JSON.parse(
         olderNames.reduce(
           (text, [now, older]) => text.replaceAll(`"${now}"`, `"${older}"`),
-          JSON.stringify(useCasesCompletedRules.mutualAidColorado.document),
+          JSON.stringify(useCasesCompletedRules.foodNotBombs.document),
         ),
       );
     const textOf = (categoryName: string, label: string) => {
@@ -146,6 +146,7 @@ describe("words of a Rule stored only as text", () => {
         "Step-by-Step Instructions",
       ),
       consensusLevel: 100,
+      consensusLevelLine: textOf("Decision-Making", "Consensus Level"),
       objectionsDeadlocks: textOf("Decision-Making", "Objections & Deadlocks"),
     });
     const conflictScope = [textOf("Conflict Management", "Applicable Scope")];

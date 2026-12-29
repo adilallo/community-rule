@@ -54,6 +54,9 @@ const draft = {
   },
 };
 
+// A dialog that is still moving in has no fixed place to measure.
+test.use({ contextOptions: { reducedMotion: "reduce" } });
+
 const saveDraft = (page: Page) =>
   page.addInitScript(
     ([key, value]) => localStorage.setItem(key, value),
@@ -161,7 +164,7 @@ const askToDelete = (page: Page) =>
 const dialogs: Dialogs[] = [
   {
     name: "Community name",
-    heading: "Community name",
+    heading: "What is your community called?",
     open: async (page) => {
       await review(page);
       await page
@@ -171,7 +174,7 @@ const dialogs: Dialogs[] = [
   },
   {
     name: "Community description",
-    heading: "Community description",
+    heading: "What does your community do?",
     open: async (page) => {
       await review(page);
       await page
@@ -244,7 +247,9 @@ const dialogs: Dialogs[] = [
     heading: "When and how you agreed",
     open: async (page) => {
       await finished(page);
-      await page.getByRole("button", { name: "Add when you agreed" }).click();
+      await page
+        .getByRole("button", { name: "Add the date you agreed" })
+        .click();
     },
   },
   {
@@ -253,9 +258,7 @@ const dialogs: Dialogs[] = [
     open: async (page) => {
       await finished(page, ["rosa@example.org", "pat@example.org"]);
       await share(page);
-      await page
-        .getByRole("button", { name: "One more person can read it" })
-        .click();
+      await page.getByRole("button", { name: "Show one more person" }).click();
       await expect(page.getByRole("dialog").getByRole("listitem")).toHaveCount(
         3,
       );
@@ -518,7 +521,7 @@ for (const view of windows) {
           getComputedStyle(el).lineHeight,
           getComputedStyle(el).color,
         ]),
-      ).toEqual(["12px", "16px", "rgb(255, 106, 98)"]);
+      ).toEqual(["14px", "20px", "rgb(255, 106, 98)"]);
     });
 
     test("Tab goes through the bottom buttons left to right and stays in", async ({
@@ -747,6 +750,38 @@ for (const view of [
     expect(await places()).toEqual(buttons);
     await question.getByRole("button", { name: "Keep the link on" }).click();
     expect(await dialog.boundingBox()).toEqual(before);
+  });
+}
+
+for (const width of [320, 390, 1280]) {
+  test(`Change your email keeps its buttons in place when red words come at ${width}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await profile(page);
+    await page.getByRole("button", { name: /change .*email/i }).click();
+    const dialog = page.getByRole("dialog");
+    const send = dialog.getByRole("button", { name: "Send confirmation link" });
+    const back = dialog.getByRole("button", { name: /Back to Profile/ });
+    // Only the phone's sheet has the way back.
+    const phone = width < 768;
+    await expect(back).toBeVisible({ visible: phone });
+    const buttons = phone ? [send, back] : [send];
+    const places = () =>
+      Promise.all(buttons.map(async (one) => (await one.boundingBox())!.y));
+    const before = await places();
+
+    for (const [address, words] of [
+      ["ana.example.org", "That address has no @ in it."],
+      ["ana@example", "Enter an email address like name@example.org."],
+    ]) {
+      await dialog.getByRole("textbox").fill(address);
+      await expect(dialog.getByText(words)).toHaveCount(0);
+      expect(await places()).toEqual(before);
+      await send.click();
+      await expect(dialog.getByText(words)).toBeVisible();
+      expect(await places()).toEqual(before);
+    }
   });
 }
 

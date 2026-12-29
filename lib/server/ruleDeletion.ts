@@ -1,11 +1,14 @@
-import type { Prisma, PrismaClient } from "@prisma/client";
-import { buildStoredRulePdfBytes, exportPdfFilename } from "../create/ruleExport";
+import { Prisma, type PrismaClient } from "@prisma/client";
+import {
+  buildStoredRulePdfBytes,
+  exportPdfFilename,
+} from "../create/ruleExport";
 import { startDeletedRuleCopies } from "./deletedRuleCopies";
 import { loadInvitedReaders, type InvitedReader } from "./invitedReaders";
 import { readPdfFont } from "./pdfFonts";
 import { readPdfLogo } from "./pdfLogo";
 import { RULE_LOCK_TRANSACTION } from "./ruleLock";
-import { deleteUnlinkedUploads, unlinkUploads } from "./uploads/deleteUploadedFiles";
+import { deleteFreedFiles, letGoOfFiles } from "./uploads/deleteWithFiles";
 
 const ATTEMPTS = 3;
 
@@ -19,6 +22,7 @@ const RULE_TO_DELETE_SELECT = {
   agreementRecordedAt: true,
   agreementDate: true,
   agreementHow: true,
+  agreementChanged: true,
 } as const;
 
 export type RuleCopy = {
@@ -57,6 +61,7 @@ export async function makeRuleCopies(
         agreementRecorded: rule.agreementRecordedAt != null,
         agreementDate: rule.agreementDate,
         agreementHow: rule.agreementHow,
+        agreementChanged: rule.agreementChanged,
       },
       origin,
       readPdfFont,
@@ -169,7 +174,10 @@ export async function deleteFinishedRule(
       if (!rule || rule.deletingSince) return { state: "gone" };
       const waiting = await loadInvitedReaders(tx, [ruleId], rule.user);
       if (waiting.length === 0) {
-        const uploads = await unlinkUploads(tx, { ruleId });
+        const uploads = await letGoOfFiles(
+          tx,
+          Prisma.sql`"ruleId" = ${ruleId}`,
+        );
         await tx.publishedRule.delete({ where: { id: ruleId } });
         return { state: "deleted", uploads };
       }
@@ -181,7 +189,7 @@ export async function deleteFinishedRule(
   });
 
   if (outcome.state === "deleted") {
-    await deleteUnlinkedUploads(db, outcome.uploads);
+    await deleteFreedFiles(db, outcome.uploads);
   }
   if (outcome.state === "waiting") {
     invitedPeople = true;

@@ -21,6 +21,7 @@ import {
   buildPublicRuleUrl,
   downloadStoredRuleAsMarkdown,
   downloadStoredRuleAsPdf,
+  downloadStoredRuleAsZine,
   printStoredRule,
   type RuleExportFormat,
 } from "../../../../lib/create/ruleExport";
@@ -115,7 +116,6 @@ export function useCompletedRuleShareExport({
       key: "completedShareCopied",
       status: "positive",
       title: t("shareLinkCopiedTitle"),
-      description: t("shareLinkCopiedDescription"),
     });
   }, [setActionBanner, t]);
 
@@ -337,6 +337,14 @@ export function useCompletedRuleShareExport({
             status: "positive",
             title: t("pdfDownloadedTitle"),
             description: t("pdfDownloadedDescription"),
+          });
+        } else if (format === "zine") {
+          await downloadStoredRuleAsZine(exportSource, origin);
+          setActionBanner("export", {
+            key: "completedZineDownloaded",
+            status: "positive",
+            title: t("zineDownloadedTitle"),
+            description: t("zineDownloadedDescription"),
           });
         } else if (format === "print") {
           const opened = printStoredRule(exportSource, origin);

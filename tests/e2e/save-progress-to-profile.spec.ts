@@ -1,8 +1,9 @@
 import { test, expect, type Page } from "@playwright/test";
+import common from "../../messages/en/common.json";
 import communitySave from "../../messages/en/create/community/communitySave.json";
 import draftQuestion from "../../messages/en/components/draftQuestion.json";
 import topNav from "../../messages/en/create/topNav.json";
-import upload from "../../messages/en/create/upload.json";
+import upload from "../../messages/en/components/logoUpload.json";
 import loginCopy from "../../messages/en/pages/login.json";
 import profileCopy from "../../messages/en/pages/profile.json";
 import { confirmLink, readLinkFor, serverLog } from "./helpers";
@@ -343,7 +344,7 @@ test.describe("Emailed links to Profile", () => {
       buffer: Buffer.from(ONE_PIXEL_PNG, "base64"),
     });
     const reason = page
-      .getByText(upload.errors.generic)
+      .getByText(upload.failed)
       .filter({ visible: true })
       .first();
     await expect(reason).toBeVisible();
@@ -532,10 +533,21 @@ test.describe("Emailed links to Profile", () => {
           name: draftQuestion.loginLink.title,
         });
         const buttons = dialog.getByRole("button");
-        await expect(buttons).toHaveText([
-          draftQuestion.keep,
-          draftQuestion.loginLink.proceed,
-        ]);
+        const words = [draftQuestion.keep, draftQuestion.loginLink.proceed];
+        await expect(buttons).toHaveCount(words.length);
+        for (const [index, word] of words.entries()) {
+          const button = buttons.nth(index);
+          await expect(button).toHaveAccessibleName(word);
+          await expect(button.getByText(word, { exact: true })).toHaveCSS(
+            "opacity",
+            "1",
+          );
+          const opening = button.getByText(common.buttons.opening, {
+            exact: true,
+          });
+          await expect(opening).toHaveCSS("opacity", "0");
+          await expect(opening).toHaveAttribute("aria-hidden", "true");
+        }
         await expect(buttons.first()).toBeFocused();
         for (const width of [320, 390, 639, 640, 1280]) {
           const height = 800;
@@ -626,6 +638,56 @@ test.describe("Emailed links to Profile", () => {
       await expectOneDraftInAccount(second, other.title);
     } finally {
       await context.close();
+    }
+  });
+
+  test("the link opens the last step reached in the browser that asked for it, and Here is your community in another", async ({
+    page,
+    browser,
+  }, testInfo) => {
+    const stamp = `${testInfo.project.name}-${Date.now()}`;
+    const email = `last-step-${stamp}@example.org`;
+    await openPhotoStepAsGuest(page);
+    await sendSaveLink(page, email);
+    await page.goto("/create/communication-methods");
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () =>
+            JSON.parse(localStorage.getItem("create-flow-anonymous") ?? "{}")
+              .currentStep,
+        ),
+      )
+      .toBe("communication-methods");
+
+    await confirmLink(page, await readLinkFor(email));
+    await expect(page).toHaveURL(/\/create\/communication-methods$/);
+    await expectOneDraftInAccount(page);
+    expect(await pendingSave(page)).toBeNull();
+    await page.reload();
+    await expect(page).toHaveURL(/\/create\/communication-methods$/);
+
+    const other = `last-step-other-${stamp}@example.org`;
+    const guest = await browser.newContext({
+      extraHTTPHeaders: { "x-forwarded-for": `e2e-asks-${stamp}` },
+    });
+    const elsewhere = await browser.newContext({
+      extraHTTPHeaders: { "x-forwarded-for": `e2e-opens-${stamp}` },
+    });
+    try {
+      const asks = await guest.newPage();
+      await openPhotoStepAsGuest(asks);
+      await sendSaveLink(asks, other);
+      await asks.goto("/create/communication-methods");
+      const opens = await elsewhere.newPage();
+      await confirmLink(opens, await readLinkFor(other));
+      await expect(
+        opens.getByRole("heading", { name: "Here is your community" }),
+      ).toBeVisible();
+      await expect(opens).toHaveURL(/\/create\/review$/);
+    } finally {
+      await guest.close();
+      await elsewhere.close();
     }
   });
 

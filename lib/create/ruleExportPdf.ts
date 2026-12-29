@@ -7,6 +7,7 @@ import {
 } from "./communityMark";
 import {
   RULE_TEXT,
+  agreementWords,
   type RuleExportCard,
   type RuleExportDocument,
 } from "./ruleExportModel";
@@ -48,17 +49,17 @@ const SIZE = {
   small: px(RULE_TEXT.small.size),
 } as const;
 
-type Block = {
+export type PdfBlock = { lines: PdfTextLine[]; gapAfter: number };
+
+type Block = PdfBlock & {
   tag: "H1" | "H2" | "H3" | "P";
   spans: PdfSpan[];
-  lines: PdfTextLine[];
-  gapAfter: number;
 };
 
 /** A page may hold this many lines of a paragraph, never one on its own. */
 const MIN_LINES = 2;
 
-const linesHeight = (lines: readonly PdfTextLine[]): number =>
+export const linesHeight = (lines: readonly PdfTextLine[]): number =>
   lines.reduce((sum, line) => sum + line.height, 0);
 
 /** The first lines that must share a page. */
@@ -66,7 +67,10 @@ const openingLines = (lines: readonly PdfTextLine[]): readonly PdfTextLine[] =>
   lines.length < 2 * MIN_LINES ? lines : lines.slice(0, MIN_LINES);
 
 /** Height of a heading with at least two lines of the text under it. */
-function openingHeight([title, ...paragraphs]: readonly Block[]): number {
+export function openingHeight([
+  title,
+  ...paragraphs
+]: readonly PdfBlock[]): number {
   let height = linesHeight(title.lines) + title.gapAfter;
   let count = 0;
   for (const { lines, gapAfter } of paragraphs) {
@@ -79,17 +83,39 @@ function openingHeight([title, ...paragraphs]: readonly Block[]): number {
   return height;
 }
 
-function agreementLines(
-  agreement: NonNullable<RuleExportDocument["agreement"]>,
-): string[] {
-  if (!agreement.recorded) return [exportCopy.agreementNotYet];
-  const agreed = agreement.date
-    ? exportCopy.agreementAgreedOn.replace("{date}", agreement.date)
-    : exportCopy.agreementAgreed;
-  return agreement.how ? [agreed, agreement.how] : [agreed];
+/** How many lines of a paragraph go on a page with this much room left. */
+export function linesThatFit(
+  lines: readonly PdfTextLine[],
+  room: number,
+): number {
+  let fits = 0;
+  let height = 0;
+  while (fits < lines.length && height + lines[fits].height <= room) {
+    height += lines[fits].height;
+    fits += 1;
+  }
+  if (fits === lines.length) return fits;
+  fits = Math.min(fits, lines.length - MIN_LINES);
+  return fits < MIN_LINES ? 0 : fits;
 }
 
-async function finishedBytes(doc: PdfDocument): Promise<Uint8Array> {
+export function agreementLines(
+  agreement: NonNullable<RuleExportDocument["agreement"]>,
+): string[] {
+  const words = agreementWords(agreement);
+  return agreement.recorded && agreement.how ? [words, agreement.how] : [words];
+}
+
+export const plain = (text: string): PdfSpan[] => [{ text, style: "regular" }];
+
+export const cardSpans = (card: RuleExportCard): PdfSpan[][] =>
+  card.lines.map((line) =>
+    line.lead
+      ? [{ text: `${line.lead} `, style: "strong" }, ...plain(line.body)]
+      : plain(line.body),
+  );
+
+export async function finishedBytes(doc: PdfDocument): Promise<Uint8Array> {
   const chunks: Uint8Array[] = [];
   await new Promise<void>((resolve, reject) => {
     doc.on("data", (chunk: Uint8Array) => chunks.push(chunk));
@@ -127,7 +153,6 @@ export async function ruleExportDocumentToPdfBytes(
   });
   const type = createPdfTypesetter(doc, loadFont);
 
-  const plain = (text: string): PdfSpan[] => [{ text, style: "regular" }];
   const heading = (text: string): PdfSpan[] => [{ text, style: "heading" }];
   const block = (
     tag: Block["tag"],
@@ -156,12 +181,6 @@ export async function ruleExportDocumentToPdfBytes(
       Math.min(px(RULE_TEXT[text].measure), width),
     );
 
-  const cardSpans = (card: RuleExportCard): PdfSpan[][] =>
-    card.lines.map((line) =>
-      line.lead
-        ? [{ text: `${line.lead} `, style: "strong" }, ...plain(line.body)]
-        : plain(line.body),
-    );
   const markLetter: PdfSpan[] = [{ text: rule.mark.letter, style: "mark" }];
   const agreement = rule.agreement ? agreementLines(rule.agreement) : [];
   const takeaway: PdfSpan[] = [
@@ -283,19 +302,7 @@ export async function ruleExportDocumentToPdfBytes(
     root.add(element);
     let rest = lines;
     while (rest.length > 0) {
-      let fits = 0;
-      let bottom = y;
-      while (
-        fits < rest.length &&
-        bottom + rest[fits].height <= CONTENT_BOTTOM
-      ) {
-        bottom += rest[fits].height;
-        fits += 1;
-      }
-      if (fits < rest.length) {
-        fits = Math.min(fits, rest.length - MIN_LINES);
-        if (fits < MIN_LINES) fits = 0;
-      }
+      const fits = linesThatFit(rest, CONTENT_BOTTOM - y);
       rest
         .slice(0, fits)
         .forEach((line) => drawLine(line, x, width, element, tag));

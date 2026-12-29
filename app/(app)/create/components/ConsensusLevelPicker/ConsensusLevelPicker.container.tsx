@@ -19,6 +19,7 @@ import {
   positionFromPoint,
 } from "./consensusArc";
 import { ConsensusLevelPickerView } from "./ConsensusLevelPicker.view";
+import { useArcTravel } from "./useArcTravel";
 import type { ConsensusLevelPickerProps } from "./ConsensusLevelPicker.types";
 
 /** More dots than this would touch each other. */
@@ -39,6 +40,7 @@ const ConsensusLevelPickerContainer = memo<ConsensusLevelPickerProps>(
     onChange,
     canBeEmpty,
     silenceCountsAsYes = false,
+    unit,
     people = 12,
     className = "",
   }) => {
@@ -50,9 +52,18 @@ const ConsensusLevelPickerContainer = memo<ConsensusLevelPickerProps>(
     const drag = useRef<Drag | null>(null);
     /** What the person is typing. Out of the field it is the level again. */
     const [typed, setTyped] = useState<string | null>(null);
+    /**
+     * An emptied field can be the start of another number, so the arc waits
+     * until the person leaves it.
+     */
+    const isEmptied = useRef(false);
+    const [isHeld, setHeld] = useState(false);
 
     // An older card can hold half or less, which is no longer a level.
     const level = storedLevel > 50 ? Math.min(storedLevel, 100) : 0;
+    const { shownPosition, travelTo, stopTravel } = useArcTravel(
+      arcPosition(level),
+    );
     const [startedEmpty] = useState(level === 0);
     const mayBeEmpty = canBeEmpty ?? startedEmpty;
 
@@ -99,8 +110,14 @@ const ConsensusLevelPickerContainer = memo<ConsensusLevelPickerProps>(
           ? copy.count.yesOrSilent
           : copy.count.yes;
 
-    const moveTo = (next: number) => {
+    const forgetTyped = () => {
+      isEmptied.current = false;
       setTyped(null);
+    };
+
+    const moveTo = (next: number) => {
+      forgetTyped();
+      stopTravel();
       if (next !== level) onChange(next);
     };
 
@@ -139,9 +156,13 @@ const ConsensusLevelPickerContainer = memo<ConsensusLevelPickerProps>(
       if (event.button !== 0) return;
       event.preventDefault();
       event.currentTarget.setPointerCapture?.(event.pointerId);
+      // The focus leaves the field here, which must not empty the card first.
+      forgetTyped();
+      stopTravel();
+      setHeld(true);
       handleRef.current?.focus({ preventScroll: true });
       const { x, y, scale } = placeOf(event);
-      const handle = pointOnArc(arcPosition(level), ARC_RADIUS);
+      const handle = pointOnArc(shownPosition, ARC_RADIUS);
       const isOnHandle =
         level > 0 &&
         Math.hypot(x - handle.x, y - handle.y) * scale <= HANDLE_REACH;
@@ -175,11 +196,16 @@ const ConsensusLevelPickerContainer = memo<ConsensusLevelPickerProps>(
       setTyped(value);
       const text = value.trim();
       const next = Number(text);
-      const isLevel =
-        text === ""
-          ? mayBeEmpty
-          : /^\d+$/.test(text) && next > 50 && next <= 100;
-      if (isLevel && next !== level) onChange(next);
+      isEmptied.current = text === "" && mayBeEmpty;
+      const isLevel = /^\d+$/.test(text) && next > 50 && next <= 100;
+      if (!isLevel || next === level) return;
+      stopTravel();
+      onChange(next);
+    };
+
+    const handleNumberBlur = () => {
+      if (isEmptied.current && level !== 0) onChange(0);
+      forgetTyped();
     };
 
     const dotCount = people <= MAX_DOTS ? people : 0;
@@ -188,6 +214,8 @@ const ConsensusLevelPickerContainer = memo<ConsensusLevelPickerProps>(
       <ConsensusLevelPickerView
         name={copy.name}
         level={level}
+        position={shownPosition}
+        isHeld={isHeld}
         title={title}
         line={lineOf(level)}
         allLines={[0, ...CONSENSUS_STOPS].map(lineOf)}
@@ -212,7 +240,8 @@ const ConsensusLevelPickerContainer = memo<ConsensusLevelPickerProps>(
         fieldLabel={copy.field.label}
         fieldTip={partHelp.decisionApproaches.consensusLevel}
         fieldUnit={
-          silenceCountsAsYes ? copy.field.ofAsked : copy.field.ofVoters
+          unit ??
+          (silenceCountsAsYes ? copy.field.ofAsked : copy.field.ofVoters)
         }
         fieldLine={mayBeEmpty ? copy.field.rangeOrEmpty : copy.field.range}
         fieldId={fieldId}
@@ -231,14 +260,16 @@ const ConsensusLevelPickerContainer = memo<ConsensusLevelPickerProps>(
         }}
         onPointerEnd={() => {
           drag.current = null;
+          setHeld(false);
         }}
         onKeyDown={handleKeyDown}
         onPickLabel={(next) => {
           moveTo(next);
+          travelTo(arcPosition(next));
           handleRef.current?.focus({ preventScroll: true });
         }}
         onNumberChange={handleNumber}
-        onNumberBlur={() => setTyped(null)}
+        onNumberBlur={handleNumberBlur}
       />
     );
   },

@@ -18,18 +18,27 @@ import {
   readLastPublishedRule,
   writeLastPublishedRule,
 } from "../../../../lib/create/lastPublishedRule";
+import { publishedRuleVersion } from "../../../../lib/create/publishedRuleVersion";
 import { isBackendSyncEnabled } from "../../../../lib/create/backendSyncEnabled";
 import {
   createFlowStateHasProgress,
   sameCreateFlowDraftSnapshot,
 } from "../../../../lib/create/draftHydrationUtils";
 import { draftSavedMessage } from "../../../../lib/create/exitMessages";
+import { takenOffInviteList } from "../../../../lib/create/inviteList";
+import { syncRuleInvites } from "../../../../lib/create/inviteSync";
 import { mergeIntoAccountDraft } from "../../../../lib/create/mergeIntoAccountDraft";
+import {
+  isEarlierEditDraft,
+  readStoredWords,
+} from "../../../../lib/create/readStoredWords";
 import messages from "../../../../messages/en/index";
 import { forgetCommunityCardVisit } from "../utils/communityCardVisit";
 import { CREATE_ROUTES } from "../utils/createFlowPaths";
+import { deleteSavedDraft } from "../utils/deleteSavedDraft";
 import { isCreateDialogOpen } from "../utils/isCreateDialogOpen";
 import { isAccountDraftUnread } from "../utils/unreadAccountDraft";
+import type { CheckRuleBeforeSave } from "./useReopenedRuleEdit";
 
 export type CreateFlowExitClearState = CreateFlowContextValue["clearState"];
 
@@ -42,6 +51,8 @@ const NOT_THEIR_RULE = new Set([401, 403, 404]);
  * `failed` stays on the step with a message. `kept` stays because the person
  * chose the other draft on their account. `refused` is a guest whose answers
  * have no account to go to, or a Rule this browser may no longer change.
+ * `unchecked` sent nothing to a finished Rule, and the page already says why.
+ * `loggedOut` stays because the login ended while the page was open.
  * `uploading`, `uploadFailed` and `writing` are saved but stay, for a picture on
  * its way up, for one that got lost and for a dialog whose words are only on the
  * screen.
@@ -51,6 +62,8 @@ export type CreateFlowExitOutcome =
   | "failed"
   | "kept"
   | "refused"
+  | "unchecked"
+  | "loggedOut"
   | "uploading"
   | "uploadFailed"
   | "writing";
@@ -75,6 +88,7 @@ export function useCreateFlowExit({
   isUploading = false,
   hasUploadFailed,
   requestConfirm,
+  checkBeforeSave,
   setDraftSaveBannerMessage,
 }: {
   state: CreateFlowState;
@@ -87,6 +101,8 @@ export function useCreateFlowExit({
   /** Whether a picture failed since the press. Asked after the save. */
   hasUploadFailed?: () => boolean;
   requestConfirm: (_opts: AsyncConfirmOptions) => Promise<boolean>;
+  /** Has to allow every update of a finished Rule. */
+  checkBeforeSave: CheckRuleBeforeSave;
   /** Shown when a save fails. The person stays on the step and the browser copy is kept. */
   setDraftSaveBannerMessage?: (_message: string | null) => void;
 }): () => Promise<CreateFlowExitOutcome> {
@@ -101,12 +117,16 @@ export function useCreateFlowExit({
     /** The account's draft from before this press, once it had to be fetched. */
     let accountDraft: CreateFlowState | null = null;
     let revision: string | undefined;
+    /** What the finished Rule says since this press saved it. */
+    let ruleVersion: string | undefined;
     /** The save this one may replace, once that is not the page's own. */
     let replaces: string | undefined;
 
     const stay = (outcome: CreateFlowExitOutcome, message: string | null) => {
       // Without it the next login would take this browser's copy for an older one.
       if (revision) updateState({ serverDraftRevision: revision });
+      // Not before the last save: a new value on the page asks for another one.
+      if (ruleVersion) updateState({ editingRuleVersion: ruleVersion });
       setDraftSaveBannerMessage?.(message);
       return outcome;
     };
@@ -115,7 +135,28 @@ export function useCreateFlowExit({
       // The account's draft can arrive while a press waits for the session,
       // after this function was made. Answers from before it and a flag from
       // after it would save the page's answers over the account's.
-      const { state, currentStep } = latestRef.current;
+      let { state, currentStep } = latestRef.current;
+      let storedWords: Partial<CreateFlowState> = {};
+      if (isEarlierEditDraft(state)) {
+        const read = await readStoredWords(() => latestRef.current.state);
+        if (read.ok === false) {
+          const check = read.isNotTheirs
+            ? // Nothing is saved without the Rule's own words. This says why.
+              await checkBeforeSave({
+                ruleId: state.editingPublishedRuleId?.trim() ?? "",
+                startedFrom: state.editingRuleVersion,
+                sending: "",
+              })
+            : null;
+          if (check?.outcome === "loggedOut") {
+            return user ? stay("loggedOut", null) : "refused";
+          }
+          if (check?.outcome === "stopped") return stay("unchecked", null);
+          return stay("failed", saveFailed);
+        }
+        ({ draft: state, words: storedWords } = read);
+        currentStep = latestRef.current.currentStep;
+      }
       const editingId = state.editingPublishedRuleId?.trim() ?? "";
       if (!user && editingId === "") return "refused";
       const accountDraftUnread = user !== null && isAccountDraftUnread(user.id);
@@ -126,7 +167,10 @@ export function useCreateFlowExit({
         return "left";
       }
 
-      const prepared = await stateWithPendingCommunityAvatar(state);
+      const prepared = await stateWithPendingCommunityAvatar({
+        ...state,
+        ...storedWords,
+      });
       if (prepared.ok === false) {
         return stay("failed", messages.create.upload.errors.generic);
       }
@@ -143,11 +187,26 @@ export function useCreateFlowExit({
               : saveFailed,
           );
         }
-        const { title, summary, document } = payloadResult;
+        const { title, summary, document, communityPlace } = payloadResult;
+        const sending = publishedRuleVersion({ title, summary, document });
+        const check = await checkBeforeSave({
+          ruleId: editingId,
+          startedFrom: ruleVersion ?? draftState.editingRuleVersion,
+          sending,
+        });
+        if (check.outcome === "loggedOut") {
+          return user ? stay("loggedOut", null) : "refused";
+        }
+        if (check.outcome === "stopped") return stay("unchecked", null);
+        // The page changed while this waited for the answer.
+        if (!sameCreateFlowDraftSnapshot(latestRef.current.state, state)) {
+          continue;
+        }
         const updateResult = await updatePublishedRule(editingId, {
           title,
           summary: summary ?? null,
           document,
+          ...(communityPlace ? { communityPlace } : {}),
         });
         if (updateResult.ok === false) {
           if (
@@ -157,13 +216,21 @@ export function useCreateFlowExit({
           ) {
             return "refused";
           }
+          if (updateResult.status === 401) return stay("loggedOut", null);
           return stay("failed", saveFailed);
         }
         const last = readLastPublishedRule();
         const kept = last?.id === editingId ? last : null;
         writeLastPublishedRule({
           ...(kept?.finishedAt ? { finishedAt: kept.finishedAt } : {}),
-          ...(kept?.agreement ? { agreement: kept.agreement } : {}),
+          ...(kept?.agreement
+            ? {
+                agreement: {
+                  ...kept.agreement,
+                  changed: updateResult.agreementChanged === true,
+                },
+              }
+            : {}),
           ...(kept?.ownerEmail ? { ownerEmail: kept.ownerEmail } : {}),
           ...(kept?.guestBanner ? { guestBanner: kept.guestBanner } : {}),
           id: editingId,
@@ -171,11 +238,31 @@ export function useCreateFlowExit({
           summary: summary ?? null,
           document,
         });
+        ruleVersion = sending;
+        // Leaving empties the only note of who was taken off the list.
+        const removal = await syncRuleInvites({
+          ruleId: editingId,
+          removed: takenOffInviteList(latestRef.current.state),
+          listed: [],
+        });
+        if (removal.ok === false) {
+          return removal.reason === "loggedOut"
+            ? stay("loggedOut", null)
+            : stay("failed", saveFailed);
+        }
+        const { serverDraftRevision } = draftState;
+        if (user && !accountDraftUnread && serverDraftRevision) {
+          await deleteSavedDraft(serverDraftRevision);
+        }
       } else if (createFlowStateHasProgress(draftState)) {
         if (accountDraftUnread) {
           if (!accountDraft) {
             const account = await loadServerDraft();
-            if (account.ok === false) return stay("failed", saveFailed);
+            if (account.ok === false) {
+              return account.loggedOut
+                ? stay("loggedOut", null)
+                : stay("failed", saveFailed);
+            }
             accountDraft = account.draft ?? {};
           }
           // Onto the draft from before the press each time: an answer taken
@@ -188,6 +275,7 @@ export function useCreateFlowExit({
           ...(replaces ? { serverDraftRevision: replaces } : {}),
         });
         if (result.ok === false) {
+          if (result.status === 401) return stay("loggedOut", null);
           if (!result.anotherDraft) return stay("failed", saveFailed);
           if (accountDraftUnread) {
             // Saved since it was read above. Both go together again.
@@ -238,6 +326,7 @@ export function useCreateFlowExit({
     user,
     hasUploadFailed,
     requestConfirm,
+    checkBeforeSave,
     setDraftSaveBannerMessage,
   ]);
 }

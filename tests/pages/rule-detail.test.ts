@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { emptyRuleAgreement } from "../../lib/ruleAgreement";
 import { RULE_VISIBILITY } from "../../lib/ruleVisibility";
 
 const getReadablePublishedRuleMock = vi.fn();
@@ -37,6 +38,8 @@ function resolvedRule(
     viewerIsInvited: false,
     visibility: RULE_VISIBILITY.public_and_featured,
     shareSlug: null,
+    hasMaker: true,
+    agreement: emptyRuleAgreement(),
     rule: {
       id: "rule-1",
       title: "QA Tenants Union",

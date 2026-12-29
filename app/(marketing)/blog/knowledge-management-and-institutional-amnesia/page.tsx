@@ -5,11 +5,25 @@ import {
 } from "next/font/google";
 import type { ReactNode } from "react";
 import AlsoInAnthology from "../_components/AlsoInAnthology";
-import { Blank } from "../_components/WriteIn";
+import ClearPart from "../_components/ClearPart";
+import PrintPart from "../_components/PrintPart";
+import { TypedBlank, TypedBox } from "../_components/TypedField";
 import ZineArt from "../_components/ZineArt";
 import { ZineGrid } from "../_components/ZineLayout";
 import ZineLink from "../_components/ZineLink";
 import ZinePage, { zineMetadata } from "../_components/ZinePage";
+import DecisionCard from "./_components/DecisionCard";
+import HalfHourClock from "./_components/HalfHourClock";
+import WhoKnowsWhat from "./_components/WhoKnowsWhat";
+import {
+  DIGITS,
+  LABEL,
+  LINE,
+  SANS,
+  SIZE_14,
+  SOLID,
+  WRITING,
+} from "./_components/styles";
 
 const words = Sorts_Mill_Goudy({
   subsets: ["latin"],
@@ -28,13 +42,8 @@ const sans = Instrument_Sans({
 
 export const metadata = zineMetadata("004");
 
-const DIGITS = "font-[family-name:var(--font-eb-garamond)]";
-const SANS = "font-[family-name:var(--font-instrument)] font-medium";
-const LABEL = `text-[14px] leading-[18px] font-semibold! lg:text-[16px] lg:leading-[21px] ${SANS}`;
-const CAPTION = `text-[15px] leading-[21px] lg:text-[17px] lg:leading-6 ${SANS}`;
-const SMALL = `text-[14px] leading-[18px] lg:text-[16px] lg:leading-[21px] ${SANS}`;
 const TITLE =
-  "text-[length:calc(84*var(--px))] leading-[0.833] tracking-[-0.025em] lg:text-[length:calc(190*var(--px))] lg:leading-[0.79]";
+  "text-[84px] leading-[0.833] tracking-[-0.025em] lg:text-[length:calc(190*var(--px))] lg:leading-[0.79]";
 const H3 =
   "text-[32px] leading-[35px] tracking-[-0.01em] lg:text-[44px] lg:leading-[46px]";
 const TEXT = "flex flex-col gap-[19px] lg:gap-[21px]";
@@ -42,24 +51,21 @@ const THREE =
   "mt-[26px] grid gap-x-6 gap-y-[19px] lg:col-span-full lg:mt-14 lg:grid-cols-3";
 const THREE_SMALL = `text-[19px] leading-[27px] ${THREE}`;
 const SECTION = "pt-28 lg:pt-48";
-const HEAD = `text-[14px] leading-[18px] ${SANS}`;
+const HEAD = `${SIZE_14} ${SANS}`;
 const LINK =
   "underline decoration-1 underline-offset-[0.2em] focus-visible:outline-2 focus-visible:outline-current";
 
-const FIVE = 5;
-
-/** Who knows each thing. After the fifth person left, some rows have nobody. */
+/** In the week of fig. 1 the fifth person has left. */
 const KNOWN: { thing: string; people: number[] }[] = [
-  { thing: "how the pickup runs", people: [2, FIVE] },
-  { thing: "who to call when the truck breaks down", people: [FIVE] },
-  { thing: "the books", people: [FIVE] },
-  { thing: "how to open the space", people: [1, 3, FIVE, 6] },
-  { thing: "how invoices go out", people: [FIVE] },
-  { thing: "why the group turned down a grant", people: [FIVE] },
-  { thing: "how the last fight ended", people: [FIVE, 7] },
-  { thing: "the permits", people: [FIVE] },
+  { thing: "how the pickup runs", people: [2, 5] },
+  { thing: "who to call when the truck breaks down", people: [5] },
+  { thing: "the books", people: [5] },
+  { thing: "how to open the space", people: [1, 3, 5, 6] },
+  { thing: "how invoices go out", people: [5] },
+  { thing: "why the group turned down a grant", people: [5] },
+  { thing: "how the last fight ended", people: [5, 7] },
+  { thing: "the permits", people: [5] },
 ];
-const PEOPLE = [1, 2, 3, 4, FIVE, 6, 7];
 
 const CONTENTS: { title: string; href: string; parts?: string }[] = [
   { title: "The Person Who Knew", href: "#start" },
@@ -109,48 +115,50 @@ const QUESTIONS = [
   "What does the group keep about people, and when does it go?",
 ];
 
+const CHANGE = [
+  { name: "does", label: "Who does it" },
+  { name: "checks", label: "Who checks" },
+  { name: "by", label: "By" },
+];
+
 /** The figures of the words' own typeface hang below the line. */
 function Digits({ children }: { children: ReactNode }) {
   return <span className={DIGITS}>{children}</span>;
 }
 
-function Field({
-  label,
+/**
+ * Below 640 the 390 frame, which is the 320 frame at .82 (the reference page
+ * does the same). From 640 to 1023 one column of 600.
+ */
+function Grid({
+  id,
   className = "",
+  children,
 }: {
-  label: string;
+  id?: string;
   className?: string;
+  children: ReactNode;
 }) {
   return (
-    <p className={`flex items-end gap-3 lg:gap-[11px] ${LABEL} ${className}`}>
-      <span className="shrink-0">{label}</span>
-      <Blank className="min-h-10 min-w-0 grow" />
-    </p>
+    <ZineGrid
+      id={id}
+      className={`max-[375px]:[zoom:0.82] md:max-lg:max-w-[600px] md:max-lg:px-0 ${className}`}
+    >
+      {children}
+    </ZineGrid>
   );
 }
 
-function DecisionCard({ hill }: { hill: number }) {
+function PrintAndClear({ part, target }: { part: string; target: string }) {
   return (
-    <li className="relative border border-current px-4 pt-[44px] pb-[31px]">
-      <ZineArt
-        name={`004-card-hill-${hill}`}
-        alt=""
-        size={[44, 54]}
-        className="absolute top-2 right-3 w-11!"
-      />
-      <Field label="Date" className="mr-[60px]" />
-      <p className={`mt-3 ${LABEL}`}>
-        What we decided
-        <Blank className="block! min-h-[63px] w-full lg:min-h-[69px]" />
-      </p>
-      <p className="mt-[21px] text-[58px] leading-[56px] tracking-[-0.02em] lg:mt-[19px] lg:text-[84px] lg:leading-[76px]">
-        Why
-        <Blank className="mt-[5px] block! min-h-[63px] w-full lg:mt-[7px] lg:min-h-[69px]" />
-      </p>
-      <Field label="Who does it" className="mt-3" />
-      <Field label="Who checks" className="mt-3" />
-      <Field label="Review on" className="mt-3" />
-    </li>
+    <div className="mt-[30px] flex gap-3 lg:col-span-full">
+      <PrintPart target={target} className={SOLID}>
+        Print
+      </PrintPart>
+      <ClearPart part={part} target={target} className={SOLID}>
+        Clear
+      </ClearPart>
+    </div>
   );
 }
 
@@ -160,19 +168,20 @@ export default function ThePersonWhoKnew() {
       number="004"
       className={`${words.variable} ${digits.variable} ${sans.variable} font-[family-name:var(--font-sorts)] text-[19px] leading-[27px] text-[#141517] lg:text-[21px] lg:leading-[30px] [&_em]:text-[1.1em]`}
     >
-      <div className="relative [--u:calc(100cqw/390)] lg:[--u:calc(100cqw/1280)]">
+      <div className="relative [--u:calc(100cqw/390)] md:[--u:calc(100cqw/1280)]">
         <ZineArt
           name="004-cover"
           alt="A hill drawn in contour lines that also reads as a thumbprint. A small black triangle marks the top. One dashed route winds up to it from the bottom edge."
           size={[1280, 720]}
           phone={[390, 560]}
+          tablet="wide"
           first
         />
-        <h1 className="absolute top-[calc(33.6*var(--u))] left-[calc(20*var(--u))] text-[length:calc(72*var(--u))] leading-[0.917] tracking-[-0.03em] whitespace-nowrap lg:top-[calc(60.9*var(--u))] lg:left-[calc(48*var(--u))] lg:text-[length:calc(212*var(--u))] lg:leading-[0.906]">
+        <h1 className="absolute top-[calc(33.6*var(--u))] left-[calc(20*var(--u))] text-[length:calc(72*var(--u))] leading-[0.917] tracking-[-0.03em] whitespace-nowrap md:top-[calc(60.9*var(--u))] md:left-[calc(48*var(--u))] md:text-[length:calc(212*var(--u))] md:leading-[0.906]">
           The Person <br />
           Who Knew
         </h1>
-        <p className="mx-5 mt-5 text-[29px] leading-8 lg:absolute lg:top-[calc(580*var(--u))] lg:left-[calc(64*var(--u))] lg:m-0 lg:text-[length:calc(38*var(--u))] lg:leading-[1.026] lg:whitespace-nowrap">
+        <p className="mx-5 mt-5 text-[29px] leading-8 max-[375px]:[zoom:0.82] md:max-lg:mx-auto md:max-lg:max-w-[600px] lg:absolute lg:top-[calc(580*var(--u))] lg:left-[calc(64*var(--u))] lg:m-0 lg:text-[length:calc(38*var(--u))] lg:leading-[1.026] lg:whitespace-nowrap">
           When one person leaves,
           <br />
           how much of your
@@ -180,7 +189,7 @@ export default function ThePersonWhoKnew() {
           group goes with them?
         </p>
         <p
-          className={`absolute top-[calc(496*var(--u))] left-[calc(20*var(--u))] text-[length:calc(14*var(--u))] leading-[1.286] font-semibold! lg:top-[calc(655*var(--u))] lg:right-[calc(64*var(--u))] lg:left-auto lg:text-right lg:text-[length:calc(16*var(--u))] lg:leading-[1.3125] ${SANS}`}
+          className={`max-md:absolute max-md:top-[calc(496*var(--u))] max-md:left-[calc(20*var(--u))] max-md:text-[length:max(12px,calc(14*var(--u)))] max-md:leading-[1.286] font-semibold! md:max-lg:mx-auto md:max-lg:mt-5 md:max-lg:max-w-[600px] md:max-lg:text-[14px] md:max-lg:leading-[18px] lg:absolute lg:top-[calc(655*var(--u))] lg:right-[calc(64*var(--u))] lg:text-right lg:text-[length:calc(16*var(--u))] lg:leading-[1.3125] ${SANS}`}
         >
           By prefigure.coop <br />
           CommunityRule <br className="lg:hidden" />
@@ -188,91 +197,16 @@ export default function ThePersonWhoKnew() {
         </p>
       </div>
 
-      <ZineGrid className="pt-12 lg:pt-[47px]">
-        <figure className="lg:col-span-full">
-          <span
-            role="img"
-            className="sr-only"
-            aria-label="Seven small hills across the top, one for each person, and eight things the group knows down the side. One hill is marked beside all eight, five of them beside nobody else. Those five hold a question mark."
-          />
-          <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_66.04%] lg:items-end">
-            <div>
-              <figcaption className={CAPTION}>
-                <strong className="font-bold">fig. 1 · who knows what</strong>
-                <br />
-                Eight things the group knows, five held by one member
-              </figcaption>
-              <p className={`mt-3.5 font-bold! ${CAPTION}`}>
-                the week after they left
-              </p>
-            </div>
-            <div aria-hidden="true" className="mt-2.5 grid grid-cols-7">
-              {PEOPLE.map((person) => (
-                <ZineArt
-                  key={person}
-                  name={`004-hill-${person}`}
-                  alt=""
-                  size={[72, 72]}
-                  className="mx-auto w-12! lg:w-[72px]!"
-                />
-              ))}
-            </div>
-          </div>
-          <ul className="mt-2 border-b border-current lg:mt-0">
-            {KNOWN.map(({ thing, people }) => (
-              <li
-                key={thing}
-                className="border-t border-current lg:grid lg:h-[61px] lg:grid-cols-[minmax(0,1fr)_66.04%] lg:items-center"
-              >
-                <span
-                  className={`block pt-2 text-[15px] leading-5 font-semibold! lg:p-0 lg:text-[18px] lg:leading-[23px] ${SANS}`}
-                >
-                  {thing}
-                </span>
-                <span
-                  aria-hidden="true"
-                  className="grid h-[54px] grid-cols-7 place-items-center lg:h-[60px]"
-                >
-                  {PEOPLE.map((person) =>
-                    people.includes(person) ? (
-                      <span key={person} className="relative">
-                        <ZineArt
-                          name={`004-hill-${person}`}
-                          alt=""
-                          size={[72, 72]}
-                          className="w-[40.6px]! lg:w-[55.3px]!"
-                        />
-                        {people.length === 1 ? (
-                          <span className="absolute inset-0 flex items-center justify-center text-[15px] lg:text-[20px]">
-                            ?
-                          </span>
-                        ) : null}
-                      </span>
-                    ) : (
-                      <span
-                        key={person}
-                        className="size-1 rounded-full bg-current"
-                      />
-                    ),
-                  )}
-                </span>
-              </li>
-            ))}
-          </ul>
-          <p
-            className={`mt-3.5 flex flex-wrap items-center gap-x-3 lg:gap-x-9 ${SMALL}`}
-          >
-            <span
-              className={`text-[64px] leading-none font-normal lg:-mr-6 lg:text-[96px] lg:leading-[90px] ${DIGITS}`}
-            >
-              5
-            </span>{" "}
-            <span>known to nobody else</span>{" "}
-            <span className="max-lg:w-full">
-              and gone when that person goes
-            </span>
-          </p>
-        </figure>
+      <Grid className="pt-12 lg:pt-[47px]">
+        <WhoKnowsWhat
+          title="fig. 1 · who knows what"
+          summary="Eight things the group knows, five held by one member"
+          after="the week after they left"
+          hint="Tap a hill to take one person away"
+          known={KNOWN}
+          alone="known to nobody else"
+          gone="and gone when that person goes"
+        />
 
         <ol className="relative mt-[83px] flex flex-col gap-[25px] lg:col-span-full lg:mt-[118px] lg:grid lg:grid-cols-4 lg:gap-x-6 lg:gap-y-7">
           {CONTENTS.map(({ title, href, parts }) => (
@@ -282,13 +216,13 @@ export default function ThePersonWhoKnew() {
             >
               <a
                 href={href}
-                className="block text-[25px] leading-7 focus-visible:outline-2 focus-visible:outline-current lg:text-[28px] lg:leading-8"
+                className="block text-[25px] leading-7 hover:underline focus-visible:outline-2 focus-visible:outline-current lg:text-[28px] lg:leading-8"
               >
                 {title}
               </a>
               {parts ? (
                 <span
-                  className={`mt-[9px] block text-[14px] leading-5 lg:text-[16px] lg:leading-[21px] ${SANS}`}
+                  className={`mt-[9px] block text-[14px] leading-5 max-[375px]:text-[14.7px] lg:text-[16px] lg:leading-[21px] ${SANS}`}
                 >
                   {parts}
                 </span>
@@ -296,9 +230,9 @@ export default function ThePersonWhoKnew() {
             </li>
           ))}
         </ol>
-      </ZineGrid>
+      </Grid>
 
-      <ZineGrid className="pt-19 lg:pt-24">
+      <Grid className="pt-19 lg:pt-24">
         <h2
           id="start"
           className="text-[32px] leading-[35px] tracking-[-0.01em] lg:col-span-7 lg:text-[length:calc(80*var(--px))] lg:leading-[0.9875] lg:tracking-[-0.02em]"
@@ -319,8 +253,8 @@ export default function ThePersonWhoKnew() {
             eight rows.
           </p>
           <p>
-            Most of what a group knows sits unwritten with whoever does the job.
-            The Denver group in{" "}
+            Most of what a group knows is never written down. Only the person
+            who does the job knows it. The Denver group in{" "}
             <ZineLink number="006">
               <Digits>006</Digits> Nobody Is the Group
             </ZineLink>{" "}
@@ -342,16 +276,16 @@ export default function ThePersonWhoKnew() {
             ordered to hand its files over.
           </p>
         </div>
-      </ZineGrid>
+      </Grid>
 
-      <ZineGrid className={SECTION}>
+      <Grid className={SECTION}>
         <h2
           id="where-memory-leaks"
-          className="text-[length:calc(58*var(--px))] leading-[0.897] tracking-[-0.025em] lg:col-span-5 lg:text-[length:calc(100*var(--px))] lg:leading-[0.9]"
+          className="text-[58px] leading-[0.897] tracking-[-0.025em] lg:col-span-5 lg:text-[length:calc(100*var(--px))] lg:leading-[0.9]"
         >
-          Where <br />
+          Where <br className="md:max-lg:hidden" />
           memory{" "}
-          <span className="mt-2.5 block text-[length:calc(128*var(--px))] leading-[0.953] tracking-[-0.011em] lg:-mt-[18px] lg:-ml-2 lg:text-[length:calc(226*var(--px))] lg:leading-[0.947]">
+          <span className="mt-2.5 block text-[128px] leading-[0.953] tracking-[-0.011em] lg:-mt-[18px] lg:-ml-2 lg:text-[length:calc(226*var(--px))] lg:leading-[0.947]">
             leaks
           </span>
         </h2>
@@ -361,6 +295,7 @@ export default function ThePersonWhoKnew() {
             alt="The hill lines broken by five bare patches, numbered one person, no time to teach, the group chat, someone else’s account and the why. The dashed route goes from one to the next."
             size={[662, 1008.8]}
             phone={[350, 533.3]}
+            tablet={[600, 914.3]}
           />
           <figcaption className="sr-only">
             years later the old fight comes back
@@ -403,9 +338,9 @@ export default function ThePersonWhoKnew() {
             fight comes back.
           </p>
         </div>
-      </ZineGrid>
+      </Grid>
 
-      <ZineGrid className={SECTION}>
+      <Grid className={SECTION}>
         <h2 id="how-why-and-who" className="sr-only">
           How, why and who
         </h2>
@@ -415,6 +350,7 @@ export default function ThePersonWhoKnew() {
             alt="A framed map with the words How and Why on it and a route between them. The word Who stands outside the frame beside a small black hill. An arrow says almost nothing crosses. One black square on the map is the one record kept about harm."
             size={[1152, 612]}
             phone={[350, 596]}
+            tablet={[600, 1021.7]}
           />
           <ul className="sr-only">
             <li>archive that outlasts today’s members</li>
@@ -486,14 +422,15 @@ export default function ThePersonWhoKnew() {
             <Digits>005</Digits> The Smallest Room
           </ZineLink>{" "}
           write it and keep it in the locked box with their hearing notes. The
-          person harmed reads it first, and the person it is about can read it
-          too.
+          person harmed reads it first. The people who wrote it then tell the
+          person it is about what they are said to have done and what was
+          decided. They do not show the note unless the law requires it.
         </p>
-      </ZineGrid>
+      </Grid>
 
-      <ZineGrid className={SECTION}>
+      <Grid className={SECTION}>
         <h2 id="side-by-side" className={`lg:col-span-full ${TITLE}`}>
-          Side by <br className="lg:hidden" />
+          Side by <br className="md:hidden" />
           side
         </h2>
         <ZineArt
@@ -518,9 +455,9 @@ export default function ThePersonWhoKnew() {
           <p>
             Then rotate the meeting roles, the facilitator and the note taker
             first. Give most roles a term and put the handoff on the calendar
-            while the last holder can still be asked. The books and the permits
-            can keep long terms, and your only attorney may always do the legal
-            work. Each still gets a second holder.
+            while the last person to do it is still around to ask. The books and
+            the permits can keep long terms, and your only attorney may always
+            do the legal work. Each still gets a second holder.
           </p>
         </div>
         <figure className="mt-[26px] lg:col-span-full lg:mt-14">
@@ -529,6 +466,7 @@ export default function ThePersonWhoKnew() {
             alt="Two routes run beside each other, one orange and one dashed. They cross at rotate and are joined at each step. The one who knows has a solid dot and the learner an open one, until both are solid at the letter. At the last step the orange route ends and the other goes on as a solid line."
             size={[1152, 216]}
             phone={[350, 500]}
+            tablet={[600, 857.1]}
           />
           <figcaption className="sr-only">
             fig. 4 one who knows and one learning
@@ -566,20 +504,33 @@ export default function ThePersonWhoKnew() {
             binder.
           </p>
         </div>
-      </ZineGrid>
+      </Grid>
 
-      <ZineGrid className={SECTION}>
+      <Grid id="cards" className={SECTION}>
         <h2 id="cards-to-copy" className={`lg:col-span-full ${H3}`}>
           Cards to copy
         </h2>
-        <ul className="mt-[30px] grid gap-x-6 gap-y-11 lg:col-span-full lg:mt-11 lg:grid-cols-2 lg:gap-y-16">
+        <ul className="mt-[30px] grid gap-x-6 gap-y-11 md:max-lg:grid-cols-2 md:max-lg:gap-5 lg:col-span-full lg:mt-11 lg:grid-cols-2 lg:gap-y-16">
           {[1, 2, 3, 4].map((hill) => (
-            <DecisionCard key={hill} hill={hill} />
+            <DecisionCard
+              key={hill}
+              part="zine-004-cards"
+              card={hill}
+              labels={{
+                date: "Date",
+                decided: "What we decided",
+                why: "Why",
+                does: "Who does it",
+                checks: "Who checks",
+                review: "Review on",
+              }}
+            />
           ))}
         </ul>
-      </ZineGrid>
+        <PrintAndClear part="zine-004-cards" target="cards" />
+      </Grid>
 
-      <ZineGrid className={SECTION}>
+      <Grid className={SECTION}>
         <div className="lg:col-span-5">
           <h2 id="paper" className={TITLE}>
             Paper
@@ -612,6 +563,7 @@ export default function ThePersonWhoKnew() {
             alt="Six points on a short route, date, what we decided, why, who does it, who checks and review on. A dashed line loops from the last back to the first. Below, an orange card lies on a tall stack of paper."
             size={[564, 710]}
             phone={[350, 448.8]}
+            tablet={[600, 769.4]}
           />
           <figcaption className="sr-only">fig. 5</figcaption>
           <ul className="sr-only">
@@ -626,8 +578,8 @@ export default function ThePersonWhoKnew() {
         <div className={THREE_SMALL}>
           <p>
             <em>Date every paper about people.</em> That covers attendance
-            sheets, intake notes and delivery lists, and each gets a day when it
-            is shredded and a member who shreds it. Shredding stops when a
+            sheets, intake notes and delivery lists, so set a day to shred each
+            one and name the member who will do it. Shredding stops when a
             lawsuit or investigation looks likely. Every binder page gets a date
             and the name of the member who wrote it.
           </p>
@@ -654,9 +606,9 @@ export default function ThePersonWhoKnew() {
             sits on top of the minutes and never replaces them.
           </p>
         </div>
-      </ZineGrid>
+      </Grid>
 
-      <ZineGrid className={SECTION}>
+      <Grid className={SECTION}>
         <div className="lg:col-span-7">
           <h2 id="tools" className={TITLE}>
             Tools
@@ -670,8 +622,10 @@ export default function ThePersonWhoKnew() {
               thread each week and copies anything worth keeping onto a card for
               the log or a page for the binder. Set the chat to delete after a
               week so nobody mistakes it for the archive, and put anything about
-              one person in its own chat that deletes after a day. Deleting
-              stops when a lawsuit or investigation looks likely, as{" "}
+              one person in its own chat that deletes after a day. A group with
+              employees first copies any complaint about discrimination,
+              harassment, pay or safety to the locked box. Deleting stops when a
+              lawsuit or investigation looks likely, as{" "}
               <ZineLink number="002">
                 <Digits>002</Digits> Who Holds the Keys
               </ZineLink>{" "}
@@ -730,19 +684,18 @@ export default function ThePersonWhoKnew() {
             and the lottery test move with it.
           </p>
         </div>
-      </ZineGrid>
+      </Grid>
 
-      <ZineGrid className={SECTION}>
+      <Grid className={SECTION}>
         <h2 id="half-an-hour" className={`lg:col-span-full ${TITLE}`}>
-          Half an <br className="lg:hidden" />
+          Half an <br className="md:hidden" />
           hour
         </h2>
-        <ZineArt
-          name="004-clock"
+        <HalfHourClock
           alt="A clock with its right half filled with contour lines and six numbered points on it."
-          size={[564, 564]}
-          phone={[350, 350]}
-          className="mt-[26px] lg:col-span-6 lg:mt-9"
+          start="start the clock"
+          stop="stop the clock"
+          className="mt-[26px] w-full max-w-[350px] lg:col-span-6 lg:mt-9 lg:max-w-none"
         />
         <div className="mt-[26px] lg:col-span-5 lg:col-start-8 lg:mt-9 lg:self-center">
           <h3 className={H3}>Ask these before the next person leaves.</h3>
@@ -756,57 +709,80 @@ export default function ThePersonWhoKnew() {
             Question <Digits>4</Digits> can go to the facilitator in private.
           </p>
         </div>
-      </ZineGrid>
-      <ZineGrid className={SECTION}>
+      </Grid>
+      <Grid id="questions" className={SECTION}>
         <ol className="flex flex-col gap-[26px] text-[27px] leading-[31px] lg:col-span-full lg:gap-[34px] lg:text-[40px] lg:leading-[44px]">
           {QUESTIONS.map((question, index) => (
-            <li key={question} className="flex">
+            <li key={question} className="flex break-inside-avoid">
               <span
                 aria-hidden="true"
                 className={`w-11 shrink-0 lg:w-18 ${DIGITS}`}
               >
                 {index + 1}
               </span>
-              <span className="grow">
+              <label className="min-w-0 grow">
                 {question}
-                <Blank className="block! h-10! w-full" />
-              </span>
+                <TypedBox
+                  part="zine-004-questions"
+                  name={`question-${index + 1}`}
+                  className={`min-h-10 ${LINE}`}
+                  textClassName={`py-1 ${WRITING}`}
+                  id={`question-${index + 1}`}
+                />
+              </label>
             </li>
           ))}
         </ol>
-      </ZineGrid>
+        <PrintAndClear part="zine-004-questions" target="questions" />
+      </Grid>
 
-      <ZineGrid className={SECTION}>
+      <Grid id="change" className={SECTION}>
         <h2
           id="change-one-thing"
-          className="text-[length:calc(84*var(--px))] leading-[0.833] tracking-[-0.025em] lg:col-span-6 lg:text-[length:calc(140*var(--px))] lg:leading-[0.843]"
+          className="text-[84px] leading-[0.833] tracking-[-0.025em] lg:col-span-6 lg:text-[length:calc(140*var(--px))] lg:leading-[0.843]"
         >
           Change <br />
           one thing
         </h2>
-        <div
-          className={`mt-[26px] lg:col-span-6 lg:col-start-7 lg:mt-0 ${LABEL}`}
-        >
-          <p>
-            The one thing we change
-            <Blank className="block! min-h-[63px] w-full lg:min-h-[69px]" />
-          </p>
+        <div className="mt-[26px] lg:col-span-6 lg:col-start-7 lg:mt-0">
+          <label className="block">
+            <span className={`block ${LABEL}`}>The one thing we change</span>
+            <TypedBox
+              id="change-what"
+              part="zine-004"
+              name="change"
+              className={`min-h-[63px] lg:min-h-[69px] ${LINE}`}
+              textClassName={`py-1 ${WRITING}`}
+            />
+          </label>
           <div className="mt-[22px] grid gap-x-6 gap-y-[31px] lg:grid-cols-3">
-            {["Who does it", "Who checks", "By"].map((label) => (
-              <p key={label}>
-                {label}
-                <Blank className="block! min-h-10 w-full" />
-              </p>
+            {CHANGE.map(({ name, label }) => (
+              <label key={name} className="block">
+                <span className={`block ${LABEL}`}>{label}</span>
+                <TypedBlank
+                  part="zine-004"
+                  name={name}
+                  label={label}
+                  className={`h-10 w-full px-0! ${WRITING}`}
+                />
+              </label>
             ))}
           </div>
-          <p className="mt-[31px]">
-            Notes for the next meeting
-            <Blank className="block! min-h-36 w-full lg:min-h-[159px]" />
-          </p>
+          <label className="mt-[31px] block">
+            <span className={`block ${LABEL}`}>Notes for the next meeting</span>
+            <TypedBox
+              id="change-notes"
+              part="zine-004"
+              name="notes"
+              className={`min-h-36 lg:min-h-[159px] ${LINE}`}
+              textClassName={`py-1 ${WRITING}`}
+            />
+          </label>
         </div>
-      </ZineGrid>
+        <PrintAndClear part="zine-004" target="change" />
+      </Grid>
 
-      <ZineGrid className="pt-28 pb-14 lg:pt-[210px] lg:pb-[99px]">
+      <Grid className="pt-28 pb-14 lg:pt-[210px] lg:pb-[99px]">
         <ZineArt
           name="004-twelve-hills"
           alt="Twelve small hills, one of them orange."
@@ -876,7 +852,7 @@ export default function ThePersonWhoKnew() {
             </div>
           </div>
         </div>
-      </ZineGrid>
+      </Grid>
     </ZinePage>
   );
 }

@@ -2,7 +2,9 @@
   "_comment": "Generate-draft control on creation-modal text fields (Figma Step Modal 23746:49780).",
   "generateDraft": "Generate draft",
   "generateDraftHint": "Get a first draft for this section",
-  "placeholder": "Describe how this card should work",
+  "firstDraft": "A first draft. Change anything that does not fit.",
+  "communityWords": "These are your community’s words. Change anything that does not fit.",
+  "endLeftOut": "This section holds 8,000 characters. The end of your text was left out.",
   "characterCountTemplate": "{current}/{max}",
   "partFinished": "Finished",
   "partNotWritten": "Not written yet"

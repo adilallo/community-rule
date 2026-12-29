@@ -5,6 +5,7 @@ import {
   clearLastPublishedRule,
   finishedAtIso,
   readLastPublishedRule,
+  storedRuleFromDetail,
   storedRuleToExportSource,
   writeLastPublishedRule,
 } from "../../lib/create/lastPublishedRule";
@@ -23,6 +24,35 @@ describe("finishedAtIso", () => {
     expect(finishedAtIso("")).toBeUndefined();
     expect(finishedAtIso("not-a-date")).toBeUndefined();
     expect(finishedAtIso(null)).toBeUndefined();
+  });
+});
+
+describe("storedRuleFromDetail", () => {
+  const detail = {
+    id: "rule-1",
+    title: "Garden coop",
+    summary: null,
+    document: { sections: [] },
+    createdAt: "2026-11-08T12:00:00.000Z",
+  };
+
+  it("keeps what the finished Rule page and the edit need", () => {
+    expect(
+      storedRuleFromDetail({ ...detail, ownerEmail: "ana@example.org" }),
+    ).toEqual({
+      id: "rule-1",
+      title: "Garden coop",
+      summary: null,
+      document: { sections: [] },
+      finishedAt: "2026-11-08T12:00:00.000Z",
+      ownerEmail: "ana@example.org",
+      agreement: { recorded: false, date: null, how: null, changed: false },
+    });
+    expect(storedRuleFromDetail(detail)).not.toHaveProperty("ownerEmail");
+  });
+
+  it.each([null, [], "words"])("is null for the document %j", (document) => {
+    expect(storedRuleFromDetail({ ...detail, document })).toBeNull();
   });
 });
 
@@ -94,6 +124,7 @@ describe("owner email and agreement", () => {
         recorded: true,
         date: "25 April 2027",
         how: "Show of hands",
+        changed: true,
       },
     });
     expect(readLastPublishedRule()).toMatchObject({
@@ -102,6 +133,7 @@ describe("owner email and agreement", () => {
         recorded: true,
         date: "25 April 2027",
         how: "Show of hands",
+        changed: true,
       },
     });
   });

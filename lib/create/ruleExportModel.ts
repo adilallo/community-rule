@@ -1,6 +1,6 @@
 import type { CommunityRuleEntry } from "../../app/components/type/CommunityRule/CommunityRule.types";
 import exportCopy from "../../messages/en/create/export.json";
-import type { RuleAgreement } from "../ruleAgreement";
+import { emptyRuleAgreement, type RuleAgreement } from "../ruleAgreement";
 import { communityLogoUrl } from "./communityLogoUrl";
 import { communityMark, type CommunityMarkDrawing } from "./communityMark";
 import { parsePublishedDocumentForCommunityRuleDisplay } from "./publishedDocumentToDisplaySections";
@@ -16,6 +16,7 @@ export type RuleExportSource = {
   agreementRecorded?: boolean;
   agreementDate?: string | null;
   agreementHow?: string | null;
+  agreementChanged?: boolean;
 };
 
 export type RuleExportLine = {
@@ -48,6 +49,18 @@ export type RuleExportDocument = {
   credit: string;
 };
 
+/** When the community agreed, and whether the Rule changed after that. */
+export function agreementWords(agreement: RuleAgreement): string {
+  if (!agreement.recorded) return exportCopy.agreementNotYet;
+  const { date, changed } = agreement;
+  if (!date) {
+    return changed ? exportCopy.agreementChanged : exportCopy.agreementAgreed;
+  }
+  return (
+    changed ? exportCopy.agreementChangedOn : exportCopy.agreementAgreedOn
+  ).replace("{date}", () => date);
+}
+
 /** Text sizes on paper and the width a paragraph stops at, in CSS pixels. */
 export const RULE_TEXT = {
   summary: { size: 16, measure: 560 },
@@ -74,13 +87,13 @@ function entryLines(entry: CommunityRuleEntry): RuleExportLine[] {
     (body) => ({ body }),
   );
   for (const block of entry.blocks ?? []) {
-    const [first, ...rest] = splitParagraphs(
+    const [first = block.imageName?.trim() ?? "", ...rest] = splitParagraphs(
       block.label === APPLICABLE_SCOPE_LABEL
         ? block.body.trim().replace(/\s*\n\s*/g, ", ")
         : block.body,
     );
-    if (!first) continue;
     const lead = leadIn(block.label);
+    if (!first && !(block.imageUrl && lead)) continue;
     lines.push(lead.length > 0 ? { lead, body: first } : { body: first });
     lines.push(...rest.map((body) => ({ body })));
   }
@@ -96,11 +109,16 @@ function finishedOn(
   return date.toISOString().slice(0, 10);
 }
 
+const NAMELESS = "Rule";
+
+/** Something other than spaces, control characters and characters no one sees. */
+const VISIBLE = /[^\s\p{Cc}\p{Default_Ignorable_Code_Point}]/u;
+
 export function buildRuleExportDocument(
   rule: RuleExportSource,
   origin: string,
 ): RuleExportDocument {
-  const title = rule.title.trim();
+  const title = VISIBLE.test(rule.title) ? rule.title.trim() : NAMELESS;
   const summary = typeof rule.summary === "string" ? rule.summary.trim() : "";
   const display = parsePublishedDocumentForCommunityRuleDisplay(rule.document);
   const sections: RuleExportSection[] = [];
@@ -127,14 +145,15 @@ export function buildRuleExportDocument(
           rule.agreementHow.trim().length > 0
             ? rule.agreementHow.trim()
             : null,
+        changed: rule.agreementChanged === true,
       }
     : rule.agreementRecorded === false
-      ? { recorded: false, date: null, how: null }
+      ? emptyRuleAgreement()
       : undefined;
   return {
-    title: title.length > 0 ? title : "Rule",
+    title,
     summary,
-    mark: communityMark(title.length > 0 ? title : "Rule"),
+    mark: communityMark(title),
     photoUrl: communityLogoUrl(rule.document.communityAvatarUrl) ?? undefined,
     finishedOn: finishedOn(rule.finishedAt),
     ...(agreement ? { agreement } : {}),
@@ -151,14 +170,21 @@ export function yamlQuote(value: string): string {
   return JSON.stringify(value);
 }
 
-export function exportPdfFilename(title: string): string {
+function filenameTitle(title: string): string {
   const cleaned = title
     // eslint-disable-next-line no-control-regex -- control characters are refused in file names
     .replace(/[\\/:*?"<>|\u0000-\u001f]/g, " ")
     .replace(/\s+/g, " ")
     .trim();
-  const base = cleaned.length > 0 ? cleaned : "Rule";
-  return `${base} Rule.pdf`;
+  return VISIBLE.test(cleaned) ? cleaned : NAMELESS;
+}
+
+export function exportPdfFilename(title: string): string {
+  return `${filenameTitle(title)} Rule.pdf`;
+}
+
+export function exportZineFilename(title: string): string {
+  return `${filenameTitle(title)} zine.pdf`;
 }
 
 export const RULE_MD_FILENAME = exportCopy.ruleMdFilename;

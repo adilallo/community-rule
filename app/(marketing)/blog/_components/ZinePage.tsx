@@ -3,38 +3,39 @@ import type { CSSProperties, ReactNode } from "react";
 import { articleMetadata } from "../../../../lib/articleMetadata";
 import { getBlogPostBySlug, type BlogPost } from "../../../../lib/content";
 import { getRequestSiteOrigin } from "../../../../lib/requestSiteOrigin";
-import { zineSlug, type ZineNumber } from "../../../../lib/zines";
+import { ZINES_TO_PRINT, zineSlug, type ZineId } from "../../../../lib/zines";
 import ArticleClosing from "./ArticleClosing";
 import ArticleStructuredData from "./ArticleStructuredData";
 import PrintZine from "./PrintZine";
 import WriteItDown from "./WriteItDown";
 
-function zinePost(number: ZineNumber): BlogPost {
+function zinePost(number: ZineId): BlogPost {
   const slug = zineSlug(number);
   const post = getBlogPostBySlug(slug);
   if (!post) throw new Error(`content/blog/${slug}.md is missing`);
   return post;
 }
 
-export function zineMetadata(number: ZineNumber): Metadata {
+export function zineMetadata(number: ZineId): Metadata {
   return articleMetadata(zinePost(number));
 }
 
 /**
- * What every zine shares: its paper color, the print links and the end of an
- * article. `children` is the zine itself, with the page's one h1.
+ * What every zine shares: its paper color, the print links if it has a PDF, and
+ * the end of an article. `children` is the zine itself, with the page's one h1.
  */
 export default async function ZinePage({
   number,
   className = "",
   children,
 }: {
-  number: ZineNumber;
+  number: ZineId;
   /** The zine's typefaces, loaded by its own page so no other page has them. */
   className?: string;
   children: ReactNode;
 }) {
   const post = zinePost(number);
+  const canPrint = ZINES_TO_PRINT.includes(number);
 
   return (
     <>
@@ -51,16 +52,21 @@ export default async function ZinePage({
           } as CSSProperties
         }
       >
-        <PrintZine number={number} />
+        {canPrint && <PrintZine number={number} />}
         {/* `--px` is one pixel of the zine's frame, so its lettering shrinks
-            with a page narrower than the frame. */}
+            with a page narrower than the frame. Safari keeps the height of an
+            `auto` row when a narrower window gives a written answer more lines,
+            and the answer then lies on the next one. */}
         <article
-          className={`@container relative w-full overflow-x-clip [--px:min(1px,calc(100cqw/390))] lg:[--px:min(1px,calc(100cqw/1280))] ${className}`}
+          className={`@container relative w-full overflow-x-clip [&_:has(textarea)]:auto-rows-max [--px:min(1px,calc(100cqw/390))] lg:[--px:min(1px,calc(100cqw/1280))] ${className}`}
         >
           {children}
         </article>
-        <PrintZine number={number} end />
-        <WriteItDown palette="inverse" className="md:pb-[var(--space-200)]" />
+        {canPrint && <PrintZine number={number} end />}
+        <WriteItDown
+          palette="inverse"
+          className={`md:pb-[var(--space-200)] ${canPrint ? "" : "mt-[var(--space-1000)] lg:mt-[80px]"}`}
+        />
         <ArticleClosing post={post} />
       </div>
     </>

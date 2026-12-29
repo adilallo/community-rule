@@ -20,11 +20,10 @@ function windowThatFits(fits: boolean) {
   );
 }
 
-const shell = (label?: string) => (
+const shell = (
   <CreateFlowTwoColumnSelectShell
     header={<h1>Heading</h1>}
     lgVerticalAlign="start"
-    lgScrollHeaderLabel={label}
   >
     <p>Options</p>
   </CreateFlowTwoColumnSelectShell>
@@ -38,23 +37,17 @@ describe("CreateFlowTwoColumnSelectShell", () => {
 
   it("lets the keyboard reach a heading column that does not fit", () => {
     windowThatFits(false);
-    const { container } = render(shell("What people will see"));
+    const { container } = render(shell);
     const column = container.querySelector('[role="group"]');
-    expect(column).toHaveAttribute("aria-label", "What people will see");
+    expect(column).toHaveAttribute("aria-label", "Heading");
     expect(column).toHaveAttribute("tabindex", "0");
     expect(column).toContainElement(screen.getByText("Heading"));
   });
 
   it("adds no stop when the column fits", () => {
     windowThatFits(true);
-    const { container } = render(shell("What people will see"));
+    const { container } = render(shell);
     expect(container.querySelector("[tabindex]")).toBeNull();
     expect(container.querySelector('[role="group"]')).toBeNull();
-  });
-
-  it("leaves steps without the setting as they were", () => {
-    windowThatFits(false);
-    const { container } = render(shell());
-    expect(container.querySelector("[tabindex]")).toBeNull();
   });
 });

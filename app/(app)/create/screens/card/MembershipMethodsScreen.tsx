@@ -9,13 +9,15 @@
  * ({@link useMethodCardEditor}).
  */
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo } from "react";
 import { useMessages } from "../../../../contexts/MessagesContext";
 import { useCreateFlow } from "../../context/CreateFlowContext";
 import { useDeckDraft } from "../../hooks/useDeckDraft";
 import { useCreateFlowMdUp } from "../../hooks/useCreateFlowMdUp";
+import { useKeptSeeAll } from "../../hooks/useKeptSeeAll";
 import { useMethodCardDeckOrdering } from "../../hooks/useMethodCardDeckOrdering";
 import { useMethodCardEditor } from "../../hooks/useMethodCardEditor";
+import { useShownAfterDialog } from "../../hooks/useShownAfterDialog";
 import { CreateFlowHeaderLockup } from "../../components/CreateFlowHeaderLockup";
 import { CreateFlowDeckShell } from "../../components/CreateFlowDeckShell";
 import CardStack from "../../../../components/cards/CardStack";
@@ -28,7 +30,7 @@ export function MembershipMethodsScreen() {
   const rec = m.create.customRule.recommendations;
   const { markCreateFlowInteraction } = useCreateFlow();
   const { state } = useDeckDraft();
-  const [expanded, setExpanded] = useState(false);
+  const [expanded, setExpanded] = useKeptSeeAll("membership-methods");
 
   const selectedIds = state.selectedMembershipMethodIds ?? [];
   const mergedMethods = useMemo(
@@ -47,10 +49,11 @@ export function MembershipMethodsScreen() {
     compactLimit,
     adviceFor,
   } = useMethodCardDeckOrdering("membership", mergedMethods, selectedIds);
-  const { openCard, openOwnCard, dialogs } = useMethodCardEditor(
+  const { isOpen, openCard, openOwnCard, dialogs } = useMethodCardEditor(
     "membership",
     adviceFor,
   );
+  const shownIds = useShownAfterDialog(selectedIds, isOpen);
   const writeOwnCard = useCallback(
     (name?: string) => openOwnCard("membership", name),
     [openOwnCard],
@@ -70,7 +73,7 @@ export function MembershipMethodsScreen() {
       >
         <CardStack
           cards={sampleCards}
-          selectedIds={selectedIds}
+          selectedIds={shownIds}
           onCardSelect={(id) => openCard("membership", id)}
           expanded={expanded}
           onToggleExpand={() => {

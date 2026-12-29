@@ -29,6 +29,7 @@ export function CreateFlowTopNavView({
   hasDuplicate = false,
   hasExit = true,
   saveDraftOnExit = false,
+  onLogoClick,
   onShare,
   onSelectExportFormat,
   onEdit,
@@ -46,6 +47,7 @@ export function CreateFlowTopNavView({
   exportMenuId,
   exportPopoverMenuAriaLabel,
   exportPopoverPdfLabel,
+  exportPopoverZineLabel,
   exportPopoverMarkdownLabel,
   exportPopoverPrintLabel,
   shareLabel,
@@ -76,11 +78,16 @@ export function CreateFlowTopNavView({
         role="navigation"
         aria-label={navAriaLabel}
       >
-        <Logo
-          size={hasActions ? "createFlowTop" : "createFlow"}
-          wordmark
-          palette={palette}
-        />
+        {/* Centered in the bar, its words would sit lower than the buttons'. Only
+            values this odd put both on one pixel row in Chromium, Firefox and WebKit. */}
+        <div className="relative -top-[0.97px] flex md:-top-[2.85px]">
+          <Logo
+            size={hasActions ? "createFlowTop" : "createFlow"}
+            wordmark
+            palette={palette}
+            onClick={onLogoClick}
+          />
+        </div>
 
         <div className="flex flex-wrap items-center justify-end gap-[var(--space-300)]">
           {hasShare && (
@@ -120,12 +127,19 @@ export function CreateFlowTopNavView({
                   <Popover
                     id={exportMenuId}
                     menuAriaLabel={exportPopoverMenuAriaLabel}
+                    className="min-w-[208px]!"
                   >
                     <ListItem
                       showDivider
                       leadingIcon="picture_as_pdf"
                       label={exportPopoverPdfLabel}
                       onClick={() => onSelectExportFormat("pdf")}
+                    />
+                    <ListItem
+                      showDivider
+                      leadingIcon="menu_book"
+                      label={exportPopoverZineLabel}
+                      onClick={() => onSelectExportFormat("zine")}
                     />
                     <ListItem
                       showDivider

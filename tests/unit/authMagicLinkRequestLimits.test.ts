@@ -8,6 +8,8 @@ vi.mock("../../lib/server/env", () => ({
 
 vi.mock("../../lib/server/db", () => ({
   prisma: {
+    $executeRaw: async () => 1,
+    $transaction: (writes: unknown[]) => Promise.all(writes),
     magicLinkToken: {
       deleteMany: vi.fn(async () => ({ count: 0 })),
       create: vi.fn(async () => ({ id: "row", createdAt: new Date() })),
@@ -26,6 +28,10 @@ vi.mock("../../lib/server/guestRuleClaim", () => ({
 
 import { POST } from "../../app/api/auth/magic-link/request/route";
 import {
+  LOGIN_LINKS_IP_PER_HOUR,
+  LOGIN_LINKS_IP_PER_MINUTE,
+} from "../../lib/server/loginLinkLimits";
+import {
   sendMagicLinkEmail,
   sendSaveProgressEmail,
 } from "../../lib/server/mail";
@@ -41,17 +47,102 @@ function request(email: string, ip: string, body: object = {}) {
   );
 }
 
-describe("magic link request limits, with the real limiter", () => {
+let addresses = 0;
+
+/** Ask for `count` links, each for a new address. Every one must go out. */
+async function fill(ip: string, count: number) {
+  for (let i = 0; i < count; i += 1) {
+    const response = await request(`room-${addresses++}@example.com`, ip);
+    expect(response.status).toBe(200);
+  }
+}
+
+async function detailsOf(response: Response) {
+  expect(response.status).toBe(429);
+  return ((await response.json()) as { details: Record<string, unknown> })
+    .details;
+}
+
+describe("the limit for one network, with the real limiter", () => {
+  let started: number;
+  const at = (seconds: number) => vi.setSystemTime(started + seconds * 1000);
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    started = Date.now();
+    vi.setSystemTime(started);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.mocked(sendMagicLinkEmail).mockClear();
+  });
+
+  it("gives a whole room its links within a minute, then says how long to wait", async () => {
+    const room = "10.0.0.1";
+    await fill(room, 1);
+    at(20);
+    await fill(room, LOGIN_LINKS_IP_PER_MINUTE - 1);
+    expect(sendMagicLinkEmail).toHaveBeenCalledTimes(LOGIN_LINKS_IP_PER_MINUTE);
+
+    at(30);
+    const refused = await request("late@example.com", room);
+    expect(refused.headers.get("retry-after")).toBe("30");
+    expect(await detailsOf(refused)).toEqual({
+      retryAfterMs: 30_000,
+      limit: "network",
+    });
+    expect(sendMagicLinkEmail).toHaveBeenCalledTimes(LOGIN_LINKS_IP_PER_MINUTE);
+
+    at(60);
+    expect((await request("late@example.com", room)).status).toBe(200);
+  });
+
+  it("stops after an hour's worth, and names the longer wait", async () => {
+    const room = "10.0.0.2";
+    let sent = 0;
+    let minute = 0;
+    while (sent < LOGIN_LINKS_IP_PER_HOUR) {
+      const count = Math.min(
+        LOGIN_LINKS_IP_PER_MINUTE,
+        LOGIN_LINKS_IP_PER_HOUR - sent,
+      );
+      at(minute * 60);
+      await fill(room, count);
+      sent += count;
+      minute += 1;
+    }
+    const passed = (minute - 1) * 60;
+    expect(await detailsOf(await request("late@example.com", room))).toEqual({
+      retryAfterMs: (3600 - passed) * 1000,
+      limit: "network",
+    });
+    at(3600);
+    expect((await request("late@example.com", room)).status).toBe(200);
+  });
+
   it("does not spend an address's turn when the network is refused", async () => {
-    expect((await request("first@example.com", "10.0.0.1")).status).toBe(200);
-    expect((await request("second@example.com", "10.0.0.1")).status).toBe(429);
-    expect((await request("second@example.com", "10.0.0.2")).status).toBe(200);
+    await fill("10.0.0.3", LOGIN_LINKS_IP_PER_MINUTE);
+    expect((await request("second@example.com", "10.0.0.3")).status).toBe(429);
+    expect((await request("second@example.com", "10.0.0.4")).status).toBe(200);
   });
 
   it("does not spend the network's turn when the address is refused", async () => {
-    expect((await request("third@example.com", "10.0.1.1")).status).toBe(200);
-    expect((await request("third@example.com", "10.0.1.2")).status).toBe(429);
-    expect((await request("fourth@example.com", "10.0.1.2")).status).toBe(200);
+    const room = "10.0.0.5";
+    expect((await request("third@example.com", "10.0.0.6")).status).toBe(200);
+    await fill(room, LOGIN_LINKS_IP_PER_MINUTE - 1);
+    const refused = await request("third@example.com", room);
+    expect(await detailsOf(refused)).toEqual({ retryAfterMs: 60_000 });
+    await fill(room, 1);
+    expect((await request("late@example.com", room)).status).toBe(429);
+  });
+
+  it("names the address when both would refuse", async () => {
+    const room = "10.0.0.7";
+    expect((await request("fifth@example.com", room)).status).toBe(200);
+    await fill(room, LOGIN_LINKS_IP_PER_MINUTE - 1);
+    const refused = await request("fifth@example.com", room);
+    expect(await detailsOf(refused)).not.toHaveProperty("limit");
   });
 });
 
@@ -182,26 +273,22 @@ describe("the wait between two emails to one address", () => {
     await save();
     at(30);
     const shared = network();
-    await login(shared, `other-${email}`);
+    await fill(shared, LOGIN_LINKS_IP_PER_MINUTE);
     at(31);
     expect((await save(shared)).status).toBe(429);
     expect((await save()).status).toBe(200);
   });
 
-  it("lets a save whose email failed try again, but not at once from one network", async () => {
+  it("lets a save whose email failed try again at once", async () => {
     await save();
     at(30);
     const home = network();
     vi.mocked(sendSaveProgressEmail).mockRejectedValueOnce(new Error("down"));
     expect((await save(home)).status).toBe(502);
-    at(35);
-    const refused = await save(home);
-    expect(refused.status).toBe(429);
-    expect(await waitOf(refused)).toBe(15_000);
-    at(50);
+    at(31);
     expect((await save(home)).status).toBe(200);
     // The failed one and its second try are one early save together.
-    at(80);
+    at(61);
     expect((await save(home)).status).toBe(429);
   });
 

@@ -38,7 +38,7 @@ export const Default = {
   args: {
     label: "Description",
     hasHelpIcon: false,
-    placeholder: draftField.placeholder,
+    placeholder: coreValues.detailModal.placeholder,
   },
 };
 
@@ -72,8 +72,8 @@ export const GenerateDraft = {
           generateDraftText={coreValues.values[0].meaning}
           generateDraftLabel={draftField.generateDraft}
           generateDraftHint={coreValues.detailModal.generateDraftHint}
-          filledHint={coreValues.detailModal.filledHint}
-          draftedHint={coreValues.detailModal.draftedHint}
+          filledHint={draftField.communityWords}
+          draftedHint={draftField.firstDraft}
         />
       </div>
     );
@@ -90,7 +90,7 @@ export const WithWriterNote = {
           label="Core principle"
           value={value}
           onChange={setValue}
-          placeholder={draftField.placeholder}
+          placeholder={coreValues.detailModal.placeholder}
           generateDraftText="We keep few records."
           generateDraftLabel={draftField.generateDraft}
           generateDraftHint={draftField.generateDraftHint}

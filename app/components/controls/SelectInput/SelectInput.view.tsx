@@ -83,7 +83,7 @@ export function SelectInputView({
         <Icon
           name="expand_more"
           size={20}
-          className={`shrink-0 transition-transform duration-200 ${isOpen ? "rotate-180" : ""}`}
+          className={`shrink-0 ${isOpen ? "rotate-180" : ""}`}
         />
       </button>
       {isOpen && menuStyle && typeof document !== "undefined"
@@ -120,7 +120,7 @@ export function SelectInputView({
       {hint ? (
         <p
           id={hintId}
-          className={`text-x-small-paragraph ${
+          className={`measure-small text-small-paragraph ${
             error
               ? "text-[color:var(--color-content-default-negative-primary)]"
               : "text-[color:var(--color-content-default-tertiary)]"

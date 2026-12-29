@@ -1,4 +1,4 @@
-import type { PrismaClient } from "@prisma/client";
+import { Prisma, type PrismaClient } from "@prisma/client";
 import {
   finishRuleDeletions,
   startDeletedRuleCopies,
@@ -10,7 +10,7 @@ import {
   untilUnchanged,
 } from "./ruleDeletion";
 import { RULE_LOCK_TRANSACTION } from "./ruleLock";
-import { deleteUnlinkedUploads, unlinkUploads } from "./uploads/deleteUploadedFiles";
+import { deleteFreedFiles, letGoOfFiles } from "./uploads/deleteWithFiles";
 
 type Outcome = { uploads: string[]; waitingIds: string[]; leftIds: string[] };
 
@@ -59,6 +59,8 @@ export async function deleteAccount(
         if (locked.length === 0) return GONE;
         // Rows are found by address below, so an older one would miss some.
         if (locked[0]!.email !== owner.email) return null;
+        const drafts = await tx.$queryRaw<{ id: string }[]>`
+          SELECT "id" FROM "RuleDraft" WHERE "userId" = ${userId} FOR UPDATE`;
         // Also other people's Rules with an invitation this delete changes: it
         // takes the account's id out of them, or the whole row further down.
         await tx.$queryRaw`
@@ -106,13 +108,16 @@ export async function deleteAccount(
         });
         await tx.ruleStakeholder.deleteMany({ where: ownRow });
 
-        const uploads = await unlinkUploads(tx, {
-          OR: [
-            { rule: { userId } },
-            { draft: { userId } },
-            { userId, ruleId: null, draftId: null },
-          ],
-        });
+        const goneIds = rules
+          .map((rule) => rule.id)
+          .filter((id) => !waitingIds.includes(id));
+        // A file on a Rule that stays keeps its place there.
+        const uploads = await letGoOfFiles(
+          tx,
+          Prisma.sql`("userId" = ${userId} AND "ruleId" IS NULL)
+            OR "draftId" = ANY(${drafts.map((row) => row.id)})
+            OR "ruleId" = ANY(${goneIds})`,
+        );
         await tx.user.delete({ where: { id: userId } });
         return {
           uploads,
@@ -123,7 +128,7 @@ export async function deleteAccount(
     },
   );
 
-  await deleteUnlinkedUploads(db, uploads);
+  await deleteFreedFiles(db, uploads);
   startDeletedRuleCopies(db, waitingIds, origin);
   if (leftIds.length > 0) await finishRuleDeletions(db, leftIds);
 }

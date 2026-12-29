@@ -27,6 +27,7 @@ const CreateFlowTopNavContainer = memo<CreateFlowTopNavProps>(
     hasDuplicate = false,
     hasExit = true,
     saveDraftOnExit = false,
+    onLogoClick,
     onShare,
     onSelectExportFormat,
     onEdit,
@@ -120,6 +121,7 @@ const CreateFlowTopNavContainer = memo<CreateFlowTopNavProps>(
         hasDuplicate={hasDuplicate}
         hasExit={hasExit}
         saveDraftOnExit={saveDraftOnExit}
+        onLogoClick={onLogoClick}
         onShare={onShare}
         onSelectExportFormat={
           onSelectExportFormat
@@ -146,6 +148,7 @@ const CreateFlowTopNavContainer = memo<CreateFlowTopNavProps>(
         exportMenuId={exportMenuId}
         exportPopoverMenuAriaLabel={tPopover("menuAriaLabel")}
         exportPopoverPdfLabel={tPopover("downloadPdf")}
+        exportPopoverZineLabel={tPopover("downloadZine")}
         exportPopoverMarkdownLabel={tPopover("downloadMarkdown")}
         exportPopoverPrintLabel={tPopover("print")}
         shareLabel={t("share")}

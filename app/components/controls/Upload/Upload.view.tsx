@@ -16,6 +16,7 @@ function UploadView({
   uploadButtonLabel,
   previewSrc,
   previewAlt,
+  onPreviewError,
   fileName,
   onClick,
   onDragOver,
@@ -23,6 +24,7 @@ function UploadView({
   onDrop,
   statusMessage,
   fullWidth,
+  buttonSize,
   className = "",
 }: UploadViewProps) {
   const isDisabled = state === "disabled";
@@ -51,10 +53,10 @@ function UploadView({
       <div
         className={`mx-auto box-border flex w-full ${
           fullWidth ? "" : "max-w-[474px]"
-        } min-w-0 shrink-0 flex-wrap items-center rounded-[var(--radius-200)] bg-[var(--color-surface-default-secondary)] ${
+        } min-h-[128px] min-w-0 shrink-0 flex-wrap items-center rounded-[var(--radius-200)] bg-[var(--color-surface-default-secondary)] ${
           hasPreview
-            ? "min-h-[176px] justify-start gap-[var(--space-300)] px-[var(--space-400)] py-[var(--space-600)] md:gap-[var(--space-600)] md:px-[var(--space-600)]"
-            : "min-h-[140px] content-center justify-center gap-x-[var(--space-600)] gap-y-[var(--space-300)] px-[var(--space-600)] py-[var(--space-400)]"
+            ? "justify-start gap-[var(--space-300)] px-[var(--space-400)] py-[var(--space-600)] md:gap-[var(--space-600)] md:px-[var(--space-600)]"
+            : "content-center justify-center gap-x-[var(--space-600)] gap-y-[var(--space-300)] px-[var(--space-600)] py-[var(--space-400)]"
         } ${edge}`}
         onDragOver={onDragOver}
         onDragEnter={onDragOver}
@@ -67,13 +69,15 @@ function UploadView({
             <img
               src={previewSrc}
               alt={previewAlt}
+              onError={onPreviewError}
               className="h-full w-full object-cover"
             />
           </div>
         ) : null}
 
         <Button
-          size="large"
+          size={buttonSize}
+          className={hasPreview ? "" : "self-baseline"}
           onClick={onClick}
           disabled={isDisabled || isUploading}
           aria-describedby={hintId}
@@ -85,7 +89,7 @@ function UploadView({
         <p
           id={hintId}
           className={`min-w-0 ${
-            hasPreview ? "flex-[1_1_80px]" : "flex-[1_1_160px]"
+            hasPreview ? "flex-[1_1_80px]" : "flex-[1_1_160px] self-baseline"
           } whitespace-pre-wrap break-words text-small-paragraph ${
             isDisabled
               ? "text-[color:var(--color-content-default-tertiary)]"

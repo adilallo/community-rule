@@ -398,12 +398,12 @@ process memory. Limits apply **per container**, not globally across instances.
 | -------------- | --- | ------------ |
 | Magic-link request | per email | 60 s |
 | Magic-link request, one early resend from Save your progress | per email, own key | 30 s after the last email, once in 15 min |
-| Magic-link request | per IP | 20 s |
+| Magic-link request | per IP | 40 links a minute and 300 an hour |
 | Email change request | per email / IP / user | 60 s |
 | Organizer inquiry | per email / IP | 60 s / 20 s |
 | Publish with stakeholder invites | per IP | 60 s |
 | Stakeholder add / resend | per IP / invite | 60 s |
-| File upload | per user | 5 s |
+| File upload | per user, or per IP for a guest | 12 in a minute |
 | Place search | per IP | 2,000 an hour, counted in the route itself without times |
 
 Before horizontal scale-out, replace with a shared store (e.g. Redis) or edge
@@ -430,7 +430,7 @@ persist across image updates unless changed:
 | -------- | ------- |
 | `SESSION_SECRET` | Session cookie signing (≥ 16 chars). Rotating logs everyone out. |
 | `SMTP_FROM` | Visible From on sign-in emails (e.g. `CommunityRule <hello@communityrule.info>`). The app rewrites a leftover `Community Rule` display name to one word. |
-| `RULE_FOLLOW_UP_FROM` | From and Reply-To on the 48-hour print mail. Unset: `SMTP_FROM` with no Reply-To. Set it only once the mailbox exists, or replies bounce. |
+| `RULE_FOLLOW_UP_FROM` | From and Reply-To on the 48-hour print mail and on the reply to a workshop form. Unset: `SMTP_FROM` with no Reply-To. Set it only once the mailbox exists, or replies bounce. |
 | `ENABLE_PRIVACY_POLICY` | `true` on staging so `/privacy` is reachable. Unset in production until counsel has read the policy (404, no public links). |
 | `ENABLE_TERMS`, `ENABLE_KIT`, `ENABLE_PRESS` | The same for `/terms`, `/kit` and `/press`. `true` on staging. In production, set each one the day its words are approved (§7.1). |
 | `PRIVACY_POLICY_LIVE_DATE`, `TERMS_LIVE_DATE`, `KIT_LIVE_DATE` | The day the page went live, as `YYYY-MM-DD`, for its "Last updated" line. Unset or not a day: no date is shown (§7.1). |
@@ -523,10 +523,20 @@ months, and PDFs of deleted Rules 30 days after their last email. It
 leaves invitation token hashes in place: an expired link cannot be used
 to join, and that hash is how the person requests a new link.
 
-The same run deletes uploaded files that no Rule or draft uses any more, and
-the unclaimed Rules of visitors without an account together with their files.
-It needs `UPLOAD_ROOT` (§7). If that is unset while there are files to delete,
-the run fails and keeps them, so set it and run again.
+It also deletes guest Rules nobody claimed within 30 days, uploads that
+nothing uses after one day, and replaced logos after 30 days, each with
+its file on disk. The file goes first, then its record. When a file cannot
+be deleted, the job logs `failed to unlink file` with its id, keeps the
+record and tries again in the next run. The exit code stays 0.
+The same goes for a file that fails when somebody deletes their Rule or
+account: its record stays without owner and Rule until the job succeeds.
+
+It needs `UPLOAD_ROOT` for that, and the folder it names. If one of them is
+missing, the job still deletes everything in the first paragraph, then stops
+with exit code 1 and keeps the guest Rules and uploads. The route below also
+retries the workshop mail, then answers `500`. Both log a line that names
+`UPLOAD_ROOT`. Fix it and run the job again. On a new server the first
+upload creates the folder, so the job reports this until then.
 
 Manual runs:
 
@@ -546,6 +556,20 @@ Local:
 ```bash
 node --env-file=.env --import tsx scripts/prune-sessions.ts
 ```
+
+`.env` needs `UPLOAD_ROOT` here too, and the folder must exist.
+
+To list the files in the upload folder that have no record in the database:
+
+```bash
+cloudron exec --app staging.communityrule.info -- \
+  node /app/list-files-without-record.bundle.cjs
+```
+
+It prints id, size and date of each file, then how many there are. It leaves
+out files less than an hour old, because an upload writes its file before its
+record. It deletes nothing. Before anyone deletes a file from this list,
+somebody reads it and takes a backup.
 
 If the scheduler addon is missing after an image update, add the same
 command under the app **Cron** tab (`20 7 * * *`, UTC).

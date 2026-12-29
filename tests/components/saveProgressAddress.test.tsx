@@ -47,6 +47,7 @@ const login = messages.pages.login;
 const save = messages.create.community.communitySave;
 const AGAIN = save.message.offerLink;
 let sendStatus: number;
+let refusal: { retryAfterMs: number; limit?: "network" };
 
 function OpenLogin() {
   const { openLogin } = useAuthModal();
@@ -67,6 +68,7 @@ beforeEach(() => {
   nav.path = "/create/community-save";
   nav.onChange = () => {};
   sendStatus = 200;
+  refusal = { retryAfterMs: 45_000 };
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: string) =>
@@ -78,7 +80,7 @@ beforeEach(() => {
                 : sendStatus === 429
                   ? {
                       error: { code: "rate_limited", message: "Too many requests" },
-                      details: { retryAfterMs: 45_000 },
+                      details: refusal,
                     }
                   : { error: { code: "internal_error", message: "ECONNREFUSED" } },
             ),
@@ -221,6 +223,14 @@ describe("which save a browser is waiting for", () => {
     sendStatus = 500;
     await submitAddress("ana@example.org");
     await screen.findByText(save.sendError);
+    expect(localStorage.getItem(PENDING_KEY)).toBeNull();
+  });
+
+  it("says when the whole network has to wait", async () => {
+    sendStatus = 429;
+    refusal = { retryAfterMs: 45_000, limit: "network" };
+    await submitAddress("ana@example.org");
+    await screen.findByText(login.errors.networkFull.replace("{seconds}", "45"));
     expect(localStorage.getItem(PENDING_KEY)).toBeNull();
   });
 

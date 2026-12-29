@@ -1,68 +1,47 @@
 import { unlink } from "node:fs/promises";
-import type { Prisma } from "@prisma/client";
+import path from "node:path";
 import { logger } from "../../logger";
-import { uploadIdsStillNamed } from "./namedUploads";
-import { resolveUploadedFileById } from "./resolveUploadedFile";
+import { KNOWN_EXTENSIONS } from "./resolveUploadedFile";
+import { isValidUploadFileId } from "./uploadConstants";
+import { getUploadRootFromEnv, uploadRootProblem } from "./uploadRoot";
 
-async function unlinkResolved(id: string): Promise<void> {
-  const resolved = await resolveUploadedFileById(id);
-  if (!resolved) return;
-  try {
-    await unlink(resolved.absolutePath);
-  } catch (err) {
-    logger.warn("[uploads] failed to unlink file", id, err);
+/** Only ENOENT proves that a file is not there. */
+async function unlinkUpload(root: string, id: string): Promise<boolean> {
+  if (!isValidUploadFileId(id)) {
+    logger.warn("[uploads] not the id of a file", id);
+    return false;
   }
-}
-
-export async function deleteDiskFilesForUploadIds(
-  ids: string[],
-): Promise<void> {
-  const unique = [...new Set(ids)];
-  for (const id of unique) {
-    await unlinkResolved(id);
+  let gone = true;
+  for (const ext of KNOWN_EXTENSIONS) {
+    try {
+      await unlink(path.join(root, `${id}${ext}`));
+    } catch (err) {
+      if ((err as { code?: string }).code === "ENOENT") continue;
+      logger.warn("[uploads] failed to unlink file", id, err);
+      gone = false;
+    }
   }
+  return gone;
 }
 
 /**
- * Lets go of the files whose Rule, draft or account is about to be deleted, so
- * that a delete that fails loses no picture. Call {@link deleteUnlinkedUploads}
- * with the result once the delete is final. The daily cleanup finds the files
- * if that never happens.
+ * Returns the ids that have no file any more. Keep the row of every other one:
+ * nothing else leads to its file.
  */
-export async function unlinkUploads(
-  tx: Prisma.TransactionClient,
-  where: Prisma.UploadWhereInput,
-): Promise<string[]> {
-  const rows = await tx.upload.findMany({ where, select: { id: true } });
-  const ids = rows.map((row) => row.id);
-  if (ids.length > 0) {
-    await tx.upload.updateMany({
-      where: { id: { in: ids } },
-      data: { ruleId: null, draftId: null },
-    });
-  }
-  return ids;
-}
-
-export async function deleteUnlinkedUploads(
-  db: Pick<Prisma.TransactionClient, "upload" | "$queryRaw">,
+export async function deleteDiskFilesForUploadIds(
   ids: string[],
-): Promise<void> {
-  if (ids.length === 0) return;
-  try {
-    const named = await uploadIdsStillNamed(db, ids);
-    const rows = await db.upload.findMany({
-      where: {
-        id: { in: ids.filter((id) => !named.has(id)) },
-        ruleId: null,
-        draftId: null,
-      },
-      select: { id: true },
-    });
-    const unused = rows.map((row) => row.id);
-    await deleteDiskFilesForUploadIds(unused);
-    await db.upload.deleteMany({ where: { id: { in: unused } } });
-  } catch (err) {
-    logger.warn("[uploads] files left for the daily cleanup", err);
+): Promise<string[]> {
+  const unique = [...new Set(ids)];
+  if (unique.length === 0) return [];
+  const root = getUploadRootFromEnv();
+  const problem = await uploadRootProblem();
+  if (!root || problem) {
+    logger.warn(`[uploads] no file deleted: ${problem}`, unique);
+    return [];
   }
+  const gone: string[] = [];
+  for (const id of unique) {
+    if (await unlinkUpload(root, id)) gone.push(id);
+  }
+  return gone;
 }

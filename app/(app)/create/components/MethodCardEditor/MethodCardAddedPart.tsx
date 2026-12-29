@@ -59,7 +59,7 @@ function AddedPartContent({
         <MethodCardChoicesField
           label={words.choicesLabel}
           addLabel={wizard.fieldModals.badges.addOptionLabel}
-          removeLabel={words.removeChoice}
+          hint={words.choicesHint}
           choices={part.options}
           onChange={(options) => onPart({ options })}
         />
@@ -90,6 +90,7 @@ function AddedPartContent({
         <IncrementerBlock
           label={words.percentLabel}
           hasHelpIcon={false}
+          blockClassName="[&_p]:text-medium-label"
           value={part.defaultPercent}
           min={1}
           max={100}

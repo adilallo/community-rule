@@ -8,10 +8,8 @@ import {
 } from "../../../../lib/create/customRuleFacets";
 import { deriveCompactCards } from "../../../../lib/create/deriveCompactCards";
 import { groupAnswersFromCreateFlowState } from "../../../../lib/create/groupAnswers";
-import {
-  methodCardHasNoWords,
-  openMethodCardWorkingCopy,
-} from "../../../../lib/create/methodCardWorkingCopy";
+import { methodCardFirstSentence } from "../../../../lib/create/methodCardPartRows";
+import { openMethodCardWorkingCopy } from "../../../../lib/create/methodCardWorkingCopy";
 import { deckData, templateDeck } from "../../../../lib/create/deckRecommend";
 import {
   templateCardIdsForDeck,
@@ -70,7 +68,7 @@ export function useMethodCardDeckOrdering(
   selectedIds: readonly string[],
 ) {
   const { state, draftRead } = useDeckDraft();
-  const copy = useMessages().create.customRule.recommendations;
+  const { recommendations: copy, cardDialog } = useMessages().create.customRule;
   const templateSlug = templatePathFromState(state)?.slug;
   const partById = useMemo(() => partsByCardId(section), [section]);
   const engineCompactLimit = deckData(section).config.displayLimit;
@@ -114,11 +112,12 @@ export function useMethodCardDeckOrdering(
 
   const sampleCards = useMemo(() => {
     const supportTextFor = (entry: MethodEntry) =>
-      !entry.supportText.trim() &&
-      !isCatalogMethodCardId(entry.id) &&
-      methodCardHasNoWords(openMethodCardWorkingCopy(state, section, entry.id))
-        ? copy.nothingWritten
-        : entry.supportText;
+      entry.supportText.trim() || isCatalogMethodCardId(entry.id)
+        ? entry.supportText
+        : methodCardFirstSentence(
+            openMethodCardWorkingCopy(state, section, entry.id),
+            cardDialog,
+          ) || copy.nothingWritten;
     return rankedMethods.map((entry) => ({
       id: entry.id,
       label: entry.label,
@@ -126,7 +125,15 @@ export function useMethodCardDeckOrdering(
       supportText: supportTextFor(entry),
       recommended: recommendedIds.has(entry.id),
     }));
-  }, [copy, partById, rankedMethods, recommendedIds, section, state]);
+  }, [
+    cardDialog,
+    copy,
+    partById,
+    rankedMethods,
+    recommendedIds,
+    section,
+    state,
+  ]);
 
   const methodById = useMemo(
     () => new Map(rankedMethods.map((entry) => [entry.id, entry])),

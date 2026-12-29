@@ -12,7 +12,9 @@ import {
 } from "../create/publishedRuleAnalytics";
 import { withoutLibraryWordingRecord } from "../create/finishedCardWording";
 import { withoutHowToSuggestChanges } from "../create/howToSuggestChanges";
+import { withoutExtraSections } from "../create/withoutExtraSections";
 import { readableSurfaceColor } from "../create/previewSurfaceColor";
+import type { RuleAgreement } from "../ruleAgreement";
 import { prisma } from "./db";
 import { isDatabaseConfigured } from "./env";
 import { rateLimitCoolingDown, rateLimitKey } from "./rateLimit";
@@ -38,12 +40,6 @@ const PUBLISHED_RULE_PUBLIC_SELECT = {
   updatedAt: true,
 } as const;
 
-export type RuleAgreementFields = {
-  recorded: boolean;
-  date: string | null;
-  how: string | null;
-};
-
 export type PublicPublishedRule = {
   id: string;
   title: string;
@@ -64,7 +60,9 @@ export type ReadablePublishedRule = {
   shareSlug: string | null;
   /** Set only for the owner. Anyone can open a featured Rule, so never widen this. */
   ownerEmail?: string | null;
-  agreement: RuleAgreementFields;
+  /** False for a Rule from the seed: nobody is there to say when it was agreed. */
+  hasMaker: boolean;
+  agreement: RuleAgreement;
 };
 
 const RULE_ACCESS_SELECT = {
@@ -74,18 +72,21 @@ const RULE_ACCESS_SELECT = {
   agreementRecordedAt: true,
   agreementDate: true,
   agreementHow: true,
+  agreementChanged: true,
   user: { select: { email: true } },
 } as const;
 
-function toAgreement(row: {
+export function toAgreement(row: {
   agreementRecordedAt: Date | null;
   agreementDate: string | null;
   agreementHow: string | null;
-}): RuleAgreementFields {
+  agreementChanged: boolean;
+}): RuleAgreement {
   return {
     recorded: row.agreementRecordedAt != null,
     date: row.agreementDate,
     how: row.agreementHow,
+    changed: row.agreementChanged,
   };
 }
 
@@ -102,7 +103,9 @@ function toPublicRule(row: {
     id: row.id,
     title: row.title,
     summary: row.summary,
-    document: withoutPickedPlace(row.document),
+    document: withoutHowToSuggestChanges(
+      withoutExtraSections(withoutPickedPlace(row.document)),
+    ),
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
     isListed: isListedPublishedRule({ visibility: row.visibility }),
@@ -112,7 +115,11 @@ function toPublicRule(row: {
 /** The document as anyone but its owner may receive it. */
 function documentForReader<T>(document: T): T {
   return withoutTypeAndPlace(
-    withoutPickedPlace(withoutLibraryWordingRecord(document)),
+    withoutExtraSections(
+      withoutPickedPlace(
+        withoutLibraryWordingRecord(withoutHowToSuggestChanges(document)),
+      ),
+    ),
   );
 }
 
@@ -132,6 +139,7 @@ async function resolveAccessForRow(opts: {
     agreementRecordedAt: Date | null;
     agreementDate: string | null;
     agreementHow: string | null;
+    agreementChanged: boolean;
     user: { email: string } | null;
     stakeholders: Array<{ email: string; userId: string | null }>;
   };
@@ -148,17 +156,11 @@ async function resolveAccessForRow(opts: {
     access.holdsGuestClaim && row.userId == null;
   const viewerIsOwner = signedInOwner || guestStillHoldsUnclaimedRule;
   return {
-    // Only the owner edits and republishes, which is all the record is for. How
-    // to suggest a change is for the people invited, who read at /invite.
+    // Only the owner edits and republishes, which is all the record is for.
     rule: toPublicRule(
       viewerIsOwner
         ? row
-        : {
-            ...row,
-            document: withoutHowToSuggestChanges(
-              documentForReader(row.document),
-            ),
-          },
+        : { ...row, document: documentForReader(row.document) },
     ),
     viewerIsOwner,
     viewerIsInvited:
@@ -170,6 +172,7 @@ async function resolveAccessForRow(opts: {
     ...(viewerIsOwner
       ? { ownerEmail: row.user?.email.trim().toLowerCase() ?? null }
       : {}),
+    hasMaker: row.userId != null || row.claimTokenHash != null,
     agreement: toAgreement(row),
   };
 }
@@ -182,8 +185,10 @@ async function resolveAccessForRow(opts: {
  * count as readers (file URLs on a shared Rule). Shared-by-link strangers
  * opening the Rule itself must use the rotating slug so turning the link off
  * invalidates it. Returns `null` for missing rows, denied readers, and failed
- * lookups — callers render the same 404 as a missing Rule. Throws when a named
- * admin's visit cannot be logged, so callers show an error instead of the Rule.
+ * lookups — callers render the same 404 as a missing Rule. With
+ * `throwOnFailedLookup` a failed lookup throws instead, for callers that act on
+ * a Rule being gone. Throws when a named admin's visit cannot be logged, so
+ * callers show an error instead of the Rule.
  */
 export const SHARE_LOOKUP_MISS_INTERVAL_MS = 1_000;
 
@@ -193,6 +198,7 @@ export async function getReadablePublishedRule(opts: {
   viaShareSlug: boolean;
   requestPath: string;
   lookup?: "id" | "shareSlug";
+  throwOnFailedLookup?: boolean;
   /** Client IP (or similar) used to slow failed `/r/{slug}` guesses. */
   failedLookupKey?: string;
 }): Promise<ReadablePublishedRule | null> {
@@ -222,7 +228,8 @@ export async function getReadablePublishedRule(opts: {
             where: { id: idOrSlug },
             select: RULE_ACCESS_SELECT,
           });
-  } catch {
+  } catch (error) {
+    if (opts.throwOnFailedLookup) throw error;
     return null;
   }
   if (!row) {
@@ -417,7 +424,7 @@ export type StakeholderInviteView = {
   visibility: RuleVisibility;
   /** The owner deleted it, and this person's PDF is on its way. */
   isBeingDeleted: boolean;
-  agreement: RuleAgreementFields;
+  agreement: RuleAgreement;
 };
 
 /**
@@ -449,6 +456,7 @@ export async function getAcceptedStakeholderInviteView(opts: {
             agreementRecordedAt: true,
             agreementDate: true,
             agreementHow: true,
+            agreementChanged: true,
             user: { select: { email: true } },
           },
         },

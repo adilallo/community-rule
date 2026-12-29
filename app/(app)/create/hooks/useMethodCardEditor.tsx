@@ -7,8 +7,6 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { createPortal, flushSync } from "react-dom";
-import Create from "../../../components/modals/Create";
 import { useMessages } from "../../../contexts/MessagesContext";
 import { useBeforeUnloadGuard } from "../../../hooks/useBeforeUnloadGuard";
 import { clampCreateFlowField } from "../../../../lib/create/createFlowFieldLimits";
@@ -25,7 +23,6 @@ import {
   openMethodCardWorkingCopy,
   putBackMethodCard,
   type MethodCardWorkingCopy,
-  type RemovedMethodCard,
 } from "../../../../lib/create/methodCardWorkingCopy";
 import { MAIN_CONTENT_ID } from "../../../../lib/mainContent";
 import type { MethodFacetGroupKey } from "../../../../lib/create/removeMethodCardFromFacetSelection";
@@ -33,9 +30,7 @@ import { CUSTOM_METHOD_CARD_WIZARD_MAX_FIELD_CHARS } from "../../../../lib/creat
 import MethodCardEditor, {
   type MethodCardEditorProps,
 } from "../components/MethodCardEditor";
-import { CREATE_FLOW_NOTICES_ID } from "../components/createFlowLayoutTokens";
 import { useCreateFlow } from "../context/CreateFlowContext";
-import { CreateFlowToast } from "../context/CreateFlowToastContext";
 import type { CreateFlowState } from "../types";
 import {
   clearOpenCard,
@@ -45,7 +40,9 @@ import {
   readOpenCard,
   writeOpenCard,
 } from "../utils/openCardStorage";
+import { useAskToKeep } from "./useAskToKeep";
 import { useCreateFlowDialogHistory } from "./useCreateFlowDialogHistory";
+import { useRemovedNotice, type RemovedPick } from "./useRemovedNotice";
 
 type Session = {
   opened: MethodCardWorkingCopy;
@@ -61,6 +58,9 @@ export type MethodCardAdvice = {
 type UseMethodCardEditorResult = {
   openCard: (_group: MethodFacetGroupKey, _cardId: string) => void;
   openOwnCard: (_group: MethodFacetGroupKey, _name?: string) => void;
+  /** Offers Undo for a value, in the same place as for a card. */
+  showRemoved: (_pick: RemovedPick) => void;
+  isOpen: boolean;
   /** Render once, at the end of the screen. */
   dialogs: ReactNode;
 };
@@ -97,7 +97,10 @@ function isInRule(
 }
 
 /** A deck marks its cards with their id; final review shows only the name. */
-function findCard(cardId: string, name: string): HTMLElement | undefined {
+export function findCard(
+  cardId: string,
+  name: string,
+): HTMLElement | undefined {
   return (
     document.querySelector<HTMLElement>(
       `[data-card-id="${CSS.escape(cardId)}"]`,
@@ -123,18 +126,10 @@ export function useMethodCardEditor(
   const { state, updateState, markCreateFlowInteraction, draftRead } =
     useCreateFlow();
   const [session, setSession] = useState<Session | null>(null);
-  const [removed, setRemoved] = useState<{
-    card: RemovedMethodCard;
-    name: string;
-    /** Words that were not saved into the Rule yet. */
-    unsaved?: MethodCardWorkingCopy;
-  } | null>(null);
-  const [isAsking, setIsAsking] = useState(false);
+  const { showRemoved, notice } = useRemovedNotice();
   const sessionRef = useRef<Session | null>(null);
-  const answeredRef = useRef<(() => void) | null>(null);
   const nextCardIdRef = useRef<string | null>(null);
   const backRef = useRef<(() => void) | null>(null);
-  const noticeRef = useRef<HTMLDivElement>(null);
   const ruleId = state.editingPublishedRuleId;
 
   const show = useCallback((next: Session | null) => {
@@ -144,7 +139,6 @@ export function useMethodCardEditor(
 
   const open = useCallback(
     (opened: MethodCardWorkingCopy, kept?: MethodCardWorkingCopy) => {
-      setRemoved(null);
       show({
         opened,
         copy: kept ?? opened,
@@ -209,37 +203,21 @@ export function useMethodCardEditor(
     ? hasMethodCardChanged(session.opened, session.copy)
     : false;
 
-  /** Resolves once the card is closed or the person is back in it. */
-  const requestClose = useCallback((): Promise<void> => {
-    if (!changed) {
+  const { requestClose, keepDialog } = useAskToKeep({
+    changed,
+    question:
+      inRule || isCatalogMethodCardId(cardId)
+        ? words.leave.changed
+        : words.leave.written,
+    onKeep: () => {
+      if (sessionRef.current) keepCopy(ruleId, sessionRef.current.copy);
       close();
-      return Promise.resolve();
-    }
-    if (answeredRef.current) return Promise.resolve();
-    return new Promise((resolve) => {
-      answeredRef.current = resolve;
-      setIsAsking(true);
-    });
-  }, [changed, close]);
-
-  // Called from the question's own buttons and not after a wait, so it opens
-  // the next card from the answers of now and not from those before it asked.
-  const answer = (choice?: "keep" | "discard") => {
-    const current = sessionRef.current;
-    setIsAsking(false);
-    if (current && choice) {
-      if (choice === "keep") keepCopy(ruleId, current.copy);
-      else forgetKeptCopy(ruleId, current.copy);
+    },
+    onLeave: () => {
+      if (sessionRef.current) forgetKeptCopy(ruleId, sessionRef.current.copy);
       close();
-    }
-    answeredRef.current?.();
-    answeredRef.current = null;
-  };
-
-  const question =
-    inRule || isCatalogMethodCardId(cardId)
-      ? words.leave.changed
-      : words.leave.written;
+    },
+  });
 
   useBeforeUnloadGuard(changed);
   useCreateFlowDialogHistory(session !== null, () =>
@@ -265,41 +243,22 @@ export function useMethodCardEditor(
     clearOpenCard();
     forgetKeptCopy(ruleId, current.copy);
     show(null);
-    if (card) {
-      setRemoved({
-        card,
-        name: current.opened.name,
-        unsaved: changed ? current.copy : undefined,
-      });
-    }
-  };
-
-  const undoDeselect = () => {
-    if (!removed) return;
-    if (removed.unsaved) keepCopy(ruleId, removed.unsaved);
-    // On final review the card is only on the page again after this update.
-    flushSync(() => {
-      markCreateFlowInteraction();
-      updateState(putBackMethodCard(state, removed.card));
-      setRemoved(null);
+    if (!card) return;
+    const { name } = current.opened;
+    showRemoved({
+      name,
+      putBack: (now) =>
+        isInRule(now, card) ? null : putBackMethodCard(now, card),
+      find: () => findCard(cardId, name),
+      onUndo: () => {
+        // Words kept on the card after Deselect are newer than these.
+        const isKept = readKeptCopies(ruleId, group).some(
+          (copy) => copy.cardId === cardId,
+        );
+        if (changed && !isKept) keepCopy(ruleId, current.copy);
+      },
     });
-    // The notice goes away with its button, so the card takes the focus.
-    findCard(removed.card.cardId, removed.name)?.focus({ preventScroll: true });
   };
-
-  // Final review no longer shows the button that opened the card, so nothing
-  // would hold the focus. While an error is in front, the notice has no button.
-  useEffect(() => {
-    if (removed && document.activeElement === document.body) {
-      const undo = noticeRef.current?.querySelector("button");
-      if (undo) undo.focus();
-      else {
-        document
-          .getElementById(MAIN_CONTENT_ID)
-          ?.focus({ preventScroll: true });
-      }
-    }
-  }, [removed]);
 
   // A card that a reload opened again has no button to give the focus back to,
   // and with the focus on nothing Safari's Tab key stays stuck.
@@ -307,13 +266,13 @@ export function useMethodCardEditor(
   useEffect(() => {
     const closed = closedRef.current;
     closedRef.current = session;
-    if (session || !closed || removed) return;
+    if (session || !closed) return;
     if (document.activeElement !== document.body) return;
     const { cardId: id, name } = closed.opened;
     (findCard(id, name) ?? document.getElementById(MAIN_CONTENT_ID))?.focus({
       preventScroll: true,
     });
-  }, [removed, session]);
+  }, [session]);
 
   const openAlternative = async (alternativeId: string) => {
     nextCardIdRef.current = alternativeId;
@@ -321,25 +280,12 @@ export function useMethodCardEditor(
     nextCardIdRef.current = null;
   };
 
-  const notice = removed ? (
-    <div ref={noticeRef} className="contents">
-      <CreateFlowToast
-        title={words.removed.title.replace("{card}", removed.name)}
-        hasBodyText={false}
-        actionLabel={words.removed.undo}
-        onAction={undoDeselect}
-        className="w-full"
-      />
-    </div>
-  ) : null;
-  const noticeRow = notice
-    ? document.getElementById(CREATE_FLOW_NOTICES_ID)
-    : null;
-
   const { reason, alternative } = (cardId && adviceFor?.(cardId)) || {};
 
   return {
+    isOpen: session !== null,
     openCard,
+    showRemoved,
     openOwnCard: useCallback(
       (cardGroup, name = "") => {
         const newName = clampCreateFlowField(
@@ -386,21 +332,8 @@ export function useMethodCardEditor(
             }
           />
         ) : null}
-        <Create
-          isOpen={isAsking}
-          onClose={() => answer()}
-          title={question.title}
-          description={question.description}
-          presentation="bottomSheet"
-          showBackButton={false}
-          showCancelButton
-          cancelButtonText={words.leave.discard}
-          onCancel={() => answer("discard")}
-          nextButtonText={words.leave.keep}
-          onNext={() => answer("keep")}
-          ariaLabel={question.title}
-        />
-        {notice && noticeRow ? createPortal(notice, noticeRow) : notice}
+        {keepDialog}
+        {notice}
       </>
     ),
   };

@@ -24,6 +24,12 @@ export interface ChipProps {
    */
   disabled?: boolean;
   /**
+   * Keeps a disabled chip's `onClick`, for a list that says why the chip is off
+   * when someone presses it.
+   * @default false
+   */
+  pressableWhenDisabled?: boolean;
+  /**
    * Chip palette (Figma prop).
    * @default "default"
    */
@@ -61,6 +67,7 @@ export interface ChipViewProps {
   type: ChipTypeValue;
   selected: boolean;
   disabled: boolean;
+  pressableWhenDisabled: boolean;
   palette: ChipPaletteValue;
   size: ChipSizeValue;
   className: string;

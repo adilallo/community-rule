@@ -8,6 +8,7 @@
 import type {
   Dispatch,
   KeyboardEventHandler,
+  MouseEvent,
   RefObject,
   SetStateAction,
 } from "react";
@@ -45,6 +46,8 @@ export interface CreateFlowTopNavProps {
    * @default false
    */
   saveDraftOnExit?: boolean;
+  /** Runs before the logo opens Home. `preventDefault()` keeps the page. */
+  onLogoClick?: (_event: MouseEvent<HTMLAnchorElement>) => void;
   /**
    * Callback when Share button is clicked
    */
@@ -52,7 +55,9 @@ export interface CreateFlowTopNavProps {
   /**
    * Callback when user picks an export format from the Export menu.
    */
-  onSelectExportFormat?: (_format: "pdf" | "markdown" | "print") => void;
+  onSelectExportFormat?: (
+    _format: "pdf" | "zine" | "markdown" | "print",
+  ) => void;
   /**
    * Callback when Edit button is clicked
    */
@@ -98,6 +103,7 @@ export type CreateFlowTopNavViewProps = CreateFlowTopNavProps & {
   exportMenuId: string;
   exportPopoverMenuAriaLabel: string;
   exportPopoverPdfLabel: string;
+  exportPopoverZineLabel: string;
   exportPopoverMarkdownLabel: string;
   exportPopoverPrintLabel: string;
   shareLabel: string;

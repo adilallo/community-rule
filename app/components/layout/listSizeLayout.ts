@@ -2,7 +2,7 @@ import type { ListSize } from "./ListEntry/ListEntry.types";
 
 export const rowShellBase =
   "flex w-full cursor-pointer items-center text-left text-[var(--color-content-default-primary)] outline-none " +
-  "transition-colors " +
+  "motion-control " +
   "hover:bg-[var(--color-surface-default-tertiary)] " +
   "focus-visible:ring-2 focus-visible:ring-[var(--color-content-default-primary)] " +
   "focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--color-surface-default-primary)]";
@@ -51,7 +51,7 @@ export const listEntrySizeLayout: Record<ListSize, RowLayout> = {
     shell: `${rowShellBase} min-h-16 gap-[var(--space-200)] py-[var(--space-300)]`,
     textCol: "flex min-w-0 flex-1 flex-col items-start justify-center",
     title:
-      "min-w-0 flex-1 text-large-label text-[var(--color-content-default-primary)]",
+      "min-w-0 flex-1 text-medium-label text-[var(--color-content-default-primary)]",
     description:
       "w-full text-medium-paragraph text-[var(--color-content-default-secondary)]",
     rowFigma: FIGMA_LIST_ENTRY_ROW.m,

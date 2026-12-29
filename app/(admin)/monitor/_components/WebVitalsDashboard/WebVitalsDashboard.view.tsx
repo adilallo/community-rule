@@ -67,7 +67,7 @@ function WebVitalsDashboardView({
 
       {storage === "external" && (
         <div
-          className="mb-6 p-4 rounded-lg border border-[var(--color-border-default-primary)] bg-[var(--color-surface-default-secondary)] text-[var(--font-size-body-medium)] text-[var(--color-content-default-secondary)]"
+          className="mb-6 p-4 rounded-lg border border-[var(--color-border-default-primary)] bg-[var(--color-surface-default-secondary)] text-medium-paragraph text-[var(--color-content-default-secondary)]"
           role="status"
         >
           <p className="font-semibold text-[var(--color-content-default-primary)] mb-2">

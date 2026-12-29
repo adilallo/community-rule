@@ -73,10 +73,8 @@ export function partnerLogoPath(slug: string): string {
 
 /** Share modal glyphs in `public/assets/share/`. */
 export type ShareIconName =
-  | "check"
   | "discord"
   | "language"
-  | "link"
   | "lock"
   | "mail"
   | "signal"
@@ -96,9 +94,14 @@ export function governanceBookletPath(): string {
   return "assets/marketing/governance-booklet.pdf";
 }
 
-/** Structure Before Crisis (2025) PDF (About / Sections / Book). */
-export function structureBeforeCrisisPath(): string {
-  return "assets/marketing/structure-before-crisis.pdf";
+/** Small copies of the pictures on `/press`. */
+export function pressImagePath(slug: string): string {
+  return `assets/marketing/press/${slug}.webp`;
+}
+
+/** The same pictures at full size, for `/press`. */
+export function pressImagesZipPath(): string {
+  return "assets/marketing/press/communityrule-images.zip";
 }
 
 /** Home feature grid panel art in `public/assets/marketing/`. */
@@ -108,22 +111,11 @@ export function featurePanelPath(key: FeaturePanelKey): string {
   return `assets/marketing/feature-${key}.svg`;
 }
 
-/** Feature-grid card glyphs in `public/assets/icons/` (Figma **18632:10668**). */
-export type FeatureIconKey =
-  | "git-branch"
-  | "arrow-left-right"
-  | "door-open"
-  | "message-square-share";
-
-export function featureIconPath(key: FeatureIconKey): string {
-  return `assets/icons/icon-${key}.svg`;
-}
-
 /** Case study card artwork in `public/assets/case-study/`. */
-export type CaseStudyVisualKey = "lavender" | "neutral" | "rose";
+export type CaseStudyVisualKey = "blue" | "neutral" | "rose";
 
 const CASE_STUDY_VISUAL_PATHS: Record<CaseStudyVisualKey, string> = {
-  lavender: "assets/case-study/case-study-mutual-aid.svg",
+  blue: "assets/case-study/case-study-mutual-aid.svg",
   neutral: "assets/case-study/case-study-food-not-bombs.svg",
   rose: "assets/case-study/case-study-boulder-county-street-medics.svg",
 };
@@ -169,12 +161,11 @@ export function contentBlogOrnamentPath(
 }
 
 /**
- * Articles with banner, card and tag art, which also stands in for an article
- * that has none. An Anthology zine has a cover instead (`ZineCard`).
+ * Articles with banner, card and tag art. `sample-article` is no article: its
+ * art stands in for one that has none. An Anthology zine has a cover instead
+ * (`ZineCard`).
  */
-export const CONTENT_CATALOG_SLUG_ORDER = [
-  "digital-mediation-and-the-death-of-nuance",
-] as const;
+export const CONTENT_CATALOG_SLUG_ORDER = ["sample-article"] as const;
 
 export function resolveArticleOrnamentPath(
   slug: string | undefined,
@@ -230,9 +221,6 @@ export const ASSETS = {
 
   /** Quote block default avatar. */
   QUOTE_AVATAR: "assets/marketing/quote-avatar.svg",
-
-  /** Structure Before Crisis cover (Figma **22137:891197**; file name is historical). */
-  STRUCTURE_BEFORE_CRISIS_COVER: "assets/marketing/communityrules-cover.svg",
 
   /** Community Rules (2021) cover. */
   COMMUNITY_RULES_COVER: "assets/marketing/community-rules-cover.png",

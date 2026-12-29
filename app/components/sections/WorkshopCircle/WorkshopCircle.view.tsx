@@ -100,14 +100,14 @@ function WorkshopCircleView({ className = "" }: { className?: string }) {
     >
       <div className="page-container section-space flex flex-col gap-12 lg:grid lg:grid-cols-[515fr_613fr] lg:items-center lg:gap-6">
         <div className="order-2 flex min-w-0 flex-col items-start gap-8 lg:order-1">
-          <h2 className="font-bricolage-grotesque text-x-large-heading text-[var(--color-content-default-primary)]">
+          <h2 className="section-title text-[var(--color-content-default-primary)]">
             {copy.title}
           </h2>
           <div className="flex flex-col gap-6">
             {copy.paragraphs.map((paragraph) => (
               <p
                 key={paragraph.slice(0, 24)}
-                className="text-medium-paragraph text-[var(--color-content-default-tertiary)]"
+                className="body-text text-[var(--color-content-default-tertiary)]"
               >
                 {paragraph}
               </p>
@@ -116,7 +116,7 @@ function WorkshopCircleView({ className = "" }: { className?: string }) {
           <Button
             href={`#${WORKSHOP_SIGNUP_ANCHOR_ID}`}
             size="large"
-            className="md:button-m lg:button-l"
+            className="max-w-full text-center max-md:whitespace-normal"
           >
             {copy.button}
           </Button>

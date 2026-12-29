@@ -18,7 +18,7 @@
   },
   "loginLink": {
     "title": "Your account already has a draft",
-    "description": "This link brings another one. An account keeps one draft, so the other will be deleted and cannot be brought back.",
+    "description": "This link opens a different one. You can only have one draft on your account, so the one you do not choose will be deleted and cannot be brought back.",
     "proceed": "Use the draft from the link",
     "gone": "Your account no longer has another draft. Press Continue to log in and save the draft from this link to your account."
   },
@@ -27,6 +27,18 @@
     "description": "Your account already has another draft. If you save this one, the other will be deleted and cannot be brought back.",
     "keep": "Keep the saved draft",
     "proceed": "Save this draft"
+  },
+  "leaveEdit": {
+    "title": "Leave without saving?",
+    "description": "You will lose your changes. The Rule stays as it was.",
+    "keep": "Keep editing",
+    "proceed": "Leave"
+  },
+  "unsentInvites": {
+    "title": "Leave without sending?",
+    "description": "What you added here has not been sent. It will be deleted and cannot be brought back.",
+    "keep": "Stay here",
+    "proceed": "Leave without sending"
   },
   "template": {
     "title": "Replace the agreements in your draft?",

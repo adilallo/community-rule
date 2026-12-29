@@ -73,7 +73,7 @@ describe("cards that need a minimum number of members", () => {
     const picks = (smallestSize?: number) => {
       const engine = structuredClone(data.engine);
       engine.cards["hearing-panel"].smallestSize = smallestSize;
-      engine.cards["hearing-panel"].priority = 1;
+      engine.cards["hearing-panel"].priority = 0;
       return recommendDeck(
         { ...data, facets, engine },
         { size: "twoToFive", mainKind: "workersCoop" },

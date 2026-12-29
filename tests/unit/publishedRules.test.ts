@@ -71,6 +71,7 @@ function row(overrides: Record<string, unknown> = {}) {
     agreementRecordedAt: null,
     agreementDate: null,
     agreementHow: null,
+    agreementChanged: false,
     user: { email: "owner@example.com" },
     stakeholders: [],
     ...overrides,
@@ -120,7 +121,27 @@ describe("getReadablePublishedRule", () => {
       recorded: false,
       date: null,
       how: null,
+      changed: false,
     });
+  });
+
+  it.each([
+    ["an account", {}, true],
+    ["a guest", { userId: null, claimTokenHash: "hash" }, true],
+    ["nobody", { userId: null, user: null }, false],
+  ])("says whether %s made the Rule, and not who", async (_who, by, hasMaker) => {
+    isDatabaseConfiguredMock.mockReturnValue(true);
+    findUniqueMock.mockResolvedValueOnce(
+      row({ visibility: RULE_VISIBILITY.public_and_featured, ...by }),
+    );
+    const resolved = await getReadablePublishedRule({
+      idOrSlug: "owned-1",
+      user: null,
+      viaShareSlug: false,
+      requestPath: "/rules/owned-1",
+    });
+    expect(resolved?.hasMaker).toBe(hasMaker);
+    expect(JSON.stringify(resolved)).not.toMatch(/hash|user-1|owner@/);
   });
 
   it("returns the owner their current email and the recorded agreement", async () => {
@@ -132,6 +153,7 @@ describe("getReadablePublishedRule", () => {
         agreementRecordedAt: new Date("2027-04-25T00:00:00.000Z"),
         agreementDate: "25 April 2027",
         agreementHow: "Show of hands",
+        agreementChanged: false,
       }),
     );
 
@@ -146,6 +168,7 @@ describe("getReadablePublishedRule", () => {
       recorded: true,
       date: "25 April 2027",
       how: "Show of hands",
+      changed: false,
     });
   });
 
@@ -474,7 +497,12 @@ describe("listProfileRulesForUser", () => {
     );
     expect(listed).toEqual([
       { ...invited, role: "stakeholder", logoUrl: null, surfaceColor: null },
-      { ...owned, role: "owner", logoUrl: null, surfaceColor: null },
+      {
+        ...owned,
+        role: "owner",
+        logoUrl: null,
+        surfaceColor: null,
+      },
     ]);
   });
 
@@ -513,7 +541,14 @@ describe("listProfileRulesForUser", () => {
     stakeholderFindManyMock.mockResolvedValueOnce([{ rule: owned }]);
 
     const listed = await listProfileRulesForUser("user-1", 50);
-    expect(listed).toEqual([{ ...owned, role: "owner", logoUrl: null, surfaceColor: null }]);
+    expect(listed).toEqual([
+      {
+        ...owned,
+        role: "owner",
+        logoUrl: null,
+        surfaceColor: null,
+      },
+    ]);
   });
 
   it("hands over the logo address and color and nothing else from the document", async () => {
@@ -592,6 +627,7 @@ describe("getAcceptedStakeholderInviteView", () => {
         agreementRecordedAt: null,
         agreementDate: null,
         agreementHow: null,
+        agreementChanged: false,
         user: { email: "Pen@Example.com" },
       },
     });
@@ -605,7 +641,7 @@ describe("getAcceptedStakeholderInviteView", () => {
       inviterEmail: "inviter@example.com",
       ownerEmail: "pen@example.com",
       visibility: RULE_VISIBILITY.shared_by_link,
-      agreement: { recorded: false, date: null, how: null },
+      agreement: { recorded: false, date: null, how: null, changed: false },
     });
   });
 
@@ -621,16 +657,16 @@ describe("getAcceptedStakeholderInviteView", () => {
   });
 });
 
-describe("how to suggest changes", () => {
+describe("the words an older version stored for changes", () => {
   const document = { sections: [], howToSuggestChanges: "Email Maya" };
 
   beforeEach(() => isDatabaseConfiguredMock.mockReturnValue(true));
 
   it.each([
-    ["user-1", document],
-    ["user-2", { sections: [] }],
-    [null, { sections: [] }],
-  ])("reaches the owner and no public reader: %s", async (id, expected) => {
+    ["the owner", "user-1"],
+    ["another person", "user-2"],
+    ["a logged-out reader", null],
+  ])("do not reach %s", async (_who, id) => {
     findUniqueMock.mockResolvedValueOnce(
       row({ document, visibility: RULE_VISIBILITY.public_and_featured }),
     );
@@ -640,10 +676,10 @@ describe("how to suggest changes", () => {
       viaShareSlug: false,
       requestPath: "/api/rules/owned-1",
     });
-    expect(resolved?.rule.document).toEqual(expected);
+    expect(resolved?.rule.document).toEqual({ sections: [] });
   });
 
-  it("reaches an invited reader", async () => {
+  it("do not reach an invited reader", async () => {
     stakeholderFindFirstMock.mockResolvedValueOnce({
       invitedBy: null,
       rule: row({ document }),
@@ -652,14 +688,15 @@ describe("how to suggest changes", () => {
       userId: "user-2",
       ruleId: "owned-1",
     });
-    expect(view?.document).toEqual(document);
+    expect(view?.document).toEqual({ sections: [] });
   });
 });
 
-describe("the record of which steps came from the library", () => {
+describe("the record of which words came from the library", () => {
   const document = {
     sections: [],
     decisionCardsWithLibrarySteps: ["changing-this-rule"],
+    membershipCardsWithLibrarySentences: ["open-admission"],
   };
 
   beforeEach(() => {

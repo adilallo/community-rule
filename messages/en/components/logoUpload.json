@@ -1,0 +1,21 @@
+{
+  "_comment": "Figma Control / Logo Upload (28853:425418).",
+  "fieldLabel": "Add a logo",
+  "fieldHint": "Optional. A simple logo or graphic works best.",
+  "upload": "Upload",
+  "replace": "Replace",
+  "cancel": "Cancel",
+  "tryAgain": "Try again",
+  "remove": "Remove",
+  "formats": "JPG, PNG, WebP or GIF up to 5 MB.",
+  "drop": "Drop your logo here.",
+  "uploading": "Uploading your logo.",
+  "stillUploading": "Still uploading. You can continue.",
+  "added": "Your logo is added.",
+  "tooLarge": "That file is over 5 MB. Try a smaller one.",
+  "invalidType": "We cannot use that file. Try a JPG or PNG.",
+  "failed": "Upload failed. Check your connection.",
+  "failedOldKept": "Upload failed. Your old logo is still here.",
+  "gone": "This logo is no longer here. Add it again.",
+  "previewAlt": "Selected community logo preview"
+}

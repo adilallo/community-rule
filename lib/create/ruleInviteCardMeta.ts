@@ -2,7 +2,7 @@ import { parsePublishedDocumentForCommunityRuleDisplay } from "./publishedDocume
 import { formatInviteCountWord } from "./parseInviteEmails";
 import { RULE_SECTION_CATEGORY } from "./ruleSectionCategory";
 
-const DESCRIPTION_MAX = 140;
+const DESCRIPTION_MAX = 200;
 
 /** Initials for the invite email disc when the group has no photo. */
 export function communityInviteInitials(name: string): string {
@@ -28,13 +28,17 @@ export function communityPossessive(name: string): string {
   return `${trimmed}’s`;
 }
 
-/** Community description on the invite card, cut at 140 characters. */
+/** Community description on the invite card. A longer one ends after a whole word. */
 export function clipCommunityInviteDescription(
   raw: string | null | undefined,
 ): string {
   const trimmed = typeof raw === "string" ? raw.trim() : "";
   if (trimmed.length <= DESCRIPTION_MAX) return trimmed;
-  return trimmed.slice(0, DESCRIPTION_MAX).trimEnd();
+  // One character more, to see whether the last word is whole.
+  const words = trimmed.slice(0, DESCRIPTION_MAX + 1).replace(/\s+\S*$/, "");
+  // One endless word is cut anyway, but never through the middle of an emoji.
+  const cut = words.slice(0, DESCRIPTION_MAX).replace(/[\uD800-\uDBFF]$/, "");
+  return `${cut.replace(/[\s.,;:]+$/, "")}…`;
 }
 
 /** Values vs method cards on a published Rule. */

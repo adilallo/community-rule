@@ -5,6 +5,8 @@ export interface CommunityRuleLabeledBlock {
   body: string;
   /** Image URL (e.g. custom method upload). Rendered as `<img>` when set. */
   imageUrl?: string;
+  /** Stands in for the picture in the PDF, Print and RULE.md. The page leaves it out. */
+  imageName?: string;
   /** Non-image attachment URL. Rendered as a link when set and {@link imageUrl} is absent. */
   fileUrl?: string;
 }

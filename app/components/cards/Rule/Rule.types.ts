@@ -16,9 +16,9 @@ export interface Category {
    * When `label`, chips are named by their label instead of Select/Deselect.
    */
   chipAriaMode?: "toggle" | "label";
-  /** Figma Has Flag: short line after the add chip in the same row. */
+  /** Figma Has Flag: a line under the chips, after a warning icon. */
   flag?: string;
-  /** The same place without the warning icon. */
+  /** The same row without the icon. */
   note?: string;
   onChipClick?: (categoryName: string, chipId: string) => void;
   onAddClick?: (categoryName: string) => void;
@@ -117,7 +117,7 @@ export interface RuleProps {
    * Ignored when `expanded`.
    */
   hasRecommendedTag?: boolean;
-  /** Figma Size Tag above the title, e.g. "For 2 to 12 members". */
+  /** Group size in plain text under the title, e.g. "For 2 to 12 members". */
   sizeLabel?: string;
   /**
    * Title level of a pressable card, `h3` when left out. `h2` when the cards

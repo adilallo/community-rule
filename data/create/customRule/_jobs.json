@@ -240,12 +240,27 @@
         "general-meeting",
         "modified-consensus",
         "majority-rule"
+      ],
+      "roles": [
+        "elected-board-of-directors"
       ]
     },
     "workersCoop": {
       "big": [
         "modified-consensus",
         "general-meeting"
+      ],
+      "roles": [
+        "elected-board-of-directors"
+      ]
+    },
+    "dao": {
+      "big": [
+        "token-votes-for-big-decisions"
+      ],
+      "everyday": [
+        "when-to-ask-the-group",
+        "token-votes-for-everyday-decisions"
       ]
     },
     "other": {
@@ -284,7 +299,10 @@
   },
   "kindDefaultWhen": {
     "nonprofit": {
-      "minSize": "thirteenToOneHundred"
+      "minSize": "thirteenToOneHundred",
+      "jobs": [
+        "big"
+      ]
     }
   },
   "sizeDefaults": {
@@ -292,7 +310,7 @@
       "big": [
         "general-meeting",
         "consensus-seeking-with-delegates",
-        "weighted-voting"
+        "token-votes-for-big-decisions"
       ]
     }
   },
@@ -333,6 +351,50 @@
       "when": {
         "kinds": [
           "openSource",
+          "dao"
+        ]
+      }
+    },
+    {
+      "jobs": [
+        "levels"
+      ],
+      "when": {
+        "size": "twoToFive",
+        "kinds": [
+          "dao"
+        ]
+      }
+    },
+    {
+      "jobs": [
+        "levels"
+      ],
+      "when": {
+        "size": "sixToTwelve",
+        "kinds": [
+          "dao"
+        ]
+      }
+    },
+    {
+      "jobs": [
+        "levels"
+      ],
+      "when": {
+        "size": "thirteenToOneHundred",
+        "kinds": [
+          "dao"
+        ]
+      }
+    },
+    {
+      "jobs": [
+        "levels"
+      ],
+      "when": {
+        "size": "oneHundredToOneHundredK",
+        "kinds": [
           "dao"
         ]
       }
@@ -535,6 +597,15 @@
           "priority": 3,
           "endsInVote": "always"
         },
+        "token-votes-for-everyday-decisions": {
+          "job": "everyday",
+          "priority": 5
+        },
+        "token-votes-for-big-decisions": {
+          "job": "big",
+          "priority": 12,
+          "endsInVote": "always"
+        },
         "general-meeting": {
           "job": "big",
           "priority": 4,
@@ -568,11 +639,11 @@
           "priority": 1,
           "everyRuleHas": true
         },
-        "elected-board-of-directors": {
+        "delegated-decision-making": {
           "job": "roles",
           "priority": 1
         },
-        "delegated-decision-making": {
+        "elected-board-of-directors": {
           "job": "roles",
           "priority": 2
         },
@@ -1038,12 +1109,12 @@
         },
         "conflict-working-group": {
           "job": "formal",
-          "priority": 1,
+          "priority": 2,
           "smallestSize": 6
         },
         "mediation": {
           "job": "formal",
-          "priority": 2
+          "priority": 1
         },
         "harassment-and-discrimination-complaints": {
           "job": "other",

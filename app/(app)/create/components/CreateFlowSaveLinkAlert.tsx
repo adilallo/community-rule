@@ -14,8 +14,8 @@ interface CreateFlowSaveLinkAlertProps {
 }
 
 /**
- * One alert through every state, so a screen reader hears each new line and the
- * card above it stays put.
+ * One alert through every state, so a screen reader hears each new line and, from
+ * 640 up, the card above it stays put. A phone has no room for an empty line.
  *
  * Figma: "Send again" (28816:551225)
  */
@@ -57,6 +57,8 @@ export function CreateFlowSaveLinkAlert({
   return (
     <div ref={rootRef}>
       <CreateFlowToast
+        staysUntilClosed
+        comesBack
         status={failed ? "danger" : "default"}
         leadingIconName={failed ? undefined : "mail"}
         title={
@@ -95,7 +97,7 @@ export function CreateFlowSaveLinkAlert({
                 key={text}
                 aria-hidden
                 data-line={text}
-                className="invisible before:content-[attr(data-line)]"
+                className="invisible before:content-[attr(data-line)] max-md:hidden"
               />
             ))}
           </span>

@@ -31,16 +31,17 @@ export function communityCardOpenerId(part: CommunityCardPart): string {
 const INK = "text-[color:var(--color-content-invert-primary)]";
 const LINE = "border-[var(--color-content-invert-primary)]";
 const PRESS =
-  "cursor-pointer touch-manipulation [-webkit-tap-highlight-color:transparent] transition-colors duration-150 hover:bg-black/5 active:bg-black/10 focus-visible:shadow-[var(--shadow-focus-invert)] focus-visible:outline-none";
+  "cursor-pointer touch-manipulation [-webkit-tap-highlight-color:transparent] motion-control hover:bg-black/5 active:bg-black/10 focus-visible:shadow-[var(--shadow-focus-invert)] focus-visible:outline-none";
 /** Reaches 44 high around a 30 or 36 high chip without moving anything. */
 const PRESS_AREA =
   "relative before:absolute before:inset-x-0 before:-inset-y-[7px] md:before:-inset-y-1";
 const CHIP =
-  "flex min-h-[30px] max-w-full items-center gap-[var(--space-100)] rounded-[18px] border-[1.5px] px-[8.5px] py-[5px] text-left text-[12px] font-medium leading-[14px] md:min-h-[36px] md:px-[10.5px] md:text-[14px] md:leading-[18px]";
-const TEXT_COLUMN = "relative min-w-0 pr-[44px] max-[359px]:pr-[36px] md:pr-[76px]";
+  "flex min-h-[30px] max-w-full items-center gap-[var(--space-100)] rounded-[18px] border-[1.5px] px-[8.5px] py-[6.5px] text-left text-[12px] font-medium leading-[14px] md:min-h-[36px] md:px-[10.5px] md:py-[7.5px] md:text-[14px] md:leading-[18px]";
+const TEXT_COLUMN =
+  "relative min-w-0 pr-[44px] max-[359px]:pr-[36px] md:pr-[76px]";
 
-const NAME_TEXT = `break-words font-bricolage-grotesque text-[24px] font-bold leading-[32px] max-[359px]:text-[16px] max-[359px]:leading-[24px] md:text-[36px] md:leading-[44px] ${INK}`;
-const DESCRIPTION_TEXT = `break-words text-[14px] leading-[20px] md:text-[16px] md:leading-[24px] ${INK}`;
+const NAME_TEXT = `break-words font-bricolage-grotesque text-x-small-heading md:text-medium-heading ${INK}`;
+const DESCRIPTION_TEXT = `break-words text-medium-paragraph ${INK}`;
 
 interface CommunityCardProps {
   copy: CardCopy;
@@ -55,7 +56,7 @@ function CardRow({
   part,
   label,
   className = "py-[8px] md:py-[10px]",
-  labelClassName = "leading-[30px] md:leading-[36px]",
+  labelClassName = "leading-[26px] md:leading-[34px]",
   children,
 }: {
   part: string;
@@ -78,7 +79,7 @@ function CardRow({
     >
       <p
         id={labelId}
-        className={`text-[14px] font-medium md:text-[16px] ${INK} ${className} ${labelClassName}`}
+        className={`text-[16px] font-medium ${INK} ${className} ${labelClassName}`}
       >
         {label}
       </p>
@@ -199,7 +200,7 @@ export function CommunityCard({
         label={copy.whatWeDo}
         className={answers.description ? "py-[10px] md:py-[14px]" : undefined}
         labelClassName={`max-md:sr-only ${
-          answers.description ? "leading-[24px]" : "leading-[36px]"
+          answers.description ? "leading-[24px]" : "leading-[34px]"
         }`}
       >
         {answers.description ? (

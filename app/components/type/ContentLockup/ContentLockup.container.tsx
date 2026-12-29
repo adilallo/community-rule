@@ -43,7 +43,7 @@ const LINK_CLASS =
 
 const DISPLAY = "font-bricolage-grotesque font-medium";
 
-const HERO_TITLE = `${DISPLAY} text-small-display md:text-medium-display lg:text-[length:44px]/[52px] lg2:text-large-display text-[color:var(--color-content-invert-primary)]`;
+const HERO_TITLE = `${DISPLAY} text-small-display max-[360px]:text-[length:28px]/[32px] min-[560px]:text-large-display md:text-medium-display lg:text-[length:44px]/[52px] lg2:text-large-display xl:text-x-large-display text-[color:var(--color-content-invert-primary)]`;
 
 const VARIANT_STYLES: Record<
   Exclude<ContentLockupVariantValue, "ask">,
@@ -51,25 +51,27 @@ const VARIANT_STYLES: Record<
 > = {
   hero: {
     container: "relative z-10 flex flex-col",
-    textContainer: "flex flex-col md:gap-[var(--space-200)]",
+    textContainer:
+      "flex flex-col gap-[var(--space-300)] md:gap-[var(--space-400)] xl:gap-[var(--space-500)]",
     titleGroup: "flex flex-col",
     titleContainer: "flex items-center gap-[var(--space-200)]",
     title: HERO_TITLE,
     subtitle: HERO_TITLE,
     description:
-      "text-small-paragraph md:text-large-paragraph lg:text-x-large-paragraph text-[color:var(--color-content-invert-primary)]",
-    shape: "size-[21px] shrink-0 md:size-[33px]",
+      "body-text text-[color:var(--color-content-invert-primary)]",
+    shape:
+      "size-[21px] shrink-0 max-[360px]:size-[18px] min-[560px]:size-[35px] md:size-[30px] lg:size-[33px] xl:size-[42px]",
   },
   about: {
     container: "relative z-10 flex flex-col gap-[var(--space-500)]",
     textContainer: "flex flex-col gap-[var(--space-200)]",
     titleGroup: "flex flex-col gap-[var(--space-200)]",
     titleContainer:
-      "flex flex-wrap items-center gap-[var(--space-250)] xl:gap-[var(--space-300)]",
-    title: `${DISPLAY} text-small-display md:text-large-display xl:text-x-large-display text-[color:var(--color-content-default-primary)]`,
-    subtitle: `${DISPLAY} text-small-display lg:text-xx-small-display xl:text-small-display text-[color:var(--color-content-default-primary)]`,
+      "flex flex-wrap items-center gap-[var(--space-250)]",
+    title: `${DISPLAY} text-small-display md:text-large-display text-[color:var(--color-content-default-primary)]`,
+    subtitle: `${DISPLAY} text-small-display lg:text-xx-small-display text-[color:var(--color-content-default-primary)]`,
     description:
-      "whitespace-pre-line text-x-large-paragraph lg:text-small-paragraph xl:text-x-large-paragraph text-[color:var(--color-content-default-secondary)]",
+      "whitespace-pre-line text-x-large-paragraph lg:text-small-paragraph text-[color:var(--color-content-default-secondary)]",
   },
   book: {
     container:
@@ -78,10 +80,10 @@ const VARIANT_STYLES: Record<
       "flex flex-col gap-[var(--space-100)] lg:gap-[var(--space-200)]",
     titleGroup: "flex flex-col gap-0",
     titleContainer: "flex flex-wrap items-center gap-[var(--space-200)]",
-    title: `${DISPLAY} text-xx-small-display lg:text-x-small-display xl:text-small-display text-[color:var(--color-content-default-primary)]`,
-    subtitle: `${DISPLAY} text-xx-small-display lg:text-x-small-display xl:text-small-display text-[color:var(--color-content-default-primary)]`,
+    title: `${DISPLAY} text-xx-small-display lg:text-x-small-display text-[color:var(--color-content-default-primary)]`,
+    subtitle: `${DISPLAY} text-xx-small-display lg:text-x-small-display text-[color:var(--color-content-default-primary)]`,
     description:
-      "whitespace-pre-line text-small-paragraph lg:text-medium-paragraph xl:text-x-large-paragraph text-[color:var(--color-content-default-secondary)]",
+      "whitespace-pre-line text-small-paragraph lg:text-medium-paragraph text-[color:var(--color-content-default-secondary)]",
   },
   learn: {
     container: "relative z-10 flex flex-col gap-[var(--space-500)]",
@@ -89,9 +91,9 @@ const VARIANT_STYLES: Record<
     titleGroup: "flex flex-col gap-[var(--space-200)]",
     titleContainer: "flex items-center",
     title:
-      "font-bricolage-grotesque text-medium-heading md:text-large-heading lg:text-xx-large-heading text-[color:var(--color-content-default-primary)]",
+      "min-w-0 section-title text-[color:var(--color-content-default-primary)]",
     subtitle:
-      "max-w-[938px] text-small-paragraph md:text-x-large-paragraph text-[color:var(--color-content-default-primary)]",
+      "body-text text-[color:var(--color-content-default-primary)]",
   },
   login: {
     container: "relative flex w-full flex-col items-start justify-center",
@@ -114,12 +116,12 @@ function askStyles(palette: ContentLockupPaletteValue): VariantStyle {
     textContainer: "flex flex-col",
     titleGroup: "flex w-full flex-col gap-[var(--space-200)]",
     titleContainer: "flex items-center",
-    title: `${DISPLAY} text-small-display md:text-medium-display xl:text-large-display ${
+    title: `section-title wrap-anywhere ${
       inverse
         ? "text-[color:var(--color-content-invert-primary)]"
         : "text-[color:var(--color-content-default-brand-primary)]"
     }`,
-    subtitle: `text-large-paragraph md:text-x-large-paragraph ${
+    subtitle: `body-text wrap-anywhere ${
       inverse
         ? "text-[color:var(--color-content-invert-secondary)]"
         : "text-[color:var(--color-content-default-primary)]"
@@ -134,9 +136,9 @@ function sizeStyles(palette: ContentLockupPaletteValue): VariantStyle {
     textContainer: "flex flex-col gap-[var(--lockup-text-gap)]",
     titleGroup: "flex flex-col gap-[var(--lockup-text-gap)]",
     titleContainer: "flex items-center",
-    title: `${DISPLAY} text-[length:var(--lockup-title)] leading-[var(--lockup-title-line)] ${title}`,
-    subtitle: `text-[length:var(--lockup-text)] leading-[var(--lockup-text-line)] ${text}`,
-    description: `whitespace-pre-line text-[length:var(--lockup-text)] leading-[var(--lockup-text-line)] ${text}`,
+    title: `font-bricolage-grotesque font-bold text-[length:var(--lockup-title)] leading-[var(--lockup-title-line)] ${title}`,
+    subtitle: `max-w-[var(--lockup-measure)] text-[length:var(--lockup-text)] leading-[var(--lockup-text-line)] ${text}`,
+    description: `max-w-[var(--lockup-measure)] whitespace-pre-line text-[length:var(--lockup-text)] leading-[var(--lockup-text-line)] ${text}`,
   };
 }
 
@@ -145,7 +147,6 @@ const ContentLockupContainer = memo<ContentLockupProps>(
     size = "M",
     palette = "default",
     variant,
-    linkInline = false,
     alignment = "center",
     headingLevel = "h1",
     className = "",
@@ -162,7 +163,6 @@ const ContentLockupContainer = memo<ContentLockupProps>(
       <ContentLockupView
         {...rest}
         variant={variant}
-        linkInline={linkInline}
         alignment={alignment}
         headingLevel={headingLevel}
         className={`${variant === undefined ? SIZE_CLASS[size] : ""} ${className}`.trim()}

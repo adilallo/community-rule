@@ -19,24 +19,24 @@
     "readOnlyNote": "Details for this entry are not editable yet."
   },
   "communityContextEditModal": {
-    "title": "Community description",
-    "description": "Update how your organization is described on your public CommunityRule.",
+    "title": "What does your community do?",
+    "description": "This shows under the name on your Rule.",
     "emptyHint": "Add a community description",
     "ariaEditDescription": "Edit {description}"
   },
   "titleEditModal": {
-    "title": "Community name",
-    "description": "Update the name shown on your public CommunityRule.",
+    "title": "What is your community called?",
+    "description": "This name shows at the top of your Rule.",
     "nameRequired": "Add your community’s name to save it.",
     "ariaEditTitle": "Edit {name}"
   },
   "bindingArbitrationWarning": {
-    "title": "Binding arbitration needs each member’s own yes",
-    "description": "Open admission and membership by token do not record that yes. Each member still has to agree separately before binding arbitration applies to them."
+    "title": "Each member has to agree to binding arbitration themselves",
+    "description": "Open admission and membership by token do not record whether a member agreed. Each member still has to agree separately before binding arbitration applies to them."
   },
   "missingWordsWarning": {
-    "title": "Add words before you finish",
-    "description": "These still need words: {labels}."
+    "title": "Fill in the empty sections before you finish",
+    "description": "These are still empty: {labels}."
   },
   "emptySections": {
     "one": "1 section has nothing written yet",

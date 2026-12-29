@@ -22,11 +22,11 @@ function WorkshopOverviewView({ className = "" }: { className?: string }) {
     >
       <div className="page-container section-space">
         <div className="page-measure heading-gap flex flex-col items-center">
-          <div className="flex flex-col gap-2 text-center">
-            <h2 className="font-bricolage-grotesque text-x-small-display text-[var(--color-content-default-primary)] md:text-small-display lg:text-x-large-heading">
+          <div className="flex flex-col items-center gap-2 text-center">
+            <h2 className="section-title text-[var(--color-content-default-primary)]">
               {copy.title}
             </h2>
-            <p className="text-x-small-paragraph text-[var(--color-content-default-tertiary)] md:text-small-paragraph lg:text-medium-paragraph">
+            <p className="body-text text-[var(--color-content-default-tertiary)]">
               {copy.body}
             </p>
           </div>
@@ -40,7 +40,7 @@ function WorkshopOverviewView({ className = "" }: { className?: string }) {
                   className={`m-[5px] size-3.5 shrink-0 rounded-full ${DOT_CLASS[room.color] ?? ""}`}
                   aria-hidden
                 />
-                <span className="text-small-label text-[var(--color-content-default-primary)] md:text-x-small-label lg:text-large-label">
+                <span className="text-medium-label text-[var(--color-content-default-primary)]">
                   {room.label}
                 </span>
               </li>
@@ -49,7 +49,7 @@ function WorkshopOverviewView({ className = "" }: { className?: string }) {
           <Button
             href={`#${WORKSHOP_SIGNUP_ANCHOR_ID}`}
             size="large"
-            className="md:button-s lg:button-l"
+            className="max-w-full text-center max-md:whitespace-normal"
           >
             {copy.button}
           </Button>

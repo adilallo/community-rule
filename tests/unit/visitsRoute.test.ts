@@ -12,7 +12,7 @@ vi.mock("../../lib/server/db", () => ({
 import { POST } from "../../app/api/visits/route";
 import { getAllBlogPosts } from "../../lib/content";
 import { logger } from "../../lib/logger";
-import { ZINE_NUMBERS, isZineSlug, zineHref, zineSlug } from "../../lib/zines";
+import { ZINE_IDS, zineHref } from "../../lib/zines";
 
 const HOUR_MS = 60 * 60 * 1000;
 const SITE = "https://staging.example.org";
@@ -80,9 +80,7 @@ const DECISIONS: Record<string, [address: string, counted: string | null]> = {
     "/blog/digital-mediation-and-the-death-of-nuance",
   ],
   ...Object.fromEntries(
-    ZINE_NUMBERS.filter((number) => isZineSlug(zineSlug(number))).map(
-      (number) => [zineHref(number), [zineHref(number), zineHref(number)]],
-    ),
+    ZINE_IDS.map((zine) => [zineHref(zine), [zineHref(zine), zineHref(zine)]]),
   ),
   "/components-preview": ["/components-preview", "/other/"],
   "/cookies": ["/cookies", "/cookies"],

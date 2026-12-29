@@ -83,11 +83,13 @@ export const PATCH = apiRoute<RouteContext>(
             agreementRecordedAt: date || how ? new Date() : null,
             agreementDate: date,
             agreementHow: how,
+            agreementChanged: false,
           },
           select: {
             agreementRecordedAt: true,
             agreementDate: true,
             agreementHow: true,
+            agreementChanged: true,
           },
         });
       }),
@@ -99,6 +101,7 @@ export const PATCH = apiRoute<RouteContext>(
         recorded: updated.agreementRecordedAt != null,
         date: updated.agreementDate,
         how: updated.agreementHow,
+        changed: updated.agreementChanged,
       },
     });
   },

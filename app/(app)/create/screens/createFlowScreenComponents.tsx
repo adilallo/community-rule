@@ -13,6 +13,7 @@
 import dynamic from "next/dynamic";
 import type { ReactNode } from "react";
 import type { CreateFlowStep } from "../types";
+import { CommunityPlaceStep } from "../components/CommunityPlaceStep";
 import { InformationalScreen } from "./informational/InformationalScreen";
 import { CreateFlowTextFieldScreen } from "./text/CreateFlowTextFieldScreen";
 import { CommunitySizeSelectScreen } from "./select/CommunitySizeSelectScreen";
@@ -24,6 +25,7 @@ import { CommunicationMethodsScreen } from "./card/CommunicationMethodsScreen";
 import { MembershipMethodsScreen } from "./card/MembershipMethodsScreen";
 import { ConflictManagementScreen } from "./card/ConflictManagementScreen";
 import { DecisionApproachesScreen } from "./right-rail/DecisionApproachesScreen";
+import { CompletedRuleSkeleton } from "./completed/CompletedRuleSkeleton";
 
 const loadingPlaceholder = () => (
   <div
@@ -58,7 +60,7 @@ const CompletedScreen = dynamic(
     import("./completed/CompletedScreen").then((m) => ({
       default: m.CompletedScreen,
     })),
-  { loading: loadingPlaceholder },
+  { loading: () => <CompletedRuleSkeleton /> },
 );
 
 export function renderCreateFlowScreen(screenId: CreateFlowStep): ReactNode {
@@ -72,6 +74,7 @@ export function renderCreateFlowScreen(screenId: CreateFlowStep): ReactNode {
           stateField="title"
           maxLength={48}
           required
+          hasFieldHint
           autoFocus
         />
       );
@@ -85,10 +88,11 @@ export function renderCreateFlowScreen(screenId: CreateFlowStep): ReactNode {
           maxLength={200}
           mainAlign="center"
           multiline
-          locationField
           autoFocus
         />
       );
+    case "community-place":
+      return <CommunityPlaceStep />;
     case "community-size":
       return <CommunitySizeSelectScreen />;
     case "setup-questions":

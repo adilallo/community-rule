@@ -30,6 +30,15 @@ function OpenLogin() {
   );
 }
 
+const networkFull = (retryAfterMs: number) =>
+  Response.json(
+    {
+      error: { code: "rate_limited", message: "Too many requests" },
+      details: { retryAfterMs, limit: "network" },
+    },
+    { status: 429 },
+  );
+
 let reply: () => Promise<Response>;
 
 beforeEach(() => {
@@ -90,6 +99,18 @@ describe("Log in dialog", () => {
         ),
       words: copy.errors.rateLimited.replace("{seconds}", "45"),
     },
+    {
+      name: "the whole network asks for links too fast",
+      answer: async () => networkFull(45_000),
+      words:
+        "Many people on this network asked for a link just now. Try again in 45 seconds.",
+    },
+    {
+      name: "the network has used up its hour",
+      answer: async () => networkFull(1_790_000),
+      words:
+        "Many people on this network asked for a link just now. Try again in 30 minutes.",
+    },
   ])(
     "says under the field, once and inside the dialog, that $name",
     async ({ answer, words }) => {
@@ -133,6 +154,25 @@ describe("Log in dialog", () => {
     ].filter((el) => el.textContent?.includes("ana@example.org"));
     const heading = screen.getByRole("heading", { name: copy.successTitle });
     expect(live.length === 1 || document.activeElement === heading).toBe(true);
+  });
+
+  it("fades in only the words that change, and announces them", async () => {
+    const { user, dialog, field } = await openDialog();
+    const live = dialog.querySelector('[aria-live="polite"]');
+    const mark = dialog.querySelector("[aria-live] svg");
+    expect(dialog.querySelector(".motion-fade")).toBeNull();
+    await user.type(field, "ana@example.org{Enter}");
+
+    const heading = await screen.findByRole("heading", {
+      name: copy.successTitle,
+    });
+    expect(heading.closest(".motion-fade")).not.toBeNull();
+    expect(screen.getByRole("button", { name: copy.sendAgain })).toHaveClass(
+      "motion-fade",
+    );
+    expect(live).toContainElement(heading);
+    expect(live).toContainElement(mark as SVGElement);
+    expect(mark?.closest(".motion-fade")).toBeNull();
   });
 
   it("says it is sending, on the button and aloud, and keeps focus", async () => {

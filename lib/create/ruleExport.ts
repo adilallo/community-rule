@@ -4,11 +4,14 @@ import {
   COMMUNITY_MARK_SIZE,
 } from "./communityMark";
 import type { StoredLastPublishedRule } from "./lastPublishedRule";
+import { ruleSurfaceRgb } from "./previewSurfaceColor";
 import {
   RULE_MD_FILENAME,
   RULE_TEXT,
+  agreementWords,
   buildRuleExportDocument,
   exportPdfFilename,
+  exportZineFilename,
   yamlQuote,
   type RuleExportDocument,
   type RuleExportLine,
@@ -28,12 +31,12 @@ export {
   type RuleExportSource,
 } from "./ruleExportModel";
 
-export type RuleExportFormat = "pdf" | "markdown" | "print";
+export type RuleExportFormat = "pdf" | "zine" | "markdown" | "print";
 
 function lineMarkdown(line: RuleExportLine): string {
   // Two spaces keep the writer's own line break; Markdown joins the lines without them.
   const body = line.body.replace(/\s*\n/g, "  \n");
-  return line.lead ? `**${line.lead}** ${body}` : body;
+  return line.lead ? `**${line.lead}** ${body}`.trimEnd() : body;
 }
 
 export function ruleExportDocumentToMarkdown(doc: RuleExportDocument): string {
@@ -45,16 +48,9 @@ export function ruleExportDocumentToMarkdown(doc: RuleExportDocument): string {
     front.push(`finished: ${doc.finishedOn}`);
   }
   if (doc.agreement) {
-    if (doc.agreement.recorded) {
-      const agreedLabel = doc.agreement.date
-        ? exportCopy.agreementAgreedOn.replace("{date}", doc.agreement.date)
-        : exportCopy.agreementAgreed;
-      front.push(`agreement: ${yamlQuote(agreedLabel)}`);
-      if (doc.agreement.how) {
-        front.push(`agreedHow: ${yamlQuote(doc.agreement.how)}`);
-      }
-    } else {
-      front.push(`agreement: ${yamlQuote(exportCopy.agreementNotYet)}`);
+    front.push(`agreement: ${yamlQuote(agreementWords(doc.agreement))}`);
+    if (doc.agreement.recorded && doc.agreement.how) {
+      front.push(`agreedHow: ${yamlQuote(doc.agreement.how)}`);
     }
   }
   front.push("---", "", `# ${doc.title}`, "");
@@ -63,16 +59,9 @@ export function ruleExportDocumentToMarkdown(doc: RuleExportDocument): string {
   }
   if (doc.agreement) {
     front.push(`## ${exportCopy.agreementHeading}`, "");
-    if (doc.agreement.recorded) {
-      const agreedLabel = doc.agreement.date
-        ? exportCopy.agreementAgreedOn.replace("{date}", doc.agreement.date)
-        : exportCopy.agreementAgreed;
-      front.push(agreedLabel, "");
-      if (doc.agreement.how) {
-        front.push(doc.agreement.how, "");
-      }
-    } else {
-      front.push(exportCopy.agreementNotYet, "");
+    front.push(agreementWords(doc.agreement), "");
+    if (doc.agreement.recorded && doc.agreement.how) {
+      front.push(doc.agreement.how, "");
     }
   }
   for (const section of doc.sections) {
@@ -124,16 +113,11 @@ export function ruleExportDocumentToPrintHtml(
       : "";
   let agreementHtml = "";
   if (doc.agreement) {
-    const agreedLabel = doc.agreement.recorded
-      ? doc.agreement.date
-        ? exportCopy.agreementAgreedOn.replace("{date}", doc.agreement.date)
-        : exportCopy.agreementAgreed
-      : exportCopy.agreementNotYet;
     const how =
       doc.agreement.recorded && doc.agreement.how
         ? `<p dir="auto">${escapeHtml(doc.agreement.how)}</p>`
         : "";
-    agreementHtml = `<section class="agreement"><h2>${escapeHtml(exportCopy.agreementHeading)}</h2><p>${escapeHtml(agreedLabel)}</p>${how}</section>`;
+    agreementHtml = `<section class="agreement"><h2>${escapeHtml(exportCopy.agreementHeading)}</h2><p>${escapeHtml(agreementWords(doc.agreement))}</p>${how}</section>`;
   }
   const sections = doc.sections
     .map((section) => {
@@ -220,26 +204,35 @@ async function fetchPdfFont(file: string): Promise<Uint8Array> {
 /** Three times its size on the page, so it prints sharp. */
 export const PDF_LOGO_PIXELS = 288;
 
+/** Three times its size on the zine's cover. */
+const ZINE_PICTURE_PIXELS = 1248;
+
 /** The logo cropped to a square JPEG: a PDF takes no WebP or GIF. */
-async function fetchPdfLogo(url: string): Promise<Uint8Array> {
+async function fetchSquareJpeg(
+  url: string,
+  pixels: number,
+  background: string,
+  blend: GlobalCompositeOperation = "source-over",
+): Promise<Uint8Array> {
   const response = await fetch(url);
   if (!response.ok) throw new Error("The logo is unavailable");
   const image = await createImageBitmap(await response.blob());
   const canvas = document.createElement("canvas");
-  canvas.width = PDF_LOGO_PIXELS;
-  canvas.height = PDF_LOGO_PIXELS;
+  canvas.width = pixels;
+  canvas.height = pixels;
   const context = canvas.getContext("2d");
   if (!context) throw new Error("The logo cannot be drawn");
-  context.fillStyle = "#fff";
-  context.fillRect(0, 0, PDF_LOGO_PIXELS, PDF_LOGO_PIXELS);
+  context.fillStyle = background;
+  context.fillRect(0, 0, pixels, pixels);
+  context.globalCompositeOperation = blend;
   context.imageSmoothingQuality = "high";
-  const scale = PDF_LOGO_PIXELS / Math.min(image.width, image.height);
+  const scale = pixels / Math.min(image.width, image.height);
   const width = image.width * scale;
   const height = image.height * scale;
   context.drawImage(
     image,
-    (PDF_LOGO_PIXELS - width) / 2,
-    (PDF_LOGO_PIXELS - height) / 2,
+    (pixels - width) / 2,
+    (pixels - height) / 2,
     width,
     height,
   );
@@ -249,6 +242,21 @@ async function fetchPdfLogo(url: string): Promise<Uint8Array> {
   if (!jpeg) throw new Error("The logo cannot be drawn");
   return new Uint8Array(await jpeg.arrayBuffer());
 }
+
+const fetchPdfLogo = (url: string): Promise<Uint8Array> =>
+  fetchSquareJpeg(url, PDF_LOGO_PIXELS, "#fff");
+
+/** The cover has the color already, so the picture brings only light and dark. */
+const fetchZinePicture = (
+  url: string,
+  color: [number, number, number],
+): Promise<Uint8Array> =>
+  fetchSquareJpeg(
+    url,
+    ZINE_PICTURE_PIXELS,
+    `rgb(${color.join(", ")})`,
+    "luminosity",
+  );
 
 /**
  * @param loadFont A server has no page address to fetch from and passes its own.
@@ -266,6 +274,22 @@ export async function buildStoredRulePdfBytes(
     ? await loadLogo(document.photoUrl).catch(() => null)
     : null;
   return ruleExportDocumentToPdfBytes(document, loadFont, logo);
+}
+
+async function buildStoredRuleZineBytes(
+  rule: RuleExportSource,
+  origin: string,
+): Promise<Uint8Array> {
+  const { ruleExportDocumentToZineBytes } = await import("./ruleZinePdf");
+  const document = buildRuleExportDocument(rule, origin);
+  const color = ruleSurfaceRgb(rule.document.surfaceColor);
+  const picture = document.photoUrl
+    ? await fetchZinePicture(document.photoUrl, color).catch(() => null)
+    : null;
+  return ruleExportDocumentToZineBytes(document, fetchPdfFont, {
+    color,
+    picture,
+  });
 }
 
 /** Safe filename fragment from rule title, with stable fallback. */
@@ -307,6 +331,17 @@ export async function downloadStoredRuleAsPdf(
   const bytes = await buildStoredRulePdfBytes(rule, origin);
   downloadBlob(
     exportPdfFilename(rule.title),
+    new Blob([new Uint8Array(bytes)], { type: "application/pdf" }),
+  );
+}
+
+export async function downloadStoredRuleAsZine(
+  rule: RuleExportSource,
+  origin: string,
+): Promise<void> {
+  const bytes = await buildStoredRuleZineBytes(rule, origin);
+  downloadBlob(
+    exportZineFilename(rule.title),
     new Blob([new Uint8Array(bytes)], { type: "application/pdf" }),
   );
 }

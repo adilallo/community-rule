@@ -29,6 +29,7 @@ function SectionView({
       data-name="Section"
     >
       <div
+        data-section-line
         className="w-px shrink-0 self-stretch"
         style={{ backgroundColor: SECTION_LINE_COLOR }}
         aria-hidden

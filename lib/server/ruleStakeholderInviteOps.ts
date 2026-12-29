@@ -31,6 +31,7 @@ export async function createRuleStakeholderInviteAndSendMail(opts: {
   replacesUnsentId?: string;
   invitedByUserId: string;
   inviterEmail: string;
+  message?: string;
   pepper: string;
 }): Promise<
   { ok: true } | { ok: false; reason: "mail_failed" | "taken" | "ruleGone" }
@@ -92,6 +93,7 @@ export async function createRuleStakeholderInviteAndSendMail(opts: {
         origin: opts.origin,
         communityName: opts.ruleTitle,
         inviterEmail: opts.inviterEmail,
+        message: opts.message,
         summary: opts.summary,
         document: opts.document,
       },

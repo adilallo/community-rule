@@ -15,7 +15,7 @@ function LoginLoadingFallback() {
   const t = useTranslation("pages.login");
   return (
     <div className={`${loginPageBgClass} flex items-center justify-center`}>
-      <p className="text-[14px] text-[var(--color-content-default-primary)]">
+      <p className="text-small-paragraph text-[var(--color-content-default-primary)]">
         {t("loadingFallback")}
       </p>
     </div>
@@ -49,7 +49,10 @@ function LoginWithSearchParams({
         onClose={closeToHome}
         ariaLabelledBy={headingId}
         belowCard={
-          <Link href="/" className="hover:opacity-90">
+          <Link
+            href="/"
+            className="rounded-[var(--radius-100)] outline-none hover:opacity-90 focus-visible:shadow-[var(--shadow-focus-default)] md:focus-visible:shadow-[var(--shadow-focus-invert)]"
+          >
             {t("backToHome")}
           </Link>
         }

@@ -13,7 +13,6 @@ import {
   useMessages,
   useTranslation,
 } from "../../../../contexts/MessagesContext";
-import { useAskBeforeClosing } from "../../../../hooks/useAskBeforeClosing";
 import { useBeforeUnloadGuard } from "../../../../hooks/useBeforeUnloadGuard";
 import {
   facetBlockHasContent,
@@ -30,6 +29,7 @@ import {
   newMethodCardPart,
 } from "../../../../../lib/create/methodCardWorkingCopy";
 import { reorderCustomMethodCardFieldBlocks } from "../../../../../lib/create/reorderCustomMethodCardFieldBlocks";
+import { useAskToKeep } from "../../hooks/useAskToKeep";
 import { useCreateFlowDialogHistory } from "../../hooks/useCreateFlowDialogHistory";
 import { useRunningUploads } from "../../hooks/useRunningUploads";
 import type {
@@ -49,6 +49,7 @@ function rowFor(
   words: CardDialogCopy,
   textQuestion: string,
   uploadingLine: string,
+  finishedBefore: readonly string[] | null,
 ): MethodCardRow {
   const { addSection, rowState } = words;
   const finished = facetBlockHasContent(block);
@@ -63,6 +64,8 @@ function rowFor(
     title: addedPartTitle(block, addSection),
     line: uploadingLine || addedPartLine(block, words) || question,
     finished,
+    hasNewTick:
+      finished && finishedBefore !== null && !finishedBefore.includes(block.id),
     stateText: finished ? rowState.finished : rowState.empty,
   };
 }
@@ -70,6 +73,7 @@ function rowFor(
 function WizardSession({
   onClose,
   onFinalize,
+  onKeep,
   onPersistCustomUploadFile,
   initialValues,
   backRef,
@@ -92,32 +96,56 @@ function WizardSession({
   const [description, setDescription] = useState(opened.description);
   const [blocks, setBlocks] = useState(opened.blocks);
   const [spoken, setSpoken] = useState("");
+  /** The sections that had a tick when the list last showed. */
+  const [finishedBefore, setFinishedBefore] = useState<string[] | null>(null);
   const { runningPartIds, uploadFile } = useRunningUploads(
     onPersistCustomUploadFile,
   );
 
   const bodyRef = useRef<HTMLDivElement>(null);
-  const shownPlaceRef = useRef(place);
+  const shownRef = useRef({ place, wizardStep });
 
   const changed =
     title !== opened.title ||
     description !== opened.description ||
     JSON.stringify(blocks) !== JSON.stringify(opened.blocks);
-  const { requestClose, confirmDialog } = useAskBeforeClosing(changed, onClose);
+  // A cleared name goes back to the one it had: a value needs one.
+  const payload = {
+    title: title.trim() || opened.title,
+    description: description.trim(),
+    fieldBlocks: blocks.filter(
+      (block) => isValueOwnSectionId(block.id) || !isBlankMethodCardPart(block),
+    ),
+  };
+  const { requestClose, keepDialog } = useAskToKeep({
+    changed,
+    question: words.leave.value,
+    onKeep: () => {
+      onKeep(payload);
+      onClose();
+    },
+    onLeave: onClose,
+  });
   useBeforeUnloadGuard(changed);
 
   // The dialog itself moves focus when the arrow comes or goes. It stays while
   // the picker makes place for the picked section.
   useLayoutEffect(() => {
-    const before = shownPlaceRef.current;
-    shownPlaceRef.current = place;
-    if (before.view !== "pickKind" || place.view !== "part") return;
+    const before = shownRef.current;
+    shownRef.current = { place, wizardStep };
+    const pickedPart =
+      before.place.view === "pickKind" && place.view === "part";
+    // Enter in the name takes that field away with the focus in it.
+    const lostField =
+      before.wizardStep !== wizardStep &&
+      document.activeElement === document.body;
+    if (!pickedPart && !lostField) return;
     const heading = bodyRef.current
       ?.closest('[role="dialog"]')
       ?.querySelector<HTMLElement>("h1, h2");
     heading?.setAttribute("tabindex", "-1");
     heading?.focus();
-  }, [place]);
+  }, [place, wizardStep]);
 
   const openIndex =
     place.view === "part"
@@ -138,6 +166,11 @@ function WizardSession({
     );
 
   const goTo = (next: CustomMethodCardWizardPlace) => {
+    if (place.view === "steps") {
+      setFinishedBefore(
+        blocks.filter(facetBlockHasContent).map(({ id }) => id),
+      );
+    }
     setPlace(next);
     setSpoken("");
   };
@@ -190,14 +223,7 @@ function WizardSession({
       setWizardStep(wizardStep === 1 ? 2 : 3);
       return;
     }
-    onFinalize({
-      title: title.trim(),
-      description: description.trim(),
-      fieldBlocks: blocks.filter(
-        (block) =>
-          isValueOwnSectionId(block.id) || !isBlankMethodCardPart(block),
-      ),
-    });
+    onFinalize(payload);
     onClose();
   };
 
@@ -217,6 +243,7 @@ function WizardSession({
             words,
             copy.fieldModals.text.contentLabel,
             runningPartIds.includes(block.id) ? tUpload("uploading") : "",
+            finishedBefore,
           ),
         )}
         canAddPart={blocks.length < MAX_ADDED_PARTS}
@@ -256,10 +283,13 @@ function WizardSession({
         }
         onHeaderBack={goBack}
         onDismiss={() => void requestClose()}
-        onStepBack={() => setWizardStep(wizardStep === 3 ? 2 : 1)}
+        onStepBack={() => {
+          setFinishedBefore(null);
+          setWizardStep(wizardStep === 3 ? 2 : 1);
+        }}
         onNext={goOn}
       />
-      {confirmDialog}
+      {keepDialog}
     </>
   );
 }

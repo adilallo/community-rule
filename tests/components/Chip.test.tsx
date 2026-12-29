@@ -82,6 +82,18 @@ describe("Chip", () => {
     );
   });
 
+  it("still answers a press while disabled, when its list asks for that", async () => {
+    const onClick = vi.fn();
+    render(
+      <Chip label="Off" disabled pressableWhenDisabled onClick={onClick} />,
+    );
+    const chip = screen.getByRole("button", { name: "Off" });
+    expect(chip).toHaveAttribute("aria-disabled", "true");
+    expect(chip).toHaveClass("bg-[var(--color-surface-default-secondary)]");
+    await userEvent.click(chip);
+    expect(onClick).toHaveBeenCalledOnce();
+  });
+
   it("shows the ring that matches its palette on focus", () => {
     render(
       <>
@@ -99,10 +111,7 @@ describe("Chip", () => {
 
   it("lets size s labels wrap instead of clipping at a fixed 30px height", () => {
     render(
-      <Chip
-        label="A long chip label that must wrap at phone width"
-        size="s"
-      />,
+      <Chip label="A long chip label that must wrap at phone width" size="s" />,
     );
     const chip = screen.getByRole("button", {
       name: "A long chip label that must wrap at phone width",
@@ -114,9 +123,7 @@ describe("Chip", () => {
   });
 
   it("shows a warning icon and names the missing words", () => {
-    render(
-      <Chip label="Signal" hasWarning />,
-    );
+    render(<Chip label="Signal" hasWarning />);
     const chip = screen.getByRole("button", {
       name: "Signal, missing words",
     });
@@ -140,12 +147,20 @@ describe("Chip", () => {
     expect(input).toHaveAccessibleName("Type to add");
   });
 
+  it.each([
+    ["s", "text-x-small-label"],
+    ["m", "text-medium-label"],
+  ] as const)("types in the style the %s chip keeps", (size, look) => {
+    const { rerender } = render(<Chip label="" type="custom" size={size} />);
+    expect(screen.getByRole("textbox")).toHaveClass(look);
+    rerender(<Chip label="Tools" size={size} />);
+    expect(screen.getByRole("button")).toHaveClass(look);
+  });
+
   it("is a field with two buttons, not a button around them", async () => {
     const onCheck = vi.fn();
     const onClose = vi.fn();
-    render(
-      <Chip label="" type="custom" onCheck={onCheck} onClose={onClose} />,
-    );
+    render(<Chip label="" type="custom" onCheck={onCheck} onClose={onClose} />);
     const names = screen
       .getAllByRole("button")
       .map((button) => button.getAttribute("aria-label"));

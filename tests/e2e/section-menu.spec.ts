@@ -1,4 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
+import { TEAM_RULE_SECTIONS, TEAM_RULE_TITLE } from "../../lib/create/teamRule";
+import { USE_CASE_DETAIL_SLUGS } from "../../lib/useCaseSyntheticPost";
 import { stubDestructiveApis } from "./helpers";
 
 const BODY = "We look after one another. ".repeat(14).trim();
@@ -30,8 +32,38 @@ const rule = (names: string[]) => ({
   },
 });
 
-const PAGES = [
+const RULE_SECTIONS = [
+  "Values",
+  "Communication",
+  "Membership",
+  "Decision-making",
+  "Conflict management",
+];
+
+const TEAM_SECTIONS = TEAM_RULE_SECTIONS.map(
+  ({ categoryName }) => categoryName,
+);
+
+const PAGES: {
+  path: string;
+  first: string | null;
+  last: string | null;
+  all?: string[];
+}[] = [
   { path: "/create/completed", first: NAMES[0], last: NAMES.at(-1)! },
+  ...USE_CASE_DETAIL_SLUGS.map((slug) => ({
+    path: `/use-cases/${slug}/rule`,
+    first: RULE_SECTIONS[0],
+    last: RULE_SECTIONS.at(-1)!,
+    all: RULE_SECTIONS,
+  })),
+  // The team's whole Rule, which opens over Home.
+  {
+    path: "/",
+    first: TEAM_SECTIONS[0],
+    last: TEAM_SECTIONS.at(-1)!,
+    all: TEAM_SECTIONS,
+  },
   // These two need ENABLE_PRESS=true and ENABLE_KIT=true on the server.
   {
     path: "/press",
@@ -55,11 +87,35 @@ async function openPage(page: Page, path: string, names = NAMES) {
   );
   const response = await page.goto(path);
   test.skip(
-    path !== "/create/completed" && response?.status() === 404,
+    ["/press", "/kit"].includes(path) && response?.status() === 404,
     `${path} is switched off on this server`,
   );
   await page.locator("h1:visible").first().waitFor();
+  if (path !== "/") return;
+  const teamRule = page.getByRole("dialog", { name: TEAM_RULE_TITLE });
+  await expect(async () => {
+    await page
+      .getByRole("button", { name: `Open ${TEAM_RULE_TITLE}’s Rule` })
+      .click({ timeout: 1000 });
+    await expect(teamRule).toBeVisible({ timeout: 1000 });
+  }).toPass();
+  // A dialog that is still moving in has no fixed place to measure.
+  await teamRule.evaluate((dialog) =>
+    Promise.all(dialog.getAnimations().map((motion) => motion.finished)),
+  );
 }
+
+/** Where what scrolls around the bar begins, 0 when that is the page. */
+const scrollTopEdge = (page: Page) =>
+  bar(page).evaluate((element) => {
+    let area = element.parentElement;
+    while (area && !/auto|scroll/.test(getComputedStyle(area).overflowY)) {
+      area = area.parentElement;
+    }
+    return !area || area === document.body || area === document.documentElement
+      ? 0
+      : area.getBoundingClientRect().top;
+  });
 
 /** Scrolls until the heading sits `past` pixels above where the bar sticks. */
 async function scrollPast(page: Page, name: string, past: number) {
@@ -85,7 +141,7 @@ async function scrollPast(page: Page, name: string, past: number) {
 }
 
 test.describe("Section name menu", () => {
-  for (const { path, first, last } of PAGES) {
+  for (const { path, first, last, all } of PAGES) {
     for (const [width, height] of [
       [1280, 800],
       [390, 800],
@@ -106,6 +162,7 @@ test.describe("Section name menu", () => {
         await expect(button).toHaveText(firstName);
         const strip = (await bar(page).boundingBox())!;
         expect(strip.height).toBe(48);
+        expect(strip.y).toBeCloseTo(await scrollTopEdge(page), 0);
 
         await button.click();
         await expect(button).toHaveAttribute("aria-expanded", "true");
@@ -115,9 +172,22 @@ test.describe("Section name menu", () => {
         expect(box.x).toBeGreaterThanOrEqual(0);
         expect(box.x + box.width).toBeLessThanOrEqual(width);
         expect(box.y + box.height).toBeLessThanOrEqual(height);
+        expect(
+          await menu.evaluate(
+            (element, y) => {
+              const { left, right } = element.getBoundingClientRect();
+              return [left + 1, right - 1].every((x) =>
+                element.contains(document.elementFromPoint(x, y)),
+              );
+            },
+            box.y + box.height / 2,
+          ),
+          "both sides of the menu are drawn",
+        ).toBe(true);
         const rows = menu.getByRole("menuitemradio");
         await expect(rows.first()).toBeChecked();
         await expect(rows.first()).toBeFocused();
+        if (all) await expect(rows).toHaveText(all);
         for (const row of await rows.all()) {
           expect((await row.boundingBox())!.height).toBeGreaterThanOrEqual(48);
         }
@@ -213,6 +283,50 @@ test.describe("Section name menu", () => {
     await page.keyboard.press("End");
     await expect(rows.last()).toBeInViewport({ ratio: 1 });
   });
+
+  for (const reducedMotion of ["no-preference", "reduce"] as const) {
+    test(`the chosen section's line turns black for a moment (motion: ${reducedMotion})`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ reducedMotion });
+      await page.setViewportSize({ width: 1280, height: 800 });
+      await openPage(page, "/create/completed");
+      await scrollPast(page, NAMES[0], 130);
+      await bar(page).getByRole("button").click();
+
+      const colors = await page
+        .getByRole("menuitemradio", { name: NAMES[2] })
+        .evaluate((row, index) => {
+          const line = document.querySelectorAll("[data-section-line]")[index];
+          const color = () => getComputedStyle(line).backgroundColor;
+          const before = color();
+          (row as HTMLElement).click();
+          return new Promise<{ before: string; at: string[] }>((resolve) => {
+            requestAnimationFrame(() => {
+              const [flash] = line.getAnimations();
+              if (!flash) return resolve({ before, at: [] });
+              flash.pause();
+              const at = [0, 399, 500].map((time) => {
+                flash.currentTime = time;
+                return color();
+              });
+              flash.finish();
+              resolve({ before, at: [...at, color()] });
+            });
+          });
+        }, 2);
+
+      if (reducedMotion === "reduce") {
+        expect(colors.at).toEqual([]);
+        return;
+      }
+      const black = "rgb(0, 0, 0)";
+      expect(colors.before).not.toBe(black);
+      expect(colors.at.slice(0, 2)).toEqual([black, black]);
+      expect([black, colors.before]).not.toContain(colors.at[2]);
+      expect(colors.at[3]).toBe(colors.before);
+    });
+  }
 
   test("the bar and the arrows do not print", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });

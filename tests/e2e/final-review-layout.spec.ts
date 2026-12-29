@@ -1,4 +1,5 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Locator, type Page } from "@playwright/test";
+import { buildAppliedTemplateCreateFlowState } from "../../lib/create/applyTemplatePrefill";
 import { stubDestructiveApis } from "./helpers";
 
 const DRAFT = {
@@ -36,17 +37,16 @@ function shownCard(page: Page) {
     .first();
 }
 
-/** The middle of the heading with its text, and the card's box. */
-async function middles(page: Page) {
+/** Where the title starts, and the card's box. */
+async function places(page: Page) {
   return page.evaluate(() => {
     const region = document.querySelector("[data-create-flow-main]")!;
     const heading = region.querySelector("h1")!.getBoundingClientRect();
-    const text = region.querySelector("h1 + p")!.getBoundingClientRect();
     const card = region
       .querySelector('[class*="rule-m"], [class*="rule-l"]')!
       .getBoundingClientRect();
     return {
-      heading: (heading.top + text.bottom) / 2,
+      title: heading.top,
       card: (card.top + card.bottom) / 2,
       cardTop: card.top,
       region: region.getBoundingClientRect().top,
@@ -87,8 +87,12 @@ test.describe("Final review layout", () => {
     await openWith(page, DRAFT);
   });
 
-  for (const width of [640, 1280]) {
-    test(`the heading stays put while the card scrolls at ${width}`, async ({
+  for (const { width, moves } of [
+    // Stacked, the heading goes up with the card and then stays at 115.
+    { width: 640, moves: 115 - 208 },
+    { width: 1280, moves: 0 },
+  ]) {
+    test(`the heading stays in view while the card scrolls at ${width}`, async ({
       page,
     }) => {
       await page.setViewportSize({ width, height: 640 });
@@ -97,7 +101,7 @@ test.describe("Final review layout", () => {
 
       const end = await scrollToEnd(page);
       expect(end.scrolled).toBeGreaterThan(50);
-      expect(Math.abs(end.moved)).toBeLessThanOrEqual(1);
+      expect(Math.abs(end.moved - moves)).toBeLessThanOrEqual(1);
       expect(Math.abs(end.spaceUnderCard - 24)).toBeLessThanOrEqual(1);
     });
   }
@@ -117,15 +121,17 @@ test.describe("Final review layout", () => {
     expect(chip!.y).toBeGreaterThanOrEqual(heading!.y + heading!.height);
   });
 
-  test("a short Rule shares the heading's middle line", async ({ page }) => {
+  test("a short Rule sits in the middle beside its heading", async ({
+    page,
+  }) => {
     await openWith(page, SHORT_DRAFT);
-    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.setViewportSize({ width: 1280, height: 1100 });
     await page.goto("/create/final-review");
     await shownCard(page).getByText("No values yet").waitFor();
 
-    const at = await middles(page);
-    expect(Math.abs(at.heading - 450)).toBeLessThanOrEqual(1);
-    expect(Math.abs(at.card - 450)).toBeLessThanOrEqual(1);
+    const at = await places(page);
+    expect(Math.abs(at.title - 183)).toBeLessThanOrEqual(1);
+    expect(Math.abs(at.card - 550)).toBeLessThanOrEqual(1);
     expect((await scrollToEnd(page)).scrolled).toBe(0);
   });
 
@@ -139,12 +145,12 @@ test.describe("Final review layout", () => {
 
     const warning = await page
       .getByRole("alert")
-      .filter({ hasText: "These still need words" })
+      .filter({ hasText: "These are still empty" })
       .boundingBox();
-    const at = await middles(page);
+    const at = await places(page);
     expect(warning!.y).toBeGreaterThanOrEqual(at.region);
     expect(at.cardTop).toBeGreaterThan(warning!.y);
-    expect(Math.abs(at.heading - 400)).toBeLessThanOrEqual(1);
+    expect(Math.abs(at.title - 183)).toBeLessThanOrEqual(1);
 
     const end = await scrollToEnd(page);
     expect(end.scrolled).toBeGreaterThan(200);
@@ -152,16 +158,41 @@ test.describe("Final review layout", () => {
     expect(Math.abs(end.spaceUnderCard - 24)).toBeLessThanOrEqual(1);
   });
 
+  test("a long Rule with no notice above it starts right under the header", async ({
+    page,
+  }) => {
+    await openWith(
+      page,
+      buildAppliedTemplateCreateFlowState({
+        slug: "consensus",
+        body: null,
+        mode: "customize",
+        identity: {
+          title: DRAFT.title,
+          communityContext: DRAFT.communityContext,
+        },
+      }),
+    );
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/create/final-review");
+    await page.getByRole("button", { name: "Mediation" }).waitFor();
+
+    const at = await places(page);
+    expect(at.region).toBe(72);
+    expect(Math.abs(at.cardTop - 72)).toBeLessThanOrEqual(1);
+    expect(Math.abs(at.title - 183)).toBeLessThanOrEqual(1);
+  });
+
   const CARD_SIZES = [
     {
       width: 1280,
       title: "28px/36px",
       section: "20px/28px",
-      between: 24,
+      mark: 24,
     },
-    { width: 390, title: "20px/28px", section: "16px/20px", between: 20 },
+    { width: 390, title: "20px/28px", section: "16px/20px", mark: 16 },
   ];
-  for (const { width, title, section, between } of CARD_SIZES) {
+  for (const { width, title, section, mark } of CARD_SIZES) {
     test(`the card's words and spaces are as drawn at ${width}`, async ({
       page,
     }) => {
@@ -185,7 +216,31 @@ test.describe("Final review layout", () => {
             "Conflict management",
           ].includes(p.textContent ?? ""),
         );
+        const box = (element: Element) => element.getBoundingClientRect();
+        const header = root.firstElementChild!;
+        const [logo, line, name] = [...header.children].map(box);
+        const inner =
+          box(root).left + parseFloat(getComputedStyle(root).paddingLeft);
         return {
+          edge: parseFloat(getComputedStyle(root).paddingLeft),
+          spaces: [
+            logo.top - box(root).top,
+            box(header).bottom - 1 - logo.bottom,
+            line.left - logo.right,
+            name.left - line.right,
+          ],
+          lineTaller: line.height - logo.height,
+          nameOff: (name.top + name.bottom - logo.top - logo.bottom) / 2,
+          leftEdges: [
+            logo,
+            box(header),
+            box(find("rule-description-edit")),
+            ...names.map(box),
+            ...names.map((row) =>
+              box(row.parentElement!.querySelector("button")!),
+            ),
+          ].map(({ left }) => left - inner),
+          descriptionWidth: box(find("rule-description-edit")).width,
           title: type(find("rule-title-edit")),
           description: type(find("rule-description-edit")),
           sections: names.map((name) => {
@@ -213,6 +268,16 @@ test.describe("Final review layout", () => {
         };
       });
 
+      for (const space of card.spaces) {
+        expect(Math.abs(space - mark)).toBeLessThanOrEqual(1);
+      }
+      expect(card.edge).toBe(mark);
+      expect(Math.abs(card.lineTaller)).toBeLessThanOrEqual(1);
+      expect(Math.abs(card.nameOff)).toBeLessThanOrEqual(1);
+      for (const edge of card.leftEdges) {
+        expect(Math.abs(edge)).toBeLessThanOrEqual(1);
+      }
+      expect(card.descriptionWidth).toBeLessThanOrEqual(640);
       expect(card.title).toBe(title);
       expect(card.description).toBe("16px/24px");
       expect(card.sections).toHaveLength(5);
@@ -222,7 +287,7 @@ test.describe("Final review layout", () => {
         expect(Math.abs(row.nameToChips - 8)).toBeLessThanOrEqual(1);
         expect(Math.abs(row.addAt)).toBeLessThanOrEqual(1);
         if (index < 4) {
-          expect(Math.abs(row.toNext! - between)).toBeLessThanOrEqual(1);
+          expect(Math.abs(row.toNext! - 32)).toBeLessThanOrEqual(1);
         }
       }
     });
@@ -240,7 +305,16 @@ test.describe("Final review layout", () => {
       const flags = card.getByText("No agreement yet. Add one to finish.");
       await expect(flags).toHaveCount(4);
       for (const flag of await flags.all()) {
-        await expect(flag.locator("svg")).toBeVisible();
+        const row = flag.locator("xpath=..");
+        await expect(row.locator("svg")).toBeVisible();
+        const add = await row
+          .locator("xpath=preceding-sibling::*[1]")
+          .boundingBox();
+        const box = await row.boundingBox();
+        expect(Math.abs(box!.x - add!.x)).toBeLessThanOrEqual(1);
+        expect(Math.abs(box!.y - add!.y - add!.height - 6)).toBeLessThanOrEqual(
+          1,
+        );
       }
       expect(
         await page.evaluate(
@@ -256,17 +330,68 @@ test.describe("Template detail layout", () => {
     await stubDestructiveApis(page);
   });
 
-  test("the card shares the heading's middle line when it fits", async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width: 1280, height: 900 });
+  test("the card sits in the middle when it fits", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 1000 });
     await page.goto("/create/review-template/consensus");
     await shownCard(page).waitFor();
 
-    const at = await middles(page);
-    expect(Math.abs(at.heading - 450)).toBeLessThanOrEqual(1);
-    expect(Math.abs(at.card - 450)).toBeLessThanOrEqual(1);
+    const at = await places(page);
+    expect(Math.abs(at.title - 183)).toBeLessThanOrEqual(1);
+    expect(Math.abs(at.card - 500)).toBeLessThanOrEqual(1);
   });
+
+  for (const reducedMotion of ["no-preference", "reduce"] as const) {
+    test(`gray shapes wait before they show, then stop fading (motion: ${reducedMotion})`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ reducedMotion });
+      let answer = () => {};
+      const held = new Promise<void>((resolve) => (answer = resolve));
+      await page.route(
+        "**/create/review-template/consensus?*",
+        async (route) => {
+          if (!route.request().headers()["next-router-prefetch"]) await held;
+          await route.continue();
+        },
+      );
+      await page.goto("/templates", { waitUntil: "networkidle" });
+      await page
+        .locator('a[href^="/create/review-template/consensus"]')
+        .first()
+        .click();
+
+      const shapes = page.locator(".motion-late").first();
+      await shapes.waitFor();
+      const at = (part: Locator, time: number) =>
+        part.evaluate((element, now) => {
+          // A motion that ended is gone from the list, so it starts again here.
+          // The page's own rule for reduced motion is `!important` too.
+          element.style.setProperty("animation", "none", "important");
+          element.getAnimations();
+          element.style.removeProperty("animation");
+          for (const motion of element.getAnimations()) {
+            motion.pause();
+            motion.currentTime = now;
+          }
+          return Number(getComputedStyle(element).opacity).toFixed(1);
+        }, time);
+      const customize = page.getByRole("button", { name: "Customize" });
+      await expect(customize).toBeDisabled();
+      expect(await at(shapes, 190)).toBe("0.0");
+      expect(await at(shapes, 210)).toBe("1.0");
+      const fading = shapes.locator(".motion-pulse").first();
+      const weakest = reducedMotion === "reduce" ? "1.0" : "0.5";
+      expect(await at(fading, 0)).toBe(weakest);
+      expect(await at(fading, 1000)).toBe("1.0");
+      expect(await at(fading, 2000)).toBe(weakest);
+      expect(await at(fading, 5010)).toBe("1.0");
+
+      answer();
+      await shownCard(page).waitFor();
+      await expect(customize).toBeEnabled();
+      await expect(shapes).toHaveCount(0);
+    });
+  }
 
   test("the card keeps its drawn width beside the heading at 1024", async ({
     page,
@@ -287,9 +412,9 @@ test.describe("Template detail layout", () => {
     await page.goto("/create/review-template/consensus");
     await shownCard(page).waitFor();
 
-    const at = await middles(page);
+    const at = await places(page);
     expect(at.cardTop).toBeGreaterThanOrEqual(at.region);
-    expect(Math.abs(at.heading - 280)).toBeLessThanOrEqual(1);
+    expect(Math.abs(at.title - 183)).toBeLessThanOrEqual(1);
 
     const end = await scrollToEnd(page);
     expect(end.scrolled).toBeGreaterThan(50);

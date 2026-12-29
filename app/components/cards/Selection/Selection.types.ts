@@ -23,6 +23,8 @@ export interface SelectionViewProps {
   statusLine: string;
   statusLineId: string;
   tagId: string;
+  /** The parts of the card that fade in, by prop name. */
+  newOnCard: readonly string[];
   id: string | undefined;
   className: string;
   onClick: () => void;

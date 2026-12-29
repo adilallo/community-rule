@@ -33,15 +33,11 @@ export function useVisualViewportHeight(
       height < previousHeight.current;
     previousHeight.current = height;
     if (!shrank) return;
-    // Two frames: the reduced motion rule in tailwind.css gives the overlay's
-    // height a 0.01ms transition, so it still measures the old size in the first.
-    let frameId = requestAnimationFrame(() => {
-      frameId = requestAnimationFrame(() => {
-        const field = document.activeElement;
-        if (field?.matches("input, textarea, select")) {
-          field.scrollIntoView({ block: "nearest" });
-        }
-      });
+    const frameId = requestAnimationFrame(() => {
+      const field = document.activeElement;
+      if (field?.matches("input, textarea, select")) {
+        field.scrollIntoView({ block: "nearest" });
+      }
     });
     return () => cancelAnimationFrame(frameId);
   }, [height]);

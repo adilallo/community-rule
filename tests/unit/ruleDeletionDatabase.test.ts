@@ -1344,6 +1344,8 @@ describe.skipIf(databaseUrl === "")("Deleting a Rule on Postgres", () => {
     const id = await rule([invited(sam)], {
       title: name,
       document: { sections: [{ categoryName: "Values", entries }] },
+      agreementRecordedAt: new Date(),
+      agreementChanged: true,
     });
 
     expect((await pressDelete(id)).status).toBe(200);
@@ -1354,6 +1356,7 @@ describe.skipIf(databaseUrl === "")("Deleting a Rule on Postgres", () => {
     const pages = pdfWords(pdf);
     const words = pages.join(" ");
     expect(words).toContain(name);
+    expect(words).toContain("Agreed. Changed since then.");
     for (const { title: heading, body } of entries) {
       expect(words).toContain(`${heading} ${body}`);
     }

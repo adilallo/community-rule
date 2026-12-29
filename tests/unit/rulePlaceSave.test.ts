@@ -39,12 +39,19 @@ vi.mock("../../lib/server/db", () => {
     },
     update: async (args: { data: Record<string, unknown> }) =>
       updateMock(args.data),
+    updateMany: async (args: { data: Record<string, unknown> }) => {
+      updateMock(args.data);
+      return { count: 1 };
+    },
+    findUniqueOrThrow: async () => stored,
   };
   const prisma = {
     publishedRule,
     place: { findFirst: (args: unknown) => findPlaceMock(args) },
     $executeRaw: async () => 1,
-    $transaction: (run: (_tx: unknown) => unknown) => run(prisma),
+    $queryRaw: async () => [],
+    $transaction: (work: unknown[] | ((_tx: unknown) => unknown)) =>
+      Array.isArray(work) ? Promise.all(work) : work(prisma),
   };
   return { prisma };
 });
@@ -163,6 +170,18 @@ describe("finishing a Rule with a place", () => {
     expect(saved.communityPlace).toEqual(PLACE);
     expect(saved.communityLocation).toBe(LABEL);
     expect(saved.document).not.toHaveProperty("communityPlace");
+  });
+
+  it("keeps the place of a guest's second press", async () => {
+    getSessionUserMock.mockResolvedValue(null);
+    const again = {
+      ...rule(OTHER.label, OTHER),
+      finishId: "a".repeat(64),
+      finishPressedAt: 2,
+    };
+    expect((await POST(request("POST", again), undefined)).status).toBe(200);
+    expect(createMock).not.toHaveBeenCalled();
+    expect(updateMock.mock.calls[0][0].communityPlace).toEqual(OTHER);
   });
 
   it.each([

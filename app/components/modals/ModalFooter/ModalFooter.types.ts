@@ -47,8 +47,20 @@ export interface ModalFooterProps {
    * uses "You can save your changes." from common.json
    */
   changedMessage?: string;
+  /** Not for the time it works: use `nextButtonLoading`, which keeps focus. */
   nextButtonDisabled?: boolean;
+  /** While the main button works. It ignores clicks. */
+  nextButtonLoading?: boolean;
+  /**
+   * The main button's word while it works, for example "Sending". Pass it from
+   * the start, so the button keeps room for it.
+   */
+  nextButtonLoadingText?: string;
   cancelButtonDisabled?: boolean;
+  /** While Cancel works, where it sends something too (e.g. Do not add). */
+  cancelButtonLoading?: boolean;
+  /** Like `nextButtonLoadingText`. */
+  cancelButtonLoadingText?: string;
   /** Id of the form the main button submits. It then ignores `onNext`. */
   nextButtonForm?: string;
   /** Focuses the main button when it appears (e.g. Close after a form is sent). */
@@ -62,8 +74,8 @@ export interface ModalFooterProps {
    */
   error?: string | null;
   /**
-   * `beside` puts the words left of the buttons from 640. On phones they are
-   * always above.
+   * `beside` puts the words left of the buttons, on their baseline. They go
+   * above only where the buttons leave less than 150 for them.
    * @default "above"
    */
   errorPlace?: ModalFooterErrorPlaceValue;

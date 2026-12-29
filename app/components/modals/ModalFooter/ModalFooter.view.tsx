@@ -23,7 +23,11 @@ export function ModalFooterView({
   changed,
   changedMessage,
   nextButtonDisabled = false,
+  nextButtonLoading = false,
+  nextButtonLoadingText,
   cancelButtonDisabled = false,
+  cancelButtonLoading = false,
+  cancelButtonLoadingText,
   nextButtonForm,
   nextButtonAutoFocus = false,
   danger = false,
@@ -50,19 +54,26 @@ export function ModalFooterView({
   return (
     <div
       className={`shrink-0 rounded-b-[inherit] border-t border-transparent bg-[var(--color-surface-default-primary)] px-5 pb-5 peer-data-more/body:border-[var(--color-border-default-secondary)] md:px-6 md:pb-6 ${
-        hasErrorLine ? "pt-[3px]" : "pt-[19px]"
-      } ${errorBeside ? "md:flex md:items-center md:gap-2 md:pt-[19px]" : ""}`}
+        hasErrorLine && !errorBeside ? "pt-[3px]" : "pt-[19px]"
+      } ${errorBeside ? "flex flex-wrap gap-3 [align-items:last_baseline]" : ""}`}
       data-figma-node="22078:587758"
     >
       {hasErrorLine ? (
         <div
           role="alert"
-          className={`mb-6 min-h-4 ${errorBeside ? "md:mb-0 md:min-w-0 md:flex-1" : ""}`}
+          // The place for two lines reaches into the space over the buttons, so the dialog keeps
+          // its size when words come. Under 150 wide it goes above them. One line stands at the
+          // bottom of that place: at the top it would push the buttons up.
+          className={
+            errorBeside
+              ? "-mt-[19px] flex min-h-10 flex-[1_1_150px] flex-col justify-end"
+              : "mb-5 min-h-5"
+          }
         >
           {error ? (
             <p
               id={errorId}
-              className="measure-x-small text-x-small-paragraph text-[var(--color-content-default-negative-primary)]"
+              className="motion-fade measure-small text-small-paragraph text-[var(--color-content-default-negative-primary)]"
             >
               {error}
             </p>
@@ -70,7 +81,7 @@ export function ModalFooterView({
         </div>
       ) : null}
       <div
-        className={`relative flex flex-wrap items-center gap-2 ${errorBeside ? "md:shrink-0" : ""}`}
+        className={`relative flex flex-wrap items-center gap-2 ${errorBeside ? "ml-auto" : ""}`}
       >
         {startContent}
         {showRemoveButton ? (
@@ -106,6 +117,8 @@ export function ModalFooterView({
                   !changed ? onCancel : nextButtonForm ? undefined : onNext
                 }
                 disabled={changed ? nextButtonDisabled : cancelButtonDisabled}
+                loading={changed && nextButtonLoading}
+                loadingText={nextButtonLoadingText}
                 className={OFF_LABEL}
               >
                 {/* Both labels stay, so the button is as wide as the longer one. */}
@@ -135,6 +148,8 @@ export function ModalFooterView({
               size="medium"
               onClick={onCancel}
               disabled={cancelButtonDisabled}
+              loading={cancelButtonLoading}
+              loadingText={cancelButtonLoadingText}
               className={OFF_LABEL}
             >
               {cancelButtonText}
@@ -151,6 +166,8 @@ export function ModalFooterView({
               size="medium"
               onClick={nextButtonForm ? undefined : onNext}
               disabled={nextButtonDisabled}
+              loading={nextButtonLoading}
+              loadingText={nextButtonLoadingText}
               autoFocus={nextButtonAutoFocus}
               className={OFF_LABEL}
             >

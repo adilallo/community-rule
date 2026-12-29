@@ -31,7 +31,7 @@
   "circle": {
     "title": "Then we meet and work on it with you",
     "paragraphs": [
-      "We work on the challenge you brought. Big votes, boards that split on every big call, members who stopped showing up to vote. We have studied how co-ops, mutual aid groups and open source projects keep going when members disagree.",
+      "We work on the challenge you brought. It could be a big vote, a board that splits on every big decision or members who stopped showing up to vote. We have studied how co-ops, mutual aid groups and open source projects keep going when members disagree.",
       "We also bring the library, hundreds of agreements on values, decision-making, membership, communication and conflict. We ask four questions about how you talk, who belongs, how you decide and what happens when you disagree.",
       "We use the answers to those questions to work through your organization’s challenge with you. You leave with written rules for what you are facing. The next time it comes up your members know who decides."
     ],
@@ -196,8 +196,8 @@
       "nextTitle": "What happens after you send it",
       "steps": [
         "Someone reads every form and writes back within two working days.",
-        "A short call to hear what is going on. It commits you to nothing.",
-        "A suggestion shaped to your organization, with how many people can take part and what it would cost."
+        "We set up a short call to hear what is going on. You are not committing to anything.",
+        "We send you a suggestion made for your organization. It says how many people can take part and what it would cost."
       ],
       "nextCredit": "Media Economies Design Lab at the University of Colorado Boulder"
     },
@@ -211,9 +211,9 @@
     "reply": "Dani Shipley will read it closely and reply within two working days, usually with a question or two and a few times to talk.",
     "scheduleLead": "Want to pick a time now?",
     "scheduleButton": "Choose a time",
-    "kit": "The kit has the facilitator guide and its printable worksheets for five short meetings. It shows what people do in each meeting, at communityrule.info/kit.",
+    "kit": "The kit has the facilitator guide and printable worksheets for five short meetings. It shows what people do in each meeting. You can find it at communityrule.info/kit.",
     "signOff": "Dani Shipley, CommunityRule workshops, Media Economies Design Lab, University of Colorado Boulder",
-    "why": "Sent because you wrote to us at {host}.",
+    "why": "You got this email because you wrote to us at {host}.",
     "madeBy": "CommunityRule is made by the Media Economies Design Lab at the University of Colorado Boulder. 1511 University Ave, Boulder, CO 80309"
   }
 }

@@ -1,4 +1,4 @@
-import type { PrismaClient } from "@prisma/client";
+import { Prisma, type PrismaClient } from "@prisma/client";
 import { logger } from "../logger";
 import { DELETED_RULE_COPY_TTL_MS } from "../privacyRetention";
 import { deletedRuleCopyUrl } from "../sharePaths";
@@ -14,7 +14,7 @@ import {
 import { sendDeletedRuleEmail } from "./mail";
 import { mailFailure, type MailFailure } from "./mailFailure";
 import { changeInvitations } from "./ruleLock";
-import { deleteUnlinkedUploads, unlinkUploads } from "./uploads/deleteUploadedFiles";
+import { deleteFreedFiles, letGoOfFiles } from "./uploads/deleteWithFiles";
 
 const SCOPE = "deletedRuleCopies";
 const MINUTE_MS = 60 * 1000;
@@ -253,11 +253,14 @@ export async function finishRuleDeletions(
           where: { ruleId: id },
         });
         if (waiting > 0) return [];
-        const found = await unlinkUploads(tx, { ruleId: id });
+        const found = await letGoOfFiles(
+          tx,
+          Prisma.sql`"ruleId" = ${id}`,
+        );
         await tx.publishedRule.deleteMany({ where: { id } });
         return found;
       });
-      await deleteUnlinkedUploads(db, uploads);
+      await deleteFreedFiles(db, uploads);
     } catch (err) {
       logger.error({ scope: SCOPE, ruleId: id, message: message(err) });
     }

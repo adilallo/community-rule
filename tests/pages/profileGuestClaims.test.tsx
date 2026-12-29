@@ -82,6 +82,7 @@ describe("Profile pending guest claims", () => {
         expect(overlay).toBeTruthy();
         fireEvent.pointerDown(overlay!);
         fireEvent.pointerUp(overlay!);
+        fireEvent.click(overlay!);
       },
     },
   ] as const)("$name dismisses without declining", async ({ close }) => {
@@ -132,6 +133,31 @@ describe("Profile pending guest claims", () => {
       expect(respondToPendingGuestClaims).toHaveBeenCalledWith("decline");
     });
   });
+
+  test.each([
+    { pressed: copy.guestClaimsAttach, other: copy.guestClaimsDecline },
+    { pressed: copy.guestClaimsDecline, other: copy.guestClaimsAttach },
+  ])(
+    "says Saving on $pressed and turns the other off",
+    async ({ pressed, other }) => {
+      respondToPendingGuestClaims.mockReturnValue(new Promise(() => {}));
+      render(
+        <PendingGuestClaimsPrompt
+          rules={[{ id: "r1", title: "Garden norms" }]}
+          onResolved={vi.fn()}
+        />,
+      );
+      const button = screen.getByRole("button", { name: pressed });
+
+      await userEvent.click(button);
+      expect(screen.getByRole("button", { name: other })).toBeDisabled();
+      await waitFor(() =>
+        expect(button).toHaveAccessibleName(copy.guestClaimsSaving),
+      );
+      expect(button).toBeEnabled();
+      expect(button).toHaveFocus();
+    },
+  );
 
   test("does not show the prompt when the login link carried no guest Rules", async () => {
     fetchAuthSession.mockResolvedValue({

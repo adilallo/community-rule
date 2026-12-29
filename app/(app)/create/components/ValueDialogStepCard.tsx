@@ -36,7 +36,7 @@ function ValueDialogStepCardComponent({
       aria-label={title}
       aria-describedby={`${stateId} ${descriptionId}`}
       data-figma-node={done ? "23740:49582" : "23740:49581"}
-      className="flex w-full shrink-0 items-center gap-[12px] rounded-[12px] bg-[var(--color-surface-default-secondary,#141414)] p-[12px] text-left outline-1 -outline-offset-1 outline-[var(--color-border-default-secondary,#303030)] outline-solid hover:outline-[1.5px] hover:-outline-offset-[1.5px] hover:outline-[var(--color-border-default-brand-primary,#fdfaa8)] focus-visible:shadow-[var(--shadow-focus-default)]"
+      className="flex w-full shrink-0 items-center gap-[12px] rounded-[12px] bg-[var(--color-surface-default-secondary,#141414)] p-[12px] text-left outline-1 -outline-offset-1 outline-[var(--color-border-default-secondary,#303030)] outline-solid card-edge card-fill [--card-edge:var(--color-border-default-brand-primary)] [--card-fill:var(--color-surface-default-tertiary)] focus-visible:shadow-[var(--shadow-focus-default)]"
     >
       <svg
         aria-hidden
@@ -63,15 +63,15 @@ function ValueDialogStepCardComponent({
         )}
       </svg>
       <span className="flex min-w-0 flex-1 flex-col items-start gap-[4px]">
-        <span className="w-full text-medium-paragraph text-[color:var(--color-content-default-primary)]">
+        <span className="w-full text-medium-label text-[color:var(--color-content-default-primary)] [overflow-wrap:anywhere]">
           {title}
         </span>
         <span
           id={descriptionId}
-          className={`line-clamp-2 w-full ${
+          className={`w-full text-small-paragraph [overflow-wrap:anywhere] ${
             done
-              ? "text-medium-paragraph text-[color:var(--color-content-default-secondary,#c2c2c2)]"
-              : "text-small-paragraph text-[color:var(--color-content-default-tertiary,#a4a4a4)]"
+              ? "text-[color:var(--color-content-default-secondary,#c2c2c2)]"
+              : "text-[color:var(--color-content-default-tertiary,#a4a4a4)]"
           }`}
         >
           {description}

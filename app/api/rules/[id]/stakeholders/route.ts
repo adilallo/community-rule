@@ -180,6 +180,7 @@ export const POST = apiRoute<RouteContext>(
       replacesUnsentId: existing?.id,
       invitedByUserId: user.id,
       inviterEmail: user.email,
+      message: validated.data.message,
       pepper,
     });
 

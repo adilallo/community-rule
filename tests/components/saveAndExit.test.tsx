@@ -46,6 +46,12 @@ const EMAIL = "ana@example.org";
 const ANA = { id: "u1", email: EMAIL };
 const SAVED_AT = "2026-01-01T00:00:00.000Z";
 const DRAFT = { title: "Oak Street Garden" };
+/** Without the last key it is an edit from before, and the Rule is read first. */
+const FINISHED_RULE = {
+  ...DRAFT,
+  editingPublishedRuleId: "rule-1",
+  cardsKeepingStoredWords: {},
+};
 /** What opening the kinds step stores before anyone presses a chip. */
 const UNTOUCHED = {
   currentStep: "community-structure",
@@ -58,6 +64,8 @@ const UNTOUCHED = {
 
 let sessionUser: typeof ANA | null;
 let sendLink: () => Response | Promise<Response>;
+let viewerIsOwner: boolean;
+let ruleOnServer: Record<string, unknown>;
 let patchRule: () => Response | Promise<Response>;
 let saveDraft: () => Response | Promise<Response>;
 
@@ -84,6 +92,8 @@ beforeEach(() => {
   nav.query = "";
   sessionUser = null;
   sendLink = () => Response.json({ ok: true });
+  viewerIsOwner = true;
+  ruleOnServer = { ...DRAFT, document: {} };
   patchRule = () => Response.json({ rule: { id: "rule-1" } });
   saveDraft = () =>
     Response.json({ draft: { payload: {}, updatedAt: SAVED_AT } });
@@ -95,7 +105,15 @@ beforeEach(() => {
       if (input.includes("session"))
         return Response.json({ user: sessionUser });
       if (input.includes("magic-link")) return sendLink();
-      if (input.includes("/api/rules/")) return patchRule();
+      if (input.includes("/api/rules/")) {
+        if (init?.method !== "PATCH") {
+          const rule = { id: "rule-1", ...ruleOnServer };
+          return Response.json({ rule, viewerIsOwner });
+        }
+        const answer = await patchRule();
+        if (answer.ok) ruleOnServer = JSON.parse(String(init.body));
+        return answer;
+      }
       if (input.includes("/api/drafts/me")) {
         return init?.method === "PUT"
           ? saveDraft()
@@ -228,7 +246,7 @@ describe("Save and exit for a guest without an email", () => {
     expect(document.activeElement).toBe(button);
   });
 
-  it("leaves when it is closed after the link is sent, but not with Keep writing", async () => {
+  it("leaves when it is closed after the link is sent, and asks for the address only once", async () => {
     const { user, dialog, button } = await openDialog();
     await user.type(within(dialog).getByRole("textbox"), EMAIL);
     await user.click(
@@ -240,14 +258,14 @@ describe("Save and exit for a guest without an email", () => {
       draft: { ...DRAFT, communitySaveEmail: EMAIL },
     });
     await waitFor(() => expect(storedDraft().communitySaveEmail).toBe(EMAIL));
-    // One is below the card and one inside it. The styles show one at a time.
-    const [keepWriting] = screen.getAllByRole("button", {
-      name: login.keepWriting,
+    await screen.findByRole("dialog", { name: login.successTitle });
+    const [closeX] = screen.getAllByRole("button", {
+      name: messages.controlsChrome.closeDialog,
     });
-    await user.click(keepWriting);
-    expect(router.push).not.toHaveBeenCalled();
+    await user.click(closeX);
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith("/"));
 
-    // The address is known now, so the next press asks for nothing.
+    router.push.mockClear();
     await user.click(button);
     await waitFor(() => expect(router.push).toHaveBeenCalledWith("/"));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
@@ -378,24 +396,27 @@ describe("Save and exit for a guest who gave an email", () => {
 });
 
 describe("Save and exit for a guest's finished Rule", () => {
-  const edited = { ...DRAFT, editingPublishedRuleId: "rule-1" };
-
   it("saves the Rule while this browser may still change it", async () => {
-    const user = openStep(edited);
+    const user = openStep(FINISHED_RULE);
     await user.click(await saveButton());
     await waitFor(() => expect(router.push).toHaveBeenCalledWith("/"));
     expect(calls("/api/rules/rule-1", "PATCH")).toHaveLength(1);
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
-  it("offers a link when it may not", async () => {
+  it.each([
+    ["the check says so", false, 0],
+    ["only the save says so", true, 1],
+  ])("offers a link when it may not and %s", async (_name, isTheirs, sent) => {
+    viewerIsOwner = isTheirs;
     patchRule = () =>
       Response.json({ error: { code: "forbidden" } }, { status: 403 });
-    const user = openStep(edited);
+    const user = openStep(FINISHED_RULE);
     await user.click(await saveButton());
     expect(
       await screen.findByRole("dialog", { name: login.saveProgressTitle }),
     ).toBeVisible();
+    expect(calls("/api/rules/rule-1", "PATCH")).toHaveLength(sent);
     expect(storedDraft().title).toBe(DRAFT.title);
   });
 });
@@ -418,6 +439,20 @@ describe("Save and exit for someone logged in", () => {
       expect(draftSavedMessage.take()).not.toBeNull();
     },
   );
+
+  it("says Save and exit for the stored draft before the session answers", async () => {
+    const respond = vi.mocked(fetch).getMockImplementation()!;
+    vi.mocked(fetch).mockImplementation(async (input, init) =>
+      String(input).includes("session")
+        ? new Promise<Response>(() => {})
+        : respond(input, init),
+    );
+    openStep();
+    expect(await saveButton()).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: copy.exit }),
+    ).not.toBeInTheDocument();
+  });
 
   it("waits for the session when it is pressed before that answers", async () => {
     let answer = () => {};
@@ -605,10 +640,86 @@ describe("what is written while Save and exit is still saving", () => {
       expect(drafts().at(-1).title).toBe("Oak Street Garden North");
     });
 
+    describe("once the login has ended", () => {
+      const ended = saveAnswer({ error: { code: "unauthorized" } }, 401);
+
+      it.each([
+        ["a draft", DRAFT],
+        [
+          "changes to a finished Rule",
+          { ...DRAFT, editingPublishedRuleId: "rule-1" },
+        ],
+      ])("asks for a login and takes %s along", async (_what, draft) => {
+        saveDraft = ended;
+        patchRule = ended;
+        const user = openStep(draft);
+        await user.click(await saveButton());
+
+        const dialog = await screen.findByRole("dialog", { name: login.title });
+        expect(screen.queryByText(saveFailed)).not.toBeInTheDocument();
+        expect(router.push).not.toHaveBeenCalled();
+        expect(storedDraft()).toMatchObject(draft);
+
+        await user.type(
+          within(dialog).getByRole("textbox", { name: login.emailLabel }),
+          `${EMAIL}{Enter}`,
+        );
+        await waitFor(() => expect(linksAsked()).toHaveLength(1));
+        expect(linksAsked()[0]).toMatchObject({
+          next: expect.stringMatching(
+            /^\/create\/community-name\?syncDraft=1&/,
+          ),
+          draft: expect.objectContaining(draft),
+        });
+      });
+
+      it("takes changes to a finished Rule along while the account's draft is unread", async () => {
+        patchRule = ended;
+        localStorage.setItem("create-flow-account-draft-unread", ANA.id);
+        const edited = { ...DRAFT, editingPublishedRuleId: "rule-1" };
+        const user = openStep(edited);
+        await user.click(await saveButton());
+
+        const dialog = await screen.findByRole("dialog", { name: login.title });
+        await user.type(
+          within(dialog).getByRole("textbox", { name: login.emailLabel }),
+          `${EMAIL}{Enter}`,
+        );
+        await waitFor(() => expect(linksAsked()).toHaveLength(1));
+        expect(linksAsked()[0]).toMatchObject({
+          next: expect.stringContaining("syncDraft=1"),
+          draft: expect.objectContaining(edited),
+        });
+      });
+
+      it("leaves the page's few answers in the browser while the account's draft is unread", async () => {
+        vi.mocked(fetch).mockImplementation(async (input) =>
+          String(input).includes("session")
+            ? Response.json({ user: ANA })
+            : String(input).includes("magic-link")
+              ? Response.json({ ok: true })
+              : ended(),
+        );
+        localStorage.setItem("create-flow-account-draft-unread", ANA.id);
+        const user = openStep();
+
+        const dialog = await screen.findByRole("dialog", { name: login.title });
+        await user.type(
+          within(dialog).getByRole("textbox", { name: login.emailLabel }),
+          `${EMAIL}{Enter}`,
+        );
+        await waitFor(() => expect(linksAsked()).toHaveLength(1));
+        expect(linksAsked()[0].next).toMatch(/^\/create\/community-name(\?|$)/);
+        expect(linksAsked()[0].next).not.toContain("syncDraft");
+        expect(linksAsked()[0].draft).toBeUndefined();
+        expect(storedDraft()).toMatchObject(DRAFT);
+      });
+    });
+
     it("saves later changes to a finished Rule too", async () => {
       const saves = hold();
       patchRule = saves.request;
-      const user = openStep({ ...DRAFT, editingPublishedRuleId: "rule-1" });
+      const user = openStep(FINISHED_RULE);
       await user.click(await saveButton());
       await waitFor(() => expect(saves.waiting).toHaveLength(1));
       await type(user, " North");
@@ -741,7 +852,7 @@ describe("what is written while Save and exit is still saving", () => {
       await user.click(await saveButton());
       await fail();
       expect(
-        (await screen.findAllByText(messages.create.upload.errors.generic))
+        (await screen.findAllByText(messages.logoUpload.failed))
           .length,
       ).toBeGreaterThan(0);
       expect(router.push).not.toHaveBeenCalled();
@@ -750,8 +861,7 @@ describe("what is written while Save and exit is still saving", () => {
     });
 
     describe("and the upload fails during the save", () => {
-      const generic = messages.create.upload.errors.generic;
-      const RULE = { ...DRAFT, editingPublishedRuleId: "rule-1" };
+      const failed = messages.logoUpload.failed;
       const ruleSaved = () => Response.json({ rule: { id: "rule-1" } });
 
       const targets = [
@@ -766,7 +876,7 @@ describe("what is written while Save and exit is still saving", () => {
         },
         {
           what: "a finished Rule",
-          draft: RULE,
+          draft: FINISHED_RULE,
           saved: ruleSaved,
           opens: "/",
           bodies: () => calls("/api/rules/rule-1", "PATCH"),
@@ -799,7 +909,7 @@ describe("what is written while Save and exit is still saving", () => {
             screen.queryByRole("button", { name: copy.saveAndExit }),
           ).toBeEnabled(),
         );
-        expect(screen.getAllByText(generic).length).toBeGreaterThan(0);
+        expect(screen.getAllByText(failed).length).toBeGreaterThan(0);
         expect(router.push).not.toHaveBeenCalled();
         expect(storedDraft().title).toMatch(DRAFT.title);
         expect(draftSavedMessage.take()).toBeNull();
@@ -902,7 +1012,7 @@ describe("what is written while Save and exit is still saving", () => {
           await saveButton();
           await pickPicture(user);
           await fail();
-          await screen.findAllByText(generic);
+          await screen.findAllByText(failed);
           await expectNextPressLeaves(user, target);
         });
       });
@@ -917,7 +1027,7 @@ describe("what is written while Save and exit is still saving", () => {
           document.querySelector<HTMLInputElement>('input[type="file"]')!,
           new File([], "oak.png", { type: "image/png" }),
         );
-        const words = messages.create.upload.errors.empty;
+        const words = messages.logoUpload.invalidType;
         await screen.findAllByText(words);
         await saves.answer(ok());
         await waitFor(() =>
@@ -945,7 +1055,9 @@ describe("what is written while Save and exit is still saving", () => {
         await fail();
         saveDraft = ok;
         await saves.answer(ok());
-        expect(await screen.findByText(generic)).toBeVisible();
+        expect(
+          await screen.findByText(messages.create.upload.logoFailedTitle),
+        ).toBeVisible();
         expect(router.push).not.toHaveBeenCalled();
       });
 

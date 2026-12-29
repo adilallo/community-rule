@@ -1,7 +1,6 @@
 "use client";
 
 import HelpTip from "../../../../components/controls/HelpTip";
-import { arcPosition } from "../../../../../lib/create/consensusShare";
 import { ARC_RADIUS, ARC_WIDTH, pointOnArc } from "./consensusArc";
 import type { ConsensusLevelPickerViewProps } from "./ConsensusLevelPicker.types";
 
@@ -44,6 +43,8 @@ const LABEL_PLACE: Record<number, React.CSSProperties> = {
 export function ConsensusLevelPickerView({
   name,
   level,
+  position,
+  isHeld,
   title,
   line,
   allLines,
@@ -70,7 +71,6 @@ export function ConsensusLevelPickerView({
   onNumberChange,
   onNumberBlur,
 }: ConsensusLevelPickerViewProps) {
-  const position = arcPosition(level);
   const handle = pointOnArc(position, ARC_RADIUS);
   const hasLevel = level > 0;
   const lastYes = dots.lastIndexOf(true);
@@ -91,9 +91,7 @@ export function ConsensusLevelPickerView({
       className={`flex w-full min-w-0 flex-col ${className}`}
       data-figma-node="26791:392326"
     >
-      {/* On the narrowest phones the longest title takes a second line at the
-          full size, and the arc would move. */}
-      <p className="font-bricolage-grotesque text-small-heading max-[380px]:text-x-small-heading text-[color:var(--color-content-default-brand-primary)]">
+      <p className="font-bricolage-grotesque text-x-small-heading text-[color:var(--color-content-default-brand-primary)]">
         {title}
       </p>
       {/* The other lines hold the room of the tallest, so the arc stays put
@@ -152,11 +150,11 @@ export function ConsensusLevelPickerView({
                   cy={dot.y}
                   r={dotSize * (hasLevel ? 1 + 0.22 * nearness : 1)}
                   strokeWidth={index === lastYes ? 2 : 0}
-                  className={
+                  className={`${isHeld ? "" : "motion-change"} ${
                     isYes
                       ? "fill-[var(--color-content-default-brand-primary)] stroke-[var(--color-content-default-primary)]"
                       : "fill-[var(--color-gray-500)]"
-                  }
+                  }`}
                 />
               );
             })}
@@ -196,7 +194,7 @@ export function ConsensusLevelPickerView({
             aria-hidden="true"
             className="pointer-events-none absolute inset-x-0 bottom-0 text-center whitespace-nowrap"
           >
-            <span className="absolute inset-x-0 bottom-0 font-bricolage-grotesque text-[length:calc(var(--arc)*0.093)] leading-none font-bold text-[color:var(--color-content-default-primary)]">
+            <span className="absolute inset-x-0 bottom-0 font-bricolage-grotesque text-medium-heading text-[color:var(--color-content-default-primary)]">
               {count}
             </span>
             <span className="absolute inset-x-0 top-0 text-x-small-label text-[color:var(--color-content-default-tertiary)]">
@@ -244,7 +242,7 @@ export function ConsensusLevelPickerView({
       <HelpTip
         name={fieldLabel}
         tip={fieldTip}
-        className="text-small-paragraph text-[color:var(--color-content-default-primary)]"
+        className="text-medium-label text-[color:var(--color-content-default-primary)]"
       >
         <label id={`${fieldId}-label`} htmlFor={fieldId}>
           {fieldLabel}
@@ -273,7 +271,7 @@ export function ConsensusLevelPickerView({
       </div>
       <p
         id={`${fieldId}-line`}
-        className="mt-[var(--space-200)] text-x-small-paragraph text-[color:var(--color-content-default-tertiary)]"
+        className="mt-[var(--space-200)] text-small-paragraph text-[color:var(--color-content-default-tertiary)]"
       >
         {fieldLine}
       </p>

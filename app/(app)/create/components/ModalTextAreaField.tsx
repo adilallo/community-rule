@@ -3,8 +3,8 @@
 /**
  * Shared labelled text area for create-flow modal sections.
  * Figma: "Step Modal" Text Area Section (23746:49780) when `generateDraftText`
- * is set: a 122px field with the Generate draft control. Otherwise the
- * field starts at 64px.
+ * is set: a field from 122px, or from 200px once the dialog is centered, with
+ * the Generate draft control. Otherwise the field starts at 64px.
  */
 
 import { memo, useId } from "react";
@@ -17,6 +17,9 @@ import {
   clampCreateFlowField,
 } from "../../../../lib/create/createFlowFieldLimits";
 import { useTranslation } from "../../../contexts/MessagesContext";
+import { useEndLeftOut } from "../hooks/useEndLeftOut";
+import { FieldNote, FieldStatus } from "./FieldNote";
+import { replaceTextAsTyped } from "../utils/replaceTextAsTyped";
 
 export interface ModalTextAreaFieldProps {
   /** Label rendered above the text area. */
@@ -41,7 +44,7 @@ export interface ModalTextAreaFieldProps {
    */
   generateDraftText?: string;
   /** What Generate draft inserted before. Left as it was, that is a first draft too. */
-  earlierDraftTexts?: readonly string[];
+  isEarlierDraftText?: (_words: string) => boolean;
   /** Visible label for the Generate draft control. */
   generateDraftLabel?: string;
   /** Hint beside Generate draft. */
@@ -72,7 +75,7 @@ function ModalTextAreaFieldComponent({
   disabled = false,
   readOnly = false,
   generateDraftText,
-  earlierDraftTexts,
+  isEarlierDraftText,
   generateDraftLabel,
   generateDraftHint,
   filledHint,
@@ -92,22 +95,25 @@ function ModalTextAreaFieldComponent({
   const words = value.trim();
   const filled = words.length > 0;
   const isFirstDraft =
-    words === draftSource || Boolean(earlierDraftTexts?.includes(words));
+    words === draftSource || Boolean(isEarlierDraftText?.(words));
   const hintWhenFilled = (isFirstDraft && draftedHint) || filledHint;
   const showFilledHint = filled && Boolean(hintWhenFilled) && !locked;
+  const { endLeftOut, lineRef, boxProps } = useEndLeftOut(value, maxLength);
   const offersDraft =
     !showFilledHint && draftSource.length > 0 && Boolean(generateDraftLabel);
   // The meaning and signals steps open on a full-height field.
   const compose = offersDraft || showFilledHint || hideLabel;
   const shownHintId = showFilledHint
-    ? `${fieldId}-filled-hint`
+    ? endLeftOut
+      ? undefined
+      : `${fieldId}-filled-hint`
     : offersDraft && !locked && generateDraftHint
       ? `${fieldId}-draft-hint`
       : undefined;
 
   return (
     <div
-      className={`flex flex-col ${compose ? "gap-[var(--space-300)] max-md:flex-1" : "gap-[var(--space-200)]"} ${className}`.trim()}
+      className={`flex flex-col ${compose ? "shrink-0 grow gap-[var(--space-300)]" : "gap-[var(--space-200)]"} ${className}`.trim()}
     >
       {hideLabel ? null : (
         <InputLabel
@@ -116,6 +122,7 @@ function ModalTextAreaFieldComponent({
           label={label}
           hasHelpIcon={hasHelpIcon}
           tone="primary"
+          className="[&_label]:text-medium-label"
         />
       )}
       <TextArea
@@ -125,10 +132,10 @@ function ModalTextAreaFieldComponent({
         onChange={(e) =>
           onChange(clampCreateFlowField(e.target.value, maxLength))
         }
-        containerClassName={compose ? "max-md:flex-1" : ""}
+        containerClassName={compose ? "grow shrink-0" : ""}
         className={
           compose
-            ? "[--field-area-min:122px] max-md:flex-1 max-md:[--field-area-max:none]"
+            ? "grow shrink-0 [--field-area-min:122px] [--field-area-max:none] md:[--field-area-min:200px]"
             : ""
         }
         placeholder={placeholder}
@@ -149,6 +156,7 @@ function ModalTextAreaFieldComponent({
             .filter(Boolean)
             .join(" ") || undefined
         }
+        {...boxProps}
       />
       {offersDraft && !locked ? (
         <div className="flex items-center">
@@ -156,11 +164,7 @@ function ModalTextAreaFieldComponent({
             buttonType="ghost"
             size="small"
             className="-ml-[var(--space-250)]"
-            onClick={() => {
-              onChange(draftSource);
-              // This button goes away once the field has words.
-              document.getElementById(fieldId)?.focus();
-            }}
+            onClick={() => replaceTextAsTyped(fieldId, draftSource, onChange)}
             leadingIcon={
               <Icon
                 name="add"
@@ -171,30 +175,20 @@ function ModalTextAreaFieldComponent({
             {generateDraftLabel}
           </Button>
           {generateDraftHint ? (
-            <p
-              id={`${fieldId}-draft-hint`}
-              className="text-x-small-paragraph text-[color:var(--color-content-default-tertiary)]"
-            >
+            <FieldNote id={`${fieldId}-draft-hint`}>
               {generateDraftHint}
-            </p>
+            </FieldNote>
           ) : null}
         </div>
       ) : null}
-      {showFilledHint ? (
-        <p
-          id={`${fieldId}-filled-hint`}
-          className="text-x-small-paragraph text-[color:var(--color-content-default-tertiary)]"
-        >
-          {hintWhenFilled}
-        </p>
+      {showFilledHint && !endLeftOut ? (
+        <FieldNote id={`${fieldId}-filled-hint`}>{hintWhenFilled}</FieldNote>
       ) : null}
+      <FieldStatus ref={lineRef}>
+        {endLeftOut ? tDraft("endLeftOut") : null}
+      </FieldStatus>
       {writerNote ? (
-        <p
-          id={writerNoteId}
-          className="text-x-small-paragraph text-[color:var(--color-content-default-tertiary)]"
-        >
-          {writerNote}
-        </p>
+        <FieldNote id={writerNoteId}>{writerNote}</FieldNote>
       ) : null}
     </div>
   );

@@ -3,7 +3,6 @@ import { CreateFlowLockupCardStepShell } from "../../components/CreateFlowLockup
 
 const BAR_CLASS =
   "shrink-0 max-w-full bg-[var(--color-border-default-tertiary)] rounded-[var(--radius-200)]";
-const FADE_CLASS = "animate-pulse motion-reduce:animate-none";
 
 /**
  * Rows of template text, as wide as each bar; no width is the empty row. Each
@@ -45,12 +44,12 @@ export function TemplateReviewSkeleton() {
           </p>
           <div
             aria-hidden="true"
-            className={`flex flex-col gap-[var(--space-200)] py-[var(--space-300)] ${FADE_CLASS}`}
+            className="motion-late flex flex-col gap-[var(--space-200)] pb-[var(--space-300)]"
           >
-            <div className="flex h-9 items-center md:h-11">
+            <div className="motion-pulse flex h-9 items-center md:h-11">
               <div className={`h-7 w-[260px] ${BAR_CLASS}`} />
             </div>
-            <div>
+            <div className="motion-pulse">
               {TEXT_ROWS.map(({ width, className = "" }, index) => (
                 <div
                   key={index}
@@ -69,19 +68,24 @@ export function TemplateReviewSkeleton() {
       <div
         aria-hidden="true"
         data-expanded
-        className="rule-m w-full bg-[var(--color-surface-default-secondary)] outline-1 -outline-offset-1 outline-[var(--color-border-default-secondary)] outline-solid md:rule-l"
+        className="motion-late rule-m w-full bg-[var(--color-surface-default-secondary)] outline-1 -outline-offset-1 outline-[var(--color-border-default-secondary)] outline-solid md:rule-l"
       >
-        <div className={`flex flex-col gap-[var(--rule-gap)] ${FADE_CLASS}`}>
-          <div className="flex min-h-[var(--rule-header)] items-stretch border-b border-transparent">
-            <div className="flex shrink-0 items-center p-[var(--rule-mark-pad)]">
-              <div className="size-[var(--rule-mark)] rounded-full bg-[var(--color-border-default-tertiary)]" />
-            </div>
-            <div className="flex min-w-0 flex-1 flex-col justify-center gap-[var(--space-200)] border-l border-transparent p-[var(--rule-title-pad)] md:gap-[19px]">
-              <div className={`h-2.5 w-[110px] ${BAR_CLASS}`} />
-              <div className={`h-5 w-[220px] md:h-7 ${BAR_CLASS}`} />
+        <div className="motion-pulse flex flex-col gap-[var(--rule-gap)]">
+          <div className="flex items-center gap-[var(--rule-mark-space)] border-b border-[var(--color-border-default-tertiary)] pb-[var(--rule-mark-space)]">
+            <div className="size-[var(--rule-mark)] shrink-0 rounded-full bg-[var(--color-border-default-tertiary)]" />
+            <div className="h-[var(--rule-mark)] border-l border-[var(--color-border-default-tertiary)]" />
+            <div className="flex min-w-0 flex-1 flex-col justify-center gap-[var(--rule-tag-gap)]">
+              <div className="flex h-[var(--rule-title-line)] items-center">
+                <div
+                  className={`h-[18px] w-[180px] md:h-[22px] ${BAR_CLASS}`}
+                />
+              </div>
+              <div className="flex h-5 items-center">
+                <div className={`h-2.5 w-[134px] ${BAR_CLASS}`} />
+              </div>
             </div>
           </div>
-          <div className="flex flex-col gap-[var(--rule-section-gap)] px-[var(--rule-inset)]">
+          <div className="flex flex-col gap-[var(--rule-section-gap)]">
             {SECTIONS.map(({ name, chips }) => (
               <div key={name} className="flex flex-col gap-[var(--space-200)]">
                 <div className="flex h-[var(--rule-section-line)] items-center">
@@ -99,8 +103,8 @@ export function TemplateReviewSkeleton() {
               </div>
             ))}
           </div>
-          <div className="border-t border-transparent pt-[var(--rule-edge-space)]">
-            {[504, 180].map((width) => (
+          <div className="border-t border-[var(--color-border-default-tertiary)] pt-[var(--rule-edge-space)]">
+            {[504, 230].map((width) => (
               <div
                 key={width}
                 className="flex h-[var(--rule-text-line)] items-center"

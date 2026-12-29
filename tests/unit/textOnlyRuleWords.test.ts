@@ -45,12 +45,6 @@ function sentences(text: string): string[] {
     .filter((sentence) => sentence.length > 0);
 }
 
-/** A bare percentage prints as the sentence for that share. */
-const LEVELS_AS_SENTENCES: Record<string, string> = {
-  "100%": "All of the active members who vote",
-  "0%": "No number set. It depends on how each decision is made.",
-};
-
 /** A list of scopes on one line prints one below the other. */
 const scopeOnLines = ({ label, body }: CommunityRuleLabeledBlock) =>
   /^(applicable scope|applies to)$/i.test(label)
@@ -83,13 +77,7 @@ function missingSentences(
         row.group === group && row.title.toLowerCase() === title.toLowerCase(),
     );
     const there = plain(card?.words ?? "");
-    const isLazy = title.toLowerCase() === "lazy consensus";
     return sentences(words)
-      .map((sentence) =>
-        isLazy && sentence === "100%"
-          ? "All of the members we ask. Saying nothing counts as a yes."
-          : (LEVELS_AS_SENTENCES[sentence] ?? sentence),
-      )
       .filter((sentence) => !there.includes(sentence))
       .map((sentence) => `${title}: ${sentence}`);
   });
@@ -116,15 +104,9 @@ const originals: Array<[string, StoredDocument]> = [
 ];
 
 it("keeps seven values through a copy, a saved draft and finishing", () => {
-  const names = [
-    "Accountability",
-    "Honesty",
-    "Joy",
-    "Free, always",
-    "Sharp saws",
-    "Quiet mornings",
-    "Open shelves",
-  ];
+  const library = ["Accountability", "Honesty", "Joy"];
+  const own = ["Free, always", "Sharp saws", "Quiet mornings", "Open shelves"];
+  const names = [...library, ...own];
   const copy = normalizePublishedDocumentForEdit({
     sections: [
       {
@@ -142,7 +124,7 @@ it("keeps seven values through a copy, a saved draft and finishing", () => {
   expect(draft.selectedCoreValueIds).toHaveLength(names.length);
   expect(print(finish(draft))).toEqual([
     expect.objectContaining({
-      entries: names.map((title) =>
+      entries: [...own, ...library].map((title) =>
         expect.objectContaining({
           title,
           body: `What ${title} means to us.`,
@@ -205,27 +187,83 @@ const printedLines = (sections: CommunityRuleSection[]) =>
 describe("a copy beside the Rule it came from", () => {
   const line = (document: StoredDocument) => printedLines(print(document));
 
+  // What the community wrote stands first, then the library's values by name.
+  const MEDICS = [
+    "Free, always",
+    "Shared power",
+    "Competence",
+    "Consent",
+    "Honesty",
+    "Joy",
+    "Solidarity",
+  ];
+  // "Shared Leadership" is not the library's "Shared leadership".
+  const FNB = [
+    "Solidarity Forever",
+    "Shared Leadership",
+    "Organizing Offline",
+    "Circular Food Systems",
+    "Powered by People",
+  ];
+  const MAC = [
+    "What never waits",
+    "Common ownership",
+    "Joy",
+    "Prefiguration",
+    "Solidarity",
+    "Trust",
+  ];
+
+  /** The original, with its values in the order a copy lists them. */
+  const withValues = (document: StoredDocument, titles: string[]) =>
+    print(document).map((section) => {
+      if (section.categoryName !== "Values") return section;
+      expect([...titles].sort()).toEqual(
+        section.entries.map(({ title }) => title).sort(),
+      );
+      return {
+        ...section,
+        entries: titles.map(
+          (name) => section.entries.find(({ title }) => title === name)!,
+        ),
+      };
+    });
+
+  it.each(originals)("leaves the values of %s as stored", (_name, document) => {
+    const isValues = ({ categoryName }: { categoryName: string }) =>
+      categoryName === "Values";
+    const stored = (document.sections as CommunityRuleSection[]).find(isValues);
+    const names = stored?.entries.map(({ title }) => title) ?? [];
+    expect(names.length).toBeGreaterThan(1);
+    expect(
+      print(document)
+        .find(isValues)
+        ?.entries.map((e) => e.title),
+    ).toEqual(names);
+  });
+
   it("reads the same from the first line to the last for the medics", () => {
     const { document } = useCases.boulderCountyStreetMedics;
-    const original = line(document);
+    const original = printedLines(withValues(document, MEDICS));
     expect(original.length).toBeGreaterThan(50);
     expect(line(normalizePublishedDocumentForEdit(document))).toEqual(original);
     expect(line(copyThenFinish(document))).toEqual(original);
   });
 
   it.each([
-    ["Food Not Bombs", useCases.foodNotBombs.document],
-    ["Mutual Aid Colorado", useCases.mutualAidColorado.document],
-  ])("adds no heading to the values of %s", (_name, document) => {
-    const values = (stored: StoredDocument) =>
+    ["Food Not Bombs", useCases.foodNotBombs.document, FNB],
+    ["Mutual Aid Colorado", useCases.mutualAidColorado.document, MAC],
+  ])("adds no heading to the values of %s", (_name, document, titles) => {
+    const values = (sections: CommunityRuleSection[]) =>
       printedLines(
-        print(stored).filter(({ categoryName }) => categoryName === "Values"),
+        sections.filter(({ categoryName }) => categoryName === "Values"),
       );
-    expect(values(document)).not.toContain("Signals of violation");
-    expect(values(normalizePublishedDocumentForEdit(document))).toEqual(
-      values(document),
+    const original = values(withValues(document, titles));
+    expect(original).not.toContain("Signals of violation");
+    expect(values(print(normalizePublishedDocumentForEdit(document)))).toEqual(
+      original,
     );
-    expect(values(copyThenFinish(document))).toEqual(values(document));
+    expect(values(print(copyThenFinish(document)))).toEqual(original);
   });
 });
 

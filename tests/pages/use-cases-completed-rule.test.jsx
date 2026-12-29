@@ -1,5 +1,11 @@
 import { describe, test, expect, vi } from "vitest";
-import { screen, within, render as rtlRender } from "@testing-library/react";
+import {
+  act,
+  screen,
+  waitFor,
+  within,
+  render as rtlRender,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderWithProviders as render } from "../utils/test-utils";
 import { MessagesProvider } from "../../app/contexts/MessagesContext";
@@ -52,10 +58,11 @@ vi.mock("../../app/(app)/create/hooks/useCreateFlowMdUp", () => ({
 async function openCopyDialog(user, slug = "food-not-bombs") {
   mockDuplicateUseCaseTemplate.mockReset();
   mockPush.mockClear();
+  mockOpenLogin.mockClear();
   mockFetchAuthSession.mockResolvedValue({
     user: { id: "u1", email: "a@b.c" },
   });
-  rtlRender(
+  const { unmount } = rtlRender(
     <MessagesProvider messages={marketingMessages}>
       {await UseCaseCompletedRulePage({ params: Promise.resolve({ slug }) })}
     </MessagesProvider>,
@@ -70,6 +77,7 @@ async function openCopyDialog(user, slug = "food-not-bombs") {
     dialog,
     name: dialog.getByLabelText("What is your community called?"),
     confirm: dialog.getByRole("button", { name: "Make a copy" }),
+    unmount,
   };
 }
 
@@ -96,7 +104,7 @@ describe("UseCaseCompletedRulePage", () => {
       ).toBeInTheDocument();
       if (slug === "mutual-aid-colorado") {
         expect(
-          screen.getByText(/as equals, never as their boss or their charity/),
+          screen.getByText(/The people who make the big decisions. Any one of them can stop one/),
         ).toBeInTheDocument();
         expect(
           screen.queryByText(/Food Not Bombs is not a charity/),
@@ -125,8 +133,16 @@ describe("UseCaseCompletedRulePage", () => {
   );
 
   test.each(["mutual-aid-colorado", "food-not-bombs"])(
-    "%s reads from values to conflict management",
+    "%s reads from values to conflict management, and its menu goes to each",
     async (slug) => {
+      const names = [
+        "Values",
+        "Communication",
+        "Membership",
+        "Decision-making",
+        "Conflict management",
+      ];
+      Element.prototype.scrollIntoView = vi.fn();
       render(
         await UseCaseCompletedRulePage({ params: Promise.resolve({ slug }) }),
       );
@@ -134,13 +150,18 @@ describe("UseCaseCompletedRulePage", () => {
         screen
           .getAllByRole("heading", { level: 2 })
           .map((heading) => heading.textContent),
-      ).toEqual([
-        "Values",
-        "Communication",
-        "Membership",
-        "Decision-making",
-        "Conflict management",
-      ]);
+      ).toEqual(names);
+
+      const user = userEvent.setup();
+      for (const name of names) {
+        await user.click(screen.getByRole("button", { name: "Values" }));
+        const rows = screen.getAllByRole("menuitemradio");
+        expect(rows.map((row) => row.textContent)).toEqual(names);
+        await user.click(rows[names.indexOf(name)]);
+        expect(
+          screen.getByRole("heading", { level: 2, name }),
+        ).toHaveFocus();
+      }
     },
   );
 
@@ -208,9 +229,41 @@ describe("UseCaseCompletedRulePage", () => {
 
     await user.click(screen.getByRole("button", { name: "Share" }));
     expect(writeText).toHaveBeenCalled();
-    expect(screen.getByText("Link copied")).toBeInTheDocument();
+    expect(
+      screen.getByText("Link copied").closest("[role=status], [role=alert]"),
+    ).toHaveTextContent(/^Link copied$/);
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
+
+  test.each([
+    ["mutual-aid-colorado", true],
+    ["food-not-bombs", false],
+    ["boulder-county-street-medics", false],
+  ])(
+    "%s has white text: %s, and never in the Link copied message",
+    async (slug, white) => {
+      const user = userEvent.setup();
+      Object.defineProperty(window.navigator, "clipboard", {
+        configurable: true,
+        value: { writeText: vi.fn().mockResolvedValue(undefined) },
+      });
+      render(
+        await UseCaseCompletedRulePage({ params: Promise.resolve({ slug }) }),
+      );
+      const isWhite = (element) =>
+        element.closest(".section-white-text") !== null;
+
+      expect(isWhite(screen.getByRole("heading", { level: 1 }))).toBe(white);
+      expect(isWhite(screen.getByRole("region", { name: /Rule$/ }))).toBe(
+        white,
+      );
+      expect(isWhite(screen.getByRole("button", { name: "Share" }))).toBe(
+        white,
+      );
+      await user.click(screen.getByRole("button", { name: "Share" }));
+      expect(isWhite(screen.getByText("Link copied"))).toBe(false);
+    },
+  );
 
   test("Share button reads Share under the marketing case-study bundle", async () => {
     rtlRender(
@@ -282,6 +335,10 @@ describe("UseCaseCompletedRulePage", () => {
         dialog.getByText(`Stays with ${fixture.title}`),
       ).toBeInTheDocument();
       expect(dialog.getByText(/It is in your account, a@b\.c\./)).toBeInTheDocument();
+      expect(dialog.getByText("Add a logo")).toBeInTheDocument();
+      expect(
+        dialog.getByText("Optional. A simple logo or graphic works best."),
+      ).toBeInTheDocument();
 
       await user.click(confirm);
       expect(mockDuplicateUseCaseTemplate).not.toHaveBeenCalled();
@@ -301,6 +358,7 @@ describe("UseCaseCompletedRulePage", () => {
       expect(mockDuplicateUseCaseTemplate).toHaveBeenCalledWith(
         slug,
         "Cedar Tenants",
+        null,
       );
       expect(mockPush).toHaveBeenCalledWith("/create/completed?copied=1");
       expect(readLastPublishedRule()).toMatchObject({
@@ -352,6 +410,46 @@ describe("UseCaseCompletedRulePage", () => {
     );
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
+
+  test.each([
+    ["the login has ended", { ok: false, status: 401 }],
+    [
+      "the copy is made",
+      {
+        ok: true,
+        id: "rule-copy",
+        title: "Cedar Tenants",
+        summary: null,
+        document: {},
+        copiedFromTitle: "Food Not Bombs Boulder",
+        copiedNameHit: null,
+      },
+    ],
+  ])(
+    "Escape keeps a working copy open, and after leaving nothing opens when %s",
+    async (_name, answer) => {
+      sessionStorage.clear();
+      const user = userEvent.setup();
+      const { name, confirm, unmount } = await openCopyDialog(user);
+      let respond;
+      mockDuplicateUseCaseTemplate.mockReturnValue(
+        new Promise((resolve) => {
+          respond = resolve;
+        }),
+      );
+      await user.type(name, "Cedar Tenants");
+      await user.click(confirm);
+      await waitFor(() => expect(confirm).toHaveAccessibleName("Copying"));
+      await user.keyboard("{Escape}");
+      expect(confirm).toBeInTheDocument();
+
+      unmount();
+      await act(async () => respond(answer));
+      expect(mockOpenLogin).not.toHaveBeenCalled();
+      expect(mockPush).not.toHaveBeenCalled();
+      expect(readLastPublishedRule()).toBeNull();
+    },
+  );
 
   test("Return navigates to use case detail", async () => {
     const user = userEvent.setup();

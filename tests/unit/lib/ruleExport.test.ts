@@ -12,6 +12,7 @@ import {
   RULE_MD_FILENAME,
   buildRuleExportDocument,
   exportPdfFilename,
+  exportZineFilename,
 } from "../../../lib/create/ruleExportModel";
 import { readPdfFont } from "../../../lib/server/pdfFonts";
 import exportCopy from "../../../messages/en/create/export.json";
@@ -66,6 +67,10 @@ describe("ruleExport", () => {
     );
     expect(exportPdfFilename(" a/b:c\\d\u0007 ")).toBe("a b c d Rule.pdf");
     expect(exportPdfFilename("???")).toBe("Rule Rule.pdf");
+    expect(exportZineFilename("Juniper Street Food Share")).toBe(
+      "Juniper Street Food Share zine.pdf",
+    );
+    expect(exportZineFilename("a/b")).toBe("a b zine.pdf");
   });
 
   it.each([
@@ -127,6 +132,149 @@ describe("ruleExport", () => {
     expect(md).toContain(
       "**Step-by-step instructions.** One.  \nTwo.\n\nThree.\n",
     );
+  });
+
+  it("RULE.md, Print and the PDF hold the sections people added to a value", () => {
+    const rule = {
+      ...source,
+      document: {
+        coreValues: [{ ...typed.document.coreValues[0], chipId: "care" }],
+        customMethodCardFieldBlocksById: {
+          care: [
+            {
+              kind: "text",
+              id: "b1",
+              blockTitle: "How we rest",
+              placeholderText: "Nobody works two Sundays.\n\nAsk for help.",
+            },
+            {
+              kind: "badges",
+              id: "b2",
+              blockTitle: "Where this applies",
+              options: ["Sunday share", "Members chat"],
+            },
+            {
+              kind: "upload",
+              id: "b3",
+              blockTitle: "Sign for the gate",
+              fileName: "rest-days.pdf",
+              assetUrl: "/api/uploads/11111111-1111-4111-8111-111111111111",
+            },
+            {
+              kind: "proportion",
+              id: "b4",
+              blockTitle: "Days off",
+              defaultPercent: 10,
+            },
+          ],
+        },
+      },
+    };
+    expect(buildRuleExportDocument(rule, origin).sections).toEqual([
+      {
+        title: "Values",
+        cards: [
+          {
+            title: "Care",
+            lines: [
+              { body: "We look after each other." },
+              { body: "We rest." },
+              { lead: "Signals of violation.", body: "Someone burns out." },
+              { lead: "How we rest.", body: "Nobody works two Sundays." },
+              { body: "Ask for help." },
+              {
+                lead: "Where this applies.",
+                body: "Sunday share, Members chat",
+              },
+              { lead: "Sign for the gate.", body: "rest-days.pdf" },
+              { lead: "Days off.", body: "10%" },
+            ],
+          },
+        ],
+      },
+    ]);
+    expect(exportStoredRuleAsMarkdown(rule, origin)).toContain(
+      [
+        "**Signals of violation.** Someone burns out.",
+        "**How we rest.** Nobody works two Sundays.",
+        "Ask for help.",
+        "**Where this applies.** Sunday share, Members chat",
+        "**Sign for the gate.** rest-days.pdf",
+        "**Days off.** 10%",
+      ].join("\n\n"),
+    );
+    expect(buildPrintableRuleHtmlDocument(rule, origin)).toContain(
+      "rest-days.pdf",
+    );
+  });
+
+  it("RULE.md, Print and the PDF name an added picture and its file", async () => {
+    const assetUrl = "/api/uploads/11111111-1111-4111-8111-111111111111";
+    const picture = (blockTitle: string, fileName?: string) => ({
+      kind: "upload",
+      id: blockTitle,
+      blockTitle,
+      fileName,
+      assetUrl,
+    });
+    const rule = {
+      ...source,
+      document: {
+        coreValues: [{ chipId: "care", label: "Care" }],
+        methodSelections: {
+          communication: [{ id: "shed", label: "Shed board", sections: {} }],
+        },
+        customMethodCardFieldBlocksById: {
+          care: [
+            picture("Sign for the gate", "gate.jpg"),
+            { ...picture("Old map"), assetUrl: `${assetUrl}.png` },
+          ],
+          shed: [
+            picture("Where it hangs", "shed door.png"),
+            // The name an unnamed picture gets when its Rule is edited.
+            picture("Old photo", "image.png"),
+          ],
+        },
+      },
+    };
+    expect(
+      buildRuleExportDocument(rule, origin).sections.map(({ cards }) => cards),
+    ).toEqual([
+      [
+        {
+          title: "Care",
+          lines: [
+            { lead: "Sign for the gate.", body: "gate.jpg" },
+            { lead: "Old map.", body: "" },
+          ],
+        },
+      ],
+      [
+        {
+          title: "Shed board",
+          lines: [
+            { lead: "Where it hangs.", body: "shed door.png" },
+            { lead: "Old photo.", body: "" },
+          ],
+        },
+      ],
+    ]);
+    const markdown = exportStoredRuleAsMarkdown(rule, origin);
+    expect(markdown).toContain(
+      "**Sign for the gate.** gate.jpg\n\n**Old map.**\n",
+    );
+    expect(markdown).toContain(
+      "**Where it hangs.** shed door.png\n\n**Old photo.**\n",
+    );
+    const print = buildPrintableRuleHtmlDocument(rule, origin);
+    expect(print).toContain("gate.jpg");
+    expect(print).toContain("Old map.");
+    for (const made of [markdown, print]) {
+      expect(made).not.toContain("image.png");
+      expect(made).not.toContain(assetUrl);
+    }
+    const pdf = await buildStoredRulePdfBytes(rule, origin, readPdfFont);
+    expect(Buffer.from(pdf).toString("latin1", 0, 5)).toBe("%PDF-");
   });
 
   it("RULE.md has front matter, takeaway, no Shared terms and no member names", () => {
@@ -260,6 +408,25 @@ describe("ruleExport", () => {
     const html = buildPrintableRuleHtmlDocument(agreed, origin);
     expect(html).toContain("Agreed 25 April 2027");
     expect(html).toContain("Show of hands at the April meeting.");
+  });
+
+  it.each([
+    ["25 April 2027", "Agreed 25 April 2027. Changed since then."],
+    [null, "Agreed. Changed since then."],
+  ])("says the Rule changed after the agreement of %s", (date, words) => {
+    const changed = {
+      ...source,
+      agreementRecorded: true,
+      agreementDate: date,
+      agreementHow: "By vote",
+      agreementChanged: true,
+    };
+    const md = exportStoredRuleAsMarkdown(changed, origin);
+    expect(md).toContain(`agreement: "${words}"`);
+    expect(md).toContain(`## Agreement\n\n${words}\n\nBy vote\n`);
+    expect(buildPrintableRuleHtmlDocument(changed, origin)).toContain(
+      `<p>${words}</p>`,
+    );
   });
 
   it("exports not-yet-agreed when recorded is false and fields are empty", () => {

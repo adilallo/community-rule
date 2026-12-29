@@ -14,7 +14,6 @@ function ContentLockupView({
   variant,
   linkText,
   linkHref,
-  linkInline,
   alignment,
   titleId,
   titleContent,
@@ -29,7 +28,7 @@ function ContentLockupView({
     linkText && linkHref ? (
       <NextLink
         href={linkHref}
-        className={`${linkClassName} ${linkInline ? "" : "w-fit self-start text-[length:var(--lockup-text)] leading-[var(--lockup-text-line)]"}`.trim()}
+        className={`${linkClassName} w-fit self-start text-[length:var(--lockup-text)] leading-[var(--lockup-text-line)]`}
       >
         {linkText}
       </NextLink>
@@ -64,7 +63,13 @@ function ContentLockupView({
           </div>
           {subtitle ? (
             variant === "ask" ? (
-              <p className={styles.subtitle}>{subtitle}</p>
+              <p
+                className={`${styles.subtitle} ${
+                  alignment === "left" ? "" : "mx-auto"
+                }`.trim()}
+              >
+                {subtitle}
+              </p>
             ) : (
               <h2 className={styles.subtitle}>{subtitle}</h2>
             )
@@ -82,7 +87,7 @@ function ContentLockupView({
                   id={titleId}
                   className={`${styles.title} ${
                     variant === "hero"
-                      ? "flex flex-col items-start md:gap-[var(--space-100)] lg:gap-0"
+                      ? "flex flex-col items-start"
                       : styles.titleContainer
                   }`}
                 >
@@ -107,12 +112,7 @@ function ContentLockupView({
             </div>
 
             {subtitle ? (
-              variant === undefined ? (
-                <p className={styles.subtitle}>
-                  {subtitle}
-                  {linkInline && link ? <> {link}</> : null}
-                </p>
-              ) : variant === "learn" ? (
+              variant === undefined || variant === "learn" ? (
                 <p className={styles.subtitle}>{subtitle}</p>
               ) : (
                 <h2 className={styles.subtitle}>{subtitle}</h2>
@@ -126,7 +126,7 @@ function ContentLockupView({
         </div>
       )}
 
-      {variant === undefined && !linkInline ? link : null}
+      {variant === undefined ? link : null}
       {buttons ? (
         <div className="flex flex-wrap items-start gap-[var(--space-300)]">
           {buttons}

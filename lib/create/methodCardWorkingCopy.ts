@@ -25,8 +25,12 @@ import {
 } from "./finalReviewChipPresets";
 import { CONSENSUS_DEFAULT_LEVEL, stepsWithShare } from "./consensusShare";
 import { withoutDecisionApproachKeyResourceLabels } from "./decisionApproachKeyResources";
-import { isEarlierAgreementText } from "./earlierLibraryWords";
+import {
+  earlierShareSentences,
+  isEarlierAgreementText,
+} from "./earlierLibraryWords";
 import { finishedDecisionSteps } from "./finishedCardWording";
+import { isLibrarySummary } from "./isLibrarySummary";
 import { foldCopiedOwnParts } from "./methodCardOwnParts";
 import {
   removeMethodCardFromFacetSelection,
@@ -36,6 +40,8 @@ import { reorderCustomMethodCardFieldBlocks } from "./reorderCustomMethodCardFie
 import {
   isCardAtThreeQuarters,
   OWN_PART_LABELS,
+  silenceCountsAsYes,
+  withoutConsensusLevelLine,
 } from "./ruleSectionsFromMethodSelections";
 
 export type MethodCardDetails =
@@ -115,6 +121,8 @@ export function methodCardConsensusLevel({
 }: Pick<MethodCardWorkingCopy, "cardId" | "details">): number | undefined {
   const saved =
     "consensusLevel" in details ? details.consensusLevel : undefined;
+  // It names no number and passes when no one objects.
+  if (silenceCountsAsYes(cardId)) return saved || 100;
   return (
     saved ??
     ("stepByStepInstructions" in details &&
@@ -215,19 +223,15 @@ export function visitMethodCardPart(
     : { ...copy, visitedPartIds: [...copy.visitedPartIds, partId] };
 }
 
-/**
- * Opens a card that is in the Rule with its saved words, a library card that
- * is not with empty text, and an unknown id as a new card of the community's own.
- */
-export function openMethodCardWorkingCopy(
+function openCopy(
   state: CreateFlowState,
   group: MethodFacetGroupKey,
   cardId: string,
+  unsaved: MethodCardDetails,
 ): MethodCardWorkingCopy {
   const { details, addedParts } = foldCopiedOwnParts(
     OWN_PART_LABELS[group],
-    detailsRecord(state, group)[cardId] ??
-      withoutText(PRESET_BY_GROUP[group](cardId)),
+    detailsRecord(state, group)[cardId] ?? unsaved,
     state.customMethodCardFieldBlocksById?.[cardId],
   );
   const meta = state.customMethodCardMetaById?.[cardId];
@@ -236,7 +240,7 @@ export function openMethodCardWorkingCopy(
     cardId,
     name: meta?.label ?? methodLabelFor(group, cardId),
     summary: meta?.supportText ?? methodSupportTextFor(group, cardId),
-    details: withOwnScopeTicked(details),
+    details: withoutConsensusLevelLine(withOwnScopeTicked(details)),
     addedParts,
     visitedPartIds: [],
   };
@@ -250,6 +254,38 @@ export function openMethodCardWorkingCopy(
     : copy;
 }
 
+/**
+ * A card as the Rule holds it. An old draft can name a card without its words,
+ * and those print nothing, so they stay empty here.
+ */
+export function savedMethodCard(
+  state: CreateFlowState,
+  group: MethodFacetGroupKey,
+  cardId: string,
+): MethodCardWorkingCopy {
+  return openCopy(
+    state,
+    group,
+    cardId,
+    withoutText(PRESET_BY_GROUP[group](cardId)),
+  );
+}
+
+/**
+ * Opens a card that is in the Rule with its saved words, a library card that
+ * is not with the library's words, and an unknown id as a new card of the
+ * community's own.
+ */
+export function openMethodCardWorkingCopy(
+  state: CreateFlowState,
+  group: MethodFacetGroupKey,
+  cardId: string,
+): MethodCardWorkingCopy {
+  return facetRow(group).selectionIds(state).includes(cardId)
+    ? savedMethodCard(state, group, cardId)
+    : openCopy(state, group, cardId, PRESET_BY_GROUP[group](cardId));
+}
+
 /** A card that is not in the library has no sentence known to be its share. */
 export function decisionStepsWithShare(
   cardId: string,
@@ -261,43 +297,14 @@ export function decisionStepsWithShare(
   const details = decisionApproachPresetFor(cardId);
   return stepsWithShare(steps, fromLevel, toLevel, {
     level: methodCardConsensusLevel({ cardId, details }) ?? 0,
-    // A copied Rule can hold the text as it was printed.
-    steps: [details.stepByStepInstructions, ...finishedDecisionSteps(cardId)],
+    // A copied Rule can hold the text as it was printed, and an older draft
+    // the library's earlier text.
+    steps: [
+      details.stepByStepInstructions,
+      ...finishedDecisionSteps(cardId),
+      ...earlierShareSentences(cardId),
+    ],
   });
-}
-
-/** Puts the library's stored text into the empty parts, or into one of them. */
-export function draftMethodCardParts(
-  copy: MethodCardWorkingCopy,
-  partId?: string,
-): MethodCardWorkingCopy {
-  const library = {
-    cardId: copy.cardId,
-    details: libraryDetails(copy.group, copy.cardId),
-  };
-  const libraryText = (id: string) => {
-    const text = partValue(library, id) as string;
-    // The first draft names the library's share, and the card may have another.
-    return id === "stepByStepInstructions"
-      ? decisionStepsWithShare(
-          copy.cardId,
-          text,
-          methodCardConsensusLevel(library) ?? 0,
-          methodCardConsensusLevel(copy) ?? 0,
-        )
-      : text;
-  };
-  const drafted = Object.fromEntries(
-    EDITOR_PART_ORDER[copy.group]
-      .filter((id) => partId === undefined || id === partId)
-      .filter(
-        (id) =>
-          typeof partValue(library, id) === "string" &&
-          !methodCardPartHasWords(copy, id),
-      )
-      .map((id) => [id, libraryText(id)]),
-  );
-  return { ...copy, details: { ...copy.details, ...drafted } };
 }
 
 /** Leaves the card as it is once it holds as many parts as the server saves. */
@@ -443,11 +450,10 @@ export function resetMethodCard(
   };
 }
 
-/** Parts left empty are not changes: nothing in them differs from the library. */
+/** An empty part is a change: the library's words can come back into it. */
 export function differsFromLibraryCard(copy: MethodCardWorkingCopy): boolean {
   if (!isCatalogMethodCardId(copy.cardId)) return false;
   const library = resetMethodCard(copy);
-  const drafted = draftMethodCardParts(copy);
   // Untouched text the library has changed since is not the community's change.
   const untouched = Object.entries(library.details).filter(([field]) =>
     isEarlierAgreementText(
@@ -458,9 +464,47 @@ export function differsFromLibraryCard(copy: MethodCardWorkingCopy): boolean {
     ),
   );
   return hasMethodCardChanged(library, {
-    ...drafted,
-    details: { ...drafted.details, ...Object.fromEntries(untouched) },
+    ...copy,
+    summary: isLibrarySummary(copy.group, copy.cardId, copy.summary)
+      ? library.summary
+      : copy.summary,
+    details: { ...copy.details, ...Object.fromEntries(untouched) },
   });
+}
+
+/**
+ * Whether a section still says what the library wrote. Moving the consensus
+ * level changes the number in the steps, not whose words they are.
+ */
+export function hasLibraryWords(
+  copy: MethodCardWorkingCopy,
+  partId: string,
+): boolean {
+  const { group, cardId } = copy;
+  if (!isCatalogMethodCardId(cardId)) return false;
+  const now = partValue(copy, partId);
+  if (isEarlierAgreementText(group, cardId, partId, now)) return true;
+  const library = resetMethodCard(copy);
+  const words = partValue(library, partId);
+  if (Array.isArray(now) && Array.isArray(words)) {
+    return now.length === words.length && now.every((w) => words.includes(w));
+  }
+  if (now === words) return true;
+  return (
+    partId === "stepByStepInstructions" &&
+    typeof now === "string" &&
+    typeof words === "string" &&
+    [words, ...finishedDecisionSteps(cardId)].some(
+      (steps) =>
+        now ===
+        decisionStepsWithShare(
+          cardId,
+          steps,
+          methodCardConsensusLevel(library) ?? 0,
+          methodCardConsensusLevel(copy) ?? 0,
+        ),
+    )
+  );
 }
 
 function withEntry<V>(
@@ -516,6 +560,32 @@ function withoutUntickedScopes(copy: MethodCardWorkingCopy): MethodCardDetails {
     : { ...details, applicableScope: [...selectedApplicableScope] };
 }
 
+/** A card that is changed, or added again, no longer keeps the words it was stored with. */
+function keepsStoredWords(
+  state: CreateFlowState,
+  copy: MethodCardWorkingCopy,
+): boolean {
+  const { group, cardId } = copy;
+  return (
+    facetRow(group).selectionIds(state).includes(cardId) &&
+    !hasMethodCardChanged(openMethodCardWorkingCopy(state, group, cardId), copy)
+  );
+}
+
+/** The copy leaves the line out, so it comes from the stored card. */
+function withStoredLevelLine(
+  state: CreateFlowState,
+  { group, cardId }: MethodCardWorkingCopy,
+  details: MethodCardDetails,
+): MethodCardDetails {
+  const stored = detailsRecord(state, group)[cardId];
+  return stored &&
+    "consensusLevelLine" in stored &&
+    stored.consensusLevelLine !== undefined
+    ? { ...details, consensusLevelLine: stored.consensusLevelLine }
+    : details;
+}
+
 /** Saves the copy into the Rule. A card not picked yet joins at the end. */
 export function commitMethodCard(
   state: CreateFlowState,
@@ -529,19 +599,27 @@ export function commitMethodCard(
     isCatalogMethodCardId(cardId) &&
     name === methodLabelFor(group, cardId) &&
     summary === methodSupportTextFor(group, cardId);
-  return cardPatch(
-    state,
-    {
-      group,
-      cardId,
-      details: withoutUntickedScopes(copy),
-      meta: keepsLibraryName
-        ? undefined
-        : { label: name, supportText: summary },
-      addedParts: addedParts.length > 0 ? [...addedParts] : undefined,
-    },
-    selectedIds.includes(cardId) ? selectedIds : [...selectedIds, cardId],
-  );
+  const isKept = keepsStoredWords(state, copy);
+  const details = withoutUntickedScopes(copy);
+  const keeping = state.cardsKeepingStoredWords;
+  return {
+    ...cardPatch(
+      state,
+      {
+        group,
+        cardId,
+        details: isKept ? withStoredLevelLine(state, copy, details) : details,
+        meta: keepsLibraryName
+          ? undefined
+          : { label: name, supportText: summary },
+        addedParts: addedParts.length > 0 ? [...addedParts] : undefined,
+      },
+      selectedIds.includes(cardId) ? selectedIds : [...selectedIds, cardId],
+    ),
+    ...(keeping?.[cardId] && !isKept
+      ? { cardsKeepingStoredWords: { ...keeping, [cardId]: false } }
+      : {}),
+  };
 }
 
 export function deselectMethodCard(

@@ -1,10 +1,10 @@
 import { NextRequest } from "next/server";
-import { renderToStaticMarkup } from "react-dom/server";
 import type { ReactElement } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ruleExportToken } from "../../lib/server/ruleExportToken";
 import { buildRuleStakeholderInviteMail } from "../../lib/server/ruleStakeholderInviteMail";
 import { RULE_VISIBILITY, type RuleVisibility } from "../../lib/ruleVisibility";
+import { pageMarkup } from "../utils/pageMarkup";
 
 const PEPPER = "test-pepper-16chars";
 const PLACE = "Quillhaven";
@@ -80,8 +80,11 @@ vi.mock("../../lib/server/db", () => ({
     },
     adminRuleReadLog: { create: async () => ({}) },
     $executeRaw: async () => 1,
-    $transaction: async (run: (_tx: unknown) => unknown) =>
-      run((await import("../../lib/server/db")).prisma),
+    $queryRaw: async () => [],
+    $transaction: async (work: unknown[] | ((_tx: unknown) => unknown)) =>
+      Array.isArray(work)
+        ? Promise.all(work)
+        : work((await import("../../lib/server/db")).prisma),
   },
 }));
 
@@ -157,7 +160,7 @@ function exportRule(format: string, query = "") {
 /** What the page sends: its HTML, and what it hands to browser components. */
 async function sent(page: Promise<unknown>) {
   const element = (await page) as ReactElement;
-  return `${renderToStaticMarkup(element)}${JSON.stringify(element.props)}`;
+  return `${pageMarkup(element)}${JSON.stringify(element.props)}`;
 }
 
 function expectNeither(output: string) {
@@ -204,9 +207,11 @@ beforeEach(() => {
     agreementRecordedAt: null,
     agreementDate: null,
     agreementHow: null,
+    agreementChanged: false,
     uneditedCopy: null,
     user: owner,
     stakeholders: [{ id: "st-1", email: invited.email, userId: invited.id }],
+    _count: { stakeholders: 1 },
   };
 });
 
@@ -225,13 +230,13 @@ describe("the place and the kind of community of a finished Rule", () => {
     expect(text).toContain("Solidarity");
   });
 
-  it("are left out of the invitation page, which keeps how to suggest changes", async () => {
+  it("are left out of the invitation page, as are older words for changes", async () => {
     getSessionUserMock.mockResolvedValue(invited);
     const page = (await InviteRulePage(invitePage)) as ReactElement<{
       document: Record<string, unknown>;
     }>;
     expectNeither(JSON.stringify(page.props));
-    expect(page.props.document.howToSuggestChanges).toBe("Email Maya");
+    expect(page.props.document).not.toHaveProperty("howToSuggestChanges");
     expectNeither(JSON.stringify(await inviteMetadata(invitePage)));
   });
 
@@ -300,6 +305,7 @@ describe("the place and the kind of community of a finished Rule", () => {
       origin: "https://communityrule.info",
       communityName: NAME,
       inviterEmail: owner.email,
+      agreement: { recorded: false, date: null, changed: false },
       summary: "We cook on Mondays.",
       document: stored.document as Record<string, unknown>,
     });
@@ -424,6 +430,7 @@ describe.each([
       expect(body.viewerIsOwner).toBe(true);
       const kept = { ...(stored.document as Record<string, unknown>) };
       delete kept.communityPlace;
+      delete kept.howToSuggestChanges;
       expect(body.rule.document).toEqual(kept);
       expect(kept).toMatchObject(rest);
     });
@@ -468,3 +475,120 @@ describe.each([
     });
   },
 );
+
+describe("added sections of what is not in the Rule", () => {
+  const FILE = "/api/uploads/550e8400-e29b-41d4-a716-446655440001";
+  const inRule = {
+    ecology: [
+      { kind: "text", id: "t1", blockTitle: "Who", placeholderText: "All" },
+    ],
+  };
+  let document: Record<string, unknown>;
+
+  const expectNoExtra = (value: unknown) => {
+    const text = typeof value === "string" ? value : JSON.stringify(value);
+    expect(text).not.toContain("tools-first");
+    expect(text).not.toContain(FILE);
+  };
+
+  beforeEach(() => {
+    const older = {
+      ...(stored.document as Record<string, unknown>),
+      coreValues: [{ chipId: "ecology", label: "Ecology" }],
+    };
+    document = { ...older, customMethodCardFieldBlocksById: inRule };
+    stored.document = {
+      ...older,
+      customMethodCardFieldBlocksById: {
+        ...inRule,
+        "tools-first": [
+          { kind: "upload", id: "u1", blockTitle: "Plan", assetUrl: FILE },
+        ],
+      },
+    };
+  });
+
+  it.each([
+    ["logged out", null],
+    ["logged in as someone else", stranger],
+    ["invited", invited],
+    ["a named admin", admin],
+    ["the owner", owner],
+  ])("are left out for a reader who is %s", async (_reader, user) => {
+    getSessionUserMock.mockResolvedValue(user);
+    const { rule } = await (await GET(request(), byId)).json();
+    expect(rule.document.customMethodCardFieldBlocksById).toEqual(inRule);
+    expectNoExtra(rule);
+    expectNoExtra(await sent(SharedRulePage(bySlug)));
+    // This page sends these two to pages of their own.
+    if (user !== invited && user !== owner) {
+      expectNoExtra(await sent(RulePage(byId)));
+    }
+  });
+
+  it("are left out of the invitation page", async () => {
+    getSessionUserMock.mockResolvedValue(invited);
+    const page = (await InviteRulePage(invitePage)) as ReactElement<{
+      document: Record<string, unknown>;
+    }>;
+    expect(page.props.document.customMethodCardFieldBlocksById).toEqual(inRule);
+    expectNoExtra(page.props);
+  });
+
+  it("are left out of a text export", async () => {
+    const token = `?t=${ruleExportToken("rule-1", PEPPER, 0)}`;
+    expectNoExtra(await (await exportRule("md", token)).text());
+  });
+
+  it("are left out of a copy made by an invited person, files included", async () => {
+    // An account may copy the same Rule once a minute.
+    getSessionUserMock.mockResolvedValue({ ...invited, id: "reader-sections" });
+    const res = await MAKE_COPY(
+      request("/make-copy", {
+        method: "POST",
+        body: JSON.stringify({ title: "Tuesday Kitchen" }),
+      }),
+      byId,
+    );
+    expect(res.status).toBe(200);
+    expectNoExtra(await res.text());
+    const copy = createMock.mock.calls[0][0].data.document;
+    expect(copy.customMethodCardFieldBlocksById).toEqual(inRule);
+    expectNoExtra(copy);
+    expectNoExtra(copyUploadsMock.mock.calls[0][0]);
+  });
+
+  it("are left out of the owner's own copy, files included", async () => {
+    getSessionUserMock.mockResolvedValue(owner);
+    const res = await DUPLICATE(
+      request("/duplicate", { method: "POST" }),
+      byId,
+    );
+    expect(res.status).toBe(200);
+    expectNoExtra(await res.text());
+    const copy = createMock.mock.calls[0][0].data.document;
+    expect(copy.customMethodCardFieldBlocksById).toEqual(inRule);
+    expect(copyUploadsMock).toHaveBeenCalledWith(copy);
+  });
+
+  it("are not stored when an old tab sends them, which is no edit", async () => {
+    stored.uneditedCopy = true;
+    getSessionUserMock.mockResolvedValue(owner);
+    const res = await PATCH(
+      request("", {
+        method: "PATCH",
+        body: JSON.stringify({
+          title: NAME,
+          summary: stored.summary,
+          document: stored.document,
+        }),
+      }),
+      byId,
+    );
+    expect(res.status).toBe(200);
+    const { data } = updateMock.mock.calls[0][0];
+    delete document.howToSuggestChanges;
+    expect(data.document).toEqual(document);
+    expect(data.uneditedCopy).not.toBe(false);
+  });
+});

@@ -12,18 +12,18 @@ function ParticipantArt() {
     >
       {/* eslint-disable @next/next/no-img-element -- decorative Figma shapes */}
       <img
-        src={getAssetPath("assets/shapes/about-participant-circles.svg")}
-        alt=""
-        width={282}
-        height={282}
-        className="absolute top-0 left-0 h-auto w-[52.2%]"
-      />
-      <img
         src={getAssetPath("assets/shapes/about-participant-rings.svg")}
         alt=""
         width={334}
         height={334}
         className="absolute top-[6.3%] left-[38.15%] h-auto w-[61.85%]"
+      />
+      <img
+        src={getAssetPath("assets/shapes/about-participant-circles.svg")}
+        alt=""
+        width={282}
+        height={282}
+        className="absolute top-0 left-0 h-auto w-[52.2%]"
       />
       <img
         src={getAssetPath("assets/shapes/about-participant-clover.svg")}
@@ -55,11 +55,11 @@ function ParticipantSelectionView({
           <div className="flex flex-col gap-4">
             <h2
               id="about-participant-heading"
-              className="font-bricolage-grotesque text-display-s text-[var(--color-content-default-primary)] md:text-heading-xl lg:text-heading-xxl"
+              className="section-title text-[var(--color-content-default-primary)]"
             >
               {heading}
             </h2>
-            <p className="font-inter text-paragraph-s text-[var(--color-content-default-tertiary)] md:text-paragraph-l">
+            <p className="body-text text-[var(--color-content-default-tertiary)]">
               {body}
             </p>
           </div>
@@ -68,7 +68,7 @@ function ParticipantSelectionView({
               {groups.map((group, index) => (
                 <li
                   key={group}
-                  className={`border-b border-[var(--color-border-default-secondary)] py-4 font-inter text-paragraph-xs text-[var(--color-content-default-primary)] md:text-paragraph-m ${
+                  className={`border-b border-[var(--color-border-default-secondary)] py-4 text-medium-paragraph text-[var(--color-content-default-primary)] ${
                     index === 0 ? "border-t" : ""
                   }`}
                 >
@@ -76,7 +76,7 @@ function ParticipantSelectionView({
                 </li>
               ))}
             </ul>
-            <p className="pt-6 font-inter text-paragraph-xxs text-[var(--color-content-default-tertiary)] md:text-paragraph-xs lg:text-paragraph-s">
+            <p className="pt-6 small-text text-[var(--color-content-default-tertiary)]">
               {footnote}
             </p>
           </div>

@@ -8,8 +8,9 @@ import type { CustomMethodCardFieldBlock } from "./customMethodCardFieldBlocks";
 import {
   PUBLISH_FALLBACK_OVERVIEW_CATEGORY,
   parseDocumentSectionsForDisplay,
-} from "./buildPublishPayload";
-import { resolveMethodPresetIdFromLabel } from "./buildFinalReviewCategories";
+} from "./documentSections";
+import { idsThatTakeTheNewId, resolveCoreValueId } from "./idAliases";
+import { resolveMethodPresetIdFromLabel } from "./methodPresetFromLabel";
 import {
   communicationPresetFor,
   conflictManagementPresetFor,
@@ -17,16 +18,19 @@ import {
   membershipPresetFor,
   mergeCoreValueDetailWithPresets,
 } from "./finalReviewChipPresets";
+import { isValueOwnSectionId } from "./methodCardWizardPrefill";
 import { RULE_SECTION_CATEGORY } from "./ruleSectionCategory";
 import {
   communityRuleEntryFromMethodChip,
   formatScopePayload,
+  labeledBlocksFromCustomMethodCardFieldBlocks,
   nonEmptyTrimmed,
   sectionFromCommunication,
   sectionFromConflict,
   sectionFromDecision,
   sectionFromMembership,
 } from "./ruleSectionsFromMethodSelections";
+import { inValuesStepOrder } from "./savedCoreValues";
 import {
   templateCategoryToGroupKey,
   type TemplateFacetGroupKey,
@@ -145,15 +149,16 @@ function valueEntry(
   title: string,
   meaning: string,
   signals: string,
+  addedSections: CustomMethodCardFieldBlock[] = [],
 ): CommunityRuleEntry {
-  if (signals.length === 0) return { title, body: meaning };
-  return {
-    title,
-    body: meaning,
-    blocks: [
-      { label: coreValuesMessages.detailModal.signalsLabel, body: signals },
-    ],
-  };
+  const blocks = labeledBlocksFromCustomMethodCardFieldBlocks(addedSections);
+  if (signals.length > 0) {
+    blocks.unshift({
+      label: coreValuesMessages.detailModal.signalsLabel,
+      body: signals,
+    });
+  }
+  return { title, body: meaning, ...(blocks.length > 0 ? { blocks } : {}) };
 }
 
 function enrichCoreValueEntryIfPlaceholder(
@@ -203,22 +208,48 @@ function sortSectionsCanonical(
 
 function sectionFromStoredCoreValues(
   raw: unknown,
+  customFieldBlocksById?: Record<string, CustomMethodCardFieldBlock[]>,
 ): CommunityRuleSection | null {
   if (!Array.isArray(raw) || raw.length === 0) return null;
-  const entries: CommunityRuleEntry[] = [];
+  const values: Array<{ id: string; label: string; entry: CommunityRuleEntry }> =
+    [];
+  // Any other value becomes the community's own once the Rule is saved again,
+  // and would then change its place.
+  const libraryIds = idsThatTakeTheNewId(
+    raw.map((row) => nonEmptyTrimmed(row?.chipId) ?? ""),
+    resolveCoreValueId,
+  );
   for (const row of raw) {
     if (!row || typeof row !== "object") continue;
     const o = row as Record<string, unknown>;
     const label = nonEmptyTrimmed(o.label);
     if (!label) continue;
+    const id = nonEmptyTrimmed(o.chipId) ?? "";
     const meaning =
       typeof o.meaning === "string" ? o.meaning.trim() : "";
     const signals =
       typeof o.signals === "string" ? o.signals.trim() : "";
-    entries.push(valueEntry(label, meaning, signals));
+    const savedBlocks =
+      typeof o.chipId === "string"
+        ? customFieldBlocksById?.[o.chipId]
+        : undefined;
+    values.push({
+      id: (libraryIds.has(id) && resolveCoreValueId(id)) || "",
+      label,
+      entry: valueEntry(
+        label,
+        meaning,
+        signals,
+        // Customize saves meaning and signals here too, so they would print twice.
+        savedBlocks?.filter((block) => !isValueOwnSectionId(block.id)),
+      ),
+    });
   }
-  if (entries.length === 0) return null;
-  return { categoryName: CAT_VALUES, entries };
+  if (values.length === 0) return null;
+  return {
+    categoryName: CAT_VALUES,
+    entries: inValuesStepOrder(values).map(({ entry }) => entry),
+  };
 }
 
 function parseMethodSelectionsLoose(
@@ -241,9 +272,9 @@ function parseCustomFieldBlocksByIdLoose(
  * Full `CommunityRule` sections for a published `document` JSON blob: validated
  * `document.sections` plus synthesized categories from `document.coreValues` and
  * `document.methodSelections` when those categories are not already present.
- * **Overview** sections (see `PUBLISH_FALLBACK_OVERVIEW_CATEGORY` in `buildPublishPayload`) from the publish fallback are dropped so the lockup
+ * **Overview** sections (see `PUBLISH_FALLBACK_OVERVIEW_CATEGORY` in `documentSections`) from the publish fallback are dropped so the lockup
  * header is the only intro; a core value's meaning is its **body** and its signals are a
- * labeled block under it.
+ * labeled block under it, followed by one for each section added to it.
  */
 export function parsePublishedDocumentForCommunityRuleDisplay(
   document: unknown,
@@ -264,7 +295,11 @@ export function parsePublishedDocumentForCommunityRuleDisplay(
 
   const extra: CommunityRuleSection[] = [];
 
-  const valuesSection = sectionFromStoredCoreValues(doc.coreValues);
+  const customFieldBlocksById = parseCustomFieldBlocksByIdLoose(doc);
+  const valuesSection = sectionFromStoredCoreValues(
+    doc.coreValues,
+    customFieldBlocksById,
+  );
   if (valuesSection && !seen.has(valuesSection.categoryName)) {
     extra.push(valuesSection);
     seen.add(valuesSection.categoryName);
@@ -273,7 +308,6 @@ export function parsePublishedDocumentForCommunityRuleDisplay(
   let displaySections = [...base, ...extra];
 
   const methodSelections = parseMethodSelectionsLoose(doc);
-  const customFieldBlocksById = parseCustomFieldBlocksByIdLoose(doc);
   if (methodSelections) {
     /**
      * `document.sections` can lag `document.methodSelections` (e.g. API responses

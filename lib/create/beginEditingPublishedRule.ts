@@ -1,8 +1,13 @@
 import type { CreateFlowState } from "../../app/(app)/create/types";
 import { buildPublishPayload } from "./buildPublishPayload";
-import { PUBLISHED_CUSTOM_RULE_SELECTION_KEYS } from "./customRuleFacets";
+import {
+  METHOD_FACET_API_SECTION_IDS,
+  PUBLISHED_CUSTOM_RULE_SELECTION_KEYS,
+} from "./customRuleFacets";
+import { methodLabelFor } from "./finalReviewChipPresets";
 import { createFlowStateHasAnswers, givenAnswers } from "./finishedAnswers";
-import { tidyHowToSuggestChanges } from "./howToSuggestChanges";
+import { withoutHowToSuggestChanges } from "./howToSuggestChanges";
+import { isLibrarySummary } from "./isLibrarySummary";
 import type { StoredLastPublishedRule } from "./lastPublishedRule";
 import {
   createFlowStateFromPublishedRule,
@@ -12,6 +17,12 @@ import {
   keepStoredTypeAndPlace,
   withoutPickedPlace,
 } from "./publishedRuleAnalytics";
+import {
+  silenceCountsAsYes,
+  withComparableLevelLines,
+  withoutConsensusLevelLine,
+} from "./ruleSectionsFromMethodSelections";
+import { withoutExtraSections } from "./withoutExtraSections";
 
 function sortedIds(value: unknown): string {
   if (!Array.isArray(value)) return "";
@@ -70,6 +81,59 @@ function pickedValues(rows: unknown): unknown {
     .sort();
 }
 
+/**
+ * Names and summaries the community wrote. A finished Rule does not hold the
+ * library's own summary, so it comes back as today's, whatever the draft holds.
+ */
+function ownNamesAndSummaries(
+  meta: CreateFlowState["customMethodCardMetaById"],
+): unknown {
+  return Object.fromEntries(
+    Object.entries(meta ?? {}).flatMap(([id, { label, supportText }]) => {
+      const deck = METHOD_FACET_API_SECTION_IDS.find((group) =>
+        methodLabelFor(group, id),
+      );
+      if (!deck || !isLibrarySummary(deck, id, supportText)) {
+        return [[id, { label, supportText }]];
+      }
+      return label === methodLabelFor(deck, id) ? [] : [[id, { label }]];
+    }),
+  );
+}
+
+/** On Lazy consensus no number and everyone are the same level. */
+function comparableDetails(id: string, details: unknown): unknown {
+  if (!silenceCountsAsYes(id) || !details || typeof details !== "object") {
+    return details;
+  }
+  const { consensusLevel } = details as { consensusLevel?: unknown };
+  return { ...details, consensusLevel: consensusLevel || 100 };
+}
+
+function comparableDocument(
+  document: Record<string, unknown>,
+): Record<string, unknown> {
+  const withLines = withComparableLevelLines(
+    withoutHowToSuggestChanges(withoutExtraSections(document)),
+  );
+  const selections = withLines.methodSelections as
+    | Record<string, unknown>
+    | null
+    | undefined;
+  const decisions = selections?.decisionApproaches;
+  if (!Array.isArray(decisions)) return withLines;
+  return {
+    ...withLines,
+    methodSelections: {
+      ...selections,
+      decisionApproaches: decisions.map((row) => ({
+        ...row,
+        sections: comparableDetails(row?.id, row?.sections),
+      })),
+    },
+  };
+}
+
 const SELECTION_KEYS = new Set<PropertyKey>(
   PUBLISHED_CUSTOM_RULE_SELECTION_KEYS,
 );
@@ -78,7 +142,23 @@ const SELECTION_KEYS = new Set<PropertyKey>(
 function comparable(key: string, value: unknown): unknown {
   if (SELECTION_KEYS.has(key)) return sortedIds(value);
   if (key === "coreValuesChipsSnapshot") return pickedValues(value);
-  if (key === "howToSuggestChanges") return tidyHowToSuggestChanges(value);
+  if (key === "customMethodCardMetaById") {
+    return ownNamesAndSummaries(
+      value as CreateFlowState["customMethodCardMetaById"],
+    );
+  }
+  if (key === "decisionApproachDetailsById") {
+    return Object.fromEntries(
+      Object.entries(
+        (value ?? {}) as NonNullable<
+          CreateFlowState["decisionApproachDetailsById"]
+        >,
+      ).map(([id, details]) => [
+        id,
+        comparableDetails(id, withoutConsensusLevelLine(details)),
+      ]),
+    );
+  }
   return typeof value === "string" ? value.trim() : value;
 }
 
@@ -113,7 +193,10 @@ export function publishedRuleWasMadeFrom(
       made.ok &&
       made.title === last.title.trim() &&
       trimmedText(made.summary) === trimmedText(last.summary) &&
-      sameCopy(made.document, last.document)
+      sameCopy(
+        comparableDocument(made.document),
+        comparableDocument(last.document),
+      )
     );
   } catch {
     return false;
@@ -170,14 +253,20 @@ export function publishedRuleSaveIsEdit(
     summary: trimmedText(summary),
     document:
       document && typeof document === "object"
-        ? { ...withoutPickedPlace(document), surfaceColor: undefined }
+        ? {
+            ...comparableDocument(
+              withoutPickedPlace(document) as Record<string, unknown>,
+            ),
+            surfaceColor: undefined,
+          }
         : document,
   });
   if (sameCopy(content(stored), content(saved))) return false;
   try {
     const untouched = buildPublishPayload(
       createFlowStateFromPublishedRule({
-        id: "",
+        // Without an id the values would come back under today's names.
+        id: "stored",
         title: saved.title,
         summary: stored.summary,
         document: stored.document as StoredLastPublishedRule["document"],
@@ -190,6 +279,29 @@ export function publishedRuleSaveIsEdit(
         document: keepStoredTypeAndPlace(untouched.document, stored.document),
       }),
       content(saved),
+    );
+  } catch {
+    return true;
+  }
+}
+
+/**
+ * True when saving this edit would change the finished Rule, its name included.
+ * An edit that cannot be saved yet, or cannot be compared, counts as changed.
+ */
+export function ruleEditHasChanges(
+  state: CreateFlowState,
+  stored: StoredLastPublishedRule,
+): boolean {
+  try {
+    const edit = buildPublishPayload(state);
+    return (
+      !edit.ok ||
+      edit.title !== stored.title.trim() ||
+      publishedRuleSaveIsEdit(stored, {
+        ...edit,
+        document: keepStoredTypeAndPlace(edit.document, stored.document),
+      })
     );
   } catch {
     return true;

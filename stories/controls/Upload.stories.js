@@ -22,6 +22,7 @@ export default {
     label: { control: { type: "text" } },
     hintText: { control: { type: "text" } },
     hasHelpIcon: { control: { type: "boolean" } },
+    buttonSize: { control: { type: "select" }, options: ["medium", "large"] },
     onClick: { action: "clicked" },
   },
   decorators: [

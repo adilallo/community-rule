@@ -15,6 +15,12 @@ import {
   readCopiedRuleIds,
 } from "../../lib/create/copiedRuleIds";
 import { takeAccountDeletedMessage } from "../../lib/accountDeletedMessage";
+import {
+  createFlowStateFromPublishedRule,
+  createFlowStateOpenedWithTodaysWords,
+} from "../../lib/create/publishedDocumentToCreateFlowState";
+import type { CreateFlowState } from "../../app/(app)/create/types";
+import { finishedRule, olderDecisionsRule } from "../fixtures/olderFinishedRule";
 import { testRouter } from "../mocks/navigation";
 import messages from "../../messages/en/index";
 
@@ -23,6 +29,8 @@ const fetchMyPublishedRules = vi.hoisted(() => vi.fn());
 const fetchServerDraftForProfile = vi.hoisted(() => vi.fn());
 const deleteAccount = vi.hoisted(() => vi.fn());
 const duplicatePublishedRule = vi.hoisted(() => vi.fn());
+const loadPublishedRuleDetail = vi.hoisted(() => vi.fn());
+const downloadStoredRuleAsMarkdown = vi.hoisted(() => vi.fn());
 
 vi.mock("../../lib/create/api", () => ({
   deleteAccount,
@@ -34,8 +42,14 @@ vi.mock("../../lib/create/api", () => ({
   fetchPublishedRuleDetail: vi.fn(),
   fetchServerDraftForProfile,
   logout: vi.fn(),
+  loadPublishedRuleDetail,
   requestEmailChange: vi.fn(),
   respondToPendingGuestClaims: vi.fn(),
+}));
+
+vi.mock("../../lib/create/ruleExport", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../lib/create/ruleExport")>()),
+  downloadStoredRuleAsMarkdown,
 }));
 
 afterEach(() => {
@@ -45,6 +59,8 @@ afterEach(() => {
   fetchServerDraftForProfile.mockReset();
   deleteAccount.mockReset();
   duplicatePublishedRule.mockReset();
+  loadPublishedRuleDetail.mockReset();
+  downloadStoredRuleAsMarkdown.mockReset();
   testRouter.push.mockReset();
   testRouter.refresh.mockReset();
 });
@@ -333,5 +349,82 @@ describe("Profile delete account, the export list", () => {
       within(dialog).getByRole("button", { name: "PDF of Tool Shed" }),
     ).toBeInTheDocument();
     expect(confirm).toBeDisabled();
+  });
+});
+
+describe("Profile delete account, a draft that changes a dated Rule", () => {
+  const older = olderDecisionsRule(0);
+  const draftState = createFlowStateOpenedWithTodaysWords(
+    older,
+  ) as CreateFlowState;
+  const storedWords = finishedRule(
+    createFlowStateFromPublishedRule(older) as CreateFlowState,
+  ).document;
+
+  async function downloadDraft() {
+    signedInProfile();
+    fetchServerDraftForProfile.mockResolvedValue({
+      hasDraft: true,
+      updatedAt: "2026-11-02T00:00:00.000Z",
+      state: draftState,
+    });
+    render(<ProfilePageClient />);
+    const user = userEvent.setup();
+    await user.click(
+      await screen.findByRole("button", {
+        name: messages.pages.profile.deleteAccount,
+      }),
+    );
+    const dialog = await screen.findByRole("dialog", {
+      name: messages.modals.deleteAccount.title,
+    });
+    const press = () =>
+      user.click(
+        within(dialog).getByRole("button", {
+          name: messages.modals.deleteAccount.exportMarkdownNamed.replace(
+            "{{title}}",
+            older.title,
+          ),
+        }),
+      );
+    await press();
+    return { dialog, press };
+  }
+
+  const downloaded = () =>
+    JSON.parse(
+      JSON.stringify(downloadStoredRuleAsMarkdown.mock.lastCall?.[0].document),
+    );
+
+  test("prints the Rule's own words, and nothing while they cannot be read", async () => {
+    loadPublishedRuleDetail.mockResolvedValueOnce({
+      ok: false,
+      reason: "failed",
+    });
+    const { dialog, press } = await downloadDraft();
+    await within(dialog).findByText(messages.pages.profile.actionError);
+    expect(downloadStoredRuleAsMarkdown).not.toHaveBeenCalled();
+
+    loadPublishedRuleDetail.mockResolvedValueOnce({
+      ok: true,
+      detail: { rule: older, viewerIsOwner: true },
+    });
+    await press();
+    await waitFor(() =>
+      expect(downloadStoredRuleAsMarkdown).toHaveBeenCalledTimes(1),
+    );
+    expect(downloaded()).toEqual(storedWords);
+  });
+
+  test("still downloads the draft when its Rule is gone", async () => {
+    loadPublishedRuleDetail.mockResolvedValue({
+      ok: false,
+      reason: "notFound",
+    });
+    await downloadDraft();
+    await waitFor(() =>
+      expect(downloadStoredRuleAsMarkdown).toHaveBeenCalledTimes(1),
+    );
+    expect(downloaded()).toEqual(finishedRule(draftState).document);
   });
 });

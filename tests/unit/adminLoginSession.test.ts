@@ -105,6 +105,7 @@ const privateRule = {
   agreementRecordedAt: null,
   agreementDate: null,
   agreementHow: null,
+  agreementChanged: false,
   user: { email: owner.email },
   stakeholders: [
     { id: "st-1", email: "reader@example.org", userId: "reader-1" },
@@ -276,13 +277,17 @@ beforeEach(() => {
     userId: owner.id,
     draftId: null,
     ruleId: "rule-1",
-    rule: { visibility: RULE_VISIBILITY.private },
+    rule: {
+      visibility: RULE_VISIBILITY.private,
+      document: { communityAvatarUrl: `/api/uploads/${UPLOAD_ID}` },
+    },
     draft: null,
   });
   writeMock.mockResolvedValue({
     agreementRecordedAt: new Date("2026-11-09T00:00:00.000Z"),
     agreementDate: null,
     agreementHow: null,
+    agreementChanged: false,
   });
   auditMock.mockResolvedValue({});
 });

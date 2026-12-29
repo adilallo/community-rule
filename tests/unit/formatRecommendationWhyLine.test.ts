@@ -24,7 +24,7 @@ describe("formatRecommendationWhyLine", () => {
         { ...emptyAnswers, mainKind: "workersCoop", size: "sixToTwelve" },
         copy,
       ),
-    ).toBe("Fits a worker co-op of 6 to 12 people");
+    ).toBe("Recommended. Fits a worker co-op of 6 to 12 people");
   });
 
   it("names a tenant union in the why line", () => {
@@ -38,7 +38,7 @@ describe("formatRecommendationWhyLine", () => {
         },
         copy,
       ),
-    ).toBe("Fits a tenant union of 13 to 100 people");
+    ).toBe("Recommended. Fits a tenant union of 13 to 100 people");
   });
 
   it("skips kind when the answer is Other", () => {
@@ -48,7 +48,7 @@ describe("formatRecommendationWhyLine", () => {
         { ...emptyAnswers, mainKind: "other", size: "thirteenToOneHundred" },
         copy,
       ),
-    ).toBe("Fits a community of 13 to 100 people");
+    ).toBe("Recommended. Fits a community of 13 to 100 people");
   });
 
   it("builds an added line from the setup answer", () => {

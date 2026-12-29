@@ -68,6 +68,8 @@ model MagicLinkToken {
   draftPayload Json?
   /// Hashed guest-publish claims from the browser that asked for this link.
   guestClaimHashes Json?
+  /// Files in `draftPayload` that this browser uploaded without a login.
+  draftUploadIds String[] @default([])
   createdAt    DateTime @default(now())
 
   @@index([email])
@@ -100,6 +102,10 @@ model PublishedRule {
   /// Hashed one-time secret so the publishing browser can claim this row on sign-in.
   /// Null for owned publishes and after a successful claim.
   claimTokenHash String? @unique
+  /// When a guest pressed the Finish these answers came from, by the browser's
+  /// clock. An older press can reach the server later and must not replace them.
+  /// Good only for that comparison: a clock can be wrong. No answer sends it.
+  finishPressedAt DateTime?
   /// Who can read this Rule. New rows start private.
   visibility     RuleVisibility @default(private)
   /// Catalog rows from seed (team Rule, pilots). Cleanup never deletes these,
@@ -136,6 +142,8 @@ model PublishedRule {
   agreementDate       String?
   /// Optional one line on how the community agreed.
   agreementHow        String?
+  /// The Rule changed after the community agreed. Recording the agreement again turns it off.
+  agreementChanged    Boolean   @default(false)
   /// Set when the owner deleted this Rule while invited people still wait for
   /// their PDF. It then has no owner, and is deleted with the last of its
   /// stakeholder rows. Anything that finds Rules without an owner must skip it.

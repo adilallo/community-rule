@@ -6,7 +6,7 @@ ones a Rule needs. The print page uses the Inter and Bricolage files.
 | Files | Source | License |
 | --- | --- | --- |
 | `Inter-*` | Inter, optical size 14. Copyright 2016 The Inter Project Authors (https://github.com/rsms/inter) | `OFL.txt` |
-| `Bricolage-700` | Bricolage Grotesque, optical size 24. Copyright 2022 The Bricolage Grotesque Project Authors (https://github.com/ateliertriay/bricolage) | `OFL.txt` |
+| `Bricolage-*` | Bricolage Grotesque, optical size 24. Copyright 2022 The Bricolage Grotesque Project Authors (https://github.com/ateliertriay/bricolage) | `OFL.txt` |
 | `Hangul` | Nanum Gothic. Copyright 2011 NHN Corporation. Font designed by Sandoll Communications Inc. | `OFL.txt` |
 | `Emoji` | Noto Emoji. Copyright 2013 Google LLC | `OFL.txt` |
 | `CJK` | Droid Sans Fallback Full. Digitized data copyright Google Corporation 2006 | `Apache-2.0.txt` |

@@ -1,6 +1,14 @@
 "use client";
 
-import { memo, useCallback, useEffect, useRef, useState } from "react";
+import {
+  memo,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
+import { searchDeckCards } from "../../../../lib/create/searchDeckCards";
 import { useMediaQuery } from "../../../hooks";
 import { CardStackView } from "./CardStack.view";
 import type { CardStackProps } from "./CardStack.types";
@@ -15,7 +23,7 @@ const isStuck = (tools: HTMLElement, list: HTMLElement) =>
  * Figma: "Utility / Card Stack" (19750:19149); canonical code under `cards/`.
  * A deck of {@link Selection} cards with an optional See all control,
  * ending on a tile for the community's own card. Decisions uses
- * `layout="singleStack"` beside its heading.
+ * `layout="singleStack"` beside its heading until See all.
  */
 const CardStackContainer = memo<CardStackProps>(
   ({
@@ -36,18 +44,20 @@ const CardStackContainer = memo<CardStackProps>(
     onWriteOwnCard,
     deckName = "",
     searchCopy,
+    focusSearchOnMount = false,
   }) => {
     const [internalExpanded, setInternalExpanded] = useState(false);
     const [internalSelectedIds, setInternalSelectedIds] = useState<string[]>(
       [],
     );
+    const [cameLate] = useState(loadingLabel !== "");
     const [searchQuery, setSearchQuery] = useState("");
     const [searchOpen, setSearchOpen] = useState(false);
     const mdUp = useMediaQuery("md");
     const listRef = useRef<HTMLDivElement>(null);
     const toolsRef = useRef<HTMLDivElement>(null);
     const searchButtonRef = useRef<HTMLButtonElement>(null);
-    const wasToggledRef = useRef(false);
+    const wasToggledRef = useRef(focusSearchOnMount);
     const wasOpenedOnPhoneRef = useRef(false);
 
     const expanded =
@@ -119,6 +129,20 @@ const CardStackContainer = memo<CardStackProps>(
             : []
           : internalSelectedIds;
 
+    // Undo can pick a card that the search hides. Before the browser paints,
+    // so the card is there for whoever gives it the focus.
+    const pickedRef = useRef(selectedIds);
+    useLayoutEffect(() => {
+      const before = pickedRef.current;
+      pickedRef.current = selectedIds;
+      const added = selectedIds.filter((id) => !before.includes(id));
+      if (!searchQuery || added.length === 0) return;
+      const found = searchDeckCards(cards, searchQuery);
+      if (added.some((id) => !found.some((card) => card.id === id))) {
+        handleSearchClose();
+      }
+    });
+
     const handleCardSelect = useCallback(
       (id: string) => {
         if (controlledOnCardSelect) {
@@ -146,6 +170,7 @@ const CardStackContainer = memo<CardStackProps>(
         compactCardIds={compactCardIds}
         className={className}
         loadingLabel={loadingLabel}
+        cameLate={cameLate}
         ownCard={ownCard}
         onWriteOwnCard={onWriteOwnCard}
         deckName={deckName}

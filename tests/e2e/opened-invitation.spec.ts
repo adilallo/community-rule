@@ -1,9 +1,10 @@
 import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
-import { PrismaClient } from "@prisma/client";
+import { PrismaClient, type Prisma } from "@prisma/client";
 import { hashSessionToken } from "../../lib/server/hash";
 import { onThrowawayDatabase } from "../utils/throwawayDatabase";
+import { baseline } from "./helpers";
 
 /**
  * One browser with an opened invitation and no login. Skipped unless
@@ -102,13 +103,19 @@ async function press(
   }).toPass();
 }
 
-async function makeCopy(page: Page) {
+async function makeCopy(page: Page, logo?: string) {
   const dialog = page.getByRole("dialog");
   await press(page, /^Make a copy/, () =>
     expect(dialog).toBeVisible({ timeout: 2000 }),
   );
-  await dialog.getByLabel("What is your community called?").fill(copyTitle());
-  await dialog.getByRole("button", { name: "Make a copy" }).click();
+  const name = dialog.getByLabel("What is your community called?");
+  await name.fill(copyTitle());
+  if (logo) {
+    await dialog.locator('input[type="file"]').setInputFiles(logo);
+    await name.press("Enter");
+  } else {
+    await dialog.getByRole("button", { name: "Make a copy" }).click();
+  }
   await page.waitForURL("**/create/completed?copied=1");
   await expect(page.getByText(copyTitle()).first()).toBeVisible();
   await page.waitForLoadState("networkidle");
@@ -122,8 +129,34 @@ async function downloaded(page: Page, start: () => Promise<void>) {
   };
 }
 
-/** Sends the open form, with no mail, and follows the link it asked for. */
-async function logInFromDialog(page: Page) {
+/** The account has a draft, so a link that carries one asks which to keep. */
+async function followLoginLink(
+  tab: Page,
+  nextPath: string,
+  draftPayload?: Prisma.InputJsonObject,
+) {
+  const token = randomUUID();
+  await prisma.magicLinkToken.create({
+    data: {
+      email: reader.email,
+      nextPath,
+      draftPayload,
+      tokenHash: hashSessionToken(token, pepper),
+      expiresAt: inAnHour(),
+    },
+  });
+  await tab.goto(`/login/confirm?token=${token}`);
+  await tab
+    .getByRole("button", {
+      name: draftPayload ? "Use the draft from the link" : "Continue",
+    })
+    .click();
+  await tab.waitForURL((url) => url.pathname === nextPath.split("?")[0]);
+  await tab.waitForLoadState("networkidle");
+}
+
+/** Sends the open form, with no mail, and follows the link it asked for in `tab`. */
+async function logInFromDialog(page: Page, tab = page) {
   const asked = page.waitForRequest("**/api/auth/magic-link/request");
   await page.route("**/api/auth/magic-link/request", (route) =>
     route.fulfill({ json: { ok: true } }),
@@ -131,24 +164,13 @@ async function logInFromDialog(page: Page) {
   await loginDialog(page)
     .getByRole("button", { name: "Send login link" })
     .click();
-  const { email, next } = (await asked).postDataJSON() as {
+  const { email, next, draft } = (await asked).postDataJSON() as {
     email: string;
     next: string;
+    draft?: Prisma.InputJsonObject;
   };
   expect(email).toBe(reader.email);
-  const token = randomUUID();
-  await prisma.magicLinkToken.create({
-    data: {
-      email,
-      nextPath: next,
-      tokenHash: hashSessionToken(token, pepper),
-      expiresAt: inAnHour(),
-    },
-  });
-  await page.goto(`/login/confirm?token=${token}`);
-  await page.getByRole("button", { name: "Continue" }).click();
-  await page.waitForURL((url) => url.pathname === next.split("?")[0]);
-  await page.waitForLoadState("networkidle");
+  await followLoginLink(tab, next, draft);
 }
 
 test("the Rule, Print, Download PDF and Make a copy work without a login", async ({
@@ -176,6 +198,25 @@ test("the Rule, Print, Download PDF and Make a copy work without a login", async
   await sheet.close();
 
   await makeCopy(page);
+  await expect(loginDialog(page)).toBeHidden();
+});
+
+test("a logo picked for the copy shows on it without a login", async ({
+  page,
+}) => {
+  // Pressed at once: the copy waits for the logo.
+  await makeCopy(page, "public/assets/marketing/avatar-1.png");
+  const { id } = await prisma.upload.findFirstOrThrow({
+    where: { rule: { title: copyTitle(), userId: reader.id } },
+  });
+  const logo = page
+    .locator(`img[src*="${id}"]`)
+    .filter({ visible: true })
+    .first();
+  await expect(logo).toBeVisible();
+  await expect
+    .poll(() => logo.evaluate((img: HTMLImageElement) => img.naturalWidth))
+    .toBeGreaterThan(0);
   await expect(loginDialog(page)).toBeHidden();
 });
 
@@ -283,4 +324,90 @@ test("Edit on the new copy asks for a login, and then opens the copy", async ({
   await page.waitForURL("**/create/edit-rule");
   await expect(page.getByText(copyTitle()).first()).toBeVisible();
   await expect(loginDialog(page)).toBeHidden();
+});
+
+for (const { what, where } of [
+  { what: "a copy", where: "the same tab" },
+  { what: "their own Rule", where: "a new tab" },
+]) {
+  test(`${what} is saved after a login in ${where} when the page took its owner for a guest`, async ({
+    page,
+  }) => {
+    const rules = () =>
+      prisma.publishedRule.findMany({
+        where: { title: { startsWith: copyTitle() } },
+        select: { id: true, title: true },
+      });
+    if (what === "a copy") {
+      await makeCopy(page);
+    } else {
+      await prisma.publishedRule.create({
+        data: { userId: reader.id, title: copyTitle(), document },
+      });
+    }
+    const [{ id }] = await rules();
+    await followLoginLink(page, `/create/completed?ruleId=${id}`);
+    await page.getByRole("button", { name: "Edit", exact: true }).click();
+    await page.waitForURL("**/create/edit-rule");
+    await page.waitForLoadState("networkidle");
+
+    const saveButton = (tab: Page) =>
+      tab.getByRole("button", { name: "Save changes" });
+    let refused = 0;
+    await page.route("**/api/auth/session", (route) => {
+      refused += 1;
+      return route.abort();
+    });
+    await page.reload({ waitUntil: "networkidle" });
+    await expect(saveButton(page)).toBeEnabled();
+    expect(refused).toBeGreaterThan(0);
+    await page.unroute("**/api/auth/session");
+
+    const changed = `${copyTitle()} changed`;
+    const dialog = page.getByRole("dialog");
+    await page.getByRole("button", { name: `Edit ${copyTitle()}` }).click();
+    await dialog.getByRole("textbox").fill(changed);
+    await dialog.getByRole("button", { name: "Save" }).click();
+    await expect(dialog).toBeHidden();
+
+    await page.context().clearCookies();
+    for (let time = 0; time < 2; time += 1) {
+      await saveButton(page).click();
+      await expect(loginDialog(page)).toBeVisible();
+      expect(await rules()).toEqual([{ id, title: copyTitle() }]);
+      if (time === 1) break;
+      await page.keyboard.press("Escape");
+      await expect(loginDialog(page)).toBeHidden();
+      await expect(page.getByText(changed).first()).toBeVisible();
+    }
+
+    await loginDialog(page).getByRole("textbox").fill(reader.email);
+    const tab =
+      where === "a new tab" ? await page.context().newPage() : page;
+    await logInFromDialog(page, tab);
+    await expect(tab.getByText(changed).first()).toBeVisible();
+    await saveButton(tab).click();
+    await tab.waitForURL("**/create/completed**");
+    expect(await rules()).toEqual([{ id, title: changed }]);
+  });
+}
+
+test("the logo's words stand on the line of the buttons' words", async ({
+  page,
+}) => {
+  const bar = page.getByRole("banner");
+  for (const [width, words] of [
+    [390, ["Profile"]],
+    [640, ["Make a copy", "Profile"]],
+    [1280, ["Make a copy", "Profile"]],
+  ] as const) {
+    await page.setViewportSize({ width, height: 800 });
+    const logoLine = await baseline(bar.getByText("CommunityRule"));
+    for (const word of words) {
+      const line = await baseline(bar.getByText(word, { exact: true }));
+      expect
+        .soft(Math.abs(line - logoLine), `${word} at ${width}`)
+        .toBeLessThan(1);
+    }
+  }
 });

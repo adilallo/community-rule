@@ -80,7 +80,6 @@ function TemplatesGrid({
       entries={entries}
       titleAs="h2"
       className="max-md:gap-[var(--space-200)]"
-      cardClassName="md:min-h-[286px]"
       hrefForTemplate={(slug) =>
         buildTemplateReviewHref(slug, { fromCreateWizard: fromFlow })
       }

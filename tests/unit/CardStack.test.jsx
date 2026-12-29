@@ -351,7 +351,25 @@ describe("CardStack Component", () => {
     expect(screen.getAllByText("RECOMMENDED")).toHaveLength(7);
   });
 
-  test("See all search filters the expanded single-stack", () => {
+  test("a deck put in a new place by See all takes the focus there", () => {
+    const { unmount } = render(
+      <CardStack cards={SAMPLE_CARDS} expanded={true} {...SEARCH} />,
+    );
+    expect(document.body).toHaveFocus();
+    unmount();
+
+    render(
+      <CardStack
+        cards={SAMPLE_CARDS}
+        expanded={true}
+        focusSearchOnMount
+        {...SEARCH}
+      />,
+    );
+    expect(screen.getByRole("button", { name: "Search" })).toHaveFocus();
+  });
+
+  test("rows become two columns with a search on See all", () => {
     render(
       <CardStack
         cards={SAMPLE_CARDS}
@@ -360,6 +378,10 @@ describe("CardStack Component", () => {
         {...SEARCH}
       />,
     );
+    expect(
+      screen.getByRole("button", { name: "Option A: Description A" })
+        .parentElement.parentElement,
+    ).toHaveClass("md:grid-cols-2");
 
     openSearch();
     type("Option B");

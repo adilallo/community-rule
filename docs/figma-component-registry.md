@@ -25,7 +25,7 @@ Quick map from the Figma file **Community Rule System** (`agv0VBLiBlcnSAaiAORgPR
 - **`InputLabel`** (standalone label + optional help asterisk/helpers) lives under **`type/InputLabel`** (Figma may still nest it under Utility in the file).
 - **Lines / rules:** use **`utility/Divider`** only (`content` \| `menu` × horizontal \| vertical). The old **`Separator`** component was removed; Figma aligns with Divider, not a second primitive.
 - **Create-flow chrome (`CreateFlowFooter`, `CreateFlowTopNav`)** lives next to **`Top`** / **`Footer`** under **`navigation/`** — wizard shell / step navigation, grouped with other nav-like components even though Figma files it under Utility.
-- **`Tag/`** — Figma **Card / Tag** (17861:22238). `variant` is `recommended`, `selected` or `outline`. Used by **`cards/Rule`** and **`cards/Selection`**.
+- **`Tag/`** — Figma **Card / Tag** (17861:22238). `variant` is `recommended` or `selected`. Used by **`cards/Rule`** and **`cards/Selection`**.
 - **Scrims / number indicators:** promote to shared **`utility`** primitives only when reuse is justified; otherwise keep local to screens.
 
 ## Button conventions (Figma “Button” canvas)
@@ -33,7 +33,7 @@ Quick map from the Figma file **Community Rule System** (`agv0VBLiBlcnSAaiAORgPR
 - **`buttons/Button/`** — **`Button.tsx`** + **`index.tsx`**. Variants (**filled**, **outline**, **ghost**) and **`palette`** / **`size`** align with **`lib/propNormalization`**. **`href`** renders an `<a>` when not disabled. `size` sets one size; the `button-xs…xl` utilities change it at a breakpoint, for example `size="small" className="md:button-m"`.
 - **Button / Action Group** has no package. Its buttons are composed in place, as in **`modals/ModalFooter`** and **`navigation/CreateFlowFooter`**.
 - **`buttons/Vertical/`** — icon above a label.
-- **Interaction:** hover and focus change color/border (or opacity/shadow on cards) — they must not scale the control, because that enlarges the label. Reserve `active:scale-[0.98]` for press. Same rule for nav items (`MenuItem`) and cards (`Mini`, `Icon`, article thumbnails).
+- **Interaction:** hover and focus change color, border, opacity or shadow, on a card never the opacity — they must not scale the control, because that enlarges the label. A press changes color too, never size. Times come from the `motion-*` classes in `app/tailwind.css`. A card, row or chip that is one press takes `card-edge` from there for its line, and `card-fill` when it has no picture. Same rule for nav items (`MenuItem`) and cards (`Mini`, `Icon`, article thumbnails).
 - **`buttons/InlineTextButton/`** — tertiary inline **`<button>`** (underline, inherited typography) for in-paragraph controls—**not** primary actions.
 
 ## Control conventions (Figma [“Control”](https://www.figma.com/design/agv0VBLiBlcnSAaiAORgPR/Community-Rule-System?node-id=5944-58611) canvas)
@@ -50,6 +50,7 @@ Inventory aligns with [**CR-104**](https://linear.app/community-rule/issue/CR-10
 | Switch Block (5944:60858) | **`Switch/`** | On is `on`. |
 | Incrementer (24951:35161), Incrementer Block (19883:13283) | **`Incrementer/`**, **`IncrementerBlock/`** | The **wizard progress bar** is **`progress/ProportionBar`** (Figma **Progress**, not `controls/`). Naming split is intentional until docs/product reconcile—see **CR-104** Naming table + [**CR-60**](https://linear.app/community-rule/issue/CR-60/control-incrementer). |
 | Upload (19855:13998) | **`Upload/`** | State is `state`: default, dragover, uploading, uploaded, disabled, error. |
+| Logo Upload (28853:425418) | **`LogoUpload/`** | `layout` is `panel` (logo step) or `field` (dialogs). Takes its `status` from `useLogoUpload`. |
 | Multi-select | **`MultiSelect/`** | Has Add Button and Has Form Header are `hasAddButton` and `hasFormHeader`. |
 | Chip | **`Chip/`** | Type is `type` (default, custom); Selected and Disabled are booleans. |
 | `.utility` / Segmented Picker | — | Prototype 3.1 only. Do not build. |
@@ -109,11 +110,11 @@ Inventory aligns with [**CR-104**](https://linear.app/community-rule/issue/CR-10
 | Figma (typical) | Code (`app/components/navigation/`) | Notes |
 | --- | --- | --- |
 | Navigation / Footer | **`Footer.tsx`** | Marketing site footer; single module at bucket root. |
-| Navigation / Top | **`Top/`** | **`Top.container.tsx`**, **`Top.view.tsx`**, **`Top.types.ts`**, **`index.tsx`**. **`TopWithPathname.tsx`** wraps **`Top`**: **`folderTop`** from pathname, session sync (**`initialSignedIn`** from server). |
+| Navigation / Top | **`Top/`** | **`Top.container.tsx`**, **`Top.view.tsx`**, **`Top.types.ts`**, **`index.tsx`**. **`TopWithPathname.tsx`** wraps **`Top`**: **`folderTop`** from pathname (colors and the yellow tab only: every page has the same layout), session sync (**`initialSignedIn`** from server). |
 | Navigation / **Menu**; Figma **`.utility/Menu Item`** | **`Menu.tsx`** + **`MenuItem/`** | **`Menu`** — plain wrapper; the surrounding **`nav`** carries the name and there are no menu roles. **`MenuItem/`** — a link with **`palette`**, **`size`**, **`selected`**; hover and focus are CSS. Sizes are the **`menu-item-xs…xl`** utilities, so one item can change size per viewport. |
 | (same Figma family; composable row) | **`NavigationItem/`** | Split package; rows inside **`Top`** and related shells. Overlap with “menu item” frames is **document-only** — do not assume 1:1 Figma node ↔ file without design. |
 | **Link** matrix | **`Link/`** | Figma 21861:21428. Next.js **`Link`** wrapper; `palette` `default` is for light surfaces and `inverse` for dark; used in nav and content (e.g. **`Rule`**). |
-| Section name menu, F8 choice A (28771:579938) | **`SectionBar/`** + **`SectionMenu/`** | One way to move around a long page. **`SectionBar`** is the 48px **`nav`** that sticks at the top with the name of the section being read; **`align`** and **`palette`** fit it to the page. **`SectionMenu`** is the name as a button and its dark menu, also used in each heading by **`CommunityRule`** with **`hasSectionMenu`**. On the finished Rule, the invited view, Press, Privacy, Terms and The kit. |
+| Section name menu, F8 choice A (28771:579938) | **`SectionBar/`** + **`SectionMenu/`** | One way to move around a long page. **`SectionBar`** is the 48px **`nav`** that sticks at the top with the name of the section being read; **`align`** and **`palette`** fit it to the page. **`SectionMenu`** is the name as a button and its dark menu, also used in each heading by **`CommunityRule`** with **`hasSectionMenu`**. On the finished Rule, the invited view, the example Rules, Press, Privacy, Terms and The kit. |
 | Create-flow top chrome (often **Utility** in Figma) | **`CreateFlowTopNav/`** | Wizard header; **`CreateFlowLayoutClient`**. |
 | Create-flow bottom chrome (often **Utility** in Figma) | **`CreateFlowFooter/`** | Wizard footer + **`ProportionBar`**; **`CreateFlowLayoutClient`**. |
 | App shell (not a DS atom) | **`ConditionalNavigation.tsx`**, **`ConditionalNavigationClient.tsx`**, **`SkipToContent.tsx`** | Server: session for first paint. Client: hide global **`Top`** on **`/create/*`** and **`/login`**; else **`TopWithPathname`**. Skip link in group layouts targets **`#main-content`**. **Tolerated `usePathname()`** — no new pathname-conditional chrome (**`routes.mdc`**). |

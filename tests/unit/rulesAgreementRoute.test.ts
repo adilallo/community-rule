@@ -68,6 +68,7 @@ describe("PATCH /api/rules/[id]/agreement", () => {
       agreementRecordedAt: null,
       agreementDate: null,
       agreementHow: null,
+      agreementChanged: false,
     });
     const res = await PATCH(
       new NextRequest("https://x.test/api/rules/r1/agreement", {
@@ -85,6 +86,7 @@ describe("PATCH /api/rules/[id]/agreement", () => {
           agreementRecordedAt: null,
           agreementDate: null,
           agreementHow: null,
+          agreementChanged: false,
         }),
       }),
     );
@@ -96,6 +98,7 @@ describe("PATCH /api/rules/[id]/agreement", () => {
       recorded: false,
       date: null,
       how: null,
+      changed: false,
     });
   });
 
@@ -111,6 +114,7 @@ describe("PATCH /api/rules/[id]/agreement", () => {
       agreementRecordedAt: new Date("2026-12-21T00:00:00.000Z"),
       agreementDate: "25 April 2027",
       agreementHow: null,
+      agreementChanged: false,
     });
     const res = await PATCH(
       new NextRequest("https://x.test/api/rules/r1/agreement", {

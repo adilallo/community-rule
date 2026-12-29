@@ -11,7 +11,7 @@ export default {
     docs: {
       description: {
         component:
-          "Tile-style control: vertical stack of icon and label with brand-primary border. Used for field-type pickers and similar compact grids.",
+          "Tile-style control: vertical stack of icon and label with a gray border. Used for field-type pickers and similar compact grids.",
       },
     },
   },

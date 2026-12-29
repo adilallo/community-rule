@@ -21,6 +21,21 @@ function currentMark(): unknown {
   return window.history.state?.createFlowDialog;
 }
 
+/**
+ * Opens a page from a page whose entry for Back is still there. The page takes
+ * that entry's place, or Back would stop at it on the way out.
+ */
+export function openInPlaceOfDialog(
+  router: {
+    push: (_href: string) => void;
+    replace: (_href: string) => void;
+  },
+  href: string,
+): void {
+  if (currentMark() === undefined) router.push(href);
+  else router.replace(href);
+}
+
 function onPopState() {
   const wasWaiting = answerLimit !== null;
   if (answerLimit !== null) clearTimeout(answerLimit);

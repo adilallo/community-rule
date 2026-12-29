@@ -69,6 +69,7 @@ describe("CreateFlowTopNav (behavioral tests)", () => {
   it.each([
     ["Download Markdown", "markdown"],
     ["Download PDF", "pdf"],
+    ["Download zine", "zine"],
     ["Print", "print"],
   ] as const)(
     "opens export menu and calls onSelectExportFormat for %s",
@@ -218,6 +219,8 @@ describe("CreateFlowTopNav Export menu keys", () => {
     const { user } = await openMenu();
     expect(item("Download PDF")).toHaveFocus();
     await user.keyboard("{ArrowDown}");
+    expect(item("Download zine")).toHaveFocus();
+    await user.keyboard("{ArrowDown}");
     expect(item("Download Markdown")).toHaveFocus();
     await user.keyboard("{End}");
     expect(item("Print")).toHaveFocus();
@@ -248,7 +251,7 @@ describe("CreateFlowTopNav Export menu keys", () => {
       expect(trigger).toHaveFocus(),
     );
     await user.keyboard("{ArrowDown}{Enter}");
-    expect(onSelectExportFormat).toHaveBeenCalledWith("markdown");
+    expect(onSelectExportFormat).toHaveBeenCalledWith("zine");
     expect(onSelectExportFormat).toHaveBeenCalledTimes(1);
   });
 });

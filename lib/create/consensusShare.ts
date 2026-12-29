@@ -266,13 +266,16 @@ function atLeast(level: number, sign = false): string {
     : copy.atLeast.replace("{share}", amount);
 }
 
-/** The sentence the finished Rule prints. */
+/**
+ * The sentence the finished Rule prints. `sentence` is for an agreement that
+ * counts something other than members, such as tokens.
+ */
 export function consensusSentence(
   level: number,
   silenceCountsAsYes = false,
+  sentence = silenceCountsAsYes ? copy.silentSentence : copy.sentence,
 ): string {
   if (level === 0) return copy.noNumber;
-  const sentence = silenceCountsAsYes ? copy.silentSentence : copy.sentence;
   return capitalized(sentence.replace("{share}", atLeast(level)));
 }
 
@@ -354,7 +357,7 @@ function wordsWithShare(words: string, from: number, to: number): string {
 }
 
 /** Ends at a stop before a space, so not inside "$1.50", or with the line. */
-const SENTENCE = /\S.*?(?:[.!?]+(?=\s|$)|(?!.))/g;
+export const SENTENCE = /\S.*?(?:[.!?]+(?=\s|$)|(?!.))/g;
 
 const sameSpaces = (words: string) => words.trim().replace(/\s+/g, " ");
 
@@ -390,10 +393,13 @@ export function stepsWithShare(
       (sentence) => moved.get(sameSpaces(sentence)) ?? sentence,
     );
   }
-  // Half or less is a turnout, not a share that settles a question.
+  // Half or less is a turnout, not a share that settles a question. "When
+  // three or fewer members vote, all of them" is the same share, counted out.
   const isOneQuestion =
     moved.size > 0 &&
     library.steps
+      .flatMap((text) => text.match(SENTENCE) ?? [])
+      .filter((sentence) => !/\bor fewer\b/i.test(sentence))
       .flatMap(namedShares)
       .every(({ level }) => level === library.level || level <= 50);
   const mentions = namedShares(steps).filter(

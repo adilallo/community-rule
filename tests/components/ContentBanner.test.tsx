@@ -79,14 +79,12 @@ describe("ContentBanner", () => {
       <ContentBanner
         post={{
           ...mockPost,
-          slug: "digital-mediation-and-the-death-of-nuance",
+          slug: "sample-article",
           frontmatter: {
             ...mockPost.frontmatter,
             thumbnail: {
-              vertical:
-                "digital-mediation-and-the-death-of-nuance-vertical.svg",
-              horizontal:
-                "digital-mediation-and-the-death-of-nuance-horizontal.svg",
+              vertical: "sample-article-vertical.svg",
+              horizontal: "sample-article-horizontal.svg",
             },
           },
         }}
@@ -106,7 +104,7 @@ describe("ContentBanner", () => {
     );
     expect(horizontalBackground?.querySelector("img")).toHaveAttribute(
       "src",
-      "/content/blog/digital-mediation-and-the-death-of-nuance-horizontal.svg",
+      "/content/blog/sample-article-horizontal.svg",
     );
 
     const sectionBackground = container.querySelector(
@@ -120,7 +118,7 @@ describe("ContentBanner", () => {
     );
     expect(sectionBackground?.querySelector("img")).toHaveAttribute(
       "src",
-      "/content/blog/digital-mediation-and-the-death-of-nuance-section.svg",
+      "/content/blog/sample-article-section.svg",
     );
 
     const copyColumn = container.querySelector('[data-node-id="19189:9010"]');
@@ -152,15 +150,11 @@ describe("ContentBanner", () => {
     });
     expect(link).toHaveAttribute("href", "/use-cases/mutual-aid-colorado/rule");
     expect(container.querySelector(".pointer-events-none")).toBeNull();
-    expect(link.querySelector("img")).toHaveClass(
-      "md:max-lg:bg-[var(--color-gray-000)]",
-    );
+    // The logo sits on the banner's color at every width, never on white.
+    expect(link.querySelector("img")?.className).not.toMatch(/bg-|brightness/);
   });
 
-  it.each([
-    ["a disc", true],
-    ["a square", false],
-  ])("puts a story logo on %s of white when iconRound is %s", (_, round) => {
+  it("puts nothing white behind a white story logo", () => {
     render(
       <ContentBanner
         post={mockPost}
@@ -168,9 +162,9 @@ describe("ContentBanner", () => {
         rulePreview={{
           title: "Sample Operating Manual",
           description: "Governance preview for the case study.",
-          backgroundColor: "bg-[var(--color-surface-invert-brand-lavender)]",
+          backgroundColor: "bg-[var(--color-surface-default-brand-mutual-aid)]",
           iconPath: "assets/case-study/case-study-mutual-aid.svg",
-          iconRound: round,
+          iconWhite: true,
           href: "/use-cases/mutual-aid-colorado/rule",
         }}
       />,
@@ -179,7 +173,8 @@ describe("ContentBanner", () => {
     const logo = screen
       .getByRole("link", { name: /view sample operating manual/i })
       .querySelector("img");
-    expect(logo?.classList.contains("md:max-lg:rounded-full")).toBe(round);
+    expect(logo?.className).not.toMatch(/bg-|brightness/);
+    expect(logo).toHaveClass("print:invert");
   });
 
   it("renders useCase variant with ContentContainer copy and rule preview", () => {
@@ -201,14 +196,10 @@ describe("ContentBanner", () => {
       name: "Test Article",
     });
     expect(title).toBeInTheDocument();
-    expect(title).toHaveClass(
-      "text-xx-small-display",
-      "lg:text-medium-display",
-    );
-    expect(title).not.toHaveClass("xl:text-x-large-display");
+    expect(title).toHaveClass("section-title");
     expect(screen.getByText("Sample Operating Manual")).toBeInTheDocument();
     const copyColumn = container.querySelector('[data-node-id="19189:9171"]');
-    expect(copyColumn).toHaveClass("max-w-[189px]", "lg:max-w-[368px]");
+    expect(copyColumn).toHaveClass("lg:max-w-[368px]");
     expect(copyColumn).not.toHaveClass("max-w-[365px]");
     const copyLockup = title.closest("div.relative.z-20");
     expect(copyLockup).toHaveStyle({ width: "100%" });
@@ -225,8 +216,10 @@ describe("ContentBanner", () => {
     );
     expect(
       screen.getByRole("heading", { level: 1, name: "Test Article" }),
-    ).toBeInTheDocument();
-    expect(screen.getByText("Test description")).toBeInTheDocument();
+    ).toHaveClass("section-title");
+    expect(screen.getByText("Test description")).toHaveClass(
+      "text-medium-paragraph",
+    );
     expect(screen.queryByText("Test Author")).not.toBeInTheDocument();
 
     const art = container.querySelector("img");

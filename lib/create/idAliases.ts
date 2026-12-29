@@ -1,8 +1,8 @@
 import type { CreateFlowState } from "../../app/(app)/create/types";
 import idAliasesFile from "../../data/create/customRule/_idAliases.json";
-import coreValuesMessages from "../../messages/en/create/customRule/coreValues.json";
 import type { DeckId } from "./deckTypes";
 import { DECK_IDS } from "./deckTypes";
+import { SAVED_CORE_VALUES } from "./savedCoreValues";
 
 type MovedTo = { deck: string; id: string };
 type MethodAlias =
@@ -22,7 +22,7 @@ type IdAliasesFile = {
 const aliases = idAliasesFile as IdAliasesFile;
 
 const CORE_VALUE_LABEL_BY_ID = new Map(
-  coreValuesMessages.values.map((value) => [value.id, value.label]),
+  SAVED_CORE_VALUES.map((value) => [value.id, value.label]),
 );
 
 function isDeckId(value: string): value is DeckId {
@@ -56,6 +56,19 @@ export function resolveCoreValueId(id: string): string | null {
     return aliases.coreValues.oldPositionToNewId[id] ?? null;
   }
   return id;
+}
+
+/** Ids whose card or value already goes by its new id, or is the first to get it. */
+export function idsThatTakeTheNewId(
+  ids: readonly string[],
+  newIdOf: (_id: string) => string | null,
+): Set<string> {
+  const takenBy = new Map<string, string>();
+  for (const id of ids) {
+    const next = newIdOf(id);
+    if (next && (next === id || !takenBy.has(next))) takenBy.set(next, id);
+  }
+  return new Set(takenBy.values());
 }
 
 /**
