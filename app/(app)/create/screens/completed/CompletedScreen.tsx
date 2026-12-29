@@ -381,7 +381,7 @@ export function CompletedScreen() {
                 className={`relative flex min-w-0 flex-col lg:-mx-[var(--space-400)] lg:px-[var(--space-400)] tall:lg:h-full tall:lg:overflow-y-auto tall:lg:overflow-x-hidden ${CREATE_FLOW_SCROLL_REGION_CLASS}`}
               >
                 <div
-                  className="pointer-events-none sticky top-0 z-10 hidden h-5 shrink-0 bg-gradient-to-b from-[var(--section-surface)]/55 from-0% via-[var(--section-surface)]/20 via-50% to-transparent tall:lg:block"
+                  className="pointer-events-none sticky top-0 z-10 hidden h-5 shrink-0 bg-[var(--section-surface)] [mask-image:linear-gradient(rgb(0_0_0/55%),rgb(0_0_0/20%)_50%,transparent)] tall:lg:block"
                   aria-hidden
                 />
                 <div
