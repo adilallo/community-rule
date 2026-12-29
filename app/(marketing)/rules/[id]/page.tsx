@@ -13,6 +13,7 @@ import {
   robotsForPublishedRule,
   routeMetadata,
 } from "../../../../lib/siteMetadata";
+import { RuleReaderAgreement } from "../../../(app)/_components/RuleReaderAgreement";
 import CommunityLogo from "../../../components/asset/CommunityLogo";
 import { RuleColumns } from "../../../components/type/CommunityRule/RuleColumns";
 
@@ -77,7 +78,8 @@ export default async function PublicRuleDetailPage({ params }: PageProps) {
     }
     notFound();
   }
-  const { rule, viewerIsOwner, viewerIsInvited } = resolved;
+  const { rule, viewerIsOwner, viewerIsInvited, hasMaker, agreement } =
+    resolved;
 
   if (viewerIsOwner) {
     redirect(createCompletedPath({ ruleId: rule.id }));
@@ -110,6 +112,11 @@ export default async function PublicRuleDetailPage({ params }: PageProps) {
             src={communityLogoUrl(document?.communityAvatarUrl)}
             name={rule.title}
           />
+        }
+        agreement={
+          hasMaker || agreement.recorded ? (
+            <RuleReaderAgreement title={rule.title} agreement={agreement} />
+          ) : undefined
         }
         sections={sections}
         hasPageScroll

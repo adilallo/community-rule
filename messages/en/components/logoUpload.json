@@ -1,5 +1,7 @@
 {
   "_comment": "Figma Control / Logo Upload (28853:425418).",
+  "fieldLabel": "Add a logo",
+  "fieldHint": "Optional. A simple logo or graphic works best.",
   "upload": "Upload",
   "replace": "Replace",
   "cancel": "Cancel",

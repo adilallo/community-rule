@@ -6,6 +6,9 @@ const createRuleMock = vi.fn();
 const deleteRuleMock = vi.fn();
 const getSessionUserMock = vi.fn();
 const countMock = vi.fn();
+const findUploadsMock = vi.fn();
+const linkUploadsMock = vi.fn();
+const browserHoldsUploadGrantMock = vi.fn();
 let isInviteSession = false;
 
 vi.mock("../../lib/server/env", () => ({
@@ -23,7 +26,12 @@ vi.mock("../../lib/server/session", () => ({
 vi.mock("../../lib/server/db", () => ({
   prisma: {
     $executeRaw: async () => 1,
-    $transaction: (writes: unknown[]) => Promise.all(writes),
+    $transaction: async (save: (_tx: unknown) => unknown) =>
+      save((await import("../../lib/server/db")).prisma),
+    upload: {
+      findMany: (...args: unknown[]) => findUploadsMock(...args),
+      updateMany: (...args: unknown[]) => linkUploadsMock(...args),
+    },
     ruleStakeholder: {
       findFirst: (...args: unknown[]) => findFirstStakeholderMock(...args),
     },
@@ -41,6 +49,10 @@ vi.mock("../../lib/server/uploads/copyNamedUploads", () => ({
   ),
 }));
 
+vi.mock("../../lib/server/uploads/uploadGrantCookie", () => ({
+  browserHoldsUploadGrant: () => browserHoldsUploadGrantMock(),
+}));
+
 import { POST } from "../../app/api/rules/[id]/make-copy/route";
 import { pruneRateLimitKeys } from "../../lib/server/rateLimit";
 import { openFilesToInviteSession } from "../../lib/server/session";
@@ -51,6 +63,10 @@ const routeCtx = { params: Promise.resolve({ id: "rule-1" }) };
 
 beforeEach(() => {
   isInviteSession = false;
+  findUploadsMock.mockReset().mockResolvedValue([]);
+  linkUploadsMock.mockReset().mockResolvedValue({ count: 1 });
+  browserHoldsUploadGrantMock.mockReset().mockResolvedValue(false);
+  vi.mocked(openFilesToInviteSession).mockReset();
   findFirstStakeholderMock.mockReset();
   createRuleMock.mockReset();
   deleteRuleMock.mockReset();
@@ -165,6 +181,7 @@ describe("POST /api/rules/[id]/make-copy", () => {
       sourceRuleId: "rule-1",
       destRuleId: "rule-copy",
       userId: viewer.id,
+      except: [],
     });
   });
 
@@ -275,6 +292,127 @@ describe("POST /api/rules/[id]/make-copy", () => {
     );
     expect(res.status).toBe(500);
     expect(deleteRuleMock).toHaveBeenCalledWith({ where: { id: "rule-copy" } });
+  });
+
+  describe("with a logo", () => {
+    const LOGO = "550e8400-e29b-41d4-a716-446655440000";
+    const logoUrl = `/api/uploads/${LOGO}`;
+    const sections = [{ categoryName: "Values", entries: [] }];
+    const makeCopy = (communityAvatarUrl = logoUrl) =>
+      POST(
+        new NextRequest("https://x.test/api/rules/rule-1/make-copy", {
+          method: "POST",
+          body: JSON.stringify({ title: "New group", communityAvatarUrl }),
+          headers: { "content-type": "application/json" },
+        }),
+        routeCtx,
+      );
+    const file = (row: object = {}) => ({
+      id: LOGO,
+      userId: null,
+      draftId: null,
+      ruleId: null,
+      ...row,
+    });
+
+    beforeEach(() => {
+      findFirstStakeholderMock.mockResolvedValue({
+        id: "st-1",
+        rule: {
+          id: "rule-1",
+          title: "Juniper Street Food Share",
+          userId: "owner-1",
+          document: {
+            sections,
+            communityAvatarUrl: "/api/uploads/the-other-logo",
+          },
+        },
+      });
+      createRuleMock.mockImplementation(async ({ data }) => ({
+        ...data,
+        id: "rule-copy",
+      }));
+    });
+
+    it.each([
+      ["this browser uploaded", true, file(), true],
+      ["this account uploaded", false, file({ userId: viewer.id }), false],
+    ])(
+      "puts a logo %s on the copy",
+      async (_name, isInvitation, row, hasGrant) => {
+        isInviteSession = isInvitation;
+        browserHoldsUploadGrantMock.mockResolvedValue(hasGrant);
+        findUploadsMock.mockResolvedValue([row]);
+        const res = await makeCopy();
+        expect(res.status).toBe(200);
+        const document = { sections, communityAvatarUrl: logoUrl };
+        expect(createRuleMock.mock.calls[0][0].data.document).toEqual(document);
+        const body = await res.json();
+        expect(body.rule.document).toEqual(document);
+        expect(body).not.toHaveProperty("logoRemoved");
+        expect(copyNamedUploadsForRule).toHaveBeenCalledWith(
+          expect.objectContaining({ except: [LOGO] }),
+        );
+        expect(linkUploadsMock).toHaveBeenCalledWith(
+          expect.objectContaining({
+            data: expect.objectContaining({ ruleId: "rule-copy" }),
+          }),
+        );
+        if (isInvitation) {
+          expect(openFilesToInviteSession).toHaveBeenCalledExactlyOnceWith([
+            LOGO,
+          ]);
+        }
+      },
+    );
+
+    it.each([
+      ["is gone", null, true],
+      ["another browser uploaded", file(), false],
+      ["another account uploaded", file({ userId: "user-9" }), true],
+      // Opening an invitation is no login, so it does not reach the account.
+      ["the invited account uploaded", file({ userId: viewer.id }), true],
+      ["another Rule shows", file({ ruleId: "rule-9" }), true],
+      ["a draft holds", file({ draftId: "draft-9" }), true],
+    ])(
+      "makes the copy without a logo that %s, and keeps the file closed",
+      async (_name, row, hasGrant) => {
+        isInviteSession = true;
+        browserHoldsUploadGrantMock.mockResolvedValue(hasGrant);
+        findUploadsMock.mockResolvedValue(row ? [row] : []);
+        const res = await makeCopy();
+        expect(res.status).toBe(200);
+        const body = await res.json();
+        expect(body.logoRemoved).toBe(true);
+        expect(body.rule.document).toEqual({ sections });
+        expect(createRuleMock.mock.calls[0][0].data.document).toEqual({
+          sections,
+        });
+        expect(linkUploadsMock).not.toHaveBeenCalled();
+        expect(openFilesToInviteSession).toHaveBeenCalledExactlyOnceWith([]);
+      },
+    );
+
+    it("leaves the logo free for another try when the files cannot be copied", async () => {
+      browserHoldsUploadGrantMock.mockResolvedValue(true);
+      findUploadsMock.mockResolvedValue([file()]);
+      vi.mocked(copyNamedUploadsForRule).mockRejectedValueOnce(
+        new Error("persist failed"),
+      );
+      expect((await makeCopy()).status).toBe(500);
+      expect(linkUploadsMock).not.toHaveBeenCalled();
+      expect(await (await makeCopy()).json()).toMatchObject({
+        rule: { document: { communityAvatarUrl: logoUrl } },
+      });
+    });
+
+    it.each(["https://example.test/a.png", "/api/uploads/../session", "/x"])(
+      "refuses %s as a logo",
+      async (address) => {
+        expect((await makeCopy(address)).status).toBe(400);
+        expect(createRuleMock).not.toHaveBeenCalled();
+      },
+    );
   });
 
   describe("the wait of a minute between two copies", () => {

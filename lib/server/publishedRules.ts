@@ -60,6 +60,8 @@ export type ReadablePublishedRule = {
   shareSlug: string | null;
   /** Set only for the owner. Anyone can open a featured Rule, so never widen this. */
   ownerEmail?: string | null;
+  /** False for a Rule from the seed: nobody is there to say when it was agreed. */
+  hasMaker: boolean;
   agreement: RuleAgreement;
 };
 
@@ -169,6 +171,7 @@ async function resolveAccessForRow(opts: {
     ...(viewerIsOwner
       ? { ownerEmail: row.user?.email.trim().toLowerCase() ?? null }
       : {}),
+    hasMaker: row.userId != null || row.claimTokenHash != null,
     agreement: toAgreement(row),
   };
 }

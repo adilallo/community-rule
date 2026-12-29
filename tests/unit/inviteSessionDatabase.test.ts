@@ -73,6 +73,7 @@ import { GET as FILE } from "../../app/api/uploads/[id]/route";
 import { POST as OPEN_EMAIL_CHANGE_LINK } from "../../app/api/user/email-change/verify/route";
 import { prisma } from "../../lib/server/db";
 import { hashSessionToken } from "../../lib/server/hash";
+import { issueGuestUploadGrantCookie } from "../../lib/server/uploads/uploadGrantCookie";
 import { onThrowawayDatabase } from "../utils/throwawayDatabase";
 
 const API_DIR = path.join(process.cwd(), "app/api");
@@ -123,10 +124,11 @@ describe.skipIf(databaseUrl === "")("An invitation session on Postgres", () => {
   const byId = (id: string) => ({ params: Promise.resolve({ id }) });
   const readRule = (id: string) =>
     READ_RULE(request("GET", `/api/rules/${id}`), byId(id));
-  const makeCopy = (id: string) =>
+  const makeCopy = (id: string, communityAvatarUrl?: string) =>
     MAKE_COPY(
       request("POST", `/api/rules/${id}/make-copy`, {
         title: `Copy ${suffix}`,
+        communityAvatarUrl,
       }),
       byId(id),
     );
@@ -445,6 +447,69 @@ describe.skipIf(databaseUrl === "")("An invitation session on Postgres", () => {
     expect((await readRule(rule.id)).status).toBe(200);
     expect((await readFileById(addedLater)).status).toBe(200);
   });
+
+  /** A picked logo, as the upload route stores it. */
+  async function storeLogo(userId: string | null) {
+    const id = randomUUID();
+    await writeFile(path.join(uploadRoot, `${id}.png`), "png");
+    await prisma.upload.create({
+      data: {
+        id,
+        userId,
+        mimeType: "image/png",
+        byteLength: 3,
+        purpose: "communityAvatar",
+      },
+    });
+    return id;
+  }
+
+  it("shows the logo picked for the copy without a login", async () => {
+    await openInvitation(invitedRule.id);
+    const logo = await storeLogo(null);
+    await issueGuestUploadGrantCookie(logo);
+
+    const res = await makeCopy(invitedRule.id, `/api/uploads/${logo}`);
+    expect(res.status).toBe(200);
+    const copy = await res.json();
+    expect(copy).not.toHaveProperty("logoRemoved");
+    expect(copy.rule.document.communityAvatarUrl).toBe(`/api/uploads/${logo}`);
+    expect(
+      await prisma.upload.findUniqueOrThrow({ where: { id: logo } }),
+    ).toMatchObject({ ruleId: copy.rule.id, userId: reader.id });
+    expect((await readFileById(logo)).status).toBe(200);
+
+    jar.clear();
+    expect((await readFileById(logo)).status).toBe(404);
+  });
+
+  it.each(["another browser", "the invited account", "another account"])(
+    "leaves out a logo from %s, and keeps it closed",
+    async (from) => {
+      await openInvitation(invitedRule.id);
+      const logo = await storeLogo(
+        from === "another browser"
+          ? null
+          : from === "another account"
+            ? owner.id
+            : reader.id,
+      );
+      try {
+        const res = await makeCopy(invitedRule.id, `/api/uploads/${logo}`);
+        expect(res.status).toBe(200);
+        const copy = await res.json();
+        expect(copy.logoRemoved).toBe(true);
+        expect(copy.rule.document).toEqual(document);
+        expect(
+          (await prisma.upload.findUniqueOrThrow({ where: { id: logo } }))
+            .ruleId,
+        ).toBeNull();
+        expect((await readFileById(logo)).status).toBe(404);
+      } finally {
+        await prisma.upload.deleteMany({ where: { id: logo } });
+      }
+    },
+  );
 
   it("opens the files the invited Rule shows, and no others", async () => {
     const shown = await storeFile(invitedRule.id);

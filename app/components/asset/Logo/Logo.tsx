@@ -1,6 +1,6 @@
 "use client";
 
-import { memo } from "react";
+import { memo, type MouseEvent } from "react";
 import Link from "next/link";
 import { useTranslation } from "../../../contexts/MessagesContext";
 import { getAssetPath, ASSETS } from "../../../../lib/assetUtils";
@@ -22,8 +22,11 @@ interface LogoProps {
    * @default true
    */
   wordmark?: boolean;
-  /** Runs before the link opens Home, to close what lies over it. */
-  onClick?: () => void;
+  /**
+   * Runs before the link opens Home, to close what lies over it.
+   * `preventDefault()` keeps the page.
+   */
+  onClick?: (_event: MouseEvent<HTMLAnchorElement>) => void;
 }
 
 interface SizeConfig {

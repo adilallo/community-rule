@@ -41,7 +41,7 @@ import { parsePublishedDocumentForCommunityRuleDisplay } from "../../../../lib/c
 import { MakeACopyDialog } from "../../_components/MakeACopyDialog";
 import type { CommunityRuleSection } from "../../../components/type/CommunityRule/CommunityRule.types";
 import { RuleFactRow } from "../../_components/RuleFactRow";
-import { RuleAgreementStatus } from "../../_components/RuleAgreementStatus";
+import { RuleReaderAgreement } from "../../_components/RuleReaderAgreement";
 import type { RuleAgreement } from "../../../../lib/ruleAgreement";
 import {
   RULE_VISIBILITY,
@@ -119,9 +119,6 @@ export function InvitedRuleView({
   const privacy = linkOn
     ? t("privacyAnyoneWithLink")
     : t("privacy").replace("{name}", title);
-  const agreementHelper = agreement.recorded
-    ? (agreement.how ?? "")
-    : t("readerNotRecorded").replace("{name}", title);
 
   useEffect(() => {
     if (!openCopyDialog) return;
@@ -170,12 +167,16 @@ export function InvitedRuleView({
   };
 
   const handleCopy = useCallback(
-    async (communityName: string) => {
+    async (communityName: string, logoUrl: string | null) => {
       if (copyingRef.current) return;
       copyingRef.current = true;
       setIsCopying(true);
       setCopyFailure(null);
-      const result = await makeCopyPublishedRule(ruleId, communityName);
+      const result = await makeCopyPublishedRule(
+        ruleId,
+        communityName,
+        logoUrl,
+      );
       // A copy that was made waits in Profile.
       if (hasLeftRef.current) return;
       if (result.ok === false) {
@@ -276,26 +277,15 @@ export function InvitedRuleView({
               palette="inverse"
               className="md:lockup-l md:[&>p]:measure-large"
             />
-            <RuleAgreementStatus
+            <RuleReaderAgreement
               className="print:hidden"
+              title={title}
               agreement={agreement}
               whoCanEdit={
                 makerEmail
                   ? t("onlyMakerCanEdit").replace("{email}", makerEmail)
                   : t("onlyMakerCanEditUnknown")
               }
-              canRecord={false}
-              copy={{
-                notYetAgreed: t("notYetAgreed"),
-                agreementHelper,
-                recordAgreement: "",
-                changeAgreement: "",
-                agreed: t("agreed"),
-                agreedOn: t("agreedOn"),
-                changedSinceAgreed: t("changedSinceAgreed"),
-                changedSinceAgreedOn: t("changedSinceAgreedOn"),
-                recordAgreementAgain: "",
-              }}
             />
             <div className="flex flex-wrap gap-[var(--space-300)] print:hidden">
               <Button
@@ -405,8 +395,8 @@ export function InvitedRuleView({
         viewerEmail={viewerEmail}
         isCopying={isCopying}
         failure={copyFailure}
-        onConfirm={(communityName) => {
-          void handleCopy(communityName);
+        onConfirm={(communityName, logoUrl) => {
+          void handleCopy(communityName, logoUrl);
         }}
       />
     </div>

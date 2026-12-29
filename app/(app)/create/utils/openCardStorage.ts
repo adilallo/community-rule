@@ -222,9 +222,40 @@ export function readCardWords(): string {
   return kept.length > 0 || open !== null ? JSON.stringify([kept, open]) : "";
 }
 
-/** For when the draft these words belong to is gone. */
+/** Also takes the words of other Rules and drafts. `clearCardWordsOf` does not. */
 export function clearCardWords(): void {
   clearOpenCard();
   writeKeptCards([]);
   writeKeptValues([]);
+}
+
+function isOpenCardOf(ruleId: string): boolean {
+  try {
+    const card = JSON.parse(
+      window.sessionStorage.getItem(OPEN_CARD_KEY) ?? "null",
+    ) as Partial<StoredOpenCard> | null;
+    return card?.ruleId === ruleId;
+  } catch {
+    return false;
+  }
+}
+
+/** Whether this browser holds words on cards or values of this finished Rule. */
+export function hasCardWordsOf(ruleId: string): boolean {
+  return (
+    isOpenCardOf(ruleId) ||
+    [...readKeptCards(), ...readKeptValues()].some(
+      (kept) => kept.ruleId === ruleId,
+    )
+  );
+}
+
+/**
+ * Clears the words of this finished Rule only. Others can be the last copy:
+ * a draft saved to the account leaves its words in this browser.
+ */
+export function clearCardWordsOf(ruleId: string): void {
+  if (isOpenCardOf(ruleId)) clearOpenCard();
+  writeKeptCards(readKeptCards().filter((card) => card.ruleId !== ruleId));
+  writeKeptValues(readKeptValues().filter((value) => value.ruleId !== ruleId));
 }

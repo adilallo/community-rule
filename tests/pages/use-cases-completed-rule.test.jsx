@@ -335,6 +335,10 @@ describe("UseCaseCompletedRulePage", () => {
         dialog.getByText(`Stays with ${fixture.title}`),
       ).toBeInTheDocument();
       expect(dialog.getByText(/It is in your account, a@b\.c\./)).toBeInTheDocument();
+      expect(dialog.getByText("Add a logo")).toBeInTheDocument();
+      expect(
+        dialog.getByText("Optional. A simple logo or graphic works best."),
+      ).toBeInTheDocument();
 
       await user.click(confirm);
       expect(mockDuplicateUseCaseTemplate).not.toHaveBeenCalled();
@@ -354,6 +358,7 @@ describe("UseCaseCompletedRulePage", () => {
       expect(mockDuplicateUseCaseTemplate).toHaveBeenCalledWith(
         slug,
         "Cedar Tenants",
+        null,
       );
       expect(mockPush).toHaveBeenCalledWith("/create/completed?copied=1");
       expect(readLastPublishedRule()).toMatchObject({
@@ -432,7 +437,8 @@ describe("UseCaseCompletedRulePage", () => {
           respond = resolve;
         }),
       );
-      await user.type(name, "Cedar Tenants{Enter}");
+      await user.type(name, "Cedar Tenants");
+      await user.click(confirm);
       await waitFor(() => expect(confirm).toHaveAccessibleName("Copying"));
       await user.keyboard("{Escape}");
       expect(confirm).toBeInTheDocument();

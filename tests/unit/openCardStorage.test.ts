@@ -1,13 +1,17 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { clearAnonymousCreateFlowStorage } from "../../app/(app)/create/utils/anonymousDraftStorage";
 import {
+  clearCardWordsOf,
   forgetKeptCopy,
   forgetKeptValue,
+  hasCardWordsOf,
   keepCopy,
   keepValue,
   readCardWords,
   readKeptCopies,
   readKeptValue,
+  readOpenCard,
+  writeOpenCard,
 } from "../../app/(app)/create/utils/openCardStorage";
 import type { MethodCardWorkingCopy } from "../../lib/create/methodCardWorkingCopy";
 
@@ -26,6 +30,16 @@ const kept = (ruleId?: string) =>
     copy.cardId,
     copy.summary,
   ]);
+
+const words = (meaning: string) => ({
+  details: { meaning, signals: "" },
+  blocks: null,
+});
+
+const openOn = (ruleId?: string) => {
+  const copy = copyOf("signal", "open");
+  writeOpenCard({ place: "review", ruleId, opened: copy, copy });
+};
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -82,11 +96,6 @@ describe("kept card words", () => {
 });
 
 describe("kept words of a value", () => {
-  const words = (meaning: string) => ({
-    details: { meaning, signals: "" },
-    blocks: null,
-  });
-
   it("holds the last words of each value, apart for each Rule", () => {
     keepValue(undefined, "trust", words("first"));
     keepValue(undefined, "care", words("other"));
@@ -131,5 +140,69 @@ describe("kept words of a value", () => {
       JSON.stringify([null, { id: "trust" }, { id: "trust", words: {} }]),
     );
     expect(readKeptValue(undefined, "trust")).toBeUndefined();
+  });
+});
+
+describe("the words of one finished Rule", () => {
+  const others = [
+    ["another finished Rule", "rule-2"],
+    ["the saved draft, without an id", undefined],
+  ] as const;
+
+  it("counts a kept card, a kept value and the open card of this Rule", () => {
+    expect(hasCardWordsOf("rule-1")).toBe(false);
+    keepCopy("rule-1", copyOf("signal"));
+    expect(hasCardWordsOf("rule-1")).toBe(true);
+    clearCardWordsOf("rule-1");
+    expect(hasCardWordsOf("rule-1")).toBe(false);
+    keepValue("rule-1", "trust", words("first"));
+    expect(hasCardWordsOf("rule-1")).toBe(true);
+    clearCardWordsOf("rule-1");
+    expect(hasCardWordsOf("rule-1")).toBe(false);
+    openOn("rule-1");
+    expect(hasCardWordsOf("rule-1")).toBe(true);
+    clearCardWordsOf("rule-1");
+    expect(hasCardWordsOf("rule-1")).toBe(false);
+    expect(readCardWords()).toBe("");
+  });
+
+  it.each(others)("does not count or clear those of %s", (_name, ruleId) => {
+    keepCopy(ruleId, copyOf("signal", "words"));
+    keepValue(ruleId, "trust", words("first"));
+    openOn(ruleId);
+    expect(hasCardWordsOf("rule-1")).toBe(false);
+    keepCopy("rule-1", copyOf("signal", "in the finished Rule"));
+    keepValue("rule-1", "trust", words("in the finished Rule"));
+
+    clearCardWordsOf("rule-1");
+    expect(kept("rule-1")).toEqual([]);
+    expect(readKeptValue("rule-1", "trust")).toBeUndefined();
+    expect(kept(ruleId)).toEqual([["signal", "words"]]);
+    expect(readKeptValue(ruleId, "trust")).toEqual(words("first"));
+    expect(readOpenCard("review", ruleId)?.copy.summary).toBe("open");
+  });
+
+  it("tells them apart when the browser stores nothing", () => {
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("full");
+    });
+    for (const ruleId of ["rule-1", "rule-2", undefined]) {
+      keepCopy(ruleId, copyOf("signal", "words"));
+      keepValue(ruleId, "trust", words("first"));
+    }
+    expect(hasCardWordsOf("rule-1")).toBe(true);
+    clearCardWordsOf("rule-1");
+    expect(hasCardWordsOf("rule-1")).toBe(false);
+    for (const ruleId of ["rule-2", undefined]) {
+      expect(kept(ruleId)).toEqual([["signal", "words"]]);
+      expect(readKeptValue(ruleId, "trust")).toEqual(words("first"));
+    }
+  });
+
+  it("leaves an open card it can't read", () => {
+    window.sessionStorage.setItem("create-flow-open-card", "{");
+    expect(hasCardWordsOf("rule-1")).toBe(false);
+    clearCardWordsOf("rule-1");
+    expect(window.sessionStorage.getItem("create-flow-open-card")).toBe("{");
   });
 });

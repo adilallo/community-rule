@@ -110,6 +110,7 @@ function expectNothingSentOrLost() {
   expect(publishRule).not.toHaveBeenCalled();
   expect(deleteServerDraft).not.toHaveBeenCalled();
   expect(router.push).not.toHaveBeenCalled();
+  expect(router.replace).not.toHaveBeenCalled();
   expect(stored()).toMatchObject({
     title: "Fern Street Farm",
     editingPublishedRuleId: "rule-1",
@@ -117,7 +118,13 @@ function expectNothingSentOrLost() {
 }
 
 async function expectSaved() {
-  await waitFor(() => expect(router.push).toHaveBeenCalled());
+  // Edit your Rule goes on with `replace`: its entry for Back must not stay.
+  await waitFor(() =>
+    expect([
+      ...router.push.mock.calls,
+      ...router.replace.mock.calls,
+    ]).toHaveLength(1),
+  );
   expect(vi.mocked(updatePublishedRule).mock.calls).toEqual([
     ["rule-1", expect.objectContaining({ title: "Fern Street Farm" })],
   ]);

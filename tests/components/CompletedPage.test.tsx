@@ -40,6 +40,7 @@ vi.mock("../../lib/create/api", () => ({
   fetchPublishedRuleDetail: (...args: unknown[]) =>
     fetchPublishedRuleDetail(...args),
   patchRuleAgreement: (...args: unknown[]) => patchRuleAgreement(...args),
+  fetchGuestRuleShare: async () => ({ ok: false, status: 0, error: "" }),
   loadServerDraft: () => loadServerDraft(),
   fetchAuthSession: async () => ({
     user: { id: "u1", email: "maker@example.org" },
@@ -570,7 +571,7 @@ describe("CompletedScreen", () => {
     ).toBeInTheDocument();
     expect(
       screen.getByText(
-        "Only you can edit this Rule, logged in as maya@example.org. The people you invite can read it.",
+        "Only you can edit this Rule, logged in as maya@example.org.",
       ),
     ).toBeInTheDocument();
   });

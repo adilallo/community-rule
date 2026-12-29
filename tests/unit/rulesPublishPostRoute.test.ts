@@ -100,7 +100,11 @@ vi.mock("../../lib/server/db", () => ({
     ruleStakeholder: {
       count: (...args: unknown[]) => stakeholderCountMock(...args),
       findUnique: async () => ({
-        rule: { agreementRecordedAt: null, agreementDate: null },
+        rule: {
+          agreementRecordedAt: null,
+          agreementDate: null,
+          agreementChanged: false,
+        },
       }),
       updateMany: (...args: unknown[]) => stakeholderUpdateManyMock(...args),
       deleteMany: (...args: unknown[]) => stakeholderDeleteManyMock(...args),

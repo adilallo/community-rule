@@ -27,6 +27,7 @@ const CreateFlowTopNavContainer = memo<CreateFlowTopNavProps>(
     hasDuplicate = false,
     hasExit = true,
     saveDraftOnExit = false,
+    onLogoClick,
     onShare,
     onSelectExportFormat,
     onEdit,
@@ -120,6 +121,7 @@ const CreateFlowTopNavContainer = memo<CreateFlowTopNavProps>(
         hasDuplicate={hasDuplicate}
         hasExit={hasExit}
         saveDraftOnExit={saveDraftOnExit}
+        onLogoClick={onLogoClick}
         onShare={onShare}
         onSelectExportFormat={
           onSelectExportFormat

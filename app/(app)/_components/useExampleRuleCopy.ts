@@ -29,7 +29,10 @@ export function useExampleRuleCopy({
   copyRule,
   onUnavailable,
 }: {
-  copyRule: (_communityName: string) => Promise<MakeCopyRuleResult>;
+  copyRule: (
+    _communityName: string,
+    _logoUrl: string | null,
+  ) => Promise<MakeCopyRuleResult>;
   onUnavailable: () => void;
 }) {
   const router = useRouter();
@@ -68,12 +71,12 @@ export function useExampleRuleCopy({
   }, []);
 
   const confirmCopy = useCallback(
-    async (communityName: string) => {
+    async (communityName: string, logoUrl: string | null) => {
       if (copyBusy.current) return;
       copyBusy.current = true;
       setIsCopying(true);
       setCopyFailure(null);
-      const result = await copyRule(communityName);
+      const result = await copyRule(communityName, logoUrl);
       // A copy that was made waits in Profile.
       if (hasLeftRef.current) return;
       if (result.ok === true) {

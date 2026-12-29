@@ -1,5 +1,4 @@
 import { NextResponse } from "next/server";
-import { Prisma } from "@prisma/client";
 import { prisma } from "../../../../../lib/server/db";
 import { isDatabaseConfigured } from "../../../../../lib/server/env";
 import {
@@ -36,7 +35,8 @@ import {
 } from "../../../../../lib/create/copiedRuleDocument";
 import { copyNamedUploadsForRule } from "../../../../../lib/server/uploads/copyNamedUploads";
 import { extractUploadIdsFromUnknown } from "../../../../../lib/server/uploads/extractUploadIds";
-import { holdUploads } from "../../../../../lib/server/uploads/uploadsLock";
+import { linkUploadsToRule } from "../../../../../lib/server/uploads/linkUploads";
+import { saveRuleCopy } from "../../../../../lib/server/ruleCopy";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
@@ -102,26 +102,28 @@ export const POST = apiRoute<RouteContext>(
         stakeholder.rule.title,
       );
 
-      const [, newRule] = await prisma.$transaction([
-        holdUploads(prisma),
-        prisma.publishedRule.create({
-          data: {
-            userId: user.id,
-            title: parsed.data.title,
-            summary: null,
-            document: documentParsed.data as Prisma.InputJsonValue,
-            uneditedCopy: true,
-          },
-        }),
-      ]);
+      const {
+        rule: newRule,
+        document: savedDocument,
+        logoUrl,
+        logoAnswer,
+      } = await saveRuleCopy({
+        userId: user.id,
+        isInviteSession,
+        title: parsed.data.title,
+        document: documentParsed.data,
+        logoUrl: parsed.data.communityAvatarUrl,
+      });
       isSaved = true;
+      const logoIds = extractUploadIdsFromUnknown(logoUrl);
       let document: unknown;
       try {
         document = await copyNamedUploadsForRule({
-          document: documentParsed.data,
+          document: savedDocument,
           sourceRuleId: stakeholder.rule.id,
           destRuleId: newRule.id,
           userId: user.id,
+          except: logoIds,
         });
       } catch (err) {
         try {
@@ -134,6 +136,14 @@ export const POST = apiRoute<RouteContext>(
         }
         throw err;
       }
+
+      // Not before the files are copied: undoing the copy deletes its files,
+      // and another try could not use the logo.
+      await linkUploadsToRule({
+        ruleId: newRule.id,
+        document: logoUrl,
+        userId: user.id,
+      });
 
       if (isInviteSession) {
         // A file that was not copied keeps its id, and may be another Rule's.
@@ -156,6 +166,7 @@ export const POST = apiRoute<RouteContext>(
           createdAt: newRule.createdAt,
           updatedAt: newRule.updatedAt,
         },
+        ...logoAnswer,
       });
     } finally {
       if (!isSaved) rateLimitRelease(limitKey);

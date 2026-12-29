@@ -7,6 +7,8 @@ import {
   waitFor,
   within,
 } from "../utils/test-utils";
+import { MessagesProvider } from "../../app/contexts/MessagesContext";
+import marketingMessages from "../../messages/en/marketing";
 import HeroBanner from "../../app/components/sections/HeroBanner";
 import { readLastPublishedRule } from "../../lib/create/lastPublishedRule";
 import { TEAM_RULE_SECTIONS, TEAM_RULE_TITLE } from "../../lib/create/teamRule";
@@ -125,7 +127,12 @@ describe("Make a copy of the team's Rule", () => {
     vi.clearAllMocks();
     sessionStorage.clear();
     api.fetchAuthSession.mockResolvedValue(session);
-    const { unmount } = render(<HeroBanner title="Test" />);
+    // Home's layout sends fewer words than the app's.
+    const { unmount } = render(
+      <MessagesProvider messages={marketingMessages}>
+        <HeroBanner title="Test" />
+      </MessagesProvider>,
+    );
     const user = userEvent.setup();
     await user.click(
       screen.getByRole("button", { name: `Open ${TEAM_RULE_TITLE}’s Rule` }),
@@ -136,6 +143,10 @@ describe("Make a copy of the team's Rule", () => {
     return { user, rule, button, unmount };
   };
   const LOGGED_IN = { user: { id: "u1", email: "maker@example.org" } };
+  const confirmCopy = () =>
+    within(
+      screen.getByRole("dialog", { name: "Make a copy for your community" }),
+    ).getByRole("button", { name: "Make a copy" });
 
   it("asks for a name, then opens Copy ready", async () => {
     const { user } = await openRuleAndCopy(LOGGED_IN);
@@ -150,10 +161,24 @@ describe("Make a copy of the team's Rule", () => {
     });
     await user.type(
       screen.getByLabelText("What is your community called?"),
-      "Cedar Tenants{Enter}",
+      "Cedar Tenants",
     );
-    expect(api.copyTeamRule).toHaveBeenCalledExactlyOnceWith("Cedar Tenants");
+    await user.click(confirmCopy());
+    expect(api.copyTeamRule).toHaveBeenCalledExactlyOnceWith(
+      "Cedar Tenants",
+      null,
+    );
     expect(push).toHaveBeenCalledWith("/create/completed?copied=1");
+  });
+
+  it("has a field for the logo", async () => {
+    await openRuleAndCopy(LOGGED_IN);
+    expect(screen.getByText("Add a logo")).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: /^Upload/ }),
+    ).toHaveAccessibleDescription(
+      "Optional. A simple logo or graphic works best.",
+    );
   });
 
   it("says Copying while the copy is made, and stays open", async () => {
@@ -214,8 +239,9 @@ describe("Make a copy of the team's Rule", () => {
     );
     await user.type(
       screen.getByLabelText("What is your community called?"),
-      "Cedar Tenants{Enter}",
+      "Cedar Tenants",
     );
+    await user.click(confirmCopy());
     unmount();
     await act(async () => respond(answer));
     expect(openLogin).not.toHaveBeenCalled();
@@ -251,8 +277,9 @@ describe("Make a copy of the team's Rule", () => {
     });
     await user.type(
       screen.getByLabelText("What is your community called?"),
-      "Cedar Tenants{Enter}",
+      "Cedar Tenants",
     );
+    await user.click(confirmCopy());
     expect(await screen.findByText(words)).toBeInTheDocument();
     expect(screen.queryByText("Words of the server")).not.toBeInTheDocument();
     expect(push).not.toHaveBeenCalled();

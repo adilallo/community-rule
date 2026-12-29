@@ -51,18 +51,20 @@ export function ruleStakeholderInviteCopyUrl(verifyUrl: string): string {
 }
 
 /** What the Rule's record says when the mail goes out, not when it was asked for. */
-export type InviteAgreement = Pick<RuleAgreement, "recorded" | "date">;
+export type InviteAgreement = Pick<
+  RuleAgreement,
+  "recorded" | "date" | "changed"
+>;
 
-function agreementLine({ recorded, date }: InviteAgreement): string {
+function agreementLine({ recorded, date, changed }: InviteAgreement): string {
   if (!recorded) {
     return "This is a first version for your community to talk through. Nobody has agreed to it yet.";
   }
-  // A Rule that changed after its community agreed needs its own line here,
-  // before these two. The record does not say so yet.
   const day = onOneLine(date ?? "").replace(/\.+$/, "");
-  return day
+  const agreed = day
     ? `Your community agreed to it on ${day}.`
     : "Your community agreed to it.";
+  return changed ? `${agreed} Changed since then.` : agreed;
 }
 
 export type RuleStakeholderInviteMailInput = {

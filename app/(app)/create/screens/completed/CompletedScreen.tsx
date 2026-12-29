@@ -42,6 +42,7 @@ import { emptyRuleAgreement } from "../../../../../lib/ruleAgreement";
 import { ASK_ORGANIZER_HASH } from "../../../../../lib/sharePaths";
 import { useEditFinishedRule } from "../../hooks/useEditFinishedRule";
 import { useLastPublishedRule } from "../../hooks/useLastPublishedRule";
+import { useRuleLinkIsOn } from "../../hooks/useRuleLinkIsOn";
 import { useCompletedNotice } from "../../context/CompletedNoticeContext";
 import { CreateFlowToast } from "../../context/CreateFlowToastContext";
 import { CreateFlowHeaderLockup } from "../../components/CreateFlowHeaderLockup";
@@ -120,6 +121,7 @@ export function CompletedScreen() {
   const copiedNameHit = rule?.copiedNameHit;
   const guestBanner = ruleIdParam ? undefined : rule?.guestBanner;
   const isCopy = showCopiedReady || Boolean(copiedFromTitle);
+  const isLinkOn = useRuleLinkIsOn(isCopy ? null : (rule?.id ?? null));
   const surface = isCopy ? COPY_SURFACE : ruleSurfaceColor(rule?.document);
 
   useEffect(() => {
@@ -411,6 +413,15 @@ export function CompletedScreen() {
                             )
                           : completed.onlyThisBrowserCanEdit
                       }
+                      whoCanRead={{
+                        words:
+                          isLinkOn === null
+                            ? null
+                            : isLinkOn
+                              ? completed.anyoneWithTheLinkCanRead
+                              : completed.invitedPeopleCanRead,
+                        onOpen: openShare,
+                      }}
                       canRecord
                       onRecord={() => {
                         const { date, how } = asksForDate

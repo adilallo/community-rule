@@ -26,5 +26,5 @@ export type UseCaseCompletedRuleViewProps = UseCaseCompletedRuleProps & {
   isCopying: boolean;
   copyFailure: MakeCopyRuleFailure | null;
   onCopyClose: () => void;
-  onCopyConfirm: (_communityName: string) => void;
+  onCopyConfirm: (_communityName: string, _logoUrl: string | null) => void;
 };

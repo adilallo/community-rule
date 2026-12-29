@@ -139,7 +139,7 @@ describe("a saved edit opened in a tab that does not hold its Rule", () => {
 
     await userEvent.click(save());
     await waitFor(() =>
-      expect(router.push).toHaveBeenCalledWith(
+      expect(router.replace).toHaveBeenCalledWith(
         "/create/completed?ruleId=rule-1&saved=1",
       ),
     );
@@ -399,6 +399,7 @@ describe("the tab the edit was started in", () => {
       ).toBeVisible();
       expect(publishRule).not.toHaveBeenCalled();
       expect(router.push).not.toHaveBeenCalled();
+      expect(router.replace).not.toHaveBeenCalled();
       expect(stored()).toMatchObject({
         title: "Fern Street Farm",
         editingPublishedRuleId: "rule-1",

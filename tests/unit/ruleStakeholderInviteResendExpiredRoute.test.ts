@@ -47,7 +47,11 @@ beforeEach(() => {
   findUniqueMock.mockReset();
   // The second read, right before the mail.
   findUniqueMock.mockResolvedValue({
-    rule: { agreementRecordedAt: null, agreementDate: null },
+    rule: {
+      agreementRecordedAt: null,
+      agreementDate: null,
+      agreementChanged: false,
+    },
   });
   updateMock.mockReset();
   sendInviteMock.mockReset();
@@ -178,6 +182,7 @@ describe("POST /api/invites/rule-stakeholder/resend", () => {
         rule: {
           agreementRecordedAt: new Date("2027-04-26T00:00:00Z"),
           agreementDate: "25 April 2027",
+          agreementChanged: true,
         },
       });
     });
@@ -196,7 +201,7 @@ describe("POST /api/invites/rule-stakeholder/resend", () => {
 
     expect(sendInviteMock).toHaveBeenCalledWith(
       expect.objectContaining({
-        agreement: { recorded: true, date: "25 April 2027" },
+        agreement: { recorded: true, date: "25 April 2027", changed: true },
       }),
     );
   });

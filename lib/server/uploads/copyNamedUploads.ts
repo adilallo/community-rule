@@ -69,8 +69,12 @@ export async function copyNamedUploadsForRule(opts: {
   sourceRuleId: string;
   destRuleId: string;
   userId: string;
+  /** Files the new Rule takes over itself, such as a logo picked for it. */
+  except?: string[];
 }): Promise<unknown> {
-  const ids = extractUploadIdsFromUnknown(opts.document);
+  const ids = extractUploadIdsFromUnknown(opts.document).filter(
+    (id) => !opts.except?.includes(id),
+  );
   if (ids.length === 0) return opts.document;
 
   const rows = await prisma.upload.findMany({

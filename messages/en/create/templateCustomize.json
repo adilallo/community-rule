@@ -29,8 +29,6 @@
     "20": "twenty"
   },
   "nameHint": "You can change this later.",
-  "logoLabel": "Add a logo",
-  "logoHint": "Optional. A simple logo or graphic works best.",
   "descriptionPlaceholder": "Say what your community does in one short sentence",
   "placeHint": "Optional. It does not appear on your Rule.",
   "placeNotPicked": "No place is picked yet. Pick one below, or press Continue to keep what you wrote.",

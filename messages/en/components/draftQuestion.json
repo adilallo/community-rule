@@ -28,6 +28,12 @@
     "keep": "Keep the saved draft",
     "proceed": "Save this draft"
   },
+  "leaveEdit": {
+    "title": "Leave without saving?",
+    "description": "You will lose your changes. The Rule stays as it was.",
+    "keep": "Keep editing",
+    "proceed": "Leave"
+  },
   "unsentInvites": {
     "title": "Leave without sending?",
     "description": "What you added here has not been sent. It will be deleted and cannot be brought back.",

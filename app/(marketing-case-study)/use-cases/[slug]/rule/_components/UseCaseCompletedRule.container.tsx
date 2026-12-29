@@ -50,7 +50,9 @@ function UseCaseCompletedRuleContainerComponent({
       isCopying={copy.isCopying}
       copyFailure={copy.copyFailure}
       onCopyClose={copy.closeCopy}
-      onCopyConfirm={(communityName) => void copy.confirmCopy(communityName)}
+      onCopyConfirm={(communityName, logoUrl) =>
+        void copy.confirmCopy(communityName, logoUrl)
+      }
     />
   );
 }

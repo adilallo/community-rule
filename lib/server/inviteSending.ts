@@ -58,13 +58,20 @@ export async function agreementForInvite(
   const row = await prisma.ruleStakeholder.findUnique({
     where: { id },
     select: {
-      rule: { select: { agreementRecordedAt: true, agreementDate: true } },
+      rule: {
+        select: {
+          agreementRecordedAt: true,
+          agreementDate: true,
+          agreementChanged: true,
+        },
+      },
     },
   });
   return (
     row && {
       recorded: row.rule.agreementRecordedAt != null,
       date: row.rule.agreementDate,
+      changed: row.rule.agreementChanged,
     }
   );
 }

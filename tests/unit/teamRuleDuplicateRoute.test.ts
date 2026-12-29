@@ -4,8 +4,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const isDatabaseConfiguredMock = vi.fn();
 const createMock = vi.fn();
 const countMock = vi.fn();
+const findUploadsMock = vi.fn();
+const linkUploadsMock = vi.fn();
 const findFirstMock = vi.fn();
 const getSessionUserMock = vi.fn();
+const browserHoldsUploadGrantMock = vi.fn();
 
 vi.mock("../../lib/server/env", () => ({
   isDatabaseConfigured: () => isDatabaseConfiguredMock(),
@@ -13,7 +16,12 @@ vi.mock("../../lib/server/env", () => ({
 
 vi.mock("../../lib/server/db", () => ({
   prisma: {
-    $transaction: (steps: Promise<unknown>[]) => Promise.all(steps),
+    $transaction: async (save: (_tx: unknown) => unknown) =>
+      save((await import("../../lib/server/db")).prisma),
+    upload: {
+      findMany: (...args: unknown[]) => findUploadsMock(...args),
+      updateMany: (...args: unknown[]) => linkUploadsMock(...args),
+    },
     $executeRaw: async () => 1,
     publishedRule: {
       create: (...args: unknown[]) => createMock(...args),
@@ -27,16 +35,20 @@ vi.mock("../../lib/server/session", () => ({
   getSessionUser: () => getSessionUserMock(),
 }));
 
+vi.mock("../../lib/server/uploads/uploadGrantCookie", () => ({
+  browserHoldsUploadGrant: () => browserHoldsUploadGrantMock(),
+}));
+
 import { TEAM_RULE_SECTIONS } from "../../lib/create/teamRule";
 import { parsePublishedDocumentForCommunityRuleDisplay } from "../../lib/create/publishedDocumentToDisplaySections";
 import { pruneRateLimitKeys } from "../../lib/server/rateLimit";
 import { POST } from "../../app/api/team-rule/duplicate/route";
 
-function post(title = "Cedar Tenants") {
+function post(title = "Cedar Tenants", communityAvatarUrl?: string) {
   return POST(
     new NextRequest("https://x.test/api/team-rule/duplicate", {
       method: "POST",
-      body: JSON.stringify({ title }),
+      body: JSON.stringify({ title, communityAvatarUrl }),
       headers: { "content-type": "application/json" },
     }),
     undefined as never,
@@ -107,6 +119,28 @@ describe("POST /api/team-rule/duplicate", () => {
     const res = await post();
     expect(createMock.mock.calls[0][0].data.document).toEqual({ sections });
     expect((await res.json()).rule.copiedNameHit).toBeNull();
+  });
+
+  it.each([
+    ["puts the logo on the copy", true],
+    ["makes the copy without somebody else's logo", false],
+  ])("%s", async (_name, isTheirs) => {
+    const id = "550e8400-e29b-41d4-a716-446655440000";
+    const logoUrl = `/api/uploads/${id}`;
+    browserHoldsUploadGrantMock.mockResolvedValue(isTheirs);
+    findUploadsMock.mockResolvedValue([
+      { id, userId: null, draftId: null, ruleId: null },
+    ]);
+    linkUploadsMock.mockResolvedValue({ count: 1 });
+    const res = await post("Cedar Tenants", logoUrl);
+    expect(res.status).toBe(200);
+    const { rule, logoRemoved } = await res.json();
+    expect(rule.document.communityAvatarUrl).toBe(
+      isTheirs ? logoUrl : undefined,
+    );
+    expect(logoRemoved).toBe(isTheirs ? undefined : true);
+    expect(createMock.mock.calls[0][0].data.document).toEqual(rule.document);
+    expect(linkUploadsMock).toHaveBeenCalledTimes(isTheirs ? 1 : 0);
   });
 
   it("makes one copy a minute, for each person", async () => {

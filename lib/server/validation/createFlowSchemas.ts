@@ -23,6 +23,7 @@ import { EMAIL_MAX_LEN } from "../../../lib/create/isValidCreateFlowSaveEmail";
 import { withoutPickedPlace } from "../../../lib/create/publishedRuleAnalytics";
 import { MAX_LISTED_EMAILS } from "../../../lib/create/stakeholderLimits";
 import { withoutExtraSections } from "../../../lib/create/withoutExtraSections";
+import { isValidUploadFileId } from "../uploads/uploadConstants";
 import { assertPlainJsonValue, DEFAULT_PLAIN_JSON_LIMITS } from "./plainJson";
 
 const flowStepTuple = FLOW_STEP_ORDER as unknown as [string, ...string[]];
@@ -345,12 +346,23 @@ export const postRuleStakeholderBodySchema = z.object({
   message: inviteMessageSchema.optional(),
 });
 
+const UPLOAD_PATH = "/api/uploads/";
+
 export const makeCopyRuleBodySchema = z.object({
   title: z
     .string()
     .max(48)
     .transform((s) => s.trim())
     .refine((s) => s.length > 0, { message: "title required" }),
+  communityAvatarUrl: z
+    .string()
+    .refine(
+      (s) =>
+        s.startsWith(UPLOAD_PATH) &&
+        isValidUploadFileId(s.slice(UPLOAD_PATH.length)),
+      { message: "an uploaded file required" },
+    )
+    .optional(),
 });
 
 export type MakeCopyRuleBody = z.infer<typeof makeCopyRuleBodySchema>;

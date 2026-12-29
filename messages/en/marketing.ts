@@ -27,6 +27,7 @@ import ruleCard from "./components/ruleCard.json";
 import ruleStack from "./components/ruleStack.json";
 import webVitalsDashboard from "./components/webVitalsDashboard.json";
 import controlsChrome from "./components/controlsChrome.json";
+import logoUpload from "./components/logoUpload.json";
 import logoWall from "./components/logoWall.json";
 import topNav from "./components/topNav.json";
 import draftQuestion from "./components/draftQuestion.json";
@@ -77,6 +78,7 @@ const marketingMessages = {
   ruleStack,
   webVitalsDashboard,
   controlsChrome,
+  logoUpload,
   logoWall,
   topNav,
   draftQuestion,

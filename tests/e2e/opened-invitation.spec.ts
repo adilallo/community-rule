@@ -102,13 +102,19 @@ async function press(
   }).toPass();
 }
 
-async function makeCopy(page: Page) {
+async function makeCopy(page: Page, logo?: string) {
   const dialog = page.getByRole("dialog");
   await press(page, /^Make a copy/, () =>
     expect(dialog).toBeVisible({ timeout: 2000 }),
   );
-  await dialog.getByLabel("What is your community called?").fill(copyTitle());
-  await dialog.getByRole("button", { name: "Make a copy" }).click();
+  const name = dialog.getByLabel("What is your community called?");
+  await name.fill(copyTitle());
+  if (logo) {
+    await dialog.locator('input[type="file"]').setInputFiles(logo);
+    await name.press("Enter");
+  } else {
+    await dialog.getByRole("button", { name: "Make a copy" }).click();
+  }
   await page.waitForURL("**/create/completed?copied=1");
   await expect(page.getByText(copyTitle()).first()).toBeVisible();
   await page.waitForLoadState("networkidle");
@@ -191,6 +197,25 @@ test("the Rule, Print, Download PDF and Make a copy work without a login", async
   await sheet.close();
 
   await makeCopy(page);
+  await expect(loginDialog(page)).toBeHidden();
+});
+
+test("a logo picked for the copy shows on it without a login", async ({
+  page,
+}) => {
+  // Pressed at once: the copy waits for the logo.
+  await makeCopy(page, "public/assets/marketing/avatar-1.png");
+  const { id } = await prisma.upload.findFirstOrThrow({
+    where: { rule: { title: copyTitle(), userId: reader.id } },
+  });
+  const logo = page
+    .locator(`img[src*="${id}"]`)
+    .filter({ visible: true })
+    .first();
+  await expect(logo).toBeVisible();
+  await expect
+    .poll(() => logo.evaluate((img: HTMLImageElement) => img.naturalWidth))
+    .toBeGreaterThan(0);
   await expect(loginDialog(page)).toBeHidden();
 });
 
