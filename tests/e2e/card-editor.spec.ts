@@ -283,7 +283,7 @@ for (const viewport of windows) {
               return {
                 fromLeft: Math.round(x - edge.left),
                 fromRight: Math.round(edge.right - x),
-                offMiddle: Math.round(r.top + r.height / 2 - middle),
+                offMiddle: Math.round(Math.abs(r.top + r.height / 2 - middle)),
               };
             }),
             words: Math.round(words.getBoundingClientRect().left - edge.left),
