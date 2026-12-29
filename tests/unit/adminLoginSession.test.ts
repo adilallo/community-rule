@@ -230,7 +230,11 @@ const refusedActions: Array<[string, () => Promise<Response>]> = [
 const accountActions: Array<[string, () => Promise<Response>]> = [
   [
     "deleting the account",
-    () => DELETE_ACCOUNT(request("DELETE", "/api/user/me"), undefined),
+    () =>
+      DELETE_ACCOUNT(
+        request("DELETE", "/api/user/me", { userId: admin.id }),
+        undefined,
+      ),
   ],
   [
     "changing the email",

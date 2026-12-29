@@ -261,8 +261,11 @@ describe.skipIf(databaseUrl === "")("Deleting a Rule on Postgres", () => {
 
   const pressDelete = (id: string) =>
     DELETE_RULE(ask(`/api/rules/${id}`, "DELETE"), params(id));
-  const pressDeleteAccount = () =>
-    DELETE_ACCOUNT(ask("/api/user/me", "DELETE"), undefined);
+  const pressDeleteAccount = (shown = owner) =>
+    DELETE_ACCOUNT(
+      ask("/api/user/me", "DELETE", { userId: shown.id }),
+      undefined,
+    );
 
   const stored = (id: string) =>
     prisma.publishedRule.findUnique({
@@ -786,7 +789,7 @@ describe.skipIf(databaseUrl === "")("Deleting a Rule on Postgres", () => {
       await press(id);
       await untilTried();
 
-      const res = await as(sam, () => pressDeleteAccount());
+      const res = await as(sam, () => pressDeleteAccount(sam));
       expect(res.status).toBe(200);
       expect(await stored(id)).toBeNull();
       expect(
@@ -1094,7 +1097,7 @@ describe.skipIf(databaseUrl === "")("Deleting a Rule on Postgres", () => {
 
       it("mails nobody who deletes their account before their turn", async () => {
         const { id, first, release } = await mailTheFirst([invited(sam)]);
-        const res = await as(sam, () => pressDeleteAccount());
+        const res = await as(sam, () => pressDeleteAccount(sam));
         expect(res.status).toBe(200);
         await release();
         await untilGone(id);
@@ -1407,6 +1410,28 @@ describe.skipIf(databaseUrl === "")("Deleting a Rule on Postgres", () => {
     expect(await prisma.deletedRuleCopy.count({ where: { ruleId: id } })).toBe(
       0,
     );
+    expect(sendCopyMock).not.toHaveBeenCalled();
+  });
+
+  it("deletes neither account when the page shows another one than the login", async () => {
+    const theirs = await rule([invited(ida)]);
+    const sams = await rule([invited(ida)], { userId: sam.id });
+    const accounts = () =>
+      prisma.user.findMany({
+        where: { id: { in: [owner.id, sam.id] } },
+        orderBy: { id: "asc" },
+      });
+    const before = [await accounts(), await stored(theirs), await stored(sams)];
+    expect(before[0]).toHaveLength(2);
+
+    expect((await as(sam, () => pressDeleteAccount(owner))).status).toBe(409);
+    expect((await as(owner, () => pressDeleteAccount(sam))).status).toBe(409);
+
+    expect([
+      await accounts(),
+      await stored(theirs),
+      await stored(sams),
+    ]).toEqual(before);
     expect(sendCopyMock).not.toHaveBeenCalled();
   });
 

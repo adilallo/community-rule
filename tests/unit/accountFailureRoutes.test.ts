@@ -55,7 +55,15 @@ const calls = {
     deleteRule(request("/api/rules/r1"), {
       params: Promise.resolve({ id: "r1" }),
     }),
-  account: () => deleteAccount(request("/api/user/me"), undefined),
+  account: () =>
+    deleteAccount(
+      new NextRequest("https://x.test/api/user/me", {
+        method: "DELETE",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ userId: "u1" }),
+      }),
+      undefined,
+    ),
   logout: () => logout(request("/api/auth/logout", "POST"), undefined),
 };
 

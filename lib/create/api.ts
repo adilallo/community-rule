@@ -1277,29 +1277,54 @@ export async function patchRuleAgreement(
   }
 }
 
-export type DeleteAccountResult = { ok: true } | { ok: false; error: string };
+export type DeleteAccountResult =
+  | { ok: true }
+  | {
+      ok: false;
+      error: string;
+      /**
+       * `anotherAccount`: the login is not `userId`'s, and nothing was deleted.
+       * `unconfirmed`: the server may have deleted the account, or still be at it.
+       */
+      reason: "refused" | "anotherAccount" | "unconfirmed";
+    };
+
+/** Refusals the server only gives before it deletes anything. */
+const ACCOUNT_KEPT_STATUSES = [400, 401, 403, 429];
 
 /**
- * Permanently deletes the signed-in user. Caller should redirect and refresh UI.
+ * Permanently deletes the account `userId`, if it is the one logged in.
+ * Caller should redirect and refresh UI.
  */
-export async function deleteAccount(): Promise<DeleteAccountResult> {
+export async function deleteAccount(
+  userId: string,
+): Promise<DeleteAccountResult> {
   try {
     const res = await fetch("/api/user/me", {
       method: "DELETE",
       credentials: "include",
+      headers: jsonHeaders,
+      body: JSON.stringify({ userId }),
     });
-    if (res.ok) {
+    const data = await safeParseJsonResponse(res);
+    if (res.status === 200 && (data as { ok?: unknown } | null)?.ok === true) {
       return { ok: true as const };
     }
-    const data = await safeParseJsonResponse(res);
     return {
       ok: false as const,
       error: shownErrorMessage(res, data),
+      reason:
+        res.status === 409
+          ? "anotherAccount"
+          : ACCOUNT_KEPT_STATUSES.includes(res.status)
+            ? "refused"
+            : "unconfirmed",
     };
   } catch {
     return {
       ok: false as const,
       error: DRAFT_SAVE_NETWORK_ERROR,
+      reason: "unconfirmed",
     };
   }
 }
