@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Dialog, type Page } from "@playwright/test";
 import questions from "../../messages/en/components/draftQuestion.json";
 import cardDialog from "../../messages/en/create/customRule/cardDialog.json";
 import coreValues from "../../messages/en/create/customRule/coreValues.json";
@@ -569,47 +569,56 @@ test("a save that fails leaves the question on, and the next one saves", async (
   await expect(leaving(page)).toHaveCount(0);
 });
 
-/** Closes the tab and says what it asked. Playwright's Firefox never asks on `reload`. */
-async function closeTab(page: Page) {
+/**
+ * Leaves the page, says what that asked and comes back to it. Playwright's
+ * Firefox never asks on `reload`, and its WebKit does not finish a close that
+ * asks nothing.
+ */
+async function leaveAndReturn(page: Page, browserName: string) {
+  const url = page.url();
   const asked: string[] = [];
-  page.on("dialog", (dialog) => {
+  const answer = (dialog: Dialog) => {
     asked.push(dialog.type());
     void dialog.accept();
-  });
-  const closed = page.waitForEvent("close");
-  await page.close({ runBeforeUnload: true });
-  await closed;
-  return asked;
+  };
+  page.on("dialog", answer);
+  let tab = page;
+  if (browserName === "firefox") {
+    const closed = page.waitForEvent("close");
+    await page.close({ runBeforeUnload: true });
+    await closed;
+    tab = await page.context().newPage();
+    await tab.goto(url, { waitUntil: "networkidle" });
+  } else {
+    await page.reload({ waitUntil: "networkidle" });
+  }
+  page.off("dialog", answer);
+  await settle(tab);
+  return { tab, asked };
 }
 
 test("a closed tab asks only while something is not saved, and a save asks nothing", async ({
   page,
-  context,
+  browserName,
 }) => {
-  const openAgain = async () => {
-    const tab = await context.newPage();
-    await tab.goto("/create/edit-rule", { waitUntil: "networkidle" });
-    await settle(tab);
-    return tab;
-  };
   await openTheEdit(page);
   await settle(page);
-  expect(await closeTab(page)).toEqual([]);
+  const unchanged = await leaveAndReturn(page, browserName);
+  expect(unchanged.asked).toEqual([]);
 
-  let tab = await openAgain();
-  await rename(tab, "Fern Street Garden", "Fern Street Farm");
-  await settle(tab);
-  expect(await closeTab(tab)).toEqual(["beforeunload"]);
-
-  tab = await openAgain();
+  await rename(unchanged.tab, "Fern Street Garden", "Fern Street Farm");
+  await settle(unchanged.tab);
+  const { tab, asked } = await leaveAndReturn(unchanged.tab, browserName);
+  expect(asked).toEqual(["beforeunload"]);
   await expect(
     tab.getByRole("button", { name: "Edit Fern Street Farm", exact: true }),
   ).toBeVisible();
+
   await tab.getByRole("button", { name: "Save changes", exact: true }).click();
   await tab.waitForURL("**/create/completed?ruleId=**");
   await expect(leaving(tab)).toHaveCount(0);
   await settle(tab);
-  expect(await closeTab(tab)).toEqual([]);
+  expect((await leaveAndReturn(tab, browserName)).asked).toEqual([]);
 });
 
 test("a question left without an agreement says so", async ({ page }) => {
