@@ -64,6 +64,7 @@ vi.mock("../../lib/server/mail", () => ({
     sendInviteMock(...args),
   sendMagicLinkEmail: async () => {},
   sendSaveProgressEmail: (...args: unknown[]) => sendSaveLinkMock(...args),
+  checkDeletedRuleMailServer: async () => {},
   sendDeletedRuleEmail: (...args: unknown[]) => sendCopyMock(...args),
 }));
 

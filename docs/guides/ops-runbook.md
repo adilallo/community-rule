@@ -659,7 +659,8 @@ to clear the mark on failure. A mark alone does not prove delivery. A Rule
 saved during the run waits for the next one. The mail leads with inviting
 members when nobody was invited, and with the PDF otherwise.
 
-Before that mail, the same run finishes deleted Rules. When someone deletes a
+Before that mail, the same run finishes deleted Rules, whatever
+`RULE_FOLLOW_UP_ENABLED` says. When someone deletes a
 finished Rule, or their account, everyone they invited first gets an email with
 a PDF of it. Each person can read the Rule until the mail server has accepted
 their email, and the Rule itself is deleted after the last one. Its owner
@@ -683,6 +684,9 @@ server. One run of the job makes at most 50 PDFs and starts nothing new after
 12 minutes. What is left waits for the next run. If your mail server allows
 fewer emails, lower `DELETED_RULE_MAILS_PER_HOUR` in
 [`lib/server/deletedRuleSender.ts`](../../lib/server/deletedRuleSender.ts).
+Before its first email a run connects to the mail server and logs in. If that
+fails, it mails nobody and counts no try, but still makes the PDFs. A run with
+nobody to mail does not connect.
 
 While anyone waits, each run logs one line, “People wait for the PDF of a
 deleted Rule”. It says how many Rules and people wait, since when the oldest

@@ -60,6 +60,7 @@ vi.mock("../../lib/logger", () => ({
 }));
 
 vi.mock("../../lib/server/mail", () => ({
+  checkDeletedRuleMailServer: async () => {},
   sendDeletedRuleEmail: (...args: unknown[]) => sendCopyMock(...args),
   sendRuleStakeholderInviteEmail: (...args: unknown[]) =>
     sendInviteMock(...args),
@@ -1180,10 +1181,12 @@ describe.skipIf(databaseUrl === "")("Deleting a Rule on Postgres", () => {
     });
 
     it("sends the owner no print follow-up that was about to go out", async () => {
+      vi.stubEnv("RULE_FOLLOW_UP_ENABLED", "true");
       sendCopyMock.mockRejectedValue(isDown());
       const id = await rule([invited(sam)], {
         createdAt: new Date(Date.now() - 3 * DAY_MS),
       });
+      let reads = 0;
       // The job has read the Rule when the deletion comes.
       const reading = new Proxy(prisma, {
         get(db, key) {
@@ -1197,6 +1200,7 @@ describe.skipIf(databaseUrl === "")("Deleting a Rule on Postgres", () => {
                   where: { AND: [args.where!, { id }] },
                 });
                 expect(rows).toHaveLength(1);
+                reads += 1;
                 await press(id);
                 await untilTried();
                 return rows;
@@ -1206,6 +1210,7 @@ describe.skipIf(databaseUrl === "")("Deleting a Rule on Postgres", () => {
         },
       });
       await sendDueRuleFollowUpEmails(reading);
+      expect(reads).toBe(1);
       expect(sendFollowUpMock).not.toHaveBeenCalled();
     });
 

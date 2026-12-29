@@ -14,7 +14,7 @@ import { deletedRuleCopyToken } from "./deletedRuleCopyToken";
 import { getSessionPepper } from "./env";
 import { finishRuleDeletions } from "./finishRuleDeletions";
 import { countInLease, endLease, holdLease } from "./jobLease";
-import { sendDeletedRuleEmail } from "./mail";
+import { checkDeletedRuleMailServer, sendDeletedRuleEmail } from "./mail";
 import { mailFailure, type MailStep } from "./mailFailure";
 import { makeRuleCopy } from "./ruleCopyPdf";
 import { utcTime } from "./utcTime";
@@ -78,6 +78,8 @@ type Run = {
   pepper: string;
   /** In a row, up to now. */
   failedRules: number;
+  /** `null` until the first mail is due. PDFs are still made while it is down. */
+  mailServer: null | "up" | "down";
   result: DeletedRuleCopiesResult;
 };
 
@@ -132,6 +134,26 @@ async function mayGoOn(run: Run): Promise<boolean> {
   if (!held) result.stopped = "leaseLost";
   else if (held.doneThisHour >= limits.mailsPerHour) result.stopped = "limit";
   return !result.stopped;
+}
+
+/** Before each mail. A server that is down costs nobody a try. */
+async function mayMail(run: Run): Promise<boolean> {
+  if (run.mailServer === "down" || !(await mayGoOn(run))) return false;
+  if (run.mailServer === "up") return true;
+  try {
+    await checkDeletedRuleMailServer();
+  } catch (err) {
+    const { code, responseCode } = err as {
+      code?: string;
+      responseCode?: number;
+    };
+    logger.warn({ scope: SCOPE, failure: "down", code, responseCode });
+    run.mailServer = "down";
+    return false;
+  }
+  run.mailServer = "up";
+  // A slow server may have used up much of the lease.
+  return mayGoOn(run);
 }
 
 /**
@@ -199,7 +221,8 @@ async function copyToMail(
 ): Promise<CopyToMail | null> {
   const { db, origin, limits, result } = run;
   const stored = await db.deletedRuleCopy.findUnique({
-    where: { ruleId },
+    // Without mail, a PDF that is stored already has nothing to be read for.
+    where: { ruleId, ...(run.mailServer === "down" ? { pdf: null } : {}) },
     select: {
       id: true,
       ruleId: true,
@@ -262,7 +285,7 @@ async function mailPeople(
     });
     for (const { id } of people) {
       after = id;
-      if (!(await mayGoOn(run))) return failedMails;
+      if (!(await mayMail(run))) return failedMails;
       const outcome = await mail(run, copy, id);
       if (outcome === "sent") {
         failedMails = 0;
@@ -314,7 +337,7 @@ async function mail(
       failure,
       code: (err as { responseCode?: number } | null)?.responseCode,
     });
-    if (failure === "down") result.stopped = "mailDown";
+    if (failure === "down") run.mailServer = "down";
     const gaveUp = await settleFailed(db, claim, {
       failure,
       handedOver: reached.step === "handedOver",
@@ -357,6 +380,7 @@ export async function sendDeletedRuleCopies(
     startedAt: performance.now(),
     pepper: getSessionPepper(),
     failedRules: 0,
+    mailServer: null,
     result: {
       sent: 0,
       failed: 0,
@@ -369,5 +393,6 @@ export async function sendDeletedRuleCopies(
     },
   };
   await runOnce(run);
+  if (run.mailServer === "down") run.result.stopped = "mailDown";
   return run.result;
 }

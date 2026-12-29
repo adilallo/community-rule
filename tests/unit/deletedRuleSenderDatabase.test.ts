@@ -14,6 +14,7 @@ import {
 
 const databaseUrl = process.env.TEST_DATABASE_URL?.trim() ?? "";
 const sendCopyMock = vi.fn();
+const checkServerMock = vi.fn();
 const makePdfMock = vi.hoisted(() => vi.fn());
 
 vi.mock("../../lib/server/db", async () => {
@@ -31,6 +32,7 @@ vi.mock("../../lib/logger", () => ({
 }));
 
 vi.mock("../../lib/server/mail", () => ({
+  checkDeletedRuleMailServer: () => checkServerMock(),
   sendDeletedRuleEmail: (...args: unknown[]) => sendCopyMock(...args),
 }));
 
@@ -196,6 +198,7 @@ describe.skipIf(databaseUrl === "")("Mailing PDFs on Postgres", () => {
     run = randomUUID().slice(0, 8);
     minute = 0;
     sendCopyMock.mockReset().mockResolvedValue(undefined);
+    checkServerMock.mockReset().mockResolvedValue(undefined);
     makePdfMock.mockReset().mockResolvedValue(new Uint8Array([1]));
     vi.mocked(logger.error).mockClear();
     vi.mocked(logger.warn).mockClear();
@@ -522,6 +525,109 @@ describe.skipIf(databaseUrl === "")("Mailing PDFs on Postgres", () => {
           where: { ruleId: id, copyTries: 0, copyTryAt: null },
         }),
       ).toBe(2);
+    });
+  });
+
+  describe("the check of the mail server", () => {
+    it("comes once, before the first mail and after the PDF", async () => {
+      await deletedRule(["sam", "ida"], { pdf: false });
+      await deletedRule(["bo"], { pdf: false });
+      expect(await job()).toMatchObject({ sent: 3, stopped: null });
+      expect(checkServerMock).toHaveBeenCalledTimes(1);
+      const [checked] = checkServerMock.mock.invocationCallOrder;
+      expect(checked).toBeGreaterThan(makePdfMock.mock.invocationCallOrder[0]!);
+      expect(checked).toBeLessThan(sendCopyMock.mock.invocationCallOrder[0]!);
+    });
+
+    it.each([
+      ["nobody waits", async () => {}],
+      [
+        "a PDF cannot be made",
+        async () => {
+          makePdfMock.mockRejectedValue(new Error("cannot be made"));
+          await deletedRule(["sam"], { pdf: false });
+        },
+      ],
+      [
+        "everyone was tried a moment ago",
+        async () => {
+          const copyTryAt = new Date(Date.now() + HOUR_MS);
+          await deletedRule(["sam"], { person: { copyTries: 1, copyTryAt } });
+        },
+      ],
+      [
+        "the mails of this hour are used up",
+        async () => {
+          await deletedRule(["sam"]);
+          await prisma.jobLease.create({
+            data: {
+              name: LEASE,
+              holder: "app",
+              endsAt: new Date(0),
+              hour: new Date(Math.floor(Date.now() / HOUR_MS) * HOUR_MS),
+              done: DELETED_RULE_MAILS_PER_HOUR,
+            },
+          });
+        },
+      ],
+    ])("does not come when %s", async (_name, prepare) => {
+      await prepare();
+      await job();
+      expect(sendCopyMock).not.toHaveBeenCalled();
+      expect(checkServerMock).not.toHaveBeenCalled();
+    });
+
+    it("costs nobody a try when it fails, and the PDFs are still made", async () => {
+      checkServerMock.mockRejectedValue(isDown());
+      const ids = [
+        await deletedRule(["sam", "ida"], { pdf: false }),
+        await deletedRule(["bo"]),
+        await deletedRule(["kim"], { pdf: false }),
+      ];
+      expect(await job()).toMatchObject({
+        sent: 0,
+        failed: 0,
+        pdfsMade: 2,
+        stopped: "mailDown",
+        needsAttention: true,
+      });
+      expect(checkServerMock).toHaveBeenCalledTimes(1);
+      expect(sendCopyMock).not.toHaveBeenCalled();
+      expect(report()).toMatchObject({ level: "error", stopped: "mailDown" });
+      expect(
+        await prisma.ruleStakeholder.count({
+          where: { ruleId: { in: ids }, copyTries: 0, copyTryAt: null },
+        }),
+      ).toBe(4);
+      expect(await prisma.jobLease.findFirst()).toMatchObject({ done: 0 });
+
+      checkServerMock.mockResolvedValue(undefined);
+      expect(await job()).toMatchObject({ sent: 4, stopped: null });
+    });
+
+    it("sends nothing when another run took over during it", async () => {
+      const id = await deletedRule(["sam"]);
+      checkServerMock.mockImplementationOnce(async () => {
+        await prisma.jobLease.update({
+          where: { name: LEASE },
+          data: { holder: "another run" },
+        });
+      });
+      expect(await job()).toMatchObject({ stopped: "leaseLost", sent: 0 });
+      expect(await waiting(id)).toEqual(["sam"]);
+    });
+
+    it("goes on with the PDFs once a mail found the server down", async () => {
+      await deletedRule(["sam"]);
+      const next = await deletedRule(["ida"], { pdf: false });
+      sendCopyMock.mockRejectedValue(isDown());
+      expect(await job()).toMatchObject({
+        failed: 1,
+        pdfsMade: 1,
+        stopped: "mailDown",
+      });
+      expect(mailed()).toEqual(["sam"]);
+      expect(await waiting(next)).toEqual(["ida"]);
     });
   });
 

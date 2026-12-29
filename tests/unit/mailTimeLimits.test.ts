@@ -1,7 +1,13 @@
 import net, { type AddressInfo, type Socket } from "node:net";
 import nodemailer from "nodemailer";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { mailTransport, sendEmailChangeEmail } from "../../lib/server/mail";
+import {
+  checkDeletedRuleMailServer,
+  mailTransport,
+  sendDeletedRuleEmail,
+  sendEmailChangeEmail,
+} from "../../lib/server/mail";
+import type { MailStep } from "../../lib/server/mailFailure";
 
 const LIMITS = {
   dnsTimeout: 50,
@@ -25,7 +31,7 @@ const MAIL = {
   text: "Hello",
 };
 
-type Step = "nothing" | "greeting" | "message";
+type Step = "nothing" | "greeting" | "data" | "message";
 
 const open: { server: net.Server; sockets: Set<Socket> }[] = [];
 
@@ -51,6 +57,7 @@ async function mailServer(silentFrom: Step | null) {
         return;
       }
       if (silentFrom === "greeting") return;
+      if (said.startsWith("DATA") && silentFrom === "data") return;
       if (said.startsWith("DATA")) {
         message = "";
         socket.write("354 go on\r\n");
@@ -65,6 +72,14 @@ async function mailServer(silentFrom: Step | null) {
   await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
   const { port } = server.address() as AddressInfo;
   return { address: `127.0.0.1:${port}`, port, received };
+}
+
+/** The app's own mails go to this server. */
+function useMailServer(port: number) {
+  vi.stubEnv("CLOUDRON_MAIL_SMTP_SERVER", "127.0.0.1");
+  vi.stubEnv("CLOUDRON_MAIL_SMTP_PORT", String(port));
+  vi.stubEnv("CLOUDRON_MAIL_SMTP_USERNAME", "");
+  vi.stubEnv("CLOUDRON_MAIL_SMTP_PASSWORD", "");
 }
 
 afterEach(async () => {
@@ -119,10 +134,7 @@ describe("mail time limits", { timeout: 5_000 }, () => {
 
   it("sends every mail with the real limits", async () => {
     const { port, received } = await mailServer(null);
-    vi.stubEnv("CLOUDRON_MAIL_SMTP_SERVER", "127.0.0.1");
-    vi.stubEnv("CLOUDRON_MAIL_SMTP_PORT", String(port));
-    vi.stubEnv("CLOUDRON_MAIL_SMTP_USERNAME", "");
-    vi.stubEnv("CLOUDRON_MAIL_SMTP_PASSWORD", "");
+    useMailServer(port);
     const create = vi.spyOn(nodemailer, "createTransport");
 
     await sendEmailChangeEmail(
@@ -140,5 +152,79 @@ describe("mail time limits", { timeout: 5_000 }, () => {
       greetingTimeout: 10_000,
       socketTimeout: 30_000,
     });
+  });
+});
+
+// The steps come from names in nodemailer's log. When an update renames one,
+// every mail without an answer counts as one that never left.
+describe("how far a mail got", { timeout: 5_000 }, () => {
+  it.each([
+    ["greeting", []],
+    ["data", ["sending"]],
+    ["message", ["sending", "handedOver"]],
+    [null, ["sending", "handedOver"]],
+  ] as const)(
+    "is told when the server goes silent after: %s",
+    async (step, told) => {
+      const { address } = await mailServer(step);
+      const steps: MailStep[] = [];
+      const sending = mailTransport(
+        `smtp://${address}`,
+        only("socketTimeout"),
+        (reached) => steps.push(reached),
+      ).sendMail(MAIL);
+      if (step) await expect(sending).rejects.toThrow("Timeout");
+      else await sending;
+      expect(steps).toEqual(told);
+    },
+  );
+});
+
+describe("the mail with the PDF of a deleted Rule", { timeout: 5_000 }, () => {
+  it("allows a longer silence, tells its steps and carries the whole PDF", async () => {
+    const { port, received } = await mailServer(null);
+    useMailServer(port);
+    const create = vi.spyOn(nodemailer, "createTransport");
+    const steps: MailStep[] = [];
+    // Part of a larger piece of memory, as Prisma may give it.
+    const content = new TextEncoder()
+      .encode("before%PDF-made-upafter")
+      .subarray(6, 18);
+
+    await checkDeletedRuleMailServer();
+    await sendDeletedRuleEmail({
+      to: MAIL.to,
+      origin: "http://127.0.0.1",
+      communityName: "Fern Hall",
+      pdfUrl: "http://127.0.0.1/pdf",
+      pdf: { filename: "fern-hall.pdf", content },
+      onStep: (step) => steps.push(step),
+    });
+
+    expect(create).toHaveBeenCalledTimes(2);
+    for (const { value } of create.mock.results) {
+      expect(value.transporter.options).toMatchObject({
+        dnsTimeout: 1_000,
+        connectionTimeout: 10_000,
+        greetingTimeout: 10_000,
+        socketTimeout: 60_000,
+      });
+    }
+    expect(steps).toEqual(["sending", "handedOver"]);
+    expect(received).toHaveLength(1);
+    expect(received[0]).toContain(
+      `\r\n\r\n${Buffer.from("%PDF-made-up").toString("base64")}\r\n`,
+    );
+  });
+
+  it("has its check fail without settings, except in development", async () => {
+    useMailServer(0);
+    vi.stubEnv("CLOUDRON_MAIL_SMTP_SERVER", "");
+    vi.stubEnv("NODE_ENV", "production");
+    await expect(checkDeletedRuleMailServer()).rejects.toThrow(
+      "not configured",
+    );
+    vi.stubEnv("NODE_ENV", "development");
+    await checkDeletedRuleMailServer();
   });
 });

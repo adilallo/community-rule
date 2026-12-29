@@ -1,4 +1,5 @@
 import nodemailer from "nodemailer";
+import SMTPTransport from "nodemailer/lib/smtp-transport";
 import { logger } from "../logger";
 import {
   buildWorkshopConfirmationMail,
@@ -25,6 +26,7 @@ import {
   buildDeletedRuleMail,
   type DeletedRuleMailInput,
 } from "./deletedRuleMail";
+import type { MailStep } from "./mailFailure";
 
 function escapeHtml(value: string): string {
   return value
@@ -98,10 +100,62 @@ const MAIL_TIME_LIMITS = {
   socketTimeout: 30_000,
 };
 
+/**
+ * Nobody waits for this one on a page, and a mail given up too early arrives
+ * twice. A server may take a while to check a PDF.
+ */
+const DELETED_RULE_MAIL_TIME_LIMITS = {
+  ...MAIL_TIME_LIMITS,
+  socketTimeout: 60_000,
+};
+
+type OnMailStep = (_step: MailStep) => void;
+
+/**
+ * nodemailer tells how far a mail got only in its log. These names are not a
+ * documented part of it, so tests/unit/mailTimeLimits.test.ts pins them.
+ */
+const STEP_BY_LOG_ENTRY: Partial<Record<string, MailStep>> = {
+  send: "sending",
+  message: "handedOver",
+};
+
+/** Takes the name of each entry and nothing else: the texts hold addresses. */
+function stepLogger(onStep: OnMailStep) {
+  const note = (entry?: { tnx?: string; err?: unknown }) => {
+    const step = entry?.err ? undefined : STEP_BY_LOG_ENTRY[entry?.tnx ?? ""];
+    if (step) onStep(step);
+  };
+  return {
+    level: () => {},
+    trace: note,
+    debug: note,
+    info: note,
+    warn: note,
+    error: note,
+    fatal: note,
+  };
+}
+
 /** The limits go into the address: nodemailer drops options given beside a URL. */
-export function mailTransport(smtpUrl: string, limits = MAIL_TIME_LIMITS) {
+export function mailTransport(
+  smtpUrl: string,
+  limits = MAIL_TIME_LIMITS,
+  onStep?: OnMailStep,
+) {
   const query = Object.entries(limits).map(([name, ms]) => `${name}=${ms}`);
-  return nodemailer.createTransport(`${smtpUrl}?${query.join("&")}`);
+  const url = `${smtpUrl}?${query.join("&")}`;
+  return nodemailer.createTransport(
+    onStep ? new SMTPTransport({ url, logger: stepLogger(onStep) }) : url,
+  );
+}
+
+/** `null` in development without a mail server, where mails go to the log. */
+function smtpUrlOrLog(): string | null {
+  const smtpUrl = getSmtpUrl();
+  if (smtpUrl) return smtpUrl;
+  if (process.env.NODE_ENV === "development") return null;
+  throw new Error("CLOUDRON_MAIL_SMTP_* is not configured");
 }
 
 async function sendHtmlMail(opts: {
@@ -119,18 +173,16 @@ async function sendHtmlMail(opts: {
     cid?: string;
   }[];
   devLog: string;
+  limits?: typeof MAIL_TIME_LIMITS;
+  onStep?: OnMailStep;
 }): Promise<void> {
-  const smtpUrl = getSmtpUrl();
-
+  const smtpUrl = smtpUrlOrLog();
   if (!smtpUrl) {
-    if (process.env.NODE_ENV === "development") {
-      logger.info(opts.devLog);
-      return;
-    }
-    throw new Error("CLOUDRON_MAIL_SMTP_* is not configured");
+    logger.info(opts.devLog);
+    return;
   }
 
-  await mailTransport(smtpUrl).sendMail({
+  await mailTransport(smtpUrl, opts.limits, opts.onStep).sendMail({
     from: opts.from ?? resolveMailFrom(),
     to: opts.to,
     subject: opts.subject,
@@ -230,6 +282,7 @@ export async function sendDeletedRuleEmail(
   input: DeletedRuleMailInput,
 ): Promise<void> {
   const { subject, text, html } = buildDeletedRuleMail(input);
+  const { buffer, byteOffset, byteLength } = input.pdf.content;
   await sendHtmlMail({
     to: input.to,
     subject,
@@ -238,12 +291,21 @@ export async function sendDeletedRuleEmail(
     attachments: [
       {
         filename: input.pdf.filename,
-        content: Buffer.from(input.pdf.content),
+        content: Buffer.from(buffer, byteOffset, byteLength),
         contentType: "application/pdf",
       },
     ],
     devLog: `[dev] Copy of a deleted Rule for ${input.to}: ${input.pdfUrl}`,
+    limits: DELETED_RULE_MAIL_TIME_LIMITS,
+    onStep: input.onStep,
   });
+}
+
+/** Connects and logs in as for the mail above. Throws when that fails. */
+export async function checkDeletedRuleMailServer(): Promise<void> {
+  const smtpUrl = smtpUrlOrLog();
+  if (!smtpUrl) return;
+  await mailTransport(smtpUrl, DELETED_RULE_MAIL_TIME_LIMITS).verify();
 }
 
 /** Notify support/organizers when a visitor submits the Ask an organizer form. */

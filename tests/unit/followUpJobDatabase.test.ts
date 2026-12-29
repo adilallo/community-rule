@@ -22,6 +22,7 @@ import { onThrowawayDatabase } from "../utils/throwawayDatabase";
 const databaseUrl = process.env.TEST_DATABASE_URL?.trim() ?? "";
 const DAY_MS = 24 * 60 * 60 * 1000;
 const BUNDLE = "follow-up-mail.bundle.cjs";
+const PRINT_MAIL_ON = { RULE_FOLLOW_UP_ENABLED: "true" };
 
 /** The command of the Dockerfile, so a test sees what the image runs. */
 async function buildAsInTheImage(folder: string): Promise<void> {
@@ -58,6 +59,7 @@ describe.skipIf(databaseUrl === "")("The hourly job on Postgres", () => {
   /** Set when the owner's print mail is to wait for an answer. */
   let holdPrintMail: boolean;
   let answerPrintMail: ((_line: string) => void) | null;
+  let mailServerIs: "up" | "silent" | "refusing the login";
 
   const invited = () => `sam-${run}@example.org`;
 
@@ -73,6 +75,7 @@ describe.skipIf(databaseUrl === "")("The hourly job on Postgres", () => {
   /** Never ends a connection by itself. */
   function talk(socket: Socket) {
     sockets.push(socket);
+    if (mailServerIs === "silent") return;
     const say = (line: string) => socket.write(`${line}\r\n`);
     let to = "";
     let body: string[] | null = null;
@@ -91,6 +94,10 @@ describe.skipIf(databaseUrl === "")("The hourly job on Postgres", () => {
           mails.push({ to, text: body.join("\n") });
           body = null;
           say("250 ok");
+        } else if (line.startsWith("EHLO")) {
+          say(mailServerIs === "up" ? "250 ok" : "250 AUTH PLAIN");
+        } else if (line.startsWith("AUTH")) {
+          say("535 wrong password");
         } else if (line.startsWith("RCPT")) {
           to = /<(.*)>/.exec(line)![1]!;
           if (to === owner && holdPrintMail) answerPrintMail = say;
@@ -137,7 +144,12 @@ describe.skipIf(databaseUrl === "")("The hourly job on Postgres", () => {
     return waiting.id;
   }
 
-  function startJob() {
+  const printRule = () =>
+    prisma.publishedRule.findFirstOrThrow({
+      where: { user: { email: owner } },
+    });
+
+  function startJob(settings: Record<string, string> = PRINT_MAIL_ON) {
     const { port } = mailServer.address() as AddressInfo;
     const job = spawn(process.execPath, [path.join(folder, BUNDLE)], {
       // The scheduler does not start it in its own folder.
@@ -148,7 +160,7 @@ describe.skipIf(databaseUrl === "")("The hourly job on Postgres", () => {
         CLOUDRON_MAIL_SMTP_SERVER: "127.0.0.1",
         CLOUDRON_MAIL_SMTP_PORT: String(port),
         SESSION_SECRET: "test-pepper-16chars",
-        RULE_FOLLOW_UP_ENABLED: "true",
+        ...settings,
       },
     });
     jobs.push(job);
@@ -189,6 +201,7 @@ describe.skipIf(databaseUrl === "")("The hourly job on Postgres", () => {
     mails = [];
     holdPrintMail = false;
     answerPrintMail = null;
+    mailServerIs = "up";
     mailServer = net.createServer(talk);
     mailServer.listen(0, "127.0.0.1");
     await once(mailServer, "listening");
@@ -222,7 +235,52 @@ describe.skipIf(databaseUrl === "")("The hourly job on Postgres", () => {
     expect(ours[0]!.text).toContain("JVBERi");
     expect(await prisma.publishedRule.count({ where: { id } })).toBe(0);
     expect(reportIn(said.text)).toBeNull();
+    expect((await printRule()).followUpEmailSentAt).toBeInstanceOf(Date);
   }, 40_000);
+
+  it("mails the PDF and leaves the print mail alone while that is paused", async () => {
+    const id = await twoRules({ document: { sections: [] } });
+    const before = await printRule();
+    const { said, ended } = startJob({});
+    const [code] = await ended;
+
+    expect(code, said.text).toBe(0);
+    expect(mails.map(({ to }) => to)).toEqual([invited()]);
+    expect(await prisma.publishedRule.count({ where: { id } })).toBe(0);
+    expect(await printRule()).toEqual(before);
+
+    const again = startJob({});
+    await again.ended;
+    // One connection for the check of the server and one for the mail.
+    expect(sockets).toHaveLength(2);
+  }, 40_000);
+
+  it.each(["silent", "refusing the login"] as const)(
+    "makes the PDF and costs nobody a try while the mail server is %s",
+    async (state) => {
+      mailServerIs = state;
+      const id = await twoRules({ document: { sections: [] } });
+      const { said, ended } = startJob({
+        CLOUDRON_MAIL_SMTP_USERNAME: "app",
+        CLOUDRON_MAIL_SMTP_PASSWORD: "made-up",
+      });
+      const [code] = await ended;
+
+      expect(code, said.text).toBe(1);
+      expect(sockets).toHaveLength(1);
+      expect(reportIn(said.text)).toMatchObject({
+        stopped: "mailDown",
+        pdfsMade: 1,
+        failed: 0,
+        kinds: { notTriedYet: { people: 1, ruleIds: [id] } },
+      });
+      expect(
+        await prisma.ruleStakeholder.findFirst({ where: { ruleId: id } }),
+      ).toMatchObject({ copyTries: 0, copyTryAt: null, copyFailure: null });
+      expect(await prisma.jobLease.findFirst()).toMatchObject({ done: 0 });
+    },
+    40_000,
+  );
 
   it.each([
     ["arrives", "250 ok"],
