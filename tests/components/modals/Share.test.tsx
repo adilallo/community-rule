@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { useState } from "react";
+import { StrictMode, useState } from "react";
 import userEvent from "@testing-library/user-event";
 import { cleanup, fireEvent } from "@testing-library/react";
 import {
@@ -1322,6 +1322,11 @@ describe("Share modal", () => {
         after: previewSettings,
         looksUp: true,
       },
+      "Send invitations": {
+        press: "Send invitations",
+        before: previewSettings,
+        after: previewSettings,
+      },
     };
 
     const field = () =>
@@ -1349,7 +1354,10 @@ describe("Share modal", () => {
     }
 
     /** Opens Share, types an address and presses the button of `change`. */
-    async function pressAndWait({ press, before, looksUp }: Change) {
+    async function pressAndWait(
+      { press, before, looksUp }: Change,
+      page = <Page />,
+    ) {
       localStorage.clear();
       onRequestLogin.mockClear();
       serverHas(before);
@@ -1358,17 +1366,20 @@ describe("Share modal", () => {
         new Promise<never>((resolve) => {
           answer = resolve;
         });
-      render(<Page />);
+      render(page);
       await screen.findByText("rosa@example.org");
       const user = userEvent.setup();
       fireEvent.change(field(), { target: { value: "sam@example.org" } });
       if (press === "Turn on link") {
         await user.click(button("Share by link"));
         await user.click(screen.getByRole("checkbox"));
-      } else await user.click(button(press));
+      } else if (press !== "Send invitations") await user.click(button(press));
       if (looksUp) vi.mocked(fetchRuleShare).mockImplementationOnce(waits);
       vi.mocked(patchRuleShare).mockImplementationOnce(waits);
       vi.mocked(deleteRuleStakeholder).mockImplementationOnce(waits);
+      if (press === "Send invitations") {
+        vi.mocked(addRuleStakeholder).mockImplementationOnce(waits);
+      }
       await user.click(button(press));
       return {
         user,
@@ -1376,8 +1387,10 @@ describe("Share modal", () => {
       };
     }
 
+    const LEAVING = "leaving the page";
     async function close(user: ReturnType<typeof userEvent.setup>, by: string) {
-      if (by === "Escape") await user.keyboard("{Escape}");
+      if (by === LEAVING) cleanup();
+      else if (by === "Escape") await user.keyboard("{Escape}");
       else await user.click(button("Close"));
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     }
@@ -1394,11 +1407,15 @@ describe("Share modal", () => {
       ).toBeInTheDocument();
     }
 
-    const cases = Object.keys(CHANGES).flatMap((name) =>
-      ["Escape", "the header"].map((by) => [name, by] as const),
-    );
+    const casesFor = (ways: string[]) =>
+      Object.keys(CHANGES).flatMap((name) =>
+        ways.map((by) => [name, by] as const),
+      );
+    const CLOSINGS = ["Escape", "the header"];
+    const cases = casesFor(CLOSINGS);
+    const all = casesFor([...CLOSINGS, LEAVING]);
 
-    it.each(cases)("%s, closed by %s, changes nothing", async (name, by) => {
+    it.each(all)("%s, closed by %s, changes nothing", async (name, by) => {
       for (const late of ["401", "success"]) {
         const change = CHANGES[name];
         const { user, answer } = await pressAndWait(change);
@@ -1453,6 +1470,21 @@ describe("Share modal", () => {
         expect(await screen.findByText("pat@example.org")).toBeInTheDocument();
         expect(screen.queryByText("rosa@example.org")).not.toBeInTheDocument();
         expectLinkOn(change.after.visibility !== "private");
+      },
+    );
+
+    it.each(Object.keys(CHANGES))(
+      "%s still asks for a login when effects run twice, as in development",
+      async (name) => {
+        const { answer } = await pressAndWait(
+          CHANGES[name],
+          <StrictMode>
+            <Page />
+          </StrictMode>,
+        );
+        await answer(loggedOut);
+        expect(onRequestLogin).toHaveBeenCalledTimes(1);
+        expect(kept()).toContain("sam@example.org");
       },
     );
 

@@ -260,6 +260,14 @@ const ShareContainer = memo<ShareProps>((props) => {
     };
   }, [isOpen, loadNonce, onClose, onRequestLogin, previewSettings, ruleId]);
 
+  // The browser's Back leaves the page without closing Share first.
+  useEffect(
+    () => () => {
+      closingsRef.current += 1;
+    },
+    [],
+  );
+
   useEffect(() => {
     if (!linkCopied) return;
     const timer = setTimeout(() => setLinkCopied(false), COPIED_MS);
@@ -452,14 +460,13 @@ const ShareContainer = memo<ShareProps>((props) => {
       } else sent.push(email);
       tried += 1;
     }
-    const next =
-      ruleId && (sent.length > 0 || listChanged)
-        ? await fetchRuleShare(ruleId)
-        : null;
+    const mustRead = sent.length > 0 || listChanged;
     if (closings !== closingsRef.current) {
-      if (next) readAgain();
+      if (mustRead) readAgain();
       return;
     }
+    const next = ruleId && mustRead ? await fetchRuleShare(ruleId) : null;
+    if (closings !== closingsRef.current) return;
 
     setInviteBusy(false);
     if (next?.ok) setSettings(next.share);
