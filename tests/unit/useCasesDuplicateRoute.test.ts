@@ -30,6 +30,7 @@ import {
   USE_CASE_DETAIL_SLUGS,
   useCaseContentKeyForSlug,
 } from "../../lib/useCaseSyntheticPost";
+import { pruneRateLimitKeys } from "../../lib/server/rateLimit";
 import { POST } from "../../app/api/use-cases/[slug]/duplicate/route";
 
 function makeRequest(slug: string, title = "Cedar Tenants") {
@@ -45,6 +46,7 @@ function makeContext(slug: string) {
 }
 
 beforeEach(() => {
+  pruneRateLimitKeys(Infinity);
   isDatabaseConfiguredMock.mockReset();
   createMock.mockReset();
   getSessionUserMock.mockReset();

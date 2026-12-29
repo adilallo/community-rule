@@ -8,12 +8,18 @@ import {
   consumeAccountNewRule,
 } from "./accountCaps";
 import { prisma } from "./db";
+import { rateLimitKey, rateLimitRelease } from "./rateLimit";
+import { rateLimited } from "./responses";
 import { holdUploads } from "./uploads/uploadsLock";
 import { makeCopyRuleBodySchema } from "./validation/createFlowSchemas";
 import { readLimitedJson } from "./validation/requestBody";
 import { jsonFromZodError } from "./validation/zodHttp";
 
-/** Saves a copy of a Rule the site itself shows, under the name in the request. */
+/**
+ * Saves a copy of a Rule the site itself shows, under the name in the request.
+ * One a minute: someone who left before the answer came may not know of the
+ * first.
+ */
 export async function saveExampleCopy(
   request: NextRequest,
   userId: string,
@@ -32,22 +38,32 @@ export async function saveExampleCopy(
   const parsed = makeCopyRuleBodySchema.safeParse(body.value);
   if (!parsed.success) return jsonFromZodError(parsed.error);
 
+  const limitKey = `example-rule-copy:${userId}:${copiedFromTitle}`;
+  const rl = rateLimitKey(limitKey, 60_000);
+  if (rl.ok === false) return rateLimited(rl.retryAfterMs);
+
   if (!(await consumeAccountNewRule(userId))) {
+    rateLimitRelease(limitKey);
     return capReached(ACCOUNT_RULE_CAP_MESSAGE);
   }
 
-  const [, newRule] = await prisma.$transaction([
-    holdUploads(prisma),
-    prisma.publishedRule.create({
-      data: {
-        userId,
-        title: parsed.data.title,
-        summary: null,
-        document: document as Prisma.InputJsonValue,
-        uneditedCopy: true,
-      },
-    }),
-  ]);
+  const [, newRule] = await prisma
+    .$transaction([
+      holdUploads(prisma),
+      prisma.publishedRule.create({
+        data: {
+          userId,
+          title: parsed.data.title,
+          summary: null,
+          document: document as Prisma.InputJsonValue,
+          uneditedCopy: true,
+        },
+      }),
+    ])
+    .catch((err) => {
+      rateLimitRelease(limitKey);
+      throw err;
+    });
 
   return NextResponse.json({
     rule: {

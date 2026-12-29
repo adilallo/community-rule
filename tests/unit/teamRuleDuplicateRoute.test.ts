@@ -28,6 +28,7 @@ vi.mock("../../lib/server/session", () => ({
 
 import { TEAM_RULE_SECTIONS } from "../../lib/create/teamRule";
 import { parsePublishedDocumentForCommunityRuleDisplay } from "../../lib/create/publishedDocumentToDisplaySections";
+import { pruneRateLimitKeys } from "../../lib/server/rateLimit";
 import { POST } from "../../app/api/team-rule/duplicate/route";
 
 function post(title = "Cedar Tenants") {
@@ -42,6 +43,7 @@ function post(title = "Cedar Tenants") {
 }
 
 beforeEach(() => {
+  pruneRateLimitKeys(Infinity);
   vi.resetAllMocks();
   isDatabaseConfiguredMock.mockReturnValue(true);
   getSessionUserMock.mockResolvedValue({ id: "u1", email: "a@b.c" });
@@ -103,5 +105,22 @@ describe("POST /api/team-rule/duplicate", () => {
     const res = await post();
     expect(createMock.mock.calls[0][0].data.document).toEqual({ sections });
     expect((await res.json()).rule.copiedNameHit).toBeNull();
+  });
+
+  it("makes one copy a minute, for each person", async () => {
+    expect((await post()).status).toBe(200);
+    const second = await post("Cedar Tenants again");
+    expect(second.status).toBe(429);
+    expect((await second.json()).details.retryAfterMs).toBeGreaterThan(0);
+    expect(createMock).toHaveBeenCalledOnce();
+
+    getSessionUserMock.mockResolvedValue({ id: "u2", email: "b@b.c" });
+    expect((await post()).status).toBe(200);
+  });
+
+  it("can be tried again at once after saving failed", async () => {
+    createMock.mockRejectedValueOnce(new Error("no database"));
+    expect((await post()).status).toBe(500);
+    expect((await post()).status).toBe(200);
   });
 });
