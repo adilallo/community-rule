@@ -1,6 +1,7 @@
 import { expect, type BrowserContext, type Page } from "@playwright/test";
 import upload from "../../messages/en/components/logoUpload.json";
 import completed from "../../messages/en/create/reviewAndComplete/completed.json";
+import firstStep from "../../messages/en/create/community/informational.json";
 import question from "../../messages/en/components/draftQuestion.json";
 import { stageLogo, testWithStoredFiles as test } from "./helpers";
 
@@ -251,3 +252,54 @@ test("a logo still on its way up in another tab stays off the Rule", async ({
   expect(draft).not.toHaveProperty("communityAvatarUrl");
   expect(await saveChanges(page)).not.toContain("api/uploads");
 });
+
+for (const [where, opened] of [
+  ["edit page", /\/create\/edit-rule$/],
+  ["page to invite members", /\/create\/confirm-stakeholders/],
+] as const) {
+  test(`an open ${where} leaves the draft of another tab alone`, async ({
+    page,
+    context,
+  }) => {
+    if (where === "edit page") {
+      await finishRule(page);
+      await press(page, "Edit");
+    } else {
+      await logIn(context);
+      await page.addInitScript(
+        (stored) => sessionStorage.setItem("createFlow.lastPublished", stored),
+        JSON.stringify(COPY),
+      );
+      await page.goto("/create/completed", { waitUntil: "networkidle" });
+      await press(page, completed.inviteYourMembers);
+    }
+    await expect(page).toHaveURL(opened);
+    await expect
+      .poll(() => browserDraft(page))
+      .toMatchObject({ title: RULE.title });
+
+    const other = await context.newPage();
+    await other.goto("/create/informational", { waitUntil: "networkidle" });
+    await press(other, firstStep.startNew);
+    await other
+      .getByRole("dialog", { name: question.createRule.title })
+      .getByRole("button", { name: question.createRule.proceed })
+      .click();
+    await expect
+      .poll(async () => (await browserDraft(other))?.title)
+      .toBeUndefined();
+    await press(other, "Continue");
+    await nameBox(other).fill("River Repair Club");
+
+    // The first page has the time to answer, which is when it wrote its Rule.
+    await other.waitForTimeout(1500);
+    await expect(nameBox(other)).toHaveValue("River Repair Club");
+    const draft = await browserDraft(other);
+    expect(draft).toMatchObject({ title: "River Repair Club" });
+    expect(draft).not.toHaveProperty("editingPublishedRuleId");
+
+    await page.bringToFront();
+    await page.waitForTimeout(500);
+    expect(await browserDraft(page)).toEqual(draft);
+  });
+}
