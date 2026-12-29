@@ -78,7 +78,7 @@ import {
 } from "./utils/createFlowPaths";
 import { getProportionBarProgressForCreateFlowStep } from "./utils/createFlowProportionProgress";
 import Button from "../../components/buttons/Button";
-import type { CreateFlowState, CreateFlowStep } from "./types";
+import type { CreateFlowStep } from "./types";
 import { isValidCreateFlowSaveEmail } from "../../../lib/create/isValidCreateFlowSaveEmail";
 import { buildCreateFlowDraftPayload } from "../../../lib/create/buildCreateFlowDraftPayload";
 import {
@@ -91,6 +91,7 @@ import {
   CREATE_FLOW_DRAFT_TAB_CONFLICT_EVENT,
   clearAnonymousCreateFlowStorage,
   hasTransferPendingFlag,
+  isStoredDraftUnreadable,
   readAnonymousCreateFlowStateUntracked,
   setInvitesPending,
   setTransferPendingFlag,
@@ -103,11 +104,13 @@ import {
   methodSectionsPinsFromPublishedHydratePatch,
 } from "../../../lib/create/publishedDocumentToCreateFlowState";
 import { METHOD_FACET_API_SECTION_IDS } from "../../../lib/create/customRuleFacets";
-import { readLastPublishedRule } from "../../../lib/create/lastPublishedRule";
-import { forgetFlushedCommunityAvatarUrl } from "../../../lib/create/flushPendingCommunityAvatar";
-import { clearPendingCommunityAvatarFile } from "../../../lib/create/pendingCommunityAvatarUpload";
+import {
+  readLastPublishedRule,
+  type StoredLastPublishedRule,
+} from "../../../lib/create/lastPublishedRule";
 import { ruleSurfaceColor } from "../../../lib/create/previewSurfaceColor";
 import { useAsyncConfirm } from "../../hooks/useAsyncConfirm";
+import { useBeforeUnloadGuard } from "../../hooks/useBeforeUnloadGuard";
 import { useWorking } from "../../hooks/useWorking";
 import {
   CREATE_FLOW_COPIED_QUERY,
@@ -115,7 +118,12 @@ import {
 } from "../../../lib/create/invitePaths";
 import { SendInvitesLabel } from "./components/SendInvitesLabel";
 import { announce } from "../../../lib/announce";
-import { createFlowStateForEditingPublishedRule } from "../../../lib/create/beginEditingPublishedRule";
+import {
+  createFlowStateForEditingPublishedRule,
+  publishedRuleEditWouldReplaceDraft,
+  ruleEditHasChanges,
+} from "../../../lib/create/beginEditingPublishedRule";
+import { createFlowStateHasProgress } from "../../../lib/create/draftHydrationUtils";
 import { readInviteList } from "../../../lib/create/inviteList";
 import { capitalizeCountWord } from "../../../lib/create/inviteSendFailedCopy";
 import { seedContinuedDraftLocalStorage } from "./utils/seedContinuedDraftLocalStorage";
@@ -131,6 +139,7 @@ import { createFlowStateHasAnswers } from "../../../lib/create/finishedAnswers";
 import { loginLinkWaitMessage } from "../../../lib/create/loginLinkWait";
 import { saveLinkSentMessage } from "../../../lib/create/exitMessages";
 import { isCreateDialogOpen } from "./utils/isCreateDialogOpen";
+import { hasCardWordsOf } from "./utils/openCardStorage";
 import { setComingBack } from "./utils/stepPlace";
 import { runCompletedStepExit } from "./utils/runCompletedStepExit";
 import { isAccountDraftUnread } from "./utils/unreadAccountDraft";
@@ -195,22 +204,17 @@ import {
 } from "./context/CreateFlowToastContext";
 
 const NO_PLACE: SavedPlace = {};
-const DRAFT_TOO_LONG = /must contain at most|too_big|String must contain/i;
-
 /**
- * For a finished Rule filled in over another draft. A Rule without a logo has
- * no field for it, so the other draft's logo would stay and be saved with it.
+ * For a finished Rule filled in over the account's draft. A Rule without a logo
+ * has no field for it, so that draft's logo would stay and be saved with it, and
+ * saving the Rule would delete that draft from the account.
  */
-function dropLogoOfOtherDraft(): Partial<CreateFlowState> {
-  void clearPendingCommunityAvatarFile();
-  forgetFlushedCommunityAvatarUrl();
-  return {
-    communityAvatarUrl: undefined,
-    communityAvatarFileName: undefined,
-    // Saving the Rule would otherwise delete that draft from the account.
-    serverDraftRevision: undefined,
-  };
-}
+const NOT_FROM_ACCOUNT_DRAFT = {
+  communityAvatarUrl: undefined,
+  communityAvatarFileName: undefined,
+  serverDraftRevision: undefined,
+};
+const DRAFT_TOO_LONG = /must contain at most|too_big|String must contain/i;
 
 function CreateFlowSessionShell({ children }: { children: ReactNode }) {
   const [sessionUser, setSessionUser] = useState<
@@ -314,6 +318,8 @@ function CreateFlowLayoutContent({
     markCreateFlowInteraction,
     draftRead,
     draftSource,
+    isBesideOtherDraft,
+    setUnsavedEditCheck,
   } = useCreateFlow();
   const { state: storedOrShownState } = useDeckDraft();
   const onFirstStep = currentStep === FIRST_STEP;
@@ -461,6 +467,12 @@ function CreateFlowLayoutContent({
   const isDescribingFinishedRule =
     currentStep === "community-context" && reviewReturnTarget === "completed";
   const hasDescription = Boolean(state.communityContext?.trim());
+  /** These pages work on the finished Rule, never on another draft. */
+  const isFinishedRulePage =
+    currentStep === "edit-rule" ||
+    reviewReturnTarget === "edit-rule" ||
+    isDescribingFinishedRule ||
+    (currentStep === "confirm-stakeholders" && manageStakeholdersIntent);
 
   const loginReturnPath =
     currentStep === "edit-rule" || isDescribingFinishedRule
@@ -469,6 +481,9 @@ function CreateFlowLayoutContent({
 
   /** Finish empties the draft before the next page opens; do not fill it again. */
   const finishedRef = useRef(false);
+  const markFinished = useCallback(() => {
+    finishedRef.current = true;
+  }, []);
   /** The same for leaving Invite your members. */
   const invitesDoneRef = useRef(false);
 
@@ -492,7 +507,12 @@ function CreateFlowLayoutContent({
     }
     const rule = readLastPublishedRule();
     clearState();
-    if (rule?.id !== ruleId) {
+    // The copy would replace a draft that another tab stored meanwhile.
+    const isOtherDraftStored = createFlowStateHasProgress(
+      readAnonymousCreateFlowStateUntracked(),
+    );
+    if (rule?.id !== ruleId || isOtherDraftStored) {
+      finishedRef.current = true;
       invitesDoneRef.current = true;
       router.push(createFlowStepPath("completed", { ruleId }));
       return;
@@ -528,6 +548,7 @@ function CreateFlowLayoutContent({
     currentStep,
     router,
     isLeavingRef: finishedRef,
+    onLeave: markFinished,
   });
   const checkRuleBeforeSave = useCallback<CheckRuleBeforeSave>(
     (input) => {
@@ -622,6 +643,7 @@ function CreateFlowLayoutContent({
   };
   const leaveInviting = async (openNext: () => void) => {
     if (!(await mayLeaveUnsent())) return;
+    finishedRef.current = true;
     invitesDoneRef.current = true;
     clearState();
     openNext();
@@ -643,7 +665,33 @@ function CreateFlowLayoutContent({
     },
   });
 
+  const isEditUnlikeRule = () =>
+    storedFinishedRule?.id !== editingPublishedRuleIdTrimmed ||
+    hasUnsentWords ||
+    Boolean(state.communityAvatarFileName) ||
+    ruleEditHasChanges(state, storedFinishedRule);
+  useLayoutEffect(() => {
+    setUnsavedEditCheck(
+      () =>
+        editingPublishedRuleIdTrimmed !== "" &&
+        currentStep !== null &&
+        currentStep !== FIRST_STEP &&
+        currentStep !== "completed" &&
+        (isPublishing ||
+          uploadBusy ||
+          isCreateDialogOpen() ||
+          hasCardWordsOf(editingPublishedRuleIdTrimmed) ||
+          isEditUnlikeRule()),
+    );
+  });
+  // The storage holds the other tab's draft, so this page has the only copy.
+  useBeforeUnloadGuard(
+    isBesideOtherDraft &&
+      (editingPublishedRuleIdTrimmed ? isEditUnlikeRule() : hasDraft),
+  );
+
   const confirmDescription = () => {
+    if (finishedRef.current) return;
     // Without an id this would publish a second Rule.
     if (hasDescription && editingPublishedRuleIdTrimmed) void handleFinalize();
     else cancelEdit();
@@ -720,9 +768,16 @@ function CreateFlowLayoutContent({
   });
 
   /** For what runs on after a request: the person may have gone on writing. */
-  const latestRef = useRef({ state, currentStep, uploadBusy, uploadFailure });
+  const latest = {
+    state,
+    currentStep,
+    uploadBusy,
+    uploadFailure,
+    isBesideOtherDraft,
+  };
+  const latestRef = useRef(latest);
   useLayoutEffect(() => {
-    latestRef.current = { state, currentStep, uploadBusy, uploadFailure };
+    latestRef.current = latest;
   });
 
   /** The failure that was on the screen when Save and exit was pressed. */
@@ -796,8 +851,11 @@ function CreateFlowLayoutContent({
         communitySaveEmail: email,
       },
     );
-    // The new link replaces the first one, which no longer works.
-    if (result.ok) setTransferPendingFlag(saveId);
+    // The new link replaces the first one, which no longer works. Its return
+    // would take the other tab's draft for the one that was sent.
+    if (result.ok && !latestRef.current.isBesideOtherDraft) {
+      setTransferPendingFlag(saveId);
+    }
     return result;
   };
 
@@ -919,7 +977,10 @@ function CreateFlowLayoutContent({
       return;
     }
     if (!hasSomethingToSave) {
-      if (isDescribingFinishedRule) clearState();
+      if (isDescribingFinishedRule) {
+        finishedRef.current = true;
+        clearState();
+      }
       leaveToHome();
       return;
     }
@@ -1054,24 +1115,62 @@ function CreateFlowLayoutContent({
     }
   }, [currentStep]);
 
-  // An address can load the finished Rule over a draft. The page is empty until
-  // the stored draft is read, and then the logo may be the edit's own.
-  const isOtherDraftOnScreen =
-    !state.editingPublishedRuleId?.trim() &&
-    // These come from a key of their own, before the draft.
-    createFlowStateHasAnswers({ ...state, coreValueDetailsByChipId: undefined });
+  /** True when opening `last` here would lose the draft on this page. */
+  const holdsOtherDraft = useCallback(
+    (last: StoredLastPublishedRule) =>
+      !state.editingPublishedRuleId?.trim() &&
+      (isStoredDraftUnreadable() ||
+        // The account holds this one unchanged, so nothing is lost.
+        (draftSource !== "account" &&
+          // These come from a key of their own, before the draft.
+          createFlowStateHasAnswers({
+            ...state,
+            coreValueDetailsByChipId: undefined,
+          }) &&
+          // A picked logo that is still only in this browser is not compared.
+          (Boolean(
+            state.communityAvatarFileName && !state.communityAvatarUrl,
+          ) ||
+            publishedRuleEditWouldReplaceDraft(state, last)))),
+    [state, draftSource],
+  );
 
   // Stands before the effect that opens a finished Rule, whose words win.
   useStoredWordsInEarlierDraft(state, updateState, currentStep);
 
+  // By an address, or when another tab starts a draft, these pages can meet a
+  // draft that nobody agreed to delete. The finished Rule's page asks first.
+  useEffect(() => {
+    if (!isFinishedRulePage || !draftRead || finishedRef.current) return;
+    const last = readLastPublishedRule();
+    if (!last || !holdsOtherDraft(last)) return;
+    const stored = readAnonymousCreateFlowStateUntracked();
+    // After a yes the edit is stored first and shown a moment later.
+    if (stored.editingPublishedRuleId?.trim() === last.id) return;
+    // A login link decides itself which draft goes on.
+    const isTransferDue =
+      searchParams.get(CREATE_FLOW_SYNC_DRAFT_QUERY) ===
+        CREATE_FLOW_SYNC_DRAFT_VALUE || hasTransferPendingFlag();
+    if (sessionUser && isTransferDue) return;
+    finishedRef.current = true;
+    router.replace(CREATE_ROUTES.completed);
+  }, [
+    isFinishedRulePage,
+    draftRead,
+    holdsOtherDraft,
+    searchParams,
+    sessionUser,
+    router,
+  ]);
+
   useEffect(() => {
     if (!isEditingFinishedRule) {
-      finishedRef.current = false;
+      if (!isFinishedRulePage) finishedRef.current = false;
       return;
     }
     if (finishedRef.current) return;
     const last = readLastPublishedRule();
-    if (!last) return;
+    if (!last || holdsOtherDraft(last)) return;
     const editingId = state.editingPublishedRuleId?.trim() ?? "";
     // This tab's own copy may fill the page before the server has answered.
     if (reopenedStatus !== "ready" && editingId !== last.id) return;
@@ -1116,7 +1215,7 @@ function CreateFlowLayoutContent({
       return;
     }
     updateState({
-      ...(isOtherDraftOnScreen ? dropLogoOfOtherDraft() : {}),
+      ...(editingId ? {} : NOT_FROM_ACCOUNT_DRAFT),
       ...patch,
       methodSectionsPinCommitted: {
         ...state.methodSectionsPinCommitted,
@@ -1125,8 +1224,9 @@ function CreateFlowLayoutContent({
     });
   }, [
     isEditingFinishedRule,
+    isFinishedRulePage,
     reopenedStatus,
-    isOtherDraftOnScreen,
+    holdsOtherDraft,
     updateState,
     state.editingPublishedRuleId,
     state.title,
@@ -1148,10 +1248,11 @@ function CreateFlowLayoutContent({
       router.replace(CREATE_ROUTES.completed);
       return;
     }
+    if (holdsOtherDraft(last)) return;
     const patch = createFlowStateFromPublishedRule(last);
     const pinPatch = methodSectionsPinsFromPublishedHydratePatch(patch);
     updateState({
-      ...(isOtherDraftOnScreen ? dropLogoOfOtherDraft() : {}),
+      ...NOT_FROM_ACCOUNT_DRAFT,
       ...patch,
       // Typed for the draft this Rule replaces, so nobody is invited to it.
       stakeholderEmails: undefined,
@@ -1165,7 +1266,7 @@ function CreateFlowLayoutContent({
     });
   }, [
     currentStep,
-    isOtherDraftOnScreen,
+    holdsOtherDraft,
     manageStakeholdersIntent,
     editingPublishedRuleIdTrimmed.length,
     setSentInvites,
@@ -1239,10 +1340,13 @@ function CreateFlowLayoutContent({
         { ...latestRef.current.state, ...logoAnswers },
         currentStep,
       );
-      writeAnonymousCreateFlowState({
-        ...draftPayload,
-        communitySaveEmail: trimmed,
-      });
+      // Beside another tab's draft, that one stays the stored one.
+      if (!latestRef.current.isBesideOtherDraft) {
+        writeAnonymousCreateFlowState({
+          ...draftPayload,
+          communitySaveEmail: trimmed,
+        });
+      }
       const result = await requestMagicLink(trimmed, nextPath, {
         ...draftPayload,
         communitySaveEmail: trimmed,
@@ -1251,7 +1355,7 @@ function CreateFlowLayoutContent({
         setCommunitySaveMagicLinkError(saveLinkErrorCopy(result));
         return;
       }
-      setTransferPendingFlag(saveId);
+      if (!latestRef.current.isBesideOtherDraft) setTransferPendingFlag(saveId);
       updateState({ communitySaveEmail: trimmed });
       startSaveLinkMessage(trimmed);
       open("main", goToNextStep);
@@ -2027,6 +2131,7 @@ function CreateFlowLayoutContent({
                 {...(isEditRuleStep ? {} : openingBy("main"))}
                 onClick={() => {
                   if (isEditRuleStep) {
+                    if (finishedRef.current) return;
                     void handleFinalize();
                     return;
                   }

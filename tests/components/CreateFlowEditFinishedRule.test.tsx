@@ -34,12 +34,13 @@ const loadPublishedRuleDetail = vi.hoisted(() => vi.fn());
 const nav = vi.hoisted(() => ({
   pathname: "/create/edit-rule",
   search: "",
+  replace: vi.fn(),
 }));
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({
     push: vi.fn(),
-    replace: vi.fn(),
+    replace: nav.replace,
     prefetch: vi.fn(),
     back: vi.fn(),
   }),
@@ -303,13 +304,16 @@ describe("opening a finished Rule by its address over another draft", () => {
     },
   };
 
+  const otherDraft = { title: "Mill Lane Tenants", ...OLD_LOGO };
+
   beforeEach(() => {
+    nav.replace.mockClear();
     window.localStorage.clear();
     sessionStorage.clear();
     resetAnonymousDraftWriteTracking();
     window.localStorage.setItem(
       CREATE_FLOW_ANONYMOUS_KEY,
-      JSON.stringify({ title: "Mill Lane Tenants", ...OLD_LOGO }),
+      JSON.stringify(otherDraft),
     );
   });
 
@@ -323,25 +327,21 @@ describe("opening a finished Rule by its address over another draft", () => {
   it.each([
     ["Edit your Rule", "edit-rule", ""],
     ["Invite", "confirm-stakeholders", "manageStakeholders=1"],
-  ])(
-    "does not give it the other draft's logo on %s",
-    async (_, step, query) => {
-      nav.pathname = `/create/${step}`;
-      nav.search = query;
-      writeLastPublishedRule(finishedRule);
-      const before = readLogoDraft();
-      await renderFlow();
-      expect(onScreen().title).toBe("Oak Park Commons");
-      expect(onScreen()).not.toHaveProperty("communityAvatarUrl");
-      expect(onScreen()).not.toHaveProperty("communityAvatarFileName");
-      expect(storedDraft()).not.toHaveProperty("communityAvatarUrl");
-      // A file still staged, or on its way up, is nobody's either.
-      expect(readLogoDraft()).not.toBe(before);
-    },
-  );
+  ])("keeps the other draft with its logo on %s", async (_, step, query) => {
+    nav.pathname = `/create/${step}`;
+    nav.search = query;
+    writeLastPublishedRule(finishedRule);
+    const before = readLogoDraft();
+    await renderFlow();
+    expect(nav.replace.mock.calls).toEqual([["/create/completed"]]);
+    expect(storedDraft()).toEqual(otherDraft);
+    // Nor is a file dropped that is still staged, or on its way up.
+    expect(readLogoDraft()).toBe(before);
+  });
 
   it("keeps the Rule's own logo", async () => {
     nav.pathname = "/create/edit-rule";
+    window.localStorage.clear();
     writeLastPublishedRule(withLogo);
     await renderFlow();
     expect(onScreen().communityAvatarUrl).toBe("/api/uploads/own-logo");

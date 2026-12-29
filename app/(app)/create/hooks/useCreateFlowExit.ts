@@ -33,6 +33,7 @@ import {
   readStoredWords,
 } from "../../../../lib/create/readStoredWords";
 import messages from "../../../../messages/en/index";
+import { isAnotherDraftStored } from "../utils/anonymousDraftStorage";
 import { forgetCommunityCardVisit } from "../utils/communityCardVisit";
 import { CREATE_ROUTES } from "../utils/createFlowPaths";
 import { deleteSavedDraft } from "../utils/deleteSavedDraft";
@@ -175,10 +176,11 @@ export function useCreateFlowExit({
         return "left";
       }
 
-      const prepared = await stateWithPendingCommunityAvatar({
-        ...state,
-        ...storedWords,
-      });
+      const toSave = { ...state, ...storedWords };
+      // The logo kept in the browser is the other tab's draft's then.
+      const prepared = isAnotherDraftStored(state)
+        ? ({ ok: true, state: toSave } as const)
+        : await stateWithPendingCommunityAvatar(toSave);
       if (prepared.ok === false) {
         return stay("failed", messages.create.upload.errors.generic);
       }

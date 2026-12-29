@@ -19,7 +19,7 @@ export function CreateFlowPendingAvatarFlush({
   sessionUser: { id: string; email: string } | null | undefined;
   sessionResolved: boolean;
 }) {
-  const { state, updateState } = useCreateFlow();
+  const { state, updateState, isBesideOtherDraft } = useCreateFlow();
   const [attempt, setAttempt] = useState(0);
   /** One successful flush per signed-in user id (survives the effect re-running). */
   const lastFlushedUserIdRef = useRef<string | null>(null);
@@ -30,7 +30,8 @@ export function CreateFlowPendingAvatarFlush({
   useEffect(() => {
     if (!sessionResolved || !sessionUser) return;
     if (lastFlushedUserIdRef.current === sessionUser.id) return;
-    if (hasServerAvatar) return;
+    // The logo kept in the browser is the other tab's draft's then.
+    if (hasServerAvatar || isBesideOtherDraft) return;
     if (attempt >= MAX_FLUSH_ATTEMPTS) return;
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -55,7 +56,14 @@ export function CreateFlowPendingAvatarFlush({
       cancelled = true;
       if (timer) clearTimeout(timer);
     };
-  }, [attempt, hasServerAvatar, sessionResolved, sessionUser, updateState]);
+  }, [
+    attempt,
+    hasServerAvatar,
+    isBesideOtherDraft,
+    sessionResolved,
+    sessionUser,
+    updateState,
+  ]);
 
   return null;
 }

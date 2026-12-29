@@ -11,6 +11,8 @@ import { createFlowStepPath } from "../utils/createFlowPaths";
 import {
   type CreateFlowNavigationOptions,
   type CreateFlowReviewReturnTarget,
+  CREATE_FLOW_MANAGE_STAKEHOLDERS_QUERY,
+  CREATE_FLOW_MANAGE_STAKEHOLDERS_VALUE,
   CREATE_FLOW_REVIEW_RETURN_QUERY_KEY,
   buildTemplateReviewHref,
   draftStepToKeep,
@@ -95,6 +97,14 @@ export function useCreateFlowNavigation(
       ? "review"
       : draftStepToKeep(validStep, state);
 
+  const isRuleEdit = Boolean(state.editingPublishedRuleId?.trim());
+  const reviewReturn = parseReviewReturnSearchParam(searchParams);
+  const isFinishedRulePage =
+    reviewReturn === "completed" ||
+    reviewReturn === "edit-rule" ||
+    searchParams.get(CREATE_FLOW_MANAGE_STAKEHOLDERS_QUERY) ===
+      CREATE_FLOW_MANAGE_STAKEHOLDERS_VALUE;
+
   useLayoutEffect(() => {
     if (!validStep || validStep === "completed" || validStep === "edit-rule") {
       return;
@@ -103,8 +113,18 @@ export function useCreateFlowNavigation(
     // Finish clears the wizard draft while this screen is still mounted.
     // Writing only `currentStep` would resurrect Invite your members.
     if (!draftHasKeys) return;
+    // Another draft shown on a finished Rule's page was never on this step.
+    if (isFinishedRulePage && !isRuleEdit) return;
     updateState({ currentStep: savedStep ?? undefined });
-  }, [validStep, savedStep, state.currentStep, draftHasKeys, updateState]);
+  }, [
+    validStep,
+    savedStep,
+    state.currentStep,
+    draftHasKeys,
+    isFinishedRulePage,
+    isRuleEdit,
+    updateState,
+  ]);
 
   useLayoutEffect(() => {
     if (!pathname?.includes("/create/review-template/")) return;

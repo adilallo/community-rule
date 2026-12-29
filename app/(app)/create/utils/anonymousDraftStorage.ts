@@ -108,6 +108,47 @@ export function isStoredAnonymousDraftNewer(): boolean {
   return readStoredRev() > lastSeenRev;
 }
 
+/** True when something is stored that no page can show. It may be a draft. */
+export function isStoredDraftUnreadable(): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    const raw = window.localStorage.getItem(CREATE_FLOW_ANONYMOUS_KEY);
+    if (!raw) return false;
+    try {
+      migrateLegacyCreateFlowState(JSON.parse(raw));
+      return false;
+    } catch {
+      return true;
+    }
+  } catch {
+    return false;
+  }
+}
+
+/** True when another tab has emptied the storage since this tab last used it. */
+export function isStoredDraftTakenAway(): boolean {
+  return (
+    lastSeenRev > 0 &&
+    readStoredRev() === 0 &&
+    !createFlowStateHasProgress(readAnonymousCreateFlowStateUntracked())
+  );
+}
+
+/**
+ * True when `edit` changes a finished Rule and the storage holds something
+ * else. That is also so for a moment after this tab's own draft became a Rule.
+ */
+export function isAnotherDraftStored(edit: CreateFlowState): boolean {
+  const ruleId = edit.editingPublishedRuleId?.trim();
+  if (!ruleId) return false;
+  if (isStoredDraftUnreadable()) return true;
+  const stored = readAnonymousCreateFlowStateUntracked();
+  return (
+    createFlowStateHasProgress(stored) &&
+    stored.editingPublishedRuleId?.trim() !== ruleId
+  );
+}
+
 export type AnonymousDraftWriteResult =
   | { ok: true }
   | { ok: false; reason: "stale" | "emptier" };

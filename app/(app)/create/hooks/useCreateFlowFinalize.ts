@@ -40,6 +40,7 @@ import {
 import { createFlowStepPath } from "../utils/createFlowPaths";
 import {
   clearAnonymousCreateFlowStorage,
+  isAnotherDraftStored,
   readAnonymousCreateFlowStateUntracked,
 } from "../utils/anonymousDraftStorage";
 import { clearCoreValueDetailsLocalStorage } from "../utils/coreValueDetailsLocalStorage";
@@ -257,9 +258,11 @@ export function useCreateFlowFinalize({
       }
       onPage = { ...onPage, ...logo?.answers };
       state = { ...state, ...logo?.answers };
-      const prepared = invitesOnly
-        ? ({ ok: true, state } as const)
-        : await stateWithPendingCommunityAvatar(state);
+      // The logo kept in the browser is the other tab's draft's then.
+      const prepared =
+        invitesOnly || isAnotherDraftStored(state)
+          ? ({ ok: true, state } as const)
+          : await stateWithPendingCommunityAvatar(state);
       if (prepared.ok === false) {
         showLogoFailure();
         return;

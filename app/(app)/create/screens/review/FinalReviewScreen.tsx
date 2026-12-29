@@ -43,6 +43,7 @@ import { createFlowStepForFacetGroup } from "../../utils/facetGroupToCreateFlowS
 import { createFlowStateHasProgress } from "../../../../../lib/create/draftHydrationUtils";
 import { isPreviewSurfaceColor } from "../../../../../lib/create/previewSurfaceColor";
 import {
+  isAnotherDraftStored,
   isStoredAnonymousDraftNewer,
   readAnonymousCreateFlowStateUntracked,
 } from "../../utils/anonymousDraftStorage";
@@ -270,6 +271,12 @@ export function FinalReviewScreen({
   const persistFallback = useCallback(
     (color: string) => {
       replaceState((prev) => {
+        // The color belongs to the finished Rule, not to another tab's draft.
+        if (isAnotherDraftStored(prev)) {
+          return isPreviewSurfaceColor(prev.previewSurfaceColor ?? "")
+            ? prev
+            : { ...prev, previewSurfaceColor: color };
+        }
         const stored = readAnonymousCreateFlowStateUntracked();
         if (
           isStoredAnonymousDraftNewer() &&

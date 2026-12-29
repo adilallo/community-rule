@@ -15,7 +15,6 @@ import type { AsyncConfirmOptions } from "../../../hooks/useAsyncConfirm";
 import { useBeforeUnloadGuard } from "../../../hooks/useBeforeUnloadGuard";
 import { useCreateFlow } from "../context/CreateFlowContext";
 import type { CreateFlowState } from "../types";
-import { readAnonymousCreateFlowStateUntracked } from "../utils/anonymousDraftStorage";
 import { createFlowStepPath } from "../utils/createFlowPaths";
 import { deleteSavedDraft } from "../utils/deleteSavedDraft";
 import { clearCardWordsOf, hasCardWordsOf } from "../utils/openCardStorage";
@@ -68,16 +67,18 @@ export function useLeaveEditRule({
   cancelEdit: () => void;
   onLogoClick: (_event: MouseEvent<HTMLAnchorElement>) => void;
 } {
-  const { state, clearState, replaceState } = useCreateFlow();
+  const { state, clearState } = useCreateFlow();
   const editingId = ruleIdOf(state);
   // Saving and leaving make the edit equal to the Rule, or empty, before the
   // next page opens. The answer has to stand until then: dropping the entry for
   // Back at that moment would undo the navigation.
-  const isSettled = isSaving || !createFlowStateHasProgress(state);
+  // The same goes for a different draft that another tab put here: the page
+  // is then on its way to the finished Rule.
+  const isSettled =
+    isSaving || !editingId || !createFlowStateHasProgress(state);
   /** `null` while there is no Rule to compare with. */
   const compared = useMemo(() => {
-    // Without an id it is a different draft, put here by another tab.
-    if (!isEditPage || isSettled || !editingId) return false;
+    if (!isEditPage || isSettled) return false;
     return rule?.id === editingId ? ruleEditHasChanges(state, rule) : null;
   }, [isEditPage, isSettled, rule, editingId, state]);
   const [lastAnswer, setLastAnswer] = useState<boolean | null>(false);
@@ -102,18 +103,13 @@ export function useLeaveEditRule({
     if (ruleIdOf(now) !== ruleId) return;
     // Left on the account, Profile would offer the changes again.
     if (now.serverDraftRevision) void deleteSavedDraft(now.serverDraftRevision);
-    const stored = readAnonymousCreateFlowStateUntracked();
-    if (createFlowStateHasProgress(stored) && ruleIdOf(stored) !== ruleId) {
-      replaceState({});
-    } else {
-      clearState();
-    }
+    clearState();
   };
 
   const leaveFor = async (href: string) => {
     // Words kept on this Rule's closed cards are not in the edit. Leaving
     // clears them too.
-    if (hasChanges !== false || hasCardWordsOf(editingId)) {
+    if (editingId && (hasChanges !== false || hasCardWordsOf(editingId))) {
       const { leaveEdit } = messages.draftQuestion;
       const mayLeave = await requestConfirm({
         title: leaveEdit.title,
@@ -141,7 +137,9 @@ export function useLeaveEditRule({
     onLogoClick: (event) => {
       const opensElsewhere =
         event.metaKey || event.ctrlKey || event.shiftKey || event.altKey;
-      if (hasChanges === false || isSaving || opensElsewhere) return;
+      if (!editingId || hasChanges === false || isSaving || opensElsewhere) {
+        return;
+      }
       event.preventDefault();
       void leaveFor("/");
     },

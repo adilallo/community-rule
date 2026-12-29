@@ -332,6 +332,7 @@ export interface CreateFlowContextValue {
   ) => void;
   /**
    * Reset flow state and clear anonymous localStorage draft keys when present.
+   * A draft that another tab stored beside a finished Rule's edit stays there.
    * Leaves the words kept on cards: only the caller knows whose go with this
    * draft (`clearCardWordsOf`).
    */
@@ -374,6 +375,13 @@ export interface CreateFlowContextValue {
   waitForAccountDraft: () => () => void;
   draftSource: CreateFlowDraftSource;
   setDraftSource: (_source: CreateFlowDraftSource) => void;
+  /**
+   * True while another tab's draft is stored and this page still holds changes
+   * to a finished Rule. Nothing on this page is stored then.
+   */
+  isBesideOtherDraft: boolean;
+  /** `check` says whether the page holds changes to a finished Rule that are not saved. */
+  setUnsavedEditCheck: (_check: () => boolean) => void;
   /** Goes up with each {@link loadAccountDraft}. */
   accountDraftAttempt: number;
   /** Reads the account's draft again, after a load that failed. */
