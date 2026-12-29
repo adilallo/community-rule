@@ -10,6 +10,7 @@ const emailChangeFindUniqueMock = vi.fn();
 const emailChangeUpdateManyMock = vi.fn();
 const rateLimitKeyMock = vi.fn();
 const sendEmailChangeEmailMock = vi.fn();
+const sendNoticeMock = vi.fn();
 
 vi.mock("../../lib/server/env", () => ({
   isDatabaseConfigured: () => isDatabaseConfiguredMock(),
@@ -24,7 +25,8 @@ vi.mock("../../lib/server/rateLimit", () => ({
 vi.mock("../../lib/server/mail", () => ({
   sendEmailChangeEmail: (...args: unknown[]) =>
     sendEmailChangeEmailMock(...args),
-  sendEmailChangeNoticeToCurrentAddress: vi.fn().mockResolvedValue(undefined),
+  sendEmailChangeNoticeToCurrentAddress: (...args: unknown[]) =>
+    sendNoticeMock(...args),
 }));
 
 vi.mock("../../lib/server/db", () => ({
@@ -61,10 +63,13 @@ vi.mock("../../lib/server/hash", () => ({
 
 import { POST } from "../../app/api/user/email-change/request/route";
 
-function postJson(body: unknown) {
+function postJson(body: unknown, shownAccount: string | null = "u1") {
   return new NextRequest("https://x.test/api/user/email-change/request", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: {
+      "Content-Type": "application/json",
+      ...(shownAccount === null ? {} : { "X-Shown-Account": shownAccount }),
+    },
     body: JSON.stringify(body),
   });
 }
@@ -80,6 +85,7 @@ beforeEach(() => {
   emailChangeFindUniqueMock.mockResolvedValue(null);
   rateLimitKeyMock.mockReset();
   sendEmailChangeEmailMock.mockReset();
+  sendNoticeMock.mockReset().mockResolvedValue(undefined);
   rateLimitKeyMock.mockReturnValue({ ok: true as const });
 });
 
@@ -97,6 +103,51 @@ describe("POST /api/user/email-change/request", () => {
     const res = await POST(postJson({ newEmail: "n@x.com" }), undefined);
     expect(res.status).toBe(401);
     expect(userFindUniqueMock).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["names another account", "u2"],
+    ["names no account", null],
+    ["leaves the name empty", ""],
+  ])(
+    "writes and sends nothing when the request %s",
+    async (_what, shownAccount) => {
+      isDatabaseConfiguredMock.mockReturnValue(true);
+      getSessionUserMock.mockResolvedValue({ id: "u1", email: "old@x.com" });
+
+      const res = await POST(
+        postJson({ newEmail: "new@x.com" }, shownAccount),
+        undefined,
+      );
+
+      expect(res.status).toBe(409);
+      expect(await res.json()).toMatchObject({
+        error: { code: "other_account" },
+      });
+      for (const mock of [
+        userFindUniqueMock,
+        rateLimitKeyMock,
+        emailChangeUpsertMock,
+        emailChangeUpdateManyMock,
+        emailChangeDeleteManyMock,
+        sendEmailChangeEmailMock,
+        sendNoticeMock,
+      ]) {
+        expect(mock).not.toHaveBeenCalled();
+      }
+    },
+  );
+
+  it("asks for a login first, whichever account is named", async () => {
+    isDatabaseConfiguredMock.mockReturnValue(true);
+    getSessionUserMock.mockResolvedValue(null);
+    for (const shownAccount of ["u1", null]) {
+      const res = await POST(
+        postJson({ newEmail: "n@x.com" }, shownAccount),
+        undefined,
+      );
+      expect(res.status).toBe(401);
+    }
   });
 
   it("returns 400 when new email equals current email", async () => {
@@ -174,6 +225,7 @@ describe("POST /api/user/email-change/request", () => {
       expect.stringContaining("/api/user/email-change/verify?token="),
       "https://x.test",
     );
+    expect(sendNoticeMock).toHaveBeenCalledWith("old@x.com");
   });
 
   it("rolls back the token when mail send fails", async () => {

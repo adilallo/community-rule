@@ -101,6 +101,7 @@
   "emailChangeVerifyTaken": "That address was claimed by another account while you were confirming. Try a different email.",
   "emailChangeRateLimited": "Too many tries. Wait a minute and try again.",
   "emailChangeLoggedOut": "You are logged out. Log in to change your email.",
+  "emailChangeOther": "Another account is logged in now. This page shows that account, and its email was not changed.",
   "emailChangeInUse": "This email is already in use. Enter a different one.",
   "signOut": "Log out",
   "deleteAccount": "Delete account",

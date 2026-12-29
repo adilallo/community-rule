@@ -9,6 +9,7 @@ import {
   type RuleAgreement,
 } from "../ruleAgreement";
 import { isRuleVisibility } from "../ruleVisibility";
+import { SHOWN_ACCOUNT_HEADER } from "../shownAccountHeader";
 import type { CommunityPlace } from "./communityPlace";
 import type { CopiedNameHit } from "./copiedRuleDocument";
 import { noteCopiedRuleId } from "./copiedRuleIds";
@@ -141,11 +142,18 @@ type EmailedLinkResult =
       isNetworkFull?: boolean;
       /** The address belongs to an account, this one or another. */
       isInUse?: boolean;
+      /** The account named in the request is not the one logged in. */
+      isOtherAccount?: boolean;
     };
 
 function namesNewEmail(data: unknown): boolean {
   const body = data as { details?: { field?: unknown } | null } | null;
   return body?.details?.field === "newEmail";
+}
+
+function namesOtherAccount(data: unknown): boolean {
+  const body = data as { error?: { code?: unknown } | null } | null;
+  return body?.error?.code === "other_account";
 }
 
 function namesNetwork(data: unknown): boolean {
@@ -159,13 +167,14 @@ const EMAILED_LINK_TIMEOUT_MS = 20_000;
 async function postEmailedLinkRequest(
   path: string,
   body: Record<string, unknown>,
+  headers: Record<string, string> = {},
 ): Promise<EmailedLinkResult> {
   const limit = timeLimit(EMAILED_LINK_TIMEOUT_MS);
   try {
     const res = await fetch(path, {
       method: "POST",
       credentials: "include",
-      headers: jsonHeaders,
+      headers: { ...jsonHeaders, ...headers },
       body: JSON.stringify(body),
       signal: limit.signal,
     });
@@ -178,6 +187,7 @@ async function postEmailedLinkRequest(
       retryAfterMs: retryAfterFromResponse(res, data),
       isNetworkFull: namesNetwork(data),
       isInUse: namesNewEmail(data),
+      isOtherAccount: namesOtherAccount(data),
     };
   } catch {
     return { ok: false, error: DRAFT_SAVE_NETWORK_ERROR };
@@ -211,11 +221,16 @@ export async function logout(): Promise<{ ok: true } | { ok: false }> {
   }
 }
 
-/** CR-103: send verify link to `newEmail` for the signed-in user. */
+/** Emails a confirmation link to `newEmail`. `userId` is the account the page shows. */
 export async function requestEmailChange(
   newEmail: string,
+  userId: string,
 ): Promise<EmailedLinkResult> {
-  return postEmailedLinkRequest("/api/user/email-change/request", { newEmail });
+  return postEmailedLinkRequest(
+    "/api/user/email-change/request",
+    { newEmail },
+    { [SHOWN_ACCOUNT_HEADER]: userId },
+  );
 }
 
 export type LoadServerDraftResult =
