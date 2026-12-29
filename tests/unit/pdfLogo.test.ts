@@ -20,6 +20,7 @@ vi.mock("../../lib/server/db", () => ({
 import { readPdfLogo } from "../../lib/server/pdfLogo";
 
 const ID = "3f2b8c1e-5d4a-4b6c-8e7f-0a1b2c3d4e5f";
+const LARGE_ID = "5f2b8c1e-5d4a-4b6c-8e7f-0a1b2c3d4e5f";
 const URL = `/api/uploads/${ID}`;
 let root = "";
 
@@ -36,6 +37,16 @@ beforeAll(async () => {
   })
     .webp()
     .toFile(path.join(root, `${ID}.webp`));
+  await sharp({
+    create: {
+      width: 10_000,
+      height: 5_100,
+      channels: 3,
+      background: "#123456",
+    },
+  })
+    .jpeg()
+    .toFile(path.join(root, `${LARGE_ID}.jpg`));
 });
 afterAll(async () => {
   vi.unstubAllEnvs();
@@ -54,6 +65,11 @@ describe("readPdfLogo", () => {
       .toBuffer({ resolveWithObject: true });
     expect([info.width, info.height]).toEqual([288, 288]);
     expect(data[0]).toBeGreaterThan(250);
+  });
+
+  it("leaves out a logo with dimensions over the limit", async () => {
+    findFirstMock.mockResolvedValue({ id: LARGE_ID });
+    expect(await readPdfLogo("rule-1", `/api/uploads/${LARGE_ID}`)).toBeNull();
   });
 
   it("leaves another Rule's private upload unread", async () => {

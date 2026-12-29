@@ -51,7 +51,13 @@ type Glyphs = {
 };
 
 /** pdfkit keeps the parsed font here and publishes no other way to ask it. */
-type CurrentFont = { font: Glyphs; ascender: number; descender: number };
+type CurrentFont = {
+  font: Glyphs;
+  ascender: number;
+  descender: number;
+  /** Every word it has set, letter by letter. */
+  layoutCache?: Record<string, unknown>;
+};
 
 type Cluster = {
   text: string;
@@ -125,11 +131,36 @@ const NO_SPACE_SCRIPTS =
 const BOX = "□";
 const BOX_FONT = "Inter-400";
 
+type Direction = "ltr" | "rtl" | "undecided";
+
+const RIGHT_TO_LEFT_LETTER = "\u05D0";
+
 const LINE_HEIGHT = 1.4;
 
-function splitClusters(text: string): string[] {
-  const segmenter = new Intl.Segmenter("en", { granularity: "grapheme" });
-  return Array.from(segmenter.segment(text), (part) => part.segment);
+/** Long work lets other work in between this often. */
+const WORK_MS = 50;
+
+/** How many letters of measured text to keep the widths of. */
+const WIDTH_LETTERS = 500_000;
+/** pdfkit keeps every word it has set. Its list is emptied after this many letters. */
+const PDFKIT_LETTERS = 200_000;
+/** So many letters are nearly always wider than a line. */
+const MANY_LETTERS = 2_000;
+
+function nextTurn(): Promise<void> {
+  return new Promise((resolve) => {
+    if (typeof setImmediate === "function") {
+      setImmediate(resolve);
+      return;
+    }
+    // A timer comes only once a second in a tab nobody looks at.
+    const { port1, port2 } = new MessageChannel();
+    port1.onmessage = () => {
+      port1.close();
+      resolve();
+    };
+    port2.postMessage(null);
+  });
 }
 
 function cleanText(text: string): string {
@@ -190,10 +221,72 @@ export function createPdfTypesetter(
 ) {
   const bidi = bidiFactory();
   const loaded = new Map<string, Glyphs>();
+  const directions = new Map<string, Direction>();
+  const segmenter = new Intl.Segmenter("en", { granularity: "grapheme" });
+  let workingSince = performance.now();
+  const widths = new Map<string, number>();
+  let widthLetters = 0;
+  let pdfkitLetters = 0;
+
+  /** To be awaited between the steps of long work. */
+  async function letOthersIn(): Promise<void> {
+    if (performance.now() - workingSince < WORK_MS) return;
+    await nextTurn();
+    workingSince = performance.now();
+  }
+
+  /** The same answer as from setting the whole text. */
+  function directionOf(file: string, text: string): "ltr" | "rtl" {
+    for (const character of text) {
+      let direction = directions.get(character);
+      if (!direction) {
+        direction = directionFrom(loaded.get(file) as Glyphs, character);
+        directions.set(character, direction);
+      }
+      if (direction !== "undecided") return direction;
+    }
+    return "ltr";
+  }
+
+  /**
+   * The font's own table says which characters decide, and it is older than the
+   * one behind `\p{Script}`: asking the regex turns some Arabic signs around.
+   */
+  function directionFrom(font: Glyphs, character: string): Direction {
+    if (font.layout(character).direction === "rtl") return "rtl";
+    const next = font.layout(character + RIGHT_TO_LEFT_LETTER).direction;
+    return next === "rtl" ? "undecided" : "ltr";
+  }
 
   function selectFont(font: string): CurrentFont {
     doc.font(font);
     return (doc as unknown as { _font: CurrentFont })._font;
+  }
+
+  function widthOf(text: string, font: string, size: number): number {
+    const key = `${font} ${size} ${text}`;
+    let width = widths.get(key);
+    if (width !== undefined) return width;
+    makeRoomFor(text);
+    selectFont(font);
+    width = doc.fontSize(size).widthOfString(text);
+    widthLetters += text.length;
+    if (widthLetters > WIDTH_LETTERS) {
+      widthLetters = text.length;
+      widths.clear();
+    }
+    widths.set(key, width);
+    return width;
+  }
+
+  /** To be called with every text pdfkit is about to set. */
+  function makeRoomFor(text: string): void {
+    pdfkitLetters += text.length;
+    if (pdfkitLetters <= PDFKIT_LETTERS) return;
+    pdfkitLetters = text.length;
+    for (const file of loaded.keys()) {
+      selectFont(file).layoutCache = Object.create(null);
+    }
   }
 
   async function load(file: string): Promise<void> {
@@ -218,7 +311,8 @@ export function createPdfTypesetter(
     for (const { text, style } of spans) {
       const [mainFont, ...others] = STYLE_FONTS[style];
       await load(mainFont);
-      for (const cluster of splitClusters(cleanText(text))) {
+      for (const { segment: cluster } of segmenter.segment(cleanText(text))) {
+        await letOthersIn();
         const key = `${style} ${cluster}`;
         if (checked.has(key) || SPACES.test(cluster)) continue;
         checked.add(key);
@@ -253,12 +347,13 @@ export function createPdfTypesetter(
     return [...styleFonts, ...fallbacks].find((file) => covers(file, cluster));
   }
 
-  function toClusters(spans: readonly PdfSpan[]): Cluster[] {
+  async function toClusters(spans: readonly PdfSpan[]): Promise<Cluster[]> {
     const clusters: Cluster[] = [];
     let offset = 0;
     for (const { text, style, href } of spans) {
       let previous: string | undefined;
-      for (const cluster of splitClusters(text)) {
+      for (const { segment: cluster } of segmenter.segment(text)) {
+        await letOthersIn();
         const font = fontFor(cluster, style, previous);
         clusters.push({
           text: cluster,
@@ -296,7 +391,7 @@ export function createPdfTypesetter(
     const direction = level % 2 === 1 ? "rtl" : "ltr";
     // The font reverses the letters of right-to-left scripts by itself and
     // leaves punctuation and digits as they come.
-    return text.length === 0 || font.layout(text).direction === direction
+    return directionOf(clusters[0].font, text) === direction
       ? text
       : drawn.reverse().join("");
   }
@@ -325,12 +420,11 @@ export function createPdfTypesetter(
       const { font, style, href, start } = group[0];
       const level = levels[start];
       const text = drawnText(group, level);
-      selectFont(font);
       return {
         text,
         font,
         level,
-        width: doc.fontSize(size).widthOfString(text),
+        width: widthOf(text, font, size),
         embolden:
           (style === "heading" || style === "mark") && !MAIN_FONTS.has(font),
         href,
@@ -338,19 +432,20 @@ export function createPdfTypesetter(
     });
   }
 
-  function layoutWriterLine(
+  async function layoutWriterLine(
     spans: readonly PdfSpan[],
     size: number,
     maxWidth: number,
     lineHeight: number,
-  ): PdfTextLine[] {
+  ): Promise<PdfTextLine[]> {
     const text = spans.map((span) => span.text).join("");
-    const clusters = toClusters(spans);
+    const clusters = await toClusters(spans);
     const { levels, paragraphs } = bidi.getEmbeddingLevels(text);
     const rightToLeft = (paragraphs[0]?.level ?? 0) % 2 === 1;
+    await letOthersIn();
     const offsets = breakOffsets(text);
 
-    const widthOf = (from: number, to: number): number =>
+    const widthBetween = (from: number, to: number): number =>
       toAtoms(clusters.slice(from, to), levels, size).reduce(
         (sum, atom) => sum + atom.width,
         0,
@@ -403,7 +498,13 @@ export function createPdfTypesetter(
     for (let index = 1; index <= clusters.length; index += 1) {
       const atEnd = index === clusters.length;
       if (!atEnd && !offsets.has(clusters[index].start)) continue;
-      const visible = widthOf(pieceStart, withoutEndSpaces(pieceStart, index));
+      await letOthersIn();
+      const visibleEnd = withoutEndSpaces(pieceStart, index);
+      const early = Math.min(visibleEnd, pieceStart + MANY_LETTERS);
+      let visible = widthBetween(pieceStart, early);
+      if (visible <= maxWidth && early < visibleEnd) {
+        visible = widthBetween(pieceStart, visibleEnd);
+      }
       if (lineWidth + visible > maxWidth && pieceStart > lineStart) {
         push(lineStart, pieceStart);
         lineStart = pieceStart;
@@ -411,15 +512,22 @@ export function createPdfTypesetter(
       }
       if (visible > maxWidth) {
         // One word wider than the page: break it wherever it stops fitting.
+        let apart = widthBetween(lineStart, lineStart + 1);
         for (let next = lineStart + 1; next < index; next += 1) {
-          if (widthOf(lineStart, next + 1) > maxWidth) {
+          await letOthersIn();
+          const own = widthBetween(next, next + 1);
+          apart += own;
+          // Set together, letters take up to an em or two more than one by one.
+          if (apart <= maxWidth - 2 * size) continue;
+          if (widthBetween(lineStart, next + 1) > maxWidth) {
             push(lineStart, next);
             lineStart = next;
+            apart = own;
           }
         }
-        lineWidth = widthOf(lineStart, index);
+        lineWidth = widthBetween(lineStart, index);
       } else {
-        lineWidth += widthOf(pieceStart, index);
+        lineWidth += widthBetween(pieceStart, index);
       }
       pieceStart = index;
     }
@@ -428,12 +536,12 @@ export function createPdfTypesetter(
   }
 
   /** Breaks text into lines, keeping the writer's own line breaks. */
-  function layout(
+  async function layout(
     spans: readonly PdfSpan[],
     size: number,
     maxWidth: number,
     lineHeight = size * LINE_HEIGHT,
-  ): PdfTextLine[] {
+  ): Promise<PdfTextLine[]> {
     const writerLines: PdfSpan[][] = [[]];
     for (const span of spans) {
       cleanText(span.text)
@@ -443,16 +551,18 @@ export function createPdfTypesetter(
           if (text.length > 0) writerLines.at(-1)?.push({ ...span, text });
         });
     }
-    return writerLines
-      .filter((line) => line.length > 0)
-      .flatMap((line) =>
-        layoutWriterLine(line, size, maxWidth, lineHeight),
-      );
+    const lines: PdfTextLine[] = [];
+    for (const line of writerLines) {
+      if (line.length === 0) continue;
+      lines.push(...(await layoutWriterLine(line, size, maxWidth, lineHeight)));
+    }
+    return lines;
   }
 
   /** Draws the stretch at the baseline and returns where the next one starts. */
   function drawAtom(atom: Atom, x: number, baseline: number, size: number): number {
     if (atom.text.length > 0) {
+      makeRoomFor(atom.text);
       doc.font(atom.font).fontSize(size);
       if (atom.embolden) doc.lineWidth(size * 0.035);
       doc.text(atom.text, x, baseline, {
@@ -464,5 +574,5 @@ export function createPdfTypesetter(
     return x + atom.width;
   }
 
-  return { prepare, layout, drawAtom };
+  return { prepare, layout, drawAtom, letOthersIn };
 }
