@@ -210,8 +210,9 @@ export function InvitedRuleView({
           className="page-container flex items-center justify-between py-[var(--space-300)] md:py-[var(--space-400)]"
           aria-label={t("navAria")}
         >
-          {/* As in CreateFlowTopNav: its words on the line of the buttons'. */}
-          <div className="relative -top-[0.97px] flex md:-top-[2.85px]">
+          {/* As in CreateFlowTopNav, its words on the line of the buttons'. In
+              this bar the logo starts 1px lower, so it goes up further. */}
+          <div className="relative -top-[2.2px] flex md:-top-[3.85px]">
             <Logo size="createFlow" wordmark palette="inverse" />
           </div>
           <div className="flex items-center gap-[var(--space-300)]">
