@@ -210,7 +210,11 @@ export function InvitedRuleView({
           className="page-container flex items-center justify-between py-[var(--space-300)] md:py-[var(--space-400)]"
           aria-label={t("navAria")}
         >
-          <Logo size="createFlow" wordmark palette="inverse" />
+          {/* As in CreateFlowTopNav: its words on the line of the buttons'. With
+              0.97px on phones, Firefox would be more than 1px off. */}
+          <div className="relative -top-[1.35px] flex md:-top-[2.85px]">
+            <Logo size="createFlow" wordmark palette="inverse" />
+          </div>
           <div className="flex items-center gap-[var(--space-300)]">
             <Button
               buttonType="outline"

@@ -155,7 +155,7 @@ describe("CompletedScreen", () => {
     expect(screen.queryByText("Fixture value title")).not.toBeInTheDocument();
     expect(screen.getByRole("status")).toHaveTextContent(/^Loading your Rule$/);
     expect(screen.getByRole("status")).toHaveClass("sr-only");
-    expect(container.querySelector(".loading-shapes")).toHaveAttribute(
+    expect(container.querySelector(".motion-late")).toHaveAttribute(
       "aria-hidden",
       "true",
     );
@@ -166,7 +166,7 @@ describe("CompletedScreen", () => {
     expect(
       await screen.findByRole("heading", { level: 1 }),
     ).toBeInTheDocument();
-    expect(container.querySelector(".loading-shapes")).toBeNull();
+    expect(container.querySelector(".motion-late")).toBeNull();
   });
 
   it("draws the page in the Rule's own color, with its logo", () => {

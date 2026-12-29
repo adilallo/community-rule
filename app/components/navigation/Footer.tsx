@@ -100,7 +100,7 @@ const Footer = memo(({
                   <div className={orgNameClass}>{t("organization.name")}</div>
                   <a
                     href={`mailto:${t("organization.email")}`}
-                    className={`inline-flex w-fit max-w-full ${bodyTextClass} ${linkFocusClass} p-2 -m-2 cursor-pointer`}
+                    className={`inline-flex w-fit max-w-full wrap-anywhere ${bodyTextClass} ${linkFocusClass} p-2 -m-2 cursor-pointer`}
                   >
                     {t("organization.email")}
                   </a>

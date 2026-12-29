@@ -113,7 +113,11 @@ function WorkshopCircleView({ className = "" }: { className?: string }) {
               </p>
             ))}
           </div>
-          <Button href={`#${WORKSHOP_SIGNUP_ANCHOR_ID}`} size="large">
+          <Button
+            href={`#${WORKSHOP_SIGNUP_ANCHOR_ID}`}
+            size="large"
+            className="max-w-full text-center max-md:whitespace-normal"
+          >
             {copy.button}
           </Button>
         </div>

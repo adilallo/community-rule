@@ -66,7 +66,11 @@ function WhoRunsItView({
             ))}
           </ul>
           <div className="border-t border-[var(--color-border-default-secondary)] pt-6">
-            <Button href={buttonHref} size="large">
+            <Button
+              href={buttonHref}
+              size="large"
+              className="max-w-full text-center max-md:whitespace-normal"
+            >
               {copy.button}
             </Button>
           </div>

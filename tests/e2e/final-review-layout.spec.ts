@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Locator, type Page } from "@playwright/test";
 import { buildAppliedTemplateCreateFlowState } from "../../lib/create/applyTemplatePrefill";
 import { stubDestructiveApis } from "./helpers";
 
@@ -360,10 +360,10 @@ test.describe("Template detail layout", () => {
         .first()
         .click();
 
-      const shapes = page.locator(".loading-shapes").first();
+      const shapes = page.locator(".motion-late").first();
       await shapes.waitFor();
-      const at = (time: number) =>
-        shapes.evaluate((element, now) => {
+      const at = (part: Locator, time: number) =>
+        part.evaluate((element, now) => {
           // A motion that ended is gone from the list, so it starts again here.
           // The page's own rule for reduced motion is `!important` too.
           element.style.setProperty("animation", "none", "important");
@@ -373,17 +373,18 @@ test.describe("Template detail layout", () => {
             motion.pause();
             motion.currentTime = now;
           }
-          const { visibility, opacity } = getComputedStyle(element);
-          return `${visibility} ${Number(opacity).toFixed(1)}`;
+          return Number(getComputedStyle(element).opacity).toFixed(1);
         }, time);
       const customize = page.getByRole("button", { name: "Customize" });
       await expect(customize).toBeDisabled();
-      expect(await at(190)).toBe("hidden 1.0");
-      expect(await at(210)).toBe("visible 1.0");
-      expect(await at(1450)).toBe(
-        reducedMotion === "reduce" ? "visible 1.0" : "visible 0.5",
-      );
-      expect(await at(5210)).toBe("visible 1.0");
+      expect(await at(shapes, 190)).toBe("0.0");
+      expect(await at(shapes, 210)).toBe("1.0");
+      const fading = shapes.locator(".motion-pulse").first();
+      const weakest = reducedMotion === "reduce" ? "1.0" : "0.5";
+      expect(await at(fading, 0)).toBe(weakest);
+      expect(await at(fading, 1000)).toBe("1.0");
+      expect(await at(fading, 2000)).toBe(weakest);
+      expect(await at(fading, 5010)).toBe("1.0");
 
       answer();
       await shownCard(page).waitFor();

@@ -31,7 +31,7 @@ const INLINE_MARK = /\[([^\]]+)\]\(([^)]+)\)|\*\*([^*]+)\*\*/g;
 
 /** One blank line of text apart, as drawn. */
 const ARTICLE_COLUMN_CLASS =
-  "page-measure flex flex-col gap-[1lh] text-medium-paragraph";
+  "page-measure flex flex-col gap-[1lh] text-medium-paragraph wrap-anywhere";
 
 /** The cookie page has no art of its own in the design. */
 const BANNER_ART = {
@@ -278,7 +278,12 @@ export default async function LegalDocumentPage({
               <p className="text-medium-paragraph">
                 {page.closing.text}
               </p>
-              <Button href={page.closing.href} palette="inverse" size="large">
+              <Button
+                href={page.closing.href}
+                palette="inverse"
+                size="large"
+                className="max-w-full text-center max-md:whitespace-normal"
+              >
                 {page.closing.button}
               </Button>
             </div>
