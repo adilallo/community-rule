@@ -18,8 +18,10 @@ const PAGES = [
 ];
 
 test.describe("text at twice its size", () => {
-  for (const width of [390, 768, 1280]) {
-    test(`no page scrolls sideways at ${width}`, async ({ page }) => {
+  for (const width of [320, 390, 768, 1280]) {
+    test(`no page scrolls sideways or cuts a word at ${width}`, async ({
+      page,
+    }) => {
       test.setTimeout(120_000);
       await page.setViewportSize({ width, height: 900 });
       for (const path of PAGES) {
@@ -47,6 +49,20 @@ test.describe("text at twice its size", () => {
             document.documentElement.clientWidth,
         );
         expect.soft(room, path).toBeLessThanOrEqual(0);
+        // A page that clips what is too wide does not scroll.
+        const cut = await page.evaluate(() =>
+          [...document.querySelectorAll("main p")]
+            .filter((text) => {
+              const range = document.createRange();
+              range.selectNodeContents(text);
+              return (
+                getComputedStyle(text).position !== "absolute" &&
+                range.getBoundingClientRect().right > innerWidth
+              );
+            })
+            .map((text) => text.textContent),
+        );
+        expect.soft(cut, path).toEqual([]);
       }
     });
   }
