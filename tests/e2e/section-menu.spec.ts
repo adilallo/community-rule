@@ -99,6 +99,10 @@ async function openPage(page: Page, path: string, names = NAMES) {
       .click({ timeout: 1000 });
     await expect(teamRule).toBeVisible({ timeout: 1000 });
   }).toPass();
+  // A dialog that is still moving in has no fixed place to measure.
+  await teamRule.evaluate((dialog) =>
+    Promise.all(dialog.getAnimations().map((motion) => motion.finished)),
+  );
 }
 
 /** Where what scrolls around the bar begins, 0 when that is the page. */

@@ -1,6 +1,9 @@
 import { expect, test } from "@playwright/test";
 import { stubDestructiveApis } from "./helpers";
 
+// A dialog that is still moving in has no fixed place to measure.
+test.use({ contextOptions: { reducedMotion: "reduce" } });
+
 test("a dialog closes on one click beside it, not on a double click or a press that starts inside", async ({
   page,
 }) => {
