@@ -115,23 +115,28 @@ export const cardSpans = (card: RuleExportCard): PdfSpan[][] =>
       : plain(line.body),
   );
 
-export async function finishedBytes(doc: PdfDocument): Promise<Uint8Array> {
-  const chunks: Uint8Array[] = [];
-  await new Promise<void>((resolve, reject) => {
-    doc.on("data", (chunk: Uint8Array) => chunks.push(chunk));
-    doc.on("end", () => resolve());
-    doc.on("error", reject);
-    doc.end();
+/**
+ * To be called before anything is drawn: pdfkit holds on to all it has written
+ * until someone listens.
+ */
+export function collectBytes(doc: PdfDocument): () => Promise<Uint8Array> {
+  let bytes = new Uint8Array(64 * 1024);
+  let length = 0;
+  doc.on("data", (chunk: Uint8Array) => {
+    if (length + chunk.byteLength > bytes.byteLength) {
+      const longer = new Uint8Array(2 * (length + chunk.byteLength));
+      longer.set(bytes);
+      bytes = longer;
+    }
+    bytes.set(chunk, length);
+    length += chunk.byteLength;
   });
-  const bytes = new Uint8Array(
-    chunks.reduce((sum, chunk) => sum + chunk.byteLength, 0),
-  );
-  let offset = 0;
-  for (const chunk of chunks) {
-    bytes.set(chunk, offset);
-    offset += chunk.byteLength;
-  }
-  return bytes;
+  return () =>
+    new Promise((resolve, reject) => {
+      doc.on("end", () => resolve(bytes.slice(0, length)));
+      doc.on("error", reject);
+      doc.end();
+    });
 }
 
 export async function ruleExportDocumentToPdfBytes(
@@ -151,20 +156,21 @@ export async function ruleExportDocumentToPdfBytes(
     displayTitle: true,
     info: { Title: rule.title, Creator: "CommunityRule" },
   });
+  const finish = collectBytes(doc);
   const type = createPdfTypesetter(doc, loadFont);
 
   const heading = (text: string): PdfSpan[] => [{ text, style: "heading" }];
-  const block = (
+  const block = async (
     tag: Block["tag"],
     spans: PdfSpan[],
     size: number,
     gapAfter: number,
     width = CONTENT_W,
-  ): Block => ({
+  ): Promise<Block> => ({
     tag,
     spans,
     gapAfter,
-    lines: type.layout(spans, size, width),
+    lines: await type.layout(spans, size, width),
   });
 
   const paragraph = (
@@ -172,7 +178,7 @@ export async function ruleExportDocumentToPdfBytes(
     text: keyof typeof RULE_TEXT,
     gapAfter: number,
     width = CONTENT_W,
-  ): Block =>
+  ): Promise<Block> =>
     block(
       "P",
       spans,
@@ -212,13 +218,13 @@ export async function ruleExportDocumentToPdfBytes(
   const root = doc.struct("Document");
   doc.addStructure(root);
 
+  const [credit] = await type.layout(plain(rule.credit), SIZE.small, CONTENT_W);
   let y = MARGIN_TOP;
   let pageNumber = 0;
 
   /** Outside the tagged text, so a screen reader never hears the footer. */
-  function drawFooter(): void {
-    const [credit] = type.layout(plain(rule.credit), SIZE.small, CONTENT_W);
-    const [number] = type.layout(
+  async function drawFooter(): Promise<void> {
+    const [number] = await type.layout(
       plain(String(pageNumber)),
       SIZE.small,
       CONTENT_W,
@@ -231,15 +237,16 @@ export async function ruleExportDocumentToPdfBytes(
     doc.fillColor(INK).strokeColor(INK);
   }
 
-  function addPage(): void {
+  async function addPage(): Promise<void> {
+    await type.letOthersIn();
     doc.addPage();
     pageNumber += 1;
     y = MARGIN_TOP;
-    drawFooter();
+    await drawFooter();
   }
 
-  function keepTogether(height: number): void {
-    if (y + height > CONTENT_BOTTOM && y > MARGIN_TOP) addPage();
+  async function keepTogether(height: number): Promise<void> {
+    if (y + height > CONTENT_BOTTOM && y > MARGIN_TOP) await addPage();
   }
 
   function drawLineAt(line: PdfTextLine, x: number, baseline: number): void {
@@ -293,11 +300,11 @@ export async function ruleExportDocumentToPdfBytes(
     y += line.height;
   }
 
-  function drawBlock(
+  async function drawBlock(
     { tag, lines, gapAfter }: Block,
     x = MARGIN_X,
     width = CONTENT_W,
-  ): void {
+  ): Promise<void> {
     const element = doc.struct(tag);
     root.add(element);
     let rest = lines;
@@ -307,7 +314,7 @@ export async function ruleExportDocumentToPdfBytes(
         .slice(0, fits)
         .forEach((line) => drawLine(line, x, width, element, tag));
       rest = rest.slice(fits);
-      if (rest.length > 0) addPage();
+      if (rest.length > 0) await addPage();
     }
     element.end();
     y += gapAfter;
@@ -341,7 +348,7 @@ export async function ruleExportDocumentToPdfBytes(
     y += DIVIDER_GAP;
   }
 
-  function drawMark(): void {
+  async function drawMark(): Promise<void> {
     doc
       .save()
       .translate(MARGIN_X, y)
@@ -349,7 +356,7 @@ export async function ruleExportDocumentToPdfBytes(
       .path(rule.mark.shape)
       .fill("#000000")
       .restore();
-    const [letter] = type.layout(
+    const [letter] = await type.layout(
       markLetter,
       COMMUNITY_MARK_LETTER_SIZE * MARK_SCALE,
       CONTENT_W,
@@ -365,23 +372,23 @@ export async function ruleExportDocumentToPdfBytes(
     doc.fillColor(INK).strokeColor(INK);
   }
 
-  addPage();
+  await addPage();
 
   const headerWidth = CONTENT_W - HEADER_INDENT;
   const headerX = MARGIN_X + HEADER_INDENT;
   doc.markContent("Artifact", { type: "Layout" });
   if (logo) drawLogo(logo);
-  else drawMark();
+  else await drawMark();
   doc.endMarkedContent();
   const markBottom = y + MARK_SIZE;
-  drawBlock(
-    block("H1", heading(rule.title), SIZE.name, mm(1.5), headerWidth),
+  await drawBlock(
+    await block("H1", heading(rule.title), SIZE.name, mm(1.5), headerWidth),
     headerX,
     headerWidth,
   );
   if (rule.summary.length > 0) {
-    drawBlock(
-      paragraph(plain(rule.summary), "summary", 0, headerWidth),
+    await drawBlock(
+      await paragraph(plain(rule.summary), "summary", 0, headerWidth),
       headerX,
       headerWidth,
     );
@@ -390,43 +397,56 @@ export async function ruleExportDocumentToPdfBytes(
 
   if (rule.agreement) {
     const blocks = [
-      block("H2", heading(exportCopy.agreementHeading), SIZE.part, mm(1.5)),
-      ...agreement.map((text) => paragraph(plain(text), "body", mm(1.5))),
+      await block(
+        "H2",
+        heading(exportCopy.agreementHeading),
+        SIZE.part,
+        mm(1.5),
+      ),
     ];
-    keepTogether(DIVIDER_GAP + openingHeight(blocks));
+    for (const text of agreement) {
+      blocks.push(await paragraph(plain(text), "body", mm(1.5)));
+    }
+    await keepTogether(DIVIDER_GAP + openingHeight(blocks));
     drawDivider();
-    blocks.forEach((item) => drawBlock(item));
+    for (const item of blocks) await drawBlock(item);
     y += mm(2);
   }
 
   for (const section of rule.sections) {
-    const title = block("H2", heading(section.title), SIZE.part, mm(2));
-    const cards = section.cards.map((card) => [
-      block("H3", heading(card.title), SIZE.card, mm(0.8)),
-      ...cardSpans(card).map((spans) => paragraph(spans, "body", mm(1.5))),
-    ]);
-    keepTogether(
+    const title = await block("H2", heading(section.title), SIZE.part, mm(2));
+    const cards: Block[][] = [];
+    for (const card of section.cards) {
+      const blocks = [
+        await block("H3", heading(card.title), SIZE.card, mm(0.8)),
+      ];
+      for (const spans of cardSpans(card)) {
+        blocks.push(await paragraph(spans, "body", mm(1.5)));
+      }
+      cards.push(blocks);
+    }
+    await keepTogether(
       DIVIDER_GAP + openingHeight([title]) + openingHeight(cards[0]),
     );
     drawDivider();
-    drawBlock(title);
+    await drawBlock(title);
     const bookmark = doc.outline.addItem(section.title, { expanded: true });
-    section.cards.forEach((card, index) => {
-      keepTogether(openingHeight(cards[index]));
+    for (const [index, card] of section.cards.entries()) {
+      await keepTogether(openingHeight(cards[index]));
       const [name, ...lines] = cards[index];
-      drawBlock(name);
+      await drawBlock(name);
       bookmark.addItem(card.title);
-      lines.forEach((line) => drawBlock(line));
+      for (const line of lines) await drawBlock(line);
       y += mm(1.5);
-    });
+    }
     y += mm(1.5);
   }
 
-  const closing = paragraph(takeaway, "small", 0);
+  const closing = await paragraph(takeaway, "small", 0);
   y += mm(2);
-  keepTogether(linesHeight(closing.lines));
-  drawBlock(closing);
+  await keepTogether(linesHeight(closing.lines));
+  await drawBlock(closing);
 
   root.end();
-  return finishedBytes(doc);
+  return finish();
 }

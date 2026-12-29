@@ -10,7 +10,7 @@ import type { RuleExportDocument } from "./ruleExportModel";
 import {
   agreementLines,
   cardSpans,
-  finishedBytes,
+  collectBytes,
   linesHeight,
   linesThatFit,
   openingHeight,
@@ -141,6 +141,7 @@ export async function ruleExportDocumentToZineBytes(
     displayTitle: true,
     info: { Title: rule.title, Creator: "CommunityRule" },
   });
+  const finish = collectBytes(doc);
   // pdfkit has no option for these. It writes a plain string as a PDF name.
   Object.assign(
     (
@@ -214,12 +215,12 @@ export async function ruleExportDocumentToZineBytes(
     spans: PdfSpan[],
     { size, lineHeight }: TextSize,
     width = COLUMN_W,
-  ): PdfTextLine[] => type.layout(spans, size, width, lineHeight);
+  ): Promise<PdfTextLine[]> => type.layout(spans, size, width, lineHeight);
   const layoutText = (
     text: string,
     at: TextSize,
     width?: number,
-  ): PdfTextLine[] => layout([{ text, style: at.style }], at, width);
+  ): Promise<PdfTextLine[]> => layout([{ text, style: at.style }], at, width);
 
   /** Fills page after page from the top. */
   function startPages() {
@@ -257,55 +258,63 @@ export async function ruleExportDocumentToZineBytes(
         y += gapAfter;
       },
       /** Stands at the foot of the page, wherever the text above it ends. */
-      addWritingLines(): void {
+      async addWritingLines(): Promise<void> {
         if (y > WRITING_TOP) addPage();
         y = WRITING_TOP;
         for (const [text, at, gapAfter] of [
           [exportCopy.zineWhenWeAgreed, TEXT.card, 4],
           [exportCopy.zineWriteAgreement, TEXT.body, 0],
         ] as const) {
-          this.add({ lines: layoutText(text, at), gapAfter });
+          this.add({ lines: await layoutText(text, at), gapAfter });
         }
-        WRITING_RULES.forEach((ruleY, index) => {
+        for (const [index, ruleY] of WRITING_RULES.entries()) {
           page.rules.push({ y: ruleY, color: INK });
           const label = [exportCopy.zineAgreedDate, exportCopy.zineAgreedHow][
             index
           ];
-          if (!label) return;
+          if (!label) continue;
           y = ruleY - TEXT.label.lineHeight - 3;
-          this.add({ lines: layoutText(label, TEXT.label), gapAfter: 0 });
-        });
+          this.add({ lines: await layoutText(label, TEXT.label), gapAfter: 0 });
+        }
       },
     };
   }
 
-  function insideCover(sectionPages: readonly number[]): ZinePage[] {
+  async function insideCover(
+    sectionPages: readonly number[],
+  ): Promise<ZinePage[]> {
     const flow = startPages();
     if (rule.summary.length > 0) {
-      flow.add({ lines: layoutText(rule.summary, TEXT.lead), gapAfter: 12 });
+      flow.add({
+        lines: await layoutText(rule.summary, TEXT.lead),
+        gapAfter: 12,
+      });
     }
     flow.add({
-      lines: layoutText(agreedLine, TEXT.label),
+      lines: await layoutText(agreedLine, TEXT.label),
       gapAfter: agreedHow.length > 0 ? GAP.afterParagraph : 0,
     });
     for (const how of agreedHow) {
-      flow.add({ lines: layoutText(how, TEXT.body), gapAfter: 0 });
+      flow.add({ lines: await layoutText(how, TEXT.body), gapAfter: 0 });
     }
     flow.space(40);
 
     const rowWidth = COLUMN_W - CONTENTS_INDENT;
-    const rows = rule.sections.map((section, index) => ({
-      name: {
-        lines: layoutText(section.title, TEXT.label, rowWidth),
-        gapAfter: 0,
-      },
-      cards: {
-        lines: layoutText(cardNames[index], TEXT.body, rowWidth),
-        gapAfter: 10,
-      },
-    }));
+    const rows: { name: PdfBlock; cards: PdfBlock }[] = [];
+    for (const [index, section] of rule.sections.entries()) {
+      rows.push({
+        name: {
+          lines: await layoutText(section.title, TEXT.label, rowWidth),
+          gapAfter: 0,
+        },
+        cards: {
+          lines: await layoutText(cardNames[index], TEXT.body, rowWidth),
+          gapAfter: 10,
+        },
+      });
+    }
     const heading: PdfBlock = {
-      lines: layoutText(exportCopy.zineContents, TEXT.card),
+      lines: await layoutText(exportCopy.zineContents, TEXT.card),
       gapAfter: 8,
     };
     if (rows.length > 0) {
@@ -314,31 +323,41 @@ export async function ruleExportDocumentToZineBytes(
       );
       flow.add(heading);
     }
-    rows.forEach(({ name, cards }, index) => {
+    for (const [index, { name, cards }] of rows.entries()) {
       flow.keepTogether(openingHeight([name, cards]));
-      const number = layoutText(String(sectionPages[index] ?? 0), TEXT.label);
+      const number = await layoutText(
+        String(sectionPages[index] ?? 0),
+        TEXT.label,
+      );
       flow.add({ lines: number, gapAfter: -linesHeight(number) });
       flow.add(name, { x: CONTENTS_INDENT });
       flow.add(cards, { x: CONTENTS_INDENT, color: GRAY });
-    });
-    if (!agreement.recorded) flow.addWritingLines();
+    }
+    if (!agreement.recorded) await flow.addWritingLines();
     return flow.pages;
   }
 
-  function sectionPages(section: RuleExportDocument["sections"][number]) {
+  async function sectionPages(
+    section: RuleExportDocument["sections"][number],
+  ): Promise<ZinePage[]> {
     const flow = startPages();
     flow.add({
-      lines: layoutText(section.title, TEXT.section),
+      lines: await layoutText(section.title, TEXT.section),
       gapAfter: GAP.afterSection,
     });
     for (const card of section.cards) {
       const blocks: PdfBlock[] = [
-        { lines: layoutText(card.title, TEXT.card), gapAfter: GAP.afterCard },
-        ...cardSpans(card).map((spans) => ({
-          lines: layout(spans, TEXT.body),
-          gapAfter: GAP.afterParagraph,
-        })),
+        {
+          lines: await layoutText(card.title, TEXT.card),
+          gapAfter: GAP.afterCard,
+        },
       ];
+      for (const spans of cardSpans(card)) {
+        blocks.push({
+          lines: await layout(spans, TEXT.body),
+          gapAfter: GAP.afterParagraph,
+        });
+      }
       flow.keepTogether(openingHeight(blocks));
       blocks.forEach((block) => flow.add(block));
       flow.space(GAP.betweenCards - GAP.afterParagraph);
@@ -346,11 +365,12 @@ export async function ruleExportDocumentToZineBytes(
     return flow.pages;
   }
 
-  function notesPages(count: number): ZinePage[] {
+  async function notesPages(count: number): Promise<ZinePage[]> {
+    const title = await layoutText(exportCopy.zineNotes, TEXT.section);
     return Array.from({ length: count }, (_, index) => ({
       texts:
         index === 0
-          ? layoutText(exportCopy.zineNotes, TEXT.section).map((line) => ({
+          ? title.map((line) => ({
               line,
               x: 0,
               y: TOP,
@@ -365,17 +385,20 @@ export async function ruleExportDocumentToZineBytes(
     }));
   }
 
-  const sections = rule.sections.map(sectionPages);
+  const sections: ZinePage[][] = [];
+  for (const section of rule.sections) {
+    sections.push(await sectionPages(section));
+  }
   // The numbers in the list of sections change nothing about its height.
-  let next = 2 + insideCover([]).length;
+  let next = 2 + (await insideCover([])).length;
   const firstPages = sections.map((pages) => {
     const first = next;
     next += pages.length;
     return first;
   });
-  const written = [...insideCover(firstPages), ...sections.flat()];
+  const written = [...(await insideCover(firstPages)), ...sections.flat()];
   const spare = (4 - ((written.length + 2) % 4)) % 4;
-  const inner = [...written, ...notesPages(spare)];
+  const inner = [...written, ...(await notesPages(spare))];
   const pageCount = inner.length + 2;
 
   function drawLine(
@@ -411,37 +434,52 @@ export async function ruleExportDocumentToZineBytes(
   }
 
   /** The largest size the whole name fits in without breaking a word. */
-  function coverName(room: number): PdfTextLine[] {
+  async function coverName(room: number): Promise<PdfTextLine[]> {
     const words = rule.title.split(/\s+/);
-    const roomy = COVER_NAME.find(
-      (at) =>
-        words.every((word) => layoutText(word, at, COVER_W).length <= 1) &&
-        layoutText(rule.title, at, COVER_W).length <= COVER_NAME_LINES,
+    const isRoomy = async (at: TextSize): Promise<boolean> => {
+      for (const word of words) {
+        if ((await layoutText(word, at, COVER_W)).length > 1) return false;
+      }
+      const whole = await layoutText(rule.title, at, COVER_W);
+      return whole.length <= COVER_NAME_LINES;
+    };
+    let chosen = COVER_NAME[COVER_NAME.length - 1];
+    for (const at of COVER_NAME) {
+      if (!(await isRoomy(at))) continue;
+      chosen = at;
+      break;
+    }
+    let { style, size, lineHeight } = chosen;
+    let lines = await layoutText(
+      rule.title,
+      { style, size, lineHeight },
+      COVER_W,
     );
-    const smallest = COVER_NAME[COVER_NAME.length - 1];
-    let { style, size, lineHeight } = roomy ?? smallest;
-    let lines = layoutText(rule.title, { style, size, lineHeight }, COVER_W);
     while (linesHeight(lines) > room) {
       size *= 0.9;
       lineHeight *= 0.9;
-      lines = layoutText(rule.title, { style, size, lineHeight }, COVER_W);
+      lines = await layoutText(
+        rule.title,
+        { style, size, lineHeight },
+        COVER_W,
+      );
     }
     return lines;
   }
 
-  function drawCover(): void {
+  async function drawCover(): Promise<void> {
     doc
       .roundedRect(PANEL.x, PANEL.y, PANEL.width, PANEL.height, PANEL.radius)
       .fill(color);
     const underName = 12 + TEXT.lead.lineHeight;
     let y = drawLines(
-      coverName(COVER_BOTTOM - COVER_TOP - underName),
+      await coverName(COVER_BOTTOM - COVER_TOP - underName),
       COVER_X,
       COVER_TOP,
       COVER_W,
     );
     y = drawLines(
-      layoutText(exportCopy.zineCover, TEXT.lead),
+      await layoutText(exportCopy.zineCover, TEXT.lead),
       COVER_X,
       y + 12,
       COVER_W,
@@ -465,7 +503,7 @@ export async function ruleExportDocumentToZineBytes(
       .path(rule.mark.shape)
       .fill(INK)
       .restore();
-    const [letter] = type.layout(
+    const [letter] = await type.layout(
       markLetter,
       COMMUNITY_MARK_LETTER_SIZE * scale,
       size,
@@ -481,11 +519,11 @@ export async function ruleExportDocumentToZineBytes(
     );
   }
 
-  function drawBackCover(x: number): void {
-    const credit = layoutText(rule.credit, TEXT.small);
-    const made = layoutText(madeOnText, TEXT.body);
-    const asked = layout(takeaway, TEXT.lead);
-    const [wordmark] = layoutText(exportCopy.zineWordmark, TEXT.wordmark);
+  async function drawBackCover(x: number): Promise<void> {
+    const credit = await layoutText(rule.credit, TEXT.small);
+    const made = await layoutText(madeOnText, TEXT.body);
+    const asked = await layout(takeaway, TEXT.lead);
+    const [wordmark] = await layoutText(exportCopy.zineWordmark, TEXT.wordmark);
 
     let y = FOOTER_TOP + TEXT.small.lineHeight - linesHeight(credit);
     drawLines(credit, x, y, COLUMN_W, GRAY);
@@ -503,15 +541,16 @@ export async function ruleExportDocumentToZineBytes(
     drawLines(asked, x, y - 16 - linesHeight(asked));
   }
 
+  const footerRoom = COLUMN_W - 64;
+  const footerNames = await layoutText(rule.title, TEXT.small, footerRoom);
+  const [footerName] =
+    footerNames.length > 1
+      ? await layoutText(`${footerNames[0].text}…`, TEXT.small, footerRoom + 16)
+      : footerNames;
+
   /** The number stands at the outer edge and the name at the fold. */
-  function drawFooter(pageNumber: number, x: number): void {
-    const [number] = layoutText(String(pageNumber), TEXT.small);
-    const room = COLUMN_W - 64;
-    const names = layoutText(rule.title, TEXT.small, room);
-    const [name] =
-      names.length > 1
-        ? layoutText(`${names[0].text}…`, TEXT.small, room + 16)
-        : names;
+  async function drawFooter(pageNumber: number, x: number): Promise<void> {
+    const [number] = await layoutText(String(pageNumber), TEXT.small);
     const outerIsLeft = pageNumber % 2 === 0;
     const place = (line: PdfTextLine, left: boolean): void =>
       drawLine(
@@ -522,10 +561,10 @@ export async function ruleExportDocumentToZineBytes(
         GRAY,
       );
     place(number, outerIsLeft);
-    place(name, !outerIsLeft);
+    place(footerName, !outerIsLeft);
   }
 
-  function drawPage(pageNumber: number): void {
+  async function drawPage(pageNumber: number): Promise<void> {
     if (pageNumber === 1) return drawCover();
     const x = pageNumber % 2 === 0 ? OUTER_MARGIN : FOLD_MARGIN;
     if (pageNumber === pageCount) return drawBackCover(x);
@@ -540,19 +579,20 @@ export async function ruleExportDocumentToZineBytes(
     for (const text of texts) {
       drawLine(text.line, x + text.x, text.y, text.width, text.color);
     }
-    drawFooter(pageNumber, x);
+    await drawFooter(pageNumber, x);
   }
 
   for (const side of zineSheetSides(pageCount)) {
     doc.addPage();
-    side.forEach((pageNumber, index) => {
+    for (const [index, pageNumber] of side.entries()) {
+      await type.letOthersIn();
       doc
         .save()
         .scale(POINTS_PER_PIXEL)
         .translate(index * PAGE_W, 0);
-      drawPage(pageNumber);
+      await drawPage(pageNumber);
       doc.restore();
-    });
+    }
   }
-  return finishedBytes(doc);
+  return finish();
 }
