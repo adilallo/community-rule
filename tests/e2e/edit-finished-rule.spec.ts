@@ -569,29 +569,47 @@ test("a save that fails leaves the question on, and the next one saves", async (
   await expect(leaving(page)).toHaveCount(0);
 });
 
-test("a closed tab asks only while something is not saved, and a save asks nothing", async ({
-  page,
-}) => {
-  await openTheEdit(page);
+/** Closes the tab and says what it asked. Playwright's Firefox never asks on `reload`. */
+async function closeTab(page: Page) {
   const asked: string[] = [];
   page.on("dialog", (dialog) => {
     asked.push(dialog.type());
     void dialog.accept();
   });
-  await page.reload({ waitUntil: "networkidle" });
-  await settle(page);
-  expect(asked).toEqual([]);
+  const closed = page.waitForEvent("close");
+  await page.close({ runBeforeUnload: true });
+  await closed;
+  return asked;
+}
 
-  await rename(page, "Fern Street Garden", "Fern Street Farm");
-  await page.reload({ waitUntil: "networkidle" });
+test("a closed tab asks only while something is not saved, and a save asks nothing", async ({
+  page,
+  context,
+}) => {
+  const openAgain = async () => {
+    const tab = await context.newPage();
+    await tab.goto("/create/edit-rule", { waitUntil: "networkidle" });
+    await settle(tab);
+    return tab;
+  };
+  await openTheEdit(page);
   await settle(page);
-  expect(asked).toEqual(["beforeunload"]);
+  expect(await closeTab(page)).toEqual([]);
 
-  await page.getByRole("button", { name: "Save changes", exact: true }).click();
-  await page.waitForURL("**/create/completed?ruleId=**");
-  await expect(leaving(page)).toHaveCount(0);
-  await page.reload({ waitUntil: "networkidle" });
-  expect(asked).toEqual(["beforeunload"]);
+  let tab = await openAgain();
+  await rename(tab, "Fern Street Garden", "Fern Street Farm");
+  await settle(tab);
+  expect(await closeTab(tab)).toEqual(["beforeunload"]);
+
+  tab = await openAgain();
+  await expect(
+    tab.getByRole("button", { name: "Edit Fern Street Farm", exact: true }),
+  ).toBeVisible();
+  await tab.getByRole("button", { name: "Save changes", exact: true }).click();
+  await tab.waitForURL("**/create/completed?ruleId=**");
+  await expect(leaving(tab)).toHaveCount(0);
+  await settle(tab);
+  expect(await closeTab(tab)).toEqual([]);
 });
 
 test("a question left without an agreement says so", async ({ page }) => {
