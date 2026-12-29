@@ -43,7 +43,7 @@ function focusOpener(part: CommunityCardPart) {
  */
 const CARD_ROW_CLASS = "tall:lg:min-h-[calc(100dvh-142px)]";
 const CARD_COLUMN_CLASS =
-  "lg:flex lg:flex-col lg:before:min-h-[43px] lg:before:flex-[1_0_0px] lg:after:min-h-[var(--space-600)] lg:after:flex-[1_0_0px]";
+  "lg:flex lg:flex-col lg:before:min-h-[43px] lg:before:flex-[1_0_0px] lg:after:min-h-[var(--space-400)] lg:after:flex-[1_0_0px]";
 
 /** Create Community review. Figma: "Review" (19706:12135, card 26763:422224) */
 export function CommunityReviewScreen() {
