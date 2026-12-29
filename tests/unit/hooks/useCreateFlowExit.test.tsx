@@ -721,7 +721,7 @@ describe("useCreateFlowExit", () => {
       updatePublishedRule.mockResolvedValue({ ok: true });
       const known = {
         finishedAt: "2026-01-01T00:00:00.000Z",
-        agreement: { kind: "signed" },
+        agreement: { kind: "signed", changed: false },
         ownerEmail: "a@b.c",
         guestBanner: "closed",
       };

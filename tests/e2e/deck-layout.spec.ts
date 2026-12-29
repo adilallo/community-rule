@@ -1104,18 +1104,20 @@ for (const { ownRow, ...viewport } of [
               range.selectNodeContents(text.currentNode);
               rects.push(...range.getClientRects());
             }
-            const { fontSize, lineHeight, color } = getComputedStyle(element);
-            const chips = element.previousElementSibling!;
+            const { fontSize, lineHeight, fontWeight, color } =
+              getComputedStyle(element);
+            const row = element.parentElement!;
+            const chips = row.previousElementSibling!;
             return {
               right: Math.max(...rects.map((rect) => rect.right)),
               gap:
-                element.getBoundingClientRect().top -
+                row.getBoundingClientRect().top -
                 chips.getBoundingClientRect().bottom,
-              type: [fontSize, lineHeight, color],
+              type: [fontSize, lineHeight, fontWeight, color],
             };
           });
           expect(gap).toBeCloseTo(6, 0);
-          expect(type).toEqual(["12px", "14px", "rgba(0, 0, 0, 0.698)"]);
+          expect(type).toEqual(["12px", "14px", "500", "rgb(0, 0, 0)"]);
           const rule = (await page.getByRole("article").boundingBox())!;
           expect(right).toBeLessThanOrEqual(rule.x + rule.width);
         }

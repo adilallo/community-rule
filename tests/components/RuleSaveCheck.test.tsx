@@ -141,9 +141,7 @@ beforeEach(() => {
     .mockReset()
     .mockResolvedValue(answersWith());
   vi.mocked(publishRule).mockReset();
-  vi.mocked(updatePublishedRule)
-    .mockReset()
-    .mockResolvedValue({ ok: true, agreementChanged: false });
+  vi.mocked(updatePublishedRule).mockReset().mockResolvedValue({ ok: true });
   vi.mocked(deleteServerDraft).mockReset().mockResolvedValue(true);
 });
 

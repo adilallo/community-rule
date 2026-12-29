@@ -184,7 +184,7 @@ describe("useCreateFlowFinalize", () => {
       id: "new-rule-id",
       title: "Published title",
     });
-    vi.mocked(updatePublishedRule).mockResolvedValue({ ok: true, agreementChanged: false });
+    vi.mocked(updatePublishedRule).mockResolvedValue({ ok: true });
     const { result } = renderHook(() =>
       useCreateFlowFinalize({
         checkBeforeSave: ruleIsUnchanged,
@@ -241,10 +241,7 @@ describe("useCreateFlowFinalize", () => {
   });
 
   it("clears the browser draft after a saved edit without deleting a server draft", async () => {
-    vi.mocked(updatePublishedRule).mockResolvedValue({
-      ok: true,
-      agreementChanged: false,
-    });
+    vi.mocked(updatePublishedRule).mockResolvedValue({ ok: true });
 
     const { result } = renderHook(() =>
       useCreateFlowFinalize({
@@ -272,7 +269,7 @@ describe("useCreateFlowFinalize", () => {
   });
 
   it("deletes the account's draft a saved edit came from, and only that save", async () => {
-    vi.mocked(updatePublishedRule).mockResolvedValue({ ok: true, agreementChanged: false });
+    vi.mocked(updatePublishedRule).mockResolvedValue({ ok: true });
     const savedAt = "2026-12-20T10:00:00.000Z";
 
     const { result } = renderHook(() =>
@@ -1212,10 +1209,7 @@ describe("useCreateFlowFinalize", () => {
   });
 
   it("saves an edit of a finished Rule without deleting a different saved draft", async () => {
-    vi.mocked(updatePublishedRule).mockResolvedValue({
-      ok: true,
-      agreementChanged: false,
-    });
+    vi.mocked(updatePublishedRule).mockResolvedValue({ ok: true });
 
     const { result } = renderHook(() =>
       useCreateFlowFinalize({
@@ -1349,7 +1343,7 @@ describe("useCreateFlowFinalize", () => {
     await finalizeEdit();
     expect(updateState).not.toHaveBeenCalled();
 
-    vi.mocked(updatePublishedRule).mockResolvedValue({ ok: true, agreementChanged: false });
+    vi.mocked(updatePublishedRule).mockResolvedValue({ ok: true });
     await finalizeEdit();
     expect(updateState).toHaveBeenCalledWith({
       editingRuleVersion: SAVED_VERSION,
@@ -1357,10 +1351,7 @@ describe("useCreateFlowFinalize", () => {
   });
 
   it("PATCHes when a guest finishes an edit of a rule this browser published", async () => {
-    vi.mocked(updatePublishedRule).mockResolvedValue({
-      ok: true,
-      agreementChanged: false,
-    });
+    vi.mocked(updatePublishedRule).mockResolvedValue({ ok: true });
 
     const { result } = renderHook(() =>
       useCreateFlowFinalize({
@@ -1704,7 +1695,12 @@ describe("useCreateFlowFinalize", () => {
     const kept = {
       summary: "Edited summary",
       document: { answer: "edited" },
-      agreement: { recorded: true, date: "25 April 2027", how: null },
+      agreement: {
+        recorded: true,
+        date: "25 April 2027",
+        how: null,
+        changed: false,
+      },
     };
     vi.mocked(publishRule).mockResolvedValue({
       ok: true,
@@ -1885,10 +1881,7 @@ describe("useCreateFlowFinalize", () => {
 
     beforeEach(() => {
       storeSavedRule();
-      vi.mocked(updatePublishedRule).mockResolvedValue({
-        ok: true,
-        agreementChanged: false,
-      });
+      vi.mocked(updatePublishedRule).mockResolvedValue({ ok: true });
     });
 
     it("invites the corrected address when every address was corrected", async () => {

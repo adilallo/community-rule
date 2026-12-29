@@ -11,7 +11,6 @@ import path from "node:path";
 import type { Prisma } from "@prisma/client";
 import { NextRequest } from "next/server";
 import type { ReactElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
 import {
   afterAll,
   afterEach,
@@ -74,9 +73,11 @@ import {
   openFilesToInviteSession,
   setSessionCookie,
 } from "../../lib/server/session";
+import { pageMarkup } from "../utils/pageMarkup";
 import { onThrowawayDatabase } from "../utils/throwawayDatabase";
 
 const EXTRA_ID = "tools-first";
+const EXTRA_NAME = "Loans";
 const EXTRA_WORDS = "Lend the drill to nobody on Pine Street";
 
 /**
@@ -153,7 +154,7 @@ describe.skipIf(databaseUrl === "")(
       {
         kind: "text" as const,
         id: "b-words",
-        blockTitle: "Loans",
+        blockTitle: EXTRA_NAME,
         placeholderText: EXTRA_WORDS,
       },
       picture(file),
@@ -228,7 +229,7 @@ describe.skipIf(databaseUrl === "")(
       JSON.stringify(((await page) as ReactElement).props);
     /** The page's HTML and what it hands to browser components. */
     const sent = async (page: Promise<unknown>) =>
-      renderToStaticMarkup((await page) as ReactElement) + (await props(page));
+      pageMarkup((await page) as ReactElement) + (await props(page));
     const shareSlug = () => `${suffix.slice(0, 4)}-${suffix.slice(4)}`;
     const sharedPage = () =>
       sent(SharedPage({ params: Promise.resolve({ shareSlug: shareSlug() }) }));
@@ -245,8 +246,16 @@ describe.skipIf(databaseUrl === "")(
     function expectNothingExtra(output: string) {
       expect(output).toContain("Ecology");
       expect(output).not.toContain(EXTRA_ID);
+      expect(output).not.toContain(EXTRA_NAME);
       expect(output).not.toContain(EXTRA_WORDS);
       expect(output).not.toContain(files.extra);
+      // The section menu lists these, and is not in the HTML until it opens.
+      const sections = output.matchAll(/"categoryName":"([^"]*)"/g);
+      expect(
+        [...sections]
+          .map(([, name]) => name)
+          .filter((name) => name !== "Values"),
+      ).toEqual([]);
     }
 
     beforeEach(async () => {

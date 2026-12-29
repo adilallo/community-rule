@@ -44,7 +44,12 @@ describe("publishRule", () => {
     const kept = {
       summary: "Edited",
       document: { answer: "edited" },
-      agreement: { recorded: true, date: "25 April 2027", how: null },
+      agreement: {
+        recorded: true,
+        date: "25 April 2027",
+        how: null,
+        changed: true,
+      },
     };
     globalThis.fetch = vi
       .fn()

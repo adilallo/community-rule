@@ -532,7 +532,7 @@ export async function updatePublishedRule(
     communityPlace?: CommunityPlace;
   },
 ): Promise<
-  | { ok: true; agreementChanged: boolean; logoRemoved?: true }
+  | { ok: true; agreementChanged?: true; logoRemoved?: true }
   | { ok: false; error: string; status?: number }
 > {
   const limit = timeLimit(REQUEST_TIMEOUT_MS);
@@ -569,7 +569,7 @@ export async function updatePublishedRule(
     };
     return {
       ok: true as const,
-      agreementChanged: agreementChanged === true,
+      ...(agreementChanged === true ? { agreementChanged } : {}),
       ...(logoRemoved === true ? { logoRemoved } : {}),
     };
   } catch {

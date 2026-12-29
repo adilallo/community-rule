@@ -167,7 +167,7 @@ export const PATCH = apiRoute<RouteContext>(
 
     return NextResponse.json({
       ok: true,
-      agreementChanged,
+      ...(agreementChanged ? { agreementChanged } : {}),
       ...(logoRemoved ? { logoRemoved: true } : {}),
     });
   },

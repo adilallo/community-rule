@@ -43,10 +43,7 @@ vi.mock("../../lib/create/api", async (importOriginal) => {
       ok: true as const,
       detail: { viewerIsOwner: true, rule },
     })),
-    updatePublishedRule: vi.fn(async () => ({
-      ok: true as const,
-      agreementChanged: false,
-    })),
+    updatePublishedRule: vi.fn(async () => ({ ok: true as const })),
   };
 });
 

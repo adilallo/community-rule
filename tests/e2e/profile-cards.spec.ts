@@ -165,11 +165,16 @@ test.describe("Profile cards", () => {
 
   test("keeps a link dark enough to read under the pointer", async ({
     page,
+    isMobile,
   }) => {
     await openProfile(page, 1440);
     const link = cardOf(page, DRAFT).getByText("Continue", { exact: true });
     await link.hover();
-    await expect(link).toHaveCSS("color", "rgb(70, 70, 70)");
+    // A phone has no pointer, so nothing changes there.
+    await expect(link).toHaveCSS(
+      "color",
+      isMobile ? "rgb(0, 0, 0)" : "rgb(70, 70, 70)",
+    );
   });
 
   test("opens a Rule from its name and from nowhere else", async ({ page }) => {
