@@ -3,6 +3,7 @@ import {
   buildStoredRulePdfBytes,
   exportPdfFilename,
 } from "../create/ruleExport";
+import { onePdfAtATime } from "./onePdfAtATime";
 import { readPdfFont } from "./pdfFonts";
 import { readPdfLogo } from "./pdfLogo";
 
@@ -29,27 +30,13 @@ export type RuleCopy = {
   pdf: Uint8Array<ArrayBuffer> | null;
 };
 
-/** On the process, because each route can be built with its own copy of this file. */
-const queue = globalThis as unknown as { lastRuleCopyPdf?: Promise<void> };
-
-/** The server has little memory, and a PDF with its fonts takes much of it. */
-function oneAtATime<T>(work: () => Promise<T>): Promise<T> {
-  const done = (queue.lastRuleCopyPdf ?? Promise.resolve()).then(work);
-  // Without its result, or the last PDF would stay in memory.
-  queue.lastRuleCopyPdf = done.then(
-    () => {},
-    () => {},
-  );
-  return done;
-}
-
 /** `null` when the Rule is gone. Throws when its PDF cannot be made. */
 export function makeRuleCopy(
   db: Pick<Prisma.TransactionClient, "publishedRule">,
   ruleId: string,
   origin: string,
 ): Promise<(RuleCopy & { pdf: Uint8Array<ArrayBuffer> }) | null> {
-  return oneAtATime(async () => {
+  return onePdfAtATime(async () => {
     const rule = await db.publishedRule.findUnique({
       where: { id: ruleId },
       select: RULE_TO_DELETE_SELECT,
