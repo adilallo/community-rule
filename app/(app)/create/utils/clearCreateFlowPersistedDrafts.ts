@@ -6,12 +6,13 @@ import {
   readAnonymousCreateFlowState,
 } from "./anonymousDraftStorage";
 import { clearCoreValueDetailsLocalStorage } from "./coreValueDetailsLocalStorage";
+import { clearCardWordsOf } from "./openCardStorage";
 
 /**
  * Wipe the anonymous in-progress create-flow draft from `localStorage` (both
  * the main `create-flow-anonymous` blob and the separate core-value details
- * key). Clearing *before* `router.push` means `CreateFlowProvider` can read
- * empty storage on mount.
+ * key), but not the words kept on cards. Clearing *before* `router.push` means
+ * `CreateFlowProvider` can read empty storage on mount.
  *
  * For marketing/profile “new rule” entry that should also remove the signed-in
  * server draft when backend sync is on, use {@link prepareFreshCreateFlowEntry}.
@@ -36,5 +37,6 @@ export function clearBrowserCopyOfDraft(saved: CreateFlowState): void {
     sameCreateFlowDraftSnapshot(local, saved);
   if (isCopy || !createFlowStateHasAnswers(local)) {
     clearCreateFlowPersistedDrafts();
+    clearCardWordsOf(local.editingPublishedRuleId);
   }
 }

@@ -12,7 +12,17 @@ const KEPT_CARDS_KEY = "create-flow-kept-cards";
 /** The same for a value the Rule holds. */
 const KEPT_VALUES_KEY = "create-flow-kept-values";
 
-type KeptCard = { ruleId?: string; copy: MethodCardWorkingCopy };
+type Kept = {
+  /** Set while a finished Rule is edited, so its words stay out of a new one. */
+  ruleId?: string;
+  /**
+   * The account whose saved draft these words belong to. They show nowhere
+   * until that draft is loaded: the next person on this browser may be another.
+   */
+  savedFor?: string;
+};
+
+type KeptCard = Kept & { copy: MethodCardWorkingCopy };
 
 export type KeptValueWords = {
   /** Missing on words kept before a name could be kept too. */
@@ -21,7 +31,7 @@ export type KeptValueWords = {
   blocks: CustomMethodCardFieldBlock[] | null;
 };
 
-type KeptValue = { ruleId?: string; id: string; words: KeptValueWords };
+type KeptValue = Kept & { id: string; words: KeptValueWords };
 
 /** Set while the browser stores nothing, so Keep still holds on this page. */
 let keptInMemory: KeptCard[] | null = null;
@@ -36,8 +46,25 @@ export type StoredOpenCard = {
   copy: MethodCardWorkingCopy;
 };
 
+function isSavedFor(kept: Kept, userId?: string): boolean {
+  return (
+    kept.ruleId === undefined &&
+    typeof kept.savedFor === "string" &&
+    kept.savedFor !== "" &&
+    (userId === undefined || kept.savedFor === userId)
+  );
+}
+
+/** Without a Rule ID: the words of the draft in this browser. */
+function isOf(kept: Kept, ruleId: string | undefined): boolean {
+  return kept.ruleId === ruleId && !isSavedFor(kept);
+}
+
 /** Returns whether the browser kept it. */
 export function writeOpenCard(card: StoredOpenCard): boolean {
+  const other = readStoredCard();
+  // There is one place for an open card, and it can hold another draft's words.
+  if (other && other.ruleId !== card.ruleId) keepOpenCard(other);
   try {
     window.sessionStorage.setItem(OPEN_CARD_KEY, JSON.stringify(card));
     return true;
@@ -69,23 +96,34 @@ function isWorkingCopy(value: unknown): value is MethodCardWorkingCopy {
   );
 }
 
+function readStoredCard(): Partial<StoredOpenCard> | null {
+  try {
+    const card: unknown = JSON.parse(
+      window.sessionStorage.getItem(OPEN_CARD_KEY) ?? "null",
+    );
+    return typeof card === "object" ? card : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Moves the words of the open card to the kept ones of the same draft. */
+function keepOpenCard({ ruleId, copy }: Partial<StoredOpenCard>): void {
+  if (isWorkingCopy(copy)) keepCopy(ruleId, copy);
+  clearOpenCard();
+}
+
 export function readOpenCard(
   place: string,
   ruleId: string | undefined,
 ): StoredOpenCard | null {
-  try {
-    const card = JSON.parse(
-      window.sessionStorage.getItem(OPEN_CARD_KEY) ?? "null",
-    ) as Partial<StoredOpenCard> | null;
-    return card?.place === place &&
-      card.ruleId === ruleId &&
-      isWorkingCopy(card.opened) &&
-      isWorkingCopy(card.copy)
-      ? (card as StoredOpenCard)
-      : null;
-  } catch {
-    return null;
-  }
+  const card = readStoredCard();
+  return card?.place === place &&
+    card.ruleId === ruleId &&
+    isWorkingCopy(card.opened) &&
+    isWorkingCopy(card.copy)
+    ? (card as StoredOpenCard)
+    : null;
 }
 
 function readKeptCards(): KeptCard[] {
@@ -121,7 +159,7 @@ export function readKeptCopies(
   group: MethodFacetGroupKey,
 ): MethodCardWorkingCopy[] {
   return readKeptCards()
-    .filter((card) => card.ruleId === ruleId && card.copy.group === group)
+    .filter((card) => isOf(card, ruleId) && card.copy.group === group)
     .map((card) => card.copy)
     .reverse();
 }
@@ -133,7 +171,7 @@ export function forgetKeptCopy(
   const cards = readKeptCards();
   const others = cards.filter(
     (card) =>
-      card.ruleId !== ruleId ||
+      !isOf(card, ruleId) ||
       card.copy.group !== group ||
       card.copy.cardId !== cardId,
   );
@@ -189,14 +227,14 @@ export function readKeptValue(
   id: string,
 ): KeptValueWords | undefined {
   return readKeptValues().find(
-    (value) => value.ruleId === ruleId && value.id === id,
+    (value) => isOf(value, ruleId) && value.id === id,
   )?.words;
 }
 
 export function forgetKeptValue(ruleId: string | undefined, id: string): void {
   const values = readKeptValues();
   const others = values.filter(
-    (value) => value.ruleId !== ruleId || value.id !== id,
+    (value) => !isOf(value, ruleId) || value.id !== id,
   );
   if (others.length < values.length) writeKeptValues(others);
 }
@@ -210,52 +248,97 @@ export function keepValue(
   writeKeptValues([...readKeptValues(), { ruleId, id, words }]);
 }
 
-/** All words on cards and values that are in this browser only, or "" when there are none. */
-export function readCardWords(): string {
-  const kept = [...readKeptCards(), ...readKeptValues()];
-  let open: string | null = null;
-  try {
-    open = window.sessionStorage.getItem(OPEN_CARD_KEY);
-  } catch {
-    // Nothing was kept, so there is nothing to lose.
-  }
-  return kept.length > 0 || open !== null ? JSON.stringify([kept, open]) : "";
+function readWordsOf(ruleId: string | undefined): unknown[] {
+  const open = readStoredCard();
+  return [
+    ...readKeptCards().filter((card) => isOf(card, ruleId)),
+    ...readKeptValues().filter((value) => isOf(value, ruleId)),
+    ...(open && open.ruleId === ruleId ? [open] : []),
+  ];
 }
 
-/** Also takes the words of other Rules and drafts. `clearCardWordsOf` does not. */
+/**
+ * The words on cards and values of these finished Rules and, for `undefined`,
+ * of the draft in this browser, or "" when there are none.
+ */
+export function readCardWordsOf(ruleIds: (string | undefined)[]): string {
+  const words = [...new Set(ruleIds)].flatMap(readWordsOf);
+  return words.length > 0 ? JSON.stringify(words) : "";
+}
+
+/** Whether this browser holds words on cards or values of this Rule or draft. */
+export function hasCardWordsOf(ruleId: string | undefined): boolean {
+  return readWordsOf(ruleId).length > 0;
+}
+
+/** Everybody's, for a browser that is left behind. `clearCardWordsOf` keeps the others. */
 export function clearCardWords(): void {
   clearOpenCard();
   writeKeptCards([]);
   writeKeptValues([]);
 }
 
-function isOpenCardOf(ruleId: string): boolean {
-  try {
-    const card = JSON.parse(
-      window.sessionStorage.getItem(OPEN_CARD_KEY) ?? "null",
-    ) as Partial<StoredOpenCard> | null;
-    return card?.ruleId === ruleId;
-  } catch {
-    return false;
-  }
+/**
+ * Clears the words of this finished Rule or, for `undefined`, of the draft in
+ * this browser. Others can be the last copy: a draft saved to the account
+ * leaves its words here.
+ */
+export function clearCardWordsOf(ruleId: string | undefined): void {
+  const open = readStoredCard();
+  if (open && open.ruleId === ruleId) clearOpenCard();
+  writeKeptCards(readKeptCards().filter((card) => !isOf(card, ruleId)));
+  writeKeptValues(readKeptValues().filter((value) => !isOf(value, ruleId)));
 }
 
-/** Whether this browser holds words on cards or values of this finished Rule. */
-export function hasCardWordsOf(ruleId: string): boolean {
-  return (
-    isOpenCardOf(ruleId) ||
-    [...readKeptCards(), ...readKeptValues()].some(
-      (kept) => kept.ruleId === ruleId,
+const isSameCard = (one: KeptCard, other: KeptCard) =>
+  one.copy.group === other.copy.group && one.copy.cardId === other.copy.cardId;
+const isSameValue = (one: KeptValue, other: KeptValue) => one.id === other.id;
+
+/** Joins the free words and those saved for this account. The free ones are newer. */
+function joinWords<T extends Kept>(
+  all: T[],
+  userId: string,
+  savedFor: string | undefined,
+  isSame: (_one: T, _other: T) => boolean,
+): T[] {
+  const free = all.filter((kept) => isOf(kept, undefined));
+  return all
+    .filter(
+      (kept) =>
+        !isSavedFor(kept, userId) || !free.some((other) => isSame(kept, other)),
     )
+    .map((kept) =>
+      isOf(kept, undefined) || isSavedFor(kept, userId)
+        ? { ...kept, savedFor }
+        : kept,
+    );
+}
+
+/** The draft in this browser goes on in this account, and its words wait for it. */
+export function saveCardWordsFor(userId: string): void {
+  const open = readStoredCard();
+  if (open && open.ruleId === undefined) keepOpenCard(open);
+  writeKeptCards(joinWords(readKeptCards(), userId, userId, isSameCard));
+  writeKeptValues(joinWords(readKeptValues(), userId, userId, isSameValue));
+}
+
+/** Call only when the draft of this account is loaded into this browser. */
+export function takeBackCardWordsSavedFor(userId: string): void {
+  if (!hasCardWordsSavedFor(userId)) return;
+  writeKeptCards(joinWords(readKeptCards(), userId, undefined, isSameCard));
+  writeKeptValues(joinWords(readKeptValues(), userId, undefined, isSameValue));
+}
+
+export function hasCardWordsSavedFor(userId: string): boolean {
+  return [...readKeptCards(), ...readKeptValues()].some((kept) =>
+    isSavedFor(kept, userId),
   );
 }
 
-/**
- * Clears the words of this finished Rule only. Others can be the last copy:
- * a draft saved to the account leaves its words in this browser.
- */
-export function clearCardWordsOf(ruleId: string): void {
-  if (isOpenCardOf(ruleId)) clearOpenCard();
-  writeKeptCards(readKeptCards().filter((card) => card.ruleId !== ruleId));
-  writeKeptValues(readKeptValues().filter((value) => value.ruleId !== ruleId));
+/** Call only when the server has answered for this account that this draft is gone. */
+export function clearCardWordsSavedFor(userId: string): void {
+  writeKeptCards(readKeptCards().filter((card) => !isSavedFor(card, userId)));
+  writeKeptValues(
+    readKeptValues().filter((value) => !isSavedFor(value, userId)),
+  );
 }

@@ -35,6 +35,7 @@ import {
   CREATE_FLOW_COMPLETED_CELEBRATE_QUERY,
   CREATE_FLOW_COMPLETED_CELEBRATE_VALUE,
 } from "../../../app/(app)/create/utils/flowSteps";
+import { keepWordsOf, ownersOfKeptWords } from "../../utils/keptWords";
 import { ruleHasTheseAnswers, ruleIsUnchanged } from "../../utils/ruleSaveCheck";
 
 vi.mock("../../../lib/create/buildPublishPayload", () => ({
@@ -115,6 +116,7 @@ describe("useCreateFlowFinalize", () => {
     onGuestPublished.mockReset();
     onPublished.mockReset();
     sessionStorage.clear();
+    localStorage.clear();
   });
 
   afterEach(() => {
@@ -914,6 +916,86 @@ describe("useCreateFlowFinalize", () => {
       expect(onInvitesSent).toHaveBeenCalledExactlyOnceWith({
         ruleId: "rule-1",
         emails: ["a@example.com"],
+      });
+    });
+
+    describe("and words kept on cards", () => {
+      const invited = { stakeholderEmails: ["a@example.com"] };
+      const edit = {
+        editingPublishedRuleId: "rule-1",
+        cardsKeepingStoredWords: {},
+      };
+      const all = ["draft", "rule-1", "rule-2"];
+
+      beforeEach(() => {
+        vi.mocked(updatePublishedRule).mockResolvedValue({ ok: true });
+        keepWordsOf(undefined, "rule-1", "rule-2");
+      });
+
+      it.each<[string, CreateFlowState, object, string[]]>([
+        [
+          "go with the draft that is finished",
+          {},
+          { skipInvites: true },
+          ["rule-1", "rule-2"],
+        ],
+        [
+          "go with it also when its invitations are sent",
+          invited,
+          { skipInvites: false },
+          ["rule-1", "rule-2"],
+        ],
+        [
+          "of a changed Rule go with its save",
+          edit,
+          { skipInvites: true },
+          ["draft", "rule-2"],
+        ],
+        [
+          "stay when only invitations are sent",
+          { ...edit, ...invited },
+          { invitesOnly: true },
+          all,
+        ],
+      ])("%s", async (_name, state, options, left) => {
+        await send(state, options);
+        expect(
+          onPublished.mock.calls.length + onInvitesSent.mock.calls.length,
+        ).toBe(1);
+        expect(ownersOfKeptWords()).toEqual(left);
+      });
+
+      it.each<[string, object]>([
+        ["the first answer", { failedEmails: ["a@example.com"] }],
+        ["an answer that it was saved already", { alreadySaved: true }],
+      ])(
+        "go once the draft is a Rule, also when a mail fails: %s",
+        async (_name, answer) => {
+          vi.mocked(publishRule).mockResolvedValue({
+            ok: true,
+            id: "new-rule-id",
+            title: "Published title",
+            ...answer,
+          });
+          vi.mocked(addRuleStakeholder).mockResolvedValue(MAIL_REFUSED);
+          await send(invited, { skipInvites: false });
+          expect(updateState).toHaveBeenCalledWith(
+            expect.objectContaining({
+              editingPublishedRuleId: "new-rule-id",
+              failedInviteEmails: ["a@example.com"],
+            }),
+          );
+          expect(ownersOfKeptWords()).toEqual(["rule-1", "rule-2"]);
+        },
+      );
+
+      it("stay when nothing was saved", async () => {
+        const refused = { ok: false, error: "x", status: 500 } as const;
+        vi.mocked(publishRule).mockResolvedValue(refused);
+        vi.mocked(updatePublishedRule).mockResolvedValue(refused);
+        await send({}, { skipInvites: true });
+        await send(edit, { skipInvites: true });
+        expect(ownersOfKeptWords()).toEqual(all);
       });
     });
 
@@ -2495,10 +2577,12 @@ describe("useCreateFlowFinalize", () => {
     });
 
     it("keeps answers changed in the meantime on the page and says so", async () => {
+      keepWordsOf(undefined);
       const { result, rerender, answerWith } = press();
       rerender({ state: changed });
       await answerWith(saved);
 
+      expect(ownersOfKeptWords()).toEqual(["draft"]);
       expect(vi.mocked(deleteServerDraft).mock.calls).toEqual([[savedAt]]);
       expect(onPublished).not.toHaveBeenCalled();
       expect(router.push).not.toHaveBeenCalled();
@@ -2562,22 +2646,26 @@ describe("useCreateFlowFinalize", () => {
 
     it("clears the finished answers from the browser after the person left", async () => {
       localStorage.setItem(CREATE_FLOW_ANONYMOUS_KEY, JSON.stringify(pressed));
+      keepWordsOf(undefined, "rule-1");
       const { unmount, answerWith } = press();
       unmount();
       await answerWith(saved);
 
       expect(inBrowser()).toBeNull();
+      expect(ownersOfKeptWords()).toEqual(["rule-1"]);
       expect(onPublished).not.toHaveBeenCalled();
       expect(router.push).not.toHaveBeenCalled();
     });
 
     it("leaves newer answers in the browser after the person left", async () => {
       localStorage.setItem(CREATE_FLOW_ANONYMOUS_KEY, JSON.stringify(changed));
+      keepWordsOf(undefined);
       const { unmount, answerWith } = press();
       unmount();
       await answerWith(saved);
 
       expect(inBrowser()).toMatchObject({ communityContext: "We share tools." });
+      expect(ownersOfKeptWords()).toEqual(["draft"]);
       expect(router.push).not.toHaveBeenCalled();
     });
 

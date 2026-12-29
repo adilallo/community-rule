@@ -40,20 +40,27 @@ import {
 import { createFlowStepPath } from "../utils/createFlowPaths";
 import {
   clearAnonymousCreateFlowStorage,
+  isAnotherDraftStored,
   readAnonymousCreateFlowStateUntracked,
 } from "../utils/anonymousDraftStorage";
 import { clearCoreValueDetailsLocalStorage } from "../utils/coreValueDetailsLocalStorage";
 import { deleteSavedDraft } from "../utils/deleteSavedDraft";
 import { pressGuestFinish } from "../utils/guestFinishId";
+import { clearCardWordsOf } from "../utils/openCardStorage";
 import { isAccountDraftUnread } from "../utils/unreadAccountDraft";
 import type { CheckRuleBeforeSave } from "./useReopenedRuleEdit";
 
-/** A draft started or changed since then may be here by now, and it stays. */
-function clearFinishedAnswersFromBrowser(finished: string[]): void {
+/**
+ * A draft started or changed since then may be here by now, and it stays.
+ *
+ * @returns whether the finished answers were still here.
+ */
+function clearFinishedAnswersFromBrowser(finished: string[]): boolean {
   const stored = answersVersion(readAnonymousCreateFlowStateUntracked());
-  if (!finished.includes(stored)) return;
+  if (!finished.includes(stored)) return false;
   clearAnonymousCreateFlowStorage();
   clearCoreValueDetailsLocalStorage();
+  return true;
 }
 
 type SaveRefusal = { error: string; status?: number; retryAfterMs?: number };
@@ -251,9 +258,11 @@ export function useCreateFlowFinalize({
       }
       onPage = { ...onPage, ...logo?.answers };
       state = { ...state, ...logo?.answers };
-      const prepared = invitesOnly
-        ? ({ ok: true, state } as const)
-        : await stateWithPendingCommunityAvatar(state);
+      // The logo kept in the browser is the other tab's draft's then.
+      const prepared =
+        invitesOnly || isAnotherDraftStored(state)
+          ? ({ ok: true, state } as const)
+          : await stateWithPendingCommunityAvatar(state);
       if (prepared.ok === false) {
         showLogoFailure();
         return;
@@ -300,6 +309,11 @@ export function useCreateFlowFinalize({
         typeof state.editingPublishedRuleId === "string"
           ? state.editingPublishedRuleId.trim()
           : "";
+      /** The draft ends here, or goes on as this Rule: words kept on it go. */
+      const dropCardWords = () => {
+        // Sending invites alone takes nothing over from the draft.
+        if (!invitesOnly) clearCardWordsOf(editingId || undefined);
+      };
       /** Another logo can be picked while the answer is on its way. */
       const logoLeftOut = (logoRemoved?: true): Partial<CreateFlowState> =>
         logoRemoved &&
@@ -336,13 +350,16 @@ export function useCreateFlowFinalize({
         // draft there is left alone.
         if (!isGuest && sourceRevision) await deleteSavedDraft(sourceRevision);
         if (!mountedRef.current) {
-          clearFinishedAnswersFromBrowser(finishedVersions);
+          if (clearFinishedAnswersFromBrowser(finishedVersions)) {
+            dropCardWords();
+          }
           return;
         }
         if (answersChangedSince()) {
           keepChangedAnswers(false);
           return;
         }
+        dropCardWords();
         setIsPublishing(false);
         if (onInvitesSent && landing.invited.length > 0) {
           onInvitesSent({ ruleId: landing.ruleId, emails: landing.invited });
@@ -387,12 +404,20 @@ export function useCreateFlowFinalize({
         send: boolean;
         logoRemoved?: true;
       }) => {
-        const attempt = (emails: string[], sent: string[]) => ({
-          ...logoLeftOut(saved.logoRemoved),
-          editingPublishedRuleId: saved.ruleId,
-          editingRuleVersion: ruleVersion,
-          inviteAttempt: { emails, newRule: saved.newRule, sent },
-        });
+        const goOnAsRule = (
+          emails: string[],
+          sent: string[],
+          failedInviteEmails?: string[],
+        ) => {
+          if (saved.ruleId !== editingId) dropCardWords();
+          updateState({
+            ...logoLeftOut(saved.logoRemoved),
+            editingPublishedRuleId: saved.ruleId,
+            editingRuleVersion: ruleVersion,
+            inviteAttempt: { emails, newRule: saved.newRule, sent },
+            ...(failedInviteEmails ? { failedInviteEmails } : {}),
+          });
+        };
         // Tied to the Rule, these answers would be replaced by what it holds.
         const mustStayApart = () =>
           !mountedRef.current || (!editingId && answersChangedSince());
@@ -417,7 +442,7 @@ export function useCreateFlowFinalize({
           }
           setIsPublishing(false);
           if (unmailedRows.length === 0) {
-            updateState(attempt(attempted, state.inviteAttempt?.sent ?? []));
+            goOnAsRule(attempted, state.inviteAttempt?.sent ?? []);
           }
           if (result.reason === "loggedOut") {
             openLogin({ variant: "default", nextPath: loginReturnPath });
@@ -440,13 +465,11 @@ export function useCreateFlowFinalize({
           }
           setIsPublishing(false);
           const unsent = [...result.failedEmails, ...result.unknownEmails];
-          updateState({
-            ...attempt(
-              attempted.filter((email) => listedEmails.includes(email)),
-              listedEmails.filter((email) => !unsent.includes(email)),
-            ),
-            failedInviteEmails: result.failedEmails,
-          });
+          goOnAsRule(
+            attempted.filter((email) => listedEmails.includes(email)),
+            listedEmails.filter((email) => !unsent.includes(email)),
+            result.failedEmails,
+          );
           if (result.unknownEmails.length > 0) {
             showBanner(
               publishCopy.publishBannerTitle,
@@ -653,6 +676,7 @@ export function useCreateFlowFinalize({
             return;
           }
           setIsPublishing(false);
+          dropCardWords();
           updateState({
             ...logoLeftOut(logoRemoved),
             editingPublishedRuleId: publishResult.id,

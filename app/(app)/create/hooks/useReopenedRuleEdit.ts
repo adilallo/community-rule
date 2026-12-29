@@ -97,6 +97,7 @@ function keepNewestRule(
  * @param currentStep Elsewhere a message belongs to the step it was pressed on.
  * @param isLeavingRef Set while the edit was saved or cancelled and the next
  * page has not opened yet.
+ * @param onLeave Called right before the changes become a new draft.
  * @returns the status, a function that tries again, and one that makes the
  * changes to a closed Rule a draft for a new one and opens its last step. Then
  * the version somebody saved after these changes were started, with a function
@@ -104,7 +105,7 @@ function keepNewestRule(
  *
  * @example
  * const { status, checkBeforeSave } = useReopenedRuleEdit({
- *   isEditing, currentStep, router, isLeavingRef,
+ *   isEditing, currentStep, router, isLeavingRef, onLeave,
  * });
  */
 export function useReopenedRuleEdit({
@@ -112,11 +113,13 @@ export function useReopenedRuleEdit({
   currentStep,
   router,
   isLeavingRef,
+  onLeave,
 }: {
   isEditing: boolean;
   currentStep: CreateFlowStep | null;
   router: { replace: (_href: string) => void };
   isLeavingRef: RefObject<boolean>;
+  onLeave?: () => void;
 }): {
   status: ReopenedRuleEditStatus;
   retry: () => void;
@@ -316,10 +319,11 @@ export function useReopenedRuleEdit({
         return;
       }
       if (readLastPublishedRule()?.id === closed.id) clearLastPublishedRule();
+      onLeave?.();
       replaceState((prev) => draftFromClosedRule(prev, lostFiles));
       page.replace(createFlowStepPath("final-review"));
     })();
-  }, [replaceState, isLeavingRef]);
+  }, [replaceState, isLeavingRef, onLeave]);
 
   const acceptNewerRule = useCallback(() => {
     if (newerRule) updateState({ editingRuleVersion: newerRule.version });

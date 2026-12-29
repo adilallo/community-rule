@@ -79,13 +79,16 @@ describe("the logo in Make a copy", () => {
     await user.click(confirm());
     expect(onConfirm).toHaveBeenLastCalledWith("Cedar Tenants", LOGO);
 
-    // Remove ignores a press right after it appears.
-    await waitFor(async () => {
-      await user.click(screen.getByRole("button", { name: "Remove" }));
-      expect(
-        screen.queryByRole("button", { name: "Remove" }),
-      ).not.toBeInTheDocument();
-    });
+    // Remove ignores a press in its first second, as long as waitFor waits.
+    await waitFor(
+      async () => {
+        await user.click(screen.getByRole("button", { name: "Remove" }));
+        expect(
+          screen.queryByRole("button", { name: "Remove" }),
+        ).not.toBeInTheDocument();
+      },
+      { timeout: 3000 },
+    );
     await user.click(confirm());
     expect(onConfirm).toHaveBeenLastCalledWith("Cedar Tenants", null);
   });

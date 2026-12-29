@@ -24,6 +24,7 @@ import { useCreateFlow } from "../../context/CreateFlowContext";
 import type { CreateFlowState } from "../../types";
 import { readAnonymousCreateFlowStateUntracked } from "../../utils/anonymousDraftStorage";
 import { replaceBrowserDraft } from "../../utils/continueSavedDraft";
+import { clearCardWordsOf } from "../../utils/openCardStorage";
 import { prepareFreshCreateFlowEntrySync } from "../../utils/prepareFreshCreateFlowEntry";
 import { readAccountDraft } from "../../utils/readAccountDraft";
 
@@ -110,6 +111,10 @@ export function InformationalScreen() {
           startedNewRef.current = true;
           setEarly(null);
           clearState();
+          // `replaceBrowserDraft` clears those of the draft in this browser.
+          // Beside the edit of a finished Rule, others can wait for a draft in
+          // the account, and that one stays when it could not be read.
+          if (account.ok) clearCardWordsOf(undefined);
           prepareFreshCreateFlowEntrySync({
             accountDraft: account.ok ? account.draft : null,
           });

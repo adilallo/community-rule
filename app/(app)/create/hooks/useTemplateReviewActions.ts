@@ -15,7 +15,11 @@ import type { AsyncConfirmOptions } from "../../../hooks/useAsyncConfirm";
 import type { CreateFlowContextValue, CreateFlowState } from "../types";
 import { hasBrowserCreateFlowDraft } from "../utils/createRuleEntry";
 import { createFlowStepPath } from "../utils/createFlowPaths";
-import { clearCardWords } from "../utils/openCardStorage";
+import {
+  clearCardWordsOf,
+  clearCardWordsSavedFor,
+} from "../utils/openCardStorage";
+import { mayTouchCardWordsSavedFor } from "../utils/savedDraftWords";
 import { latchTemplateApply } from "../utils/prepareFreshCreateFlowEntry";
 import type { SavedPlace } from "../utils/placeAnswer";
 import { readAccountDraft } from "../utils/readAccountDraft";
@@ -33,6 +37,8 @@ type ReplaceStateFn = CreateFlowContextValue["replaceState"];
 type AccountDraftForTemplate = {
   draft: CreateFlowState | null;
   unread: boolean;
+  /** Words that wait for the account's draft are this person's. */
+  mayTouchWords: boolean;
 };
 
 export type TemplateCustomizeDialogModel = {
@@ -187,6 +193,11 @@ export function useTemplateReviewActions({
       const account: AccountDraftForTemplate = {
         draft: loaded?.ok ? loaded.draft : null,
         unread: loaded?.ok === false,
+        mayTouchWords:
+          userId !== null &&
+          loaded?.ok === true &&
+          loaded.draft !== null &&
+          (await mayTouchCardWordsSavedFor(userId)),
       };
       if (!pageHasAnswers && !account.draft && !hasBrowserCreateFlowDraft()) {
         return account;
@@ -215,7 +226,14 @@ export function useTemplateReviewActions({
         else clearAccountDraftUnread();
       }
       latchTemplateApply();
-      clearCardWords();
+      const { editingPublishedRuleId } = latestStateRef.current;
+      if (editingPublishedRuleId) clearCardWordsOf(editingPublishedRuleId);
+      clearCardWordsOf(undefined);
+      // The account's draft goes on with the template's agreements, so words
+      // kept on its own agreements go too.
+      if (userId !== null && account.mayTouchWords) {
+        clearCardWordsSavedFor(userId);
+      }
       // The account's draft can fill the page while the question is open.
       replaceState((prev) =>
         build(draftWithAccount(prev, account.draft, ownerEmail)),

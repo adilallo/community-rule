@@ -4,6 +4,7 @@ import { CREATE_FLOW_ANONYMOUS_KEY } from "../../app/(app)/create/utils/anonymou
 import { hasBrowserCreateFlowDraft } from "../../app/(app)/create/utils/createRuleEntry";
 import { CORE_VALUE_DETAILS_STORAGE_KEY } from "../../app/(app)/create/utils/coreValueDetailsLocalStorage";
 import type { CreateFlowState } from "../../app/(app)/create/types";
+import { keepWordsOf, ownersOfKeptWords } from "../utils/keptWords";
 
 const saved: CreateFlowState = {
   title: "Fern Street Garden",
@@ -38,4 +39,23 @@ describe("clearBrowserCopyOfDraft", () => {
     clearBrowserCopyOfDraft(saved);
     expect(hasBrowserCreateFlowDraft()).toBe(true);
   });
+
+  it.each<[string, CreateFlowState, CreateFlowState, string[]]>([
+    ["a new Rule's draft", saved, saved, ["r1", "r2"]],
+    [
+      "changes to a finished Rule",
+      { ...saved, editingPublishedRuleId: "r1" },
+      { ...saved, editingPublishedRuleId: "r1" },
+      ["r2", "draft"],
+    ],
+    ["another draft", { title: "Oak Court" }, saved, ["r1", "r2", "draft"]],
+  ])(
+    "with %s here, only the words of what it clears go",
+    (_what, local, deleted, stay) => {
+      localStorage.setItem(CREATE_FLOW_ANONYMOUS_KEY, JSON.stringify(local));
+      keepWordsOf("r1", "r2", undefined);
+      clearBrowserCopyOfDraft(deleted);
+      expect(ownersOfKeptWords()).toEqual(stay);
+    },
+  );
 });
