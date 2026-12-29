@@ -796,6 +796,8 @@ function CreateFlowLayoutContent({
   const hasDraftToSave =
     hasSomethingToSave ||
     (!isInvitingToRule &&
+      (!isDescribingFinishedRule ||
+        Boolean(storedOrShownState.communityContext?.trim())) &&
       !isDirectTemplateReviewEntry(pathname, searchParams) &&
       shouldOfferCreateFlowSaveAndExit(
         currentStep,

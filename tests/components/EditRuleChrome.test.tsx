@@ -177,9 +177,10 @@ describe("adding a description to a finished Rule", () => {
 
   it("has Exit, Back and Confirm description, and no progress bar", async () => {
     await openTheDescription();
-    expect(
-      screen.getAllByRole("button").map((button) => button.textContent),
-    ).toEqual(["Exit", "Back", "Confirm description"]);
+    const names = ["Exit", "Back", "Confirm description"];
+    const buttons = screen.getAllByRole("button");
+    expect(buttons).toHaveLength(names.length);
+    names.forEach((name, at) => expect(buttons[at]).toHaveAccessibleName(name));
     expect(screen.queryByRole("progressbar")).toBeNull();
   });
 
