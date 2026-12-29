@@ -4,16 +4,23 @@ import { memo } from "react";
 import type {
   FourQuestionTone,
   FourQuestionsViewProps,
+  QuestionPartProps,
 } from "./FourQuestions.types";
 
 const TONE_CLASS: Record<FourQuestionTone, string> = {
-  yellow:
-    "bg-[var(--color-surface-invert-brand-secondary)] text-[var(--color-content-invert-brand-secondary)]",
-  teal: "bg-[var(--color-surface-invert-brand-teal)] text-[var(--color-content-invert-brand-teal)]",
-  lavender:
-    "bg-[var(--color-surface-invert-brand-lavender)] text-[var(--color-content-invert-brand-lavender)]",
-  red: "bg-[var(--color-surface-invert-brand-red)] text-[var(--color-content-invert-brand-red)]",
+  yellow: "bg-[var(--color-surface-invert-brand-secondary)]",
+  teal: "bg-[var(--color-surface-invert-brand-teal)]",
+  lavender: "bg-[var(--color-surface-invert-brand-lavender)]",
+  red: "bg-[var(--color-surface-invert-brand-red)]",
 };
+
+/** Four across is too narrow for a question on one line, so it breaks after its first part. */
+function QuestionPart({ part, index, last }: QuestionPartProps) {
+  if (index === 0) return <span className="lg:block">{part} </span>;
+  if (index === last)
+    return <span className="max-md:whitespace-nowrap">{part}</span>;
+  return `${part} `;
+}
 
 function FourQuestionsView({
   heading,
@@ -30,31 +37,67 @@ function FourQuestionsView({
       className="border-b border-[var(--color-border-default-secondary)] bg-black"
       aria-labelledby="about-four-questions-heading"
     >
-      <div className="page-container section-space flex flex-col gap-11 md:gap-14">
-        <h2
-          id="about-four-questions-heading"
-          className="page-measure ms-0 section-title text-[var(--color-content-default-primary)]"
-        >
-          {heading}
-        </h2>
-        <ul className="m-0 grid list-none grid-cols-1 gap-4 p-0 md:max-lg:auto-rows-fr md:grid-cols-2 md:gap-6">
-          {cards.map((card) => (
-            <li
-              key={card.question}
-              className={`flex flex-col gap-3 rounded-[var(--radius-300)] max-md:min-h-[184px] p-6 md:gap-4 md:rounded-[var(--radius-500)] lg:p-8 ${TONE_CLASS[card.tone]}`}
-            >
-              <h3 className="part-title text-[var(--color-content-invert-primary)]">
-                {card.question}
+      <div className="page-container section-space flex flex-col gap-10 md:gap-16 lg:gap-20">
+        <div className="flex flex-col heading-gap">
+          <h2
+            id="about-four-questions-heading"
+            className="page-measure ms-0 section-title text-balance text-[var(--color-content-default-primary)]"
+          >
+            {heading}
+          </h2>
+          <ul className="m-0 grid list-none grid-cols-1 overflow-hidden rounded-[var(--radius-300)] p-0 md:grid-cols-2 md:rounded-[var(--radius-500)] lg:grid-cols-4">
+            {cards.map((card) => (
+              <li
+                key={card.tone}
+                className={`flex flex-col gap-3 p-6 text-[var(--color-content-invert-primary)] lg:py-8 ${TONE_CLASS[card.tone]}`}
+              >
+                <h3 className="part-title md:max-lg:text-balance">
+                  {card.question.map((part, index) => (
+                    <QuestionPart
+                      key={part}
+                      part={part}
+                      index={index}
+                      last={card.question.length - 1}
+                    />
+                  ))}
+                </h3>
+                <p className="body-text">{card.line}</p>
+              </li>
+            ))}
+          </ul>
+        </div>
+        {stats.length > 0 ? (
+          <div className="flex flex-col gap-3">
+            <div className="flex flex-col gap-2 md:gap-3">
+              <h3 className="part-title text-[var(--color-content-default-primary)]">
+                {statsHeading}
               </h3>
-              <p className="body-text">{card.line}</p>
-            </li>
-          ))}
-        </ul>
-        <div className="flex flex-col gap-[22px] md:gap-6 lg2:page-cols lg2:items-baseline">
-          <h2 className="page-measure ms-0 section-title text-[var(--color-content-default-primary)] lg2:col-span-4">
+              <p className="body-text text-[var(--color-content-default-secondary)]">
+                {statsSource}
+              </p>
+            </div>
+            <dl className="m-0 flex flex-col md:grid md:grid-cols-3 md:gap-6 md:pt-6">
+              {stats.map((stat) => (
+                <div
+                  key={stat.value}
+                  className="flex flex-col gap-2.5 border-t border-[var(--color-border-default-secondary)] py-6 md:gap-4 md:border-t-0 md:py-0"
+                >
+                  <dt className="section-title text-[var(--color-content-default-primary)]">
+                    {stat.value}
+                  </dt>
+                  <dd className="m-0 body-text text-[var(--color-content-default-secondary)]">
+                    {stat.line}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        ) : null}
+        <div className="flex flex-col gap-6 lg:flex-row lg:items-baseline">
+          <h2 className="page-measure ms-0 section-title text-balance text-[var(--color-content-default-primary)] lg:w-[368px] lg:shrink-0">
             {wishHeading}
           </h2>
-          <div className="flex flex-col gap-[1lh] lg2:col-span-8">
+          <div className="flex flex-col gap-[1lh]">
             {wishParagraphs.map((paragraph) => (
               <p
                 key={paragraph}
@@ -65,33 +108,6 @@ function FourQuestionsView({
             ))}
           </div>
         </div>
-        {stats.length > 0 ? (
-          <div className="flex flex-col gap-3">
-            <div className="flex flex-col gap-2 md:gap-3 lg:max-w-[612px]">
-              <h3 className="part-title text-[var(--color-content-default-primary)]">
-                {statsHeading}
-              </h3>
-              <p className="body-text text-[var(--color-content-default-tertiary)]">
-                {statsSource}
-              </p>
-            </div>
-            <dl className="m-0 flex flex-col md:grid md:grid-cols-3 md:gap-16 md:pt-10 lg:gap-6">
-              {stats.map((stat) => (
-                <div
-                  key={stat.value}
-                  className="flex flex-col gap-2.5 border-t border-[var(--color-border-default-secondary)] py-6 md:gap-4 md:border-t-0 md:py-0"
-                >
-                  <dt className="section-title text-[var(--color-content-default-primary)]">
-                    {stat.value}
-                  </dt>
-                  <dd className="m-0 body-text text-[var(--color-content-default-secondary)] md:text-[#999999]">
-                    {stat.line}
-                  </dd>
-                </div>
-              ))}
-            </dl>
-          </div>
-        ) : null}
       </div>
     </section>
   );
