@@ -80,6 +80,7 @@ vi.mock("../../lib/server/db", () => ({
     },
     adminRuleReadLog: { create: async () => ({}) },
     $executeRaw: async () => 1,
+    $queryRaw: async () => [],
     $transaction: async (work: unknown[] | ((_tx: unknown) => unknown)) =>
       Array.isArray(work)
         ? Promise.all(work)

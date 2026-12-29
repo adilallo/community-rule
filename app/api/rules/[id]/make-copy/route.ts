@@ -64,48 +64,45 @@ export const POST = apiRoute<RouteContext>(
       return rateLimited(rl.retryAfterMs);
     }
 
-    const stakeholder = await prisma.ruleStakeholder.findFirst({
-      where: { ruleId: id, userId: user.id },
-      select: {
-        id: true,
-        rule: {
-          select: {
-            id: true,
-            title: true,
-            document: true,
-            userId: true,
+    let isSaved = false;
+    try {
+      const stakeholder = await prisma.ruleStakeholder.findFirst({
+        where: { ruleId: id, userId: user.id },
+        select: {
+          id: true,
+          rule: {
+            select: {
+              id: true,
+              title: true,
+              document: true,
+              userId: true,
+            },
           },
         },
-      },
-    });
-    if (!stakeholder) {
-      rateLimitRelease(limitKey);
-      return isInviteSession ? unauthorized() : notFound();
-    }
-    if (stakeholder.rule.userId === user.id) {
-      rateLimitRelease(limitKey);
-      return forbidden();
-    }
+      });
+      if (!stakeholder) {
+        return isInviteSession ? unauthorized() : notFound();
+      }
+      if (stakeholder.rule.userId === user.id) {
+        return forbidden();
+      }
 
-    if (!(await consumeAccountNewRule(user.id))) {
-      rateLimitRelease(limitKey);
-      return capReached(ACCOUNT_RULE_CAP_MESSAGE);
-    }
+      if (!(await consumeAccountNewRule(user.id))) {
+        return capReached(ACCOUNT_RULE_CAP_MESSAGE);
+      }
 
-    const stripped = stripCopiedRuleDocument(stakeholder.rule.document);
-    const documentParsed = publishedRuleDocumentSchema.safeParse(stripped);
-    if (!documentParsed.success) {
-      rateLimitRelease(limitKey);
-      return jsonFromZodError(documentParsed.error);
-    }
+      const stripped = stripCopiedRuleDocument(stakeholder.rule.document);
+      const documentParsed = publishedRuleDocumentSchema.safeParse(stripped);
+      if (!documentParsed.success) {
+        return jsonFromZodError(documentParsed.error);
+      }
 
-    const copiedNameHit = findCopiedNameHit(
-      documentParsed.data,
-      stakeholder.rule.title,
-    );
+      const copiedNameHit = findCopiedNameHit(
+        documentParsed.data,
+        stakeholder.rule.title,
+      );
 
-    const [, newRule] = await prisma
-      .$transaction([
+      const [, newRule] = await prisma.$transaction([
         holdUploads(prisma),
         prisma.publishedRule.create({
           data: {
@@ -116,52 +113,52 @@ export const POST = apiRoute<RouteContext>(
             uneditedCopy: true,
           },
         }),
-      ])
-      .catch((err) => {
-        rateLimitRelease(limitKey);
-        throw err;
-      });
-    let document: unknown;
-    try {
-      document = await copyNamedUploadsForRule({
-        document: documentParsed.data,
-        sourceRuleId: stakeholder.rule.id,
-        destRuleId: newRule.id,
-        userId: user.id,
-      });
-    } catch (err) {
-      rateLimitRelease(limitKey);
+      ]);
+      isSaved = true;
+      let document: unknown;
       try {
-        await prisma.publishedRule.delete({ where: { id: newRule.id } });
-      } catch (delErr) {
-        logRouteError("rules.byId.makeCopy", requestId, delErr, {
-          phase: "rollbackMakeCopyAfterCopyFailure",
+        document = await copyNamedUploadsForRule({
+          document: documentParsed.data,
+          sourceRuleId: stakeholder.rule.id,
+          destRuleId: newRule.id,
+          userId: user.id,
         });
+      } catch (err) {
+        try {
+          await prisma.publishedRule.delete({ where: { id: newRule.id } });
+          isSaved = false;
+        } catch (delErr) {
+          logRouteError("rules.byId.makeCopy", requestId, delErr, {
+            phase: "rollbackMakeCopyAfterCopyFailure",
+          });
+        }
+        throw err;
       }
-      throw err;
-    }
 
-    if (isInviteSession) {
-      // A file that was not copied keeps its id, and may be another Rule's.
-      const named = extractUploadIdsFromUnknown(documentParsed.data);
-      await openFilesToInviteSession(
-        extractUploadIdsFromUnknown(document).filter(
-          (fileId) => !named.includes(fileId),
-        ),
-      );
-    }
+      if (isInviteSession) {
+        // A file that was not copied keeps its id, and may be another Rule's.
+        const named = extractUploadIdsFromUnknown(documentParsed.data);
+        await openFilesToInviteSession(
+          extractUploadIdsFromUnknown(document).filter(
+            (fileId) => !named.includes(fileId),
+          ),
+        );
+      }
 
-    return NextResponse.json({
-      rule: {
-        id: newRule.id,
-        title: newRule.title,
-        summary: newRule.summary,
-        document,
-        copiedFromTitle: stakeholder.rule.title,
-        copiedNameHit,
-        createdAt: newRule.createdAt,
-        updatedAt: newRule.updatedAt,
-      },
-    });
+      return NextResponse.json({
+        rule: {
+          id: newRule.id,
+          title: newRule.title,
+          summary: newRule.summary,
+          document,
+          copiedFromTitle: stakeholder.rule.title,
+          copiedNameHit,
+          createdAt: newRule.createdAt,
+          updatedAt: newRule.updatedAt,
+        },
+      });
+    } finally {
+      if (!isSaved) rateLimitRelease(limitKey);
+    }
   },
 );
