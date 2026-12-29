@@ -1,6 +1,6 @@
 import { useSearchParams } from "next/navigation";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent } from "@testing-library/react";
+import { act, fireEvent } from "@testing-library/react";
 import {
   renderWithProviders as render,
   screen,
@@ -14,7 +14,11 @@ import {
   CreateFlowToast,
   CreateFlowToastProvider,
 } from "../../app/(app)/create/context/CreateFlowToastContext";
-import { CREATE_FLOW_LAST_PUBLISHED_KEY } from "../../lib/create/lastPublishedRule";
+import {
+  CREATE_FLOW_LAST_PUBLISHED_KEY,
+  readLastPublishedRule,
+  writeLastPublishedRule,
+} from "../../lib/create/lastPublishedRule";
 import {
   CREATE_FLOW_COMPLETED_CELEBRATE_QUERY,
   CREATE_FLOW_COMPLETED_CELEBRATE_VALUE,
@@ -141,13 +145,27 @@ describe("CompletedScreen", () => {
     });
   });
 
-  it("draws nothing but the page color while another Rule is loading", () => {
+  it("draws gray shapes while another Rule is loading, and none after", async () => {
     storeRule();
     fetchPublishedRuleDetail.mockReturnValue(new Promise(() => {}));
     mockSearchParams({ ruleId: "rule-owned" });
-    render(<CompletedScreen />);
+    const { container } = render(<CompletedScreen />);
     expect(screen.queryByRole("heading")).not.toBeInTheDocument();
     expect(screen.queryByText("Fixture value title")).not.toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent(/^Loading your Rule$/);
+    expect(screen.getByRole("status")).toHaveClass("sr-only");
+    expect(container.querySelector(".loading-shapes")).toHaveAttribute(
+      "aria-hidden",
+      "true",
+    );
+
+    act(() =>
+      writeLastPublishedRule({ ...storedRuleFixture, id: "rule-owned" }),
+    );
+    expect(
+      await screen.findByRole("heading", { level: 1 }),
+    ).toBeInTheDocument();
+    expect(container.querySelector(".loading-shapes")).toBeNull();
   });
 
   it("draws the page in the Rule's own color, with its logo", () => {
@@ -274,6 +292,32 @@ describe("CompletedScreen", () => {
         el.textContent?.includes("Your sketch is ready"),
       ),
     ).toBe(true);
+  });
+
+  it.each([
+    [{ ruleId: "rule-owned", saved: "1" }, 1],
+    [{ ruleId: "rule-owned" }, 0],
+  ])("says that changes are saved only after a save: %j", async (query, n) => {
+    fetchPublishedRuleDetail.mockResolvedValue({
+      viewerIsOwner: true,
+      rule: {
+        id: "rule-owned",
+        title: "QA Tenants Union",
+        summary: "How we share the building.",
+        document: storedRuleFixture.document,
+        createdAt: "2026-11-01T00:00:00.000Z",
+      },
+    });
+    mockSearchParams(query);
+    render(<CompletedScreen />);
+
+    await screen.findByRole("heading", { name: "QA Tenants Union" });
+    expect(screen.queryAllByText("Your changes are saved")).toHaveLength(n);
+    expect(
+      screen.queryAllByText(
+        "Everyone who can read your Rule sees them. Downloads show them too.",
+      ),
+    ).toHaveLength(n);
   });
 
   it("loads an owned Rule from ?ruleId= and stores it", async () => {
@@ -434,8 +478,7 @@ describe("CompletedScreen", () => {
     });
 
     it("of a Rule with its own dark color is lavender with dark text", () => {
-      const { title, document } =
-        useCasesCompletedRules.mutualAidColorado;
+      const { title, document } = useCasesCompletedRules.mutualAidColorado;
       storeRule({ ...copy, copiedFromTitle: title, document });
       const { container } = render(<CompletedScreen />);
       expect(screen.getAllByText("Big decisions").length).toBeGreaterThan(0);
@@ -472,7 +515,9 @@ describe("CompletedScreen", () => {
         }),
       );
       await waitFor(() => {
-        expect(testRouter.push).toHaveBeenCalledWith("/create/edit-rule");
+        expect(testRouter.push).toHaveBeenCalledWith(
+          "/create/community-context?reviewReturn=completed",
+        );
       });
       unmount();
 
@@ -634,6 +679,64 @@ describe("CompletedScreen", () => {
     expect(stored.agreement.recorded).toBe(false);
   });
 
+  it("asks for a new date once the Rule changed, with both fields empty", async () => {
+    storeRule({
+      agreement: {
+        recorded: true,
+        date: "25 April 2027",
+        how: "By vote",
+        changed: true,
+      },
+    });
+    patchRuleAgreement.mockResolvedValue({
+      ok: true,
+      agreement: {
+        recorded: true,
+        date: "2 May 2027",
+        how: null,
+        changed: false,
+      },
+    });
+    render(<CompletedScreen />);
+    expect(
+      screen.getByText("Changed since your community agreed on 25 April 2027"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Talk the changes through, then add the date your community agreed to them.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("By vote")).not.toBeInTheDocument();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Add the date you agreed again" }),
+    );
+    expect(agreementField("date")).toHaveValue("");
+    expect(agreementField("how")).toHaveValue("");
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(screen.getByRole("dialog")).toHaveTextContent(
+      "Add the date or how your community agreed.",
+    );
+    expect(patchRuleAgreement).not.toHaveBeenCalled();
+    fireEvent.change(agreementField("date"), {
+      target: { value: "2 May 2027" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(await screen.findByText("Agreed 2 May 2027")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Change the date you agreed" }),
+    ).toBeInTheDocument();
+  });
+
+  it("leaves the date out when only words were recorded", () => {
+    storeRule({
+      agreement: { recorded: true, date: null, how: "By vote", changed: true },
+    });
+    render(<CompletedScreen />);
+    expect(
+      screen.getByText("Changed since your community agreed"),
+    ).toBeInTheDocument();
+  });
+
   it("says who sees the date after a save, and nothing after clearing", async () => {
     storeRule();
     const showNotice = vi.fn();
@@ -676,6 +779,80 @@ describe("CompletedScreen", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await screen.findByText("Not yet agreed");
     expect(showNotice).toHaveBeenLastCalledWith("agreement", null);
+  });
+
+  describe("while the date is being saved", () => {
+    const saveSlowly = async () => {
+      storeRule();
+      const showNotice = vi.fn();
+      let respond = (_result: object) => {};
+      patchRuleAgreement.mockReturnValueOnce(
+        new Promise((resolve) => {
+          respond = resolve;
+        }),
+      );
+      const { unmount } = render(
+        <CompletedNoticeContext.Provider
+          value={{ showNotice, openShare: vi.fn() }}
+        >
+          <CompletedScreen />
+        </CompletedNoticeContext.Provider>,
+      );
+      fireEvent.click(
+        screen.getByRole("button", { name: "Add the date you agreed" }),
+      );
+      fireEvent.change(agreementField("date"), {
+        target: { value: "25 April 2027" },
+      });
+      fireEvent.click(screen.getByRole("button", { name: "Save" }));
+      return {
+        showNotice,
+        unmount,
+        answer: (result: object) => act(async () => respond(result)),
+      };
+    };
+    const SAVED = {
+      ok: true,
+      agreement: { recorded: true, date: "25 April 2027", how: null },
+    };
+
+    it("stays open on Escape", async () => {
+      const { answer } = await saveSlowly();
+      fireEvent.keyDown(document, { key: "Escape" });
+      expect(agreementField("date")).toBeInTheDocument();
+      await answer({ ok: false, status: 401 });
+      expect(await screen.findByText(/^That did not save/)).toBeInTheDocument();
+      expect(agreementField("date")).toHaveValue("25 April 2027");
+    });
+
+    it("keeps the date with its own Rule after leaving, without a notice", async () => {
+      const { answer, unmount, showNotice } = await saveSlowly();
+      unmount();
+      await answer(SAVED);
+      expect(readLastPublishedRule()).toMatchObject({
+        id: storedRuleFixture.id,
+        agreement: SAVED.agreement,
+      });
+      expect(showNotice).not.toHaveBeenCalled();
+    });
+
+    it("leaves a Rule opened since as it is", async () => {
+      const { answer, unmount } = await saveSlowly();
+      unmount();
+      storeRule({ id: "rule-fixture-2", title: "Cedar Tenants" });
+      await answer(SAVED);
+      const stored = readLastPublishedRule();
+      expect(stored?.id).toBe("rule-fixture-2");
+      expect(stored?.agreement?.recorded ?? false).toBe(false);
+    });
+
+    it("opens nothing after leaving when the login has ended", async () => {
+      const { answer, unmount, showNotice } = await saveSlowly();
+      unmount();
+      await answer({ ok: false, status: 401 });
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      expect(showNotice).not.toHaveBeenCalled();
+    });
   });
 
   it("puts its own notice away once the layout shows a newer one", () => {

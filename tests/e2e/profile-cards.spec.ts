@@ -1,10 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
 
 const at = "2026-12-01T10:00:00.000Z";
+const SUMMARY = "We grow food on a shared lot.";
 const rule = (id: string, title: string, role: string) => ({
   id,
   title,
-  summary: "We grow food on a shared lot.",
+  summary: SUMMARY,
   createdAt: at,
   updatedAt: at,
   role,
@@ -117,6 +118,34 @@ test.describe("Profile cards", () => {
     });
   }
 
+  for (const [width, text, line, above] of [
+    [390, "14px", "20px", 16],
+    [768, "16px", "24px", 24],
+    [1280, "16px", "24px", 24],
+  ] as const) {
+    test(`shares one set of text sizes at ${width}`, async ({ page }) => {
+      await openProfile(page, width);
+      for (const title of [DRAFT, OWNED, INVITED]) {
+        const name = cardOf(page, title).getByText(title, { exact: true });
+        await expect(name).toHaveCSS("font-size", "20px");
+        await expect(name).toHaveCSS("line-height", "28px");
+      }
+      for (const title of [OWNED, INVITED]) {
+        const words = cardOf(page, title).getByText(SUMMARY, { exact: true });
+        await expect(words).toHaveCSS("font-size", text);
+        await expect(words).toHaveCSS("line-height", line);
+        await expect(words).toHaveCSS("font-weight", "400");
+        const card = (await cardOf(page, title).boundingBox())!;
+        const mark = width < 640 ? 62 : 106;
+        // From the card's edge: space, logo, space, line, then the words.
+        expect((await words.boundingBox())!.y - card.y).toBeCloseTo(
+          above * 3 + mark + 1,
+          0,
+        );
+      }
+    });
+  }
+
   test("shows a draft in its saved color and saves nothing", async ({
     page,
   }) => {
@@ -132,6 +161,20 @@ test.describe("Profile cards", () => {
     );
     await page.waitForLoadState("networkidle");
     expect(writes).toEqual([]);
+  });
+
+  test("keeps a link dark enough to read under the pointer", async ({
+    page,
+    isMobile,
+  }) => {
+    await openProfile(page, 1440);
+    const link = cardOf(page, DRAFT).getByText("Continue", { exact: true });
+    await link.hover();
+    // A phone has no pointer, so nothing changes there.
+    await expect(link).toHaveCSS(
+      "color",
+      isMobile ? "rgb(0, 0, 0)" : "rgb(70, 70, 70)",
+    );
   });
 
   test("opens a Rule from its name and from nowhere else", async ({ page }) => {

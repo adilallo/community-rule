@@ -5,7 +5,6 @@ import Chip from "../Chip";
 import Icon from "../../asset/icon";
 import Button from "../../buttons/Button";
 import InputLabel from "../../type/InputLabel";
-import { SentenceWithList } from "../../type/SentenceWithList";
 import type { MultiSelectViewProps } from "./MultiSelect.types";
 
 /**
@@ -73,10 +72,11 @@ function MultiSelectView({
   const chipLabelClass = isSmall ? "text-x-small-label" : "text-medium-label";
   const legendText = groupName?.trim();
   const Root = legendText ? "fieldset" : "div";
+  const rowUnderChips = flag || note;
   const isRadioGroup = selectionMode === "single";
   const error = errorMessage ? (
     <p
-      className="w-full text-small-paragraph text-[color:var(--color-content-default-negative-primary)]"
+      className={`w-full ${chipLabelClass} text-[color:var(--color-content-default-negative-primary)]`}
       role="alert"
     >
       {errorMessage}
@@ -115,7 +115,7 @@ function MultiSelectView({
 
       {!hasFormHeader || !label ? (
         headerHelper ? (
-          <p className="w-full text-right text-x-small-paragraph text-[color:var(--color-content-default-tertiary)]">
+          <p className="w-full text-right text-x-small-label text-[color:var(--color-content-default-tertiary)]">
             {headerHelper}
           </p>
         ) : null
@@ -186,76 +186,61 @@ function MultiSelectView({
           );
         })}
 
-        {(showAddButton || flag) && (
-          <span className="inline-flex max-w-full min-w-0 flex-nowrap items-center gap-[var(--space-200)]">
-            {showAddButton ? (
-              <Button
-                id={addButtonId}
-                buttonType={addButtonText ? "ghost" : "outline"}
-                size={isSmall ? "small" : "large"}
-                palette={palette}
-                ariaLabel={addButtonAriaLabel}
-                disabled={atLimit}
-                hasText={Boolean(addButtonText)}
+        {showAddButton ? (
+          <Button
+            id={addButtonId}
+            buttonType={addButtonText ? "ghost" : "outline"}
+            size={isSmall ? "small" : "large"}
+            palette={palette}
+            ariaLabel={addButtonAriaLabel}
+            disabled={atLimit}
+            hasText={Boolean(addButtonText)}
+            className={
+              hasCompactAddButton
+                ? `${COMPACT_ADD_CLASS} ${isSmall ? "p-[var(--space-200)] enabled:[--edge:1.25px]" : "p-[var(--space-300)] enabled:[--edge:2px]"}`
+                : addButtonText
+                  ? "px-0"
+                  : ""
+            }
+            leadingIcon={
+              <Icon
+                name="add"
                 className={
-                  hasCompactAddButton
-                    ? `${COMPACT_ADD_CLASS} ${isSmall ? "p-[var(--space-200)] enabled:[--edge:1.25px]" : "p-[var(--space-300)] enabled:[--edge:2px]"}`
-                    : addButtonText
-                      ? "px-0"
-                      : ""
+                  isInverse || atLimit
+                    ? ""
+                    : "text-[color:var(--color-content-default-brand-primary)]"
                 }
-                leadingIcon={
-                  <Icon
-                    name="add"
-                    className={
-                      isInverse || atLimit
-                        ? ""
-                        : "text-[color:var(--color-content-default-brand-primary)]"
-                    }
-                  />
-                }
-                onClick={(event) => {
-                  event.stopPropagation();
-                  onAddClick?.();
-                }}
-              >
-                <span className={hasCompactAddButton ? "md:sr-only" : ""}>
-                  {addButtonText}
-                </span>
-              </Button>
-            ) : null}
-            {flag ? (
-              <span
-                className={`inline-flex min-w-0 items-center gap-[var(--space-100)] text-x-small-paragraph ${
-                  isInverse
-                    ? "text-[color:var(--color-content-invert-primary)]"
-                    : "text-[color:var(--color-content-default-primary)]"
-                }`}
-              >
-                <Icon
-                  name="warning"
-                  size={12}
-                  className="shrink-0 text-current"
-                />
-                {flag}
-              </span>
-            ) : null}
-          </span>
-        )}
+              />
+            }
+            onClick={(event) => {
+              event.stopPropagation();
+              onAddClick?.();
+            }}
+          >
+            <span className={hasCompactAddButton ? "md:sr-only" : ""}>
+              {addButtonText}
+            </span>
+          </Button>
+        ) : null}
       </div>
-      {note ? (
+      {rowUnderChips ? (
         <p
-          className={`w-full text-small-paragraph wrap-break-word ${
+          className={`-mt-[2px] flex w-full gap-[var(--space-100)] text-x-small-label ${
             isInverse
-              ? "text-[color:var(--color-content-default-brand-accent)]"
-              : "text-[color:var(--color-content-default-tertiary)]"
+              ? "text-[color:var(--color-content-invert-primary)]"
+              : flag
+                ? "text-[color:var(--color-content-default-primary)]"
+                : "text-[color:var(--color-content-default-tertiary)]"
           }`}
         >
-          <SentenceWithList text={note} />
+          {flag ? (
+            <Icon name="warning" size={14} className="shrink-0 text-current" />
+          ) : null}
+          <span className="min-w-0 wrap-break-word">{rowUnderChips}</span>
         </p>
       ) : null}
       {errorLine === "kept" ? (
-        <div className="min-h-[1lh] w-full text-small-paragraph">{error}</div>
+        <div className={`min-h-[1lh] w-full ${chipLabelClass}`}>{error}</div>
       ) : error ? (
         // No height, and no gap above it: what is under the options would move.
         <div

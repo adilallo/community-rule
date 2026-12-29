@@ -2,7 +2,12 @@ import { useState } from "react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import RecordAgreement from "../../app/components/modals/RecordAgreement";
-import { renderWithProviders, screen, within } from "../utils/test-utils";
+import {
+  renderWithProviders,
+  screen,
+  waitFor,
+  within,
+} from "../utils/test-utils";
 
 const TITLE = "When and how you agreed";
 const DATE = "Date your community agreed";
@@ -134,6 +139,15 @@ describe("Record your agreement asks before typed words go", () => {
       await leave();
       expect(question()).toBeInTheDocument();
     });
+  });
+
+  it("says Saving while the save runs, with focus still on the button", async () => {
+    const view = renderWithProviders(<Host how="By vote" />);
+    const save = within(record()).getByRole("button", { name: "Save" });
+    save.focus();
+    view.rerender(<Host how="By vote" saveBusy />);
+    await waitFor(() => expect(save).toHaveAccessibleName("Saving"));
+    expect(save).toHaveFocus();
   });
 
   it("compares with what the fields held at the latest opening", async () => {

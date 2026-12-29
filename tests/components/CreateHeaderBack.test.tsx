@@ -108,6 +108,7 @@ describe("Create with a back arrow", () => {
         const overlay = screen.getByRole("dialog").parentElement!;
         fireEvent.pointerDown(overlay);
         fireEvent.pointerUp(overlay);
+        fireEvent.click(overlay);
       },
     ],
   ])("goes back with %s and does not close", async (_name, leave) => {

@@ -2,10 +2,19 @@
 
 import { useTranslation } from "../../../contexts/MessagesContext";
 
+const SHAPE = "bg-[var(--color-surface-default-tertiary)]";
+
 /**
- * Placeholder grid matching GovernanceTemplateGrid layout (loading state).
+ * Gray shapes in the place of the template cards. The `rule-*` values are those
+ * of the real cards, so the page below them hardly moves.
  */
-export function GovernanceTemplateGridSkeleton({ count }: { count: number }) {
+export function GovernanceTemplateGridSkeleton({
+  count,
+  hasSize = true,
+}: {
+  count: number;
+  hasSize?: boolean;
+}) {
   const t = useTranslation("controlsChrome");
 
   return (
@@ -17,12 +26,38 @@ export function GovernanceTemplateGridSkeleton({ count }: { count: number }) {
       {Array.from({ length: count }, (_, i) => (
         <div
           key={i}
-          className="flex min-h-[160px] animate-pulse flex-col gap-3 rounded-[var(--radius-300)] bg-[var(--color-surface-default-secondary)] p-[var(--space-400)] lg:min-h-[280px] lg:rounded-[var(--radius-500)] lg:p-[var(--space-600)]"
+          className="rule-m flex animate-pulse flex-col bg-[var(--color-surface-default-secondary)] motion-reduce:animate-none lg:rule-l"
         >
-          <div className="size-[62px] rounded-full bg-[var(--color-surface-default-tertiary)] lg:size-[106px]" />
-          <div className="h-4 w-[55%] max-w-[280px] rounded bg-[var(--color-surface-default-tertiary)]" />
-          <div className="h-3 w-full max-w-[400px] rounded bg-[var(--color-surface-default-tertiary)]" />
-          <div className="h-3 w-[72%] max-w-[360px] rounded bg-[var(--color-surface-default-tertiary)]" />
+          <div className="flex items-center gap-[var(--rule-mark-space)] border-b border-transparent pb-[var(--rule-mark-space)]">
+            <div
+              className={`size-[var(--rule-mark)] shrink-0 rounded-full ${SHAPE}`}
+            />
+            <div className="border-l border-transparent" />
+            <div className="flex min-w-0 flex-1 flex-col gap-[var(--rule-tag-gap)]">
+              <div className="flex h-[var(--rule-title-line)] items-center">
+                <div className={`h-5 w-full max-w-[180px] rounded ${SHAPE}`} />
+              </div>
+              {hasSize ? (
+                <div className="flex h-5 items-center">
+                  <div
+                    className={`h-2.5 w-full max-w-[110px] rounded ${SHAPE}`}
+                  />
+                </div>
+              ) : null}
+            </div>
+          </div>
+          <div>
+            {["w-full", "w-[72%]"].map((width) => (
+              <div
+                key={width}
+                className="flex h-[var(--rule-text-line)] items-center"
+              >
+                <div
+                  className={`h-3 max-w-[640px] rounded ${width} ${SHAPE}`}
+                />
+              </div>
+            ))}
+          </div>
         </div>
       ))}
     </div>

@@ -7,10 +7,17 @@ const updateMock = vi.fn();
 const getSessionUserMock = vi.fn();
 const browserHoldsClaimForHashMock = vi.fn();
 const uploadFindUniqueMock = vi.fn();
+/** The row once it is locked. The same as at first, unless a test changes it. */
+const lockedFindUniqueMock = vi.fn();
+let rowAtFirst: unknown;
 /** What the route sees inside its transaction. */
 const tx = {
   $executeRaw: vi.fn(async () => 1),
-  publishedRule: { update: (...args: unknown[]) => updateMock(...args) },
+  $queryRaw: vi.fn(async () => []),
+  publishedRule: {
+    findUnique: () => lockedFindUniqueMock(),
+    update: (...args: unknown[]) => updateMock(...args),
+  },
   upload: { findUnique: (...args: unknown[]) => uploadFindUniqueMock(...args) },
 };
 
@@ -23,7 +30,8 @@ vi.mock("../../lib/server/db", () => ({
   prisma: {
     $transaction: (work: (_client: typeof tx) => Promise<unknown>) => work(tx),
     publishedRule: {
-      findUnique: (...args: unknown[]) => findUniqueMock(...args),
+      findUnique: async (...args: unknown[]) =>
+        (rowAtFirst = await findUniqueMock(...args)),
     },
   },
 }));
@@ -59,7 +67,9 @@ beforeEach(() => {
   findUniqueMock.mockReset();
   updateMock.mockReset();
   uploadFindUniqueMock.mockReset();
+  lockedFindUniqueMock.mockReset().mockImplementation(async () => rowAtFirst);
   tx.$executeRaw.mockClear();
+  tx.$queryRaw.mockClear();
   getSessionUserMock.mockReset();
   browserHoldsClaimForHashMock.mockReset();
   vi.mocked(linkUploadsToRule).mockClear();
@@ -182,6 +192,42 @@ describe("PATCH /api/rules/[id]", () => {
     expect(tx.$executeRaw.mock.invocationCallOrder[0]).toBeLessThan(
       uploadFindUniqueMock.mock.invocationCallOrder[0],
     );
+  });
+
+  it("decides from the row as it is once locked, not as it was at first", async () => {
+    isDatabaseConfiguredMock.mockReturnValue(true);
+    const rule = { id: "r1", userId: "user-1", summary: null };
+    const document = { sections: [], coreValues: [{ label: "Care" }] };
+    findUniqueMock.mockResolvedValueOnce({ ...rule, document });
+    lockedFindUniqueMock.mockResolvedValueOnce({
+      ...rule,
+      document: { ...document, orgType: "mutualAid" },
+      orgType: "mutualAid",
+      uneditedCopy: true,
+      agreementRecordedAt: new Date("2027-04-25T00:00:00.000Z"),
+      agreementChanged: false,
+    });
+    const res = await PATCH(
+      new NextRequest("https://x.test/api/rules/r1", {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(patchBody),
+      }),
+      makeContext("r1"),
+    );
+    expect(await res.json()).toEqual({ ok: true, agreementChanged: true });
+    expect(updateMock.mock.calls[0][0].data).toMatchObject({
+      orgType: "mutualAid",
+      uneditedCopy: false,
+      agreementChanged: true,
+    });
+    const order = [
+      tx.$executeRaw,
+      tx.$queryRaw,
+      lockedFindUniqueMock,
+      updateMock,
+    ].map((mock) => mock.mock.invocationCallOrder[0]);
+    expect(order).toEqual([...order].sort((a, b) => a - b));
   });
 
   it("updates an unclaimed rule when this browser holds the claim", async () => {
@@ -330,6 +376,68 @@ describe("PATCH /api/rules/[id]", () => {
           await save({ ...older, document: plain }, { document: plain }),
         ).not.toHaveProperty("uneditedCopy");
       });
+    });
+  });
+
+  describe("a Rule with a recorded agreement", () => {
+    const document = { sections: [], coreValues: [{ label: "Care" }] };
+
+    async function save(
+      stored: Record<string, unknown>,
+      body: Record<string, unknown>,
+    ) {
+      isDatabaseConfiguredMock.mockReturnValue(true);
+      findUniqueMock.mockResolvedValueOnce({
+        id: "r1",
+        userId: "user-1",
+        summary: null,
+        document,
+        agreementRecordedAt: new Date("2027-04-25T00:00:00.000Z"),
+        agreementChanged: false,
+        ...stored,
+      });
+      updateMock.mockResolvedValueOnce({});
+      const res = await PATCH(
+        new NextRequest("https://x.test/api/rules/r1", {
+          method: "PATCH",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            title: "T",
+            summary: null,
+            document,
+            ...body,
+          }),
+        }),
+        makeContext("r1"),
+      );
+      const { agreementChanged } = (await res.json()) as {
+        agreementChanged?: true;
+      };
+      const { data } = updateMock.mock.calls[0][0] as {
+        data: Record<string, unknown>;
+      };
+      return [agreementChanged, data.agreementChanged];
+    }
+
+    const edited = { document: { sections: [], coreValues: [] } };
+
+    it("is marked as changed when its words change", async () => {
+      expect(await save({}, edited)).toEqual([true, true]);
+    });
+
+    it("stays agreed when nothing changed", async () => {
+      expect(await save({}, {})).toEqual([undefined, undefined]);
+    });
+
+    it("stays marked when it is saved again unchanged", async () => {
+      expect(await save({ agreementChanged: true }, {})).toEqual([true, true]);
+    });
+
+    it("stays not yet agreed without one", async () => {
+      expect(await save({ agreementRecordedAt: null }, edited)).toEqual([
+        undefined,
+        undefined,
+      ]);
     });
   });
 

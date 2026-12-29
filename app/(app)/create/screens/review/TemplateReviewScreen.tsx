@@ -30,6 +30,7 @@ export function TemplateReviewScreen({
 
   return (
     <CreateFlowLockupCardStepShell
+      fadeIn
       lockupTitle={template.title}
       lockupDescription={
         catalog

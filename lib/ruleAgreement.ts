@@ -2,10 +2,12 @@ export type RuleAgreement = {
   recorded: boolean;
   date: string | null;
   how: string | null;
+  /** The Rule changed after this agreement was recorded. */
+  changed: boolean;
 };
 
 export function emptyRuleAgreement(): RuleAgreement {
-  return { recorded: false, date: null, how: null };
+  return { recorded: false, date: null, how: null, changed: false };
 }
 
 export function parseRuleAgreement(value: unknown): RuleAgreement | null {
@@ -16,5 +18,6 @@ export function parseRuleAgreement(value: unknown): RuleAgreement | null {
     recorded: o.recorded,
     date: typeof o.date === "string" && o.date.trim().length > 0 ? o.date : null,
     how: typeof o.how === "string" && o.how.trim().length > 0 ? o.how : null,
+    changed: o.changed === true,
   };
 }

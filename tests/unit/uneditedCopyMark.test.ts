@@ -24,7 +24,7 @@ describe("the mark on a copy its owner has not edited", () => {
       "app/api/rules/[id]/duplicate/route.ts",
       "app/api/rules/[id]/make-copy/route.ts",
       "app/api/rules/[id]/route.ts",
-      "app/api/use-cases/[slug]/duplicate/route.ts",
+      "lib/server/exampleRuleCopy.ts",
       "lib/server/ruleFollowUp.ts",
       "lib/server/ruleLaunchCounts.ts",
     ]);

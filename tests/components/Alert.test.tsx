@@ -89,6 +89,7 @@ describe("Alert dismiss control", () => {
     expect(action).toHaveClass(
       "button-xs",
       "md:button-s",
+      "top-px",
       "outline-[var(--color-border-default-primary)]",
     );
     expect(action.parentElement).toContainElement(screen.getByText("T"));

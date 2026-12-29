@@ -147,7 +147,6 @@ const ContentLockupContainer = memo<ContentLockupProps>(
     size = "M",
     palette = "default",
     variant,
-    linkInline = false,
     alignment = "center",
     headingLevel = "h1",
     className = "",
@@ -164,7 +163,6 @@ const ContentLockupContainer = memo<ContentLockupProps>(
       <ContentLockupView
         {...rest}
         variant={variant}
-        linkInline={linkInline}
         alignment={alignment}
         headingLevel={headingLevel}
         className={`${variant === undefined ? SIZE_CLASS[size] : ""} ${className}`.trim()}

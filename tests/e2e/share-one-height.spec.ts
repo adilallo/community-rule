@@ -37,6 +37,14 @@ async function openShare(page: Page) {
   return dialog;
 }
 
+test.beforeEach(async ({ page }) => {
+  // The limits are per network, and the tests share one.
+  const part = () => Math.floor(Math.random() * 256);
+  await page.context().setExtraHTTPHeaders({
+    "x-forwarded-for": `10.${part()}.${part()}.${part()}`,
+  });
+});
+
 /** Where the last line of the words stands. */
 const baseline = (words: Locator) =>
   words.evaluate((el) => {

@@ -1727,7 +1727,7 @@ describe("FinalReviewScreen — edit published title and description", () => {
       screen.getByText("Neighbors sharing a building."),
     ).toBeInTheDocument();
     expect(
-      screen.queryByRole("textbox", { name: /Community name/i }),
+      screen.queryByRole("textbox", { name: /What is your community called/i }),
     ).not.toBeInTheDocument();
     expect(
       screen.queryByRole("textbox"),
@@ -1752,7 +1752,7 @@ describe("FinalReviewScreen — edit published title and description", () => {
     fireEvent.click(await screen.findByTestId("rule-title-edit"));
     const dialog = await screen.findByRole("dialog");
     const input = within(dialog).getByRole("textbox", {
-      name: /Community name/i,
+      name: /What is your community called/i,
     });
     fireEvent.change(input, { target: { value: "Renamed Commons" } });
     fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
@@ -1785,7 +1785,7 @@ describe("FinalReviewScreen — edit published title and description", () => {
     fireEvent.click(await screen.findByTestId("rule-description-edit"));
     const dialog = await screen.findByRole("dialog");
     const input = within(dialog).getByRole("textbox", {
-      name: /Community description/i,
+      name: /What does your community do/i,
     });
     fireEvent.change(input, { target: { value: "Updated copy" } });
     fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));

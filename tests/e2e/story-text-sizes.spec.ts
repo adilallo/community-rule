@@ -19,6 +19,37 @@ const type = (locator: Locator) =>
     return `${parseFloat(fontSize)}/${parseFloat(lineHeight)} ${fontWeight}`;
   });
 
+for (const width of [640, 768, 1024, 1280]) {
+  test(`the cards on Templates are as high as the longest in their row at ${width}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/templates");
+    const cards = page.locator('main a[href*="/review-template/"]');
+    await expect(cards).toHaveCount(13);
+    const boxes = await cards.evaluateAll((links) =>
+      links.map((link) => {
+        const { top, bottom } = link.getBoundingClientRect();
+        const words = [...link.querySelectorAll("p")].at(-1)!;
+        return {
+          top,
+          bottom,
+          under: bottom - words.getBoundingClientRect().bottom,
+        };
+      }),
+    );
+    for (let i = 0; i < boxes.length; i += 2) {
+      const row = boxes.slice(i, i + 2);
+      expect.soft(new Set(row.map((card) => card.top)).size).toBe(1);
+      expect.soft(new Set(row.map((card) => card.bottom)).size).toBe(1);
+      // The longest text ends one card padding above the edge.
+      expect
+        .soft(Math.min(...row.map((card) => card.under)), `row ${i / 2 + 1}`)
+        .toBeCloseTo(width < 1024 ? 16 : 24, 0);
+    }
+  });
+}
+
 for (const width of [390, 768, 1024, 1280, 1440]) {
   const title = width < 640 ? "28/36 700" : "36/44 700";
 
@@ -65,6 +96,29 @@ for (const width of [390, 768, 1024, 1280, 1440]) {
           .boundingBox();
         expect.soft(button!.x, slug).toBeCloseTo(text.x, 0);
       }
+    }
+  });
+
+  test(`the closed template cards share one set of text sizes at ${width}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    for (const path of ["/", "/templates"]) {
+      await page.goto(path);
+      const card = page.getByRole("link", { name: /Consensus/ }).first();
+      expect
+        .soft(await type(card.getByText("Consensus", { exact: true })), path)
+        .toBe("20/28 700");
+      const words = card.getByText("Members decide big questions together.");
+      expect
+        .soft(await type(words), path)
+        .toBe(width < 1024 ? "14/20 400" : "16/24 400");
+      const top =
+        (await words.boundingBox())!.y - (await card.boundingBox())!.y;
+      // From the card's edge: space, logo, space, line, space.
+      expect
+        .soft(top, path)
+        .toBeCloseTo(width < 1024 ? 16 * 3 + 62 + 1 : 24 * 3 + 106 + 1, 0);
     }
   });
 

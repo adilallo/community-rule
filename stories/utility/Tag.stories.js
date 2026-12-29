@@ -8,14 +8,14 @@ export default {
     docs: {
       description: {
         component:
-          "Small status tag: recommended (yellow), selected (dark on light), outline (1px black edge). Default labels are RECOMMENDED/SELECTED; pass children for custom text.",
+          "Small status tag: recommended (yellow), selected (dark on light). Default labels are RECOMMENDED/SELECTED; pass children for custom text.",
       },
     },
   },
   argTypes: {
     variant: {
       control: { type: "select" },
-      options: ["recommended", "selected", "outline"],
+      options: ["recommended", "selected"],
       description: "Visual variant",
     },
     children: {
@@ -34,13 +34,6 @@ export const Recommended = {
 export const Selected = {
   args: {
     variant: "selected",
-  },
-};
-
-export const Outline = {
-  args: {
-    variant: "outline",
-    children: "Any size",
   },
 };
 

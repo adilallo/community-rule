@@ -14,6 +14,7 @@ import { withoutLibraryWordingRecord } from "../create/finishedCardWording";
 import { withoutHowToSuggestChanges } from "../create/howToSuggestChanges";
 import { withoutExtraSections } from "../create/withoutExtraSections";
 import { readableSurfaceColor } from "../create/previewSurfaceColor";
+import type { RuleAgreement } from "../ruleAgreement";
 import { prisma } from "./db";
 import { isDatabaseConfigured } from "./env";
 import { rateLimitCoolingDown, rateLimitKey } from "./rateLimit";
@@ -39,12 +40,6 @@ const PUBLISHED_RULE_PUBLIC_SELECT = {
   updatedAt: true,
 } as const;
 
-export type RuleAgreementFields = {
-  recorded: boolean;
-  date: string | null;
-  how: string | null;
-};
-
 export type PublicPublishedRule = {
   id: string;
   title: string;
@@ -65,7 +60,7 @@ export type ReadablePublishedRule = {
   shareSlug: string | null;
   /** Set only for the owner. Anyone can open a featured Rule, so never widen this. */
   ownerEmail?: string | null;
-  agreement: RuleAgreementFields;
+  agreement: RuleAgreement;
 };
 
 const RULE_ACCESS_SELECT = {
@@ -75,6 +70,7 @@ const RULE_ACCESS_SELECT = {
   agreementRecordedAt: true,
   agreementDate: true,
   agreementHow: true,
+  agreementChanged: true,
   user: { select: { email: true } },
 } as const;
 
@@ -82,11 +78,13 @@ export function toAgreement(row: {
   agreementRecordedAt: Date | null;
   agreementDate: string | null;
   agreementHow: string | null;
-}): RuleAgreementFields {
+  agreementChanged: boolean;
+}): RuleAgreement {
   return {
     recorded: row.agreementRecordedAt != null,
     date: row.agreementDate,
     how: row.agreementHow,
+    changed: row.agreementChanged,
   };
 }
 
@@ -138,6 +136,7 @@ async function resolveAccessForRow(opts: {
     agreementRecordedAt: Date | null;
     agreementDate: string | null;
     agreementHow: string | null;
+    agreementChanged: boolean;
     user: { email: string } | null;
     stakeholders: Array<{ email: string; userId: string | null }>;
   };
@@ -427,7 +426,7 @@ export type StakeholderInviteView = {
   inviterEmail: string | null;
   ownerEmail: string | null;
   visibility: RuleVisibility;
-  agreement: RuleAgreementFields;
+  agreement: RuleAgreement;
 };
 
 /**
@@ -458,6 +457,7 @@ export async function getAcceptedStakeholderInviteView(opts: {
             agreementRecordedAt: true,
             agreementDate: true,
             agreementHow: true,
+            agreementChanged: true,
             user: { select: { email: true } },
           },
         },

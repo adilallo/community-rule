@@ -3,6 +3,8 @@ import { screen, within } from "@testing-library/react";
 import "@testing-library/jest-dom/vitest";
 import { renderWithProviders } from "../utils/test-utils";
 import { GovernanceTemplateGrid } from "../../app/components/sections/GovernanceTemplateGrid";
+import { GovernanceTemplateGridSkeleton } from "../../app/components/sections/GovernanceTemplateGrid/GovernanceTemplateGridSkeleton";
+import RuleStack from "../../app/components/sections/RuleStack";
 import { TemplateReviewCard } from "../../app/components/cards/TemplateReviewCard";
 import type { RuleTemplateDto } from "../../lib/create/fetchTemplates";
 import { gridEntriesForFullCatalogWithFallback } from "../../lib/templates/templateGridPresentation";
@@ -59,9 +61,32 @@ describe("template size labels", () => {
         (link) => link.getAttribute("href") === hrefForTemplate(slug),
       );
       expect(card, slug).toBeDefined();
-      expect(within(card!).getByText(title)).toBeInTheDocument();
-      expect(within(card!).getByText(size)).toBeInTheDocument();
+      const line = within(card!).getByText(size);
+      expect(line).toHaveClass("text-small-paragraph");
+      expect(line.previousElementSibling).toHaveTextContent(title);
     }
+  });
+
+  it("leaves the size out of the cards on Home, loading and loaded", () => {
+    const entries = gridEntriesForFullCatalogWithFallback([]).slice(0, 4);
+    const view = renderWithProviders(
+      <RuleStack initialGridEntries={entries} />,
+    );
+    expect(screen.getByRole("link", { name: /Consensus/ })).toBeInTheDocument();
+    for (const [, , size] of APPROVED_SIZES) {
+      expect(screen.queryByText(size)).not.toBeInTheDocument();
+    }
+    view.unmount();
+
+    const rows = (hasSize: boolean) => {
+      const shapes = renderWithProviders(
+        <GovernanceTemplateGridSkeleton count={1} hasSize={hasSize} />,
+      );
+      const count = shapes.container.querySelectorAll(".rounded").length;
+      shapes.unmount();
+      return count;
+    };
+    expect(rows(false)).toBe(rows(true) - 1);
   });
 
   it.each(APPROVED_SIZES)(
@@ -70,7 +95,9 @@ describe("template size labels", () => {
       renderWithProviders(
         <TemplateReviewCard template={savedTemplate(slug, title)} size="L" />,
       );
-      expect(screen.getByText(size)).toBeInTheDocument();
+      const line = screen.getByText(size);
+      expect(line).toHaveClass("text-small-paragraph");
+      expect(line.previousElementSibling).toHaveTextContent(title);
     },
   );
 });

@@ -25,7 +25,7 @@ const baseRule: RuleExportDocument = {
   title: "Elm Street Garden",
   summary: "We grow food together.",
   mark: communityMark("Elm Street Garden"),
-  agreement: { recorded: false, date: null, how: null },
+  agreement: { recorded: false, date: null, how: null, changed: false },
   sections: [
     {
       title: "Values",

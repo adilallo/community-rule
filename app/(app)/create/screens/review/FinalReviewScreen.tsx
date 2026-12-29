@@ -136,20 +136,20 @@ export function FinalReviewScreen({
           : ("final-review" as const);
       const isEmpty = row.entries.length === 0;
       const flag =
-        isEmpty && effectiveGroupKey === "coreValues"
-          ? copy.flags.noValues
-          : isEmpty && effectiveGroupKey != null
-            ? copy.flags.noCard
-            : undefined;
-      const note =
-        effectiveGroupKey && effectiveGroupKey !== "coreValues"
-          ? missingPartsSentence(
-              effectiveGroupKey,
-              row.entries.map((entry) => entry.overrideKey ?? entry.label),
-              m.create.customRule.recommendations.missingParts,
-              { short: !mdUp },
-            )
-          : "";
+        isEmpty && effectiveGroupKey && effectiveGroupKey !== "coreValues"
+          ? copy.flags.noCard
+          : undefined;
+      let note = "";
+      if (effectiveGroupKey === "coreValues") {
+        if (isEmpty) note = copy.flags.noValues;
+      } else if (effectiveGroupKey) {
+        note = missingPartsSentence(
+          effectiveGroupKey,
+          row.entries.map((entry) => entry.overrideKey ?? entry.label),
+          m.create.customRule.recommendations.missingParts,
+          { decisionDetailsById: state.decisionApproachDetailsById },
+        );
+      }
       const addButtonText =
         effectiveGroupKey === "coreValues" ? copy.addValue : copy.addCard;
       const addButtonAriaLabel =
@@ -225,7 +225,6 @@ export function FinalReviewScreen({
   }, [
     m.create.reviewAndComplete.finalReview,
     m.create.customRule.recommendations.missingParts,
-    mdUp,
     state,
     markCreateFlowInteraction,
     openCard,

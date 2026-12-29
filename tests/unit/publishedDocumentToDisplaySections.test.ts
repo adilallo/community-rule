@@ -273,6 +273,7 @@ describe("parsePublishedDocumentForCommunityRuleDisplay", () => {
         label: "Site photo",
         body: "",
         imageUrl: "/api/uploads/11111111-1111-4111-8111-111111111111",
+        imageName: "garden.jpg",
       },
     ]);
   });
@@ -404,7 +405,14 @@ describe("the sections people add to a value", () => {
     expect(solidarity([upload("gate.png")], { signals: "" })).toEqual(
       values({
         body: "Everyone eats.",
-        blocks: [{ label: "Sign for the gate", body: "", imageUrl: FILE }],
+        blocks: [
+          {
+            label: "Sign for the gate",
+            body: "",
+            imageUrl: FILE,
+            imageName: "gate.png",
+          },
+        ],
       }),
     );
   });

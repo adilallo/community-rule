@@ -15,7 +15,7 @@ import type { RuleBottomLink, RuleViewProps } from "./Rule.types";
 
 const INK = "text-[color:var(--color-content-invert-primary)]";
 const TITLE = `w-full min-w-0 break-words font-bricolage-grotesque text-[length:var(--rule-title)] font-bold leading-[var(--rule-title-line)] ${INK}`;
-const TEXT = `w-full min-w-0 break-words text-[length:var(--rule-text)] font-[number:var(--rule-text-weight)] leading-[var(--rule-text-line)] ${INK}`;
+const TEXT = `w-full max-w-[640px] min-w-0 break-words text-[length:var(--rule-text)] font-[number:var(--rule-text-weight)] leading-[var(--rule-text-line)] ${INK}`;
 const SECTION_NAME = `w-full min-w-0 break-words [font-family:var(--rule-section-font)] text-[length:var(--rule-section)] font-[number:var(--rule-section-weight)] leading-[var(--rule-section-line)] ${INK}`;
 const FOCUS_RING =
   "focus-visible:shadow-[var(--shadow-focus-default)] focus-visible:outline-none";
@@ -147,18 +147,18 @@ export function RuleView({
   const hasBody = hasBottomLinks || expanded || Boolean(description);
   const header = (
     <div
-      className={`flex min-h-[var(--rule-header)] w-full shrink-0 items-stretch ${
+      className={`flex w-full shrink-0 items-center gap-[var(--rule-mark-space)] ${
         hasBody
-          ? "border-b border-solid border-[var(--color-content-invert-primary)]"
+          ? "border-b border-solid pb-[var(--rule-mark-space)] border-[var(--color-content-invert-primary)]"
           : ""
       } ${hasNameField ? "max-[374px]:flex-wrap" : ""}`}
     >
       {mark ? (
-        <div className="flex shrink-0 items-center justify-center p-[var(--rule-mark-pad)]">
+        <>
           {onLogoClick ? (
             <button
               type="button"
-              className={`cursor-pointer rounded-full p-0 ${FOCUS_RING}`}
+              className={`shrink-0 cursor-pointer rounded-full p-0 ${FOCUS_RING}`}
               aria-label={logoUploadAriaLabel}
               onClick={(event) => {
                 event.stopPropagation();
@@ -170,19 +170,21 @@ export function RuleView({
           ) : (
             mark
           )}
-        </div>
+          <div
+            className={`h-[var(--rule-mark)] shrink-0 border-l border-solid border-[var(--color-content-invert-primary)] ${
+              hasNameField ? "max-[374px]:hidden" : ""
+            }`}
+          />
+        </>
       ) : null}
       <div
-        className={`flex min-w-0 flex-1 flex-col items-start justify-center gap-[var(--rule-tag-gap)] border-l border-solid border-[var(--color-content-invert-primary)] p-[var(--rule-title-pad)] ${
-          hasNameField
-            ? "max-[374px]:basis-full max-[374px]:border-l-0 max-[374px]:px-0"
-            : ""
+        className={`flex min-w-0 flex-1 flex-col items-start justify-center gap-[var(--rule-tag-gap)] ${
+          hasNameField ? "max-[374px]:basis-full" : ""
         }`}
       >
         {hasRecommendedTag && !expanded ? (
           <Tag variant="selected">{recommendedLabel}</Tag>
         ) : null}
-        {sizeLabel ? <Tag variant="outline">{sizeLabel}</Tag> : null}
         {hasNameField && onNameChange ? (
           <div
             className="flex w-full min-w-0 flex-col gap-[var(--space-150)]"
@@ -239,6 +241,11 @@ export function RuleView({
         ) : (
           <p className={TITLE}>{title}</p>
         )}
+        {sizeLabel ? (
+          <p className={`w-full min-w-0 text-small-paragraph ${INK}`}>
+            {sizeLabel}
+          </p>
+        ) : null}
       </div>
     </div>
   );
@@ -282,7 +289,8 @@ export function RuleView({
             </Tag>
           ) : null}
           <div
-            className="flex min-w-0 flex-wrap items-center justify-end gap-x-[var(--rule-links-gap)] gap-y-[var(--space-250)]"
+            // The links' own gray is too light on a colored card.
+            className="flex min-w-0 flex-wrap items-center justify-end [--color-link-primary-active:var(--color-content-invert-tertiary)] [--color-link-primary-focus:var(--color-content-invert-tertiary)] [--color-link-primary-hover:var(--color-content-invert-tertiary)] gap-x-[var(--rule-links-gap)] gap-y-[var(--space-250)]"
             data-figma-node="21867:46099"
           >
             {bottomLinks.map(renderBottomLink)}
@@ -302,7 +310,7 @@ export function RuleView({
   const expandedBody = (
     <>
       {hasCategories ? (
-        <div className="flex w-full shrink-0 flex-col items-start gap-[var(--rule-section-gap)] px-[var(--rule-inset)]">
+        <div className="flex w-full shrink-0 flex-col items-start gap-[var(--rule-section-gap)]">
           {categories?.map((category, categoryIndex) => (
             <div
               key={categoryIndex}
@@ -342,7 +350,7 @@ export function RuleView({
       ) : null}
       {showExpandedDescription ? (
         <div
-          className={`w-full shrink-0 px-[var(--rule-description-inset,0px)] ${
+          className={`w-full shrink-0 ${
             hasCategories
               ? "border-t border-solid border-[var(--color-content-invert-primary)] pt-[var(--rule-edge-space)]"
               : ""

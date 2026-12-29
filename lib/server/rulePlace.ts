@@ -16,14 +16,17 @@ export function savedRulePlace(rule: {
     : null;
 }
 
-/** The names are the server's own: a page can send any names with a number. */
-async function listedPlace(
-  id: number,
-  text: string,
+/**
+ * The picked place as the list has it, or null. The names are the server's
+ * own: a page can send any names with a number.
+ */
+export async function listedPlace(
+  picked: CommunityPlace | undefined,
 ): Promise<CommunityPlace | null> {
+  if (!picked) return null;
   try {
     return await prisma.place.findFirst({
-      where: { id, label: text },
+      where: { id: picked.id, label: picked.label },
       select: {
         id: true,
         label: true,
@@ -47,15 +50,23 @@ async function listedPlace(
  * The place column for a Rule about to be saved. `stored` is what an earlier
  * save left: the edit flow does not load the place, so it sends none.
  */
+export function savedPlaceColumn(
+  document: unknown,
+  listed: CommunityPlace | null,
+  stored: unknown = null,
+): { communityPlace: CommunityPlace | typeof Prisma.DbNull } {
+  const { communityLocation } = publishedRuleAnalyticsFromDocument(document);
+  const place =
+    listed && listed.label === communityLocation
+      ? listed
+      : savedRulePlace({ communityLocation, communityPlace: stored });
+  return { communityPlace: place ?? Prisma.DbNull };
+}
+
+/** The place column for a new Rule. */
 export async function rulePlaceColumn(
   document: unknown,
   picked: CommunityPlace | undefined,
-  stored: unknown = null,
-): Promise<{ communityPlace: CommunityPlace | typeof Prisma.DbNull }> {
-  const { communityLocation } = publishedRuleAnalyticsFromDocument(document);
-  const place =
-    (picked && communityLocation
-      ? await listedPlace(picked.id, communityLocation)
-      : null) ?? savedRulePlace({ communityLocation, communityPlace: stored });
-  return { communityPlace: place ?? Prisma.DbNull };
+): Promise<ReturnType<typeof savedPlaceColumn>> {
+  return savedPlaceColumn(document, await listedPlace(picked));
 }

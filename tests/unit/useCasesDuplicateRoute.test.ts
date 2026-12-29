@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const isDatabaseConfiguredMock = vi.fn();
 const createMock = vi.fn();
+const countMock = vi.fn();
 const getSessionUserMock = vi.fn();
 
 vi.mock("../../lib/server/env", () => ({
@@ -11,9 +12,11 @@ vi.mock("../../lib/server/env", () => ({
 
 vi.mock("../../lib/server/db", () => ({
   prisma: {
+    $transaction: (steps: Promise<unknown>[]) => Promise.all(steps),
+    $executeRaw: async () => 1,
     publishedRule: {
       create: (...args: unknown[]) => createMock(...args),
-      count: vi.fn().mockResolvedValue(0),
+      count: () => countMock(),
     },
   },
 }));
@@ -28,6 +31,7 @@ import {
   USE_CASE_DETAIL_SLUGS,
   useCaseContentKeyForSlug,
 } from "../../lib/useCaseSyntheticPost";
+import { pruneRateLimitKeys } from "../../lib/server/rateLimit";
 import { POST } from "../../app/api/use-cases/[slug]/duplicate/route";
 
 function makeRequest(slug: string, title = "Cedar Tenants") {
@@ -43,8 +47,10 @@ function makeContext(slug: string) {
 }
 
 beforeEach(() => {
+  pruneRateLimitKeys(Infinity);
   isDatabaseConfiguredMock.mockReset();
   createMock.mockReset();
+  countMock.mockReset().mockResolvedValue(0);
   getSessionUserMock.mockReset();
 });
 
@@ -181,6 +187,37 @@ describe("POST /api/use-cases/[slug]/duplicate", () => {
     expect(rule.copiedNameHit).toEqual({
       categoryName: "Values",
       entryTitle: "Care",
+      lines: 1,
+      isOneEntry: true,
     });
   });
+
+  it.each([
+    [
+      "the account's Rules cannot be counted",
+      countMock,
+      new Error("down"),
+      500,
+    ],
+    ["the account has its Rules for today", countMock, 20, 429],
+    ["saving failed", createMock, new Error("down"), 500],
+  ])(
+    "can be tried again at once after %s, and then waits a minute",
+    async (_name, mock, outcome, status) => {
+      isDatabaseConfiguredMock.mockReturnValue(true);
+      getSessionUserMock.mockResolvedValue({ id: "u1", email: "a@b.c" });
+      createMock.mockImplementation(async ({ data }) => data);
+      mock.mockImplementationOnce(async () => {
+        if (outcome instanceof Error) throw outcome;
+        return outcome;
+      });
+      const copy = () =>
+        POST(makeRequest("food-not-bombs"), makeContext("food-not-bombs"));
+      expect((await copy()).status).toBe(status);
+      expect((await copy()).status).toBe(200);
+      const third = await copy();
+      expect(third.status).toBe(429);
+      expect((await third.json()).details.retryAfterMs).toBeGreaterThan(0);
+    },
+  );
 });

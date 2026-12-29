@@ -13,7 +13,7 @@ export type GovernanceTemplateCatalogEntry = {
   slug: string;
   title: string;
   /**
-   * How many members the template suits, printed as a tag on its card. Not
+   * How many members the template suits, printed under its name. Not
    * derived from `templateFacet.json`: those bands rank templates and cannot
    * say "2 or more" or "member groups".
    */

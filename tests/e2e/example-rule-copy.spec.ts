@@ -93,3 +93,47 @@ for (const [width, height] of [
     }
   });
 }
+
+test("a login that ended asks for nothing once the browser went Back", async ({
+  page,
+}) => {
+  await stubDestructiveApis(page);
+  await page.route("**/api/auth/session", (route) =>
+    route.fulfill({ json: { user: { id: "u1", email: "ada@example.org" } } }),
+  );
+  let answer = () => {};
+  const held = new Promise<void>((resolve) => {
+    answer = resolve;
+  });
+  await page.route("**/api/use-cases/*/duplicate", async (route) => {
+    await held;
+    await route.fulfill({ status: 401, json: {} });
+  });
+  await page.goto("/use-cases/mutual-aid-colorado");
+  // A press before the page works would load the Rule anew, and Back with it.
+  await page.waitForLoadState("networkidle");
+  await page
+    .locator('a[href="/use-cases/mutual-aid-colorado/rule"]')
+    .filter({ visible: true })
+    .first()
+    .click();
+  await page.waitForURL("**/rule");
+  await page.getByRole("button", { name: /^Make a copy/ }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog
+    .getByLabel("What is your community called?")
+    .fill("Cedar Tenants");
+  const asked = page.waitForRequest("**/duplicate");
+  await page.keyboard.press("Enter");
+  await asked;
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeVisible();
+
+  await page.goBack();
+  await expect(page).toHaveURL(/mutual-aid-colorado$/);
+  const ended = page.waitForResponse("**/duplicate");
+  answer();
+  await (await ended).finished();
+  await page.waitForTimeout(500);
+  await expect(dialog).toHaveCount(0);
+});
