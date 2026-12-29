@@ -324,16 +324,16 @@ describe("Invite your members footer", () => {
     );
   });
 
-  it("drops addresses typed for another draft when Profile opens a finished Rule's invitations", async () => {
+  it("keeps another draft and its addresses when a finished Rule's invitations are opened by their address", async () => {
     nav.query = "manageStakeholders=1";
     writeLastPublishedRule(finished);
     renderInvitePage();
 
     await waitFor(() =>
-      expect(fetchRuleStakeholders).toHaveBeenCalledWith("rule-1"),
+      expect(nav.router.replace).toHaveBeenCalledWith("/create/completed"),
     );
-    await waitFor(() => expect(storedDraft().title).toBe("Oak Park Commons"));
-    expect(storedDraft().stakeholderEmails ?? []).toEqual([]);
+    expect(storedDraft()).toMatchObject(draft);
+    expect(addRuleStakeholder).not.toHaveBeenCalled();
   });
 
   it("drops addresses that were added but not sent when a finished Rule is edited", async () => {

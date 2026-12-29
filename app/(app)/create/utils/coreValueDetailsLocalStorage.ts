@@ -41,14 +41,17 @@ export function writeCoreValueDetailsToLocalStorage(
 ): void {
   if (typeof window === "undefined") return;
   try {
-    if (!value || Object.keys(value).length === 0) {
+    const next =
+      value && Object.keys(value).length > 0 ? JSON.stringify(value) : null;
+    // Every write makes the other tabs read the draft again.
+    if (window.localStorage.getItem(CORE_VALUE_DETAILS_STORAGE_KEY) === next) {
+      return;
+    }
+    if (next === null) {
       window.localStorage.removeItem(CORE_VALUE_DETAILS_STORAGE_KEY);
       return;
     }
-    window.localStorage.setItem(
-      CORE_VALUE_DETAILS_STORAGE_KEY,
-      JSON.stringify(value),
-    );
+    window.localStorage.setItem(CORE_VALUE_DETAILS_STORAGE_KEY, next);
   } catch {
     // quota / private mode
   }

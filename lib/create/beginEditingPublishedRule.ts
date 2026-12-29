@@ -206,7 +206,7 @@ export function publishedRuleWasMadeFrom(
 /**
  * True when Edit would drop a different in-progress draft to load this
  * finished Rule. Empty state and a draft that already is this Rule do not
- * need a confirm.
+ * need a confirm. A draft that cannot be compared counts as different.
  */
 export function publishedRuleEditWouldReplaceDraft(
   state: CreateFlowState,
@@ -218,7 +218,11 @@ export function publishedRuleEditWouldReplaceDraft(
       ? state.editingPublishedRuleId.trim()
       : "";
   if (editingId.length > 0 && editingId !== last.id) return true;
-  return !createFlowStateMatchesPublishedRule(state, last);
+  try {
+    return !createFlowStateMatchesPublishedRule(state, last);
+  } catch {
+    return true;
+  }
 }
 
 /** Full wizard state for editing a finished Rule — not a merge onto another draft. */

@@ -5,12 +5,14 @@ import { useCallback, useEffect, useLayoutEffect, useMemo } from "react";
 import { CUSTOM_RULE_FACETS } from "../../../../lib/create/customRuleFacets";
 import { createFlowStateHasProgress } from "../../../../lib/create/draftHydrationUtils";
 import { useCreateFlow } from "../context/CreateFlowContext";
-import type { CreateFlowStep } from "../types";
+import type { CreateFlowState, CreateFlowStep } from "../types";
 import { isCommunityCardStep } from "../utils/communityCardVisit";
 import { createFlowStepPath } from "../utils/createFlowPaths";
 import {
   type CreateFlowNavigationOptions,
   type CreateFlowReviewReturnTarget,
+  CREATE_FLOW_MANAGE_STAKEHOLDERS_QUERY,
+  CREATE_FLOW_MANAGE_STAKEHOLDERS_VALUE,
   CREATE_FLOW_REVIEW_RETURN_QUERY_KEY,
   buildTemplateReviewHref,
   draftStepToKeep,
@@ -83,28 +85,48 @@ export function useCreateFlowNavigation(
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const router = useRouter();
-  const { state, updateState } = useCreateFlow();
+  const { state, updateState, setStepForDraft } = useCreateFlow();
 
   const validStep = parseCreateFlowScreenFromPathname(pathname ?? null);
   const draftHasKeys = createFlowStateHasProgress(state);
-  /** A draft left on a step that was opened from the card opens on the card. */
-  const savedStep =
-    validStep &&
-    isCommunityCardStep(validStep) &&
-    parseReviewReturnSearchParam(searchParams) === "review"
-      ? "review"
-      : draftStepToKeep(validStep, state);
+  const reviewReturn = parseReviewReturnSearchParam(searchParams);
+  const isFinishedRulePage =
+    reviewReturn === "completed" ||
+    reviewReturn === "edit-rule" ||
+    searchParams.get(CREATE_FLOW_MANAGE_STAKEHOLDERS_QUERY) ===
+      CREATE_FLOW_MANAGE_STAKEHOLDERS_VALUE;
+
+  /** The step a draft is stored with on this page: its own, or the page's. */
+  const stepFor = useCallback(
+    (draft: CreateFlowState) => {
+      if (
+        !validStep ||
+        validStep === "completed" ||
+        validStep === "edit-rule" ||
+        // Another draft shown on a finished Rule's page was never on this step.
+        (isFinishedRulePage && !draft.editingPublishedRuleId?.trim())
+      ) {
+        return draft.currentStep;
+      }
+      // Left on a step that was opened from the card, it opens on the card.
+      if (isCommunityCardStep(validStep) && reviewReturn === "review") {
+        return "review";
+      }
+      return draftStepToKeep(validStep, draft) ?? undefined;
+    },
+    [validStep, reviewReturn, isFinishedRulePage],
+  );
+  const savedStep = stepFor(state);
+
+  useLayoutEffect(() => setStepForDraft(stepFor), [stepFor, setStepForDraft]);
 
   useLayoutEffect(() => {
-    if (!validStep || validStep === "completed" || validStep === "edit-rule") {
-      return;
-    }
     if (state.currentStep === savedStep) return;
     // Finish clears the wizard draft while this screen is still mounted.
     // Writing only `currentStep` would resurrect Invite your members.
     if (!draftHasKeys) return;
-    updateState({ currentStep: savedStep ?? undefined });
-  }, [validStep, savedStep, state.currentStep, draftHasKeys, updateState]);
+    updateState({ currentStep: savedStep });
+  }, [savedStep, state.currentStep, draftHasKeys, updateState]);
 
   useLayoutEffect(() => {
     if (!pathname?.includes("/create/review-template/")) return;

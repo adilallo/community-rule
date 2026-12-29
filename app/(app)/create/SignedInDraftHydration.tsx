@@ -31,6 +31,11 @@ import {
   hasTemplateApplyLatch,
   clearTemplateApplyLatch,
 } from "./utils/prepareFreshCreateFlowEntry";
+import { clearCardWordsSavedFor } from "./utils/openCardStorage";
+import {
+  mayTouchCardWordsSavedFor,
+  takeBackCardWordsOf,
+} from "./utils/savedDraftWords";
 import {
   clearAccountDraftUnread,
   isAccountDraftUnread,
@@ -173,6 +178,7 @@ export function SignedInDraftHydration({
       hasBrowserDraft &&
       (!isAccountDraftUnread(userId) || browserDraft.editingPublishedRuleId)
     ) {
+      setLoadFailed(false);
       finishedUserIdRef.current = userId;
       return;
     }
@@ -202,6 +208,8 @@ export function SignedInDraftHydration({
     void (async () => {
       try {
         const loaded = await loadServerDraft();
+        const mayTouchWords =
+          loaded.ok && (await mayTouchCardWordsSavedFor(userId));
         if (cancelled) return;
         // Not finished: an empty step here does not mean the account has no draft.
         if (loaded.ok === false) {
@@ -228,6 +236,7 @@ export function SignedInDraftHydration({
 
         if (serverDraft != null && createFlowStateHasKeys(serverDraft)) {
           const next = serverDraft as CreateFlowState;
+          if (mayTouchWords) takeBackCardWordsOf(next, userId);
           // On the page before the flag goes, or a press in between would save
           // the answers from before the load over this draft.
           flushSync(() => {
@@ -256,6 +265,9 @@ export function SignedInDraftHydration({
             }
           }
         } else {
+          if (mayTouchWords && serverDraft === null) {
+            clearCardWordsSavedFor(userId);
+          }
           setDraftSource("browser");
         }
         clearAccountDraftUnread();

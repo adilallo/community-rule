@@ -23,6 +23,11 @@ import {
 import { uploadCreateFlowFile } from "../../lib/create/uploadToServer";
 import messages from "../../messages/en/index";
 import {
+  keepWordsOf,
+  keepWordsSavedFor,
+  ownersOfKeptWords,
+} from "../utils/keptWords";
+import {
   act,
   cleanup,
   renderWithProviders as render,
@@ -302,6 +307,63 @@ describe("the first step with a draft", () => {
     ).toBeInTheDocument();
     expect(await button("Continue")).toBeDisabled();
     expect(deleteServerDraft).not.toHaveBeenCalled();
+  });
+
+  describe("the words kept on cards after Start a new Rule", () => {
+    const edit: CreateFlowState = { ...draft, editingPublishedRuleId: "r1" };
+
+    async function startNew(inBrowser?: CreateFlowState) {
+      keepWordsOf("r1", "r2", undefined);
+      keepWordsSavedFor("u2");
+      open(inBrowser);
+      await userEvent.click(await button(copy.startNew));
+      await agree();
+      expect(await heading(copy.title)).toBeInTheDocument();
+    }
+
+    it.each<[string, CreateFlowState, string[]]>([
+      ["a new Rule's draft", draft, ["r1", "r2"]],
+      ["changes to a finished Rule", edit, ["r2"]],
+    ])("go with %s, and no other Rule's do", async (_what, ends, stay) => {
+      await startNew(ends);
+      expect(ownersOfKeptWords()).toEqual([...stay, "saved for u2"]);
+    });
+
+    it("go with the account's draft", async () => {
+      logIn();
+      vi.mocked(loadServerDraft).mockResolvedValue({
+        ok: true,
+        draft: accountDraft,
+      });
+      await startNew();
+      expect(deleteServerDraft).toHaveBeenCalledWith(revision);
+      expect(ownersOfKeptWords()).toEqual(["r1", "r2", "saved for u2"]);
+    });
+
+    it("stay for an account draft nobody could read", async () => {
+      logIn();
+      vi.mocked(loadServerDraft).mockResolvedValue({ ok: false });
+      keepWordsOf("r1", "r2", undefined);
+      open(edit);
+      await userEvent.click(await button(copy.startNew));
+      await agree();
+      expect(
+        await screen.findByText(messages.create.draftHydration.loadFailedTitle),
+      ).toBeInTheDocument();
+      expect(ownersOfKeptWords()).toEqual(["r2", "draft"]);
+    });
+
+    it("all stay after Keep my draft", async () => {
+      keepWordsOf("r1", undefined);
+      open(edit);
+      await userEvent.click(await button(copy.startNew));
+      await question();
+      await userEvent.click(await button(keep));
+      await waitFor(() =>
+        expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+      );
+      expect(ownersOfKeptWords()).toEqual(["r1", "draft"]);
+    });
   });
 
   describe("when something changes while the question is open", () => {

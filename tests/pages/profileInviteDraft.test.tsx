@@ -18,12 +18,17 @@ import { CORE_VALUE_DETAILS_STORAGE_KEY } from "../../app/(app)/create/utils/cor
 import {
   clearCardWords,
   keepCopy,
-  readCardWords,
+  hasCardWordsOf,
 } from "../../app/(app)/create/utils/openCardStorage";
 import { createFlowStateForEditingPublishedRule } from "../../lib/create/beginEditingPublishedRule";
 import { readLastPublishedRule } from "../../lib/create/lastPublishedRule";
 import type { MethodCardWorkingCopy } from "../../lib/create/methodCardWorkingCopy";
 import { testRouter } from "../mocks/navigation";
+import {
+  keepWordsOf,
+  keepWordsSavedFor,
+  ownersOfKeptWords,
+} from "../utils/keptWords";
 
 const readStagedLogo = vi.hoisted(() => vi.fn());
 vi.mock("../../lib/create/pendingCommunityAvatarUpload", async (original) => ({
@@ -178,6 +183,18 @@ describe("Profile: Invite your members with a draft in the browser", () => {
     expectAccountUntouched();
   });
 
+  it("drops the kept words of the draft that ends, and no others", async () => {
+    putInBrowser(OTHER);
+    keepWordsOf("r1", "r2", undefined);
+    keepWordsSavedFor("u1");
+    const user = await pressInvite();
+    await user.click(
+      within(await question()).getByRole("button", { name: invite.proceed }),
+    );
+    await expectInvitesOpen();
+    expect(ownersOfKeptWords()).toEqual(["r1", "r2", "saved for u1"]);
+  });
+
   it("does not ask without a draft", async () => {
     await pressInvite();
     await expectInvitesOpen();
@@ -221,6 +238,16 @@ describe("Profile: Invite your members with a draft in the account", () => {
     expectAccountUntouched();
   });
 
+  it("does not ask for the sake of words kept on other Rules", async () => {
+    putInBrowser(OTHER);
+    accountHas(OTHER);
+    keepWordsOf("r1", "r2");
+    await pressInvite();
+    await expectInvitesOpen();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(ownersOfKeptWords()).toEqual(["r1", "r2"]);
+  });
+
   it.each([
     ["an answer", () => accountHas({ title: OTHER.title })],
     ["words kept on a card", () => keepCopy(undefined, CARD_WORDS)],
@@ -238,7 +265,7 @@ describe("Profile: Invite your members with a draft in the account", () => {
       within(await question()).getByRole("button", { name: invite.proceed }),
     );
     await expectInvitesOpen();
-    expect(readCardWords()).toBe("");
+    expect(hasCardWordsOf(undefined)).toBe(false);
     expectAccountUntouched();
   });
 

@@ -1,7 +1,11 @@
 import { useEffect, useLayoutEffect, useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { waitFor } from "@testing-library/react";
-import { renderWithProviders as render, screen } from "../utils/test-utils";
+import {
+  renderWithProviders as render,
+  renderWithStoredDraft,
+  screen,
+} from "../utils/test-utils";
 import "@testing-library/jest-dom/vitest";
 import { FinalReviewScreen } from "../../app/(app)/create/screens/review/FinalReviewScreen";
 import { useCreateFlow } from "../../app/(app)/create/context/CreateFlowContext";
@@ -204,6 +208,27 @@ describe("Final review preview surface", () => {
     });
   });
 
+  it("puts the photo's color in place of a tint", async () => {
+    let latest: CreateFlowState = {};
+    render(
+      <FinalReviewWithStateProbe
+        initial={{
+          title: "Oak Park Commons",
+          communityContext: "Local mutual aid.",
+          communityAvatarUrl: "/api/uploads/avatar-1",
+          previewSurfaceColor: "hsl(174, 97%, 89%)",
+        }}
+        onState={(state) => {
+          latest = state;
+        }}
+      />,
+    );
+
+    await waitFor(() => {
+      expect(latest.previewSurfaceColor).toBe("hsl(20, 48%, 82%)");
+    });
+  });
+
   it("keeps the photo's color when the photo no longer loads", async () => {
     vi.mocked(dominantColorFromImageUrl).mockResolvedValueOnce(null);
     let latest: CreateFlowState = {};
@@ -299,7 +324,7 @@ describe("Final review preview surface", () => {
       return <FinalReviewScreen />;
     }
 
-    render(<StaleTabThenFinalReview />);
+    renderWithStoredDraft(<StaleTabThenFinalReview />);
 
     await waitFor(() => {
       expect(

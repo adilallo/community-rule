@@ -23,11 +23,18 @@ import {
   CREATE_FLOW_DRAFT_TAB_CONFLICT_EVENT,
   clearAnonymousCreateFlowStorage,
   clearLegacyCreateFlowKeysOnce,
+  isAnotherDraftStored,
+  isStoredDraftTakenAway,
   readAnonymousCreateFlowState,
   readAnonymousCreateFlowStateUntracked,
+  setStepOfStoredDraft,
   writeAnonymousCreateFlowState,
 } from "../utils/anonymousDraftStorage";
 import { createFlowStateHasProgress } from "../../../../lib/create/draftHydrationUtils";
+import {
+  answersVersion,
+  createFlowStateHasAnswers,
+} from "../../../../lib/create/finishedAnswers";
 import { stripCustomRuleSelectionFields } from "../../../../lib/create/stripCustomRuleSelectionFields";
 import {
   CORE_VALUE_DETAILS_STORAGE_KEY,
@@ -54,6 +61,16 @@ function mergeStoredDraftIntoState(
     };
   }
   return merged;
+}
+
+/** Both hold the same answers, step and marks. The color may differ. */
+function differsOnlyInSurfaceColor(
+  a: CreateFlowState,
+  b: CreateFlowState,
+): boolean {
+  return Object.keys({ ...a, ...b }).every(
+    (key) => key === "previewSurfaceColor" || Object.is(a[key], b[key]),
+  );
 }
 
 interface CreateFlowProviderProps {
@@ -110,6 +127,65 @@ export function CreateFlowProvider({
   const appliedFromStorageRef = useRef(false);
   const stateRef = useRef(state);
   stateRef.current = state;
+  /** What the page held when the storage last held a draft. */
+  const lastStoredRef = useRef<CreateFlowState>({});
+
+  /**
+   * The draft of another tab as this page took it in. Until something else than
+   * the color changes, nobody did anything here, and an answer to the other
+   * tab's write would be answered again.
+   */
+  const heardRef = useRef<CreateFlowState | null>(null);
+  /** `null` once the page holds value details of its own. */
+  const heardDetailsRef = useRef<
+    CreateFlowState["coreValueDetailsByChipId"] | null
+  >(null);
+  const stepForDraftRef = useRef<
+    (_draft: CreateFlowState) => CreateFlowState["currentStep"]
+  >((draft) => draft.currentStep);
+  const setStepForDraft = useCallback<
+    CreateFlowContextValue["setStepForDraft"]
+  >((stepFor) => {
+    stepForDraftRef.current = stepFor;
+  }, []);
+  const showStoredDraft = useCallback(
+    (draft: CreateFlowState, isFromOtherTab = false) => {
+      const shown = isFromOtherTab
+        ? { ...draft, currentStep: stepForDraftRef.current(draft) }
+        : draft;
+      setStepOfStoredDraft(shown.currentStep);
+      heardRef.current = isFromOtherTab ? shown : null;
+      heardDetailsRef.current = isFromOtherTab
+        ? shown.coreValueDetailsByChipId
+        : null;
+      setState(shown);
+    },
+    [],
+  );
+
+  const hasUnsavedEditRef = useRef<() => boolean>(() => false);
+  const setUnsavedEditCheck = useCallback((check: () => boolean) => {
+    hasUnsavedEditRef.current = check;
+  }, []);
+  const isBesideRef = useRef(false);
+  const [isBesideOtherDraft, setIsBesideOtherDraft] = useState(false);
+  const setBeside = useCallback((isBeside: boolean) => {
+    isBesideRef.current = isBeside;
+    setIsBesideOtherDraft(isBeside);
+  }, []);
+  /**
+   * Another tab's draft may take this page only when that loses no changes to a
+   * finished Rule. A draft without an answer never takes it.
+   */
+  const staysBesideStoredDraft = useCallback(() => {
+    if (!isAnotherDraftStored(stateRef.current)) return false;
+    const isWorthShowing = createFlowStateHasAnswers(
+      readAnonymousCreateFlowStateUntracked(),
+    );
+    if (isWorthShowing && !hasUnsavedEditRef.current()) return false;
+    setBeside(true);
+    return true;
+  }, [setBeside]);
 
   useEffect(() => {
     clearLegacyCreateFlowKeysOnce();
@@ -190,6 +266,15 @@ export function CreateFlowProvider({
       return;
     }
     const stored = readAnonymousCreateFlowStateUntracked();
+    if (createFlowStateHasProgress(stored)) lastStoredRef.current = state;
+    if (isBesideRef.current) {
+      const isOtherStored = state.editingPublishedRuleId?.trim()
+        ? isAnotherDraftStored(state)
+        : createFlowStateHasProgress(stored);
+      if (isOtherStored) return;
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- the storage changed
+      setBeside(false);
+    }
     // Skip the very first write that runs on the same render where mirroring
     // turned ON — the hydrate effect (above) is racing to setState the loaded
     // draft, and writing the still-empty pre-hydrate state here would clobber
@@ -203,8 +288,7 @@ export function CreateFlowProvider({
         createFlowStateHasProgress(stored)
       ) {
         appliedFromStorageRef.current = true;
-        // eslint-disable-next-line react-hooks/set-state-in-effect -- adopt stored draft before the first write
-        setState(() => mergeStoredDraftIntoState(stored));
+        showStoredDraft(mergeStoredDraftIntoState(stored));
       }
       return;
     }
@@ -219,25 +303,45 @@ export function CreateFlowProvider({
       createFlowStateHasProgress(stored)
     ) {
       appliedFromStorageRef.current = true;
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- rehydrate before writing
-      setState(() => mergeStoredDraftIntoState(stored));
+      const shown = readAnonymousCreateFlowState();
+      showStoredDraft(mergeStoredDraftIntoState(shown));
       return;
     }
     // Finish clears storage then setState({}). Migrating a persisted `{}`
     // adds empty chip arrays, which looks like a resume-able draft.
     if (!createFlowStateHasProgress(state)) return;
+    if (heardRef.current) {
+      if (differsOnlyInSurfaceColor(heardRef.current, state)) return;
+      heardRef.current = null;
+    }
+    // Another tab ended this draft. The page also changes on its own, and that
+    // must not bring the draft back: the other tab would open it.
+    if (
+      isStoredDraftTakenAway() &&
+      answersVersion(state) === answersVersion(lastStoredRef.current)
+    ) {
+      return;
+    }
     const result = writeAnonymousCreateFlowState(state);
+    if (result.ok) lastStoredRef.current = state;
     if (result.ok === false && result.reason === "stale") {
+      if (staysBesideStoredDraft()) return;
       const newer = readAnonymousCreateFlowState();
       if (!createFlowStateHasProgress(newer)) return;
       if (typeof window !== "undefined") {
         window.dispatchEvent(new Event(CREATE_FLOW_DRAFT_TAB_CONFLICT_EVENT));
       }
       appliedFromStorageRef.current = true;
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- adopt the newer tab's draft
-      setState(newer);
+      showStoredDraft(newer, true);
+      setDraftSource("browser");
     }
-  }, [state, enableLocalDraftMirroring]);
+  }, [
+    state,
+    enableLocalDraftMirroring,
+    setBeside,
+    showStoredDraft,
+    staysBesideStoredDraft,
+  ]);
 
   /** Meaning/signals for core values: survives refresh for signed-in users; merged with anonymous draft when both exist. */
   useEffect(() => {
@@ -250,10 +354,13 @@ export function CreateFlowProvider({
       return;
     }
     const details = state.coreValueDetailsByChipId;
+    if (details === heardDetailsRef.current) return;
+    heardDetailsRef.current = null;
     const detailsEmpty = !details || Object.keys(details).length === 0;
     if (detailsEmpty && !createFlowStateHasProgress(stateRef.current)) {
       return;
     }
+    if (isBesideRef.current) return;
     writeCoreValueDetailsToLocalStorage(details);
   }, [state.coreValueDetailsByChipId, enableLocalDraftMirroring]);
 
@@ -261,6 +368,7 @@ export function CreateFlowProvider({
     if (!enableLocalDraftMirroring) return;
 
     const applyStoredDraft = (isFromOtherTab = false) => {
+      if (isFromOtherTab && staysBesideStoredDraft()) return;
       const typed = typedBeforeReadRef.current;
       typedBeforeReadRef.current = {};
       const hasTyped = Object.keys(typed).length > 0;
@@ -270,6 +378,7 @@ export function CreateFlowProvider({
       // The details of the values have a key of their own, which can outlast the
       // draft another tab just took away. Alone they would empty this page.
       const isTakenAway = isFromOtherTab && !createFlowStateHasProgress(from);
+      setBeside(false);
       if (isTakenAway || (!createFlowStateHasProgress(from) && detailsEmpty)) {
         // A new object, so the typed words are written now, not at the next change.
         if (hasTyped) setState((prev) => ({ ...prev }));
@@ -277,7 +386,10 @@ export function CreateFlowProvider({
       }
       appliedFromStorageRef.current = !hasTyped;
       persistWriteSkipRef.current = !hasTyped;
-      setState(() => mergeStoredDraftIntoState(from, typed, storedDetails));
+      showStoredDraft(
+        mergeStoredDraftIntoState(from, typed, storedDetails),
+        isFromOtherTab,
+      );
       setDraftSource("browser");
     };
 
@@ -304,7 +416,12 @@ export function CreateFlowProvider({
       window.removeEventListener(CREATE_FLOW_DRAFT_SEEDED_EVENT, onSeeded);
       window.removeEventListener("storage", onStorage);
     };
-  }, [enableLocalDraftMirroring]);
+  }, [
+    enableLocalDraftMirroring,
+    setBeside,
+    showStoredDraft,
+    staysBesideStoredDraft,
+  ]);
 
   const markCreateFlowInteraction = useCallback(() => {
     setInteractionTouched(true);
@@ -361,17 +478,30 @@ export function CreateFlowProvider({
     [],
   );
 
-  const clearState = useCallback<CreateFlowContextValue["clearState"]>(
-    (options) => {
-      typedBeforeReadRef.current = {};
-      setState({});
-      setInteractionTouched(false);
-      setDraftSource("browser");
-      clearAnonymousCreateFlowStorage(options);
-      clearCoreValueDetailsLocalStorage();
-    },
-    [],
+  const keepSurfaceColor = useCallback(
+    (color: string) =>
+      replaceState((prev) =>
+        createFlowStateHasProgress(prev)
+          ? { ...prev, previewSurfaceColor: color }
+          : prev,
+      ),
+    [replaceState],
   );
+
+  const clearState = useCallback(() => {
+    const isStoredOneKept =
+      isBesideRef.current || isAnotherDraftStored(stateRef.current);
+    setBeside(false);
+    typedBeforeReadRef.current = {};
+    heardRef.current = null;
+    heardDetailsRef.current = null;
+    setState({});
+    setInteractionTouched(false);
+    setDraftSource("browser");
+    if (isStoredOneKept) return;
+    clearAnonymousCreateFlowStorage();
+    clearCoreValueDetailsLocalStorage();
+  }, [setBeside]);
 
   // Keys cleared here match `STRIP_CUSTOM_RULE_SELECTION_STATE_KEYS` from
   // `lib/create/customRuleFacets.ts` (CUSTOM_RULE_FACETS / CR-92).
@@ -410,6 +540,10 @@ export function CreateFlowProvider({
     waitForAccountDraft,
     draftSource,
     setDraftSource,
+    isBesideOtherDraft,
+    setUnsavedEditCheck,
+    setStepForDraft,
+    keepSurfaceColor,
     accountDraftAttempt,
     loadAccountDraft,
   };

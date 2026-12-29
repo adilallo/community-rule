@@ -32,6 +32,11 @@ import {
   sameCreateFlowDraftSnapshot,
 } from "../../../lib/create/draftHydrationUtils";
 import { mergeIntoAccountDraft } from "../../../lib/create/mergeIntoAccountDraft";
+import { clearCardWordsSavedFor } from "./utils/openCardStorage";
+import {
+  mayTouchCardWordsSavedFor,
+  takeBackCardWordsOf,
+} from "./utils/savedDraftWords";
 import {
   clearAccountDraftUnread,
   isAccountDraftUnread,
@@ -197,6 +202,8 @@ export function PostLoginDraftTransfer({
       const local = createFlowStateHasProgress(stored) ? stored : null;
       let account: CreateFlowState | null = null;
       const isOwnLink = isFromLink && isPendingTransfer(saveId);
+      /** Whether the last answer about the draft came for this account. */
+      let mayTouchWords = false;
 
       // Start a new Rule, or another Rule opened, also in another tab. Neither
       // this draft, its logo nor the revision it replaces may go onto that one.
@@ -211,6 +218,7 @@ export function PostLoginDraftTransfer({
         setIsLoadingAccount(true);
         if (!local) markAccountDraftUnread(userId);
         const loaded = await loadServerDraft();
+        mayTouchWords = loaded.ok && (await mayTouchCardWordsSavedFor(userId));
         if (!mountedRef.current) return;
         // Saved, or started over, while this was on its way: it is out of date.
         if (local ? hasMovedOn() : !isAccountDraftUnread(userId)) return;
@@ -220,6 +228,9 @@ export function PostLoginDraftTransfer({
           // answers that later replace the draft nobody could read.
           if (isFromLink) goToProfile();
           return;
+        }
+        if (mayTouchWords && loaded.draft === null) {
+          clearCardWordsSavedFor(userId);
         }
         account =
           loaded.draft && createFlowStateHasProgress(loaded.draft)
@@ -271,6 +282,8 @@ export function PostLoginDraftTransfer({
             ...transferred,
             serverDraftRevision: replaces,
           });
+          mayTouchWords =
+            saveResult.ok && (await mayTouchCardWordsSavedFor(userId));
           if (!mountedRef.current || hasMovedOn()) return;
           if (saveResult.ok === false) {
             if (saveResult.anotherDraft) {
@@ -303,10 +316,15 @@ export function PostLoginDraftTransfer({
         isFromLink &&
         !hasNewAnswers &&
         areInvitesPending(saveId, answersNow);
+      if (mayTouchWords) {
+        // The account took this draft as a new one: an earlier one is gone.
+        const isNew = !account && !local?.serverDraftRevision;
+        if (isNew) clearCardWordsSavedFor(userId);
+        else takeBackCardWordsOf(source, userId);
+      }
       clearAnonymousCreateFlowStorage({
         // The same draft goes on, maybe with a logo still on its way up.
         preservePendingAvatar: true,
-        preserveCardWords: Boolean(local),
       });
       if (!hasStagedAvatar) void clearPendingCommunityAvatarFile();
       // The storage above held the flag for a draft nobody has read. A press

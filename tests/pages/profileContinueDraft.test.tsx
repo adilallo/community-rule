@@ -13,6 +13,11 @@ import { draftSavedMessage } from "../../lib/create/exitMessages";
 import type { ServerDraftForProfile } from "../../lib/create/api";
 import { testRouter } from "../mocks/navigation";
 import messages from "../../messages/en/index";
+import {
+  keepWordsOf,
+  keepWordsSavedFor,
+  ownersOfKeptWords,
+} from "../utils/keptWords";
 
 const fetchAuthSession = vi.hoisted(() => vi.fn());
 const fetchMyPublishedRules = vi.hoisted(() => vi.fn());
@@ -228,5 +233,86 @@ describe("Profile continue draft", () => {
       expect(testRouter.push).toHaveBeenCalledWith("/create/community-name");
     });
     expect(fetchServerDraftForProfile).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("Profile continue draft with words kept on cards", () => {
+  const { proceed, cancel, title } = messages.pages.profile.replaceDraft;
+  const waiting = "saved for user-1";
+  const press = async (name: string) =>
+    fireEvent.click(await screen.findByRole("button", { name }));
+  const hold = (draft: object) =>
+    localStorage.setItem(CREATE_FLOW_ANONYMOUS_KEY, JSON.stringify(draft));
+
+  async function pressContinue(draft: ServerDraftForProfile = freshDraft) {
+    signedInProfile();
+    fetchServerDraftForProfile.mockResolvedValue(draft);
+    render(<ProfilePageClient />);
+    await press(`Continue ${draft.hasDraft ? draft.state.title : ""}`);
+  }
+  const opened = () =>
+    waitFor(() => expect(testRouter.push).toHaveBeenCalled());
+
+  test("gives back the words that waited for the draft", async () => {
+    keepWordsOf("r1");
+    keepWordsSavedFor("user-1");
+    keepWordsSavedFor("user-2");
+    await pressContinue();
+    await opened();
+    expect(ownersOfKeptWords()).toEqual(["r1", "draft", "saved for user-2"]);
+  });
+
+  test.each<[string, object, string[]]>([
+    ["a new draft", { title: "Oak Court" }, ["r1", "r2", "draft"]],
+    [
+      "changes to a finished Rule",
+      { title: "Oak Court", editingPublishedRuleId: "r1" },
+      ["r2", "draft"],
+    ],
+  ])(
+    "drops the words of %s it replaces, and mixes none in",
+    async (_what, draft, owners) => {
+      hold(draft);
+      keepWordsOf("r1", "r2");
+      if (!("editingPublishedRuleId" in draft)) keepWordsOf(undefined);
+      keepWordsSavedFor("user-1");
+      await pressContinue();
+      await press(proceed);
+      await opened();
+      expect(ownersOfKeptWords()).toEqual(owners);
+      const kept = JSON.parse(
+        localStorage.getItem("create-flow-kept-values") ?? "[]",
+      ) as { id: string; ruleId?: string }[];
+      expect(kept.filter(({ ruleId }) => !ruleId).map(({ id }) => id)).toEqual([
+        "care",
+      ]);
+    },
+  );
+
+  test("changes none after a no", async () => {
+    hold({ title: "Oak Court" });
+    keepWordsOf("r1", undefined);
+    keepWordsSavedFor("user-1");
+    await pressContinue();
+    await press(cancel);
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog", { name: title })).toBeNull(),
+    );
+    expect(ownersOfKeptWords()).toEqual(["r1", "draft", waiting]);
+    expect(testRouter.push).not.toHaveBeenCalled();
+  });
+
+  test("leaves them waiting when the draft is another person's by now", async () => {
+    keepWordsSavedFor("user-1");
+    signedInProfile();
+    fetchServerDraftForProfile.mockResolvedValue(freshDraft);
+    render(<ProfilePageClient />);
+    await screen.findByRole("button", { name: "Continue Fresh draft" });
+    fetchAuthSession.mockResolvedValue({
+      user: { id: "user-2", email: "ro@example.com" },
+    });
+    await press("Continue Fresh draft");
+    await opened();
+    expect(ownersOfKeptWords()).toEqual([waiting]);
   });
 });

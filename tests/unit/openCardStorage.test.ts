@@ -1,16 +1,21 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { clearAnonymousCreateFlowStorage } from "../../app/(app)/create/utils/anonymousDraftStorage";
 import {
+  clearCardWords,
   clearCardWordsOf,
+  clearCardWordsSavedFor,
   forgetKeptCopy,
   forgetKeptValue,
   hasCardWordsOf,
+  hasCardWordsSavedFor,
   keepCopy,
   keepValue,
-  readCardWords,
+  readCardWordsOf,
   readKeptCopies,
   readKeptValue,
   readOpenCard,
+  saveCardWordsFor,
+  takeBackCardWordsSavedFor,
   writeOpenCard,
 } from "../../app/(app)/create/utils/openCardStorage";
 import type { MethodCardWorkingCopy } from "../../lib/create/methodCardWorkingCopy";
@@ -43,7 +48,7 @@ const openOn = (ruleId?: string) => {
 
 afterEach(() => {
   vi.restoreAllMocks();
-  clearAnonymousCreateFlowStorage();
+  clearCardWords();
 });
 
 describe("kept card words", () => {
@@ -66,15 +71,9 @@ describe("kept card words", () => {
     expect(kept("rule-1")).toEqual([["signal", "in the finished Rule"]]);
   });
 
-  it("goes with the draft", () => {
-    keepCopy(undefined, copyOf("signal"));
-    clearAnonymousCreateFlowStorage();
-    expect(kept()).toEqual([]);
-  });
-
-  it("stays when the draft moves to the account", () => {
+  it("stays when the browser's draft is emptied", () => {
     keepCopy(undefined, copyOf("signal", "words"));
-    clearAnonymousCreateFlowStorage({ preserveCardWords: true });
+    clearAnonymousCreateFlowStorage();
     expect(kept()).toEqual([["signal", "words"]]);
   });
 
@@ -116,14 +115,11 @@ describe("kept words of a value", () => {
     expect(readKeptValue(undefined, "trust")?.label).toBe("Good faith");
   });
 
-  it("counts as words of the draft, and goes with it", () => {
-    expect(readCardWords()).toBe("");
+  it("counts as words of its own Rule or draft only", () => {
+    expect(readCardWordsOf([undefined, "rule-1"])).toBe("");
     keepValue(undefined, "trust", words("first"));
-    expect(readCardWords()).toContain("first");
-    clearAnonymousCreateFlowStorage({ preserveCardWords: true });
-    expect(readKeptValue(undefined, "trust")).toEqual(words("first"));
-    clearAnonymousCreateFlowStorage();
-    expect(readKeptValue(undefined, "trust")).toBeUndefined();
+    expect(readCardWordsOf(["rule-1"])).toBe("");
+    expect(readCardWordsOf(["rule-1", undefined])).toContain("first");
   });
 
   it("holds on this page when the browser stores nothing", () => {
@@ -163,7 +159,7 @@ describe("the words of one finished Rule", () => {
     expect(hasCardWordsOf("rule-1")).toBe(true);
     clearCardWordsOf("rule-1");
     expect(hasCardWordsOf("rule-1")).toBe(false);
-    expect(readCardWords()).toBe("");
+    expect(readCardWordsOf(["rule-1"])).toBe("");
   });
 
   it.each(others)("does not count or clear those of %s", (_name, ruleId) => {
@@ -205,4 +201,120 @@ describe("the words of one finished Rule", () => {
     clearCardWordsOf("rule-1");
     expect(window.sessionStorage.getItem("create-flow-open-card")).toBe("{");
   });
+});
+
+describe("an open card of another draft", () => {
+  it.each([
+    ["a finished Rule", "rule-1", undefined],
+    ["the draft", undefined, "rule-1"],
+  ])("of %s is kept when a card opens elsewhere", (_name, before, now) => {
+    openOn(before);
+    openOn(now);
+    expect(kept(before)).toEqual([["signal", "open"]]);
+    expect(readOpenCard("review", now)?.copy.summary).toBe("open");
+  });
+
+  it("is written over by a card of the same draft", () => {
+    openOn("rule-1");
+    openOn("rule-1");
+    expect(kept("rule-1")).toEqual([]);
+  });
+});
+
+describe("words that wait for a draft on an account", () => {
+  const save = (userId: string, summary = "saved") => {
+    keepCopy(undefined, copyOf("signal", summary));
+    keepValue(undefined, "trust", words(summary));
+    saveCardWordsFor(userId);
+  };
+  const expectFree = (summary: string | undefined) => {
+    expect(kept()).toEqual(summary ? [["signal", summary]] : []);
+    expect(readKeptValue(undefined, "trust")?.details.meaning).toBe(summary);
+  };
+
+  it("show nowhere until that draft is loaded, and are free then", () => {
+    save("maya");
+    expectFree(undefined);
+    expect(readCardWordsOf([undefined])).toBe("");
+    expect(hasCardWordsSavedFor("maya")).toBe(true);
+
+    takeBackCardWordsSavedFor("maya");
+    expectFree("saved");
+    expect(hasCardWordsSavedFor("maya")).toBe(false);
+  });
+
+  it("are neither shown to the next person here nor deleted by them", () => {
+    save("maya");
+    takeBackCardWordsSavedFor("bo");
+    expectFree(undefined);
+
+    save("bo", "of the next person");
+    clearCardWordsSavedFor("bo");
+    clearCardWordsOf(undefined);
+    expect(hasCardWordsSavedFor("bo")).toBe(false);
+    takeBackCardWordsSavedFor("maya");
+    expectFree("saved");
+  });
+
+  it("stay beside a new draft's words on the same card", () => {
+    save("maya");
+    keepCopy(undefined, copyOf("signal", "new"));
+    keepValue(undefined, "trust", words("new"));
+    expectFree("new");
+    forgetKeptCopy(undefined, copyOf("signal"));
+    forgetKeptValue(undefined, "trust");
+    takeBackCardWordsSavedFor("maya");
+    expectFree("saved");
+  });
+
+  it("give way to newer words of the same draft", () => {
+    save("maya", "older");
+    save("maya", "newer");
+    keepCopy(undefined, copyOf("signal", "newest"));
+    keepValue(undefined, "trust", words("newest"));
+    takeBackCardWordsSavedFor("maya");
+    expectFree("newest");
+    clearCardWordsOf(undefined);
+    expect(readCardWordsOf([undefined])).toBe("");
+  });
+
+  it("take the open card along, and leave a finished Rule's alone", () => {
+    keepCopy("rule-1", copyOf("signal", "in the finished Rule"));
+    openOn();
+    saveCardWordsFor("maya");
+    expect(readOpenCard("review", undefined)).toBeNull();
+    takeBackCardWordsSavedFor("maya");
+    clearCardWordsSavedFor("maya");
+    expect(kept()).toEqual([["signal", "open"]]);
+    expect(kept("rule-1")).toEqual([["signal", "in the finished Rule"]]);
+  });
+
+  it("work the same when the browser stores nothing", () => {
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("full");
+    });
+    save("maya");
+    expectFree(undefined);
+    takeBackCardWordsSavedFor("maya");
+    expectFree("saved");
+  });
+
+  it.each([7, "", null, { id: "maya" }])(
+    "without a readable mark (%j) belong to the draft in this browser",
+    (savedFor) => {
+      window.localStorage.setItem(
+        "create-flow-kept-cards",
+        JSON.stringify([{ copy: copyOf("signal", "words"), savedFor }]),
+      );
+      window.localStorage.setItem(
+        "create-flow-kept-values",
+        JSON.stringify([{ id: "trust", words: words("words"), savedFor }]),
+      );
+      expectFree("words");
+      clearCardWordsSavedFor("maya");
+      expectFree("words");
+      clearCardWordsOf(undefined);
+      expectFree(undefined);
+    },
+  );
 });

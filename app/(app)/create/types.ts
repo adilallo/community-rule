@@ -332,10 +332,11 @@ export interface CreateFlowContextValue {
   ) => void;
   /**
    * Reset flow state and clear anonymous localStorage draft keys when present.
-   * `preserveCardWords`: the draft goes on in the account, so the words kept
-   * beside it stay.
+   * A draft that another tab stored beside a finished Rule's edit stays there.
+   * Leaves the words kept on cards: only the caller knows whose go with this
+   * draft (`clearCardWordsOf`).
    */
-  clearState: (_options?: { preserveCardWords?: boolean }) => void;
+  clearState: () => void;
   /**
    * Scrub only the Create Custom stage selections (core values, communication,
    * membership, decision approaches, conflict management) from state. Keeps
@@ -374,6 +375,25 @@ export interface CreateFlowContextValue {
   waitForAccountDraft: () => () => void;
   draftSource: CreateFlowDraftSource;
   setDraftSource: (_source: CreateFlowDraftSource) => void;
+  /**
+   * True while another tab's draft is stored and this page still holds changes
+   * to a finished Rule. Nothing on this page is stored then.
+   */
+  isBesideOtherDraft: boolean;
+  /** `check` says whether the page holds changes to a finished Rule that are not saved. */
+  setUnsavedEditCheck: (_check: () => boolean) => void;
+  /**
+   * `stepFor` says which step this page stands for with a given draft. A draft
+   * from another tab is shown with it, so neither tab stores the step again.
+   */
+  setStepForDraft: (
+    _stepFor: (_draft: CreateFlowState) => CreateFlowState["currentStep"],
+  ) => void;
+  /**
+   * Keeps the card's color with the draft on the page. A page picks it on its
+   * own, so it is not stored for a draft that another tab has just stored.
+   */
+  keepSurfaceColor: (_color: string) => void;
   /** Goes up with each {@link loadAccountDraft}. */
   accountDraftAttempt: number;
   /** Reads the account's draft again, after a load that failed. */

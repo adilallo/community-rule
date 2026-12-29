@@ -6,6 +6,7 @@ import { MessagesProvider } from "../../app/contexts/MessagesContext";
 import { CreateFlowProvider } from "../../app/(app)/create/context/CreateFlowContext";
 import { resetAnonymousDraftWriteTracking } from "../../app/(app)/create/utils/anonymousDraftStorage";
 import { clearCreateFlowPersistedDrafts } from "../../app/(app)/create/utils/clearCreateFlowPersistedDrafts";
+import { clearCardWords } from "../../app/(app)/create/utils/openCardStorage";
 import { enabledPages } from "../../lib/pageSwitches";
 import messages from "../../messages/en/index";
 
@@ -34,6 +35,7 @@ export function renderWithStoredDraft(
 export function forgetStoredDraft() {
   cleanup();
   clearCreateFlowPersistedDrafts();
+  clearCardWords();
   resetAnonymousDraftWriteTracking();
 }
 

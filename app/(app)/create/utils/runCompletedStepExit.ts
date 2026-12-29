@@ -6,6 +6,7 @@ import { createFlowStateHasAnswers } from "../../../../lib/create/finishedAnswer
 import { readLastPublishedRule } from "../../../../lib/create/lastPublishedRule";
 import { readAnonymousCreateFlowStateUntracked } from "./anonymousDraftStorage";
 import { CREATE_ROUTES } from "./createFlowPaths";
+import { clearCardWordsOf } from "./openCardStorage";
 import { readStagedLogo } from "./readStagedLogo";
 
 export type CompletedStepExitRouter = { push: (_href: string) => void };
@@ -29,10 +30,10 @@ function whoseDraft(): "nobody" | "shown" | "same" | "another" {
     : "another";
 }
 
-async function browserHoldsAnotherDraft(): Promise<boolean> {
-  if (whoseDraft() !== "same") return whoseDraft() === "another";
+async function whoseDraftWithLogo(): Promise<ReturnType<typeof whoseDraft>> {
+  if (whoseDraft() !== "same") return whoseDraft();
   // Another tab can write a draft during this wait, so look again after it.
-  return (await readStagedLogo()) !== null || whoseDraft() === "another";
+  return (await readStagedLogo()) !== null ? "another" : whoseDraft();
 }
 
 /**
@@ -47,7 +48,11 @@ export async function runCompletedStepExit(opts: {
   clearAnonymousCreateFlowStorage: () => void;
   router: CompletedStepExitRouter;
 }): Promise<void> {
-  if (!(await browserHoldsAnotherDraft())) {
+  const whose = await whoseDraftWithLogo();
+  if (whose !== "another") {
+    // Words kept on another Rule or draft are not part of what is left here.
+    if (whose === "shown") clearCardWordsOf(readLastPublishedRule()?.id);
+    if (whose === "same") clearCardWordsOf(undefined);
     opts.clearState();
     opts.clearAnonymousCreateFlowStorage();
   }
