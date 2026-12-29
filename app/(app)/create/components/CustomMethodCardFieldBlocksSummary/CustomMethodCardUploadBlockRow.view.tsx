@@ -87,6 +87,7 @@ function CustomMethodCardUploadBlockRowViewComponent({
           onClick={onUploadClick}
           onFiles={onFilesDropped}
           fullWidth
+          buttonSize="medium"
         />
       )}
     </div>

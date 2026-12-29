@@ -52,7 +52,6 @@ import {
 } from "../create/utils/continueSavedDraft";
 import { useAsyncConfirm } from "../../hooks/useAsyncConfirm";
 import { useCreateRuleLink } from "../../hooks/useCreateRuleLink";
-import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { useResendWait } from "../../hooks/useResendWait";
 import type { DeleteAccountListStatus } from "../../components/modals/DeleteAccount";
 import { PendingGuestClaimsPrompt } from "../_components/PendingGuestClaimsPrompt";
@@ -750,11 +749,6 @@ export default function ProfilePageClient() {
     setAccountDeleteOpen(false);
   }, []);
 
-  /** `lg`+ layout; matches `--breakpoint-lg` in `app/tailwind.css`. */
-  const isProfileLgUp = useMediaQuery("(min-width: 1024px)");
-  /** `List` L + Bricolage section titles — Figma `22143:900247`; matches `--breakpoint-xl` (1440px). */
-  const isProfileXlUp = useMediaQuery("(min-width: 1440px)");
-
   if (sessionFailed && !user) {
     return <ProfilePageFailedView onRetry={handleRetryLoad} />;
   }
@@ -774,7 +768,6 @@ export default function ProfilePageClient() {
       <>
         {logoutStatus}
         <ProfilePageSignedOutView
-          profileLgUp={isProfileLgUp}
           onSignIn={() =>
             openLogin({ nextPath: "/profile", email: invitedEmail })
           }
@@ -806,8 +799,6 @@ export default function ProfilePageClient() {
         greeting={greeting}
         hadRule={hadRule}
         hasKit={hasKit}
-        profileLgUp={isProfileLgUp}
-        profileListSize={isProfileXlUp ? "l" : "m"}
         rules={rules}
         rulesLoaded={rulesLoaded}
         rulesError={rulesError}

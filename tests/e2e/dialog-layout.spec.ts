@@ -54,6 +54,9 @@ const draft = {
   },
 };
 
+// A dialog that is still moving in has no fixed place to measure.
+test.use({ contextOptions: { reducedMotion: "reduce" } });
+
 const saveDraft = (page: Page) =>
   page.addInitScript(
     ([key, value]) => localStorage.setItem(key, value),
@@ -255,9 +258,7 @@ const dialogs: Dialogs[] = [
     open: async (page) => {
       await finished(page, ["rosa@example.org", "pat@example.org"]);
       await share(page);
-      await page
-        .getByRole("button", { name: "One more person can read it" })
-        .click();
+      await page.getByRole("button", { name: "Show one more person" }).click();
       await expect(page.getByRole("dialog").getByRole("listitem")).toHaveCount(
         3,
       );
@@ -520,7 +521,7 @@ for (const view of windows) {
           getComputedStyle(el).lineHeight,
           getComputedStyle(el).color,
         ]),
-      ).toEqual(["12px", "16px", "rgb(255, 106, 98)"]);
+      ).toEqual(["14px", "20px", "rgb(255, 106, 98)"]);
     });
 
     test("Tab goes through the bottom buttons left to right and stays in", async ({

@@ -7,9 +7,16 @@ export interface CreateModalBodyProps {
   /** Replaces the title and description. */
   header?: ReactNode;
   children?: ReactNode;
+  /**
+   * Which part of the dialog this is. When it changes, the heading and the
+   * content fade in and the frame around them holds still.
+   */
+  section?: string;
 }
 
 export interface CreateModalBodyViewProps extends CreateModalBodyProps {
+  /** True once another section was shown before this one. */
+  fadesIn: boolean;
   /** True while part of the body is still below the visible area. */
   hasMore: boolean;
   /** True while the body is taller than its visible area. */

@@ -9,7 +9,6 @@
     "duplicateFailedDescription": "Something went wrong. Try again.",
     "returnAriaLabel": "Back to the story",
     "shareLinkCopiedTitle": "Link copied",
-    "shareLinkCopiedDescription": "The link to this community rule is on your clipboard.",
     "shareCopyFailedTitle": "Could not copy link",
     "shareCopyFailedDescription": "Copy the URL from your browser address bar instead."
   },

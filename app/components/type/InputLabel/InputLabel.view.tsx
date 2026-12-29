@@ -20,7 +20,6 @@ function InputLabelView({
   const isSmall = size === "s";
   const isInverse = palette === "inverse";
 
-  const labelSize = isSmall ? "text-small-paragraph" : "text-medium-paragraph";
   const labelColor = isInverse
     ? "text-[color:var(--color-content-invert-secondary)]"
     : tone === "primary"
@@ -46,7 +45,7 @@ function InputLabelView({
           <Label
             id={id}
             htmlFor={htmlFor}
-            className={`${labelSize} ${labelColor} relative min-w-0`}
+            className={`text-medium-label ${labelColor} relative min-w-0`}
           >
             {label}
           </Label>

@@ -22,19 +22,19 @@ export function PendingGuestClaimsPrompt({
   onResolved,
 }: PendingGuestClaimsPromptProps) {
   const t = useTranslation("pages.profile");
-  const [busy, setBusy] = useState(false);
+  const [saving, setSaving] = useState<"attach" | "decline" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [dismissed, setDismissed] = useState(false);
 
   const run = useCallback(
     async (action: "attach" | "decline") => {
-      if (busy) return;
-      setBusy(true);
+      if (saving) return;
+      setSaving(action);
       setError(null);
       const result = await respondToPendingGuestClaims(action).catch(() => ({
         ok: false as const,
       }));
-      setBusy(false);
+      setSaving(null);
       if (!result.ok) {
         setError(t("guestClaimsError"));
         return;
@@ -42,7 +42,7 @@ export function PendingGuestClaimsPrompt({
       setDismissed(true);
       onResolved();
     },
-    [busy, onResolved, t],
+    [onResolved, saving, t],
   );
 
   if (rules.length === 0 || dismissed) return null;
@@ -51,7 +51,7 @@ export function PendingGuestClaimsPrompt({
     <Dialog
       isOpen
       onClose={() => {
-        if (!busy) setDismissed(true);
+        if (!saving) setDismissed(true);
       }}
       title={t("guestClaimsTitle")}
       description={t("guestClaimsDescription")}
@@ -59,8 +59,12 @@ export function PendingGuestClaimsPrompt({
       showNextButton
       cancelButtonText={t("guestClaimsDecline")}
       nextButtonText={t("guestClaimsAttach")}
-      cancelButtonDisabled={busy}
-      nextButtonDisabled={busy}
+      cancelButtonDisabled={saving === "attach"}
+      cancelButtonLoading={saving === "decline"}
+      cancelButtonLoadingText={t("guestClaimsSaving")}
+      nextButtonDisabled={saving === "decline"}
+      nextButtonLoading={saving === "attach"}
+      nextButtonLoadingText={t("guestClaimsSaving")}
       error={error}
       onCancel={() => void run("decline")}
       onNext={() => void run("attach")}

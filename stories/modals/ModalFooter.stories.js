@@ -68,7 +68,7 @@ export default {
     errorPlace: {
       control: "select",
       options: ["above", "beside"],
-      description: "Where the words sit from 640. Always above on phones",
+      description: "Above the buttons or left of them, on their baseline",
     },
     danger: {
       control: "boolean",
