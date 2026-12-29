@@ -142,10 +142,14 @@ describe.skipIf(databaseUrl === "")("Invitations on Postgres", () => {
     sendInviteMock.mock.calls.map(([mail]) => mail.agreement);
 
   /** The owner fills in "Your community agreed to it on…" on the Rule. */
-  async function agree(ruleId: string, date: string | null) {
+  async function agree(ruleId: string, date: string | null, changed = false) {
     await prisma.publishedRule.update({
       where: { id: ruleId },
-      data: { agreementRecordedAt: new Date(), agreementDate: date },
+      data: {
+        agreementRecordedAt: new Date(),
+        agreementDate: date,
+        agreementChanged: changed,
+      },
     });
   }
 
@@ -458,8 +462,8 @@ describe.skipIf(databaseUrl === "")("Invitations on Postgres", () => {
 
       expect(mailedTo()[5]).toBe("last@example.org");
       expect(mailedAgreement()).toEqual([
-        ...first.map(() => ({ recorded: false, date: null })),
-        { recorded: true, date: "25 April 2027" },
+        ...first.map(() => ({ recorded: false, date: null, changed: false })),
+        { recorded: true, date: "25 April 2027", changed: false },
       ]);
     });
 
@@ -543,16 +547,16 @@ describe.skipIf(databaseUrl === "")("Invitations on Postgres", () => {
     await agree(rule.id, null);
     expect((await invite(rule.id, "rosa@example.org")).status).toBe(201);
 
-    await agree(rule.id, "25 April 2027");
+    await agree(rule.id, "25 April 2027", true);
     const row = await prisma.ruleStakeholder.findFirstOrThrow({
       where: { ruleId: rule.id },
     });
     expect((await resend(rule.id, row.id)).status).toBe(200);
 
     expect(mailedAgreement()).toEqual([
-      { recorded: false, date: null },
-      { recorded: true, date: null },
-      { recorded: true, date: "25 April 2027" },
+      { recorded: false, date: null, changed: false },
+      { recorded: true, date: null, changed: false },
+      { recorded: true, date: "25 April 2027", changed: true },
     ]);
   });
 

@@ -16,7 +16,7 @@ const MAILS: [string, () => { html: string }][] = [
         origin: ORIGIN,
         communityName: "Juniper Street Food Share",
         inviterEmail: "maya@example.org",
-        agreement: { recorded: false, date: null },
+        agreement: { recorded: false, date: null, changed: false },
       }),
   ],
   [

@@ -5,12 +5,13 @@ import {
   buildRuleStakeholderInviteMail,
   ruleStakeholderInviteCopyUrl,
   stakeholderInviteReplyTo,
+  type InviteAgreement,
 } from "../../lib/server/ruleStakeholderInviteMail";
 
 const VERIFY_URL =
   "https://communityrule.info/api/invites/rule-stakeholder/verify?token=abc";
 
-const NOT_AGREED = { recorded: false, date: null };
+const NOT_AGREED = { recorded: false, date: null, changed: false };
 
 describe("stakeholder invite reply address", () => {
   it("uses a mailbox as Reply-To and keeps a missing address out of the header", () => {
@@ -128,7 +129,7 @@ describe("buildRuleStakeholderInviteMail", () => {
     }
   });
 
-  const intro = (agreement: { recorded: boolean; date: string | null }) => {
+  const intro = (agreement: InviteAgreement) => {
     const { html, text } = buildRuleStakeholderInviteMail({
       to: "rosa@example.org",
       verifyUrl: VERIFY_URL,
@@ -152,30 +153,40 @@ describe("buildRuleStakeholderInviteMail", () => {
     ],
     [
       "the community agreed on a day",
-      { recorded: true, date: "25 April 2027" },
+      { recorded: true, date: "25 April 2027", changed: false },
       "Your community agreed to it on 25 April 2027.",
     ],
     [
       "the typed day ends with a full stop and holds a line break",
-      { recorded: true, date: "25 April\n2027. " },
+      { recorded: true, date: "25 April\n2027. ", changed: false },
       "Your community agreed to it on 25 April 2027.",
     ],
     [
       "no day was typed",
-      { recorded: true, date: null },
+      { recorded: true, date: null, changed: false },
       "Your community agreed to it.",
     ],
     [
       "the typed day is blank",
-      { recorded: true, date: " . " },
+      { recorded: true, date: " . ", changed: false },
       "Your community agreed to it.",
+    ],
+    [
+      "the Rule changed after that day",
+      { recorded: true, date: "25 April 2027", changed: true },
+      "Your community agreed to it on 25 April 2027. Changed since then.",
+    ],
+    [
+      "the Rule changed and no day was typed",
+      { recorded: true, date: null, changed: true },
+      "Your community agreed to it. Changed since then.",
     ],
   ])("ends the intro with the agreement when %s", (_case, agreement, line) => {
     expect(intro(agreement)).toEqual({ html: line, text: line });
   });
 
   it("sends a typed day as plain text", () => {
-    const { html, text } = intro({ recorded: true, date: "<b>May & June</b>" });
+    const { html, text } = intro({ recorded: true, date: "<b>May & June</b>", changed: false });
     expect(text).toBe("Your community agreed to it on <b>May & June</b>.");
     expect(html).toBe(
       "Your community agreed to it on &lt;b&gt;May &amp; June&lt;/b&gt;.",
