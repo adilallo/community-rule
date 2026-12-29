@@ -359,7 +359,10 @@ export default function ProfilePageClient() {
   const handleRetryLoad = useCallback(() => {
     setSessionLoaded(false);
     setFocusRequest({ id: PROFILE_TITLE_ID });
-    void load().then(() => setFocusRequest({ id: PROFILE_TITLE_ID }));
+    return load().then((loaded) => {
+      setFocusRequest({ id: PROFILE_TITLE_ID });
+      return loaded;
+    });
   }, [load]);
 
   const handleDismissProfileSuccess = useCallback(() => {
@@ -777,7 +780,10 @@ export default function ProfilePageClient() {
       setRules([]);
       setRulesLoaded(false);
       setDraft(null);
-      handleRetryLoad();
+      const loaded = await handleRetryLoad();
+      if (loaded && loaded.id !== user.id) {
+        setActionError(t("deleteAccountOther"));
+      }
       return;
     }
     if (res.reason === "unconfirmed") accountDeleteUnconfirmed.current = true;

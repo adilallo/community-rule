@@ -192,6 +192,7 @@ describe("Profile delete account, without a certain yes", () => {
   const {
     deleteAccount: openName,
     deleteAccountFailed: failedText,
+    deleteAccountOther: otherText,
     deleteAccountUnconfirmed: unconfirmedText,
   } = messages.pages.profile;
   const unconfirmed = { ok: false, error: "offline", reason: "unconfirmed" };
@@ -293,6 +294,7 @@ describe("Profile delete account, without a certain yes", () => {
     await answer(another);
 
     expect(await screen.findByText("Tool Shed")).toBeInTheDocument();
+    expect(await screen.findByText(otherText)).toBeInTheDocument();
     expect(screen.queryByText("Seed Library")).not.toBeInTheDocument();
     expect(dialog).not.toBeInTheDocument();
     expectNothingCleared();
@@ -314,6 +316,7 @@ describe("Profile delete account, without a certain yes", () => {
     expect(
       await screen.findByText(messages.pages.profile.profileLoadFailedTitle),
     ).toBeInTheDocument();
+    expect(screen.queryByText(otherText)).not.toBeInTheDocument();
     expect(screen.queryByText("Seed Library")).not.toBeInTheDocument();
     expectNothingCleared();
   });

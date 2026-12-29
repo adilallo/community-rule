@@ -110,6 +110,7 @@
   "deleteAccountModalTitle": "Delete your account?",
   "deleteAccountFailed": "Your account was not deleted. Try again in a moment.",
   "deleteAccountUnconfirmed": "We could not confirm whether your account was deleted. Reload the page to check.",
+  "deleteAccountOther": "Another account is logged in now. This page shows that account, and it was not deleted.",
   "accountDeletedTitle": "Your account is deleted",
   "accountDeletedDescription": "You can start a new Rule without an account.",
   "actionError": "Something went wrong. Try again.",
