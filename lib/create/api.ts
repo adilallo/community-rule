@@ -1,5 +1,4 @@
 import type { CreateFlowState } from "../../app/(app)/create/types";
-import { parseRuleAgreement, type RuleAgreement } from "../ruleAgreement";
 import type {
   GuestRuleShareSettings,
   RuleShareSettings,
