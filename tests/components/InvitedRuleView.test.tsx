@@ -126,7 +126,7 @@ describe("InvitedRuleView", () => {
     );
     expect(
       screen.getByText(
-        "Only the person who made it can edit it. To suggest a change, bring it to your next meeting.",
+        "Only the person who made this Rule can edit it. To suggest a change, bring it to your next meeting.",
       ),
     ).toBeInTheDocument();
   });

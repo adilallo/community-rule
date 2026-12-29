@@ -29,6 +29,38 @@ function namesStartingWith(name: string, limit: number): Promise<Found[]> {
     LIMIT ${limit}`;
 }
 
+/**
+ * The place with the most people, if it is outside the United States. Exact
+ * names count before longer ones: by size alone Cambridge is Cambridgeshire.
+ * The number of a state or county is the sum of its towns, so Paris would be
+ * the department and never the city: the town with the area's name stands for
+ * it. Towns have the shorter label.
+ */
+function largestAbroad(name: string): Promise<Found[]> {
+  return prisma.$queryRaw<Found[]>`
+    WITH largest AS (
+      SELECT id, name, county, state, country, search
+      FROM "Place"
+      WHERE listed AND search >= ${name} AND search < ${name + LAST_LETTER}
+      ORDER BY (search = ${name} AND ${name.length >= EXACT_NAME_FROM}) DESC,
+        population DESC, (search = ${name}) DESC, id
+      LIMIT 1
+    )
+    SELECT place.id, place.label, place.name, place.county, place.state,
+      place.country, place.population, place.search
+    FROM largest
+    JOIN "Place" place ON place.listed
+      AND place.search = largest.search
+      AND place.country = largest.country
+      AND place.state IS NOT DISTINCT FROM largest.state
+      AND (place.id = largest.id
+        OR (largest.county IS NULL AND largest.name = largest.state)
+        OR (largest.name = largest.county AND place.county = largest.county))
+    WHERE largest.country <> ${US}
+    ORDER BY length(place.label), place.population DESC, place.id
+    LIMIT 1`;
+}
+
 function namesExactly(names: string[]): Promise<Found[]> {
   return prisma.$queryRaw<Found[]>`
     SELECT id, label, name, county, state, country, population, search
@@ -65,13 +97,22 @@ async function withRegion(name: string, region: string): Promise<Found[]> {
 async function withoutComma(text: string): Promise<Found[]> {
   const words = text.split(" ");
   const heads = words.slice(1).map((_, i) => words.slice(0, i + 1).join(" "));
-  const [started, split] = await Promise.all([
+  const [started, [largest], split] = await Promise.all([
     namesStartingWith(text, MAX_MATCHES),
+    largestAbroad(text),
     heads.length > 0 ? namesExactly(heads) : [],
   ]);
   const inRegion = fitting(split, (place) =>
     text.slice(place.search.length + 1),
   );
+  if (
+    largest &&
+    inRegion.length === 0 &&
+    started.length === MAX_MATCHES &&
+    !started.some((place) => place.id === largest.id)
+  ) {
+    return [...started.slice(0, -1), largest];
+  }
   const rank = (place: Found) =>
     place.search === text && text.length >= EXACT_NAME_FROM
       ? 0

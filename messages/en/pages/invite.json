@@ -7,7 +7,7 @@
   "bannerTitle": "{email} invited you to read this Rule",
   "bannerTitleNoEmail": "You were invited to read this Rule",
   "bannerDescription": "Only {email} can edit this Rule. To suggest a change, write to that address or bring it to your next meeting.",
-  "bannerDescriptionNoEmail": "Only the person who made it can edit it. To suggest a change, bring it to your next meeting.",
+  "bannerDescriptionNoEmail": "Only the person who made this Rule can edit it. To suggest a change, bring it to your next meeting.",
   "closeBanner": "Close this message",
   "downloadPdf": "Download PDF",
   "print": "Print",

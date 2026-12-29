@@ -108,8 +108,8 @@ leave it out.
 
 To add one:
 
-1. Put the PDF in `public/zines/`. When a PDF is replaced, keep its file name:
-   printed and shared links point to it.
+1. Put the PDF in `public/zines/`, if there is one with the final words. When a
+   PDF is replaced, keep its file name: printed and shared links point to it.
 2. Add the page as `app/(marketing)/blog/{slug}/page.tsx`, inside `ZinePage`. It
    loads the zine's typefaces itself, so no other page downloads them.
 3. Put the zine's pictures and its cover (`{number}-card.svg`, 368×460) in
@@ -129,7 +129,10 @@ To add one:
 
 5. Run `npm run generate:og-images` for the share picture. Check that
    the generated `public/content/blog/{slug}-og.png` is staged.
-6. Add the zine, its PDF and the number of pages to `lib/zines.ts`.
+6. Add the zine, the file name of its PDF and the number of pages to
+   `lib/zines.ts`. Add it to `ZINES_TO_PRINT` there once the PDF is in place:
+   only then does the page show the print links. The ten of the Anthology wait
+   for new PDFs.
 7. Add its slug, title and line to `articleOrder`, `articleTitles` and
    `articleSummaries` in `messages/en/pages/learn.json`. Learn and the site map
    read them.

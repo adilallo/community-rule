@@ -170,7 +170,7 @@ export function buildMagicLinkMail(
     closing:
       "If you did not ask to log in, ignore this email. Do not forward it. Anyone who opens the link will be logged in as you.",
     privacyLabel: "Privacy policy",
-    why: `Sent because you asked to log in at ${originHost(origin)}.`,
+    why: `You got this email because you asked to log in at ${originHost(origin)}.`,
   });
 }
 
@@ -189,7 +189,7 @@ export function buildEmailChangeMail(
     buttonLabel: "Confirm email",
     closing:
       "If you did not request this change, ignore this email. Your current login is unchanged until you confirm.",
-    why: `Sent because you asked to change the email on your CommunityRule account at ${originHost(origin)}.`,
+    why: `You got this email because you asked to change the email on your CommunityRule account at ${originHost(origin)}.`,
   });
 }
 
