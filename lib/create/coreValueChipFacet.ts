@@ -81,7 +81,7 @@ export function keepCoreValueInDraft(
 }
 
 /** Remove a chip from snapshot, selection ids, and per-chip detail overrides. */
-export function removeCoreValueChipFromDraft(
+function removeCoreValueChipFromDraft(
   state: CreateFlowState,
   chipId: string,
 ): Partial<CreateFlowState> {
