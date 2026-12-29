@@ -17,6 +17,7 @@ export function RuleColumns({
   titleId,
   description,
   logo,
+  agreement,
   sections,
   hasPageScroll = false,
   className = "",
@@ -25,6 +26,8 @@ export function RuleColumns({
   titleId?: string;
   description?: string;
   logo?: ReactNode;
+  /** Stands under the description. */
+  agreement?: ReactNode;
   sections: CommunityRuleSection[];
   hasPageScroll?: boolean;
   className?: string;
@@ -58,6 +61,7 @@ export function RuleColumns({
           palette="inverse"
           className="md:lockup-l gap-[var(--space-300)]! [&>h1]:text-balance [&>p]:measure-large [&>p]:text-medium-paragraph!"
         />
+        {agreement}
       </div>
       {hasPageScroll ? (
         <div className="min-w-0">{rule}</div>

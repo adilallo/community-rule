@@ -15,6 +15,7 @@ import { ruleSurfaceColor } from "../../../../lib/create/previewSurfaceColor";
 import { parsePublishedDocumentForCommunityRuleDisplay } from "../../../../lib/create/publishedDocumentToDisplaySections";
 import { communityPossessive } from "../../../../lib/create/ruleInviteCardMeta";
 import { NO_INDEX_ROBOTS, routeMetadata } from "../../../../lib/siteMetadata";
+import { RuleReaderAgreement } from "../../../(app)/_components/RuleReaderAgreement";
 import CommunityLogo from "../../../components/asset/CommunityLogo";
 import { RuleColumns } from "../../../components/type/CommunityRule/RuleColumns";
 
@@ -95,7 +96,7 @@ export default async function SharedRuleDetailPage({ params }: PageProps) {
   if (!resolved) {
     notFound();
   }
-  const { rule } = resolved;
+  const { rule, hasMaker, agreement } = resolved;
 
   const document = rule.document as Record<string, unknown> | null;
   const sections = parsePublishedDocumentForCommunityRuleDisplay(rule.document);
@@ -121,6 +122,11 @@ export default async function SharedRuleDetailPage({ params }: PageProps) {
             src={communityLogoUrl(document?.communityAvatarUrl)}
             name={rule.title}
           />
+        }
+        agreement={
+          hasMaker || agreement.recorded ? (
+            <RuleReaderAgreement title={rule.title} agreement={agreement} />
+          ) : undefined
         }
         sections={sections}
         hasPageScroll

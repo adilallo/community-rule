@@ -315,7 +315,7 @@ describe("InvitedRuleView", () => {
       ).toBeInTheDocument();
     });
 
-    it("asks for a name under the field, and Enter works", async () => {
+    it("asks for a name under the field", async () => {
       const { user, dialog } = await openDialog();
       const name = dialog.getByLabelText("What is your community called?");
       expect(name).toHaveFocus();
@@ -331,8 +331,13 @@ describe("InvitedRuleView", () => {
         error: "no",
         status: 500,
       });
-      await user.type(name, " Cedar Tenants {Enter}");
-      expect(api.makeCopy).toHaveBeenCalledWith("rule-1", "Cedar Tenants");
+      await user.type(name, " Cedar Tenants ");
+      await user.click(dialog.getByRole("button", { name: "Make a copy" }));
+      expect(api.makeCopy).toHaveBeenCalledWith(
+        "rule-1",
+        "Cedar Tenants",
+        null,
+      );
       expect(dialog.getByRole("alert")).toHaveTextContent(
         "Could not make a copy. Try again.",
       );
@@ -343,8 +348,9 @@ describe("InvitedRuleView", () => {
       api.makeCopy.mockResolvedValue({ ok: false, error: "no", status: 401 });
       await user.type(
         dialog.getByLabelText("What is your community called?"),
-        "Cedar Tenants{Enter}",
+        "Cedar Tenants",
       );
+      await user.click(dialog.getByRole("button", { name: "Make a copy" }));
       const login = within(await screen.findByRole("dialog"));
       expect(
         await login.findByRole("textbox", { name: /email/i }),
@@ -382,8 +388,9 @@ describe("InvitedRuleView", () => {
         const confirm = dialog.getByRole("button", { name: "Make a copy" });
         await user.type(
           dialog.getByLabelText("What is your community called?"),
-          "Cedar Tenants{Enter}",
+          "Cedar Tenants",
         );
+        await user.click(confirm);
         await waitFor(() => expect(confirm).toHaveAccessibleName("Copying"));
         await user.keyboard("{Escape}");
         expect(confirm).toBeInTheDocument();

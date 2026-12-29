@@ -125,6 +125,25 @@ describe("getReadablePublishedRule", () => {
     });
   });
 
+  it.each([
+    ["an account", {}, true],
+    ["a guest", { userId: null, claimTokenHash: "hash" }, true],
+    ["nobody", { userId: null, user: null }, false],
+  ])("says whether %s made the Rule, and not who", async (_who, by, hasMaker) => {
+    isDatabaseConfiguredMock.mockReturnValue(true);
+    findUniqueMock.mockResolvedValueOnce(
+      row({ visibility: RULE_VISIBILITY.public_and_featured, ...by }),
+    );
+    const resolved = await getReadablePublishedRule({
+      idOrSlug: "owned-1",
+      user: null,
+      viaShareSlug: false,
+      requestPath: "/rules/owned-1",
+    });
+    expect(resolved?.hasMaker).toBe(hasMaker);
+    expect(JSON.stringify(resolved)).not.toMatch(/hash|user-1|owner@/);
+  });
+
   it("returns the owner their current email and the recorded agreement", async () => {
     isDatabaseConfiguredMock.mockReturnValue(true);
     findUniqueMock.mockResolvedValueOnce(

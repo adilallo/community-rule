@@ -20,7 +20,13 @@ export type RuleAgreementStatusCopy = {
 type RuleAgreementStatusProps = {
   agreement: RuleAgreement;
   /** One line naming who can edit the Rule, written for the person reading. */
-  whoCanEdit: string;
+  whoCanEdit?: string;
+  /** For the maker only: who can read the Rule, which opens Share. */
+  whoCanRead?: {
+    /** `null` until it is known. Its room is kept. */
+    words: string | null;
+    onOpen: () => void;
+  };
   canRecord: boolean;
   onRecord?: () => void;
   copy: RuleAgreementStatusCopy;
@@ -30,6 +36,7 @@ type RuleAgreementStatusProps = {
 export function RuleAgreementStatus({
   agreement,
   whoCanEdit,
+  whoCanRead,
   canRecord,
   onRecord,
   copy,
@@ -81,9 +88,22 @@ export function RuleAgreementStatus({
           {buttonLabel}
         </Button>
       ) : null}
-      <p className="measure-small break-words text-small-paragraph text-[var(--color-content-invert-tertiary)]">
-        {whoCanEdit}
-      </p>
+      {whoCanEdit || whoCanRead ? (
+        <div className="flex flex-col gap-[var(--space-100)] text-small-paragraph text-[var(--color-content-invert-tertiary)]">
+          {whoCanEdit ? (
+            <p className="measure-small break-words">{whoCanEdit}</p>
+          ) : null}
+          {whoCanRead ? (
+            <button
+              type="button"
+              onClick={whoCanRead.onOpen}
+              className={`motion-fade relative cursor-pointer self-start rounded-[var(--radius-100)] text-left underline outline-none after:absolute after:-inset-[12px] after:content-[''] hover:opacity-90 focus-visible:shadow-[var(--shadow-focus-invert)] ${whoCanRead.words ? "" : "invisible"}`.trimEnd()}
+            >
+              {whoCanRead.words ?? "\u00a0"}
+            </button>
+          ) : null}
+        </div>
+      ) : null}
     </div>
   );
 }

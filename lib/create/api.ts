@@ -14,6 +14,7 @@ import type { CopiedNameHit } from "./copiedRuleDocument";
 import { noteCopiedRuleId } from "./copiedRuleIds";
 import { dropStaleKeptShare, forgetKeptShare } from "./keptShare";
 import { migrateLegacyCreateFlowState } from "./migrateLegacyCreateFlowState";
+import { ruleLinkAnswer } from "./ruleLinkNews";
 import { finishTimeLimitMs } from "./stakeholderLimits";
 import { timeLimit } from "./timeLimit";
 
@@ -1115,7 +1116,9 @@ function isRuleShareSettings(value: unknown): value is RuleShareSettings {
   return typeof o.ownerEmail === "string" && Array.isArray(o.readers);
 }
 
-async function requestRuleShare<T>(
+async function requestRuleShare<
+  T extends Pick<GuestRuleShareSettings, "visibility">,
+>(
   ruleId: string,
   isShare: (_value: unknown) => _value is T,
   init?: RequestInit,
@@ -1135,6 +1138,7 @@ async function requestRuleShare<T>(
       };
     }
     const share =
+  const tellThePage = ruleLinkAnswer(ruleId, init?.method === "PATCH");
       data && typeof data === "object" && "share" in data
         ? (data as { share: unknown }).share
         : null;
@@ -1159,6 +1163,7 @@ async function requestRuleShare<T>(
 
 function patchShareInit(
   visibility: "private" | "shared_by_link",
+    tellThePage(share.visibility);
   communityAgreed?: boolean,
 ): RequestInit {
   return {
