@@ -13,7 +13,10 @@ import {
 } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { CreateFlowProvider, useCreateFlow } from "./context/CreateFlowContext";
-import { CreateFlowUploadBusyProvider, useCreateFlowUploadBusy } from "./context/CreateFlowUploadBusyContext";
+import {
+  CommunityLogoUploadProvider,
+  useCommunityLogoUpload,
+} from "./context/CommunityLogoUploadContext";
 import {
   TemplateShownProvider,
   useTemplateShown,
@@ -30,7 +33,7 @@ import { useKeepPlaceOnLayoutSwitch } from "./hooks/useKeepPlaceOnLayoutSwitch";
 import { useCommunityCardStep } from "./hooks/useCommunityCardStep";
 import { useCommunityPlaceStep } from "./hooks/useCommunityPlaceStep";
 import { CommunityPlaceAnswerProvider } from "./context/CommunityPlaceAnswerContext";
-import { placeButton, type SavedPlace } from "./utils/placeAnswer";
+import type { SavedPlace } from "./utils/placeAnswer";
 import { useCreateFlowExit } from "./hooks/useCreateFlowExit";
 import { useDeckDraft } from "./hooks/useDeckDraft";
 import { useSaveLinkMessage } from "./hooks/useSaveLinkMessage";
@@ -45,6 +48,7 @@ import {
   CREATE_FLOW_MANAGE_STAKEHOLDERS_VALUE,
   CREATE_FLOW_COMPLETED_SHARE_QUERY,
   CREATE_FLOW_COMPLETED_SHARE_VALUE,
+  CREATE_FLOW_REVIEW_RETURN_QUERY_KEY,
   FIRST_STEP,
   draftStepToContinue,
   getNextStep,
@@ -102,19 +106,29 @@ import { forgetFlushedCommunityAvatarUrl } from "../../../lib/create/flushPendin
 import { clearPendingCommunityAvatarFile } from "../../../lib/create/pendingCommunityAvatarUpload";
 import { ruleSurfaceColor } from "../../../lib/create/previewSurfaceColor";
 import { useAsyncConfirm } from "../../hooks/useAsyncConfirm";
+import { useWorking } from "../../hooks/useWorking";
 import {
   CREATE_FLOW_COPIED_QUERY,
   CREATE_FLOW_COPIED_VALUE,
 } from "../../../lib/create/invitePaths";
+import { SendInvitesLabel } from "./components/SendInvitesLabel";
+import { announce } from "../../../lib/announce";
+import { createFlowStateForEditingPublishedRule } from "../../../lib/create/beginEditingPublishedRule";
+import { readInviteList } from "../../../lib/create/inviteList";
+import { capitalizeCountWord } from "../../../lib/create/inviteSendFailedCopy";
+import { seedContinuedDraftLocalStorage } from "./utils/seedContinuedDraftLocalStorage";
 import { useEditFinishedRule } from "./hooks/useEditFinishedRule";
+import { useStoredWordsInEarlierDraft } from "./hooks/useStoredWordsInEarlierDraft";
 import { useLastPublishedRule } from "./hooks/useLastPublishedRule";
 import {
   useReopenedRuleEdit,
   type CheckRuleBeforeSave,
 } from "./hooks/useReopenedRuleEdit";
 import { createFlowStateHasAnswers } from "../../../lib/create/finishedAnswers";
+import { loginLinkWaitMessage } from "../../../lib/create/loginLinkWait";
 import { saveLinkSentMessage } from "../../../lib/create/exitMessages";
 import { isCreateDialogOpen } from "./utils/isCreateDialogOpen";
+import { setComingBack } from "./utils/stepPlace";
 import { runCompletedStepExit } from "./utils/runCompletedStepExit";
 import { isAccountDraftUnread } from "./utils/unreadAccountDraft";
 import messages from "../../../messages/en/index";
@@ -155,6 +169,7 @@ import { PendingGuestClaimsPrompt } from "../_components/PendingGuestClaimsPromp
 import { PostLoginDraftTransfer } from "./PostLoginDraftTransfer";
 import { SignedInDraftHydration } from "./SignedInDraftHydration";
 import { CreateFlowPendingAvatarFlush } from "./components/CreateFlowPendingAvatarFlush";
+import { CreateFlowStepArrival } from "./components/CreateFlowStepArrival";
 import { CreateFlowSaveLinkAlert } from "./components/CreateFlowSaveLinkAlert";
 import Share, { ShareGuest } from "../../components/modals/Share";
 import {
@@ -168,6 +183,7 @@ import {
 import {
   CreateFlowInviteBoxProvider,
   useCreateFlowInviteBox,
+  type SentInvites,
 } from "./context/CreateFlowInviteBoxContext";
 import { CommunitySaveErrorProvider } from "./context/CommunitySaveErrorContext";
 import {
@@ -223,7 +239,7 @@ function CreateFlowSessionShell({ children }: { children: ReactNode }) {
       <CreateFlowDraftSaveBannerProvider>
         <CreateFlowContinueAttemptProvider>
         <CreateFlowInviteBoxProvider>
-        <CreateFlowUploadBusyProvider>
+        <CommunityLogoUploadProvider>
         <TemplateShownProvider>
         <CreateFlowToastProvider>
         {/* No Suspense here and no loading.tsx for the steps. The step's scripts
@@ -245,7 +261,7 @@ function CreateFlowSessionShell({ children }: { children: ReactNode }) {
         </CreateFlowLayoutContent>
         </CreateFlowToastProvider>
         </TemplateShownProvider>
-        </CreateFlowUploadBusyProvider>
+        </CommunityLogoUploadProvider>
         </CreateFlowInviteBoxProvider>
         </CreateFlowContinueAttemptProvider>
       </CreateFlowDraftSaveBannerProvider>
@@ -300,10 +316,36 @@ function CreateFlowLayoutContent({
   const draftStep = onFirstStep && hasDraft ? draftStepToContinue(state) : null;
   /** Going on would start a second draft over one nobody could read. */
   const isDraftUnread = onFirstStep && !hasDraft && draftSource === "unread";
+  const [isOpening, , openPage] = useWorking();
+  const [isGoingBack, , openPageBack] = useWorking();
+  const [openedBy, setOpenedBy] = useState<"main" | "skip" | null>(null);
+  /** Opens the next page. The pressed button says so until it is there. */
+  const open = useCallback(
+    (button: "main" | "skip", go: () => void) => {
+      if (isOpening) return;
+      setComingBack(false);
+      setOpenedBy(button);
+      openPage(go);
+    },
+    [isOpening, openPage],
+  );
+  const openingBy = (button: "main" | "skip") => ({
+    loading: isOpening && openedBy === button,
+    loadingText: footer.opening,
+  });
+  const goBack = (go: () => void) => () => {
+    if (isGoingBack) return;
+    setComingBack(true);
+    openPageBack(go);
+  };
   const returnToCard = useCommunityCardStep(currentStep, reviewReturnTarget);
   const isPlaceFromCard = returnToCard !== null;
-  const { answer: placeAnswer, changeAnswer, confirmPlace } =
-    useCommunityPlaceStep(currentStep === "community-place", isPlaceFromCard);
+  const {
+    answer: placeAnswer,
+    changeAnswer,
+    button: placeButton,
+    confirmPlace,
+  } = useCommunityPlaceStep(currentStep === "community-place", isPlaceFromCard);
   const placeAnswerValue = useMemo(
     () => ({
       answer: placeAnswer,
@@ -317,12 +359,37 @@ function CreateFlowLayoutContent({
     CREATE_FLOW_MANAGE_STAKEHOLDERS_VALUE;
   const editingPublishedRuleIdTrimmed =
     state.editingPublishedRuleId?.trim() ?? "";
-  const isConfirmStakeholdersManagePublished =
-    currentStep === "confirm-stakeholders" && manageStakeholdersIntent;
+  const {
+    takeTypedAddress,
+    hasTypedAddress,
+    unsentOnRule,
+    sentInvites,
+    setSentInvites,
+  } = useCreateFlowInviteBox();
+  /** Inviting to a finished Rule: opened for that, or just sent. */
+  const isInvitingToRule =
+    currentStep === "confirm-stakeholders" &&
+    (manageStakeholdersIntent || sentInvites !== null);
+  const inviteList = readInviteList(state, sessionUser?.email);
+  const hasNobodyToInvite =
+    isInvitingToRule &&
+    inviteList.waiting.length === 0 &&
+    inviteList.notSent.length === 0;
+  const isAnyoneOnlyHere =
+    inviteList.waiting.length > 0 ||
+    inviteList.notSent.some((email) => !unsentOnRule.includes(email));
+  const isInvitingDone = hasNobodyToInvite && !hasTypedAddress;
   const { draftSaveBannerMessage, setDraftSaveBannerMessage } =
     useCreateFlowDraftSaveBanner();
   const { markAttempted, clearAttempted } = useCreateFlowContinueAttempt();
-  const { busy: uploadBusy, failure: uploadFailure } = useCreateFlowUploadBusy();
+  const {
+    status: logoStatus,
+    busy: uploadBusy,
+    retry: retryLogoUpload,
+    cancel: cancelLogoUpload,
+    settled: settledLogo,
+  } = useCommunityLogoUpload();
+  const uploadFailure = logoStatus.kind === "failed" ? logoStatus : null;
   const { shown: templateShown } = useTemplateShown();
   const [communitySaveMagicLinkSubmitting, setCommunitySaveMagicLinkSubmitting] =
     useState(false);
@@ -392,6 +459,49 @@ function CreateFlowLayoutContent({
 
   /** Finish empties the draft before the next page opens; do not fill it again. */
   const finishedRef = useRef(false);
+  /** The same for leaving Invite your members. */
+  const invitesDoneRef = useRef(false);
+
+  /**
+   * The message and the names were for this one send. The step goes on with a
+   * fresh copy of the Rule, so neither can go out again.
+   */
+  const showSentInvites = ({ ruleId, emails }: SentInvites) => {
+    const alreadySent = state.inviteAttempt?.sent ?? [];
+    const sentNow = emails.filter((email) => !alreadySent.includes(email));
+    const words = create.reviewAndComplete.confirmStakeholders;
+    if (sentNow.length > 0) {
+      announce(
+        sentNow.length === 1
+          ? words.sentOne
+          : words.sentMany.replace(
+              "{count}",
+              capitalizeCountWord(sentNow.length),
+            ),
+      );
+    }
+    const rule = readLastPublishedRule();
+    clearState();
+    if (rule?.id !== ruleId) {
+      invitesDoneRef.current = true;
+      router.push(createFlowStepPath("completed", { ruleId }));
+      return;
+    }
+    const copy = createFlowStateForEditingPublishedRule(rule);
+    seedContinuedDraftLocalStorage(copy);
+    replaceState(copy);
+    setSentInvites({ ruleId, emails });
+    window.history.replaceState(
+      null,
+      "",
+      createFlowStepPath("confirm-stakeholders", {
+        [CREATE_FLOW_MANAGE_STAKEHOLDERS_QUERY]:
+          CREATE_FLOW_MANAGE_STAKEHOLDERS_VALUE,
+        [CREATE_FLOW_REVIEW_RETURN_QUERY_KEY]: "completed",
+      }),
+    );
+  };
+
   const isEditingFinishedRule =
     currentStep === "edit-rule" ||
     (currentStep === "final-review" &&
@@ -430,14 +540,15 @@ function CreateFlowLayoutContent({
     updateState,
     loginReturnPath,
     sessionUser,
+    settledLogo,
     checkBeforeSave: checkRuleBeforeSave,
     onPublished: () => {
       finishedRef.current = true;
       clearState();
     },
+    onInvitesSent: showSentInvites,
   });
   const [skippingInvites, setSkippingInvites] = useState(false);
-  const { takeTypedAddress } = useCreateFlowInviteBox();
   /** Sent one render later: the finish works from the list as it then is. */
   const [mustSendInvites, setMustSendInvites] = useState(false);
   useEffect(() => {
@@ -445,15 +556,20 @@ function CreateFlowLayoutContent({
     // eslint-disable-next-line react-hooks/set-state-in-effect -- once per press
     setMustSendInvites(false);
     const canSend = currentStep === "confirm-stakeholders" && sessionUser;
-    if (!canSend || isPublishing) return;
+    if (!canSend || isPublishing || hasNobodyToInvite) return;
     setSkippingInvites(false);
-    void handleFinalize({ skipInvites: false });
+    void handleFinalize({
+      skipInvites: false,
+      invitesOnly: isInvitingToRule,
+    });
   }, [
     mustSendInvites,
     draftRead,
     currentStep,
     sessionUser,
     isPublishing,
+    hasNobodyToInvite,
+    isInvitingToRule,
     handleFinalize,
   ]);
 
@@ -473,6 +589,29 @@ function CreateFlowLayoutContent({
     }
     setMustSendInvites(true);
   };
+
+  const hasUnsentWords =
+    isAnyoneOnlyHere ||
+    hasTypedAddress ||
+    (state.inviteMessage ?? "").trim() !== "";
+  /** Asks when leaving a finished Rule's copy would delete unsent words. */
+  const mayLeaveUnsent = async () => {
+    if (!hasUnsentWords) return true;
+    const { unsentInvites } = messages.draftQuestion;
+    return requestConfirm({
+      title: unsentInvites.title,
+      description: unsentInvites.description,
+      proceedText: unsentInvites.proceed,
+      cancelText: unsentInvites.keep,
+      keepFirst: true,
+    });
+  };
+  const leaveInviting = async (openNext: () => void) => {
+    if (!(await mayLeaveUnsent())) return;
+    invitesDoneRef.current = true;
+    clearState();
+    openNext();
+  };
   const publishAlertRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (publishBannerMessage) publishAlertRef.current?.focus();
@@ -483,6 +622,16 @@ function CreateFlowLayoutContent({
     clearState();
     router.push(createFlowStepPath("completed"));
   };
+
+  const returnToReview = (step: CreateFlowStep) =>
+    router.push(
+      createFlowStepPathAfterStrippingReviewReturn(step, searchParams),
+    );
+  // The question comes first: staying there is not going back.
+  const backToFinishedRule = () =>
+    void leaveInviting(
+      goBack(() => returnToReview(reviewReturnTarget ?? "completed")),
+    );
 
   const fromCreateWizard =
     searchParams.get(TEMPLATE_REVIEW_FROM_CREATE_FLOW_QUERY) ===
@@ -518,15 +667,6 @@ function CreateFlowLayoutContent({
   }, [isTemplateReviewRoute]);
 
   const mainRef = useRef<HTMLElement>(null);
-  const openedPathRef = useRef(pathname);
-  useEffect(() => {
-    if (openedPathRef.current === pathname) return;
-    openedPathRef.current = pathname;
-    const main = mainRef.current;
-    // A step with a field has already taken focus.
-    if (!main || main.contains(document.activeElement)) return;
-    main.focus({ preventScroll: true });
-  }, [pathname]);
 
   useEffect(() => {
     if (currentStep !== "confirm-stakeholders") return;
@@ -581,11 +721,18 @@ function CreateFlowLayoutContent({
   });
 
   const saveLinkErrorCopy = useCallback(
-    (failure: { error: string; retryAfterMs?: number }) =>
+    (failure: {
+      error: string;
+      retryAfterMs?: number;
+      isNetworkFull?: boolean;
+    }) =>
       failure.retryAfterMs != null && failure.retryAfterMs > 0
-        ? tLogin("errors.rateLimited").replace(
-            "{seconds}",
-            String(Math.ceil(failure.retryAfterMs / 1000)),
+        ? loginLinkWaitMessage(
+            {
+              retryAfterMs: failure.retryAfterMs,
+              isNetworkFull: failure.isNetworkFull,
+            },
+            tLogin,
           )
         : DRAFT_TOO_LONG.test(failure.error)
           ? communitySaveMessages.lengthError
@@ -597,6 +744,12 @@ function CreateFlowLayoutContent({
     ],
   );
 
+  /** The mail goes out without a logo that failed. A message tells of it. */
+  const settledLogoAnswers = useCallback(async () => {
+    const logo = await settledLogo();
+    return logo.ok ? logo.answers : {};
+  }, [settledLogo]);
+
   const sendSaveLink = async (
     email: string,
     returnPath: string,
@@ -604,11 +757,15 @@ function CreateFlowLayoutContent({
   ) => {
     rememberLoginEmail(email);
     const saveId = crypto.randomUUID();
+    const logoAnswers = await settledLogoAnswers();
     const result = await requestMagicLink(
       email,
       safeInternalPath(withDraftSaveId(returnPath, saveId)),
       {
-        ...buildCreateFlowDraftPayload(latestRef.current.state, step),
+        ...buildCreateFlowDraftPayload(
+          { ...latestRef.current.state, ...logoAnswers },
+          step,
+        ),
         communitySaveEmail: email,
       },
     );
@@ -620,6 +777,7 @@ function CreateFlowLayoutContent({
   // A template opened on its own shows nothing of a draft this browser holds.
   const hasSomethingToSave =
     !isDirectTemplateReviewEntry(pathname, searchParams) &&
+    !isInvitingToRule &&
     (uploadBusy ||
       shouldOfferCreateFlowSaveAndExit(
         currentStep,
@@ -631,7 +789,8 @@ function CreateFlowLayoutContent({
    */
   const hasDraftToSave =
     hasSomethingToSave ||
-    (!isDirectTemplateReviewEntry(pathname, searchParams) &&
+    (!isInvitingToRule &&
+      !isDirectTemplateReviewEntry(pathname, searchParams) &&
       shouldOfferCreateFlowSaveAndExit(
         currentStep,
         createFlowStateHasAnswers(storedOrShownState),
@@ -645,14 +804,10 @@ function CreateFlowLayoutContent({
   const leavingRef = useRef(false);
   /** A press that waits for the session and the draft, or for a picture. */
   const isExitWaitingRef = useRef(false);
-
-  /** The picture step says why it failed. Any other step has to be told. */
-  const showUploadFailure = () => {
-    const { currentStep: step, uploadFailure: failure } = latestRef.current;
-    if (failure && step !== "community-upload") {
-      setDraftSaveBannerMessage(failure.message);
-    }
-  };
+  /** A press during a send. Who was not reached is only known at its end. */
+  const isExitAfterSendRef = useRef(false);
+  const isSendingInvites =
+    currentStep === "confirm-stakeholders" && isPublishing && !skippingInvites;
 
   /** The browser's copy has neither a picture on its way up nor a lost one. */
   const isKeptByPicture = () => {
@@ -660,9 +815,7 @@ function CreateFlowLayoutContent({
       isExitWaitingRef.current = true;
       return true;
     }
-    if (!hasUploadFailed()) return false;
-    showUploadFailure();
-    return true;
+    return hasUploadFailed();
   };
 
   /** Takes the draft along, back to the step it was left on. */
@@ -726,6 +879,15 @@ function CreateFlowLayoutContent({
       });
       return;
     }
+    if (isSendingInvites) {
+      isExitWaitingRef.current = true;
+      isExitAfterSendRef.current = true;
+      return;
+    }
+    if (isInvitingToRule) {
+      await leaveInviting(leaveToHome);
+      return;
+    }
     if (!hasSomethingToSave) {
       leaveToHome();
       return;
@@ -739,13 +901,17 @@ function CreateFlowLayoutContent({
       return;
     }
 
+    // Saved already by a send that did not reach everyone: the Rule holds no
+    // addresses, and leaving empties the only copy of them.
+    const isSavedRule = sessionUser && editingPublishedRuleIdTrimmed !== "";
+    if (isSavedRule && !(await mayLeaveUnsent())) return;
+
     leavingRef.current = true;
     setIsLeaving(true);
     let hasLeft = false;
     try {
       const outcome = await saveAndLeave();
       if (outcome === "uploading") isExitWaitingRef.current = true;
-      if (outcome === "uploadFailed") showUploadFailure();
       if (outcome === "unchecked") setPublishBannerMessage(null);
       if (outcome === "loggedOut") {
         // Answers given before the account's draft was read are laid over it
@@ -786,12 +952,18 @@ function CreateFlowLayoutContent({
 
   useEffect(() => {
     if (!isExitWaitingRef.current || !sessionResolved || !draftRead) return;
-    if (uploadBusy || leavingRef.current) return;
+    if (uploadBusy || isSendingInvites || leavingRef.current) return;
     if (isEditingFinishedRule && reopenedStatus === "loading") return;
     isExitWaitingRef.current = false;
+    const isAfterSend = isExitAfterSendRef.current;
+    isExitAfterSendRef.current = false;
     // The press came before the message. It needs another one to go on.
     if (reopenedStatus === "failed" || reopenedStatus === "closed") return;
     if (newerVersion && newerVersion !== knownNewerVersionRef.current) return;
+    const reachedAll =
+      isInvitingToRule && !hasUnsentWords && !publishBannerMessage;
+    // The page now says who was not reached, or asks for a login.
+    if (isAfterSend && !reachedAll) return;
     if (isKeptByPicture()) return;
     void leave();
   });
@@ -857,6 +1029,9 @@ function CreateFlowLayoutContent({
     !state.editingPublishedRuleId?.trim() &&
     // These come from a key of their own, before the draft.
     createFlowStateHasAnswers({ ...state, coreValueDetailsByChipId: undefined });
+
+  // Stands before the effect that opens a finished Rule, whose words win.
+  useStoredWordsInEarlierDraft(state, updateState, currentStep);
 
   useEffect(() => {
     if (!isEditingFinishedRule) {
@@ -930,8 +1105,12 @@ function CreateFlowLayoutContent({
   ]);
 
   useEffect(() => {
-    if (currentStep !== "confirm-stakeholders") return;
-    if (!manageStakeholdersIntent) return;
+    if (currentStep !== "confirm-stakeholders") {
+      invitesDoneRef.current = false;
+      setSentInvites(null);
+      return;
+    }
+    if (!manageStakeholdersIntent || invitesDoneRef.current) return;
     if (editingPublishedRuleIdTrimmed.length > 0) return;
     const last = readLastPublishedRule();
     if (!last) {
@@ -945,6 +1124,7 @@ function CreateFlowLayoutContent({
       ...patch,
       // Typed for the draft this Rule replaces, so nobody is invited to it.
       stakeholderEmails: undefined,
+      inviteMessage: undefined,
       failedInviteEmails: undefined,
       inviteAttempt: undefined,
       methodSectionsPinCommitted: {
@@ -957,6 +1137,7 @@ function CreateFlowLayoutContent({
     isOtherDraftOnScreen,
     manageStakeholdersIntent,
     editingPublishedRuleIdTrimmed.length,
+    setSentInvites,
     router,
     updateState,
     state.methodSectionsPinCommitted,
@@ -1018,7 +1199,12 @@ function CreateFlowLayoutContent({
       const nextPath = safeInternalPath(
         withDraftSaveId(createFlowStepPathWithSyncDraft(segment), saveId),
       );
-      const draftPayload = buildCreateFlowDraftPayload(state, currentStep);
+      const logoAnswers = await settledLogoAnswers();
+      if (latestRef.current.currentStep !== currentStep) return;
+      const draftPayload = buildCreateFlowDraftPayload(
+        { ...latestRef.current.state, ...logoAnswers },
+        currentStep,
+      );
       writeAnonymousCreateFlowState({
         ...draftPayload,
         communitySaveEmail: trimmed,
@@ -1034,7 +1220,7 @@ function CreateFlowLayoutContent({
       setTransferPendingFlag(saveId);
       updateState({ communitySaveEmail: trimmed });
       startSaveLinkMessage(trimmed);
-      goToNextStep();
+      open("main", goToNextStep);
     } catch {
       setCommunitySaveMagicLinkError(communitySaveMessages.sendError);
     } finally {
@@ -1042,12 +1228,14 @@ function CreateFlowLayoutContent({
       setCommunitySaveMagicLinkSubmitting(false);
     }
   }, [
-    state,
+    state.communitySaveEmail,
     currentStep,
     sessionResolved,
     sessionUser,
+    settledLogoAnswers,
     communitySaveMessages.sendError,
     updateState,
+    open,
     goToNextStep,
     saveLinkErrorCopy,
     startSaveLinkMessage,
@@ -1191,6 +1379,22 @@ function CreateFlowLayoutContent({
           title: create.draftHydration.ruleNewerTitle,
           description: create.draftHydration.ruleNewerDescription,
           onClose: acceptNewerRule,
+        }
+      : null,
+    // The logo step and Customize say it themselves.
+    uploadFailure && currentStep !== "community-upload" && !customizeDialog
+      ? {
+          key: "logoUpload",
+          status: "danger" as const,
+          title: messages.create.upload.logoFailedTitle,
+          ...(uploadFailure.reason === "failed"
+            ? {
+                description: messages.create.upload.logoFailedDescription,
+                actionLabel: messages.logoUpload.tryAgain,
+                onAction: retryLogoUpload,
+              }
+            : { description: messages.logoUpload[uploadFailure.reason] }),
+          onClose: cancelLogoUpload,
         }
       : null,
     draftSaveBannerMessage
@@ -1392,7 +1596,10 @@ function CreateFlowLayoutContent({
             markAttempted();
             if (isCommunityNameStepBlocked(currentStep, state.title)) {
               const [nameField] = e.currentTarget.elements;
-              if (nameField instanceof HTMLInputElement) nameField.focus();
+              // Phones open the keyboard only for a focus during the press.
+              if (nameField instanceof HTMLInputElement) {
+                nameField.focus({ preventScroll: true });
+              }
               return;
             }
             if (
@@ -1404,8 +1611,10 @@ function CreateFlowLayoutContent({
               return;
             }
             if (currentStep === "community-place") confirmPlace();
-            if (returnToCard) returnToCard({ keep: true });
-            else goToNextStep();
+            open("main", () => {
+              if (returnToCard) returnToCard({ keep: true });
+              else goToNextStep();
+            });
           }}
         />
       ) : null}
@@ -1426,6 +1635,11 @@ function CreateFlowLayoutContent({
           </CreateFlowFinishingProvider>
         </CommunitySaveErrorProvider>
       </main>
+      <CreateFlowStepArrival
+        mainRef={mainRef}
+        pathname={pathname}
+        reviewReturnTarget={reviewReturnTarget}
+      />
       <div className={`relative z-[2] shrink-0 ${completedSurfaceClass}`.trim()}>
         <div
           id={CREATE_FLOW_NOTICES_ID}
@@ -1449,9 +1663,11 @@ function CreateFlowLayoutContent({
             />
           </Suspense>
           <p role="status" className="sr-only">
-            {isPublishing
-              ? messages.create.reviewAndComplete.publish.publishButtonPublishing
-              : ""}
+            {!isPublishing
+              ? ""
+              : currentStep === "confirm-stakeholders" && !skippingInvites
+                ? create.reviewAndComplete.confirmStakeholders.sending
+                : create.reviewAndComplete.publish.publishButtonPublishing}
           </p>
           {toasts.map((toast) => (
             <div
@@ -1521,12 +1737,11 @@ function CreateFlowLayoutContent({
                 palette="default"
                 size="medium"
                 disabled={isPublishing}
+                {...openingBy("main")}
               >
                 {
                   footer[
-                    currentStep === "community-name"
-                      ? "confirmName"
-                      : placeButton(placeAnswer, isPlaceFromCard)
+                    currentStep === "community-name" ? "confirmName" : placeButton
                   ]
                 }
               </Button>
@@ -1537,9 +1752,8 @@ function CreateFlowLayoutContent({
                   palette="default"
                   size="medium"
                   disabled={isPublishing}
-                  onClick={() => {
-                    goToNextStep();
-                  }}
+                  {...openingBy("skip")}
+                  onClick={() => open("skip", goToNextStep)}
                 >
                   {footer.skip}
                 </Button>
@@ -1551,10 +1765,13 @@ function CreateFlowLayoutContent({
                   palette="default"
                   size="medium"
                   disabled={isPublishing}
+                  loading={
+                    communitySaveMagicLinkSubmitting ||
+                    openingBy("main").loading
+                  }
+                  loadingText={footer.submitEmailSending}
                 >
-                  {communitySaveMagicLinkSubmitting
-                    ? footer.submitEmailSending
-                    : footer.submitEmail}
+                  {footer.submitEmail}
                 </Button>
               </div>
             ) : returnToCard &&
@@ -1564,7 +1781,8 @@ function CreateFlowLayoutContent({
                 buttonType="filled"
                 palette="default"
                 size="medium"
-                disabled={isPublishing || uploadBusy}
+                disabled={isPublishing}
+                {...openingBy("main")}
                 onClick={() => {
                   markCreateFlowInteraction();
                   if (
@@ -1573,7 +1791,7 @@ function CreateFlowLayoutContent({
                   ) {
                     updateState({ setupTraits: { ...EMPTY_SETUP_TRAITS } });
                   }
-                  returnToCard({ keep: true });
+                  open("main", () => returnToCard({ keep: true }));
                 }}
               >
                 {footer.confirm}
@@ -1585,9 +1803,10 @@ function CreateFlowLayoutContent({
                   palette="default"
                   size="medium"
                   disabled={isPublishing}
+                  {...openingBy("main")}
                   onClick={() => {
                     markCreateFlowInteraction();
-                    goToNextStep();
+                    open("main", goToNextStep);
                   }}
                 >
                   {footer.continue}
@@ -1598,10 +1817,11 @@ function CreateFlowLayoutContent({
                   palette="default"
                   size="medium"
                   disabled={isPublishing}
+                  {...openingBy("skip")}
                   onClick={() => {
                     markCreateFlowInteraction();
                     updateState({ setupTraits: { ...EMPTY_SETUP_TRAITS } });
-                    goToNextStep();
+                    open("skip", goToNextStep);
                   }}
                 >
                   {footer.skip}
@@ -1612,11 +1832,9 @@ function CreateFlowLayoutContent({
                 buttonType="outline"
                 palette="default"
                 size="medium"
-                disabled={isPublishing || uploadBusy}
-                onClick={() => {
-                  if (uploadBusy) return;
-                  goToNextStep();
-                }}
+                disabled={isPublishing}
+                {...openingBy("main")}
+                onClick={() => open("main", goToNextStep)}
               >
                 {uploadBusy || hasCommunityLogo ? footer.continue : footer.skip}
               </Button>
@@ -1626,9 +1844,8 @@ function CreateFlowLayoutContent({
                 palette="default"
                 size="medium"
                 disabled={isPublishing}
-                onClick={() => {
-                  goToNextStep();
-                }}
+                {...openingBy("main")}
+                onClick={() => open("main", goToNextStep)}
               >
                 {footer.createCustom}
               </Button>
@@ -1643,7 +1860,8 @@ function CreateFlowLayoutContent({
                     palette="default"
                     size="medium"
                     disabled={isPublishing}
-                    onClick={() => goToNextStep()}
+                    {...openingBy("skip")}
+                    onClick={() => open("skip", goToNextStep)}
                   >
                     {footer.skip}
                   </Button>
@@ -1657,74 +1875,66 @@ function CreateFlowLayoutContent({
                     isPublishing ||
                     customRuleConfirmFooter.selectionIds(state).length === 0
                   }
+                  {...openingBy("main")}
                   onClick={() => {
                     const cf = customRuleConfirmFooter;
                     const facet = methodCardFacetSectionForConfirmStep(cf.step);
                     if (facet != null && cf.selectionIds(state).length > 0) {
                       setMethodSectionsPinCommitted(facet, true);
                     }
-                    if (reviewReturnTarget) {
-                      router.push(
-                        createFlowStepPathAfterStrippingReviewReturn(
-                          reviewReturnTarget,
-                          searchParams,
-                        ),
-                      );
-                      return;
-                    }
-                    goToNextStep();
+                    open("main", () => {
+                      if (reviewReturnTarget) returnToReview(reviewReturnTarget);
+                      else goToNextStep();
+                    });
                   }}
                 >
                   {footer[customRuleConfirmFooter.footerMessageKey]}
                 </Button>
               </div>
-            ) : isConfirmStakeholdersManagePublished ? (
-              <Button
-                buttonType="filled"
-                palette="default"
-                size="medium"
-                disabled={
-                  isPublishing || editingPublishedRuleIdTrimmed.length === 0
-                }
-                onClick={() => {
-                  router.push(
-                    createFlowStepPathAfterStrippingReviewReturn(
-                      reviewReturnTarget ?? "completed",
-                      searchParams,
-                    ),
-                  );
-                }}
-              >
-                {
-                  create.reviewAndComplete.confirmStakeholders.managePublished
-                    .footerDone
-                }
-              </Button>
             ) : currentStep === "confirm-stakeholders" ? (
               // One row with Back from 360 up. The margin takes back the footer's
               // gap, which "Finish without inviting" needs for its own padding.
               <div className="flex flex-wrap items-center justify-end gap-x-1 gap-y-3 max-md:-ml-[var(--space-300)] min-[390px]:gap-x-3">
-                <Button
-                  buttonType="ghost"
-                  palette="default"
-                  size="small"
-                  className={CREATE_FLOW_SMALL_FOOTER_BUTTON_CLASS}
-                  disabled={
-                    !sessionResolved ||
-                    !draftRead ||
-                    (isPublishing && !skippingInvites)
-                  }
-                  loading={isPublishing && skippingInvites}
-                  onClick={() => {
-                    setSkippingInvites(true);
-                    void handleFinalize({ skipInvites: true });
-                  }}
-                >
-                  {isPublishing && skippingInvites
-                    ? create.reviewAndComplete.publish.publishButtonPublishing
-                    : create.reviewAndComplete.confirmStakeholders
-                        .finishWithoutInviting}
-                </Button>
+                {isInvitingToRule ? (
+                  isInvitingDone ? null : (
+                    <Button
+                      buttonType="ghost"
+                      palette="default"
+                      size="small"
+                      className={CREATE_FLOW_SMALL_FOOTER_BUTTON_CLASS}
+                      aria-disabled={isPublishing || undefined}
+                      onClick={() => {
+                        if (!isPublishing) backToFinishedRule();
+                      }}
+                    >
+                      {create.reviewAndComplete.confirmStakeholders.done}
+                    </Button>
+                  )
+                ) : (
+                  <Button
+                    buttonType="ghost"
+                    palette="default"
+                    size="small"
+                    className={CREATE_FLOW_SMALL_FOOTER_BUTTON_CLASS}
+                    disabled={!sessionResolved || !draftRead}
+                    // Turned off it would be too gray to read during the send.
+                    aria-disabled={isPublishing || undefined}
+                    loading={isPublishing && skippingInvites}
+                    loadingText={
+                      create.reviewAndComplete.publish.publishButtonPublishing
+                    }
+                    onClick={() => {
+                      if (isPublishing) return;
+                      setSkippingInvites(true);
+                      void handleFinalize({ skipInvites: true });
+                    }}
+                  >
+                    {
+                      create.reviewAndComplete.confirmStakeholders
+                        .finishWithoutInviting
+                    }
+                  </Button>
+                )}
                 <Button
                   buttonType="filled"
                   palette="default"
@@ -1736,12 +1946,18 @@ function CreateFlowLayoutContent({
                     (isPublishing && skippingInvites)
                   }
                   loading={isPublishing && !skippingInvites}
-                  onClick={sendInvitations}
+                  loadingText={
+                    create.reviewAndComplete.confirmStakeholders.sending
+                  }
+                  onClick={() => {
+                    if (!isInvitingDone) {
+                      sendInvitations();
+                      return;
+                    }
+                    backToFinishedRule();
+                  }}
                 >
-                  {isPublishing && !skippingInvites
-                    ? create.reviewAndComplete.publish.publishButtonPublishing
-                    : create.reviewAndComplete.confirmStakeholders
-                        .sendInvitations}
+                  <SendInvitesLabel list={inviteList} isDone={isInvitingDone} />
                 </Button>
               </div>
             ) : nextStep || isFinalReviewLike ? (
@@ -1762,6 +1978,7 @@ function CreateFlowLayoutContent({
                     state.communityContext,
                   )
                 }
+                {...(isEditRuleStep ? {} : openingBy("main"))}
                 onClick={() => {
                   if (isEditRuleStep) {
                     void handleFinalize();
@@ -1769,7 +1986,7 @@ function CreateFlowLayoutContent({
                   }
                   if (currentStep === "final-review") {
                     if (isFinalReviewContinueBlocked(state)) return;
-                    goToNextStep();
+                    open("main", goToNextStep);
                     return;
                   }
                   markAttempted();
@@ -1790,19 +2007,6 @@ function CreateFlowLayoutContent({
                   ) {
                     return;
                   }
-                  if (returnToCard) {
-                    returnToCard({ keep: true });
-                    return;
-                  }
-                  if (reviewReturnTarget) {
-                    router.push(
-                      createFlowStepPathAfterStrippingReviewReturn(
-                        reviewReturnTarget,
-                        searchParams,
-                      ),
-                    );
-                    return;
-                  }
                   // Pressed before the stored draft is on the page.
                   const early = readAnonymousCreateFlowStateUntracked();
                   const savedStep =
@@ -1811,8 +2015,14 @@ function CreateFlowLayoutContent({
                     createFlowStateHasAnswers(early)
                       ? draftStepToContinue(early)
                       : draftStep;
-                  if (savedStep) router.push(createFlowStepPath(savedStep));
-                  else goToNextStep();
+                  open("main", () => {
+                    if (returnToCard) returnToCard({ keep: true });
+                    else if (reviewReturnTarget) {
+                      returnToReview(reviewReturnTarget);
+                    } else if (savedStep) {
+                      router.push(createFlowStepPath(savedStep));
+                    } else goToNextStep();
+                  });
                 }}
               >
                 {currentStep === "final-review"
@@ -1830,37 +2040,29 @@ function CreateFlowLayoutContent({
           }
           backLabel={isEditRuleStep ? footer.cancelEdit : undefined}
           backDisabled={isPublishing}
-          smallBackOnPhones={
-            currentStep === "confirm-stakeholders" &&
-            !isConfirmStakeholdersManagePublished
-          }
+          isBackReadable={currentStep === "confirm-stakeholders"}
+          smallBackOnPhones={currentStep === "confirm-stakeholders"}
           onBackClick={
             isEditRuleStep
               ? cancelEdit
               : isCreateTemplatesPickerRoute
-              ? () => {
-                  router.push(CREATE_ROUTES.review);
-                }
+              ? goBack(() => router.push(CREATE_ROUTES.review))
               : isTemplateReviewRoute
-              ? () =>
+              ? goBack(() =>
                   router.push(
                     templateReviewFooterBackToCreateReview
                       ? CREATE_ROUTES.review
                       : readStoredTemplateReviewBackTarget(),
-                  )
+                  ),
+                )
               : returnToCard
-                ? () => returnToCard({ keep: false })
+                ? goBack(() => returnToCard({ keep: false }))
+              : isInvitingToRule
+                ? backToFinishedRule
               : reviewReturnTarget
-                ? () => {
-                    router.push(
-                      createFlowStepPathAfterStrippingReviewReturn(
-                        reviewReturnTarget,
-                        searchParams,
-                      ),
-                    );
-                  }
+                ? goBack(() => returnToReview(reviewReturnTarget))
                 : canGoBack()
-                  ? goToPreviousStep
+                  ? goBack(goToPreviousStep)
                   : undefined
           }
         />

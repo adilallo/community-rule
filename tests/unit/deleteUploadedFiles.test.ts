@@ -4,8 +4,6 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("../../lib/server/db", () => ({ prisma: {} }));
-
 import { logger } from "../../lib/logger";
 import { deleteDiskFilesForUploadIds } from "../../lib/server/uploads/deleteUploadedFiles";
 

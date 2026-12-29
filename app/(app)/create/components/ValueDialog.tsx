@@ -21,6 +21,7 @@ import type { CreateModalBodyProps } from "../../../components/modals/Create/Cre
 import { useMessages } from "../../../contexts/MessagesContext";
 import { useAskBeforeClosing } from "../../../hooks/useAskBeforeClosing";
 import type { ModalHeaderMenuItem } from "../../../components/modals/ModalHeader/ModalHeader.types";
+import { isEarlierValueText } from "../../../../lib/create/earlierLibraryWords";
 import type { CoreValueDetailEntry } from "../types";
 import ModalTextAreaField from "./ModalTextAreaField";
 import { ValueDialogStepCard } from "./ValueDialogStepCard";
@@ -38,8 +39,8 @@ export type ValueDialogProps = {
   draft: CoreValueDetailEntry;
   onDraftChange: (_next: CoreValueDetailEntry) => void;
   generateDraft?: CoreValueDetailEntry;
-  /** Meanings Generate draft inserted before the library changed them. */
-  earlierMeanings?: readonly string[];
+  /** Tells words Generate draft inserted before the library changed them. */
+  libraryId?: string | null;
   onClose: () => void;
   onConfirm: () => void;
   onDeselect?: () => void;
@@ -60,7 +61,7 @@ function ValueDialogComponent({
   draft,
   onDraftChange,
   generateDraft,
-  earlierMeanings,
+  libraryId = null,
   onClose,
   onConfirm,
   onDeselect,
@@ -170,7 +171,9 @@ function ValueDialogComponent({
           onChange={(words) => onDraftChange({ ...draft, [step]: words })}
           placeholder={t.placeholder}
           generateDraftText={generateDraft?.[step]}
-          earlierDraftTexts={isMeaning ? earlierMeanings : undefined}
+          isEarlierDraftText={(words) =>
+            isEarlierValueText(libraryId, step, words)
+          }
           generateDraftLabel={draftField.generateDraft}
           generateDraftHint={t.generateDraftHint}
           filledHint={t.filledHint}

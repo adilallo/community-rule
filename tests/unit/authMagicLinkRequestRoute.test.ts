@@ -38,6 +38,8 @@ vi.mock("../../lib/server/mail", () => ({
 
 vi.mock("../../lib/server/rateLimit", () => ({
   rateLimitCoolingDown: () => false,
+  rateLimitHits: () => ({ ok: true }),
+  rateLimitHitsCheck: () => ({ ok: true }),
   rateLimitKey: () => ({ ok: true }),
   rateLimitRelease: () => {},
 }));

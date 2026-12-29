@@ -9,7 +9,7 @@ import {
   setTransferPendingFlag,
 } from "../../app/(app)/create/utils/anonymousDraftStorage";
 import type { CreateFlowState } from "../../app/(app)/create/types";
-import { useCommunityAvatarUpload } from "../../app/(app)/create/hooks/useCommunityAvatarUpload";
+import { useCommunityLogoUpload } from "../../app/(app)/create/context/CommunityLogoUploadContext";
 import {
   deleteServerDraft,
   fetchAuthSession,
@@ -348,9 +348,9 @@ describe("the first step with a draft", () => {
     });
 
     it("keeps a logo that is still uploading off the new Rule", async () => {
-      let upload!: ReturnType<typeof useCommunityAvatarUpload>;
+      let upload!: ReturnType<typeof useCommunityLogoUpload>;
       function Upload() {
-        const hook = useCommunityAvatarUpload();
+        const hook = useCommunityLogoUpload();
         useEffect(() => {
           upload = hook;
         });
@@ -373,21 +373,16 @@ describe("the first step with a draft", () => {
         </CreateFlowLayoutClient>,
       );
       await heading("Oak Court");
-      let uploading: Promise<void> | undefined;
-      await act(async () => {
-        uploading = upload.handleFileChange({
-          target: { files: [logo], value: "" },
-        } as never);
-      });
+      await act(async () => upload.start(logo));
 
       await userEvent.click(await button(copy.startNew));
       await agree();
       expect(await heading(copy.title)).toBeInTheDocument();
       await act(async () => {
         finish();
-        await uploading;
+        await upload.settled();
       });
-      expect(upload.displaySrc).toBeNull();
+      expect(upload.status.kind).toBe("idle");
       expect(stored()?.communityAvatarUrl).toBeUndefined();
     });
 

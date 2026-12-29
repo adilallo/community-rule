@@ -3,6 +3,7 @@ import {
   buildAppliedTemplateCreateFlowState,
   buildCoreValuesPrefillFromTemplateBody,
   buildTemplateCustomizePrefill,
+  communityAnswersFromState,
   templatePresetDetailsFromPrefill,
 } from "../../lib/create/applyTemplatePrefill";
 import { methodSectionsPinsForHydratedSelections } from "../../lib/create/publishedDocumentToCreateFlowState";
@@ -109,6 +110,58 @@ describe("buildTemplateCustomizePrefill", () => {
     // Unmatched presets should still appear, as unselected, so the screen
     // renders the full chip list (the select screen reads the snapshot as-is).
     expect(snapshot.length).toBeGreaterThan(selectedRows.length);
+  });
+
+  it("keeps Leadership's place and words when a template body names it", () => {
+    const [retired] = coreValuesMessages.retiredValues;
+    const state = buildAppliedTemplateCreateFlowState({
+      slug: "not-a-known-template",
+      body: {
+        sections: [
+          {
+            categoryName: "Values",
+            entries: ["Localism", "Leadership", "Labor rights"].map(
+              (title) => ({ title, body: "" }),
+            ),
+          },
+        ],
+      },
+      mode: "customize",
+      identity: { title: "Garden coop" },
+    });
+    expect(state.selectedCoreValueIds).toEqual([
+      coreValuePresetId("Labor rights"),
+      retired.id,
+      coreValuePresetId("Localism"),
+    ]);
+
+    const finished = buildPublishPayload(state);
+    if (!finished.ok) throw new Error("This Rule must finish");
+    const values = finished.document.coreValues as Array<{
+      label: string;
+      meaning: string;
+      signals: string;
+    }>;
+    expect(values.map(({ label }) => label)).toEqual([
+      "Labor rights",
+      "Leadership",
+      "Localism",
+    ]);
+    expect(values[1]).toMatchObject({
+      meaning: retired.meaning,
+      signals: retired.signals,
+    });
+  });
+
+  it("does not offer Leadership when a template body leaves it out", () => {
+    const { coreValuesChipsSnapshot } = buildTemplateCustomizePrefill({
+      sections: [
+        { categoryName: "Values", entries: [{ title: "Localism", body: "" }] },
+      ],
+    });
+    expect(coreValuesChipsSnapshot).toHaveLength(
+      coreValuesMessages.values.length,
+    );
   });
 
   it("preserves bespoke template values as custom chip rows", () => {
@@ -324,6 +377,21 @@ describe("buildAppliedTemplateCreateFlowState", () => {
     expect(seeded.selectedMaturityIds).toEqual(["forming"]);
     expect(seeded.selectedCommunitySizeIds).toEqual(["thirteenToOneHundred"]);
     expect(seeded.setupTraits).toEqual({ employer: true });
+  });
+
+  it("keeps the people to invite and the message to them", () => {
+    const answers = {
+      stakeholderEmails: ["rosa@example.org"],
+      inviteMessage: "We meet Sunday.",
+    };
+    expect(
+      buildAppliedTemplateCreateFlowState({
+        slug: "mutual-aid-mondays",
+        body: { sections: [] },
+        mode: "customize",
+        identity: communityAnswersFromState(answers),
+      }),
+    ).toMatchObject(answers);
   });
 });
 

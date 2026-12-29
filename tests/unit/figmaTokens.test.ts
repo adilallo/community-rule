@@ -31,10 +31,11 @@ describe("Figma tokens", () => {
     expect(decl("--color-border-invert-secondary")).toContain("gray-100");
     expect(decl("--color-border-invert-tertiary")).toContain("gray-300");
     expect(decl("--color-border-default-control")).toContain("gray-400");
+    expect(decl("--color-border-default-field")).toBe("#636363");
     expect(decl("--shadow-focus-default")).toContain("gray-900");
     expect(decl("--shadow-focus-invert")).toContain("gray-000");
-    expect(decl("--shadow-minimal-shadow")).toBe("0 0 15px rgb(0 8 51 / 10%)");
-    expect(decl("--shadow-light")).toBe("0 0 12px rgb(254 252 201 / 20%)");
+    expect(decl("--shadow-minimal-shadow")).toBe("0 0 15px 0 rgb(0 8 51 / 10%)");
+    expect(decl("--shadow-light")).toBe("0 0 12px 0 rgb(254 252 201 / 20%)");
     expect(css).not.toMatch(/--color-[a-z0-9-]+-light:/);
     expect(css).not.toContain("--font-mono");
     expect(css).not.toContain("--measures-radius-");

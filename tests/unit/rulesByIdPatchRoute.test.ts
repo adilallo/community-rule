@@ -6,6 +6,13 @@ const findUniqueMock = vi.fn();
 const updateMock = vi.fn();
 const getSessionUserMock = vi.fn();
 const browserHoldsClaimForHashMock = vi.fn();
+const uploadFindUniqueMock = vi.fn();
+/** What the route sees inside its transaction. */
+const tx = {
+  $executeRaw: vi.fn(async () => 1),
+  publishedRule: { update: (...args: unknown[]) => updateMock(...args) },
+  upload: { findUnique: (...args: unknown[]) => uploadFindUniqueMock(...args) },
+};
 
 vi.mock("../../lib/server/env", () => ({
   isDatabaseConfigured: () => isDatabaseConfiguredMock(),
@@ -14,11 +21,9 @@ vi.mock("../../lib/server/env", () => ({
 
 vi.mock("../../lib/server/db", () => ({
   prisma: {
-    $executeRaw: async () => 1,
-    $transaction: (writes: unknown[]) => Promise.all(writes),
+    $transaction: (work: (_client: typeof tx) => Promise<unknown>) => work(tx),
     publishedRule: {
       findUnique: (...args: unknown[]) => findUniqueMock(...args),
-      update: (...args: unknown[]) => updateMock(...args),
     },
   },
 }));
@@ -53,6 +58,8 @@ beforeEach(() => {
   isDatabaseConfiguredMock.mockReset();
   findUniqueMock.mockReset();
   updateMock.mockReset();
+  uploadFindUniqueMock.mockReset();
+  tx.$executeRaw.mockClear();
   getSessionUserMock.mockReset();
   browserHoldsClaimForHashMock.mockReset();
   vi.mocked(linkUploadsToRule).mockClear();
@@ -137,6 +144,43 @@ describe("PATCH /api/rules/[id]", () => {
           communityLocation: null,
         }),
       }),
+    );
+  });
+
+  it.each([
+    ["leaves out a logo whose file is gone, and says so", null],
+    ["keeps a logo that is there", { id: "file" }],
+  ])("%s", async (_name, file) => {
+    isDatabaseConfiguredMock.mockReturnValue(true);
+    findUniqueMock.mockResolvedValueOnce({ id: "r1", userId: "user-1" });
+    uploadFindUniqueMock.mockResolvedValueOnce(file);
+    const communityAvatarUrl =
+      "/api/uploads/11111111-1111-4111-8111-111111111111";
+    const res = await PATCH(
+      new NextRequest("https://x.test/api/rules/r1", {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          ...patchBody,
+          document: { ...patchBody.document, communityAvatarUrl },
+        }),
+      }),
+      makeContext("r1"),
+    );
+    expect(await res.json()).toEqual(
+      file ? { ok: true } : { ok: true, logoRemoved: true },
+    );
+    const document = {
+      ...patchBody.document,
+      ...(file ? { communityAvatarUrl } : {}),
+    };
+    expect(updateMock.mock.calls[0][0].data.document).toEqual(document);
+    expect(linkUploadsToRule).toHaveBeenCalledWith(
+      expect.objectContaining({ document }),
+    );
+    // Without the lock first, the file can go between the look and the save.
+    expect(tx.$executeRaw.mock.invocationCallOrder[0]).toBeLessThan(
+      uploadFindUniqueMock.mock.invocationCallOrder[0],
     );
   });
 

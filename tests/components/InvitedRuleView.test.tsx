@@ -78,7 +78,7 @@ describe("InvitedRuleView", () => {
     ).toBeInTheDocument();
     expect(
       screen.getByText(
-        "Only maya@example.com can edit this Rule. To suggest a change, come to the next meeting.",
+        "Only maya@example.com can edit this Rule. To suggest a change, write to that address or bring it to your next meeting.",
       ),
     ).toBeInTheDocument();
     expect(
@@ -104,22 +104,29 @@ describe("InvitedRuleView", () => {
       screen.getByText(/has not said yet when it agreed to this Rule\.$/),
     ).toBeInTheDocument();
     expect(
-      screen.queryByRole("button", { name: "Add when you agreed" }),
+      screen.queryByRole("button", { name: "Add the date you agreed" }),
     ).not.toBeInTheDocument();
   });
 
-  it("shows the owner's words on how to suggest a change", () => {
+  it("names nobody to write to when no address is known", () => {
     render(
-      <InvitedRuleView
-        {...baseProps}
-        document={{ ...document, howToSuggestChanges: "Give Maya $& a note" }}
-      />,
+      <InvitedRuleView {...baseProps} inviterEmail={null} ownerEmail={null} />,
     );
     expect(
       screen.getByText(
-        "Only maya@example.com can edit this Rule. To suggest a change: Give Maya $& a note.",
+        "Only the person who made it can edit it. To suggest a change, bring it to your next meeting.",
       ),
     ).toBeInTheDocument();
+  });
+
+  it("keeps words an older Rule stored on suggesting changes to itself", () => {
+    render(
+      <InvitedRuleView
+        {...baseProps}
+        document={{ ...document, howToSuggestChanges: "Give Maya a note" }}
+      />,
+    );
+    expect(screen.queryByText(/Give Maya a note/)).not.toBeInTheDocument();
   });
 
   it("says anyone with the link can read it when the share link is on", () => {
@@ -155,7 +162,7 @@ describe("InvitedRuleView", () => {
       screen.getByText("Show of hands at the April meeting."),
     ).toBeInTheDocument();
     expect(
-      screen.queryByRole("button", { name: "Add when you agreed" }),
+      screen.queryByRole("button", { name: "Add the date you agreed" }),
     ).not.toBeInTheDocument();
   });
 

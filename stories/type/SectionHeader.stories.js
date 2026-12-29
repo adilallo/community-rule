@@ -23,10 +23,6 @@ export default {
   argTypes: {
     title: { control: { type: "text" } },
     subtitle: { control: { type: "text" } },
-    hasSmallPhoneText: {
-      control: { type: "boolean" },
-      description: "Keeps the smaller phone text up to 639 (Rule Stack)",
-    },
   },
   tags: ["autodocs"],
 };
@@ -35,14 +31,6 @@ export const Default = {
   args: {
     title: home.cardSteps.title,
     subtitle: home.cardSteps.subtitle,
-  },
-};
-
-export const HasSmallPhoneText = {
-  args: {
-    title: home.ruleStack.title,
-    subtitle: home.ruleStack.subtitle,
-    hasSmallPhoneText: true,
   },
 };
 

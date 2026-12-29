@@ -11,6 +11,7 @@ import {
   resolveScaleChipId,
   resolveSizeChipId,
 } from "./communityChipIds";
+import { withoutHowToSuggestChanges } from "./howToSuggestChanges";
 import { migrateSavedDeckIds } from "./idAliases";
 
 /** Legacy `currentStep` values mapped to the current `CreateFlowStep` id. */
@@ -84,13 +85,14 @@ function migrateCommunityChips(state: CreateFlowState): CreateFlowState {
 /**
  * Normalizes parsed draft JSON before merging into create-flow context.
  * Renames deprecated step ids and remaps deck and chip ids from before the remake.
+ * Words on how to suggest changes were for the Rule, not a message, so they go.
  */
 export function migrateLegacyCreateFlowState(
   raw: Record<string, unknown> | null | undefined,
 ): CreateFlowState {
   if (!raw || typeof raw !== "object") return {};
   const step = raw.currentStep;
-  let state = raw as CreateFlowState;
+  let state = withoutHowToSuggestChanges(raw) as CreateFlowState;
   if (typeof step === "string") {
     const next = LEGACY_CREATE_FLOW_STEP_RENAMES[step];
     if (next !== undefined) {

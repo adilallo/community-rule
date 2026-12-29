@@ -56,7 +56,7 @@ describe("ContentLockup", () => {
     );
     expect(
       screen.getByText("Help your community make important decisions."),
-    ).toHaveClass("text-small-paragraph", "md:text-large-paragraph");
+    ).toHaveClass("body-text");
   });
 
   it.each([
@@ -120,17 +120,21 @@ describe("ContentLockup", () => {
       />,
     );
 
-    expect(
-      screen.getByRole("heading", { name: "Still have questions?" }).tagName,
-    ).toBe("H2");
+    const title = screen.getByRole("heading", {
+      name: "Still have questions?",
+    });
+    expect(title.tagName).toBe("H2");
+    expect(title).toHaveClass("section-title");
     expect(
       screen.queryByRole("heading", {
         name: "Get answers from an experienced organizer",
       }),
     ).not.toBeInTheDocument();
-    expect(
-      screen.getByText("Get answers from an experienced organizer").tagName,
-    ).toBe("P");
+    const subtitle = screen.getByText(
+      "Get answers from an experienced organizer",
+    );
+    expect(subtitle.tagName).toBe("P");
+    expect(subtitle).toHaveClass("body-text", "mx-auto");
   });
 
   it("stacks hero titleContent and wraps about titleContent", () => {
@@ -183,9 +187,9 @@ describe("ContentLockup", () => {
     );
 
     expect(screen.getAllByRole("heading")).toHaveLength(1);
-    expect(
-      screen.getByText("Find answers to your questions.").tagName,
-    ).toBe("P");
+    expect(screen.getByText("Find answers to your questions.").tagName).toBe(
+      "P",
+    );
   });
 
   it("renders the title as h2 when headingLevel is h2", () => {

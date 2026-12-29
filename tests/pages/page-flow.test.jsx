@@ -40,7 +40,7 @@ describe("Page Flow Integration", () => {
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
     expect(
       screen.getByText(
-        "Settle four things early. Agree how you talk, who belongs, how you decide and what happens when you disagree. Write yours down together.",
+        "Settle four things early. Agree how you talk, who belongs, how you decide and what happens when you disagree. Write your answers down together.",
       ),
     ).toBeInTheDocument();
     const ctaButtons = screen.getAllByRole("link", {

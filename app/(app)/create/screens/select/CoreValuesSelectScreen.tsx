@@ -18,6 +18,7 @@ import {
   matchCoreValues,
 } from "../../../../../lib/create/coreValueSearch";
 import { useCreateFlow } from "../../context/CreateFlowContext";
+import { useShownAfterDialog } from "../../hooks/useShownAfterDialog";
 import { useAsyncConfirm } from "../../../../hooks/useAsyncConfirm";
 import { useBeforeUnloadGuard } from "../../../../hooks/useBeforeUnloadGuard";
 import type { CoreValueDetailEntry } from "../../types";
@@ -36,7 +37,7 @@ import {
   putBackCoreValueInDraft,
 } from "../../../../../lib/create/coreValueChipFacet";
 import { duplicateMethodCardTitle } from "../../../../../lib/create/duplicateMethodCardModalDraft";
-import { earlierValueMeanings } from "../../../../../lib/create/earlierLibraryWords";
+import { isRetiredCoreValue } from "../../../../../lib/create/savedCoreValues";
 import {
   buildMethodCardWizardInitialValues,
   coreValueDetailsFromWizardFieldBlocks,
@@ -102,8 +103,12 @@ export function CoreValuesSelectScreen() {
   const cv = m.create.customRule.coreValues;
   const modalKebabMenu = m.create.customRule.modalKebabMenu;
   const presets = useMemo(
-    () => normalizeCoreValuePresets(cv.values as CoreValuePresetJson[]),
-    [cv.values],
+    () =>
+      normalizeCoreValuePresets([
+        ...cv.values,
+        ...cv.retiredValues,
+      ] as CoreValuePresetJson[]),
+    [cv.values, cv.retiredValues],
   );
 
   const { requestConfirm, confirmDialog } = useAsyncConfirm();
@@ -125,7 +130,11 @@ export function CoreValuesSelectScreen() {
       presets,
       state.coreValuesChipsSnapshot,
       state.selectedCoreValueIds,
-    ).filter((option) => option.state !== "custom");
+    ).filter(
+      (option) =>
+        option.state !== "custom" &&
+        (option.state === "selected" || !isRetiredCoreValue(option.id)),
+    );
     const presetIds = new Set(presets.map((preset) => preset.id));
     const ordered = [
       ...options.filter((option) => !presetIds.has(option.id)),
@@ -165,6 +174,10 @@ export function CoreValuesSelectScreen() {
   const [customizedPending, setCustomizedPending] = useState(false);
   const [field, setField] = useState<CoreValuesField | null>(null);
   const [fieldText, setFieldText] = useState("");
+  const shownOptions = useShownAfterDialog(
+    coreValueOptions,
+    activeModalChipId !== null,
+  );
   const closeField = () => {
     setField(null);
     setFieldText("");
@@ -177,7 +190,7 @@ export function CoreValuesSelectScreen() {
 
   // No dependencies: the new chip is there only once the draft has it.
   useEffect(() => {
-    if (!focusAfterRef.current || activeModalChipId) return;
+    if (!focusAfterRef.current || shownOptions !== coreValueOptions) return;
     findChip(focusAfterRef.current)?.focus();
     focusAfterRef.current = null;
   });
@@ -490,19 +503,19 @@ export function CoreValuesSelectScreen() {
     ],
   );
 
-  const pickedCount = coreValueOptions.filter(
+  const pickedCount = shownOptions.filter(
     (option) => option.state === "selected",
   ).length;
   const atSelectionLimit = pickedCount >= MAX_SELECTED_CORE_VALUES;
   const visibleOptions =
     field === "search"
-      ? matchCoreValues(coreValueOptions, fieldText)
-      : coreValueOptions;
+      ? matchCoreValues(shownOptions, fieldText)
+      : shownOptions;
   const typedName = fieldText.trim().replace(/\s+/g, " ");
   const canAddTyped =
     field === "search" &&
     typedName !== "" &&
-    !findCoreValueByName(coreValueOptions, typedName);
+    !findCoreValueByName(shownOptions, typedName);
 
   const kebabMenuItems = useMemo(() => {
     if (!modalSession || !activeModalChipId) return [];
@@ -637,7 +650,7 @@ export function CoreValuesSelectScreen() {
         draft={draft}
         onDraftChange={handleDraftChange}
         generateDraft={getPresetTexts(activeModalChipId)}
-        earlierMeanings={earlierValueMeanings(activeModalChipId)}
+        libraryId={activeModalChipId}
         onClose={handleModalDismiss}
         onConfirm={handleModalConfirm}
         onDeselect={

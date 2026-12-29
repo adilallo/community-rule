@@ -119,8 +119,8 @@ describe("FeatureGrid (behavioral tests)", () => {
   it("uses Figma responsive typography on the feature lockup", () => {
     render(<FeatureGrid title="Test Title" subtitle="Test Subtitle" />);
     const title = screen.getByRole("heading", { name: "Test Title" });
-    expect(title.closest('[class*="content-lockup-s"]')).toHaveClass(
-      "md:content-lockup-m",
+    expect(title.closest('[class*="content-lockup-m"]')).toHaveClass(
+      "md:content-lockup-l",
     );
     expect(screen.getByText("Test Subtitle").tagName).toBe("P");
   });

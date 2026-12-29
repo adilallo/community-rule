@@ -30,6 +30,15 @@ function OpenLogin() {
   );
 }
 
+const networkFull = (retryAfterMs: number) =>
+  Response.json(
+    {
+      error: { code: "rate_limited", message: "Too many requests" },
+      details: { retryAfterMs, limit: "network" },
+    },
+    { status: 429 },
+  );
+
 let reply: () => Promise<Response>;
 
 beforeEach(() => {
@@ -89,6 +98,18 @@ describe("Log in dialog", () => {
           { status: 429 },
         ),
       words: copy.errors.rateLimited.replace("{seconds}", "45"),
+    },
+    {
+      name: "the whole network asks for links too fast",
+      answer: async () => networkFull(45_000),
+      words:
+        "Many people on this network asked for a link just now. Try again in 45 seconds.",
+    },
+    {
+      name: "the network has used up its hour",
+      answer: async () => networkFull(1_790_000),
+      words:
+        "Many people on this network asked for a link just now. Try again in 30 minutes.",
     },
   ])(
     "says under the field, once and inside the dialog, that $name",

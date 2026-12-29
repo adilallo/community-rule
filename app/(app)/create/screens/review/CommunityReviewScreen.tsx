@@ -32,7 +32,7 @@ function focusOpener(part: CommunityCardPart) {
     document.querySelector<HTMLElement>(
       `[id^="${communityCardOpenerId(`${row}:` as CommunityCardPart)}"]`,
     );
-  opener?.focus();
+  opener?.focus({ preventScroll: true });
 }
 
 /** Create Community review. Figma: "Review" (19706:12135, card 26763:422224) */

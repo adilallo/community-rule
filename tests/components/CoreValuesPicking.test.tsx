@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  act,
   cleanup,
   fireEvent,
   screen,
@@ -8,6 +9,7 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import "@testing-library/jest-dom/vitest";
+import { mockReducedMotion } from "../utils/reducedMotion";
 import { renderWithProviders } from "../utils/test-utils";
 import { CreateFlowProvider } from "../../app/(app)/create/context/CreateFlowContext";
 import {
@@ -269,6 +271,30 @@ describe("After the dialog", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("fills the chip and changes the count together, once the dialog is closed", async () => {
+    mockReducedMotion(false);
+    openValues();
+    const dialog = await openValue("Accountability");
+    vi.useFakeTimers();
+    try {
+      fireEvent.click(
+        within(dialog).getByRole("button", { name: "Add to Rule" }),
+      );
+      const chip = screen.getByRole("button", { name: "Accountability" });
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      expect(chip).toHaveAttribute("aria-pressed", "false");
+      expect(screen.getByText("0 of 6 picked")).toBeInTheDocument();
+
+      act(() => vi.advanceTimersByTime(100));
+      expect(chip).toHaveAttribute("aria-pressed", "true");
+      expect(chip).toHaveClass("motion-change");
+      expect(screen.getByText("1 of 6 picked")).toHaveClass("motion-fade");
+    } finally {
+      vi.useRealTimers();
+      mockReducedMotion(true);
+    }
+  });
+
   it("keeps the typed name when a new value is cancelled", async () => {
     openValues();
     await userEvent.click(
@@ -466,7 +492,7 @@ describe("Undo after Deselect", () => {
       await deselect(name);
       expect(screen.getByText("2 of 6 picked")).toBeInTheDocument();
       expect(
-        screen.getByText(`${name} is out of your Rule.`),
+        screen.getByText(`${name} was removed from your Rule.`),
       ).toBeInTheDocument();
 
       await press("Undo");
@@ -477,6 +503,27 @@ describe("Undo after Deselect", () => {
       await waitFor(() => expect(storedDraft()).toMatchObject(OWN));
     },
   );
+
+  it("puts back Leadership, which the list no longer offers", async () => {
+    const draft = {
+      selectedCoreValueIds: ["trust", "leadership", "agency"],
+      coreValueDetailsByChipId: {
+        leadership: { meaning: "We take turns.", signals: "" },
+      },
+    };
+    openValues(draft);
+    await screen.findByText("3 of 6 picked");
+    const before = valueNames();
+    await deselect("Leadership");
+    expect(valueNames()).toEqual(before.filter((name) => name !== "Leadership"));
+
+    await press("Undo");
+    expect(
+      screen.getByRole("button", { name: "Leadership", pressed: true }),
+    ).toHaveFocus();
+    expect(valueNames()).toEqual(before);
+    await waitFor(() => expect(storedDraft()).toMatchObject(draft));
+  });
 
   it("brings back words that were not saved, also after a reload", async () => {
     openValues(OWN);
@@ -550,10 +597,10 @@ describe("Undo after Deselect", () => {
     await deselect("Trust");
     await deselect("Agency");
     expect(
-      screen.queryByText("Trust is out of your Rule."),
+      screen.queryByText("Trust was removed from your Rule."),
     ).not.toBeInTheDocument();
     expect(
-      screen.getByText("Agency is out of your Rule."),
+      screen.getByText("Agency was removed from your Rule."),
     ).toBeInTheDocument();
     await press("Undo");
     await waitFor(() => expect(savedPicks()).toEqual(["own", "agency"]));

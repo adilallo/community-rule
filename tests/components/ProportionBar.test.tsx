@@ -80,8 +80,29 @@ describe("ProportionBar (behavioral tests)", () => {
     });
   });
 
+  const fills = () =>
+    Array.from(screen.getByRole("progressbar").children, (part) =>
+      Number(
+        (part.firstElementChild as HTMLElement).style.transform.match(
+          /^scaleX\((.+)\)$/,
+        )?.[1],
+      ),
+    );
+
   it("draws no fill until a part is done", () => {
-    const { container } = render(<ProportionBar progress="1-0" />);
-    expect(container.querySelectorAll("[style]")).toHaveLength(0);
+    render(<ProportionBar progress="1-0" />);
+    expect(fills()).toEqual([0, 0, 0]);
+  });
+
+  it("grows the same fills from one step to the next", () => {
+    const { rerender } = render(<ProportionBar progress="1-9" />);
+    const drawn = screen.getByRole("progressbar").innerHTML;
+    expect(fills()).toEqual([1, 0, 0]);
+
+    rerender(<ProportionBar progress="2-1" />);
+    expect(fills()[1]).toBeCloseTo(1 / 5);
+
+    rerender(<ProportionBar progress="1-9" />);
+    expect(screen.getByRole("progressbar").innerHTML).toBe(drawn);
   });
 });

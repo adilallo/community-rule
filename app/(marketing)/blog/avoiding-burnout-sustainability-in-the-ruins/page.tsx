@@ -16,22 +16,25 @@ const words = Golos_Text({ subsets: ["latin"], variable: "--font-golos" });
 export const metadata = zineMetadata("006");
 
 const DISPLAY = "font-[family-name:var(--font-darker)] font-black";
-const POSTER = `text-[length:calc(112*var(--px))] leading-[0.68] tracking-[-0.05em] ${DISPLAY}`;
-const H2 = `text-[length:calc(74*var(--px))] leading-[0.76] tracking-[-0.035em] lg:text-[length:calc(160*var(--px))] lg:leading-[0.72] lg:tracking-[-0.045em] ${DISPLAY}`;
-const H3 = `text-[40px] leading-8 tracking-[-0.035em] lg:text-[length:calc(66*var(--px))] lg:leading-[0.72] ${DISPLAY}`;
-const SUB = `text-[length:calc(36*var(--px))] leading-[0.82] lg:text-[length:calc(56*var(--px))] lg:leading-[0.8] ${DISPLAY}`;
+const POSTER = `text-[98px] min-[375px]:text-[112px] leading-[0.68] tracking-[-0.05em] ${DISPLAY}`;
+const H2 = `text-balance text-[74px] leading-[0.76] tracking-[-0.035em] lg:text-[length:calc(160*var(--px))] lg:leading-[0.72] lg:tracking-[-0.045em] ${DISPLAY}`;
+const H3 = `text-balance text-[40px] leading-8 tracking-[-0.035em] lg:text-[length:calc(66*var(--px))] lg:leading-[0.72] ${DISPLAY}`;
+const SUB = `text-[36px] leading-[0.82] lg:text-[length:calc(56*var(--px))] lg:leading-[0.8] ${DISPLAY}`;
 const NAME = `text-[25px] leading-[21.5px] tracking-[-0.024em] lg:text-[38px] lg:leading-[32.7px] ${DISPLAY}`;
 const SMALL_NAME = `text-[25px] leading-[22.5px] tracking-[-0.02em] lg:text-[34px] lg:leading-[30.6px] ${DISPLAY}`;
 const LABEL = `text-[27px] leading-[24.3px] tracking-[-0.02em] lg:text-[32px] lg:leading-[28.8px] ${DISPLAY}`;
-const NOTE = "text-[15px] leading-[21px] lg:text-[16px] lg:leading-[22.4px]";
-const CAPTION = "mt-3 text-[14px] leading-[20.3px]";
-const HEAD = `mb-2 text-[24px] leading-[21.6px] tracking-[-0.02em] ${DISPLAY}`;
+const NOTE =
+  "text-[15px] leading-[21px] max-lg:text-balance lg:text-[16px] lg:leading-[22.4px]";
+const CAPTION = "mt-3 text-[14px] leading-[20.3px] max-lg:text-balance";
+const HEAD = `mb-2 max-lg:text-balance text-[24px] leading-[21.6px] tracking-[-0.02em] ${DISPLAY}`;
 const TEXT = "flex flex-col gap-4 lg:gap-[17px]";
 const COLUMNS =
   "gap-y-6 lg:[&>div]:col-span-6 [&>div]:flex [&>div]:flex-col [&>div]:gap-4 lg:[&>div]:gap-[17px]";
 const SECTION = "pt-16 lg:pt-28";
 const RULED = "border-t-2 border-current last:border-b-2";
 const BAND = "bg-[#d85c56]";
+// Between the phone and 1280 the words keep one column of 520, in the middle.
+const MIDDLE = "md:max-lg:px-[calc(50cqw-260px)]";
 const LINK =
   "underline decoration-1 underline-offset-[0.2em] focus-visible:outline-2 focus-visible:outline-current";
 
@@ -41,8 +44,7 @@ const JOBS: { job: string; who: ReactNode }[] = [
     job: "Keys",
     who: (
       <>
-        whoever was
-        <br />
+        whoever was <br className="max-lg:hidden" />
         there that day.
       </>
     ),
@@ -51,8 +53,7 @@ const JOBS: { job: string; who: ReactNode }[] = [
     job: "Venmo",
     who: (
       <>
-        the one who paid first,
-        <br />
+        the one who paid first, <br className="max-lg:hidden" />
         from their own account.
       </>
     ),
@@ -62,8 +63,7 @@ const JOBS: { job: string; who: ReactNode }[] = [
     job: "Landlord",
     who: (
       <>
-        the one with
-        <br />
+        the one with <br className="max-lg:hidden" />
         the number.
       </>
     ),
@@ -72,20 +72,14 @@ const JOBS: { job: string; who: ReactNode }[] = [
 ];
 
 const STEPS: ReactNode[] = [
-  <>
-    Grow the <br className="lg:hidden" />
-    next people
-  </>,
+  "Grow the next people",
   "Write it down",
   <>
-    Grow as fast as <br />
+    Grow as fast as <br className="max-lg:hidden" />
     you can teach
   </>,
   "Money and time off",
-  <>
-    Set the <br className="lg:hidden" />
-    limits together
-  </>,
+  "Set the limits together",
   "The arithmetic",
 ];
 
@@ -94,8 +88,7 @@ const HOURS = [
     hours: "78",
     what: (
       <>
-        hours a week the
-        <br />
+        hours a week the <br className="max-lg:hidden" />
         mission takes.
       </>
     ),
@@ -104,8 +97,7 @@ const HOURS = [
     hours: "50",
     what: (
       <>
-        hours a week
-        <br />
+        hours a week <br className="max-lg:hidden" />
         the crew has.
       </>
     ),
@@ -114,8 +106,7 @@ const HOURS = [
     hours: "28",
     what: (
       <>
-        the difference, out
-        <br />
+        the difference, out <br className="max-lg:hidden" />
         of somebody’s body.
       </>
     ),
@@ -163,11 +154,21 @@ const QUESTIONS = [
   "Who is learning each one and where is it written down?",
   "How many hours does this crew have in a hard week?",
   "How many does the mission take?",
-  "Who do we bring in or what do we stop doing if the mission takes more?",
+  "If the mission takes more hours than the crew has, who do we bring in or what do we stop doing?",
   "What do we not do and when is the phone off?",
   "Who here could not afford to stop for a month and what would change that?",
-  "What is one thing that moves off the most loaded person before this meeting ends?",
+  "What is one thing we can take off the person carrying the most before this meeting ends?",
 ];
+
+function Column({
+  className = "",
+  children,
+}: {
+  className?: string;
+  children: ReactNode;
+}) {
+  return <ZineGrid className={`${MIDDLE} ${className}`}>{children}</ZineGrid>;
+}
 
 function Step({
   art,
@@ -183,7 +184,7 @@ function Step({
   children: ReactNode;
 }) {
   return (
-    <ZineGrid className="gap-y-6 lg:items-start">
+    <Column className="gap-y-6 lg:items-start">
       <ZineArt
         name={art}
         alt={alt}
@@ -205,7 +206,7 @@ function Step({
         <h3 className={`mb-3.5 lg:mb-6 ${H3}`}>{title}</h3>
         <div className={TEXT}>{children}</div>
       </div>
-    </ZineGrid>
+    </Column>
   );
 }
 
@@ -216,7 +217,9 @@ export default function NobodyIsTheGroup() {
       className={`${display.variable} ${words.variable} font-[family-name:var(--font-golos)] text-[16px] leading-[24.8px] text-[#121212] lg:text-[17px] lg:leading-[26.4px] [&_p>strong]:font-semibold`}
     >
       <div className="relative [--u:calc(100cqw/390)] lg:h-[calc(1010*var(--u))] lg:[--u:calc(100cqw/1280)]">
-        <div className="px-5 pt-[26px] md:px-10 lg:absolute lg:top-[calc(44*var(--u))] lg:left-[calc(64*var(--u))] lg:p-0">
+        <div
+          className={`px-5 pt-[26px] lg:absolute lg:top-[calc(44*var(--u))] lg:left-[calc(64*var(--u))] lg:p-0 ${MIDDLE}`}
+        >
           <h1
             className={`lg:text-[length:calc(282*var(--u))] lg:leading-[0.67] lg:tracking-[-0.055em] ${POSTER}`}
           >
@@ -225,7 +228,7 @@ export default function NobodyIsTheGroup() {
             Group
           </h1>
           <p
-            className={`mt-9 text-[length:calc(29*var(--px))] leading-[0.86] tracking-[-0.025em] lg:mt-[calc(64*var(--u))] lg:text-[length:calc(56*var(--u))] lg:leading-[0.8] ${DISPLAY}`}
+            className={`mt-9 text-[29px] leading-[0.86] tracking-[-0.025em] lg:mt-[calc(64*var(--u))] lg:text-[length:calc(56*var(--u))] lg:leading-[0.8] ${DISPLAY}`}
           >
             When a group has no
             <br />
@@ -247,18 +250,18 @@ export default function NobodyIsTheGroup() {
           first
         />
       </div>
-      <ZineGrid>
+      <Column>
         <p className={`lg:col-span-full ${CAPTION}`}>
           <strong>fig. 1.</strong> One chair at the bottom.
         </p>
-      </ZineGrid>
+      </Column>
 
-      <ZineGrid
+      <Column
         className={`gap-y-[34px] lg:grid-rows-[auto_1fr] lg:gap-y-[76px] ${SECTION}`}
       >
         <h2 className={`lg:col-span-7 ${H2}`}>
-          The boss <br />
-          moves <br />
+          The boss <br className="max-lg:hidden" />
+          moves <br className="max-lg:hidden" />
           indoors
         </h2>
         <figure className="lg:col-span-5 lg:col-start-8 lg:row-span-2 lg:row-start-1">
@@ -297,7 +300,7 @@ export default function NobodyIsTheGroup() {
             </a>
             .
           </p>
-          <p>
+          <p className="max-lg:mt-2">
             Ursula K. Le Guin wrote in{" "}
             <strong>The Carrier Bag Theory of Fiction</strong> that the hero and
             his spear have crowded out an older story. She called the hero’s
@@ -309,11 +312,11 @@ export default function NobodyIsTheGroup() {
             people carry everything, and everyone else thanks them for it.
           </p>
         </div>
-      </ZineGrid>
+      </Column>
 
-      <ZineGrid className="gap-y-[34px] pt-32 lg:pt-56">
+      <Column className="gap-y-[34px] pt-32 lg:pt-56">
         <h2 className={`lg:col-span-7 ${H2}`}>
-          It goes <br />
+          It goes <br className="max-lg:hidden" />
           like this
         </h2>
         <p className="lg:col-span-5 lg:col-start-8 lg:mt-5">
@@ -324,30 +327,30 @@ export default function NobodyIsTheGroup() {
           notices someone struggling ends up handling it, and then the next
           person who struggles, because now it is their job.
         </p>
-      </ZineGrid>
-      <ZineGrid className="mt-10">
+      </Column>
+      <Column className="mt-10">
         <figure className="lg:col-span-full">
-          <div className="flex items-center">
+          <div className="flex lg:items-center">
             <ZineArt
               name="006-six-chairs"
               alt="Six chairs balanced one on another. The one at the bottom is red."
               size={[280, 1040]}
               phone={[206, 697.3]}
-              className="-ml-5 w-[calc(206*var(--px))]! shrink-0 lg:ml-0 lg:w-[calc(280*var(--px))]!"
+              className="-ml-5 w-[206px]! shrink-0 lg:ml-0 lg:w-[calc(280*var(--px))]!"
             />
-            <ul className="-ml-[calc(14*var(--px))] lg:ml-[calc(60*var(--px))]">
+            <ul className="mt-11 -ml-5 min-[375px]:-ml-3.5 lg:mt-0 lg:ml-[calc(60*var(--px))]">
               {JOBS.map(({ job, who }) => (
                 <li
                   key={job}
-                  className="flex h-[calc(100*var(--px))] flex-col justify-center gap-y-2 lg:h-[calc(150*var(--px))]"
+                  className="flex h-[100px] flex-col justify-center gap-y-2 lg:h-[calc(150*var(--px))]"
                 >
                   <div className="lg:flex lg:items-baseline lg:gap-x-5">
                     <strong
-                      className={`block text-[length:calc(38*var(--px))] leading-[0.8] tracking-[-0.035em] lg:text-[length:calc(128*var(--px))] lg:leading-[0.6] lg:tracking-[-0.05em] ${DISPLAY}`}
+                      className={`block text-[27px] leading-[0.8] tracking-[-0.035em] min-[375px]:text-[38px] lg:text-[length:calc(128*var(--px))] lg:leading-[0.6] lg:tracking-[-0.05em] ${DISPLAY}`}
                     >
                       {job}
                     </strong>{" "}
-                    <span className="mt-2 block text-[15px] leading-[19.5px] lg:mt-0 lg:text-[19px] lg:leading-[24.7px]">
+                    <span className="mt-2 block text-[13px] leading-[1.3] text-balance min-[375px]:text-[15px] lg:mt-0 lg:text-[19px] lg:leading-[24.7px]">
                       {who}
                     </span>
                   </div>
@@ -355,12 +358,12 @@ export default function NobodyIsTheGroup() {
               ))}
             </ul>
           </div>
-          <figcaption className="mt-11 text-[14px] leading-[20.3px] lg:mt-20">
+          <figcaption className="mt-11 text-[14px] leading-[20.3px] max-lg:text-balance lg:mt-20">
             <strong>fig. 3.</strong> The jobs nobody calls jobs.
           </figcaption>
         </figure>
-      </ZineGrid>
-      <ZineGrid className={`mt-10 lg:mt-[84px] ${COLUMNS}`}>
+      </Column>
+      <Column className={`mt-10 lg:mt-[84px] ${COLUMNS}`}>
         <div>
           <p>
             None of these is a role, so there is no job to quit. Everyone would
@@ -401,12 +404,12 @@ export default function NobodyIsTheGroup() {
             a gamble, and the group ran fewer pickups.
           </p>
         </div>
-      </ZineGrid>
+      </Column>
 
       <div className={`mt-16 py-16 lg:mt-28 lg:py-28 ${BAND}`}>
-        <ZineGrid className="gap-y-[26px] lg:items-end">
+        <Column className="gap-y-[26px] lg:items-end">
           <p
-            className={`text-[length:calc(72*var(--px))] leading-[0.76] tracking-[-0.035em] lg:col-span-7 lg:text-[length:calc(178*var(--px))] lg:leading-[0.72] lg:tracking-[-0.05em] ${DISPLAY}`}
+            className={`text-[72px] leading-[0.76] tracking-[-0.035em] lg:col-span-7 lg:text-[length:calc(178*var(--px))] lg:leading-[0.72] lg:tracking-[-0.05em] ${DISPLAY}`}
           >
             Whoever is still in the room at ten o’clock decides.
           </p>
@@ -418,22 +421,21 @@ export default function NobodyIsTheGroup() {
               phone={[350, 350]}
             />
             <p
-              className={`absolute inset-0 flex items-center justify-center text-center text-[length:7.2cqw] leading-[0.85] tracking-[-0.035em] ${DISPLAY}`}
+              className={`absolute inset-x-[32%] top-[44%] text-center text-[25px] leading-[0.85] tracking-[-0.035em] lg:inset-0 lg:flex lg:items-center lg:justify-center lg:text-[length:7.2cqw] ${DISPLAY}`}
             >
               <span>
-                decided by
-                <br />
+                decided by <br className="max-lg:hidden" />
                 attrition
               </span>
             </p>
           </div>
-        </ZineGrid>
+        </Column>
       </div>
 
-      <ZineGrid className={`gap-y-[30px] ${SECTION}`}>
+      <Column className={`gap-y-[30px] ${SECTION}`}>
         <div className="lg:col-span-5">
           <h2 className={H2}>
-            What <br />
+            What <br className="max-lg:hidden" />
             to build
           </h2>
           <p className="mt-[34px] lg:mt-[76px]">
@@ -446,9 +448,9 @@ export default function NobodyIsTheGroup() {
           {STEPS.map((step, index) => (
             <li
               key={index}
-              className={`flex h-[68px] items-center justify-between gap-2 last:h-[70px] lg:h-[94px] lg:last:h-24 ${RULED}`}
+              className={`flex h-[68px] items-center justify-between gap-4 last:h-[70px] lg:gap-2 lg:h-[94px] lg:last:h-24 ${RULED}`}
             >
-              <span className={NAME}>{step}</span>
+              <span className={`text-balance ${NAME}`}>{step}</span>
               <ZineArt
                 name={`006-row-${STEPS.length - index}`}
                 alt=""
@@ -459,15 +461,17 @@ export default function NobodyIsTheGroup() {
             </li>
           ))}
         </ol>
-      </ZineGrid>
+      </Column>
       <figure className="mt-[94px] lg:mt-28">
         <ZineArt
           name="006-six-stacks"
           alt="Six stacks of chairs in a row, each shorter than the last. The final one is a single chair."
           size={[1280, 700]}
           phone={[390, 810]}
+          tablet={[768, 1595.1]}
+          small={[320, 664.6]}
         />
-        <ZineGrid>
+        <ZineGrid className="md:max-lg:px-5">
           <figcaption className={`lg:col-span-full lg:mt-4 ${CAPTION}`}>
             <strong>fig. 4.</strong> The stack comes down.
           </figcaption>
@@ -514,7 +518,7 @@ export default function NobodyIsTheGroup() {
           alt="A short stack, and one chair just taken down."
           title={
             <>
-              Grow as fast as <br />
+              Grow as fast as <br className="max-lg:hidden" />
               you can teach
             </>
           }
@@ -543,8 +547,9 @@ export default function NobodyIsTheGroup() {
             Every member has a life the group does not own, and people burn out
             fastest when they cannot afford to stop. In a volunteer-run group
             make sure nobody loses their own money. Pay costs back against
-            receipts and plan shifts around members’ paid work. A co-op should
-            pay wages a person can live on and paid leave beyond what the law
+            receipts and plan shifts around members’ paid work. A{" "}
+            <span className="max-lg:whitespace-nowrap">co-op</span> should pay
+            wages a person can live on and paid leave beyond what the law
             requires. It should also keep a reserve and write down how a member
             who leaves gets back their money in the co-op. All of that costs
             money, so the co-op’s prices go up and some work goes to a cheaper
@@ -578,9 +583,9 @@ export default function NobodyIsTheGroup() {
         </Step>
       </div>
 
-      <ZineGrid className="gap-y-[34px] pt-32 lg:pt-[220px]">
+      <Column className="gap-y-[34px] pt-32 lg:pt-[220px]">
         <h2 id="arithmetic" className={`lg:col-span-7 ${H2}`}>
-          The <br />
+          The <br className="max-lg:hidden" />
           arithmetic
         </h2>
         <div className={`lg:col-span-5 lg:col-start-8 ${TEXT}`}>
@@ -589,7 +594,7 @@ export default function NobodyIsTheGroup() {
             shows up in the first weeks. Nobody sleeps. That pace is a surge,
             and a crisis needs one. The trouble starts when a group tries to
             live inside the surge for years and treats the pace of the first
-            month as normal.
+            month <span className="max-lg:whitespace-nowrap">as normal.</span>
           </p>
           <p>
             Landlords keep raising rents and governments keep cutting services,
@@ -598,9 +603,9 @@ export default function NobodyIsTheGroup() {
             cuts. The need has no limit, and the crew in fig. 5 has fifty hours.
           </p>
         </div>
-      </ZineGrid>
-      <figure className="mt-10 lg:mt-20">
-        <ZineGrid className="gap-y-[33px] lg:items-center">
+      </Column>
+      <figure className="mt-[39px] min-[375px]:mt-10 md:mt-[43px] lg:mt-20">
+        <Column className="gap-y-8 min-[375px]:gap-y-[33px] md:gap-y-[35px] lg:items-center">
           <ZineArt
             name="006-trolley"
             alt="A stack of chairs on a trolley, one chair for every hour the mission takes. The hours the crew has are black. The rest are red and lean over."
@@ -609,28 +614,28 @@ export default function NobodyIsTheGroup() {
             className="lg:col-span-6"
           />
           <div className="lg:col-span-6 lg:col-start-7">
-            <dl className="flex flex-col gap-9 lg:gap-[55px]">
+            <dl className="flex flex-col gap-3.5 lg:gap-[55px]">
               {HOURS.map(({ hours, what }) => (
                 <div
                   key={hours}
-                  className="grid grid-cols-[170px_1fr] items-end lg:grid-cols-[calc(327*var(--px))_1fr]"
+                  className="grid grid-cols-[170.4px_1fr] items-center lg:items-end lg:grid-cols-[calc(327*var(--px))_1fr]"
                 >
                   <dt
-                    className={`text-[length:calc(92*var(--px))] leading-[0.7] tracking-[-0.05em] lg:text-[length:calc(184*var(--px))] ${DISPLAY}`}
+                    className={`h-[86px] text-[92px] leading-[0.7] tracking-[-0.05em] lg:h-auto lg:text-[length:calc(184*var(--px))] ${DISPLAY}`}
                   >
                     {hours}
                   </dt>
-                  <dd className="leading-[21.6px] lg:pb-[calc(22*var(--px))] lg:text-[20px] lg:leading-[27px]">
+                  <dd className="leading-[21.6px] text-balance lg:pb-[calc(22*var(--px))] lg:text-[20px] lg:leading-[27px]">
                     {what}
                   </dd>
                 </div>
               ))}
             </dl>
-            <ul className="mt-[50px] lg:mt-[71px]">
+            <ul className="mt-7 lg:mt-[71px]">
               {MOVES.map(({ name, what, art }) => (
                 <li
                   key={name}
-                  className={`flex items-center justify-between py-3.5 ${RULED}`}
+                  className={`flex items-center justify-between gap-4 py-3.5 lg:gap-0 ${RULED}`}
                 >
                   <div>
                     <p className={SMALL_NAME}>{name}</p>
@@ -645,15 +650,15 @@ export default function NobodyIsTheGroup() {
                 </li>
               ))}
             </ul>
-            <figcaption className="mt-5 text-[14px] leading-[20.3px]">
+            <figcaption className="mt-5 text-[14px] leading-[20.3px] max-lg:text-balance">
               <strong>fig. 5.</strong> The stack and the trolley. Example
               figures in hours a week. The mission is everything the group has
               promised. The crew is the members doing the work.
             </figcaption>
           </div>
-        </ZineGrid>
+        </Column>
       </figure>
-      <ZineGrid className={`mt-[34px] lg:mt-20 ${COLUMNS}`}>
+      <Column className={`mt-[34px] lg:mt-20 ${COLUMNS}`}>
         <div>
           <p>
             Marx wrote in 1875, “From each according to his ability, to each
@@ -680,23 +685,20 @@ export default function NobodyIsTheGroup() {
             out of somebody’s body.
           </p>
         </div>
-      </ZineGrid>
+      </Column>
 
-      <ZineGrid className="pt-32 lg:pt-56">
+      <Column className="pt-32 lg:pt-56">
         <p
-          className={`text-[length:calc(62*var(--px))] leading-[0.74] tracking-[-0.035em] lg:col-span-full lg:text-[length:calc(140*var(--px))] lg:tracking-[-0.05em] ${DISPLAY}`}
+          className={`text-[62px] leading-[0.74] tracking-[-0.035em] lg:col-span-full lg:text-[length:calc(140*var(--px))] lg:tracking-[-0.05em] ${DISPLAY}`}
         >
-          A smaller <br className="lg:hidden" />
-          mission <br className="max-lg:hidden" />
-          leaves <br className="lg:hidden" />
-          someone out, <br className="lg:hidden" />
-          so <br className="max-lg:hidden" />
-          say who and <br className="lg:hidden" />
-          tell them <br />
+          A smaller mission <br className="max-lg:hidden" />
+          leaves someone out, so <br className="max-lg:hidden" />
+          say who and tell them{" "}
+          <br className="max-[375px]:hidden md:max-lg:hidden" />
           where else to go.
         </p>
-      </ZineGrid>
-      <ZineGrid className={`mt-[34px] lg:mt-[76px] ${COLUMNS}`}>
+      </Column>
+      <Column className={`mt-[34px] lg:mt-[76px] ${COLUMNS}`}>
         <div>
           <p>
             Name three paces for the group’s work. Call them surge, tending and
@@ -719,8 +721,8 @@ export default function NobodyIsTheGroup() {
             hours it means to work, priced with living wages and a reserve.
           </p>
         </div>
-      </ZineGrid>
-      <ZineGrid className="mt-11 lg:mt-20">
+      </Column>
+      <Column className="mt-11 lg:mt-20">
         <figure className="lg:col-span-full">
           <ul className="grid gap-x-6 gap-y-[39px] lg:grid-cols-3">
             {PACES.map(({ name, what, art }) => (
@@ -742,19 +744,15 @@ export default function NobodyIsTheGroup() {
             <strong>fig. 6.</strong> Three rooms.
           </figcaption>
         </figure>
-      </ZineGrid>
+      </Column>
 
-      <ZineGrid className="gap-y-5 pt-32 lg:pt-56">
+      <Column className="gap-y-5 pt-32 lg:pt-56">
         <h2
-          className={`text-[length:calc(56*var(--px))] leading-[0.74] tracking-[-0.035em] lg:col-span-full lg:text-[length:calc(120*var(--px))] lg:leading-[0.75] lg:tracking-[-0.045em] ${DISPLAY}`}
+          className={`text-[56px] leading-[0.74] text-balance tracking-[-0.035em] lg:col-span-full lg:text-[length:calc(120*var(--px))] lg:leading-[0.75] lg:tracking-[-0.045em] ${DISPLAY}`}
         >
-          If you hold <br className="lg:hidden" />
-          the keys, <br className="max-lg:hidden" />
-          the <br className="lg:hidden" />
-          passwords and <br className="lg:hidden" />
-          the <br className="max-lg:hidden" />
-          group chat, <br className="lg:hidden" />
-          this is for you.
+          If you hold the keys, <br className="max-lg:hidden" />
+          the passwords and the <br className="max-lg:hidden" />
+          group chat, this is for you.
         </h2>
         <div className="relative lg:col-span-6 lg:[container-type:inline-size]">
           <ZineArt
@@ -763,7 +761,7 @@ export default function NobodyIsTheGroup() {
             size={[564, 616.4]}
             phone={[350, 382.5]}
           />
-          <div className="absolute top-[7.8%] left-[58%] lg:top-[19.5%] lg:left-[47.9%]">
+          <div className="absolute top-[30px] left-[52%] min-[375px]:left-[58%] lg:top-[19.5%] lg:left-[47.9%]">
             <p className={`mb-[5px] lg:mb-1 ${LABEL}`}>A tag</p>
             <p className={NOTE}>
               a page of notes
@@ -772,15 +770,15 @@ export default function NobodyIsTheGroup() {
             </p>
           </div>
         </div>
-        <figure className="mt-[7px] lg:col-span-6 lg:mt-[59px]">
+        <figure className="mt-2 lg:col-span-6 lg:mt-[59px]">
           <blockquote
-            className={`px-10 pt-[23px] pb-7 [clip-path:polygon(21px_0,100%_0,100%_100%,21px_100%,0_calc(100%-36px),0_36px)] lg:px-[68px] lg:pt-[31px] lg:pb-[47px] lg:[clip-path:polygon(34px_0,100%_0,100%_100%,34px_100%,0_calc(100%-59px),0_59px)] ${BAND}`}
+            className={`pt-[22px] pr-4 pb-[30px] pl-10 [clip-path:polygon(6%_0,100%_0,100%_100%,6%_100%,0_86%,0_14%)] lg:px-[68px] lg:pt-[31px] lg:pb-[47px] lg:[clip-path:polygon(34px_0,100%_0,100%_100%,34px_100%,0_calc(100%-59px),0_59px)] ${BAND}`}
           >
             <p className="lg:text-[19px] lg:leading-[29.5px]">
               the plain words.
             </p>
             <p
-              className={`mt-3.5 text-[length:calc(55*var(--px))] leading-[0.77] tracking-[-0.035em] whitespace-nowrap lg:mt-[22px] lg:text-[length:calc(98*var(--px))] lg:leading-[0.75] lg:tracking-[-0.05em] ${DISPLAY}`}
+              className={`mt-3.5 text-[55px] leading-[0.77] tracking-[-0.035em] lg:whitespace-nowrap lg:mt-[22px] lg:text-[length:calc(98*var(--px))] lg:leading-[0.75] lg:tracking-[-0.05em] ${DISPLAY}`}
             >
               “I can’t keep
               <br />
@@ -795,8 +793,8 @@ export default function NobodyIsTheGroup() {
             <strong>fig. 7.</strong> A chair with a tag on it.
           </figcaption>
         </figure>
-      </ZineGrid>
-      <ZineGrid className={`mt-9 lg:mt-16 ${COLUMNS}`}>
+      </Column>
+      <Column className={`mt-9 lg:mt-16 ${COLUMNS}`}>
         <div>
           <p>
             The hero story ends with you breaking or vanishing. There is a
@@ -821,11 +819,13 @@ export default function NobodyIsTheGroup() {
             last move left.
           </p>
         </div>
-      </ZineGrid>
+      </Column>
 
       <div className={`mt-16 pb-[18px] lg:mt-28 ${BAND}`}>
         <div className="relative [--u:calc(100cqw/390)] lg:h-[calc(987*var(--u))] lg:[--u:calc(100cqw/1280)]">
-          <div className="relative z-1 px-5 pt-16 md:px-10 lg:absolute lg:top-[calc(112*var(--u))] lg:left-[calc(64*var(--u))] lg:p-0">
+          <div
+            className={`relative z-1 px-5 pt-16 lg:absolute lg:top-[calc(112*var(--u))] lg:left-[calc(64*var(--u))] lg:p-0 ${MIDDLE}`}
+          >
             <p
               className={`lg:text-[length:calc(290*var(--u))] lg:leading-[0.66] lg:tracking-[-0.055em] ${POSTER}`}
             >
@@ -849,16 +849,16 @@ export default function NobodyIsTheGroup() {
             className="mt-2.5 lg:absolute lg:bottom-0 lg:mt-0"
           />
         </div>
-        <ZineGrid>
+        <Column>
           <p className={`lg:col-span-full ${CAPTION}`}>
             <strong>fig. 8.</strong> One chair, and the bag.
           </p>
-        </ZineGrid>
+        </Column>
       </div>
 
-      <ZineGrid className={SECTION}>
+      <Column className={SECTION}>
         <h2 id="next-meeting" className={`lg:col-span-8 ${H2}`}>
-          For the next <br />
+          For the next <br className="max-lg:hidden" />
           meeting
         </h2>
         <p
@@ -877,7 +877,7 @@ export default function NobodyIsTheGroup() {
           <div className="lg:max-w-[114px]">
             <p className={`mb-[5px] lg:mb-1 ${LABEL}`}>One hour</p>
             <p className={NOTE}>set aside for the questions.</p>
-            <figcaption className="mt-1 text-[14px] leading-[20.3px]">
+            <figcaption className="mt-1 text-[14px] leading-[20.3px] max-lg:text-balance">
               <strong>fig. 9.</strong> Twelve chairs, one hour.
             </figcaption>
           </div>
@@ -897,19 +897,19 @@ export default function NobodyIsTheGroup() {
         </ol>
         <p className="mt-[26px] max-w-[760px] lg:col-span-full lg:mt-12">
           Write the hours from questions 3 and 4 at the top of a page. The
-          answers go under them. Before the hour is up, decide which of the two
-          moves from{" "}
+          answers go under them. Before the hour is up, choose one of the two
+          moves under{" "}
           <a href="#arithmetic" className={LINK}>
             The arithmetic
           </a>{" "}
-          the group makes and write it beside the hours. A group with no
-          meetings can post the eight questions in the group chat and answer
-          them over a week. Anyone who would rather not answer question 7 aloud
-          can give the answer to one member they trust.
+          and write it beside the hours. A group with no meetings can post the
+          eight questions in the group chat and answer them over a week. Anyone
+          who would rather not answer question 7 aloud can give the answer to
+          one member they trust.
         </p>
-      </ZineGrid>
+      </Column>
 
-      <ZineGrid className="gap-y-8 pt-16 pb-10 text-[15px] leading-[22.5px] lg:pt-28 lg:pb-27 lg:[&>div]:col-span-4">
+      <Column className="gap-y-8 pt-16 pb-10 text-[15px] leading-[22.5px] lg:pt-28 lg:pb-27 lg:[&>div]:col-span-4">
         <div>
           <h3 className={HEAD}>Read.</h3>
           <p>Ursula K. Le Guin, The Carrier Bag Theory of Fiction. 1986.</p>
@@ -940,7 +940,7 @@ export default function NobodyIsTheGroup() {
             .
           </p>
         </div>
-      </ZineGrid>
+      </Column>
     </ZinePage>
   );
 }

@@ -10,7 +10,7 @@
   },
   "release": {
     "title": "The release",
-    "body": "The release and the Boulder count join this page when the embargo lifts. Until then they go only to journalists who have agreed to the embargo.",
+    "body": "We will add the release and the Boulder count to this page when the embargo lifts. Until then they go only to journalists who have agreed to the embargo.",
     "button": "Ask for the embargoed release"
   },
   "glance": {
@@ -71,7 +71,7 @@
         "body": "Teaches first aid free to anyone."
       }
     ],
-    "note": "Groups from the winter beta join this page as each one agrees in writing."
+    "note": "We will add each group from the winter beta to this page once it agrees in writing."
   },
   "people": {
     "title": "Who we are",
@@ -103,7 +103,7 @@
         {
           "slug": "share-3-a-signal",
           "caption": "A signals card",
-          "alt": "Documentation pulls against speed. Signal. A term ends and nobody can say why a decision was made."
+          "alt": "Writing things down takes time. Signal. A term ends and nobody can say why a decision was made."
         }
       ]
     },
@@ -142,6 +142,10 @@
         }
       ]
     }
+  },
+  "zine": {
+    "title": "Structure Before Crisis",
+    "body": "Mutual Aid Colorado and Dani Shipley wrote this zine to help mutual aid groups get ready before a crisis. It collects patterns for making decisions, bringing in members and handling conflict. It is free to download, print and share under CC BY-SA 4.0."
   },
   "questions": {
     "title": "Questions from the press",

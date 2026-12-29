@@ -521,7 +521,7 @@ describe("CompletedScreen", () => {
       ),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "Add when you agreed" }),
+      screen.getByRole("button", { name: "Add the date you agreed" }),
     ).toBeInTheDocument();
     expect(
       screen.getByText(
@@ -561,7 +561,7 @@ describe("CompletedScreen", () => {
     );
     render(<CompletedScreen />);
     fireEvent.click(
-      screen.getByRole("button", { name: "Add when you agreed" }),
+      screen.getByRole("button", { name: "Add the date you agreed" }),
     );
     expect(
       await screen.findByRole("heading", { name: "When and how you agreed" }),
@@ -592,7 +592,7 @@ describe("CompletedScreen", () => {
     storeRule();
     render(<CompletedScreen />);
     fireEvent.click(
-      screen.getByRole("button", { name: "Add when you agreed" }),
+      screen.getByRole("button", { name: "Add the date you agreed" }),
     );
     fireEvent.change(agreementField("how"), { target: { value: "   " } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
@@ -616,7 +616,7 @@ describe("CompletedScreen", () => {
     });
     render(<CompletedScreen />);
     fireEvent.click(
-      screen.getByRole("button", { name: "Change when you agreed" }),
+      screen.getByRole("button", { name: "Change the date you agreed" }),
     );
     expect(agreementField("date")).toHaveValue("25 April 2027");
     expect(agreementField("how")).toHaveValue("By vote");
@@ -649,7 +649,7 @@ describe("CompletedScreen", () => {
       </CompletedNoticeContext.Provider>,
     );
     fireEvent.click(
-      screen.getByRole("button", { name: "Add when you agreed" }),
+      screen.getByRole("button", { name: "Add the date you agreed" }),
     );
     fireEvent.change(agreementField("date"), {
       target: { value: "25 April 2027" },
@@ -670,7 +670,7 @@ describe("CompletedScreen", () => {
       agreement: { recorded: false, date: null, how: null },
     });
     fireEvent.click(
-      screen.getByRole("button", { name: "Change when you agreed" }),
+      screen.getByRole("button", { name: "Change the date you agreed" }),
     );
     fireEvent.change(agreementField("date"), { target: { value: "" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));

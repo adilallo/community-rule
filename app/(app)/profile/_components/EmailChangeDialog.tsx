@@ -79,12 +79,14 @@ export function EmailChangeDialog({
               ? `${t("emailChangeSentTitle")}. ${sentText}`
               : ""}
         </p>
-        {/* Stays once sent: Close is its button, so focus never leaves it. */}
+        {/* Stays once sent: Close is its button, so focus never leaves it.
+            Its height has room for the red words, two lines on phones, so they
+            move nothing when they come. */}
         <form
           id={EMAIL_CHANGE_FORM_ID}
           aria-live="polite"
           noValidate
-          className={sent ? "hidden" : undefined}
+          className={sent ? "hidden" : "min-h-30 md:min-h-25"}
           onSubmit={(event) => {
             event.preventDefault();
             if (sent) onClose();
@@ -92,29 +94,20 @@ export function EmailChangeDialog({
           }}
         >
           {sent ? null : (
-            <>
-              <TextInput
-                type="email"
-                inputSize="medium"
-                label={t("emailChangeNewEmailLabel")}
-                placeholder={t("emailChangeNewEmailPlaceholder")}
-                value={value}
-                onChange={(e) => onValueChange(e.target.value)}
-                readOnly={busy}
-                error={Boolean(error)}
-                textHint={error ?? undefined}
-                hasHelpIcon={false}
-                autoComplete="email"
-                inputMode="email"
-              />
-              {/* The line of the red words, so they move nothing when they come. */}
-              {error ? null : (
-                <div
-                  aria-hidden="true"
-                  className="mt-[var(--space-200)] h-[var(--text-x-small-paragraph--line-height)]"
-                />
-              )}
-            </>
+            <TextInput
+              type="email"
+              inputSize="medium"
+              label={t("emailChangeNewEmailLabel")}
+              placeholder={t("emailChangeNewEmailPlaceholder")}
+              value={value}
+              onChange={(e) => onValueChange(e.target.value)}
+              readOnly={busy}
+              error={Boolean(error)}
+              textHint={error ?? undefined}
+              hasHelpIcon={false}
+              autoComplete="email"
+              inputMode="email"
+            />
           )}
         </form>
         {sent ? (
@@ -127,7 +120,10 @@ export function EmailChangeDialog({
         <button
           type="button"
           onClick={onClose}
-          className="cursor-pointer self-start text-small-paragraph text-[var(--color-content-default-tertiary)] hover:opacity-90 md:hidden"
+          className={`cursor-pointer self-start text-small-paragraph text-[var(--color-content-default-tertiary)] hover:opacity-90 md:hidden ${
+            // 48 below the field, against the room kept free above.
+            sent ? "" : "-mt-6"
+          }`}
         >
           {t("emailChangeSentBack")}
         </button>

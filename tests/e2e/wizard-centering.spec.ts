@@ -203,9 +203,12 @@ for (const [step, width, height] of [
   test(`${step} has the same space above and below at ${width} by ${height}`, async ({
     page,
   }) => {
-    await open(page, step, width, height);
+    // A stored place puts its Keep button under the field, which is not centered.
+    await open(page, step, width, height, { communityLocation: "" });
+    // The place frames leave 6 more under the field from 640 up.
+    const more = step === "community-place" && width >= 640 ? 6 : 0;
     const { above, below } = await spaces(page);
-    expect(Math.abs(above - below)).toBeLessThanOrEqual(1);
+    expect(Math.abs(above + more - below)).toBeLessThanOrEqual(1);
   });
 }
 
@@ -282,9 +285,7 @@ for (const [width, height] of [
       buffer: Buffer.from("notes"),
     });
     await expect(
-      page
-        .getByRole("alert")
-        .filter({ hasText: "That file type is not supported." }),
+      page.getByText("We cannot use that file. Try a JPG or PNG.").first(),
     ).toBeVisible();
     expect(Math.abs((await spaces(page)).title - title)).toBeLessThan(1);
   });
@@ -422,7 +423,7 @@ for (const [width, height] of [
     await button(page, "Deselect").click();
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(
-      page.getByText("Accessibility is out of your Rule."),
+      page.getByText("Accessibility was removed from your Rule."),
     ).toBeVisible();
     await expect(page.getByText("0 of 6 picked")).toBeVisible();
     const message = (await page.locator("#create-flow-notices").boundingBox())!;
@@ -600,16 +601,26 @@ test("every value shows at 1280 by 800 without scrolling", async ({ page }) => {
   ).toBeLessThanOrEqual(0);
 });
 
-for (const [step, width, height] of [
-  ["core-values", 1280, 460],
-  ["confirm-stakeholders", 1280, 800],
-] as const) {
-  test(`the title on ${step} starts at the top at ${width} by ${height}`, async ({
+test("the title on core-values starts at the top at 1280 by 460", async ({
+  page,
+}) => {
+  await open(page, "core-values", 1280, 460);
+  const { top } = await edges(page.getByRole("main"));
+  expect(Math.round((await edges(heading(page))).top - top)).toBe(28);
+});
+
+for (const [width, height] of [
+  [1024, 768],
+  [1280, 800],
+]) {
+  test(`the Invite title and message sit in the middle at ${width}`, async ({
     page,
   }) => {
-    await open(page, step, width, height);
-    const { top } = await edges(page.getByRole("main"));
-    expect(Math.round((await edges(heading(page))).top - top)).toBe(28);
+    await open(page, "confirm-stakeholders", width, height);
+    const { middle } = await edges(page.getByRole("main"));
+    expect(Math.abs((await edges(heading(page))).middle - middle)).toBeLessThan(
+      1,
+    );
   });
 }
 

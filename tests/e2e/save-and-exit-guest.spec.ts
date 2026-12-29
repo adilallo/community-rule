@@ -7,6 +7,9 @@ import loginCopy from "../../messages/en/pages/login.json";
 const DRAFT = { title: "Oak Street Garden" };
 const EMAIL = "ana@example.org";
 const words = communitySave.message;
+// Says how the server was started. Read from the page, a lost line would pass.
+const legalLine =
+  process.env.E2E_TERMS === "true" || process.env.E2E_PRIVACY_POLICY === "true";
 
 const exitButton = (page: Page) =>
   page.getByRole("button", { name: topNav.exit, exact: true });
@@ -103,11 +106,14 @@ for (const { width, height } of [
     expect(sendBox.height).toBeCloseTo(38, 0);
 
     if (width < 640) {
-      const terms = (await dialog
-        .getByText(loginCopy.legalPrefix.trim())
-        .boundingBox())!;
-      expect(leaveBox.x).toBeCloseTo(terms.x, 0);
-      expect(leaveBox.y - (terms.y + terms.height)).toBeCloseTo(24, 0);
+      const legal = dialog.getByText(loginCopy.legalPrefix.trim());
+      await expect(legal).toHaveCount(legalLine ? 1 : 0);
+      const above = legalLine
+        ? legal
+        : dialog.getByText(loginCopy.saveProgressEmailHint);
+      const aboveBox = (await above.boundingBox())!;
+      expect(leaveBox.x).toBeCloseTo(aboveBox.x, 0);
+      expect(leaveBox.y - (aboveBox.y + aboveBox.height)).toBeCloseTo(24, 0);
       expect(leaveBox.height).toBeGreaterThanOrEqual(24);
       expect(leaveBox.y + leaveBox.height).toBeLessThan(sendBox.y);
     } else {

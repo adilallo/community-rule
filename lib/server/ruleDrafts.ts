@@ -14,6 +14,7 @@ import { deleteDiskFilesForUploadIds } from "./uploads/deleteUploadedFiles";
 import { extractUploadIdsFromUnknown } from "./uploads/extractUploadIds";
 import { isNamedNowhere } from "./uploads/namedNowhere";
 import { holdUploads, lockUploads } from "./uploads/uploadsLock";
+import { withoutMissingLogo } from "./uploads/withoutMissingLogo";
 import { publishRuleBodySchema } from "./validation/createFlowSchemas";
 
 /**
@@ -161,10 +162,14 @@ async function isAlreadyFinished(
     JSON.parse(JSON.stringify({ title, summary, document })),
   );
   if (!rule.success) return false;
+  const { document: savedAs } = await withoutMissingLogo(
+    tx,
+    rule.data.document,
+  );
   const saved = await savedRuleWithContent(tx, userId, {
     title: rule.data.title,
     summary: rule.data.summary,
-    document: rule.data.document,
+    document: savedAs,
   });
   return saved !== undefined;
 }

@@ -3,20 +3,20 @@ import type { CSSProperties, ReactNode } from "react";
 import { articleMetadata } from "../../../../lib/articleMetadata";
 import { getBlogPostBySlug, type BlogPost } from "../../../../lib/content";
 import { getRequestSiteOrigin } from "../../../../lib/requestSiteOrigin";
-import { zineSlug, type ZineNumber } from "../../../../lib/zines";
+import { zineSlug, type ZineId } from "../../../../lib/zines";
 import ArticleClosing from "./ArticleClosing";
 import ArticleStructuredData from "./ArticleStructuredData";
 import PrintZine from "./PrintZine";
 import WriteItDown from "./WriteItDown";
 
-function zinePost(number: ZineNumber): BlogPost {
+function zinePost(number: ZineId): BlogPost {
   const slug = zineSlug(number);
   const post = getBlogPostBySlug(slug);
   if (!post) throw new Error(`content/blog/${slug}.md is missing`);
   return post;
 }
 
-export function zineMetadata(number: ZineNumber): Metadata {
+export function zineMetadata(number: ZineId): Metadata {
   return articleMetadata(zinePost(number));
 }
 
@@ -29,7 +29,7 @@ export default async function ZinePage({
   className = "",
   children,
 }: {
-  number: ZineNumber;
+  number: ZineId;
   /** The zine's typefaces, loaded by its own page so no other page has them. */
   className?: string;
   children: ReactNode;
@@ -53,9 +53,11 @@ export default async function ZinePage({
       >
         <PrintZine number={number} />
         {/* `--px` is one pixel of the zine's frame, so its lettering shrinks
-            with a page narrower than the frame. */}
+            with a page narrower than the frame. Safari keeps the height of an
+            `auto` row when a narrower window gives a written answer more lines,
+            and the answer then lies on the next one. */}
         <article
-          className={`@container relative w-full overflow-x-clip [--px:min(1px,calc(100cqw/390))] lg:[--px:min(1px,calc(100cqw/1280))] ${className}`}
+          className={`@container relative w-full overflow-x-clip [&_:has(textarea)]:auto-rows-max [--px:min(1px,calc(100cqw/390))] lg:[--px:min(1px,calc(100cqw/1280))] ${className}`}
         >
           {children}
         </article>

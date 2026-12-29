@@ -38,6 +38,10 @@ RUN ./node_modules/.bin/esbuild scripts/prune-sessions.ts \
   --bundle --platform=node --format=cjs \
   --outfile=prune-expired.bundle.cjs \
   --external:@prisma/client
+RUN ./node_modules/.bin/esbuild scripts/list-files-without-record.ts \
+  --bundle --platform=node --format=cjs \
+  --outfile=list-files-without-record.bundle.cjs \
+  --external:@prisma/client
 RUN ./node_modules/.bin/esbuild scripts/send-rule-follow-up.ts \
   --bundle --platform=node --format=cjs \
   --outfile=follow-up-mail.bundle.cjs \
@@ -69,6 +73,7 @@ COPY --from=builder --chown=node:node /app/.next/standalone ./
 COPY --from=builder --chown=node:node /app/.next/static ./.next/static
 COPY --from=builder --chown=node:node /app/prisma ./prisma
 COPY --from=builder --chown=node:node /app/prune-expired.bundle.cjs ./prune-expired.bundle.cjs
+COPY --from=builder --chown=node:node /app/list-files-without-record.bundle.cjs ./list-files-without-record.bundle.cjs
 COPY --from=builder --chown=node:node /app/follow-up-mail.bundle.cjs ./follow-up-mail.bundle.cjs
 COPY --from=builder --chown=node:node /app/team-rule.bundle.cjs ./team-rule.bundle.cjs
 COPY --from=builder --chown=node:node /app/load-places.bundle.cjs ./load-places.bundle.cjs

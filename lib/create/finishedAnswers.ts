@@ -7,12 +7,14 @@ import { shortHash } from "./shortHash";
 /** Written by the page on its own, so a change here is not a changed answer. */
 const NOT_ANSWERS = new Set([
   ...EPHEMERAL_CREATE_FLOW_DRAFT_KEYS,
+  "cardsKeepingStoredWords",
   "communityAvatarFileName",
   // Its text is in `communityLocation`, which is the answer.
   "communityPlace",
   "editingPublishedRuleId",
   "editingRuleVersion",
   "failedInviteEmails",
+  "howToSuggestChanges",
   "inviteAttempt",
   "methodSectionsPinCommitted",
   "pendingTemplateAction",

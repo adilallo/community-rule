@@ -33,7 +33,7 @@ function FourQuestionsView({
       <div className="page-container section-space flex flex-col gap-11 md:gap-14">
         <h2
           id="about-four-questions-heading"
-          className="page-measure ms-0 font-bricolage-grotesque text-heading-l text-[var(--color-content-default-primary)] md:text-heading-xxl"
+          className="page-measure ms-0 section-title text-[var(--color-content-default-primary)]"
         >
           {heading}
         </h2>
@@ -43,24 +43,22 @@ function FourQuestionsView({
               key={card.question}
               className={`flex flex-col gap-3 rounded-[var(--radius-300)] max-md:min-h-[184px] p-6 md:gap-4 md:rounded-[var(--radius-500)] lg:p-8 ${TONE_CLASS[card.tone]}`}
             >
-              <h3 className="font-bricolage-grotesque text-display-xs text-[var(--color-content-invert-primary)]">
+              <h3 className="part-title text-[var(--color-content-invert-primary)]">
                 {card.question}
               </h3>
-              <p className="font-inter text-paragraph-s md:text-paragraph-m">
-                {card.line}
-              </p>
+              <p className="body-text">{card.line}</p>
             </li>
           ))}
         </ul>
         <div className="flex flex-col gap-[22px] md:gap-6 lg2:page-cols lg2:items-baseline">
-          <h2 className="page-measure ms-0 lg2:col-span-4 font-bricolage-grotesque text-heading-l text-[var(--color-content-default-primary)] md:text-heading-xxl">
+          <h2 className="page-measure ms-0 section-title text-[var(--color-content-default-primary)] lg2:col-span-4">
             {wishHeading}
           </h2>
-          <div className="page-measure ms-0 flex flex-col gap-[1lh] md:max-lg:max-w-[491px] lg2:col-span-8 lg2:max-w-[560px]">
+          <div className="flex flex-col gap-[1lh] lg2:col-span-8">
             {wishParagraphs.map((paragraph) => (
               <p
                 key={paragraph}
-                className="font-inter text-paragraph-m text-[var(--color-content-default-secondary)] md:max-lg2:text-paragraph-l"
+                className="body-text text-[var(--color-content-default-secondary)]"
               >
                 {paragraph}
               </p>
@@ -70,10 +68,10 @@ function FourQuestionsView({
         {stats.length > 0 ? (
           <div className="flex flex-col gap-3">
             <div className="flex flex-col gap-2 md:gap-3 lg:max-w-[612px]">
-              <h3 className="font-bricolage-grotesque text-display-s text-[var(--color-content-default-primary)]">
+              <h3 className="part-title text-[var(--color-content-default-primary)]">
                 {statsHeading}
               </h3>
-              <p className="font-inter text-paragraph-s text-[var(--color-content-default-tertiary)] lg:text-paragraph-m">
+              <p className="body-text text-[var(--color-content-default-tertiary)]">
                 {statsSource}
               </p>
             </div>
@@ -83,10 +81,10 @@ function FourQuestionsView({
                   key={stat.value}
                   className="flex flex-col gap-2.5 border-t border-[var(--color-border-default-secondary)] py-6 md:gap-4 md:border-t-0 md:py-0"
                 >
-                  <dt className="font-bricolage-grotesque text-display-s text-[var(--color-content-default-primary)] md:text-display-m lg:text-display-xl">
+                  <dt className="section-title text-[var(--color-content-default-primary)]">
                     {stat.value}
                   </dt>
-                  <dd className="m-0 font-inter text-paragraph-s text-[var(--color-content-default-secondary)] md:text-[#999999] lg:text-paragraph-m">
+                  <dd className="m-0 body-text text-[var(--color-content-default-secondary)] md:text-[#999999]">
                     {stat.line}
                   </dd>
                 </div>

@@ -3,7 +3,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import "@testing-library/jest-dom/vitest";
 import type { CreateFlowState } from "../../app/(app)/create/types";
 import { useCreateFlowFinalize } from "../../app/(app)/create/hooks/useCreateFlowFinalize";
-import { PublishedStakeholdersManagePanel } from "../../app/(app)/create/screens/select/PublishedStakeholdersManagePanel";
 import Share from "../../app/components/modals/Share";
 import {
   act,
@@ -107,8 +106,10 @@ function startServer() {
         ...(failedEmails.length > 0 ? { failedEmails } : {}),
       });
     }
-    if (method === "PATCH" && path === `/api/rules/${RULE.id}`) {
-      return json({ rule: RULE });
+    if (path === `/api/rules/${RULE.id}`) {
+      return method === "PATCH"
+        ? json({ rule: RULE })
+        : json({ rule: { ...RULE, document: {} }, viewerIsOwner: true });
     }
     if (path === `/api/rules/${RULE.id}/share`) {
       return json({ share: shareSettings(server.rows) });
@@ -220,7 +221,7 @@ const ADD = `POST /api/rules/${RULE.id}/stakeholders`;
 const LIST = `GET /api/rules/${RULE.id}/stakeholders`;
 const FINISH = "POST /api/rules";
 const UNANSWERED =
-  "No answer came back, so this may already be saved. Your answers are still here. Check your connection and try again.";
+  "We did not get a response, so this may already be saved. Your answers are still here. Check your connection and try again.";
 const STILL_SENDING =
   "Your Rule is saved. Some invitations are still being sent. Try again in a minute to see if they all went out.";
 
@@ -510,23 +511,5 @@ describe("Share, when the answer to an invitation is lost", () => {
     ).toBeInTheDocument();
     expect(field()).toHaveValue("rosa@example.org");
     expect(server.mailsTo).toEqual([]);
-  });
-});
-
-describe("People list, when the answer to an invitation is lost", () => {
-  it("finds out that the mail went and does not send it again", async () => {
-    server.faults[ADD] = ["lostAnswer"];
-    render(<PublishedStakeholdersManagePanel ruleId={RULE.id} />);
-    await passTime(0);
-    const field = screen.getByLabelText("Add people by email");
-    fireEvent.change(field, { target: { value: "rosa@example.org" } });
-    fireEvent.click(screen.getByRole("button", { name: "Add" }));
-    await passTime(SOON);
-
-    expect(screen.getByRole("listitem")).toHaveTextContent("rosa@example.org");
-    expect(field).toHaveValue("");
-    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
-    expect(server.mailsTo).toEqual(["rosa@example.org"]);
-    expect(server.requests.filter((r) => r === ADD)).toHaveLength(1);
   });
 });

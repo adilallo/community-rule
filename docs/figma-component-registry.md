@@ -33,7 +33,7 @@ Quick map from the Figma file **Community Rule System** (`agv0VBLiBlcnSAaiAORgPR
 - **`buttons/Button/`** — **`Button.tsx`** + **`index.tsx`**. Variants (**filled**, **outline**, **ghost**) and **`palette`** / **`size`** align with **`lib/propNormalization`**. **`href`** renders an `<a>` when not disabled. `size` sets one size; the `button-xs…xl` utilities change it at a breakpoint, for example `size="small" className="md:button-m"`.
 - **Button / Action Group** has no package. Its buttons are composed in place, as in **`modals/ModalFooter`** and **`navigation/CreateFlowFooter`**.
 - **`buttons/Vertical/`** — icon above a label.
-- **Interaction:** hover and focus change color/border (or opacity/shadow on cards) — they must not scale the control, because that enlarges the label. A press changes color too, never size. Times come from the `motion-*` classes in `app/tailwind.css`. Same rule for nav items (`MenuItem`) and cards (`Mini`, `Icon`, article thumbnails).
+- **Interaction:** hover and focus change color, border, opacity or shadow, on a card never the opacity — they must not scale the control, because that enlarges the label. A press changes color too, never size. Times come from the `motion-*` classes in `app/tailwind.css`. A card, row or chip that is one press takes `card-edge` from there for its line, and `card-fill` when it has no picture. Same rule for nav items (`MenuItem`) and cards (`Mini`, `Icon`, article thumbnails).
 - **`buttons/InlineTextButton/`** — tertiary inline **`<button>`** (underline, inherited typography) for in-paragraph controls—**not** primary actions.
 
 ## Control conventions (Figma [“Control”](https://www.figma.com/design/agv0VBLiBlcnSAaiAORgPR/Community-Rule-System?node-id=5944-58611) canvas)
@@ -50,6 +50,7 @@ Inventory aligns with [**CR-104**](https://linear.app/community-rule/issue/CR-10
 | Switch Block (5944:60858) | **`Switch/`** | On is `on`. |
 | Incrementer (24951:35161), Incrementer Block (19883:13283) | **`Incrementer/`**, **`IncrementerBlock/`** | The **wizard progress bar** is **`progress/ProportionBar`** (Figma **Progress**, not `controls/`). Naming split is intentional until docs/product reconcile—see **CR-104** Naming table + [**CR-60**](https://linear.app/community-rule/issue/CR-60/control-incrementer). |
 | Upload (19855:13998) | **`Upload/`** | State is `state`: default, dragover, uploading, uploaded, disabled, error. |
+| Logo Upload (28853:425418) | **`LogoUpload/`** | `layout` is `panel` (logo step) or `field` (dialogs). Takes its `status` from `useLogoUpload`. |
 | Multi-select | **`MultiSelect/`** | Has Add Button and Has Form Header are `hasAddButton` and `hasFormHeader`. |
 | Chip | **`Chip/`** | Type is `type` (default, custom); Selected and Disabled are booleans. |
 | `.utility` / Segmented Picker | — | Prototype 3.1 only. Do not build. |

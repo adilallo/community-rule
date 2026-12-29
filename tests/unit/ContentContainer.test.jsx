@@ -13,9 +13,8 @@ vi.mock("../../lib/assetUtils", () => ({
     ];
     if (!slug) return catalog[0];
     const index =
-      Math.abs(
-        slug.split("").reduce((acc, c) => acc + c.charCodeAt(0), 0),
-      ) % catalog.length;
+      Math.abs(slug.split("").reduce((acc, c) => acc + c.charCodeAt(0), 0)) %
+      catalog.length;
     return catalog[index];
   }),
   CONTENT_CATALOG_SLUG_ORDER: [
@@ -79,8 +78,7 @@ describe("ContentContainer", () => {
     const title = screen.getByText("Test Article Title");
     expect(title).toBeInTheDocument();
     expect(title).toHaveClass(
-      "font-bricolage-grotesque",
-      "text-xx-small-display",
+      "section-title",
       "text-[var(--color-content-invert-brand-navy)]",
     );
   });
@@ -91,7 +89,7 @@ describe("ContentContainer", () => {
     const description = screen.getByText(/This is a test article description/);
     expect(description).toBeInTheDocument();
     expect(description).toHaveClass(
-      "text-x-small-paragraph",
+      "text-medium-paragraph",
       "text-[var(--color-content-invert-brand-navy)]",
     );
   });
@@ -104,7 +102,9 @@ describe("ContentContainer", () => {
   });
 
   it("applies correct width when specified", () => {
-    render(<ContentContainer post={mockPost} width="300px" size="responsive" />);
+    render(
+      <ContentContainer post={mockPost} width="300px" size="responsive" />,
+    );
 
     const container = document.querySelector("div[class*='relative z-20']");
     expect(container).toHaveStyle("width: 300px");
@@ -127,8 +127,10 @@ describe("ContentContainer", () => {
       level: 1,
       name: "Test Article Title",
     });
-    expect(title).toHaveClass("text-xx-small-display", "lg:text-medium-display");
-    expect(title).not.toHaveClass("xl:text-x-large-display");
+    expect(title).toHaveClass("section-title");
+    expect(screen.getByText(mockPost.frontmatter.description)).toHaveClass(
+      "text-medium-paragraph",
+    );
   });
 
   it("has proper spacing between icon and text", () => {
@@ -138,9 +140,7 @@ describe("ContentContainer", () => {
     const textContainer = screen.getByText("Test Article Title").closest("div");
 
     // Check the content container (parent of icon)
-    expect(iconContainer.parentElement).toHaveClass(
-      "gap-[var(--space-200)]",
-    );
+    expect(iconContainer.parentElement).toHaveClass("gap-[var(--space-200)]");
     // Check the text container (parent of title) - it has responsive gap classes
     expect(textContainer.parentElement).toHaveClass("flex", "flex-col");
   });
@@ -162,13 +162,13 @@ describe("ContentContainer", () => {
 
     const author = screen.getByText("Test Author");
     expect(author).toHaveClass(
-      "text-xx-small-paragraph",
+      "text-small-paragraph",
       "text-[var(--color-content-invert-brand-navy)]",
     );
 
     const date = screen.getByText("April 2025");
     expect(date).toHaveClass(
-      "text-xx-small-paragraph",
+      "text-small-paragraph",
       "text-[var(--color-content-invert-brand-navy)]",
     );
   });
@@ -251,10 +251,10 @@ describe("ContentContainer", () => {
     expect(icon).toHaveClass("w-[60px]", "h-[30px]");
 
     const title = screen.getByText("Test Article Title");
-    expect(title).toHaveClass("text-xx-small-display");
+    expect(title).toHaveClass("section-title");
 
     const description = screen.getByText(/This is a test article description/);
-    expect(description).toHaveClass("text-x-small-paragraph");
+    expect(description).toHaveClass("text-medium-paragraph");
   });
 
   it("has proper accessibility attributes", () => {

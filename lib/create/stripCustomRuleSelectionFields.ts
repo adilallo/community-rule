@@ -17,5 +17,6 @@ export function stripCustomRuleSelectionFields(
   }
   delete (out as Record<string, unknown>).customMethodCardMetaById;
   delete (out as Record<string, unknown>).customMethodCardFieldBlocksById;
+  delete out.cardsKeepingStoredWords;
   return out;
 }

@@ -247,7 +247,9 @@ const dialogs: Dialogs[] = [
     heading: "When and how you agreed",
     open: async (page) => {
       await finished(page);
-      await page.getByRole("button", { name: "Add when you agreed" }).click();
+      await page
+        .getByRole("button", { name: "Add the date you agreed" })
+        .click();
     },
   },
   {
@@ -740,20 +742,18 @@ for (const view of [
       ),
     ).toBeInViewport({ ratio: 1 });
     const failed = (await question.boundingBox())!;
-    // On phones the question is a sheet at the bottom, which grows upwards.
     if (phone) {
-      expect(failed.y).toBeLessThan(asked.y);
-      expect(failed.y + failed.height).toBe(view.height);
-    } else {
-      expect(failed).toEqual(asked);
-    }
+      // The sheet grows upward, so nothing moves under the finger.
+      expect(failed.y + failed.height).toBe(asked.y + asked.height);
+      await expect(question.getByRole("heading")).toBeInViewport({ ratio: 1 });
+    } else expect(failed).toEqual(asked);
     expect(await places()).toEqual(buttons);
     await question.getByRole("button", { name: "Keep the link on" }).click();
     expect(await dialog.boundingBox()).toEqual(before);
   });
 }
 
-for (const width of [390, 1280]) {
+for (const width of [320, 390, 1280]) {
   test(`Change your email keeps its buttons in place when red words come at ${width}`, async ({
     page,
   }) => {
@@ -764,9 +764,11 @@ for (const width of [390, 1280]) {
     const send = dialog.getByRole("button", { name: "Send confirmation link" });
     const back = dialog.getByRole("button", { name: /Back to Profile/ });
     // Only the phone's sheet has the way back.
-    await expect(back).toBeVisible({ visible: width === 390 });
-    const places = async () =>
-      [await send.boundingBox(), await back.boundingBox()].map((box) => box?.y);
+    const phone = width < 768;
+    await expect(back).toBeVisible({ visible: phone });
+    const buttons = phone ? [send, back] : [send];
+    const places = () =>
+      Promise.all(buttons.map(async (one) => (await one.boundingBox())!.y));
     const before = await places();
 
     for (const [address, words] of [

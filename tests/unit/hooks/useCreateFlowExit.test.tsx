@@ -10,6 +10,9 @@ const deleteServerDraft = vi.fn();
 const loadServerDraft = vi.fn();
 const saveDraftToServer = vi.fn();
 const updatePublishedRule = vi.fn();
+const fetchRuleStakeholders = vi.fn();
+const deleteRuleStakeholder = vi.fn();
+const addRuleStakeholder = vi.fn();
 const pendingLogo = vi.fn(async (state: CreateFlowState) => ({
   ok: true as const,
   state,
@@ -34,6 +37,9 @@ vi.mock("../../../lib/create/api", () => ({
   loadServerDraft: (...args: unknown[]) => loadServerDraft(...args),
   saveDraftToServer: (...args: unknown[]) => saveDraftToServer(...args),
   updatePublishedRule: (...args: unknown[]) => updatePublishedRule(...args),
+  fetchRuleStakeholders: (...args: unknown[]) => fetchRuleStakeholders(...args),
+  deleteRuleStakeholder: (...args: unknown[]) => deleteRuleStakeholder(...args),
+  addRuleStakeholder: (...args: unknown[]) => addRuleStakeholder(...args),
 }));
 
 const readLastPublishedRule = vi.fn();
@@ -64,6 +70,9 @@ describe("useCreateFlowExit", () => {
     loadServerDraft.mockReset();
     saveDraftToServer.mockReset();
     updatePublishedRule.mockReset();
+    fetchRuleStakeholders.mockReset();
+    deleteRuleStakeholder.mockReset();
+    addRuleStakeholder.mockReset();
     readLastPublishedRule.mockReset();
     readLastPublishedRule.mockReturnValue(null);
     writeLastPublishedRule.mockReset();
@@ -85,6 +94,7 @@ describe("useCreateFlowExit", () => {
 
     const state: CreateFlowState = {
       editingPublishedRuleId: "rule-1",
+      cardsKeepingStoredWords: {},
     };
 
     const { result } = renderHook(() =>
@@ -127,7 +137,10 @@ describe("useCreateFlowExit", () => {
     const { result } = renderHook(() =>
       useCreateFlowExit({
         checkBeforeSave: ruleIsUnchanged,
-        state: { editingPublishedRuleId: "rule-1" },
+        state: {
+          editingPublishedRuleId: "rule-1",
+          cardsKeepingStoredWords: {},
+        },
         currentStep: "edit-rule",
         clearState,
         updateState,
@@ -164,6 +177,7 @@ describe("useCreateFlowExit", () => {
         checkBeforeSave: ruleIsUnchanged,
         state: {
           editingPublishedRuleId: "rule-1",
+          cardsKeepingStoredWords: {},
           serverDraftRevision: savedAt,
         },
         currentStep: "edit-rule",
@@ -514,7 +528,11 @@ describe("useCreateFlowExit", () => {
     it("still saves changes to a finished Rule when account drafts are switched off", async () => {
       vi.stubEnv("NEXT_PUBLIC_ENABLE_BACKEND_SYNC", "false");
       updatePublishedRule.mockResolvedValue({ ok: true as const });
-      await exitWith({ ...draft, editingPublishedRuleId: "rule-1" });
+      await exitWith({
+        ...draft,
+        editingPublishedRuleId: "rule-1",
+        cardsKeepingStoredWords: {},
+      });
 
       expect(updatePublishedRule).toHaveBeenCalledTimes(1);
       expect(clearState).toHaveBeenCalledTimes(1);
@@ -546,6 +564,7 @@ describe("useCreateFlowExit", () => {
       const banner = await exitWith({
         ...draft,
         editingPublishedRuleId: "rule-1",
+        cardsKeepingStoredWords: {},
       });
 
       expect(banner).toHaveBeenCalledWith(saveFailed);
@@ -556,7 +575,11 @@ describe("useCreateFlowExit", () => {
 
   describe("what the header is told", () => {
     const draft: CreateFlowState = { title: "Maple Court" };
-    const edited = { ...draft, editingPublishedRuleId: "rule-1" };
+    const edited: CreateFlowState = {
+      ...draft,
+      editingPublishedRuleId: "rule-1",
+      cardsKeepingStoredWords: {},
+    };
 
     async function outcomeOf(
       state: CreateFlowState,
@@ -679,5 +702,134 @@ describe("useCreateFlowExit", () => {
         document: {},
       });
     });
+  });
+
+  describe("people taken off the invitation list", () => {
+    const state: CreateFlowState = {
+      editingPublishedRuleId: "rule-1",
+      cardsKeepingStoredWords: {},
+      serverDraftRevision: "2026-12-20T10:00:00.000Z",
+      stakeholderEmails: ["sam@example.org", "ana@example.org"],
+      failedInviteEmails: ["ana@example.org"],
+      inviteAttempt: {
+        emails: ["rosa@example.org", "sam@example.org", "ana@example.org"],
+        newRule: true,
+        sent: ["rosa@example.org", "sam@example.org"],
+      },
+    };
+
+    beforeEach(() => {
+      updatePublishedRule.mockResolvedValue({ ok: true });
+      deleteServerDraft.mockResolvedValue(true);
+      deleteRuleStakeholder.mockResolvedValue({ ok: true });
+      fetchRuleStakeholders.mockResolvedValue(
+        ["rosa", "sam", "kim"].map((name) => ({
+          id: `row-${name}`,
+          email: `${name}@example.org`,
+          status: "pending",
+        })),
+      );
+    });
+
+    async function exitWith(
+      patch: Partial<CreateFlowState> = {},
+      checkBeforeSave: Parameters<
+        Awaited<ReturnType<typeof loadExitHook>>["useCreateFlowExit"]
+      >[0]["checkBeforeSave"] = ruleIsUnchanged,
+    ) {
+      const setDraftSaveBannerMessage = vi.fn();
+      const { useCreateFlowExit } = await loadExitHook();
+      const { result } = renderHook(() =>
+        useCreateFlowExit({
+          checkBeforeSave,
+          state: { ...state, ...patch },
+          currentStep: "confirm-stakeholders",
+          clearState,
+          updateState,
+          requestConfirm,
+          router,
+          user,
+          setDraftSaveBannerMessage,
+        }),
+      );
+      let outcome;
+      await act(async () => {
+        outcome = await result.current();
+      });
+      return { outcome, banner: setDraftSaveBannerMessage };
+    }
+
+    const expectToStay = () => {
+      expect(clearState).not.toHaveBeenCalled();
+      expect(router.push).not.toHaveBeenCalled();
+      expect(deleteServerDraft).not.toHaveBeenCalled();
+    };
+
+    it("lose their access before the page is left, and nobody is invited", async () => {
+      expect((await exitWith()).outcome).toBe("left");
+      expect(deleteRuleStakeholder).toHaveBeenCalledExactlyOnceWith(
+        "rule-1",
+        "row-rosa",
+      );
+      expect(deleteRuleStakeholder.mock.invocationCallOrder[0]).toBeLessThan(
+        clearState.mock.invocationCallOrder[0],
+      );
+      expect(addRuleStakeholder).not.toHaveBeenCalled();
+      expect(router.push).toHaveBeenCalledOnce();
+    });
+
+    it("cost no request when there are none", async () => {
+      const { outcome } = await exitWith({
+        stakeholderEmails: state.inviteAttempt?.emails,
+      });
+      expect(outcome).toBe("left");
+      expect(fetchRuleStakeholders).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ["the list cannot be read", null, undefined, "failed"],
+      ["the connection is lost", undefined, 0, "failed"],
+      ["the server fails", undefined, 500, "failed"],
+      ["the login ended", undefined, 401, "loggedOut"],
+    ])("stay in the draft when %s", async (_what, rows, status, expected) => {
+      if (rows === null) fetchRuleStakeholders.mockResolvedValue(null);
+      deleteRuleStakeholder.mockResolvedValue({
+        ok: false,
+        error: "Database unavailable",
+        status,
+      });
+      const { outcome, banner } = await exitWith();
+      expect(outcome).toBe(expected);
+      if (expected === "failed") {
+        expect(banner).toHaveBeenLastCalledWith(
+          messages.create.topNav.draftSaveBannerDescription,
+        );
+      }
+      expectToStay();
+      expect(updateState).toHaveBeenCalledExactlyOnceWith({
+        editingRuleVersion: expect.any(String),
+      });
+    });
+
+    it("keep their access when the Rule was not saved", async () => {
+      updatePublishedRule.mockResolvedValue({
+        ok: false,
+        error: "x",
+        status: 503,
+      });
+      expect((await exitWith()).outcome).toBe("failed");
+      expect(fetchRuleStakeholders).not.toHaveBeenCalled();
+      expectToStay();
+    });
+
+    it.each(["stopped", "loggedOut"] as const)(
+      "keep their access when the check before the save says %s",
+      async (outcome) => {
+        await exitWith({}, async () => ({ outcome }));
+        expect(updatePublishedRule).not.toHaveBeenCalled();
+        expect(fetchRuleStakeholders).not.toHaveBeenCalled();
+        expectToStay();
+      },
+    );
   });
 });

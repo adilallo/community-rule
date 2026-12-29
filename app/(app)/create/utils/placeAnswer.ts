@@ -26,13 +26,20 @@ export function placeAnswerFrom(saved: SavedPlace): PlaceAnswer {
 
 export type PlaceButton = "skip" | "confirm" | "confirmPlace";
 
-/** What the main button says. From the community card nothing is skipped. */
+/**
+ * What the main button says. It says Skip only when a press leaves the saved
+ * place as it is, so never over an emptied field that still has one saved.
+ */
 export function placeButton(
-  { picked }: PlaceAnswer,
+  { words, picked }: PlaceAnswer,
+  saved: SavedPlace,
   fromCard: boolean,
 ): PlaceButton {
   if (picked) return "confirmPlace";
-  return fromCard ? "confirm" : "skip";
+  if (fromCard) return "confirm";
+  const removesPlace =
+    !words.trim() && Boolean(saved.communityLocation?.trim());
+  return removesPlace ? "confirmPlace" : "skip";
 }
 
 /**
