@@ -18,6 +18,7 @@ import CommunityRule from "../../../components/type/CommunityRule";
 import { RuleDocumentScrollRegion } from "../../../components/type/CommunityRule/RuleDocumentScrollRegion";
 import { useAuthModal } from "../../../contexts/AuthModalContext";
 import { useTranslation } from "../../../contexts/MessagesContext";
+import { useHasLeft } from "../../../hooks";
 import {
   makeCopyPublishedRule,
   type MakeCopyRuleFailure,
@@ -81,6 +82,7 @@ export function InvitedRuleView({
   const router = useRouter();
   const { openLogin } = useAuthModal();
   const [copyOpen, setCopyOpen] = useState(openCopyDialog);
+  const hasLeftRef = useHasLeft();
   const copyingRef = useRef(false);
   const [isCopying, setIsCopying] = useState(false);
   const [copyFailure, setCopyFailure] = useState<MakeCopyRuleFailure | null>(
@@ -174,6 +176,8 @@ export function InvitedRuleView({
       setIsCopying(true);
       setCopyFailure(null);
       const result = await makeCopyPublishedRule(ruleId, communityName);
+      // A copy that was made waits in Profile.
+      if (hasLeftRef.current) return;
       if (result.ok === false) {
         copyingRef.current = false;
         setIsCopying(false);
@@ -187,7 +191,7 @@ export function InvitedRuleView({
       }
       router.push(copyReadyPath(result));
     },
-    [openLogin, ruleId, router],
+    [hasLeftRef, openLogin, ruleId, router],
   );
 
   const openCopy = () => {

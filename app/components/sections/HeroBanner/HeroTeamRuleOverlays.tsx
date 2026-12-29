@@ -73,19 +73,27 @@ export function TeamRulePartOverlay({
   );
 }
 
-export function TeamRuleFullOverlay({
-  open,
-  title,
-  description,
-  sections,
-  onClose,
-}: {
-  open: boolean;
+type TeamRuleFullOverlayProps = {
   title: string;
   description: string;
   sections: CommunityRuleSection[];
   onClose: () => void;
-}) {
+};
+
+/** Off the page while closed, so a late answer for its copy opens nothing. */
+export function TeamRuleFullOverlay({
+  open,
+  ...rule
+}: TeamRuleFullOverlayProps & { open: boolean }) {
+  return open ? <OpenTeamRule {...rule} /> : null;
+}
+
+function OpenTeamRule({
+  title,
+  description,
+  sections,
+  onClose,
+}: TeamRuleFullOverlayProps) {
   const t = useTranslation("heroBanner");
   const tCopy = useTranslation("pages.useCasesCompletedRule.topNav");
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -100,8 +108,7 @@ export function TeamRuleFullOverlay({
     closeCopy,
     confirmCopy,
   } = useExampleRuleCopy({ copyRule: copyTeamRule, onUnavailable });
-  useCreateModalA11y(open, onClose, dialogRef);
-  if (!open) return null;
+  useCreateModalA11y(true, onClose, dialogRef);
 
   return (
     <>

@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useAuthModal } from "../../contexts/AuthModalContext";
+import { useHasLeft } from "../../hooks";
 import {
   fetchAuthSession,
   type MakeCopyRuleFailure,
@@ -34,6 +35,7 @@ export function useExampleRuleCopy({
   const router = useRouter();
   const pathname = usePathname();
   const { openLogin } = useAuthModal();
+  const hasLeftRef = useHasLeft();
   const copyBusy = useRef(false);
   const [copyEmail, setCopyEmail] = useState<string | null>(null);
   const [isCopying, setIsCopying] = useState(false);
@@ -50,6 +52,7 @@ export function useExampleRuleCopy({
     copyBusy.current = true;
     const { user, failed } = await fetchAuthSession();
     copyBusy.current = false;
+    if (hasLeftRef.current) return;
     if (user) {
       setCopyFailure(null);
       setCopyEmail(user.email);
@@ -58,7 +61,7 @@ export function useExampleRuleCopy({
     } else {
       askToLogIn();
     }
-  }, [askToLogIn, onUnavailable]);
+  }, [askToLogIn, hasLeftRef, onUnavailable]);
 
   const closeCopy = useCallback(() => {
     if (!copyBusy.current) setCopyEmail(null);
@@ -71,6 +74,8 @@ export function useExampleRuleCopy({
       setIsCopying(true);
       setCopyFailure(null);
       const result = await copyRule(communityName);
+      // A copy that was made waits in Profile.
+      if (hasLeftRef.current) return;
       if (result.ok === true) {
         router.push(copyReadyPath(result));
         return;
@@ -84,7 +89,7 @@ export function useExampleRuleCopy({
       }
       setCopyFailure(result);
     },
-    [askToLogIn, copyRule, router],
+    [askToLogIn, copyRule, hasLeftRef, router],
   );
 
   return {

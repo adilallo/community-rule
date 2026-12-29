@@ -16,6 +16,7 @@ import {
 } from "../../app/(app)/create/context/CreateFlowToastContext";
 import {
   CREATE_FLOW_LAST_PUBLISHED_KEY,
+  readLastPublishedRule,
   writeLastPublishedRule,
 } from "../../lib/create/lastPublishedRule";
 import {
@@ -778,6 +779,80 @@ describe("CompletedScreen", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await screen.findByText("Not yet agreed");
     expect(showNotice).toHaveBeenLastCalledWith("agreement", null);
+  });
+
+  describe("while the date is being saved", () => {
+    const saveSlowly = async () => {
+      storeRule();
+      const showNotice = vi.fn();
+      let respond = (_result: object) => {};
+      patchRuleAgreement.mockReturnValueOnce(
+        new Promise((resolve) => {
+          respond = resolve;
+        }),
+      );
+      const { unmount } = render(
+        <CompletedNoticeContext.Provider
+          value={{ showNotice, openShare: vi.fn() }}
+        >
+          <CompletedScreen />
+        </CompletedNoticeContext.Provider>,
+      );
+      fireEvent.click(
+        screen.getByRole("button", { name: "Add the date you agreed" }),
+      );
+      fireEvent.change(agreementField("date"), {
+        target: { value: "25 April 2027" },
+      });
+      fireEvent.click(screen.getByRole("button", { name: "Save" }));
+      return {
+        showNotice,
+        unmount,
+        answer: (result: object) => act(async () => respond(result)),
+      };
+    };
+    const SAVED = {
+      ok: true,
+      agreement: { recorded: true, date: "25 April 2027", how: null },
+    };
+
+    it("stays open on Escape", async () => {
+      const { answer } = await saveSlowly();
+      fireEvent.keyDown(document, { key: "Escape" });
+      expect(agreementField("date")).toBeInTheDocument();
+      await answer({ ok: false, status: 401 });
+      expect(await screen.findByText(/^That did not save/)).toBeInTheDocument();
+      expect(agreementField("date")).toHaveValue("25 April 2027");
+    });
+
+    it("keeps the date with its own Rule after leaving, without a notice", async () => {
+      const { answer, unmount, showNotice } = await saveSlowly();
+      unmount();
+      await answer(SAVED);
+      expect(readLastPublishedRule()).toMatchObject({
+        id: storedRuleFixture.id,
+        agreement: SAVED.agreement,
+      });
+      expect(showNotice).not.toHaveBeenCalled();
+    });
+
+    it("leaves a Rule opened since as it is", async () => {
+      const { answer, unmount } = await saveSlowly();
+      unmount();
+      storeRule({ id: "rule-fixture-2", title: "Cedar Tenants" });
+      await answer(SAVED);
+      const stored = readLastPublishedRule();
+      expect(stored?.id).toBe("rule-fixture-2");
+      expect(stored?.agreement?.recorded ?? false).toBe(false);
+    });
+
+    it("opens nothing after leaving when the login has ended", async () => {
+      const { answer, unmount, showNotice } = await saveSlowly();
+      unmount();
+      await answer({ ok: false, status: 401 });
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      expect(showNotice).not.toHaveBeenCalled();
+    });
   });
 
   it("puts its own notice away once the layout shows a newer one", () => {

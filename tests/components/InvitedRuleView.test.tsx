@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import userEvent from "@testing-library/user-event";
 import {
+  act,
   renderWithProviders as render,
   screen,
   waitFor,
@@ -8,6 +9,7 @@ import {
 } from "../utils/test-utils";
 import "@testing-library/jest-dom/vitest";
 import { InvitedRuleView } from "../../app/(app)/invite/_components/InvitedRuleView";
+import { readLastPublishedRule } from "../../lib/create/lastPublishedRule";
 import { RULE_VISIBILITY } from "../../lib/ruleVisibility";
 import { emptyRuleAgreement } from "../../lib/ruleAgreement";
 
@@ -282,13 +284,14 @@ describe("InvitedRuleView", () => {
   describe("Make a copy", () => {
     const openDialog = async () => {
       const user = userEvent.setup();
-      render(<InvitedRuleView {...baseProps} />);
+      const { rerender } = render(<InvitedRuleView {...baseProps} />);
       await user.click(
         screen.getAllByRole("button", { name: "Make a copy of this Rule" })[0],
       );
       return {
         user,
         dialog: within(screen.getByRole("dialog")),
+        leave: () => rerender(<p>Another page</p>),
       };
     };
 
@@ -350,6 +353,49 @@ describe("InvitedRuleView", () => {
         login.queryByLabelText("What is your community called?"),
       ).not.toBeInTheDocument();
     });
+
+    it.each([
+      ["the login has ended", { ok: false, error: "no", status: 401 }],
+      [
+        "the copy is made",
+        {
+          ok: true,
+          id: "rule-2",
+          title: "Cedar Tenants",
+          summary: null,
+          document,
+          copiedFromTitle: "Juniper Street Food Share",
+          copiedNameHit: null,
+        },
+      ],
+    ])(
+      "stays open while it works, and after leaving opens nothing when %s",
+      async (_name, answer) => {
+        sessionStorage.clear();
+        const { user, dialog, leave } = await openDialog();
+        let respond = (_result: object) => {};
+        api.makeCopy.mockReturnValue(
+          new Promise((resolve) => {
+            respond = resolve;
+          }),
+        );
+        const confirm = dialog.getByRole("button", { name: "Make a copy" });
+        await user.type(
+          dialog.getByLabelText("What is your community called?"),
+          "Cedar Tenants{Enter}",
+        );
+        await waitFor(() => expect(confirm).toHaveAccessibleName("Copying"));
+        await user.keyboard("{Escape}");
+        expect(confirm).toBeInTheDocument();
+
+        leave();
+        await act(async () => respond(answer));
+        expect(screen.getByText("Another page")).toBeInTheDocument();
+        expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+        expect(nav.push).not.toHaveBeenCalled();
+        expect(readLastPublishedRule()).toBeNull();
+      },
+    );
 
     it("makes one copy on a double press, and can try again after a failure", async () => {
       const { user, dialog } = await openDialog();

@@ -20,6 +20,7 @@ import { RuleFactRow } from "../../../_components/RuleFactRow";
 import { RuleAgreementStatus } from "../../../_components/RuleAgreementStatus";
 import { useAuthModal } from "../../../../contexts/AuthModalContext";
 import { useMessages } from "../../../../contexts/MessagesContext";
+import { useHasLeft } from "../../../../hooks";
 import { useAsyncConfirm } from "../../../../hooks/useAsyncConfirm";
 import {
   fetchPublishedRuleDetail,
@@ -33,6 +34,7 @@ import { ruleSurfaceColor } from "../../../../../lib/create/previewSurfaceColor"
 import { parsePublishedDocumentForCommunityRuleDisplay } from "../../../../../lib/create/publishedDocumentToDisplaySections";
 import {
   GUEST_COMPLETED_BANNER,
+  readLastPublishedRule,
   storedRuleFromDetail,
   writeLastPublishedRule,
 } from "../../../../../lib/create/lastPublishedRule";
@@ -130,6 +132,7 @@ export function CompletedScreen() {
     };
   }, [headerTitle]);
 
+  const hasLeftRef = useHasLeft();
   const [recordOpen, setRecordOpen] = useState(false);
   const [recordDate, setRecordDate] = useState("");
   const [recordHow, setRecordHow] = useState("");
@@ -186,12 +189,19 @@ export function CompletedScreen() {
       date: recordDate,
       how: recordHow,
     });
+    if (result.ok) {
+      // After the browser's Back another Rule may be stored here by now.
+      const now = readLastPublishedRule();
+      if (now?.id === rule.id) {
+        writeLastPublishedRule({ ...now, agreement: result.agreement });
+      }
+    }
+    if (hasLeftRef.current) return;
     setRecordBusy(false);
     if (result.ok === false) {
       setRecordFailed(true);
       return;
     }
-    writeLastPublishedRule({ ...rule, agreement: result.agreement });
     setRecordOpen(false);
     showNotice(
       "agreement",
@@ -207,6 +217,7 @@ export function CompletedScreen() {
   }, [
     rule,
     asksForDate,
+    hasLeftRef,
     recordBusy,
     recordDate,
     recordHow,

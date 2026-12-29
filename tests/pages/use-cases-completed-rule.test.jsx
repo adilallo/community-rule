@@ -1,5 +1,11 @@
 import { describe, test, expect, vi } from "vitest";
-import { screen, within, render as rtlRender } from "@testing-library/react";
+import {
+  act,
+  screen,
+  waitFor,
+  within,
+  render as rtlRender,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderWithProviders as render } from "../utils/test-utils";
 import { MessagesProvider } from "../../app/contexts/MessagesContext";
@@ -52,10 +58,11 @@ vi.mock("../../app/(app)/create/hooks/useCreateFlowMdUp", () => ({
 async function openCopyDialog(user, slug = "food-not-bombs") {
   mockDuplicateUseCaseTemplate.mockReset();
   mockPush.mockClear();
+  mockOpenLogin.mockClear();
   mockFetchAuthSession.mockResolvedValue({
     user: { id: "u1", email: "a@b.c" },
   });
-  rtlRender(
+  const { unmount } = rtlRender(
     <MessagesProvider messages={marketingMessages}>
       {await UseCaseCompletedRulePage({ params: Promise.resolve({ slug }) })}
     </MessagesProvider>,
@@ -70,6 +77,7 @@ async function openCopyDialog(user, slug = "food-not-bombs") {
     dialog,
     name: dialog.getByLabelText("What is your community called?"),
     confirm: dialog.getByRole("button", { name: "Make a copy" }),
+    unmount,
   };
 }
 
@@ -397,6 +405,45 @@ describe("UseCaseCompletedRulePage", () => {
     );
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
+
+  test.each([
+    ["the login has ended", { ok: false, status: 401 }],
+    [
+      "the copy is made",
+      {
+        ok: true,
+        id: "rule-copy",
+        title: "Cedar Tenants",
+        summary: null,
+        document: {},
+        copiedFromTitle: "Food Not Bombs Boulder",
+        copiedNameHit: null,
+      },
+    ],
+  ])(
+    "Escape keeps a working copy open, and after leaving nothing opens when %s",
+    async (_name, answer) => {
+      sessionStorage.clear();
+      const user = userEvent.setup();
+      const { name, confirm, unmount } = await openCopyDialog(user);
+      let respond;
+      mockDuplicateUseCaseTemplate.mockReturnValue(
+        new Promise((resolve) => {
+          respond = resolve;
+        }),
+      );
+      await user.type(name, "Cedar Tenants{Enter}");
+      await waitFor(() => expect(confirm).toHaveAccessibleName("Copying"));
+      await user.keyboard("{Escape}");
+      expect(confirm).toBeInTheDocument();
+
+      unmount();
+      await act(async () => respond(answer));
+      expect(mockOpenLogin).not.toHaveBeenCalled();
+      expect(mockPush).not.toHaveBeenCalled();
+      expect(readLastPublishedRule()).toBeNull();
+    },
+  );
 
   test("Return navigates to use case detail", async () => {
     const user = userEvent.setup();

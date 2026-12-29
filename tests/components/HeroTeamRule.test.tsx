@@ -8,6 +8,7 @@ import {
   within,
 } from "../utils/test-utils";
 import HeroBanner from "../../app/components/sections/HeroBanner";
+import { readLastPublishedRule } from "../../lib/create/lastPublishedRule";
 import { TEAM_RULE_SECTIONS, TEAM_RULE_TITLE } from "../../lib/create/teamRule";
 
 const api = vi.hoisted(() => ({
@@ -122,8 +123,9 @@ describe("the team's whole Rule on Home", () => {
 describe("Make a copy of the team's Rule", () => {
   const openRuleAndCopy = async (session: object) => {
     vi.clearAllMocks();
+    sessionStorage.clear();
     api.fetchAuthSession.mockResolvedValue(session);
-    render(<HeroBanner title="Test" />);
+    const { unmount } = render(<HeroBanner title="Test" />);
     const user = userEvent.setup();
     await user.click(
       screen.getByRole("button", { name: `Open ${TEAM_RULE_TITLE}’s Rule` }),
@@ -131,7 +133,7 @@ describe("Make a copy of the team's Rule", () => {
     const rule = screen.getByRole("dialog", { name: TEAM_RULE_TITLE });
     const button = within(rule).getByRole("button", { name: /^Make a copy/ });
     await user.click(button);
-    return { user, rule, button };
+    return { user, rule, button, unmount };
   };
   const LOGGED_IN = { user: { id: "u1", email: "maker@example.org" } };
 
@@ -186,6 +188,51 @@ describe("Make a copy of the team's Rule", () => {
     expect(
       within(dialog!).getByRole("button", { name: "Cancel" }),
     ).toBeEnabled();
+  });
+
+  it.each([
+    ["the login has ended", { ok: false, status: 401 }],
+    [
+      "the copy is made",
+      {
+        ok: true,
+        id: "rule-copy",
+        title: "Cedar Tenants",
+        summary: null,
+        document: { sections: TEAM_RULE_SECTIONS },
+        copiedFromTitle: TEAM_RULE_TITLE,
+        copiedNameHit: null,
+      },
+    ],
+  ])("opens nothing after leaving the page when %s", async (_name, answer) => {
+    const { user, unmount } = await openRuleAndCopy(LOGGED_IN);
+    let respond = (_result: object) => {};
+    api.copyTeamRule.mockReturnValue(
+      new Promise((resolve) => {
+        respond = resolve;
+      }),
+    );
+    await user.type(
+      screen.getByLabelText("What is your community called?"),
+      "Cedar Tenants{Enter}",
+    );
+    unmount();
+    await act(async () => respond(answer));
+    expect(openLogin).not.toHaveBeenCalled();
+    expect(push).not.toHaveBeenCalled();
+    expect(readLastPublishedRule()).toBeNull();
+  });
+
+  it("asks nobody to log in once the Rule is closed", async () => {
+    let respond = (_session: object) => {};
+    const session = new Promise((resolve) => {
+      respond = resolve;
+    });
+    const { user } = await openRuleAndCopy(session);
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    await act(async () => respond({ user: null }));
+    expect(openLogin).not.toHaveBeenCalled();
   });
 
   it.each([
