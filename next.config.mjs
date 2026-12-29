@@ -79,8 +79,11 @@ const nextConfig = {
       },
     },
   },
+  // `next dev` would otherwise write its own section into AGENTS.md.
+  agentRules: false,
   // Performance optimizations
   experimental: {
+    agentUpgrade: false,
     optimizeCss: true,
     optimizePackageImports: ["react", "react-dom"],
     // cacheComponents (PPR) kept the create wizard in the document after

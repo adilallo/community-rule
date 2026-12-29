@@ -94,9 +94,9 @@ RUN ln -s /opt/migrate/node_modules/prisma/build/index.js /usr/local/bin/prisma 
     require("node:assert/strict").equal(cli.version, Prisma.prismaVersion.client);'
 
 # Cloudron's runtime rootfs is read-only except /tmp, /run, /app/data.
-# Three marketing routes use ISR (`revalidate`) and write to .next/cache;
-# redirect that path to /tmp/next-cache via a baked-in symlink so writes land
-# on a writable mount at runtime.
+# Resized pictures are written to .next/cache; redirect that path to
+# /tmp/next-cache via a baked-in symlink so writes land on a writable mount
+# at runtime.
 RUN mkdir -p .next && ln -sfn /tmp/next-cache .next/cache
 
 COPY --chown=node:node scripts/start.sh /start.sh
