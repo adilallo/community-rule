@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { tmpdir } from "node:os";
 import type { Prisma } from "@prisma/client";
 import {
   afterAll,
@@ -51,6 +52,7 @@ import {
 import { countInLease, endLease, holdLease } from "../../lib/server/jobLease";
 import type { MailStep } from "../../lib/server/mailFailure";
 import { pruneExpiredRecords } from "../../lib/server/pruneExpiredRecords";
+import { rolledBack } from "../utils/rolledBack";
 import { onThrowawayDatabase } from "../utils/throwawayDatabase";
 
 const HOUR_MS = 60 * 60 * 1000;
@@ -165,6 +167,8 @@ describe.skipIf(databaseUrl === "")("Mailing PDFs on Postgres", () => {
   function later(ms: number) {
     const now = Date.now() + ms;
     vi.useFakeTimers({ toFake: ["Date"], now });
+    // The line above does nothing once the clock is a fake one.
+    vi.setSystemTime(now);
   }
 
   /** The one line of the last run, and how loud it was. */
@@ -575,16 +579,22 @@ describe.skipIf(databaseUrl === "")("Mailing PDFs on Postgres", () => {
       const id = await deletedRule(["gone"], {
         person: {
           copyTries: 30,
+          copyTryAt: new Date(),
           copyRefusedSince: new Date(Date.now() - 30 * DAY_MS),
         },
       });
       sendCopyMock.mockRejectedValue(isRefused());
       await job();
       expect(await isGone(id)).toBe(true);
-      await pruneExpiredRecords(prisma);
-      expect(
-        await prisma.deletedRuleCopy.count({ where: { ruleId: id } }),
-      ).toBe(0);
+      vi.stubEnv("UPLOAD_ROOT", tmpdir());
+      await rolledBack(prisma, async (db) => {
+        await pruneExpiredRecords(db, new Date(), {
+          deleteUploadFiles: async () => [],
+        });
+        expect(await db.deletedRuleCopy.count({ where: { ruleId: id } })).toBe(
+          0,
+        );
+      });
     });
   });
 

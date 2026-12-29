@@ -16,7 +16,7 @@ const EARLY_MS = 5 * MINUTE_MS;
 const MAX_WAIT_HOURS = 24;
 const MAX_UNANSWERED_WAIT_DAYS = 7;
 /** An address the mail server refuses for this long gets no more tries. */
-export const REFUSED_FOR_GOOD_MS = 30 * 24 * HOUR_MS;
+const REFUSED_FOR_GOOD_MS = 30 * 24 * HOUR_MS;
 const SETTLE_ATTEMPTS = 3;
 
 /** 1, 2, 4, 8, 16 and from then on 24 hours, for a PDF as for a mail. */

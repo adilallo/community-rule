@@ -119,6 +119,7 @@ import { GET as PICTURE } from "../../app/api/uploads/[id]/route";
 import { POST as CHANGE_EMAIL } from "../../app/api/user/email-change/verify/route";
 import { DELETE as DELETE_ACCOUNT } from "../../app/api/user/me/route";
 import { pdfWords } from "../utils/pdfWords";
+import { rolledBack } from "../utils/rolledBack";
 import { onThrowawayDatabase } from "../utils/throwawayDatabase";
 
 const HOUR_MS = 60 * 60 * 1000;
@@ -399,23 +400,9 @@ describe.skipIf(databaseUrl === "")("Deleting a Rule on Postgres", () => {
     };
   }
 
-  /** Runs whole-database jobs without keeping what they did. */
-  async function rolledBack(
-    work: (_db: PrismaClient) => Promise<void>,
-  ): Promise<void> {
-    const undo = new Error("undo");
-    await prisma
-      .$transaction(
-        async (tx) => {
-          await work(tx as unknown as PrismaClient);
-          throw undo;
-        },
-        { timeout: 20_000 },
-      )
-      .catch((err) => {
-        if (err !== undo) throw err;
-      });
-  }
+  /** The daily job. No file goes, because its row comes back. */
+  const prune = (db: PrismaClient) =>
+    pruneExpiredRecords(db, new Date(), { deleteUploadFiles: async () => [] });
 
   /** The database, with `run` called just before the deleting transaction. */
   function beforeLock(run: (_attempt: number) => Promise<void>): PrismaClient {
@@ -558,14 +545,14 @@ describe.skipIf(databaseUrl === "")("Deleting a Rule on Postgres", () => {
       later(29 * DAY_MS);
       expect((await openCopy(mail.pdfUrl)).status).toBe(200);
       const copies = { where: { ruleId: id } };
-      await rolledBack(async (db) => {
-        await pruneExpiredRecords(db);
+      await rolledBack(prisma, async (db) => {
+        await prune(db);
         expect(await db.deletedRuleCopy.count(copies)).toBe(1);
       });
       later(DAY_MS + HOUR_MS);
       expect((await openCopy(mail.pdfUrl)).status).toBe(404);
-      await rolledBack(async (db) => {
-        await pruneExpiredRecords(db);
+      await rolledBack(prisma, async (db) => {
+        await prune(db);
         expect(await db.deletedRuleCopy.count(copies)).toBe(0);
       });
     });
@@ -1235,8 +1222,8 @@ describe.skipIf(databaseUrl === "")("Deleting a Rule on Postgres", () => {
       const opens = async (url: string) => (await openCopy(url)).status === 200;
       const kept = async () => {
         let count = -1;
-        await rolledBack(async (db) => {
-          await pruneExpiredRecords(db);
+        await rolledBack(prisma, async (db) => {
+          await prune(db);
           count = await db.deletedRuleCopy.count({ where: { ruleId: id } });
         });
         return count === 1;
@@ -1468,8 +1455,8 @@ describe.skipIf(databaseUrl === "")("Deleting a Rule on Postgres", () => {
     it("an old guest Rule", async () => {
       const id = await waitingRule();
       const guest = await rule([], { userId: null, createdAt: old });
-      await rolledBack(async (db) => {
-        await pruneExpiredRecords(db);
+      await rolledBack(prisma, async (db) => {
+        await prune(db);
         const kept = await db.publishedRule.findMany({
           where: { id: { in: [id, guest] } },
           select: { id: true },
@@ -1495,7 +1482,7 @@ describe.skipIf(databaseUrl === "")("Deleting a Rule on Postgres", () => {
           orderBy: { id: "asc" },
         });
       const before = await rows(prisma);
-      await rolledBack(async (db) => {
+      await rolledBack(prisma, async (db) => {
         await seedTeamRule(db);
         await seedPilotRules(db);
         expect(await rows(db)).toEqual(before);
@@ -1560,7 +1547,6 @@ describe.skipIf(databaseUrl === "")("Deleting a Rule on Postgres", () => {
   it.each([
     {
       change: "an edit",
-      write: [() => prisma.publishedRule, "update"] as const,
       send: (id: string) =>
         EDIT_RULE(
           ask(`/api/rules/${id}`, "PATCH", {
@@ -1573,7 +1559,6 @@ describe.skipIf(databaseUrl === "")("Deleting a Rule on Postgres", () => {
     },
     {
       change: "a Share change",
-      write: [() => prisma, "$transaction"] as const,
       send: (id: string) =>
         EDIT_SHARE(
           ask(`/api/rules/${id}/share`, "PATCH", {
@@ -1583,15 +1568,14 @@ describe.skipIf(databaseUrl === "")("Deleting a Rule on Postgres", () => {
           params(id),
         ),
     },
-  ])("refuses $change that was already on its way", async ({ write, send }) => {
+  ])("refuses $change that was already on its way", async ({ send }) => {
     sendCopyMock.mockRejectedValue(isDown());
     const id = await rule([invited(sam)]);
     // The request has read the Rule. It is deleted just before the write.
-    const [target, method] = write;
-    const client = target() as unknown as Record<string, Write>;
-    const real = client[method]!.bind(client);
-    client[method] = async (...args) => {
-      client[method] = real;
+    const client = prisma as unknown as Record<string, Write>;
+    const real = client.$transaction!.bind(client);
+    client.$transaction = async (...args) => {
+      client.$transaction = real;
       await deleteFinishedRule(prisma, { ruleId: id, origin: ORIGIN });
       return real(...args);
     };
