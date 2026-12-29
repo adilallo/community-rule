@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { useState } from "react";
 import userEvent from "@testing-library/user-event";
 import { cleanup, fireEvent } from "@testing-library/react";
 import {
@@ -1276,6 +1277,256 @@ describe("Share modal", () => {
       await openAfterLogin(previewSettings);
       await screen.findByText("rosa@example.org");
       expect(field()).toHaveValue("");
+    });
+  });
+
+  describe("an answer that comes after Share was closed", () => {
+    const loggedOut = { ok: false, status: 401, error: "Unauthorized" } as const;
+    const onRequestLogin = vi.fn();
+    const TYPED = "kim@example.org";
+    const withoutRosa = previewSettings.readers.slice(1);
+    const rosaWithoutId = { ...previewSettings.readers[0], id: undefined };
+
+    type Change = {
+      press: string;
+      before: RuleShareSettings;
+      after: RuleShareSettings;
+      /** The request that waits is the read that looks for the person's id. */
+      looksUp?: true;
+    };
+    const CHANGES: Record<string, Change> = {
+      "Turn on link": {
+        press: "Turn on link",
+        before: previewSettings,
+        after: sharedSettings,
+      },
+      "Turn off link": {
+        press: "Turn off link",
+        before: sharedSettings,
+        after: previewSettings,
+      },
+      Remove: {
+        press: "Remove",
+        before: previewSettings,
+        after: { ...previewSettings, readers: withoutRosa },
+      },
+      "Remove without a known id": {
+        press: "Remove",
+        before: { ...previewSettings, readers: [rosaWithoutId, ...withoutRosa] },
+        after: previewSettings,
+        looksUp: true,
+      },
+    };
+
+    const field = () =>
+      screen.getByRole("textbox", { name: "Add people by email" });
+    const button = (name: string) => screen.getByRole("button", { name });
+    const serverHas = (share: RuleShareSettings) =>
+      vi.mocked(fetchRuleShare).mockResolvedValue({ ok: true, share });
+    const kept = () => localStorage.getItem("createFlow.keptShare");
+
+    function Page() {
+      const [isOpen, setIsOpen] = useState(true);
+      return (
+        <>
+          <button type="button" onClick={() => setIsOpen(true)}>
+            Open again
+          </button>
+          <Share
+            isOpen={isOpen}
+            onClose={() => setIsOpen(false)}
+            onRequestLogin={onRequestLogin}
+            ruleId="rule-1"
+          />
+        </>
+      );
+    }
+
+    /** Opens Share, types an address and presses the button of `change`. */
+    async function pressAndWait({ press, before, looksUp }: Change) {
+      localStorage.clear();
+      onRequestLogin.mockClear();
+      serverHas(before);
+      let answer: (_value: never) => void = () => undefined;
+      const waits = () =>
+        new Promise<never>((resolve) => {
+          answer = resolve;
+        });
+      render(<Page />);
+      await screen.findByText("rosa@example.org");
+      const user = userEvent.setup();
+      fireEvent.change(field(), { target: { value: "sam@example.org" } });
+      if (press === "Turn on link") {
+        await user.click(button("Share by link"));
+        await user.click(screen.getByRole("checkbox"));
+      } else await user.click(button(press));
+      if (looksUp) vi.mocked(fetchRuleShare).mockImplementationOnce(waits);
+      vi.mocked(patchRuleShare).mockImplementationOnce(waits);
+      vi.mocked(deleteRuleStakeholder).mockImplementationOnce(waits);
+      await user.click(button(press));
+      return {
+        user,
+        answer: (value: unknown) => act(async () => answer(value as never)),
+      };
+    }
+
+    async function close(user: ReturnType<typeof userEvent.setup>, by: string) {
+      if (by === "Escape") await user.keyboard("{Escape}");
+      else await user.click(button("Close"));
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    }
+
+    async function openAgain(user: ReturnType<typeof userEvent.setup>) {
+      await user.click(button("Open again"));
+      await screen.findByText("rosa@example.org");
+      fireEvent.change(field(), { target: { value: TYPED } });
+    }
+
+    function expectLinkOn(isOn: boolean) {
+      expect(
+        screen.getByText(isOn ? "Anyone with the link" : "Only people you invite"),
+      ).toBeInTheDocument();
+    }
+
+    const cases = Object.keys(CHANGES).flatMap((name) =>
+      ["Escape", "the header"].map((by) => [name, by] as const),
+    );
+
+    it.each(cases)("%s, closed by %s, changes nothing", async (name, by) => {
+      for (const late of ["401", "success"]) {
+        const change = CHANGES[name];
+        const { user, answer } = await pressAndWait(change);
+        await close(user, by);
+        const reads = vi.mocked(fetchRuleShare).mock.calls.length;
+        await answer(late === "401" ? loggedOut : { ok: true, share: change.after });
+        expect(fetchRuleShare).toHaveBeenCalledTimes(reads);
+        expect(kept()).toBeNull();
+        expect(onRequestLogin).not.toHaveBeenCalled();
+        expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+        if (change.looksUp) expect(deleteRuleStakeholder).not.toHaveBeenCalled();
+        cleanup();
+      }
+    });
+
+    it.each(cases)(
+      "%s, closed by %s and opened again, asks for no login after a 401",
+      async (name, by) => {
+        const change = CHANGES[name];
+        const { user, answer } = await pressAndWait(change);
+        await close(user, by);
+        await openAgain(user);
+        await answer(loggedOut);
+        expect(kept()).toBeNull();
+        expect(onRequestLogin).not.toHaveBeenCalled();
+        expect(field()).toHaveValue(TYPED);
+        expect(screen.getByText("rosa@example.org")).toBeInTheDocument();
+        expectLinkOn(change.before.visibility !== "private");
+        expect(screen.queryByText(/try again/)).not.toBeInTheDocument();
+        if (change.looksUp) expect(deleteRuleStakeholder).not.toHaveBeenCalled();
+      },
+    );
+
+    it.each(cases)(
+      "%s, closed by %s and opened again, shows what the server has after a success",
+      async (name, by) => {
+        const change = CHANGES[name];
+        const { user, answer } = await pressAndWait(change);
+        await close(user, by);
+        await openAgain(user);
+        // Someone else was invited meanwhile, which the old answer does not know.
+        const pat = { ...rosaWithoutId, id: "st-pat", email: "pat@example.org" };
+        serverHas({ ...change.after, readers: [pat] });
+        await answer({ ok: true, share: change.after });
+        expect(field()).toHaveValue(TYPED);
+        expect(onRequestLogin).not.toHaveBeenCalled();
+        if (change.looksUp) {
+          expect(deleteRuleStakeholder).not.toHaveBeenCalled();
+          expect(screen.getByText("rosa@example.org")).toBeInTheDocument();
+          return;
+        }
+        expect(await screen.findByText("pat@example.org")).toBeInTheDocument();
+        expect(screen.queryByText("rosa@example.org")).not.toBeInTheDocument();
+        expectLinkOn(change.after.visibility !== "private");
+      },
+    );
+
+    it("does not show a first read that is older than the change", async () => {
+      const { user, answer } = await pressAndWait(CHANGES["Turn on link"]);
+      await close(user, "Escape");
+      let answerRead: (_value: never) => void = () => undefined;
+      vi.mocked(fetchRuleShare).mockImplementationOnce(
+        () =>
+          new Promise<never>((resolve) => {
+            answerRead = resolve;
+          }),
+      );
+      await user.click(button("Open again"));
+      serverHas(sharedSettings);
+      await answer({ ok: true, share: sharedSettings });
+      await act(async () =>
+        answerRead({ ok: true, share: previewSettings } as never),
+      );
+      expectLinkOn(true);
+    });
+
+    it("leaves alone what Share opened again has kept for a login", async () => {
+      const { user, answer } = await pressAndWait(CHANGES.Remove);
+      await close(user, "Escape");
+      await openAgain(user);
+      vi.mocked(addRuleStakeholder).mockResolvedValueOnce(loggedOut);
+      await user.click(button("Send invitations"));
+      await waitFor(() => expect(onRequestLogin).toHaveBeenCalledTimes(1));
+      serverHas(CHANGES.Remove.after);
+      await answer({ ok: true });
+      await waitFor(() =>
+        expect(screen.queryByText("rosa@example.org")).not.toBeInTheDocument(),
+      );
+      expect(kept()).toContain(TYPED);
+      expect(field()).toHaveValue(TYPED);
+    });
+
+    it("Remove closed while the list is read again shows nothing of it", async () => {
+      const { user, answer } = await pressAndWait(CHANGES.Remove);
+      let answerRead: (_value: never) => void = () => undefined;
+      vi.mocked(fetchRuleShare).mockImplementationOnce(
+        () =>
+          new Promise<never>((resolve) => {
+            answerRead = resolve;
+          }),
+      );
+      await answer({ ok: true });
+      await close(user, "Escape");
+      serverHas(previewSettings);
+      await openAgain(user);
+      await act(async () =>
+        answerRead({ ok: true, share: sharedSettings } as never),
+      );
+      expectLinkOn(false);
+      expect(field()).toHaveValue(TYPED);
+    });
+
+    it("lists who was invited before Share was opened again", async () => {
+      serverHas(previewSettings);
+      let answer: (_value: { ok: true }) => void = () => undefined;
+      vi.mocked(addRuleStakeholder).mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            answer = resolve;
+          }),
+      );
+      render(<Page />);
+      await screen.findByText("rosa@example.org");
+      const user = userEvent.setup();
+      fireEvent.change(field(), { target: { value: "pat@example.org" } });
+      await user.click(button("Send invitations"));
+      await close(user, "Escape");
+      await openAgain(user);
+      const pat = { ...rosaWithoutId, id: "st-pat", email: "pat@example.org" };
+      serverHas({ ...previewSettings, readers: [pat] });
+      await act(async () => answer({ ok: true }));
+      expect(await screen.findByText("pat@example.org")).toBeInTheDocument();
+      expect(field()).toHaveValue(TYPED);
+      expect(screen.queryByText("Invitation sent")).not.toBeInTheDocument();
     });
   });
 

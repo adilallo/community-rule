@@ -128,6 +128,8 @@ const ShareContainer = memo<ShareProps>((props) => {
   const whoCanReadRef = useRef<HTMLParagraphElement>(null);
   /** Counts closings, so an answer that comes after one is dropped. */
   const closingsRef = useRef(0);
+  /** What Share kept for a login comes back with the first read only. */
+  const loadedRef = useRef(false);
   const retriedLoadRef = useRef(false);
   /** Turn on link leaves the page once it worked, and takes focus with it. */
   const turnedOnRef = useRef(false);
@@ -197,6 +199,7 @@ const ShareContainer = memo<ShareProps>((props) => {
       setInviteMessage(null);
       setJustInvited([]);
       closingsRef.current += 1;
+      loadedRef.current = false;
       retriedLoadRef.current = false;
       unansweredRef.current.clear();
       setLoadNonce(0);
@@ -235,6 +238,8 @@ const ShareContainer = memo<ShareProps>((props) => {
       }
       setLoadFailed(false);
       setSettings(res.share);
+      if (loadedRef.current) return;
+      loadedRef.current = true;
       const kept = takeKeptShare(ruleId, res.share.ownerEmail);
       if (!kept) return;
       const removing = res.share.readers.find((r) => r.email === kept.removing);
@@ -279,6 +284,12 @@ const ShareContainer = memo<ShareProps>((props) => {
     whoCanReadRef.current?.focus();
   }, [settings]);
 
+  /**
+   * For a change that saved after Share was closed. Opened again since, it may
+   * have read the Rule before that change. While it is closed this reads nothing.
+   */
+  const readAgain = useCallback(() => setLoadNonce((n) => n + 1), []);
+
   const applySettings = useCallback((next: RuleShareSettings) => {
     forgetKeptShare();
     setSettings(next);
@@ -320,7 +331,12 @@ const ShareContainer = memo<ShareProps>((props) => {
       return;
     }
     setTurnOnBusy(true);
+    const closings = closingsRef.current;
     const res = await patchRuleShare(ruleId, "shared_by_link", true);
+    if (closings !== closingsRef.current) {
+      if (res.ok) readAgain();
+      return;
+    }
     setTurnOnBusy(false);
     if (res.ok === false) {
       if (res.status === 401 && onRequestLogin) askToLogIn(inviteValue);
@@ -336,6 +352,7 @@ const ShareContainer = memo<ShareProps>((props) => {
     copy,
     inviteValue,
     onRequestLogin,
+    readAgain,
     ruleId,
     settings,
     shareGuest,
@@ -357,7 +374,10 @@ const ShareContainer = memo<ShareProps>((props) => {
     setTurnOffBusy(true);
     const closings = closingsRef.current;
     const res = await patchRuleShare(ruleId, "private");
-    if (closings !== closingsRef.current) return;
+    if (closings !== closingsRef.current) {
+      if (res.ok) readAgain();
+      return;
+    }
     setTurnOffBusy(false);
     if (res.ok) {
       applySettings(res.share);
@@ -371,6 +391,7 @@ const ShareContainer = memo<ShareProps>((props) => {
     askToLogIn,
     inviteValue,
     onRequestLogin,
+    readAgain,
     ruleId,
     settings,
     turnOffBusy,
@@ -435,7 +456,10 @@ const ShareContainer = memo<ShareProps>((props) => {
       ruleId && (sent.length > 0 || listChanged)
         ? await fetchRuleShare(ruleId)
         : null;
-    if (closings !== closingsRef.current) return;
+    if (closings !== closingsRef.current) {
+      if (next) readAgain();
+      return;
+    }
 
     setInviteBusy(false);
     if (next?.ok) setSettings(next.share);
@@ -495,6 +519,7 @@ const ShareContainer = memo<ShareProps>((props) => {
     inviteBusy,
     inviteValue,
     onRequestLogin,
+    readAgain,
     ruleId,
     settings,
   ]);
@@ -548,11 +573,13 @@ const ShareContainer = memo<ShareProps>((props) => {
     }
     setRemoveBusy(true);
     setRemoveFailed(false);
+    const closings = closingsRef.current;
     let stakeholderId = removingReader.id;
     let loggedOut = false;
     if (!stakeholderId) {
       // Added while the list could not be read again.
       const current = await fetchRuleShare(ruleId);
+      if (closings !== closingsRef.current) return;
       stakeholderId = current.ok
         ? current.share.readers.find((r) => r.email === removingReader.email)
             ?.id
@@ -562,20 +589,26 @@ const ShareContainer = memo<ShareProps>((props) => {
     const removal = stakeholderId
       ? await deleteRuleStakeholder(ruleId, stakeholderId)
       : null;
+    // 404: an earlier try that lost its answer already removed them.
+    const removed = removal?.ok === true || removal?.status === 404;
+    if (closings !== closingsRef.current) {
+      if (removed) readAgain();
+      return;
+    }
     if (removal?.ok === false && removal.status === 401) loggedOut = true;
     if (loggedOut && onRequestLogin) {
       setRemoveBusy(false);
       askToLogIn(inviteValue);
       return;
     }
-    // 404: an earlier try that lost its answer already removed them.
-    if (!removal || (removal.ok === false && removal.status !== 404)) {
+    if (!removed) {
       setRemoveBusy(false);
       setRemoveFailed(true);
       return;
     }
     forgetKeptShare();
     const next = await fetchRuleShare(ruleId);
+    if (closings !== closingsRef.current) return;
     setRemoveBusy(false);
     if (next.ok === false) {
       setSettings({
@@ -594,6 +627,7 @@ const ShareContainer = memo<ShareProps>((props) => {
     askToLogIn,
     inviteValue,
     onRequestLogin,
+    readAgain,
     removeBusy,
     removingReader,
     ruleId,
