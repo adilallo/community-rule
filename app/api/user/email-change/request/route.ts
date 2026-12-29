@@ -26,6 +26,7 @@ import {
   unauthorized,
 } from "../../../../../lib/server/responses";
 import { getSession } from "../../../../../lib/server/session";
+import { refuseOtherAccount } from "../../../../../lib/server/shownAccount";
 import { getPublicOrigin } from "../../../../../lib/server/publicOrigin";
 import { readLimitedJson } from "../../../../../lib/server/validation/requestBody";
 import { emailChangeRequestBodySchema } from "../../../../../lib/server/validation/userEmailChangeSchemas";
@@ -46,6 +47,9 @@ export const POST = apiRoute(SCOPE, async (request: NextRequest, _ctx, { request
     return unauthorized();
   }
   const user = session.user;
+
+  const otherAccount = refuseOtherAccount(request, user.id);
+  if (otherAccount) return otherAccount;
 
   const limited = await readLimitedJson(request);
   if (limited.ok === false) {

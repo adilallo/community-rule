@@ -32,8 +32,24 @@ vi.mock("../../lib/server/env", () => ({
   getSessionPepper: () => PEPPER,
 }));
 
+const browser = vi.hoisted(() => ({
+  session: undefined as string | undefined,
+}));
 vi.mock("next/headers", () => ({
-  cookies: async () => ({ get: () => undefined, set: () => undefined }),
+  cookies: async () => ({
+    get: (name: string) =>
+      name === "cr_session" && browser.session
+        ? { value: browser.session }
+        : undefined,
+    set: () => undefined,
+  }),
+}));
+
+const mails = vi.hoisted(() => ({ link: vi.fn(), notice: vi.fn() }));
+vi.mock("../../lib/server/mail", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../lib/server/mail")>()),
+  sendEmailChangeEmail: mails.link,
+  sendEmailChangeNoticeToCurrentAddress: mails.notice,
 }));
 
 import { prisma } from "../../lib/server/db";
@@ -43,6 +59,7 @@ import {
   GET as LOAD_LOGIN_LINK,
   POST as OPEN_LOGIN_LINK,
 } from "../../app/api/auth/magic-link/verify/route";
+import { POST as REQUEST_EMAIL_CHANGE } from "../../app/api/user/email-change/request/route";
 import { POST as OPEN_EMAIL_CHANGE_LINK } from "../../app/api/user/email-change/verify/route";
 
 /**
@@ -394,5 +411,88 @@ describe.skipIf(databaseUrl === "")("Emailed links on Postgres", () => {
       "https://x.test/email-change/confirm?error=email_change_expired",
       "https://x.test/profile?email_change=ok",
     ]);
+  });
+
+  describe("asking for an email-change link", () => {
+    const otherId = `other-${suffix}`;
+    const otherEmail = `other-${suffix}@example.org`;
+    const wanted = `wanted-${suffix}@example.org`;
+
+    const askNaming = (account: string | null) =>
+      REQUEST_EMAIL_CHANGE(
+        new NextRequest("https://x.test/api/user/email-change/request", {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            ...(account === null ? {} : { "x-shown-account": account }),
+          },
+          body: JSON.stringify({ newEmail: wanted }),
+        }),
+        undefined,
+      );
+
+    const accounts = () =>
+      prisma.user.findMany({
+        where: { id: { in: [userId, otherId] } },
+        include: { emailChangeToken: true, sessions: true },
+        orderBy: { id: "asc" },
+      });
+
+    beforeEach(async ({ onTestFinished }) => {
+      mails.link.mockReset().mockResolvedValue(undefined);
+      mails.notice.mockReset().mockResolvedValue(undefined);
+      browser.session = `session-${randomUUID()}`;
+      onTestFinished(async () => {
+        browser.session = undefined;
+        await onThrowawayDatabase(prisma, databaseUrl, (tx) =>
+          tx.user.deleteMany({ where: { id: otherId } }),
+        );
+      });
+      await onThrowawayDatabase(prisma, databaseUrl, async (tx) => {
+        await tx.user.create({ data: { id: otherId, email: otherEmail } });
+        await tx.session.create({
+          data: {
+            userId: otherId,
+            tokenHash: hashSessionToken(browser.session!, PEPPER),
+            expiresAt: new Date(Date.now() + 60_000),
+          },
+        });
+      });
+    });
+
+    it("goes ahead only for the account that is named and logged in", async () => {
+      const token = await emailChangeLink();
+      const before = await accounts();
+
+      for (const named of [userId, null]) {
+        const refused = await askNaming(named);
+        expect(refused.status).toBe(409);
+        expect(await refused.json()).toMatchObject({
+          error: { code: "other_account" },
+        });
+      }
+      expect(await accounts()).toEqual(before);
+      expect(mails.link).not.toHaveBeenCalled();
+      expect(mails.notice).not.toHaveBeenCalled();
+
+      expect((await askNaming(otherId)).status).toBe(200);
+      expect(mails.link).toHaveBeenCalledExactlyOnceWith(
+        wanted,
+        expect.any(String),
+        expect.any(String),
+      );
+      expect(mails.notice).toHaveBeenCalledExactlyOnceWith(otherEmail);
+      const after = await accounts();
+      const own = after.find((account) => account.id === otherId);
+      expect(own?.emailChangeToken?.newEmail).toBe(wanted);
+      expect(own?.email).toBe(otherEmail);
+      expect(after.find((account) => account.id === userId)).toEqual(
+        before.find((account) => account.id === userId),
+      );
+
+      expect(await openEmailChangeLink(token)).toBe(
+        "https://x.test/profile?email_change=ok",
+      );
+    });
   });
 });

@@ -23,7 +23,8 @@ export type ApiErrorCode =
   | "server_misconfigured"
   | "mail_failed"
   | "internal_error"
-  | "conflict";
+  | "conflict"
+  | "other_account";
 
 export interface ApiErrorBody {
   error: { code: ApiErrorCode; message: string };
