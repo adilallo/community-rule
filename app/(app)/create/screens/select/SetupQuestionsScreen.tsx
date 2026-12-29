@@ -24,7 +24,6 @@ export function SetupQuestionsScreen() {
           title={copy.title}
           description={copy.description}
           justification="left"
-          className="max-lg:pt-0"
         />
       }
     >
@@ -41,7 +40,7 @@ export function SetupQuestionsScreen() {
         }))}
         aria-label={copy.title}
         size="m"
-        className="w-full !gap-[20px]"
+        className="w-full !gap-[20px] [&_label>span:last-child]:self-baseline"
       />
     </CreateFlowTwoColumnSelectShell>
   );

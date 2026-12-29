@@ -76,11 +76,15 @@ export function CreateFlowTopNavView({
         role="navigation"
         aria-label={navAriaLabel}
       >
-        <Logo
-          size={hasActions ? "createFlowTop" : "createFlow"}
-          wordmark
-          palette={palette}
-        />
+        {/* Centered in the bar, its words would sit lower than the buttons'. Only
+            values this odd put both on one pixel row in Chromium, Firefox and WebKit. */}
+        <div className="relative -top-[0.97px] flex md:-top-[2.85px]">
+          <Logo
+            size={hasActions ? "createFlowTop" : "createFlow"}
+            wordmark
+            palette={palette}
+          />
+        </div>
 
         <div className="flex flex-wrap items-center justify-end gap-[var(--space-300)]">
           {hasShare && (

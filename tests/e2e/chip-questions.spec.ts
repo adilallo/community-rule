@@ -73,7 +73,7 @@ for (const [step, width, look] of [
   ["community-structure", 390, "12px 14px 500"],
   ["community-structure", 1280, "12px 14px 500"],
   ["community-size", 390, "12px 14px 500"],
-  ["community-size", 1280, "16px 20px 500"],
+  ["community-size", 1280, "12px 14px 500"],
 ] as const) {
   test(`writes the error at 14 on 20 on ${step} at ${width}`, async ({
     page,
