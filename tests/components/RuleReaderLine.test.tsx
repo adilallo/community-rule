@@ -219,6 +219,30 @@ describe("who can read the Rule", () => {
     expect(opener).toHaveTextContent(ANYONE);
   });
 
+  it("shows its own answer when another Rule changed while it loaded", async () => {
+    let finishLoad = (_response: Response) => {};
+    vi.mocked(globalThis.fetch).mockImplementationOnce(
+      () => new Promise((resolve) => (finishLoad = resolve)),
+    );
+    writeLastPublishedRule(rule);
+    openPage();
+    await waitFor(() =>
+      expect(globalThis.fetch).toHaveBeenCalledWith(
+        "/api/rules/rule-1/share",
+        expect.anything(),
+      ),
+    );
+    vi.mocked(globalThis.fetch).mockImplementationOnce(async () =>
+      answer({ share: share(true) }),
+    );
+    await act(async () => {
+      await patchGuestRuleShare("rule-2", "shared_by_link", true);
+    });
+    expect(screen.queryByText(ANYONE)).toBeNull();
+    await act(async () => finishLoad(answer({ share: share(false) })));
+    expect(await line(INVITED)).toBeInTheDocument();
+  });
+
   it("does not take another Rule's answer for its own", async () => {
     writeLastPublishedRule(rule);
     openPage();

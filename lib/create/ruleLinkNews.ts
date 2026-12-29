@@ -4,21 +4,26 @@ const RULE_LINK_EVENT = "createFlow.ruleLink";
 
 type RuleLinkNews = { ruleId: string; isLinkOn: boolean };
 
-/** Turning the link on or off, counted, so that an older answer can be told. */
-let changes = 0;
+/**
+ * How often each Rule's link was turned on or off, so that an older answer can
+ * be told. A load of one Rule can overlap with a change to another.
+ */
+const changes = new Map<string, number>();
 
 /**
  * Call before asking the server, then the result with the server's answer. A
- * load that a change overtook would bring back what was true before it.
+ * load that a change to the same Rule overtook would bring back what was true
+ * before it.
  */
 export function ruleLinkAnswer(
   ruleId: string,
   isChange: boolean,
 ): (_visibility: RuleVisibility) => void {
-  const changesBefore = changes;
+  const changesBefore = changes.get(ruleId) ?? 0;
   return (visibility) => {
-    if (isChange) changes += 1;
-    else if (changes !== changesBefore) return;
+    const changesNow = changes.get(ruleId) ?? 0;
+    if (isChange) changes.set(ruleId, changesNow + 1);
+    else if (changesNow !== changesBefore) return;
     window.dispatchEvent(
       new CustomEvent<RuleLinkNews>(RULE_LINK_EVENT, {
         detail: {
