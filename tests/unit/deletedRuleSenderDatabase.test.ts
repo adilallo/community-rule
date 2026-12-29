@@ -452,6 +452,24 @@ describe.skipIf(databaseUrl === "")("Mailing PDFs on Postgres", () => {
       expect(await waiting(last)).toEqual(["sam"]);
     });
 
+    it("gets to the repeats once three such Rules have tried everyone", async () => {
+      const again = await deletedRule(["again"], {
+        person: { copyTries: 1, copyTryAt: new Date(Date.now() - HOUR_MS) },
+      });
+      for (const name of ["one", "two", "three"]) {
+        await deletedRule(crowd(name, 7));
+      }
+      mailServer((name) => {
+        if (name !== "again") throw isTooLarge();
+      });
+      for (const failed of [9, 9, 3]) {
+        expect(await job()).toMatchObject({ failed, stopped: "mailFailing" });
+      }
+      expect(await waiting(again)).toEqual(["again"]);
+      expect(await job()).toMatchObject({ sent: 1, failed: 0, stopped: null });
+      expect(await isGone(again)).toBe(true);
+    });
+
     it("goes on when a mail in between arrives", async () => {
       for (const name of ["bad1", "bad2", "good", "bad3", "bad4", "last"]) {
         await deletedRule([name]);
