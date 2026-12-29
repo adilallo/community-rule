@@ -153,6 +153,7 @@ export async function continueSavedDraftFromProfile(
         description: copy.description,
         proceedText: copy.proceed,
         cancelText: copy.cancel,
+        keepFirst: true,
       });
       if (!agreed) return false;
       serverState = await readSaved();

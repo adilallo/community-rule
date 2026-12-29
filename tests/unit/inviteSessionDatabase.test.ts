@@ -446,6 +446,37 @@ describe.skipIf(databaseUrl === "")("An invitation session on Postgres", () => {
     expect((await readFileById(addedLater)).status).toBe(200);
   });
 
+  it("opens the files the invited Rule shows, and no others", async () => {
+    const shown = await storeFile(invitedRule.id);
+    const takenOut = await storeFile(invitedRule.id);
+    const inAnotherRule = await storeFile(secondRule.id);
+    const showFile = (ruleId: string, fileId: string) =>
+      prisma.publishedRule.update({
+        where: { id: ruleId },
+        data: {
+          document: {
+            ...document,
+            communityAvatarUrl: `/api/uploads/${fileId}`,
+          },
+        },
+      });
+    await showFile(invitedRule.id, shown);
+    await showFile(secondRule.id, inAnotherRule);
+    const answers = async () => {
+      const statuses: number[] = [];
+      for (const id of [shown, takenOut, inAnotherRule]) {
+        statuses.push((await readFileById(id)).status);
+      }
+      return statuses;
+    };
+
+    expect(await answers()).toEqual([404, 404, 404]);
+    await openInvitation(invitedRule.id);
+    expect(await answers()).toEqual([200, 404, 404]);
+    await logIn();
+    expect(await answers()).toEqual([200, 404, 404]);
+  });
+
   it("answers the same for a Rule that exists and one that does not", async () => {
     await openInvitation(invitedRule.id);
     const answer = async (res: Response) => {

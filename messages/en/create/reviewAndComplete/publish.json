@@ -5,12 +5,13 @@
   "saveUnanswered": "We did not get a response, so this may already be saved. Your answers are still here. Check your connection and try again.",
   "invitesStillSending": "Your Rule is saved. Some invitations are still being sent. Try again in a minute to see if they all went out.",
   "connectionLost": "Your Rule is saved. Check your connection and try again.",
+  "savedOnAccountTitle": "This Rule is already saved in your account",
+  "savedOnAccount": "Log in to see it. Your answers are still here.",
   "savedWithoutChangesTitle": "Your Rule is saved without your latest changes",
   "savedWithoutChanges": "You changed your answers after you pressed Finish. The changes are still here.",
   "savedWithoutChangesInvites": "You changed your answers after you pressed Finish. The changes are still here. Some invitations did not go out. Open the saved Rule and choose Share to send them.",
   "missingCommunityName": "Add a community name before you finish.",
   "publishButtonPublishing": "Finishing…",
   "genericPublishFailed": "Something went wrong. Try again.",
-  "anonymousRateLimited": "Too many Rules were finished from this network just now. Wait a minute and press Finish again. Your Rule is still here.",
-  "invitesRateLimited": "You can finish one Rule with invitations each minute. Wait a minute and try again. Your Rule is still here."
+  "rateLimited": "Wait a minute and try again."
 }

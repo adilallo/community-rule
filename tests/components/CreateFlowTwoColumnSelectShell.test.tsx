@@ -1,6 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import "@testing-library/jest-dom/vitest";
 import { CreateFlowTwoColumnSelectShell } from "../../app/(app)/create/components/CreateFlowTwoColumnSelectShell";
+import {
+  CREATE_FLOW_NOTICES_HEIGHT,
+  CREATE_FLOW_NOTICES_ID,
+} from "../../app/(app)/create/components/createFlowLayoutTokens";
 import { renderWithProviders as render, screen } from "../utils/test-utils";
 
 function windowThatFits(fits: boolean) {
@@ -31,6 +35,36 @@ const shell = (label?: string) => (
 );
 
 describe("CreateFlowTwoColumnSelectShell", () => {
+  it.each([
+    ["center", false, true],
+    ["center-heading", false, false],
+    ["start", false, false],
+    ["center-heading", true, true],
+  ] as const)(
+    "with %s, and below lg %s, centers the whole step: %s",
+    (align, centeredBelowLg, centered) => {
+      windowThatFits(true);
+      const notices = document.createElement("div");
+      notices.id = CREATE_FLOW_NOTICES_ID;
+      document.body.append(notices);
+      const { container } = render(
+        <CreateFlowTwoColumnSelectShell
+          header={<h1>Heading</h1>}
+          lgVerticalAlign={align}
+          centeredBelowLg={centeredBelowLg}
+        >
+          <p>Options</p>
+        </CreateFlowTwoColumnSelectShell>,
+      );
+      notices.remove();
+      const root = container.firstElementChild as HTMLElement;
+      // Only a centered step keeps its height under a message.
+      expect(root.style.getPropertyValue(CREATE_FLOW_NOTICES_HEIGHT)).toBe(
+        centered ? "0px" : "",
+      );
+    },
+  );
+
   afterEach(() => {
     vi.restoreAllMocks();
     vi.unstubAllGlobals();

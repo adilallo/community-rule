@@ -195,6 +195,7 @@ export const POST = apiRoute<RouteContext>(
       email,
       invitedByUserId: user.id,
       inviterEmail: user.email,
+      message: validated.data.message,
       pepper,
     });
 

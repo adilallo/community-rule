@@ -64,7 +64,13 @@ function ContentLockupView({
           </div>
           {subtitle ? (
             variant === "ask" ? (
-              <p className={styles.subtitle}>{subtitle}</p>
+              <p
+                className={`${styles.subtitle} ${
+                  alignment === "left" ? "" : "mx-auto"
+                }`.trim()}
+              >
+                {subtitle}
+              </p>
             ) : (
               <h2 className={styles.subtitle}>{subtitle}</h2>
             )
@@ -82,7 +88,7 @@ function ContentLockupView({
                   id={titleId}
                   className={`${styles.title} ${
                     variant === "hero"
-                      ? "flex flex-col items-start md:gap-[var(--space-100)] lg:gap-0"
+                      ? "flex flex-col items-start"
                       : styles.titleContainer
                   }`}
                 >

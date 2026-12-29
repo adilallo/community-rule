@@ -43,7 +43,7 @@ const LINK_CLASS =
 
 const DISPLAY = "font-bricolage-grotesque font-medium";
 
-const HERO_TITLE = `${DISPLAY} text-small-display md:text-medium-display lg:text-[length:44px]/[52px] lg2:text-large-display text-[color:var(--color-content-invert-primary)]`;
+const HERO_TITLE = `${DISPLAY} text-small-display max-[360px]:text-[length:28px]/[32px] md:text-medium-display lg:text-[length:44px]/[52px] lg2:text-large-display text-[color:var(--color-content-invert-primary)]`;
 
 const VARIANT_STYLES: Record<
   Exclude<ContentLockupVariantValue, "ask">,
@@ -51,14 +51,15 @@ const VARIANT_STYLES: Record<
 > = {
   hero: {
     container: "relative z-10 flex flex-col",
-    textContainer: "flex flex-col md:gap-[var(--space-200)]",
+    textContainer:
+      "flex flex-col gap-[var(--space-300)] md:gap-[var(--space-400)] xl:gap-[var(--space-500)]",
     titleGroup: "flex flex-col",
     titleContainer: "flex items-center gap-[var(--space-200)]",
     title: HERO_TITLE,
     subtitle: HERO_TITLE,
     description:
-      "text-small-paragraph md:text-large-paragraph lg:text-x-large-paragraph text-[color:var(--color-content-invert-primary)]",
-    shape: "size-[21px] shrink-0 md:size-[33px]",
+      "body-text text-[color:var(--color-content-invert-primary)]",
+    shape: "size-[21px] shrink-0 max-[360px]:size-[18px] md:size-[33px]",
   },
   about: {
     container: "relative z-10 flex flex-col gap-[var(--space-500)]",
@@ -89,9 +90,9 @@ const VARIANT_STYLES: Record<
     titleGroup: "flex flex-col gap-[var(--space-200)]",
     titleContainer: "flex items-center",
     title:
-      "font-bricolage-grotesque text-medium-heading md:text-large-heading lg:text-xx-large-heading text-[color:var(--color-content-default-primary)]",
+      "section-title text-[color:var(--color-content-default-primary)]",
     subtitle:
-      "max-w-[938px] text-small-paragraph md:text-x-large-paragraph text-[color:var(--color-content-default-primary)]",
+      "body-text text-[color:var(--color-content-default-primary)]",
   },
   login: {
     container: "relative flex w-full flex-col items-start justify-center",
@@ -114,12 +115,12 @@ function askStyles(palette: ContentLockupPaletteValue): VariantStyle {
     textContainer: "flex flex-col",
     titleGroup: "flex w-full flex-col gap-[var(--space-200)]",
     titleContainer: "flex items-center",
-    title: `font-bricolage-grotesque wrap-anywhere text-medium-heading md:text-x-large-heading ${
+    title: `section-title wrap-anywhere ${
       inverse
         ? "text-[color:var(--color-content-invert-primary)]"
         : "text-[color:var(--color-content-default-brand-primary)]"
     }`,
-    subtitle: `wrap-anywhere text-medium-paragraph ${
+    subtitle: `body-text wrap-anywhere ${
       inverse
         ? "text-[color:var(--color-content-invert-secondary)]"
         : "text-[color:var(--color-content-default-primary)]"
@@ -134,9 +135,9 @@ function sizeStyles(palette: ContentLockupPaletteValue): VariantStyle {
     textContainer: "flex flex-col gap-[var(--lockup-text-gap)]",
     titleGroup: "flex flex-col gap-[var(--lockup-text-gap)]",
     titleContainer: "flex items-center",
-    title: `${DISPLAY} text-[length:var(--lockup-title)] leading-[var(--lockup-title-line)] ${title}`,
-    subtitle: `text-[length:var(--lockup-text)] leading-[var(--lockup-text-line)] ${text}`,
-    description: `whitespace-pre-line text-[length:var(--lockup-text)] leading-[var(--lockup-text-line)] ${text}`,
+    title: `font-bricolage-grotesque font-bold text-[length:var(--lockup-title)] leading-[var(--lockup-title-line)] ${title}`,
+    subtitle: `max-w-[var(--lockup-measure)] text-[length:var(--lockup-text)] leading-[var(--lockup-text-line)] ${text}`,
+    description: `max-w-[var(--lockup-measure)] whitespace-pre-line text-[length:var(--lockup-text)] leading-[var(--lockup-text-line)] ${text}`,
   };
 }
 

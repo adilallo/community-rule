@@ -9,8 +9,8 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import "@testing-library/jest-dom/vitest";
-import { renderWithProviders } from "../utils/test-utils";
 import { mockReducedMotion } from "../utils/reducedMotion";
+import { renderWithProviders } from "../utils/test-utils";
 import { CreateFlowProvider } from "../../app/(app)/create/context/CreateFlowContext";
 import {
   CREATE_FLOW_ANONYMOUS_KEY,
@@ -271,6 +271,30 @@ describe("After the dialog", () => {
     expect(
       screen.queryByPlaceholderText("Name the value"),
     ).not.toBeInTheDocument();
+  });
+
+  it("fills the chip and changes the count together, once the dialog is closed", async () => {
+    mockReducedMotion(false);
+    openValues();
+    const dialog = await openValue("Accountability");
+    vi.useFakeTimers();
+    try {
+      fireEvent.click(
+        within(dialog).getByRole("button", { name: "Add to Rule" }),
+      );
+      const chip = screen.getByRole("button", { name: "Accountability" });
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      expect(chip).toHaveAttribute("aria-pressed", "false");
+      expect(screen.getByText("0 of 6 picked")).toBeInTheDocument();
+
+      act(() => vi.advanceTimersByTime(100));
+      expect(chip).toHaveAttribute("aria-pressed", "true");
+      expect(chip).toHaveClass("motion-change");
+      expect(screen.getByText("1 of 6 picked")).toHaveClass("motion-fade");
+    } finally {
+      vi.useRealTimers();
+      mockReducedMotion(true);
+    }
   });
 
   it("keeps the typed name when a new value is cancelled", async () => {

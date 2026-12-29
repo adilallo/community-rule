@@ -6,7 +6,7 @@ import {
 } from "./customRuleFacets";
 import { methodLabelFor } from "./finalReviewChipPresets";
 import { createFlowStateHasAnswers, givenAnswers } from "./finishedAnswers";
-import { tidyHowToSuggestChanges } from "./howToSuggestChanges";
+import { withoutHowToSuggestChanges } from "./howToSuggestChanges";
 import { isLibrarySummary } from "./isLibrarySummary";
 import type { StoredLastPublishedRule } from "./lastPublishedRule";
 import {
@@ -113,7 +113,9 @@ function comparableDetails(id: string, details: unknown): unknown {
 function comparableDocument(
   document: Record<string, unknown>,
 ): Record<string, unknown> {
-  const withLines = withComparableLevelLines(withoutExtraSections(document));
+  const withLines = withComparableLevelLines(
+    withoutHowToSuggestChanges(withoutExtraSections(document)),
+  );
   const selections = withLines.methodSelections as
     | Record<string, unknown>
     | null
@@ -157,7 +159,6 @@ function comparable(key: string, value: unknown): unknown {
       ]),
     );
   }
-  if (key === "howToSuggestChanges") return tidyHowToSuggestChanges(value);
   return typeof value === "string" ? value.trim() : value;
 }
 

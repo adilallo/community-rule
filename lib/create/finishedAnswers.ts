@@ -14,6 +14,7 @@ const NOT_ANSWERS = new Set([
   "editingPublishedRuleId",
   "editingRuleVersion",
   "failedInviteEmails",
+  "howToSuggestChanges",
   "inviteAttempt",
   "methodSectionsPinCommitted",
   "pendingTemplateAction",

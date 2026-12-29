@@ -9,14 +9,6 @@ vi.mock("../../lib/server/env", () => ({
   isDatabaseConfigured: () => isDatabaseConfiguredMock(),
 }));
 
-vi.mock("../../lib/server/db", () => ({
-  prisma: {
-    user: {
-      delete: (...args: unknown[]) => userDeleteMock(...args),
-    },
-  },
-}));
-
 vi.mock("../../lib/server/session", () => ({
   getSessionUser: () => getSessionUserMock(),
   getSession: async () => {
@@ -31,8 +23,8 @@ vi.mock("../../lib/server/session", () => ({
   clearSessionCookie: vi.fn(),
 }));
 
-vi.mock("../../lib/server/uploads/deleteUploadedFiles", () => ({
-  deleteUploadsForUser: vi.fn().mockResolvedValue(undefined),
+vi.mock("../../lib/server/uploads/deleteWithFiles", () => ({
+  deleteAccountWithFiles: (...args: unknown[]) => userDeleteMock(...args),
 }));
 
 vi.mock("../../lib/server/guestRuleClaim", () => ({
@@ -77,6 +69,6 @@ describe("DELETE /api/user/me", () => {
       undefined,
     );
     expect(res.status).toBe(200);
-    expect(userDeleteMock).toHaveBeenCalledWith({ where: { id: "u1" } });
+    expect(userDeleteMock).toHaveBeenCalledWith("u1");
   });
 });

@@ -13,7 +13,7 @@ function GroupsView({ title, items, headingId, className = "" }: GroupsViewProps
     >
         <h2
           id={headingId}
-          className="w-full px-[var(--space-500)] text-center font-bricolage-grotesque text-medium-heading text-[var(--color-content-default-primary)] md:text-large-heading lg:text-xx-large-heading"
+          className="w-full px-[var(--space-500)] text-center section-title text-[var(--color-content-default-primary)]"
         >
           {title}
         </h2>

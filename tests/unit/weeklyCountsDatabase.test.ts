@@ -370,6 +370,34 @@ describe.skipIf(databaseUrl === "")("Weekly counts on Postgres", () => {
       expect(await totals()).toMatchObject({ finished: 1 });
     });
 
+    it("counts it once when Finish is pressed twice, and keeps the later answers", async () => {
+      getSessionUserMock.mockResolvedValue(null);
+      // Past the test above, whose Rule used up this browser's minute.
+      clock("2031-02-05T12:05:00Z");
+      const finishId = randomUUID().replaceAll("-", "").repeat(2);
+      const press = (apple: string, finishPressedAt: number) =>
+        PUBLISH(
+          post("/api/rules", {
+            title: network,
+            summary: null,
+            document: { apple },
+            finishId,
+            finishPressedAt,
+          }),
+          undefined,
+        );
+      const first = await press("A sketch.", 1);
+      const second = await press("A drawing.", 2);
+      expect([first.status, second.status]).toEqual([200, 200]);
+      expect(await second.json()).not.toHaveProperty("kept");
+      expect(
+        await prisma.publishedRule.findMany({ where: { title: network } }),
+      ).toMatchObject([
+        { document: { apple: "A drawing." }, awaitsFirstInvite: true },
+      ]);
+      expect(await totals()).toMatchObject({ finished: 1 });
+    });
+
     it("tells the browser nothing about the mark and leaves the last change alone", async () => {
       const res = await publish(["rosa@example.org"]);
       const body = await res.json();

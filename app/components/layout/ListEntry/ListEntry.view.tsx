@@ -53,7 +53,7 @@ const ListEntryRow = memo(function ListEntryRow({
 
   const leadingToneClass =
     variant === "danger"
-      ? "text-[var(--color-content-default-primary)] lg:text-[var(--color-content-default-negative-primary)]"
+      ? "text-[var(--color-content-default-negative-primary)]"
       : "text-[var(--color-content-default-primary)]";
   const chevronToneClass = "text-[var(--color-content-default-primary)]";
 

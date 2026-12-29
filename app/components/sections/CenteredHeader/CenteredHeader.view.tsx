@@ -66,14 +66,14 @@ function CenteredHeaderView({
           <SegmentView key={index} segment={segment} />
         ))}
       </div>
-      <p className="page-measure text-center font-inter text-paragraph-m text-[var(--color-content-default-secondary)] md:text-paragraph-xl lg:font-bricolage-grotesque lg:text-display-s">
+      <p className="page-measure text-center font-inter text-paragraph-m text-[var(--color-content-default-secondary)]">
         {subhead}
       </p>
       <div
         className="h-px w-[295px] bg-[var(--color-border-default-secondary)]"
         aria-hidden
       />
-      <p className="page-measure text-center font-inter text-label-xs text-[var(--color-content-default-tertiary)] md:text-label-s">
+      <p className="page-measure text-center font-inter text-label-s text-[var(--color-content-default-tertiary)]">
         {credit}
       </p>
     </section>

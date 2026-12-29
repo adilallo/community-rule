@@ -15,7 +15,6 @@ vi.mock("../../lib/server/db", () => ({
   prisma: {
     publishedRule: {
       findUnique: (...args: unknown[]) => findUniqueMock(...args),
-      delete: (...args: unknown[]) => deleteMock(...args),
     },
   },
 }));
@@ -24,8 +23,8 @@ vi.mock("../../lib/server/session", () => ({
   getSessionUser: () => getSessionUserMock(),
 }));
 
-vi.mock("../../lib/server/uploads/deleteUploadedFiles", () => ({
-  deleteUploadsForRule: vi.fn().mockResolvedValue(undefined),
+vi.mock("../../lib/server/uploads/deleteWithFiles", () => ({
+  deleteRuleWithFiles: (...args: unknown[]) => deleteMock(...args),
 }));
 
 vi.mock("../../lib/server/guestRuleClaim", () => ({
@@ -110,7 +109,7 @@ describe("DELETE /api/rules/[id]", () => {
       makeContext("r1"),
     );
     expect(res.status).toBe(200);
-    expect(deleteMock).toHaveBeenCalledWith({ where: { id: "r1" } });
+    expect(deleteMock).toHaveBeenCalledWith("r1");
   });
 
   it.each([
@@ -132,7 +131,7 @@ describe("DELETE /api/rules/[id]", () => {
         makeContext("r1"),
       );
       expect(res.status).toBe(200);
-      expect(deleteMock).toHaveBeenCalledWith({ where: { id: "r1" } });
+      expect(deleteMock).toHaveBeenCalledWith("r1");
       expect(await res.json()).toEqual({ ok: true, invitedPeople });
     },
   );

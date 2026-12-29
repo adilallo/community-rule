@@ -31,30 +31,15 @@ describe("createFlowFieldLimits", () => {
 });
 
 describe("isCommunityContextStepBlocked", () => {
-  it("blocks Confirm description when either field is over 200", () => {
+  it("blocks Confirm description when it is over 200", () => {
     expect(
-      isCommunityContextStepBlocked(
-        "community-context",
-        "x".repeat(201),
-        "Denver",
-      ),
+      isCommunityContextStepBlocked("community-context", "x".repeat(201)),
     ).toBe(true);
     expect(
-      isCommunityContextStepBlocked(
-        "community-context",
-        "We cook",
-        "x".repeat(201),
-      ),
-    ).toBe(true);
-    expect(
-      isCommunityContextStepBlocked(
-        "community-context",
-        "x".repeat(200),
-        "x".repeat(200),
-      ),
+      isCommunityContextStepBlocked("community-context", "x".repeat(200)),
     ).toBe(false);
     expect(
-      isCommunityContextStepBlocked("community-name", "x".repeat(201), ""),
+      isCommunityContextStepBlocked("community-name", "x".repeat(201)),
     ).toBe(false);
   });
 });

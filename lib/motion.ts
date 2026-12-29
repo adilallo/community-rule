@@ -37,6 +37,18 @@ export function afterMotion(
   return () => window.clearTimeout(timer);
 }
 
+/**
+ * Plays an arriving motion, such as `motion-fade`, on something that is already
+ * on the page. A class that is only left on it plays once.
+ */
+export function playMotion(element: Element | null, motionClass: string): void {
+  if (!element) return;
+  element.classList.remove(motionClass);
+  // Without a layout in between, the browser does not start it again.
+  element.getBoundingClientRect();
+  element.classList.add(motionClass);
+}
+
 /** `--ease-arrive`: the height of `cubic-bezier(0, 0, .2, 1)` at `progress`. */
 export function easeArrive(progress: number): number {
   let low = 0;

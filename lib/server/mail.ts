@@ -12,6 +12,7 @@ import {
 } from "./magicLinkMail";
 import { getSmtpUrl } from "./env";
 import {
+  INVITE_LOGO_CID,
   buildRuleStakeholderInviteMail,
   stakeholderInviteReplyTo,
   type RuleStakeholderInviteMailInput,
@@ -87,6 +88,13 @@ async function sendHtmlMail(opts: {
   html: string;
   from?: string;
   replyTo?: string;
+  attachments?: {
+    filename: string;
+    content: Buffer;
+    contentType: string;
+    /** For a picture the message shows itself. */
+    cid?: string;
+  }[];
   devLog: string;
 }): Promise<void> {
   const smtpUrl = getSmtpUrl();
@@ -108,6 +116,7 @@ async function sendHtmlMail(opts: {
     html: opts.html,
     textEncoding: MAIL_TEXT_ENCODING,
     replyTo: opts.replyTo,
+    attachments: opts.attachments,
   });
 }
 
@@ -155,8 +164,28 @@ export async function sendRuleStakeholderInviteEmail(
     text,
     html,
     ...(replyTo ? { replyTo } : {}),
+    ...(input.logo
+      ? {
+          attachments: [
+            {
+              filename: "logo.png",
+              content: input.logo,
+              contentType: "image/png",
+              cid: INVITE_LOGO_CID,
+            },
+          ],
+        }
+      : {}),
     devLog: `[dev] Rule stakeholder invite (${input.communityName}) for ${input.to}: ${input.verifyUrl}`,
   });
+}
+
+/** Sender and reply address of the mails people may answer, once there is a mailbox for it. */
+function helloSender(): { from: string; replyTo: string } | undefined {
+  const sender = process.env.RULE_FOLLOW_UP_FROM?.trim();
+  if (!sender) return undefined;
+  const from = formatMailFrom(sender);
+  return { from, replyTo: from };
 }
 
 /** 48-hour print follow-up to the address that holds the pen. */
@@ -164,11 +193,9 @@ export async function sendRuleFollowUpEmail(
   input: RuleFollowUpMailInput,
 ): Promise<void> {
   const { subject, text, html } = buildRuleFollowUpMail(input);
-  const sender = process.env.RULE_FOLLOW_UP_FROM?.trim();
-  const from = sender ? formatMailFrom(sender) : undefined;
   await sendHtmlMail({
     to: input.to,
-    ...(from ? { from, replyTo: from } : {}),
+    ...helloSender(),
     subject,
     text,
     html,
@@ -224,6 +251,7 @@ export async function sendWorkshopInquiryConfirmation(
   const { subject, text, html } = buildWorkshopConfirmationMail(input);
   await sendHtmlMail({
     to: input.to,
+    ...helloSender(),
     subject,
     text,
     html: wrapHtmlMailDocument(subject, html),

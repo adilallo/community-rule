@@ -70,7 +70,9 @@ export function CoreValuesTools({
             : "text-[color:var(--color-content-default-tertiary)]"
         }`}
       >
-        {countText}
+        <span key={countText} className="motion-fade">
+          {countText}
+        </span>
       </p>
       {field ? (
         <form

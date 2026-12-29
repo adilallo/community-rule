@@ -79,7 +79,10 @@ describe("community-save email", () => {
     fireEvent.change(input, { target: { value: "not-an-email" } });
     fireEvent.click(screen.getByRole("button", { name: "Send the link" }));
 
-    expect(await screen.findByText(errorCopy)).toBeInTheDocument();
+    const error = await screen.findByText(errorCopy);
+    expect(error.previousElementSibling).toHaveTextContent(/^This is optional/);
+    expect(error.previousElementSibling).toHaveClass("invisible");
+    expect(error.previousElementSibling).toHaveAttribute("aria-hidden", "true");
     expect(screen.getByRole("button", { name: "Send the link" })).toHaveAttribute(
       "formnovalidate",
     );

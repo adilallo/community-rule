@@ -7,7 +7,11 @@ import { useMessages } from "../../../../contexts/MessagesContext";
 import { useCreateFlow } from "../../context/CreateFlowContext";
 import { useCreateFlowContinueAttempt } from "../../context/CreateFlowContinueAttemptContext";
 import { CreateFlowHeaderLockup } from "../../components/CreateFlowHeaderLockup";
+import { useCreateFlowMdUp } from "../../hooks/useCreateFlowMdUp";
+import { useShowMissingAnswer } from "../../hooks/useShowMissingAnswer";
 import { CreateFlowTwoColumnSelectShell } from "../../components/CreateFlowTwoColumnSelectShell";
+
+const SIZE_ID = "create-flow-size";
 
 function chipRowsFromLabels(
   rows: readonly { id?: string; label: string }[],
@@ -44,12 +48,17 @@ function withSoleSelection(
   );
 }
 
-/** Create Community — Figma `24715:26346`, chips size M (one question). */
+/**
+ * One question.
+ * Figma: "Flow - Size" (24715:26346), chips size M; "Phone / Flow - Size"
+ * (24849:32390), chips size S.
+ */
 export function CommunitySizeSelectScreen() {
   const m = useMessages();
   const cs = m.create.community.communitySize;
   const { markCreateFlowInteraction, updateState, state } = useCreateFlow();
   const { attempted } = useCreateFlowContinueAttempt();
+  const mdUp = useCreateFlowMdUp();
 
   const [communitySizeOptions, setCommunitySizeOptions] = useState<
     ChipOption[]
@@ -89,13 +98,16 @@ export function CommunitySizeSelectScreen() {
   const showSizeError =
     attempted && soleSizeId(state.selectedCommunitySizeIds) == null;
 
+  useShowMissingAnswer(showSizeError ? [SIZE_ID] : []);
+
   const multiSelectBlock = (
     <MultiSelect
       hasFormHeader={false}
       groupName={cs.header.title}
       selectionMode="single"
       chipAriaMode="label"
-      size="m"
+      size={mdUp ? "m" : "s"}
+      gapSize="m"
       options={communitySizeOptions}
       onChipClick={handleCommunitySizeClick}
       hasAddButton={false}
@@ -110,10 +122,13 @@ export function CommunitySizeSelectScreen() {
           title={cs.header.title}
           description={cs.header.description}
           justification="left"
+          className="max-lg:pt-0"
         />
       }
     >
-      {multiSelectBlock}
+      <div id={SIZE_ID} className="w-full min-w-0">
+        {multiSelectBlock}
+      </div>
     </CreateFlowTwoColumnSelectShell>
   );
 }

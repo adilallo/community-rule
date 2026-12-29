@@ -16,6 +16,16 @@ export type UploadToServerResult = {
 
 /** Finish uploads the logo first, and stays locked until this answers. */
 const UPLOAD_TIMEOUT_MS = 120_000;
+/** A watched upload may take as long as it needs while it still moves. */
+const UPLOAD_STALL_MS = 30_000;
+
+export type UploadWatch = {
+  /** From 0 to 1. */
+  onProgress: (_fraction: number) => void;
+  signal: AbortSignal;
+};
+
+type UploadAnswer = { status: number; ok: boolean; body: unknown };
 
 const VALIDATION_REASONS = new Set<CreateFlowUploadValidationReason>([
   "empty",
@@ -31,41 +41,93 @@ function reasonFromUnknown(value: unknown): CreateFlowUploadValidationReason | n
     : null;
 }
 
-/**
- * Multipart upload to `POST /api/uploads`.
- * `communityAvatar` is accepted for a guest; other purposes need a session.
- */
-export async function uploadCreateFlowFile(
-  file: File,
-  purpose: CreateFlowUploadPurpose,
-): Promise<UploadToServerResult> {
-  const validated = await validateCreateFlowUploadFile(file, purpose);
-  if (validated.ok === false) {
-    throw new CreateFlowUploadValidationError(validated.reason);
-  }
-
-  const formData = new FormData();
-  formData.append("purpose", purpose);
-  formData.append("file", file);
-
+async function sendWithinLimit(formData: FormData): Promise<UploadAnswer> {
   const limit = timeLimit(UPLOAD_TIMEOUT_MS);
-  let res: Response;
-  let body: unknown;
   try {
-    res = await fetch("/api/uploads", {
+    const res = await fetch("/api/uploads", {
       method: "POST",
       body: formData,
       credentials: "same-origin",
       signal: limit.signal,
     });
+    let body: unknown;
     try {
       body = await res.json();
     } catch {
       body = {};
     }
+    return { status: res.status, ok: res.ok, body };
   } finally {
     limit.clear();
   }
+}
+
+/** `fetch` cannot tell how much of a file has gone out. */
+function sendWatched(
+  formData: FormData,
+  { onProgress, signal }: UploadWatch,
+): Promise<UploadAnswer> {
+  return new Promise((resolve, reject) => {
+    const request = new XMLHttpRequest();
+    const stop = () => request.abort();
+    let stalled = setTimeout(stop, UPLOAD_STALL_MS);
+    const settle = (answer: () => void) => () => {
+      clearTimeout(stalled);
+      signal.removeEventListener("abort", stop);
+      answer();
+    };
+    const fail = settle(() => reject(new Error("upload did not finish")));
+
+    request.upload.onprogress = (event) => {
+      clearTimeout(stalled);
+      stalled = setTimeout(stop, UPLOAD_STALL_MS);
+      if (event.lengthComputable && event.total > 0) {
+        onProgress(event.loaded / event.total);
+      }
+    };
+    request.onload = settle(() => {
+      let body: unknown;
+      try {
+        body = JSON.parse(request.responseText);
+      } catch {
+        body = {};
+      }
+      const { status } = request;
+      resolve({ status, ok: status >= 200 && status < 300, body });
+    });
+    request.onerror = fail;
+    request.onabort = fail;
+    signal.addEventListener("abort", stop);
+    request.open("POST", "/api/uploads");
+    request.send(formData);
+  });
+}
+
+/**
+ * Multipart upload to `POST /api/uploads`.
+ * `communityAvatar` is accepted for a guest; other purposes need a session.
+ *
+ * @param watch Reports the progress and can stop the upload. It then fails only
+ * once nothing has moved for half a minute, however long the whole takes.
+ */
+export async function uploadCreateFlowFile(
+  file: File,
+  purpose: CreateFlowUploadPurpose,
+  watch?: UploadWatch,
+): Promise<UploadToServerResult> {
+  const validated = await validateCreateFlowUploadFile(file, purpose);
+  if (validated.ok === false) {
+    throw new CreateFlowUploadValidationError(validated.reason);
+  }
+  watch?.signal.throwIfAborted();
+
+  const formData = new FormData();
+  formData.append("purpose", purpose);
+  formData.append("file", file);
+
+  const { status, ok, body } = watch
+    ? await sendWatched(formData, watch)
+    : await sendWithinLimit(formData);
 
   const errParts = (() => {
     if (body && typeof body === "object" && "error" in body) {
@@ -91,15 +153,15 @@ export async function uploadCreateFlowFile(
     return { message: null, code: null, reason: null };
   })();
 
-  if (!res.ok) {
+  if (!ok) {
     const fallback =
-      res.status === 413
+      status === 413
         ? "FILE_TOO_LARGE"
-        : res.status === 401
+        : status === 401
           ? "UNAUTHORIZED"
           : "UPLOAD_FAILED";
     const code = errParts.code ?? errParts.message ?? fallback;
-    throw new UploadToServerError(res.status, code, errParts.reason);
+    throw new UploadToServerError(status, code, errParts.reason);
   }
 
   const data = body as {
@@ -114,7 +176,7 @@ export async function uploadCreateFlowFile(
     typeof data.mimeType !== "string" ||
     typeof data.byteLength !== "number"
   ) {
-    throw new UploadToServerError(res.status, "INVALID_RESPONSE");
+    throw new UploadToServerError(status, "INVALID_RESPONSE");
   }
 
   return {

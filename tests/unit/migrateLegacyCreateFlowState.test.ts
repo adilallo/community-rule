@@ -11,6 +11,16 @@ describe("migrateLegacyCreateFlowState", () => {
     expect(out.currentStep).toBe("community-save");
   });
 
+  it("drops the old words for changes instead of making them a message", () => {
+    expect(
+      migrateLegacyCreateFlowState({
+        title: "T",
+        howToSuggestChanges: "Email Maya",
+        inviteMessage: "We meet Sunday.",
+      }),
+    ).toEqual({ title: "T", inviteMessage: "We meet Sunday." });
+  });
+
   it("returns empty object for nullish input", () => {
     expect(migrateLegacyCreateFlowState(null)).toEqual({});
     expect(migrateLegacyCreateFlowState(undefined)).toEqual({});

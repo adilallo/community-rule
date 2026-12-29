@@ -478,7 +478,6 @@ describe("CreateFlowContext — words typed before the stored draft is read", ()
       stateField="communityContext"
       maxLength={200}
       multiline
-      locationField
       autoFocus
     />
   );
@@ -487,11 +486,6 @@ describe("CreateFlowContext — words typed before the stored draft is read", ()
     {
       label: "Community description",
       field: "communityContext",
-      step: descriptionStep,
-    },
-    {
-      label: "Where is your community based?",
-      field: "communityLocation",
       step: descriptionStep,
     },
   ] as const;

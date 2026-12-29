@@ -59,11 +59,11 @@ function YourTurnView({
             </div>
             <h2
               id="about-your-turn-heading"
-              className="font-bricolage-grotesque text-heading-l text-[var(--color-content-default-primary)]"
+              className="section-title text-[var(--color-content-default-primary)]"
             >
               {heading}
             </h2>
-            <p className="font-inter text-paragraph-m text-[var(--color-content-default-secondary)]">
+            <p className="body-text text-[var(--color-content-default-secondary)]">
               {body}
             </p>
           </div>
@@ -87,7 +87,7 @@ function YourTurnView({
               {facilitator}
             </Button>
           </div>
-          <p className="font-inter text-paragraph-s text-[var(--color-content-default-secondary)] lg:[--link-line:20px] lg:[--link-text:14px]">
+          <p className="small-text text-[var(--color-content-default-secondary)] [--link-line:20px] [--link-text:14px]">
             {questionsLead}{" "}
             <Link
               href={faqHref}

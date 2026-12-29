@@ -44,6 +44,18 @@ export interface CreateFlowFooterProps {
    */
   backDisabled?: boolean;
   /**
+   * With `backDisabled`, keeps Back's own color, for a wait the person should
+   * be able to read through.
+   * @default false
+   */
+  isBackReadable?: boolean;
+  /**
+   * Smaller words on Back below 640, at the same height. For a step with two
+   * long buttons beside it.
+   * @default false
+   */
+  smallBackOnPhones?: boolean;
+  /**
    * Additional CSS classes
    */
   className?: string;

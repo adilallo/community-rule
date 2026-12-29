@@ -22,7 +22,7 @@ Do **not** recreate the same job with ad-hoc UI: bordered `<p>`, free-standing `
 | Concern | Prop | Notes |
 | --- | --- | --- |
 | Layout | `type` | `toast` — edge to edge, bottom accent bar, top rounded corners, one underlined action at the right, the size of the message (Undo is `actionLabel` and `onAction`); `banner` — full rounded block, inline or stacked. |
-| Intent | `status` | `default` \| `positive` \| `warning` \| `danger` \| `neutral`. `neutral` is a banner only: a thin black edge with no fill, for messages on light surfaces. |
+| Intent | `status` | `default` \| `positive` \| `warning` \| `danger` \| `neutral`. `positive` is dark gray like `default`, never green, with a check in a circle. `neutral` is a banner only: a thin black edge with no fill, for messages on light surfaces. |
 | Density | `size` | `s` \| `m` (Figma S/M). Leave it out on pages: the alert is S on phones and M from 640. Pass `s` in narrow columns. Typography and padding are implemented inside `Alert.container.tsx` — do not fork spacing per call site. |
 | Copy | `title`, `description?` | Required title; optional description when `hasBodyText` is true. It takes a node, for a link inside the sentence (`CreateFlowSaveLinkAlert`). |
 | Icon | `hasLeadingIcon?` | Default `true`. |
@@ -41,6 +41,8 @@ Valid enum slices for Storybook / guards: `ALERT_*_OPTIONS` in `lib/propNormaliz
 At the **bottom of the page, from one edge of the screen to the other**, touching the top of the footer when there is one. The toast sets its own page margins, so give its row no `page-container`, side margins or gap. Keep the wrapper **in the page's flow** (`tall:sticky tall:bottom-0`, or a row above the footer) instead of `fixed`: in windows under 480px tall the message then scrolls with the page, and it never covers buttons. Examples: `CreateFlowLayoutClient`, `CompletedScreen`, `UseCaseCompletedRule.view`.
 
 In the create flow use `CreateFlowToast` for these instead of `Alert`. It shows one at a time: a new one takes the place of the one before it. An error (`status="danger"`) stays until it is closed or solved, and anything newer that is not an error waits behind it.
+
+It rises in and fades out by itself. A plain one, `default` or `positive` with `onClose` and no action, closes after 8 seconds (`TOAST_MS`), but not while the pointer or the focus is on it. Errors, warnings and messages with an action stay. Pass `staysUntilClosed` when the action is a link inside the sentence.
 
 ## Exemptions (do not force `Alert`)
 

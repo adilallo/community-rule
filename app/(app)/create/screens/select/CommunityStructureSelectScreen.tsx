@@ -9,6 +9,10 @@ import { useCreateFlowContinueAttempt } from "../../context/CreateFlowContinueAt
 import type { CommunityStructureChipSnapshotRow } from "../../types";
 import { CreateFlowHeaderLockup } from "../../components/CreateFlowHeaderLockup";
 import { CreateFlowTwoColumnSelectShell } from "../../components/CreateFlowTwoColumnSelectShell";
+import { useShowMissingAnswer } from "../../hooks/useShowMissingAnswer";
+
+const MAIN_KIND_ID = "create-flow-main-kind";
+const MATURITY_ID = "create-flow-maturity";
 
 function withOpenField(options: ChipOption[]): ChipOption[] {
   return [...options, { id: crypto.randomUUID(), label: "", state: "custom" }];
@@ -358,20 +362,14 @@ export function CommunityStructureSelectScreen() {
   const showMaturityError =
     attempted && firstSelectedId(maturityOptions) == null;
 
-  useEffect(() => {
-    if (!showMainError && !showMaturityError) return;
-    const groupId = showMainError
-      ? "create-flow-main-kind"
-      : "create-flow-maturity";
-    const group = document.getElementById(groupId);
-    group?.scrollIntoView({ block: "center", behavior: "smooth" });
-    const firstChip = group?.querySelector<HTMLElement>("button, [tabindex]");
-    firstChip?.focus();
-  }, [showMainError, showMaturityError]);
+  useShowMissingAnswer([
+    ...(showMainError ? [MAIN_KIND_ID] : []),
+    ...(showMaturityError ? [MATURITY_ID] : []),
+  ]);
 
   const multiSelectBlock = (
     <div className="flex w-full min-w-0 flex-col gap-[var(--space-600)]">
-      <div id="create-flow-main-kind" className="w-full min-w-0">
+      <div id={MAIN_KIND_ID} className="w-full min-w-0">
         <MultiSelect
           label={cs.mainKindMultiSelect.label}
           helperText={cs.mainKindMultiSelect.helperText}
@@ -390,6 +388,7 @@ export function CommunityStructureSelectScreen() {
           hasCompactAddButton
           addButtonAriaLabel={`${cs.mainKindMultiSelect.addButtonText}: ${cs.mainKindMultiSelect.label}`}
           errorMessage={showMainError ? cs.pickOneError : undefined}
+          errorLine="kept"
         />
       </div>
       <MultiSelect
@@ -414,7 +413,7 @@ export function CommunityStructureSelectScreen() {
         onChipClick={handleScaleClick}
         hasAddButton={false}
       />
-      <div id="create-flow-maturity" className="w-full min-w-0">
+      <div id={MATURITY_ID} className="w-full min-w-0">
         <MultiSelect
           label={cs.maturityMultiSelect.label}
           helperText={cs.maturityMultiSelect.helperText}
@@ -441,6 +440,7 @@ export function CommunityStructureSelectScreen() {
           title={cs.header.title}
           description={cs.header.description}
           justification="left"
+          className="max-lg:pt-0"
         />
       }
     >

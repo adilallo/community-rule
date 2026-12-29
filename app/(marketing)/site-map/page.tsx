@@ -39,7 +39,7 @@ export default async function SiteMapPage() {
           />
         </div>
         <div className="page-container relative flex flex-col gap-[var(--space-100)] py-[var(--space-400)] md:py-[var(--space-600)] lg:py-[var(--space-1000)]">
-          <h1 className="font-bricolage-grotesque text-medium-heading md:text-x-large-heading">
+          <h1 className="section-title">
             {messages.pages.siteMap.title}
           </h1>
           <p className="text-medium-paragraph md:max-w-[280px] lg:max-w-none">

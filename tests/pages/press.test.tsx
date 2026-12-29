@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { fireEvent, screen } from "@testing-library/react";
+import { fireEvent, screen, within } from "@testing-library/react";
 import { renderWithProviders as render } from "../utils/test-utils";
 import PressPage, { generateMetadata } from "../../app/(marketing)/press/page";
 import messages from "../../messages/en/index";
@@ -40,6 +40,7 @@ describe("press page", () => {
       messages.pages.about.fourQuestions.wishHeading,
       "Who we are",
       "Images",
+      "Structure Before Crisis",
       "Questions from the press",
       "Writing about CommunityRule?",
     ]);
@@ -183,6 +184,28 @@ describe("press page", () => {
       .getAttribute("href");
     expect(zip).toMatch(/\.zip$/);
     expect(existsSync(join("public", zip ?? ""))).toBe(true);
+  });
+
+  test("shows the zine's card as Learn has it, under a heading of its own", async () => {
+    await renderPressPage();
+
+    const slug = "structure-before-crisis";
+    const { articleTitles, articleSummaries } = messages.pages.learn;
+    const section = screen.getByRole("region", {
+      name: "Structure Before Crisis",
+    });
+    expect(
+      within(section).getByText(/^Mutual Aid Colorado and Dani Shipley wrote/),
+    ).toBeInTheDocument();
+    const card = within(section).getByRole("link");
+    expect(card).toHaveAttribute("href", `/blog/${slug}`);
+    expect(
+      within(card).getByRole("heading", {
+        level: 3,
+        name: articleTitles[slug],
+      }),
+    ).toBeInTheDocument();
+    expect(card).toHaveTextContent(articleSummaries[slug]);
   });
 
   test("lists the seven facts and leaves out figures nobody has settled", async () => {
