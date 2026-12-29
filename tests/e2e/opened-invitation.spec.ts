@@ -4,6 +4,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { PrismaClient, type Prisma } from "@prisma/client";
 import { hashSessionToken } from "../../lib/server/hash";
 import { onThrowawayDatabase } from "../utils/throwawayDatabase";
+import { baseline } from "./helpers";
 
 /**
  * One browser with an opened invitation and no login. Skipped unless
@@ -390,3 +391,23 @@ for (const { what, where } of [
     expect(await rules()).toEqual([{ id, title: changed }]);
   });
 }
+
+test("the logo's words stand on the line of the buttons' words", async ({
+  page,
+}) => {
+  const bar = page.getByRole("banner");
+  for (const [width, words] of [
+    [390, ["Profile"]],
+    [640, ["Make a copy", "Profile"]],
+    [1280, ["Make a copy", "Profile"]],
+  ] as const) {
+    await page.setViewportSize({ width, height: 800 });
+    const logoLine = await baseline(bar.getByText("CommunityRule"));
+    for (const word of words) {
+      const line = await baseline(bar.getByText(word, { exact: true }));
+      expect
+        .soft(Math.abs(line - logoLine), `${word} at ${width}`)
+        .toBeLessThan(1);
+    }
+  }
+});

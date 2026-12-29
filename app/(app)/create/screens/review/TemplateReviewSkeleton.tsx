@@ -44,12 +44,12 @@ export function TemplateReviewSkeleton() {
           </p>
           <div
             aria-hidden="true"
-            className="loading-shapes flex flex-col gap-[var(--space-200)] pb-[var(--space-300)]"
+            className="motion-late flex flex-col gap-[var(--space-200)] pb-[var(--space-300)]"
           >
-            <div className="flex h-9 items-center md:h-11">
+            <div className="motion-pulse flex h-9 items-center md:h-11">
               <div className={`h-7 w-[260px] ${BAR_CLASS}`} />
             </div>
-            <div>
+            <div className="motion-pulse">
               {TEXT_ROWS.map(({ width, className = "" }, index) => (
                 <div
                   key={index}
@@ -68,9 +68,9 @@ export function TemplateReviewSkeleton() {
       <div
         aria-hidden="true"
         data-expanded
-        className="loading-wait rule-m w-full bg-[var(--color-surface-default-secondary)] outline-1 -outline-offset-1 outline-[var(--color-border-default-secondary)] outline-solid md:rule-l"
+        className="motion-late rule-m w-full bg-[var(--color-surface-default-secondary)] outline-1 -outline-offset-1 outline-[var(--color-border-default-secondary)] outline-solid md:rule-l"
       >
-        <div className="loading-shapes flex flex-col gap-[var(--rule-gap)]">
+        <div className="motion-pulse flex flex-col gap-[var(--rule-gap)]">
           <div className="flex items-center gap-[var(--rule-mark-space)] border-b border-[var(--color-border-default-tertiary)] pb-[var(--rule-mark-space)]">
             <div className="size-[var(--rule-mark)] shrink-0 rounded-full bg-[var(--color-border-default-tertiary)]" />
             <div className="h-[var(--rule-mark)] border-l border-[var(--color-border-default-tertiary)]" />

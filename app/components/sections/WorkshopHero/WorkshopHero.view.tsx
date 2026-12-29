@@ -51,7 +51,11 @@ function WorkshopHeroView({
             </p>
           </div>
           <div className="flex flex-col items-start gap-4">
-            <Button href={href} size="large" className="self-start">
+            <Button
+              href={href}
+              size="large"
+              className="max-w-full self-start text-center max-md:whitespace-normal"
+            >
               {copy.button}
             </Button>
             {hasKit ? (

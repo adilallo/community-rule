@@ -182,7 +182,7 @@ export const HomePageInContext = {
             {[1, 2, 3].map((i) => (
               <div
                 key={i}
-                className="bg-[var(--color-surface-default-secondary)] p-6 rounded-lg border border-[var(--border-color-default-tertiary)]"
+                className="bg-[var(--color-surface-default-secondary)] p-6 rounded-lg border border-[var(--color-border-default-tertiary)]"
               >
                 <h3 className="text-white font-semibold mb-3">Feature {i}</h3>
                 <p className="text-[var(--color-content-default-secondary)]">

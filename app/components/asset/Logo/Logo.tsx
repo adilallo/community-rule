@@ -1,6 +1,6 @@
 "use client";
 
-import { memo, type MouseEvent } from "react";
+import { Fragment, memo, type MouseEvent } from "react";
 import Link from "next/link";
 import { useTranslation } from "../../../contexts/MessagesContext";
 import { getAssetPath, ASSETS } from "../../../../lib/assetUtils";
@@ -136,6 +136,17 @@ const Logo = memo<LogoProps>(
               <span className="before:font-sans before:text-[length:var(--text-label-xxs)] before:leading-[var(--text-label-xxs--line-height)] before:content-['\200b'] lg:before:text-[length:var(--text-label-m)] lg:before:leading-[var(--text-label-m--line-height)]">
                 {t("logoText")}
               </span>
+            ) : size === "footer" ? (
+              // On a phone with enlarged text the name is wider than the
+              // screen. It may only break between its two words.
+              t("logoText")
+                .split(/(?=[A-Z])/)
+                .map((word, index) => (
+                  <Fragment key={word}>
+                    {index > 0 && <wbr />}
+                    {word}
+                  </Fragment>
+                ))
             ) : (
               t("logoText")
             )}

@@ -32,9 +32,9 @@ export function CompletedRuleSkeleton() {
       </p>
       <div
         aria-hidden="true"
-        className="loading-shapes page-container flex flex-1 flex-col gap-[var(--space-800)] py-[var(--space-800)] lg:grid lg:grid-cols-2 lg:gap-[var(--space-600)] lg:py-0 tall:lg:min-h-0 tall:lg:overflow-hidden"
+        className="motion-late page-container flex flex-1 flex-col gap-[var(--space-800)] py-[var(--space-800)] lg:grid lg:grid-cols-2 lg:gap-[var(--space-600)] lg:py-0 tall:lg:min-h-0 tall:lg:overflow-hidden"
       >
-        <div className="title-column flex min-w-0 shrink-0 flex-col gap-[var(--space-600)] lg:justify-center lg:pb-[var(--space-800)]">
+        <div className="title-column motion-breath flex min-w-0 shrink-0 flex-col gap-[var(--space-600)] lg:justify-center lg:pb-[var(--space-800)]">
           <div className={`size-[72px] shrink-0 rounded-full ${SHAPE_CLASS}`} />
           <div className="flex flex-col gap-[var(--space-200)]">
             <Row className="h-9 md:h-11" width={300} />
@@ -45,7 +45,7 @@ export function CompletedRuleSkeleton() {
             </div>
           </div>
         </div>
-        <div className="flex min-w-0 flex-col gap-[var(--space-800)] tall:lg:min-h-0 tall:lg:pt-[var(--space-500)]">
+        <div className="motion-breath flex min-w-0 flex-col gap-[var(--space-800)] tall:lg:min-h-0 tall:lg:pt-[var(--space-500)]">
           <div className="flex flex-col gap-[var(--space-400)] rounded-[var(--radius-200)] border border-[var(--color-content-invert-primary)]/15 p-[var(--space-500)]">
             <div className="flex flex-col gap-[var(--space-100)]">
               <Row className="h-5" width={120} />

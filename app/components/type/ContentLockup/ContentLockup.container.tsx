@@ -91,7 +91,7 @@ const VARIANT_STYLES: Record<
     titleGroup: "flex flex-col gap-[var(--space-200)]",
     titleContainer: "flex items-center",
     title:
-      "section-title text-[color:var(--color-content-default-primary)]",
+      "min-w-0 section-title text-[color:var(--color-content-default-primary)]",
     subtitle:
       "body-text text-[color:var(--color-content-default-primary)]",
   },

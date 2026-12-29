@@ -354,7 +354,7 @@ function WorkshopSignupView({
                     <Button
                       type="submit"
                       size="large"
-                      className="shrink-0"
+                      className="shrink-0 max-w-full text-center max-md:whitespace-normal"
                       loading={sending}
                       style={{ minWidth: sendWidth }}
                     >
