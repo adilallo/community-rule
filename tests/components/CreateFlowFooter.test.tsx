@@ -54,6 +54,14 @@ describe("CreateFlowFooter (behavioral tests)", () => {
     expect(screen.getByRole("button", { name: "Back" })).toBeDisabled();
   });
 
+  it("makes only the words on Back smaller with smallBackOnPhones", () => {
+    const { rerender } = render(<CreateFlowFooter onBackClick={() => {}} />);
+    const back = () => screen.getByRole("button", { name: "Back" });
+    expect(back()).not.toHaveClass("max-md:py-[var(--space-300)]");
+    rerender(<CreateFlowFooter onBackClick={() => {}} smallBackOnPhones />);
+    expect(back()).toHaveClass("max-md:py-[var(--space-300)]", "md:button-m");
+  });
+
   it("renders progress bar when hasProgressBar is true", () => {
     render(<CreateFlowFooter hasProgressBar={true} />);
     const footer = screen.getByRole("contentinfo", {
@@ -70,7 +78,7 @@ describe("CreateFlowFooter (behavioral tests)", () => {
     );
     expect(screen.getByRole("progressbar")).toHaveAttribute(
       "aria-valuenow",
-      "0.125",
+      String(1 / 9),
     );
   });
 

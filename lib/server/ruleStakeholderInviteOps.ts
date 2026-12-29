@@ -24,6 +24,7 @@ export async function createRuleStakeholderInviteAndSendMail(opts: {
   email: string;
   invitedByUserId: string;
   inviterEmail: string;
+  message?: string;
   pepper: string;
 }): Promise<{ ok: true } | { ok: false; reason: "mail_failed" | "taken" }> {
   const token = newSessionToken();
@@ -62,6 +63,7 @@ export async function createRuleStakeholderInviteAndSendMail(opts: {
         origin: opts.origin,
         communityName: opts.ruleTitle,
         inviterEmail: opts.inviterEmail,
+        message: opts.message,
         summary: opts.summary,
         document: opts.document,
       },

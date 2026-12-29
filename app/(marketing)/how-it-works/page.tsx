@@ -6,6 +6,7 @@ import type { Metadata } from "next";
 import dynamic from "next/dynamic";
 import messages from "../../../messages/en/index";
 import { getRelatedBlogPosts } from "../../../lib/content";
+import { withLearnWords } from "../../../lib/learnArticles";
 import { getRequestSiteOrigin } from "../../../lib/requestSiteOrigin";
 import { absoluteSiteUrl, routeMetadata } from "../../../lib/siteMetadata";
 import { HOW_IT_WORKS_SIX_THINGS_ID } from "../../../lib/sharePaths";
@@ -51,23 +52,9 @@ export default async function HowItWorksPage() {
   const page = messages.pages.howItWorks;
   const pageUrl = absoluteSiteUrl(PATH, origin);
 
-  const { articleTitles, articleSummaries } = messages.pages.learn as {
-    articleTitles: Record<string, string>;
-    articleSummaries: Record<string, string>;
-  };
-  const relatedPosts = getRelatedBlogPosts(
-    "",
-    page.relatedSlugs,
-    3,
-  ).map((post) => ({
-    ...post,
-    frontmatter: {
-      ...post.frontmatter,
-      title: articleTitles[post.slug] ?? post.frontmatter.title,
-      description:
-        articleSummaries[post.slug] ?? post.frontmatter.description,
-    },
-  }));
+  const relatedPosts = getRelatedBlogPosts("", page.relatedSlugs, 3).map(
+    withLearnWords,
+  );
 
   const askOrganizerData = {
     title: messages.pages.home.askOrganizer.title,

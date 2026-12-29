@@ -10,9 +10,78 @@
     "dateLine": "{date}. {minutes}\u00a0minute\u00a0read"
   },
   "alsoInAnthology": "Also in the CommunityRule Anthology.",
+  "forms": {
+    "slip": "Slip {number}",
+    "person": "Person {number}",
+    "date": "Week {week}, date",
+    "notes": "Week {week}, notes",
+    "what": "We leave which tool",
+    "when": "on what date",
+    "howMany": "if how many"
+  },
   "writeIn": {
     "blank": "blank",
-    "blankDate": "blank for a date"
+    "cell": "{column}, line {line}",
+    "month": "{label}, month",
+    "day": "{label}, day",
+    "year": "{label}, year",
+    "notSaved": "This browser would not save your answers."
+  },
+  "listenFor": {
+    "help": "Press to add a mark. Backspace takes one away.",
+    "count": "{count} of {most} marks"
+  },
+  "ring": {
+    "letIn": "Let one more person into the ring",
+    "startOver": "Start the ring over",
+    "people": "{count} people in the ring.",
+    "full": "{count} people in the ring. It is full."
+  },
+  "receipt": {
+    "fee": "Exit fee",
+    "dollars": "Dollars",
+    "totals": "Total without a group {without}. Total with a group {with}."
+  },
+  "sortADecision": {
+    "undo": "How hard it is to undo",
+    "who": "Who it affects",
+    "fits": "{ways} fits.",
+    "cleared": "Both questions are empty."
+  },
+  "whoKnows": {
+    "take": "Take away person {person}",
+    "knows": "Person {person} knows",
+    "knew": "Person {person} knew this",
+    "onlyKnew": "Person {person} knew this and nobody else does",
+    "away": "Person {person} is away. {count} of eight known to nobody else.",
+    "everyone": "Everyone is here."
+  },
+  "halfHour": {
+    "left": "{minutes} minutes left",
+    "over": "Time is up"
+  },
+  "decisionCard": {
+    "field": "{label}, card {card}"
+  },
+  "peopleMap": {
+    "picked": "{name} picked.",
+    "joined": "{one} and {other} joined.",
+    "parted": "{one} and {other} parted.",
+    "added": "{name} added.",
+    "removed": "{name} removed.",
+    "away": "{name} away. {count} cut off.",
+    "back": "{name} back.",
+    "isAway": "away",
+    "isCutOff": "cut off",
+    "isBusy": "most routes run through here",
+    "isJoined": "joined to {names}",
+    "isAlone": "no lines"
+  },
+  "sixSteps": {
+    "taken": "{step} taken in season {season}.",
+    "season": "Season {season}.",
+    "back": "{step} taken back.",
+    "cleared": "The stair is back at season 1."
   },
   "writeItDown": {
     "heading": "Write it down",

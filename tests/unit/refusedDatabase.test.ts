@@ -34,6 +34,7 @@ function runWithRefusedDatabase(file: string) {
 }
 
 it.each([
+  "tests/unit/guestFinishDatabase.test.ts",
   "tests/unit/inviteSessionDatabase.test.ts",
   "tests/unit/loginLinkUploadsDatabase.test.ts",
   "tests/unit/seedPilotRulesDatabase.test.ts",
@@ -45,6 +46,7 @@ it.each([
   "tests/unit/ruleAccessDatabase.test.ts",
   "tests/unit/ruleCountsDatabase.test.ts",
   "tests/unit/ruleFollowUpDatabase.test.ts",
+  "tests/unit/uploadCleanupDatabase.test.ts",
 ])(
   "%s runs and deletes nothing on a refused database",
   async (file) => {

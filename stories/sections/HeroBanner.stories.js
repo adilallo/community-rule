@@ -9,7 +9,7 @@ export default {
     docs: {
       description: {
         component:
-          "Home hero: ContentLockup plus the team's Rule card. Below lg the CTA is Talk to a facilitator; from lg it is Create rule.",
+          "Home hero: ContentLockup and two buttons beside the team's Rule card, which stands under them below lg.",
       },
     },
   },
@@ -36,7 +36,7 @@ export const Default = {
     docs: {
       description: {
         story:
-          "Default home hero with the team Rule card and breakpoint-specific CTAs.",
+          "The hero with the words of the Home page.",
       },
     },
   },

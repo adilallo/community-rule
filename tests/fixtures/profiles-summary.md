@@ -94,8 +94,8 @@ Made by engine/run-profiles.ts. Counts are out of the 92 real-group profiles as 
 | Safety first | safety | Precautionary suspension (every Rule) | 92 | 92 |  |
 | Safety first | safety | Safety lead | 0 | 0 |  |
 | Safety first | safety | Working with children | 0 | 0 |  |
-| Who hears serious cases | fitted | Conflict working group | 62 | 62 |  |
-| Who hears serious cases | fitted | Mediation | 11 | 11 |  |
+| Who hears serious cases | fitted | Conflict working group | 50 | 50 |  |
+| Who hears serious cases | fitted | Mediation | 23 | 23 |  |
 | Who hears serious cases | fitted | Code of conduct team | 0 | 0 |  |
 | Who hears serious cases | fitted | Hearing panel | 17 | 17 |  |
 | Who hears serious cases | fitted | Managerial decision | 2 | 2 |  |

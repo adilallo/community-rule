@@ -5,6 +5,7 @@ import { useCreateFlowExit } from "../../../app/(app)/create/hooks/useCreateFlow
 import { useCreateFlowFinalize } from "../../../app/(app)/create/hooks/useCreateFlowFinalize";
 import { useStoredWordsInEarlierDraft } from "../../../app/(app)/create/hooks/useStoredWordsInEarlierDraft";
 import type { CheckRuleBeforeSave } from "../../../app/(app)/create/hooks/useReopenedRuleEdit";
+import type { SettledCommunityLogo } from "../../../app/(app)/create/context/CommunityLogoUploadContext";
 import type { CreateFlowState } from "../../../app/(app)/create/types";
 import {
   commitMethodCard,
@@ -120,7 +121,10 @@ describe("saving a dated Rule before its own words are back in the draft", () =>
   });
 
   /** The create flow's own three hooks around one draft. */
-  function openPage(user: typeof owner | null = owner) {
+  function openPage(
+    user: typeof owner | null = owner,
+    settledLogo?: () => Promise<SettledCommunityLogo>,
+  ) {
     return renderHook(() => {
       const [state, setState] = useState<CreateFlowState>(
         () => createFlowStateOpenedWithTodaysWords(older) as CreateFlowState,
@@ -150,6 +154,7 @@ describe("saving a dated Rule before its own words are back in the draft", () =>
         updateState,
         loginReturnPath: "/create/edit-rule",
         sessionUser: user,
+        settledLogo,
         checkBeforeSave,
       });
       return { state, setState, exit, finalize, publishBannerMessage };
@@ -269,6 +274,37 @@ describe("saving a dated Rule before its own words are back in the draft", () =>
       expect(router.push).not.toHaveBeenCalled();
       expect(page.current.state.editingPublishedRuleId).toBe(older.id);
     });
+  });
+
+  it("finishes with the Rule's own words and a logo that was still being sent", async () => {
+    const answers = { communityAvatarUrl: "/api/uploads/late" };
+    let land = () => {};
+    const page = openPage(
+      owner,
+      () =>
+        new Promise((resolve) => {
+          land = () => {
+            page.current.setState((state) => ({ ...state, ...answers }));
+            resolve({ ok: true, answers });
+          };
+        }),
+    );
+    const finished = await press(page, "finalize");
+    await answerReads(found);
+    expect(saves).toEqual([]);
+
+    await act(async () => land());
+    await finished();
+    expect(saves).toEqual([
+      {
+        method: "PATCH",
+        url: RULE_URL,
+        body: sent((state) => ({ ...state, ...answers })),
+      },
+    ]);
+    expect(JSON.stringify(saves[0].body)).toContain(answers.communityAvatarUrl);
+    expect(page.current.publishBannerMessage).toBeNull();
+    expect(router.push).toHaveBeenCalledTimes(1);
   });
 
   it("offers a guest who may not change the Rule another way to keep it", async () => {

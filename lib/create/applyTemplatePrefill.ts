@@ -6,6 +6,7 @@ import {
   assignTemplateMethodSlugsToPrefill,
   templateCategoryToFacetGroupKey,
 } from "./customRuleFacets";
+import { placeOf } from "./communityPlace";
 import { decisionApproachScopeForPublish } from "./decisionApproachKeyResources";
 import type { DeckId } from "./deckTypes";
 import {
@@ -249,10 +250,12 @@ export type TemplateApplyIdentity = {
   title?: string;
   communityContext?: string;
   communityLocation?: string;
+  communityPlace?: CreateFlowState["communityPlace"];
   communityAvatarUrl?: string;
   communityAvatarFileName?: string;
   communitySaveEmail?: string;
   stakeholderEmails?: string[];
+  inviteMessage?: string;
   previewSurfaceColor?: CreateFlowState["previewSurfaceColor"];
   serverDraftRevision?: string;
   selectedCommunitySizeIds?: string[];
@@ -271,10 +274,12 @@ export function communityAnswersFromState(
     title: state.title,
     communityContext: state.communityContext,
     communityLocation: state.communityLocation,
+    communityPlace: state.communityPlace,
     communityAvatarUrl: state.communityAvatarUrl,
     communityAvatarFileName: state.communityAvatarFileName,
     communitySaveEmail: state.communitySaveEmail,
     stakeholderEmails: state.stakeholderEmails,
+    inviteMessage: state.inviteMessage,
     previewSurfaceColor: state.previewSurfaceColor,
     serverDraftRevision: state.serverDraftRevision,
     selectedCommunitySizeIds: state.selectedCommunitySizeIds,
@@ -325,7 +330,11 @@ export function buildAppliedTemplateCreateFlowState(args: {
     seeded.communityContext = communityContext;
     seeded.summary = communityContext;
   }
-  if (communityLocation) seeded.communityLocation = communityLocation;
+  if (communityLocation) {
+    seeded.communityLocation = communityLocation;
+    const place = placeOf(args.identity ?? {});
+    if (place) seeded.communityPlace = place;
+  }
   if (communityAvatarUrl) seeded.communityAvatarUrl = communityAvatarUrl;
   if (args.identity?.communityAvatarFileName) {
     seeded.communityAvatarFileName = args.identity.communityAvatarFileName;
@@ -335,6 +344,9 @@ export function buildAppliedTemplateCreateFlowState(args: {
   }
   if (args.identity?.stakeholderEmails?.length) {
     seeded.stakeholderEmails = args.identity.stakeholderEmails;
+  }
+  if (args.identity?.inviteMessage) {
+    seeded.inviteMessage = args.identity.inviteMessage;
   }
   if (args.identity?.previewSurfaceColor) {
     seeded.previewSurfaceColor = args.identity.previewSurfaceColor;

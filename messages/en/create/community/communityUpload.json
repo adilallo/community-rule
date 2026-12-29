@@ -1,12 +1,4 @@
 {
   "title": "Add a logo",
-  "description": "Optional. A simple logo or graphic works best. Only people who can read your Rule can see this image. Skip this if your community needs to stay hard to identify.",
-  "hintText": "Add image from your device",
-  "replaceButton": "Replace",
-  "uploadingLabel": "Uploading your logo",
-  "uploadedStatus": "Logo uploaded",
-  "dragOverHint": "Drop your files to add them",
-  "previewAlt": "Selected community logo preview",
-  "fileTooLarge": "That file is too large. Try a smaller one.",
-  "invalidType": "That file type is not supported. Use a JPG, PNG, WebP or GIF."
+  "description": "Optional. A simple logo or graphic works best. Only people who can read your Rule can see this image. Skip this if your community needs to stay hard to identify."
 }

@@ -56,6 +56,23 @@ describe("MultiSelect – behaviour specifics", () => {
     expect(screen.getByText("Test Label")).toBeInTheDocument();
   });
 
+  it("draws the question in medium weight", () => {
+    render(<MultiSelect options={defaultChipOptions} label="Where you work" />);
+    expect(
+      screen.getByText("Where you work").closest("[class*='font-medium']"),
+    ).not.toBeNull();
+  });
+
+  it("gives small chips 44 to press only when there is room around them", () => {
+    const { rerender } = render(
+      <MultiSelect options={defaultChipOptions} size="s" />,
+    );
+    const chip = () => screen.getByRole("button", { name: /Option 1/ });
+    expect(chip()).not.toHaveClass("after:-inset-y-[7px]");
+    rerender(<MultiSelect options={defaultChipOptions} size="s" gapSize="m" />);
+    expect(chip()).toHaveClass("after:-inset-y-[7px]");
+  });
+
   it("renders all chip options", () => {
     render(<MultiSelect options={defaultChipOptions} />);
     expect(screen.getByText("Option 1")).toBeInTheDocument();
@@ -294,10 +311,46 @@ describe("MultiSelect – behaviour specifics", () => {
     );
   });
 
+  it("keeps a line free for the error without an empty message on it", () => {
+    const group = (errorMessage?: string) => (
+      <MultiSelect
+        options={defaultChipOptions}
+        errorLine="kept"
+        errorMessage={errorMessage}
+      />
+    );
+    const { container, rerender } = render(group());
+    const line = container.firstElementChild!.lastElementChild!;
+    expect(line).toHaveClass("min-h-[1lh]", "text-small-paragraph");
+    expect(line).toBeEmptyDOMElement();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+
+    rerender(group("Pick one to continue."));
+    expect(container.firstElementChild!.lastElementChild).toBe(line);
+    expect(line).toContainElement(screen.getByRole("alert"));
+  });
+
+  it("gives the error of a last question no height", () => {
+    const { container, rerender } = render(
+      <MultiSelect options={defaultChipOptions} />,
+    );
+    const parts = container.firstElementChild!.childElementCount;
+    rerender(
+      <MultiSelect
+        options={defaultChipOptions}
+        errorMessage="Pick one to continue."
+      />,
+    );
+    const room = container.firstElementChild!.lastElementChild!;
+    expect(container.firstElementChild!.childElementCount).toBe(parts + 1);
+    expect(room).toHaveClass("h-0", "-mt-[var(--space-300)]");
+    expect(room).toContainElement(screen.getByRole("alert"));
+  });
+
   it.each([
     ["s", "text-x-small-label"],
     ["m", "text-medium-label"],
-  ] as const)("writes the hint and the error like the %s chips", (size, look) => {
+  ] as const)("writes the hint like the %s chips and the error at 14 on 20", (size, look) => {
     render(
       <MultiSelect
         label="Main kind"
@@ -309,7 +362,7 @@ describe("MultiSelect – behaviour specifics", () => {
     );
     expect(screen.getByText("Option 1").closest("button")).toHaveClass(look);
     expect(screen.getByText("Pick one")).toHaveClass(look);
-    expect(screen.getByRole("alert")).toHaveClass(look);
+    expect(screen.getByRole("alert")).toHaveClass("text-small-paragraph");
   });
 
   it("hides no check mark in a chip nobody picked", () => {

@@ -134,12 +134,14 @@ export async function syncRuleInvites({
   ruleId,
   removed,
   listed,
+  message,
 }: {
   ruleId: string;
   /** Tried earlier in this draft; their rows go before anyone is invited. */
   removed: string[];
   /** Everyone to invite now; empty when finishing without inviting. */
   listed: string[];
+  message?: string;
 }): Promise<InviteSyncResult> {
   if (removed.length === 0 && listed.length === 0) {
     return { ok: true, failedEmails: [], unknownEmails: [], listLost: false };
@@ -179,7 +181,7 @@ export async function syncRuleInvites({
       continue;
     }
     const result = await sendWaitingOutShortLimits(() =>
-      addRuleStakeholder(ruleId, email),
+      addRuleStakeholder(ruleId, email, message),
     );
     if (result.ok === true) {
       if (status === undefined) invitedCount += 1;

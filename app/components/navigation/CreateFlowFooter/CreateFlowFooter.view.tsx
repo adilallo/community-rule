@@ -2,7 +2,10 @@ import ProportionBar from "../../progress/ProportionBar";
 import Button from "../../buttons/Button";
 import { SentenceWithList } from "../../type/SentenceWithList";
 import type { CreateFlowFooterViewProps } from "./CreateFlowFooter.types";
-import { CREATE_FLOW_FOOTER_SCRIM_CLASS } from "../../../(app)/create/components/createFlowLayoutTokens";
+import {
+  CREATE_FLOW_FOOTER_SCRIM_CLASS,
+  CREATE_FLOW_SMALL_FOOTER_BUTTON_CLASS,
+} from "../../../(app)/create/components/createFlowLayoutTokens";
 
 export function CreateFlowFooterView({
   secondButton,
@@ -13,6 +16,8 @@ export function CreateFlowFooterView({
   proportionBarProgress = "1-0",
   onBackClick,
   backDisabled = false,
+  isBackReadable = false,
+  smallBackOnPhones = false,
   className = "",
   footerAriaLabel,
   backLabel,
@@ -49,9 +54,15 @@ export function CreateFlowFooterView({
             <Button
               buttonType="ghost"
               palette="default"
-              size="medium"
-              onClick={onBackClick}
-              disabled={backDisabled}
+              size={smallBackOnPhones ? "small" : "medium"}
+              className={
+                smallBackOnPhones ? CREATE_FLOW_SMALL_FOOTER_BUTTON_CLASS : ""
+              }
+              onClick={
+                backDisabled ? (event) => event.preventDefault() : onBackClick
+              }
+              disabled={backDisabled && !isBackReadable}
+              aria-disabled={backDisabled || undefined}
             >
               {backLabel}
             </Button>

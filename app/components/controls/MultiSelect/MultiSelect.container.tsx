@@ -15,6 +15,7 @@ const MultiSelectContainer = memo<MultiSelectProps>(
     hasHelpIcon = false,
     size: sizeProp = "m",
     labelSize = sizeProp,
+    gapSize = sizeProp,
     palette: paletteProp = "default",
     options,
     onChipClick,
@@ -31,6 +32,7 @@ const MultiSelectContainer = memo<MultiSelectProps>(
     groupName,
     selectionMode = "multiple",
     errorMessage,
+    errorLine = "below",
     onCustomChipConfirm,
     onCustomChipClose,
     maxSelections,
@@ -60,6 +62,7 @@ const MultiSelectContainer = memo<MultiSelectProps>(
         hasHelpIcon={hasHelpIcon}
         size={size}
         labelSize={labelSize}
+        gapSize={gapSize}
         palette={palette}
         options={options}
         onChipClick={onChipClick}
@@ -85,6 +88,7 @@ const MultiSelectContainer = memo<MultiSelectProps>(
         groupName={groupName}
         selectionMode={selectionMode}
         errorMessage={errorMessage}
+        errorLine={errorLine}
         onCustomChipConfirm={onCustomChipConfirm}
         onCustomChipClose={onCustomChipClose}
         maxSelections={maxSelections}

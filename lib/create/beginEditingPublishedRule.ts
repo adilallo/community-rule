@@ -6,7 +6,7 @@ import {
 } from "./customRuleFacets";
 import { methodLabelFor } from "./finalReviewChipPresets";
 import { createFlowStateHasAnswers, givenAnswers } from "./finishedAnswers";
-import { tidyHowToSuggestChanges } from "./howToSuggestChanges";
+import { withoutHowToSuggestChanges } from "./howToSuggestChanges";
 import { isLibrarySummary } from "./isLibrarySummary";
 import type { StoredLastPublishedRule } from "./lastPublishedRule";
 import {
@@ -120,7 +120,6 @@ function comparable(key: string, value: unknown): unknown {
       ).map(([id, details]) => [id, withoutConsensusLevelLine(details)]),
     );
   }
-  if (key === "howToSuggestChanges") return tidyHowToSuggestChanges(value);
   return typeof value === "string" ? value.trim() : value;
 }
 
@@ -157,7 +156,9 @@ export function publishedRuleWasMadeFrom(
       trimmedText(made.summary) === trimmedText(last.summary) &&
       sameCopy(
         withComparableLevelLines(made.document),
-        withComparableLevelLines(withoutExtraSections(last.document)),
+        withComparableLevelLines(
+          withoutHowToSuggestChanges(withoutExtraSections(last.document)),
+        ),
       )
     );
   } catch {
@@ -216,7 +217,9 @@ export function publishedRuleSaveIsEdit(
     document:
       document && typeof document === "object"
         ? {
-            ...withoutExtraSections(withoutPickedPlace(document)),
+            ...withoutHowToSuggestChanges(
+              withoutExtraSections(withoutPickedPlace(document)),
+            ),
             surfaceColor: undefined,
           }
         : document,
@@ -225,7 +228,8 @@ export function publishedRuleSaveIsEdit(
   try {
     const untouched = buildPublishPayload(
       createFlowStateFromPublishedRule({
-        id: "",
+        // Without an id the values would come back under today's names.
+        id: "stored",
         title: saved.title,
         summary: stored.summary,
         document: stored.document as StoredLastPublishedRule["document"],

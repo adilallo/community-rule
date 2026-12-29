@@ -2,6 +2,7 @@ import type {
   CreateFlowMethodCardFacetSection,
   CreateFlowState,
 } from "../../app/(app)/create/types";
+import { withAgreementsKeptApart } from "./agreementsKeptApart";
 import {
   CUSTOM_RULE_FACETS,
   PUBLISHED_CUSTOM_RULE_SELECTION_KEYS,
@@ -10,8 +11,8 @@ import type { PublishedMethodSelections } from "./buildPublishPayload";
 import {
   cardsKeepingPrintedWords,
   withLibraryDecisionSteps,
+  withLibraryMembershipSentences,
 } from "./finishedCardWording";
-import { tidyHowToSuggestChanges } from "./howToSuggestChanges";
 import type { StoredLastPublishedRule } from "./lastPublishedRule";
 import { publishedRuleVersion } from "./publishedRuleVersion";
 import { normalizePublishedDocumentForEdit } from "./normalizePublishedDocumentForEdit";
@@ -58,7 +59,8 @@ function customMethodCardMetaFromPublishedSelections(
     // Rules published before the library changed its capitals.
     const keepsLibraryName = label.toLowerCase() === libraryLabel.toLowerCase();
     if (keepsLibraryName && !summary) continue;
-    meta[id] = {
+    // One old id can stand in several decks, each with a name of its own.
+    meta[card.id] = {
       label: keepsLibraryName ? libraryLabel : label,
       supportText: summary || methodSupportTextFor(card.deck, card.id),
     };
@@ -167,8 +169,11 @@ function openPublishedRule(
   keepsWords: boolean,
 ): Partial<CreateFlowState> {
   // Before the ids move: an extra section already under the new id would win.
-  const doc = withoutExtraSections(
+  const stored = withoutExtraSections(
     normalizePublishedDocumentForEdit(rule.document),
+  );
+  const doc = (
+    keepsWords ? withAgreementsKeptApart(stored).document : stored
   ) as StoredLastPublishedRule["document"];
   const out: Partial<CreateFlowState> = {
     title: rule.title,
@@ -227,10 +232,6 @@ function openPublishedRule(
   out.previewSurfaceColor =
     readableSurfaceColor(doc.surfaceColor) ?? PREVIEW_SURFACE_TINTS[0];
 
-  // Written even when empty: this is laid over a draft that may have its own.
-  out.howToSuggestChanges =
-    tidyHowToSuggestChanges(doc.howToSuggestChanges) || undefined;
-
   const blocksRaw = doc.customMethodCardFieldBlocksById;
   if (
     blocksRaw &&
@@ -257,7 +258,10 @@ function openPublishedRule(
   if (Array.isArray(ms.membership) && ms.membership.length > 0) {
     out.selectedMembershipMethodIds = ms.membership.map((x) => x.id);
     out.membershipMethodDetailsById = Object.fromEntries(
-      ms.membership.map((x) => [x.id, x.sections]),
+      ms.membership.map((x) => [
+        x.id,
+        withLibraryMembershipSentences(x.id, x.sections, doc),
+      ]),
     );
   }
   if (

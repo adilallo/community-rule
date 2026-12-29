@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import inviteCopy from "../../messages/en/create/reviewAndComplete/confirmStakeholders.json";
 import loginCopy from "../../messages/en/pages/login.json";
-import upload from "../../messages/en/create/community/communityUpload.json";
+import upload from "../../messages/en/components/logoUpload.json";
 import {
   confirmLink,
   readLinkFor,
@@ -110,8 +110,11 @@ test.describe("inviting with a login by email", () => {
       invited = request.postDataJSON().stakeholderEmails;
     });
     await confirmLink(page, await readLinkFor(email));
-    await expect(page).toHaveURL(/\/create\/completed/, { timeout: 20_000 });
-    expect(invited).toEqual([added, typed]);
+    await expect(button(page, inviteCopy.done)).toBeVisible({
+      timeout: 20_000,
+    });
+    await expect(page.getByText(inviteCopy.onTheirWay)).toBeVisible();
+    expect(invited).toEqual([typed, added]);
     await readLinkFor(added);
     await readLinkFor(typed);
   });
@@ -177,8 +180,10 @@ test.describe("inviting with a login by email", () => {
     ).toEqual([]);
 
     await send.click();
-    await expect(page).toHaveURL(/\/create\/completed/, { timeout: 20_000 });
-    expect(published).toEqual([[added, typed, late]]);
+    await expect(button(page, inviteCopy.done)).toBeVisible({
+      timeout: 20_000,
+    });
+    expect(published).toEqual([[late, typed, added]]);
     await readLinkFor(late);
   });
 
@@ -238,7 +243,9 @@ test.describe("inviting with a login by email", () => {
         published.push(request.postData() ?? "");
       });
       await confirmLink(page, await readLinkFor(email));
-      await expect(page).toHaveURL(/\/create\/completed/, { timeout: 20_000 });
+      await expect(button(page, inviteCopy.done)).toBeVisible({
+        timeout: 20_000,
+      });
       expect(published).toHaveLength(1);
       expect(JSON.parse(published[0]).stakeholderEmails).toEqual([sam]);
       expect(published[0]).toContain(meaning);

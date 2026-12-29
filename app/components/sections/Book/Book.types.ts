@@ -3,7 +3,7 @@ export interface BookProps {
   description: string;
   buttonText: string;
   buttonHref?: string;
-  imageSrc?: string;
+  imageSrc: string;
   imageAlt?: string;
   className?: string;
 }

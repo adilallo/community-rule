@@ -210,6 +210,7 @@ beforeEach(() => {
     uneditedCopy: null,
     user: owner,
     stakeholders: [{ id: "st-1", email: invited.email, userId: invited.id }],
+    _count: { stakeholders: 1 },
   };
 });
 
@@ -228,13 +229,13 @@ describe("the place and the kind of community of a finished Rule", () => {
     expect(text).toContain("Solidarity");
   });
 
-  it("are left out of the invitation page, which keeps how to suggest changes", async () => {
+  it("are left out of the invitation page, as are older words for changes", async () => {
     getSessionUserMock.mockResolvedValue(invited);
     const page = (await InviteRulePage(invitePage)) as ReactElement<{
       document: Record<string, unknown>;
     }>;
     expectNeither(JSON.stringify(page.props));
-    expect(page.props.document.howToSuggestChanges).toBe("Email Maya");
+    expect(page.props.document).not.toHaveProperty("howToSuggestChanges");
     expectNeither(JSON.stringify(await inviteMetadata(invitePage)));
   });
 
@@ -303,6 +304,7 @@ describe("the place and the kind of community of a finished Rule", () => {
       origin: "https://communityrule.info",
       communityName: NAME,
       inviterEmail: owner.email,
+      agreement: { recorded: false, date: null },
       summary: "We cook on Mondays.",
       document: stored.document as Record<string, unknown>,
     });
@@ -427,6 +429,7 @@ describe.each([
       expect(body.viewerIsOwner).toBe(true);
       const kept = { ...(stored.document as Record<string, unknown>) };
       delete kept.communityPlace;
+      delete kept.howToSuggestChanges;
       expect(body.rule.document).toEqual(kept);
       expect(kept).toMatchObject(rest);
     });
@@ -583,6 +586,7 @@ describe("added sections of what is not in the Rule", () => {
     );
     expect(res.status).toBe(200);
     const { data } = updateMock.mock.calls[0][0];
+    delete document.howToSuggestChanges;
     expect(data.document).toEqual(document);
     expect(data.uneditedCopy).not.toBe(false);
   });

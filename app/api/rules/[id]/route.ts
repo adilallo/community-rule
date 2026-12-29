@@ -15,9 +15,11 @@ import {
 import { getReadablePublishedRule } from "../../../../lib/server/publishedRules";
 import { getRuleReader, getSessionUser } from "../../../../lib/server/session";
 import { apiRoute } from "../../../../lib/server/apiRoute";
-import { deleteUploadsForRule } from "../../../../lib/server/uploads/deleteUploadedFiles";
+import { DRAFT_TRANSACTION_TIMEOUT_MS } from "../../../../lib/server/ruleDrafts";
+import { deleteRuleWithFiles } from "../../../../lib/server/uploads/deleteWithFiles";
 import { linkUploadsToRule } from "../../../../lib/server/uploads/linkUploads";
 import { holdUploads } from "../../../../lib/server/uploads/uploadsLock";
+import { withoutMissingLogo } from "../../../../lib/server/uploads/withoutMissingLogo";
 import { publishRuleBodySchema } from "../../../../lib/server/validation/createFlowSchemas";
 import { readLimitedJson } from "../../../../lib/server/validation/requestBody";
 import { jsonFromZodError } from "../../../../lib/server/validation/zodHttp";
@@ -118,42 +120,56 @@ export const PATCH = apiRoute<RouteContext>(
     }
 
     const { title, summary, communityPlace } = validated.data;
-    const document = keepStoredTypeAndPlace(
-      validated.data.document,
-      row.document,
+    const sent = keepStoredTypeAndPlace(validated.data.document, row.document);
+    const placeColumn = await rulePlaceColumn(
+      sent,
+      communityPlace,
+      row.communityPlace,
     );
 
-    const isEdit = () =>
-      publishedRuleSaveIsEdit(row, { title, summary, document });
-    const agreementChanged =
-      row.agreementRecordedAt != null && (row.agreementChanged || isEdit());
-
-    const update = prisma.publishedRule.update({
-      where: { id: row.id },
-      data: {
-        title,
-        summary,
-        document: document as Prisma.InputJsonValue,
-        ...publishedRuleAnalyticsColumns(document),
-        ...(await rulePlaceColumn(
-          document,
-          communityPlace,
-          row.communityPlace,
-        )),
-        ...(row.uneditedCopy || isOlderDuplicate(row)
-          ? { uneditedCopy: !isEdit() }
-          : {}),
-        ...(agreementChanged ? { agreementChanged } : {}),
-      },
-    });
-    await prisma.$transaction([holdUploads(prisma), update]);
+    const { document, logoRemoved, agreementChanged } =
+      await prisma.$transaction(
+        async (tx) => {
+          await holdUploads(tx);
+          const checked = await withoutMissingLogo(tx, sent);
+          const isEdit = () =>
+            publishedRuleSaveIsEdit(row, {
+              title,
+              summary,
+              document: checked.document,
+            });
+          const agreementChanged =
+            row.agreementRecordedAt != null &&
+            (row.agreementChanged || isEdit());
+          await tx.publishedRule.update({
+            where: { id: row.id },
+            data: {
+              title,
+              summary,
+              document: checked.document as Prisma.InputJsonValue,
+              ...publishedRuleAnalyticsColumns(checked.document),
+              ...placeColumn,
+              ...(row.uneditedCopy || isOlderDuplicate(row)
+                ? { uneditedCopy: !isEdit() }
+                : {}),
+              ...(agreementChanged ? { agreementChanged } : {}),
+            },
+          });
+          return { ...checked, agreementChanged };
+        },
+        { timeout: DRAFT_TRANSACTION_TIMEOUT_MS },
+      );
     await linkUploadsToRule({
       ruleId: row.id,
       document,
       userId: user?.id ?? null,
     });
 
-    return NextResponse.json({ ok: true, agreementChanged });
+    return NextResponse.json({
+      ok: true,
+      agreementChanged,
+      ...(logoRemoved ? { logoRemoved: true } : {}),
+    });
   },
 );
 
@@ -190,8 +206,7 @@ export const DELETE = apiRoute<RouteContext>(
       );
     }
 
-    await deleteUploadsForRule(row.id);
-    await prisma.publishedRule.delete({ where: { id: row.id } });
+    await deleteRuleWithFiles(row.id);
 
     return NextResponse.json({
       ok: true,

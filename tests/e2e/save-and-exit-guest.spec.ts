@@ -1,11 +1,15 @@
 import { test, expect, type Page } from "@playwright/test";
 import communitySave from "../../messages/en/create/community/communitySave.json";
+import chrome from "../../messages/en/components/controlsChrome.json";
 import topNav from "../../messages/en/create/topNav.json";
 import loginCopy from "../../messages/en/pages/login.json";
 
 const DRAFT = { title: "Oak Street Garden" };
 const EMAIL = "ana@example.org";
 const words = communitySave.message;
+// Says how the server was started. Read from the page, a lost line would pass.
+const legalLine =
+  process.env.E2E_TERMS === "true" || process.env.E2E_PRIVACY_POLICY === "true";
 
 const exitButton = (page: Page) =>
   page.getByRole("button", { name: topNav.exit, exact: true });
@@ -100,11 +104,14 @@ for (const { width, height } of [
     expect(sendBox.height).toBeCloseTo(38, 0);
 
     if (width < 640) {
-      const terms = (await dialog
-        .getByText(loginCopy.legalPrefix.trim())
-        .boundingBox())!;
-      expect(leaveBox.x).toBeCloseTo(terms.x, 0);
-      expect(leaveBox.y - (terms.y + terms.height)).toBeCloseTo(24, 0);
+      const legal = dialog.getByText(loginCopy.legalPrefix.trim());
+      await expect(legal).toHaveCount(legalLine ? 1 : 0);
+      const above = legalLine
+        ? legal
+        : dialog.getByText(loginCopy.saveProgressEmailHint);
+      const aboveBox = (await above.boundingBox())!;
+      expect(leaveBox.x).toBeCloseTo(aboveBox.x, 0);
+      expect(leaveBox.y - (aboveBox.y + aboveBox.height)).toBeCloseTo(24, 0);
       expect(leaveBox.height).toBeGreaterThanOrEqual(24);
       expect(leaveBox.y + leaveBox.height).toBeLessThan(sendBox.y);
     } else {
@@ -128,19 +135,23 @@ for (const { width, height } of [
   });
 }
 
-test("Keep writing stays on the step, before and after a link is sent", async ({
-  page,
-}) => {
+for (const { width, height } of [
+  { width: 390, height: 844 },
+  { width: 1280, height: 800 },
+]) {
+  test(`the X is the way back to the step at ${width}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    const dialog = await openDialog(page);
+    await expect(page.getByText("Keep writing")).toHaveCount(0);
+    await dialog.getByRole("button", { name: chrome.closeDialog }).click();
+    await expect(dialog).toBeHidden();
+    await expect(page).toHaveURL(/\/create\/review$/);
+  });
+}
+
+test("an address that got a link is not asked for again", async ({ page }) => {
   const asked = await answerLinks(page);
   const dialog = await openDialog(page);
-  const keepWriting = page
-    .getByRole("button", { name: loginCopy.keepWriting })
-    .filter({ visible: true });
-  await keepWriting.click();
-  await expect(dialog).toBeHidden();
-  await expect(page).toHaveURL(/\/create\/review$/);
-
-  await saveAndExit(page).click();
   await dialog.locator('input[type="email"]').fill(EMAIL);
   await dialog.getByRole("button", { name: loginCopy.sendMagicLink }).click();
   await expect(
@@ -151,11 +162,10 @@ test("Keep writing stays on the step, before and after a link is sent", async ({
     email: EMAIL,
     draft: { ...DRAFT, communitySaveEmail: EMAIL },
   });
-  await keepWriting.click();
-  await expect(page.getByRole("dialog")).toHaveCount(0);
-  await expect(page).toHaveURL(/\/create\/review$/);
+  await page.keyboard.press("Escape");
+  await expect(page).toHaveURL(/\/$/);
 
-  // The address is known now, so it is not asked for again.
+  await page.goto("/create/review");
   await saveAndExit(page).click();
   await expect(page).toHaveURL(/\/$/);
   expect(asked).toHaveLength(2);

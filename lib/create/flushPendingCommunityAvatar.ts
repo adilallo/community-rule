@@ -25,6 +25,17 @@ let inFlight: {
   draft: string;
 } | null = null;
 
+/** Tells a flush that the logo it sends was removed meanwhile. */
+let removals = 0;
+
+/** Call when the person removes the logo, or the next flush would restore it. */
+export function forgetRemovedCommunityAvatar(): void {
+  removals += 1;
+  lastUploaded = null;
+  inFlight = null;
+  void clearPendingCommunityAvatarFile();
+}
+
 /** Call when another draft takes the place of this one. */
 export function forgetFlushedCommunityAvatarUrl(): void {
   lastUploaded = null;
@@ -39,6 +50,7 @@ function uploadedFor(draft: string): FlushPendingCommunityAvatarResult {
 
 async function runFlush(
   draft: string,
+  isCurrent: () => boolean,
 ): Promise<FlushPendingCommunityAvatarResult> {
   let file: File | null;
   try {
@@ -46,11 +58,11 @@ async function runFlush(
   } catch {
     return uploadedFor(draft);
   }
-  if (!file || readLogoDraft() !== draft) return uploadedFor(draft);
+  if (!file || !isCurrent()) return uploadedFor(draft);
 
   try {
     const { url } = await uploadCreateFlowFile(file, "communityAvatar");
-    if (readLogoDraft() !== draft) return { status: "none" };
+    if (!isCurrent()) return { status: "none" };
     lastUploaded = { url, draft };
     await clearPendingCommunityAvatarFile(draft);
     return { status: "uploaded", url };
@@ -66,17 +78,19 @@ async function runFlush(
 /**
  * Upload the staged community logo, once, even if review and sign-in both ask.
  * A validation failure drops the file. A transient failure leaves it in place.
- * When another draft has taken over meanwhile, the answer is `none`.
+ * When the logo was removed or another draft has taken over meanwhile, the
+ * answer is `none`.
  */
 export function flushPendingCommunityAvatar(): Promise<FlushPendingCommunityAvatarResult> {
   const draft = readLogoDraft();
   if (inFlight?.draft === draft) return inFlight.result;
+  const removalsBefore = removals;
+  const isCurrent = () =>
+    readLogoDraft() === draft && removals === removalsBefore;
   const flush = {
     draft,
-    result: runFlush(draft)
-      .then((result) =>
-        readLogoDraft() === draft ? result : { status: "none" as const },
-      )
+    result: runFlush(draft, isCurrent)
+      .then((result) => (isCurrent() ? result : { status: "none" as const }))
       .finally(() => {
         if (inFlight === flush) inFlight = null;
       }),

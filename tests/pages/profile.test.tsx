@@ -83,7 +83,7 @@ function viewProps(
 }
 
 describe("ProfilePageView", () => {
-  test("puts delete account in the options list as a danger row, its icon red from 1024 up", () => {
+  test("puts delete account in the options list as a danger row, its icon as red as its words", () => {
     render(<ProfilePageView {...viewProps()} />);
 
     const options = screen.getByRole("navigation", {
@@ -104,8 +104,10 @@ describe("ProfilePageView", () => {
       "!text-[var(--color-content-default-negative-primary)]",
     );
     expect(deleteAccount.firstElementChild).toHaveClass(
+      "text-[var(--color-content-default-negative-primary)]",
+    );
+    expect(deleteAccount.firstElementChild).not.toHaveClass(
       "text-[var(--color-content-default-primary)]",
-      "lg:text-[var(--color-content-default-negative-primary)]",
     );
     expect(deleteAccount.lastElementChild?.className).not.toContain(
       "negative-primary",
@@ -209,6 +211,67 @@ describe("ProfilePageView", () => {
     ]) {
       expect(screen.queryByText(words)).not.toBeInTheDocument();
     }
+  });
+
+  test("asks to invite people only while no Rule has any", () => {
+    const rule = {
+      id: "rule-1",
+      title: "Garden coop",
+      summary: null,
+      createdAt: "2026-11-01T00:00:00.000Z",
+      updatedAt: "2026-11-01T00:00:00.000Z",
+      role: "owner" as const,
+      logoUrl: null,
+      surfaceColor: null,
+    };
+    const finished = (rules: ProfilePageViewProps["rules"]) => (
+      <ProfilePageView {...viewProps({ greeting: "finished", rules })} />
+    );
+    const { rerender } = render(
+      finished([{ ...rule, hasInvitedPeople: false }]),
+    );
+    expect(screen.getByText(copy.welcomeBodyFirstRule)).toBeInTheDocument();
+
+    rerender(
+      finished([
+        { ...rule, hasInvitedPeople: false },
+        { ...rule, id: "rule-2", hasInvitedPeople: true },
+      ]),
+    );
+    expect(
+      screen.queryByText(copy.welcomeBodyFirstRule),
+    ).not.toBeInTheDocument();
+    expect(screen.getByText(copy.welcomeBodyReturn)).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { level: 1, name: copy.welcomeTitle }),
+    ).toBeInTheDocument();
+  });
+
+  test("shows shapes nobody can reach until the session is known, then the options", () => {
+    const { rerender } = render(
+      <ProfilePageView {...viewProps({ waitingFor: "session" })} />,
+    );
+    expect(screen.getAllByRole("status")).toHaveLength(1);
+    expect(screen.getByRole("status")).toHaveTextContent(copy.loadingStatus);
+    expect(screen.getByRole("status")).toHaveClass("sr-only");
+    for (const shapes of screen.getAllByTestId("profile-shapes")) {
+      expect(shapes).toHaveAttribute("aria-hidden", "true");
+    }
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
+
+    rerender(<ProfilePageView {...viewProps({ waitingFor: "lists" })} />);
+    expect(
+      screen.getByRole("button", { name: copy.optionLogout }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { name: copy.emptyCardTitle }),
+    ).not.toBeInTheDocument();
+    expect(screen.getAllByTestId("profile-shapes")).toHaveLength(2);
+
+    rerender(<ProfilePageView {...viewProps()} />);
+    expect(screen.queryByTestId("profile-shapes")).not.toBeInTheDocument();
+    expect(screen.queryByText(copy.loadingStatus)).not.toBeInTheDocument();
   });
 
   test("the No Rules card does not name the kit while that page is off", () => {

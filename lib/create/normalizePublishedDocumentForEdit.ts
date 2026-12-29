@@ -311,7 +311,10 @@ type PublishedMethodRow = {
  * Added parts are stored by card id for all four decks together, so two cards
  * with one title need an id each or they would share their parts.
  */
-function unusedCardId(title: string, taken: ReadonlySet<string>): string {
+export function unusedCardId(
+  title: string,
+  taken: ReadonlySet<string>,
+): string {
   const base = `custom-${slugifyId(title)}`.slice(0, MAX_ID_CHARS);
   let id = base;
   for (let n = 2; taken.has(id); n++) id = `${base}-${n}`;

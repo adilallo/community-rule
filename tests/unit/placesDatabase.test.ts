@@ -232,34 +232,70 @@ describe.skipIf(databaseUrl === "")("Places on Postgres", () => {
       ]);
     });
 
-    it("puts larger places first, or those in the United States when told", async () => {
+    it("puts equal names in the United States first, then the larger", async () => {
       const abroad = { state: null, country: "France" };
       await savePlaceList(prisma, [
         ...LIST,
         row("Mossford, Iowa", 300),
+        row("Mossford, Ohio", 700),
         row("Mossford, France", 60_000, abroad),
-        row("Mossford Hill, Ohio", 200),
-        row("Mossford Bay, France", 90_000, abroad),
+        row("Mossford Hill, Ohio", 90_000),
       ]);
-      const found = async (text: string, usFirst: boolean) =>
-        (await searchPlaces(text, { usFirst }))?.map((place) => place.label);
-      expect(await found("Mossford", false)).toEqual([
-        "Mossford, France",
-        "Mossford, Iowa",
-        "Mossford Bay, France",
-        "Mossford Hill, Ohio",
-      ]);
-      expect(await found("Mossford", true)).toEqual([
+      expect(await labels("Mossford")).toEqual([
+        "Mossford, Ohio",
         "Mossford, Iowa",
         "Mossford, France",
         "Mossford Hill, Ohio",
-        "Mossford Bay, France",
       ]);
-      expect((await found("Mossford, France", true))?.[0]).toBe(
-        "Mossford, France",
-      );
-      expect((await labels("Mossford"))?.[0]).toBe("Mossford, France");
+      expect(await labels("Mossford, France")).toEqual(["Mossford, France"]);
     });
+
+    it("puts an exact name abroad before a longer one in the United States", async () => {
+      const abroad = { state: null, country: "France" };
+      await savePlaceList(prisma, [
+        ...LIST,
+        row("Mossford, France", 200, abroad),
+        row("Mossford Bay, France", 90_000, abroad),
+        row("Mossford Hill, Ohio", 5_000),
+      ]);
+      expect(await labels("Mossford")).toEqual([
+        "Mossford, France",
+        "Mossford Hill, Ohio",
+        "Mossford Bay, France",
+      ]);
+    });
+
+    it("offers Santa Cruz, California among larger ones abroad", async () => {
+      await savePlaceList(prisma, [
+        ...LIST,
+        row("Santa Cruz, California", 62_000),
+        ...["Philippines", "Chile", "Brazil", "Portugal", "Mexico"].map(
+          (country, i) =>
+            row(`Santa Cruz, ${country}`, 100_000 + i, {
+              state: null,
+              country,
+            }),
+        ),
+      ]);
+      const found = await labels("Santa Cruz");
+      expect(found).toHaveLength(4);
+      expect(found?.[0]).toBe("Santa Cruz, California");
+    });
+
+    it.each(["Alderton, Georgia", "Alderton Georgia"])(
+      "puts the state before the country of the same name: %s",
+      async (text) => {
+        await savePlaceList(prisma, [
+          ...LIST,
+          row("Alderton, Georgia", 300),
+          row("Alderton, Imereti", 50_000, { country: "Georgia" }),
+        ]);
+        expect(await labels(text)).toEqual([
+          "Alderton, Georgia",
+          "Alderton, Imereti",
+        ]);
+      },
+    );
 
     it("gives what the page keeps and nothing else", async () => {
       expect((await searchPlaces("Fernhill, Colorado"))?.[0]).toEqual({

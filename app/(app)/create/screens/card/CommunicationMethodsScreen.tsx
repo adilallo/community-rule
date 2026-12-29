@@ -9,11 +9,12 @@
  * ({@link useMethodCardEditor}).
  */
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo } from "react";
 import { useMessages } from "../../../../contexts/MessagesContext";
 import { useCreateFlow } from "../../context/CreateFlowContext";
 import { useDeckDraft } from "../../hooks/useDeckDraft";
 import { useCreateFlowMdUp } from "../../hooks/useCreateFlowMdUp";
+import { useKeptSeeAll } from "../../hooks/useKeptSeeAll";
 import { useMethodCardDeckOrdering } from "../../hooks/useMethodCardDeckOrdering";
 import { useMethodCardEditor } from "../../hooks/useMethodCardEditor";
 import { CreateFlowHeaderLockup } from "../../components/CreateFlowHeaderLockup";
@@ -28,7 +29,7 @@ export function CommunicationMethodsScreen() {
   const rec = m.create.customRule.recommendations;
   const { markCreateFlowInteraction } = useCreateFlow();
   const { state } = useDeckDraft();
-  const [expanded, setExpanded] = useState(false);
+  const [expanded, setExpanded] = useKeptSeeAll("communication-methods");
 
   const selectedIds = state.selectedCommunicationMethodIds ?? [];
   const mergedMethods = useMemo(

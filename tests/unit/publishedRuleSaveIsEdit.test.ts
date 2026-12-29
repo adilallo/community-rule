@@ -83,7 +83,6 @@ const ownState = {
   title: "Fern Street Pantry",
   communityContext: "We share food.",
   communityLocation: "Boulder, CO",
-  howToSuggestChanges: "Come to the Sunday meeting",
   selectedOrganizationTypeIds: ["mutualAid"],
   communityAvatarUrl: "/api/uploads/550e8400-e29b-41d4-a716-446655440000",
   selectedCoreValueIds: ["ecology"],
@@ -105,6 +104,41 @@ const ownState = {
   },
 } as CreateFlowState;
 const own = finished(ownState);
+
+/** A DAO's Rule from when Weighted voting printed its share of members and was marked for DAOs. */
+const olderDao = (() => {
+  const { title, summary, document } = finished({
+    ...ownState,
+    selectedOrganizationTypeIds: ["dao"],
+    selectedDecisionApproachIds: ["weighted-voting"],
+    decisionApproachDetailsById: {
+      "weighted-voting": decisionApproachPresetFor("weighted-voting"),
+    },
+    sections: [
+      {
+        categoryName: "Communication",
+        entries: [{ title: "Signal", body: "" }],
+      },
+      {
+        categoryName: "Decision-making",
+        entries: [{ title: "Weighted voting", body: "" }],
+      },
+    ],
+  });
+  const today = '"More than half of the weight cast"';
+  const stored = JSON.stringify(document);
+  if (!stored.includes(today)) throw new Error("no printed level");
+  return {
+    title,
+    summary,
+    document: JSON.parse(
+      stored.replaceAll(
+        today,
+        '"More than half of the active members who vote"',
+      ),
+    ) as Record<string, unknown>,
+  };
+})();
 
 const supermajority = decisionApproaches.methods.find(
   ({ id }) => id === "supermajority-rule",
@@ -214,6 +248,26 @@ const copies: Array<[string, Rule]> = [
       ),
     },
   ],
+  ["A Profile copy of an older DAO Rule", olderDao],
+  [
+    "Make a copy of an older DAO Rule",
+    {
+      ...olderDao,
+      summary: null,
+      document: throughDatabase(
+        stripCopiedRuleDocument(olderDao.document) as Record<string, unknown>,
+      ),
+    },
+  ],
+  [
+    "A copy of an older DAO Rule stored only as text",
+    {
+      ...olderDao,
+      document: (({ methodSelections: _cards, ...text }) => text)(
+        olderDao.document,
+      ),
+    },
+  ],
   ...Object.entries(useCases).map(([key, fixture]): [string, Rule] => [
     `Duplicate of the use case ${key}`,
     throughDatabase({
@@ -306,10 +360,6 @@ describe.each(copies)("saving a copy made with %s", (_name, copy) => {
     ["a card added", () => ({ selectedMembershipMethodIds: ["open-access"] })],
     ["the picture", () => ({ communityAvatarUrl: "/api/uploads/new" })],
     ["the place", () => ({ communityLocation: "Portland, ME" })],
-    [
-      "how to suggest changes",
-      () => ({ howToSuggestChanges: "Email Maya instead" }),
-    ],
   ])("is an edit when the owner changes %s", (_part, change) => {
     expect(publishedRuleSaveIsEdit(copy, save(copy, change))).toBe(true);
   });
@@ -416,16 +466,25 @@ describe("a Rule stored before its lines and headings were printed as today", ()
 });
 
 describe("publishedRuleSaveIsEdit", () => {
-  it("brings how to suggest changes back, and clears another draft's words", () => {
-    const open = (document: Record<string, unknown>) => ({
-      howToSuggestChanges: "From another draft",
-      ...createFlowStateForEditingPublishedRule({ id: "r1", ...own, document }),
+  it("neither brings back nor counts the words an older version stored for changes", () => {
+    const older = {
+      ...own,
+      document: { ...own.document, howToSuggestChanges: "Email Maya" },
+    };
+    const opened = createFlowStateForEditingPublishedRule({
+      id: "r1",
+      ...older,
     });
-    expect(open(own.document).howToSuggestChanges).toBe(
-      "Come to the Sunday meeting",
-    );
-    expect(open({ sections: [] }).howToSuggestChanges).toBeUndefined();
-    expect(publishedRuleSaveIsEdit(own, save(own))).toBe(false);
+    expect(JSON.stringify(opened)).not.toContain("Email Maya");
+    const saved = save(older);
+    expect(saved.document).not.toHaveProperty("howToSuggestChanges");
+    expect(publishedRuleSaveIsEdit(older, saved)).toBe(false);
+    expect(
+      publishedRuleSaveIsEdit(
+        older,
+        save(older, () => ({ communityLocation: "Portland, ME" })),
+      ),
+    ).toBe(true);
   });
 
   it("finishes and saves the library's earlier words as the draft holds them", () => {
@@ -560,6 +619,22 @@ describe("publishedRuleSaveIsEdit", () => {
 
   it("is not an edit when the stored Rule is sent back as it is", () => {
     expect(publishedRuleSaveIsEdit(own, throughDatabase(own))).toBe(false);
+  });
+
+  it("keeps Weighted voting and its level in an older DAO Rule, and sees a new level", () => {
+    const opened = createFlowStateForEditingPublishedRule({
+      id: "r1",
+      ...olderDao,
+    });
+    expect(opened.selectedDecisionApproachIds).toEqual(["weighted-voting"]);
+    const details = opened.decisionApproachDetailsById!["weighted-voting"];
+    expect(details.consensusLevel).toBe(51);
+    const moved = save(olderDao, () => ({
+      decisionApproachDetailsById: {
+        "weighted-voting": { ...details, consensusLevel: 67 },
+      },
+    }));
+    expect(publishedRuleSaveIsEdit(olderDao, moved)).toBe(true);
   });
 
   it("changes nothing in the stored document when nobody touched it", () => {
@@ -781,17 +856,20 @@ describe("added sections of what is stored under its old id", () => {
       } as StoredLastPublishedRule),
     ).toBe(true);
 
-    const moved = { [newId]: section("Everyone") };
-    expect(inDocument(finished(migrateLegacyCreateFlowState(draft)))).toEqual(
-      moved,
-    );
+    expect(inDocument(finished(migrateLegacyCreateFlowState(draft)))).toEqual({
+      [newId]: section("Everyone"),
+    });
+    // One whose card moved to another deck stays as the community's own.
+    const isKeptApart = deck && resolveMethodId(deck, id)!.deck !== deck;
+    const savedId = isKeptApart ? "custom-custom-method" : newId;
+    const kept = { [savedId]: section("Everyone") };
     const saved = save(stored);
-    expect(inDocument(saved)).toEqual(moved);
-    expect(inDocument(save(saved))).toEqual(moved);
+    expect(inDocument(saved)).toEqual(kept);
+    expect(inDocument(save(saved))).toEqual(kept);
     expect(publishedRuleSaveIsEdit(stored, saved)).toBe(false);
 
     const changed = save(stored, () => ({
-      customMethodCardFieldBlocksById: { [newId]: section("Members") },
+      customMethodCardFieldBlocksById: { [savedId]: section("Members") },
     }));
     expect(publishedRuleSaveIsEdit(stored, changed)).toBe(true);
   });

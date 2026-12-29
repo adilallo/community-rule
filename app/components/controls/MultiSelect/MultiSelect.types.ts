@@ -1,6 +1,7 @@
 import type {
   ChipStateValue,
   ChipPaletteValue,
+  MultiSelectErrorLineValue,
 } from "../../../../lib/propNormalization";
 
 export interface ChipOption {
@@ -38,6 +39,12 @@ export interface MultiSelectProps {
    * @default the value of `size`
    */
   labelSize?: MultiSelectSizeValue;
+  /**
+   * Space around the chips when it differs from their size. Small chips with
+   * the medium space are 44 high to press.
+   * @default the value of `size`
+   */
+  gapSize?: MultiSelectSizeValue;
   /**
    * Palette for chips: "default" or "inverse"
    */
@@ -110,6 +117,13 @@ export interface MultiSelectProps {
    */
   errorMessage?: string;
   /**
+   * Where `errorMessage` stands, so that nothing moves when it comes. `kept`:
+   * on a line that is always free, for a question with more under it. `below`:
+   * over what is under the chips, for the last question.
+   * @default "below"
+   */
+  errorLine?: MultiSelectErrorLineValue;
+  /**
    * Callback when a custom chip is confirmed (check button clicked)
    */
   onCustomChipConfirm?: (chipId: string, value: string) => void;
@@ -136,6 +150,7 @@ export interface MultiSelectViewProps {
   hasHelpIcon: boolean;
   size: "s" | "m";
   labelSize: "s" | "m";
+  gapSize: "s" | "m";
   palette: "default" | "inverse";
   options: ChipOption[];
   onChipClick?: (chipId: string) => void;
@@ -157,6 +172,7 @@ export interface MultiSelectViewProps {
   groupName?: string;
   selectionMode?: "multiple" | "single";
   errorMessage?: string;
+  errorLine: MultiSelectErrorLineValue;
   onCustomChipConfirm?: (chipId: string, value: string) => void;
   onCustomChipClose?: (chipId: string) => void;
   maxSelections?: number;

@@ -76,10 +76,11 @@ const Logo = memo<LogoProps>(
         // while the font loads.
         textSize:
           "md:-me-[0.2em] md:min-w-[7.7em] md:text-[17.76px] lg:text-[22.2px] xl:text-[27.47px]",
-        lineHeight:
-          "md:leading-[21.86px] lg:leading-[27.32px] xl:leading-[33.81px]",
+        lineHeight: "md:leading-[0]",
+        // The mark goes up as far as the line of the header's links lifts the
+        // wordmark. Another size for those links needs other numbers here.
         iconSize:
-          "w-[14.2px] h-[14.2px] sm:w-[14.33px] sm:h-[14.33px] md:w-[21.82px] md:h-full lg:w-[27.27px] xl:w-[33.75px] object-contain",
+          "w-[14.2px] h-[14.2px] sm:w-[14.33px] sm:h-[14.33px] md:w-[21.82px] md:h-full md:-translate-y-[1.6px] lg:w-[27.27px] lg:-translate-y-px xl:w-[33.75px] xl:-translate-y-[2.7px] object-contain",
       },
     };
 
@@ -95,7 +96,9 @@ const Logo = memo<LogoProps>(
     const wordmarkVisibilityClass =
       size === "topNav" || size === "createFlowTop"
         ? wordmark
-          ? "hidden md:block"
+          ? size === "topNav"
+            ? "hidden md:flex md:h-full md:items-center"
+            : "hidden md:block"
           : "hidden"
         : wordmark
           ? ""
@@ -122,7 +125,17 @@ const Logo = memo<LogoProps>(
             className={`font-bricolage-grotesque ${textColorClass} ${config.textSize} ${config.lineHeight} font-normal tracking-[0px] motion-control group-hover:opacity-80 ${wordmarkVisibilityClass}`}
             aria-label={t("logoText")}
           >
-            {t("logoText")}
+            {size === "topNav" ? (
+              // Browsers round the two fonts differently, so a fixed offset
+              // cannot put the wordmark on the line of the header's links. The
+              // empty text before it is in their size: it alone is centered,
+              // and the wordmark stands on its line.
+              <span className="before:font-sans before:text-[length:var(--text-label-xxs)] before:leading-[var(--text-label-xxs--line-height)] before:content-['\200b'] lg:before:text-[length:var(--text-label-m)] lg:before:leading-[var(--text-label-m--line-height)]">
+                {t("logoText")}
+              </span>
+            ) : (
+              t("logoText")
+            )}
           </div>
 
           {/* Vector Icon */}
