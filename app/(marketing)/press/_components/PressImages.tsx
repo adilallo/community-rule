@@ -79,7 +79,7 @@ export default function PressImages() {
             href={getAssetPath(pressImagesZipPath())}
             buttonType="outline"
             size="large"
-            className="shrink-0 self-end md:self-auto"
+            className="shrink-0 self-end max-w-full text-center max-md:whitespace-normal md:self-auto"
           >
             {images.download}
           </Button>
