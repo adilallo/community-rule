@@ -167,9 +167,11 @@ describe("PATCH /api/rules/[id]", () => {
       }),
       makeContext("r1"),
     );
-    expect(await res.json()).toEqual(
-      file ? { ok: true } : { ok: true, logoRemoved: true },
-    );
+    expect(await res.json()).toEqual({
+      ok: true,
+      agreementChanged: false,
+      ...(file ? {} : { logoRemoved: true }),
+    });
     const document = {
       ...patchBody.document,
       ...(file ? { communityAvatarUrl } : {}),
