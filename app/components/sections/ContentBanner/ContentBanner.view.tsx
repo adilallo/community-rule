@@ -186,7 +186,7 @@ function ContentBannerUseCaseView({
             ariaLabel={ruleCardLinkAriaLabel ?? rulePreview.title}
             size="M"
             backgroundColor={rulePreview.backgroundColor}
-            className={`lg:rule-l [--rule-text-line:var(--text-paragraph-s--line-height)] [--rule-text-weight:400] [--rule-text:var(--text-paragraph-s)] [--rule-title-line:var(--text-heading-xs--line-height)] [--rule-title:var(--text-heading-xs)] lg:[--rule-text-line:var(--text-paragraph-m--line-height)] lg:[--rule-text-weight:400] lg:[--rule-text:var(--text-paragraph-m)] lg:[--rule-title-line:var(--text-heading-m--line-height)] lg:[--rule-title:var(--text-heading-m)] ${rulePreview.href ? "" : "pointer-events-none select-none"}`}
+            className={`lg:rule-l lg:[--rule-title-line:var(--text-heading-m--line-height)] lg:[--rule-title:var(--text-heading-m)] ${rulePreview.href ? "" : "pointer-events-none select-none"}`}
             icon={
               <Image
                 src={getAssetPath(rulePreview.iconPath)}
