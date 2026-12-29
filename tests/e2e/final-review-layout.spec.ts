@@ -365,9 +365,10 @@ test.describe("Template detail layout", () => {
       const at = (time: number) =>
         shapes.evaluate((element, now) => {
           // A motion that ended is gone from the list, so it starts again here.
-          element.style.animation = "none";
+          // The page's own rule for reduced motion is `!important` too.
+          element.style.setProperty("animation", "none", "important");
           element.getAnimations();
-          element.style.animation = "";
+          element.style.removeProperty("animation");
           for (const motion of element.getAnimations()) {
             motion.pause();
             motion.currentTime = now;
