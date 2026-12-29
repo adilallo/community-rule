@@ -85,6 +85,25 @@ export function buildVerifyLinkParts(
   return { text, html };
 }
 
+/**
+ * In milliseconds. nodemailer's own limits let a silent server hold a mail for
+ * more than ten minutes.
+ */
+const MAIL_TIME_LIMITS = {
+  /** The first of four tries, each longer than the last: 13 seconds in all. */
+  dnsTimeout: 1_000,
+  connectionTimeout: 10_000,
+  greetingTimeout: 10_000,
+  /** Silence at any later step. A server may check a message before it answers. */
+  socketTimeout: 30_000,
+};
+
+/** The limits go into the address: nodemailer drops options given beside a URL. */
+export function mailTransport(smtpUrl: string, limits = MAIL_TIME_LIMITS) {
+  const query = Object.entries(limits).map(([name, ms]) => `${name}=${ms}`);
+  return nodemailer.createTransport(`${smtpUrl}?${query.join("&")}`);
+}
+
 async function sendHtmlMail(opts: {
   to: string;
   subject: string;
@@ -111,8 +130,7 @@ async function sendHtmlMail(opts: {
     throw new Error("CLOUDRON_MAIL_SMTP_* is not configured");
   }
 
-  const transporter = nodemailer.createTransport(smtpUrl);
-  await transporter.sendMail({
+  await mailTransport(smtpUrl).sendMail({
     from: opts.from ?? resolveMailFrom(),
     to: opts.to,
     subject: opts.subject,
