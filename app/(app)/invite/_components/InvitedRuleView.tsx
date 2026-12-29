@@ -210,7 +210,10 @@ export function InvitedRuleView({
           className="page-container flex items-center justify-between py-[var(--space-300)] md:py-[var(--space-400)]"
           aria-label={t("navAria")}
         >
-          <Logo size="createFlow" wordmark palette="inverse" />
+          {/* As in CreateFlowTopNav: its words on the line of the buttons'. */}
+          <div className="relative -top-[0.97px] flex md:-top-[2.85px]">
+            <Logo size="createFlow" wordmark palette="inverse" />
+          </div>
           <div className="flex items-center gap-[var(--space-300)]">
             <Button
               buttonType="outline"
