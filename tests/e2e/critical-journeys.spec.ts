@@ -138,16 +138,16 @@ test.describe("Critical User Journeys", () => {
     ).toHaveCount(0);
     await expect(
       featureSection.getByRole("link", { name: "Choose how you decide" }),
-    ).toHaveAttribute("href", "/blog/making-decisions-without-hierarchy");
+    ).toHaveAttribute("href", "/create/decision-approaches");
     await expect(
       featureSection.getByRole("link", { name: "Name your values" }),
     ).toHaveAttribute("href", "/how-it-works");
     await expect(
       featureSection.getByRole("link", { name: "Define membership" }),
-    ).toHaveAttribute("href", "/blog/integrating-new-members-without-dilution");
+    ).toHaveAttribute("href", "/create/membership-methods");
     await expect(
       featureSection.getByRole("link", { name: "Plan for conflict" }),
-    ).toHaveAttribute("href", "/blog/resolving-active-conflicts");
+    ).toHaveAttribute("href", "/create/conflict-management");
     await expect(
       featureSection.getByRole("link", { name: "Explore the patterns" }),
     ).toHaveAttribute("href", "/templates");

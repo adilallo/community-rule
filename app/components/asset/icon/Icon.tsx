@@ -9,9 +9,11 @@ import CheckIcon from "./check.svg";
 import CheckCircleIcon from "./check_circle.svg";
 import ChevronRightIcon from "./chevron_right.svg";
 import CloseIcon from "./close.svg";
+import CompassIcon from "./compass.svg";
 import ContentCopyIcon from "./content_copy.svg";
 import CsvIcon from "./csv.svg";
 import CustomIcon from "./custom.svg";
+import DoorOpenIcon from "./door_open.svg";
 import EditIcon from "./edit.svg";
 import ErrorIcon from "./error.svg";
 import ExclamationIcon from "./exclamation.svg";
@@ -23,6 +25,7 @@ import LinkIcon from "./link.svg";
 import LogOutIcon from "./log_out.svg";
 import MailIcon from "./mail.svg";
 import MarkdownCopyIcon from "./markdown_copy.svg";
+import MessagesSquareIcon from "./messages_square.svg";
 import NumberIcon from "./number.svg";
 import Numeric1CircleIcon from "./numeric-1-circle.svg";
 import Numeric2CircleIcon from "./numeric-2-circle.svg";
@@ -34,6 +37,7 @@ import RemoveIcon from "./remove.svg";
 import SearchIcon from "./search.svg";
 import TagsIcon from "./tags.svg";
 import TextBlockIcon from "./text_block.svg";
+import VoteIcon from "./vote.svg";
 import WarningIcon from "./warning.svg";
 
 export const ICON_NAME_OPTIONS = [
@@ -44,9 +48,11 @@ export const ICON_NAME_OPTIONS = [
   "check_circle",
   "chevron_right",
   "close",
+  "compass",
   "content_copy",
   "csv",
   "custom",
+  "door_open",
   "edit",
   "error",
   "exclamation",
@@ -58,6 +64,7 @@ export const ICON_NAME_OPTIONS = [
   "log_out",
   "mail",
   "markdown_copy",
+  "messages_square",
   "number",
   "numeric_1_circle",
   "numeric_2_circle",
@@ -69,6 +76,7 @@ export const ICON_NAME_OPTIONS = [
   "search",
   "tags",
   "text_block",
+  "vote",
   "warning",
 ] as const;
 
@@ -87,9 +95,11 @@ const iconMap: Record<IconName, SvgComponent> = {
   check_circle: CheckCircleIcon,
   chevron_right: ChevronRightIcon,
   close: CloseIcon,
+  compass: CompassIcon,
   content_copy: ContentCopyIcon,
   csv: CsvIcon,
   custom: CustomIcon,
+  door_open: DoorOpenIcon,
   edit: EditIcon,
   error: ErrorIcon,
   exclamation: ExclamationIcon,
@@ -101,6 +111,7 @@ const iconMap: Record<IconName, SvgComponent> = {
   log_out: LogOutIcon,
   mail: MailIcon,
   markdown_copy: MarkdownCopyIcon,
+  messages_square: MessagesSquareIcon,
   number: NumberIcon,
   numeric_1_circle: Numeric1CircleIcon,
   numeric_2_circle: Numeric2CircleIcon,
@@ -112,6 +123,7 @@ const iconMap: Record<IconName, SvgComponent> = {
   search: SearchIcon,
   tags: TagsIcon,
   text_block: TextBlockIcon,
+  vote: VoteIcon,
   warning: WarningIcon,
 };
 
