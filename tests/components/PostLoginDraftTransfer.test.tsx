@@ -12,13 +12,22 @@ import {
   readKeptCopies,
 } from "../../app/(app)/create/utils/openCardStorage";
 import { markAccountDraftUnread } from "../../app/(app)/create/utils/unreadAccountDraft";
-import { loadServerDraft, saveDraftToServer } from "../../lib/create/api";
+import {
+  fetchAuthSession,
+  loadServerDraft,
+  saveDraftToServer,
+} from "../../lib/create/api";
 import type { MethodCardWorkingCopy } from "../../lib/create/methodCardWorkingCopy";
 import messages from "../../messages/en/index";
 import { flushPendingCommunityAvatar } from "../../lib/create/flushPendingCommunityAvatar";
 import { startNextLogoDraft } from "../../lib/create/logoDraft";
 import { clearPendingCommunityAvatarFile } from "../../lib/create/pendingCommunityAvatarUpload";
 import type { CreateFlowState } from "../../app/(app)/create/types";
+import {
+  keepWordsOf,
+  keepWordsSavedFor,
+  ownersOfKeptWords,
+} from "../utils/keptWords";
 import {
   fireEvent,
   renderWithProviders as render,
@@ -29,6 +38,7 @@ import { testPathname, testRouter } from "../mocks/navigation";
 import "@testing-library/jest-dom/vitest";
 
 vi.mock("../../lib/create/api", () => ({
+  fetchAuthSession: vi.fn(),
   loadServerDraft: vi.fn(),
   saveDraftToServer: vi.fn().mockResolvedValue({ ok: true }),
 }));
@@ -105,6 +115,9 @@ describe("PostLoginDraftTransfer", () => {
       .mockReset()
       .mockResolvedValue({ ok: true, draft: null });
     vi.mocked(saveDraftToServer).mockReset().mockResolvedValue({ ok: true });
+    vi.mocked(fetchAuthSession)
+      .mockReset()
+      .mockResolvedValue({ user: sessionUser });
     vi.mocked(clearPendingCommunityAvatarFile).mockClear();
   });
 
@@ -631,6 +644,123 @@ describe("PostLoginDraftTransfer", () => {
         expect(
           screen.queryByText(messages.create.topNav.draftSaveBannerTitle),
         ).not.toBeInTheDocument();
+      });
+    });
+
+    describe("the words that wait for a draft on the account", () => {
+      const waiting = `saved for ${sessionUser.id}`;
+      const finished = () =>
+        waitFor(() =>
+          expect(replace).toHaveBeenCalledWith("/create/community-save"),
+        );
+
+      beforeEach(() => {
+        keepWordsOf("r1");
+        keepWordsSavedFor(sessionUser.id);
+      });
+
+      it("come back with it on a page that has no draft", async () => {
+        localStorage.removeItem(CREATE_FLOW_ANONYMOUS_KEY);
+        accountHolds({ title: "Tenants Union" });
+        renderTransfer();
+        await finished();
+        expect(screen.getByTestId("title")).toHaveTextContent("Tenants Union");
+        expect(ownersOfKeptWords()).toEqual(["r1", "draft"]);
+      });
+
+      it("go when the account has no draft", async () => {
+        localStorage.removeItem(CREATE_FLOW_ANONYMOUS_KEY);
+        renderTransfer();
+        await finished();
+        expect(ownersOfKeptWords()).toEqual(["r1"]);
+      });
+
+      it("go when this browser's new draft takes its place", async () => {
+        keepWordsOf(undefined);
+        renderTransfer();
+        await finished();
+        expect(saveDraftToServer).toHaveBeenCalled();
+        expect(ownersOfKeptWords()).toEqual(["r1", "draft"]);
+      });
+
+      it("come back when this browser saves a newer version of it", async () => {
+        localStorage.setItem(
+          CREATE_FLOW_ANONYMOUS_KEY,
+          JSON.stringify({ title: "Garden Club", serverDraftRevision: "one" }),
+        );
+        renderTransfer();
+        await finished();
+        expect(ownersOfKeptWords()).toEqual(["r1", "draft"]);
+      });
+
+      it.each<[string, () => void]>([
+        [
+          "the save failed",
+          () =>
+            vi
+              .mocked(saveDraftToServer)
+              .mockResolvedValue({ ok: false, message: "offline" }),
+        ],
+        [
+          "another device saved a draft since",
+          () =>
+            vi.mocked(saveDraftToServer).mockResolvedValue({
+              ok: false,
+              message: "",
+              anotherDraft: "two",
+            }),
+        ],
+      ])("still wait when %s", async (_what, arrange) => {
+        arrange();
+        renderTransfer();
+        await waitFor(() => expect(saveDraftToServer).toHaveBeenCalled());
+        await waitFor(() =>
+          expect(
+            screen.queryByText(messages.create.topNav.draftSaveBannerTitle) ??
+              replace.mock.calls[0],
+          ).toBeTruthy(),
+        );
+        expect(ownersOfKeptWords()).toEqual(["r1", waiting]);
+      });
+
+      it.each<[string, () => void]>([
+        [
+          "the account cannot be read",
+          () => vi.mocked(loadServerDraft).mockResolvedValue({ ok: false }),
+        ],
+        [
+          "the login has ended",
+          () =>
+            vi
+              .mocked(loadServerDraft)
+              .mockResolvedValue({ ok: false, loggedOut: true }),
+        ],
+        [
+          "another person has logged in",
+          () =>
+            vi.mocked(fetchAuthSession).mockResolvedValue({
+              user: { id: "user-2", email: "ro@example.org" },
+            }),
+        ],
+      ])("still wait when %s", async (_what, arrange) => {
+        localStorage.removeItem(CREATE_FLOW_ANONYMOUS_KEY);
+        arrange();
+        renderTransfer();
+        await waitFor(() => expect(replace).toHaveBeenCalled());
+        expect(ownersOfKeptWords()).toEqual(["r1", waiting]);
+      });
+
+      it("stay out of the draft another person brings into their account", async () => {
+        localStorage.clear();
+        keepWordsSavedFor("user-2");
+        localStorage.setItem(
+          CREATE_FLOW_ANONYMOUS_KEY,
+          JSON.stringify({ title: "Garden Club" }),
+        );
+        localStorage.setItem(CREATE_FLOW_TRANSFER_PENDING_KEY, "save-1");
+        renderTransfer();
+        await finished();
+        expect(ownersOfKeptWords()).toEqual(["saved for user-2"]);
       });
     });
 

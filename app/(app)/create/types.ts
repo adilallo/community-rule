@@ -332,10 +332,10 @@ export interface CreateFlowContextValue {
   ) => void;
   /**
    * Reset flow state and clear anonymous localStorage draft keys when present.
-   * `preserveCardWords`: the draft goes on in the account, so the words kept
-   * beside it stay.
+   * Leaves the words kept on cards: only the caller knows whose go with this
+   * draft (`clearCardWordsOf`).
    */
-  clearState: (_options?: { preserveCardWords?: boolean }) => void;
+  clearState: () => void;
   /**
    * Scrub only the Create Custom stage selections (core values, communication,
    * membership, decision approaches, conflict management) from state. Keeps

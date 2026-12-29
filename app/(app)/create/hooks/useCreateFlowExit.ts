@@ -37,6 +37,12 @@ import { forgetCommunityCardVisit } from "../utils/communityCardVisit";
 import { CREATE_ROUTES } from "../utils/createFlowPaths";
 import { deleteSavedDraft } from "../utils/deleteSavedDraft";
 import { isCreateDialogOpen } from "../utils/isCreateDialogOpen";
+import {
+  clearCardWordsOf,
+  clearCardWordsSavedFor,
+  saveCardWordsFor,
+} from "../utils/openCardStorage";
+import { mayTouchCardWordsSavedFor } from "../utils/savedDraftWords";
 import { isAccountDraftUnread } from "../utils/unreadAccountDraft";
 import type { CheckRuleBeforeSave } from "./useReopenedRuleEdit";
 
@@ -121,6 +127,8 @@ export function useCreateFlowExit({
     let ruleVersion: string | undefined;
     /** The save this one may replace, once that is not the page's own. */
     let replaces: string | undefined;
+    /** The account held no draft, or one that this press replaces. */
+    let isOtherDraftGone = false;
 
     const stay = (outcome: CreateFlowExitOutcome, message: string | null) => {
       // Without it the next login would take this browser's copy for an older one.
@@ -264,6 +272,7 @@ export function useCreateFlowExit({
                 : stay("failed", saveFailed);
             }
             accountDraft = account.draft ?? {};
+            isOtherDraftGone = account.draft === null;
           }
           // Onto the draft from before the press each time: an answer taken
           // away since the first save would come back from that save.
@@ -293,9 +302,20 @@ export function useCreateFlowExit({
           });
           if (!isReplacing) return stay("kept", null);
           replaces = result.anotherDraft;
+          isOtherDraftGone = true;
           continue;
         }
         savedDraft = true;
+        if (!accountDraftUnread && !draftState.serverDraftRevision) {
+          isOtherDraftGone = true;
+        }
+        if (
+          user &&
+          isOtherDraftGone &&
+          (await mayTouchCardWordsSavedFor(user.id))
+        ) {
+          clearCardWordsSavedFor(user.id);
+        }
         replaces = result.revision ?? replaces;
         // The page does not hold all of a merged save, so it may not claim it.
         revision = accountDraftUnread ? undefined : result.revision;
@@ -312,7 +332,9 @@ export function useCreateFlowExit({
       if (isCreateDialogOpen()) return stay("writing", null);
 
       setDraftSaveBannerMessage?.(null);
-      clearState({ preserveCardWords: savedDraft });
+      if (editingId !== "") clearCardWordsOf(editingId);
+      else if (savedDraft && user) saveCardWordsFor(user.id);
+      clearState();
       // The new answers are saved, so Back must not bring the earlier ones.
       forgetCommunityCardVisit();
       if (savedDraft) draftSavedMessage.leave();

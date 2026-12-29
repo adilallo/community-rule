@@ -11,7 +11,6 @@ import {
   answersVersion,
   withoutAddress,
 } from "../../../../lib/create/finishedAnswers";
-import { clearCardWords } from "./openCardStorage";
 import { clearAccountDraftUnread } from "./unreadAccountDraft";
 
 /** Anonymous in-progress create flow (local only until magic-link transfer). */
@@ -178,11 +177,10 @@ export function writeAnonymousCreateFlowState(
   }
 }
 
+/** Leaves the words kept on cards: only the caller knows whose go with this draft. */
 export function clearAnonymousCreateFlowStorage(options?: {
   /** Keep the staged logo so a failed upload can retry. */
   preservePendingAvatar?: boolean;
-  /** The draft goes on in the account, so the words kept beside it stay. */
-  preserveCardWords?: boolean;
 }): void {
   if (typeof window === "undefined") return;
   clearAccountDraftUnread();
@@ -194,7 +192,6 @@ export function clearAnonymousCreateFlowStorage(options?: {
   } catch {
     // ignore
   }
-  if (!options?.preserveCardWords) clearCardWords();
   lastSeenRev = 0;
   lastStoredStep = undefined;
   if (options?.preservePendingAvatar) return;

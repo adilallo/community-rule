@@ -8,6 +8,7 @@ import {
   writeLastPublishedRule,
   type StoredLastPublishedRule,
 } from "../../lib/create/lastPublishedRule";
+import { keepWordsOf, ownersOfKeptWords } from "../utils/keptWords";
 
 const shown: StoredLastPublishedRule = {
   id: "rule-1",
@@ -171,6 +172,29 @@ describe("runCompletedStepExit", () => {
     readStagedFile.mockImplementation(read);
     expect(await exitWith(answers, finish(answers))).toBe("kept");
   });
+
+  it.each<[string, object | null, string[]]>([
+    ["the edit of this Rule", ownEdit, ["draft", "rule-2"]],
+    ["the draft that made it", answers, ["rule-1", "rule-2"]],
+    ["no draft", null, ["draft", "rule-1", "rule-2"]],
+    [
+      "the edit of another Rule",
+      { ...answers, editingPublishedRuleId: "rule-2" },
+      ["draft", "rule-1", "rule-2"],
+    ],
+    [
+      "another new Rule",
+      { title: "River Repair Club" },
+      ["draft", "rule-1", "rule-2"],
+    ],
+  ])(
+    "beside %s only that draft's kept words go",
+    async (_name, draft, left) => {
+      keepWordsOf(undefined, "rule-1", "rule-2");
+      await exitWith(draft, finish(answers));
+      expect(ownersOfKeptWords()).toEqual(left);
+    },
+  );
 
   it("still leaves, and keeps the draft, when the logo is never read", async () => {
     vi.useFakeTimers();

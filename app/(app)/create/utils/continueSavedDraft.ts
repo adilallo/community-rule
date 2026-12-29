@@ -3,6 +3,7 @@ import messages from "../../../../messages/en/index";
 import type { CoreValueDetailEntry, CreateFlowState } from "../types";
 import { canonicalJson } from "../../../../lib/create/canonicalJson";
 import {
+  createFlowStateHasProgress,
   omitEphemeralCreateFlowDraftFields,
   sameCreateFlowDraftSnapshot,
 } from "../../../../lib/create/draftHydrationUtils";
@@ -17,9 +18,13 @@ import {
 } from "../../../../lib/create/lastPublishedRule";
 import { readAnonymousCreateFlowStateUntracked } from "./anonymousDraftStorage";
 import { readCoreValueDetailsFromLocalStorage } from "./coreValueDetailsLocalStorage";
-import { clearCardWords, readCardWords } from "./openCardStorage";
+import { clearCardWordsOf, readCardWordsOf } from "./openCardStorage";
 import { readAccountDraft } from "./readAccountDraft";
 import { readStagedLogo } from "./readStagedLogo";
+import {
+  mayTouchCardWordsSavedFor,
+  takeBackCardWordsOf,
+} from "./savedDraftWords";
 import { seedContinuedDraftLocalStorage } from "./seedContinuedDraftLocalStorage";
 
 /** Everything that goes when a draft in this browser is replaced. */
@@ -28,21 +33,31 @@ type BrowserDraft = {
   /** Can be newer than `answers`, or not stored at all. Empty on Profile. */
   onScreen: CreateFlowState;
   valueDetails: Record<string, CoreValueDetailEntry>;
+  /** Only this draft's. Words of other Rules stay, so no question counts them. */
   cardWords: string;
   stagedLogo: string | null;
 };
+
+/** The finished Rules being edited, and `undefined` for a new one. */
+function ownersOfWords(drafts: CreateFlowState[]): (string | undefined)[] {
+  const owners = drafts
+    .filter(createFlowStateHasProgress)
+    .map((draft) => draft.editingPublishedRuleId);
+  return owners.length > 0 ? owners : [undefined];
+}
 
 /** The logo is the one part that takes a wait, so the caller reads it first. */
 function browserDraftWith(
   stagedLogo: string | null,
   onScreen: CreateFlowState = {},
 ): BrowserDraft {
+  // Untracked: after a no, this tab must not write over another tab's draft.
+  const answers = readAnonymousCreateFlowStateUntracked();
   return {
-    // Untracked: after a no, this tab must not write over another tab's draft.
-    answers: readAnonymousCreateFlowStateUntracked(),
+    answers,
     onScreen,
     valueDetails: readCoreValueDetailsFromLocalStorage(),
-    cardWords: readCardWords(),
+    cardWords: readCardWordsOf(ownersOfWords([answers, onScreen])),
     stagedLogo,
   };
 }
@@ -88,7 +103,11 @@ export async function replaceBrowserDraft({
     const now = await look();
     if (isSameBrowserDraft(found, now)) {
       const isWritten = write();
-      if (isWritten && mustAsk) clearCardWords();
+      if (isWritten && mustAsk) {
+        ownersOfWords([found.answers, found.onScreen]).forEach(
+          clearCardWordsOf,
+        );
+      }
       return isWritten;
     }
     found = now;
@@ -140,8 +159,18 @@ export function continueSavedDraftWouldReplaceBrowserDraft(
 export async function continueSavedDraftFromProfile(
   readSaved: () => Promise<CreateFlowState | null>,
   requestConfirm: (_opts: AsyncConfirmOptions) => Promise<boolean>,
+  userId?: string,
 ): Promise<CreateFlowState | null> {
-  let serverState = await readSaved();
+  let mayTakeBackWords = false;
+  const read = async () => {
+    const saved = await readSaved();
+    mayTakeBackWords =
+      saved !== null &&
+      userId !== undefined &&
+      (await mayTouchCardWordsSavedFor(userId));
+    return saved;
+  };
+  let serverState = await read();
   if (!serverState) return null;
   const replaced = await replaceBrowserDraft({
     losesDraft: (found) =>
@@ -156,7 +185,7 @@ export async function continueSavedDraftFromProfile(
         keepFirst: true,
       });
       if (!agreed) return false;
-      serverState = await readSaved();
+      serverState = await read();
       return serverState !== null;
     },
     write: () => {
@@ -165,7 +194,12 @@ export async function continueSavedDraftFromProfile(
       return true;
     },
   });
-  return replaced ? serverState : null;
+  if (!replaced) return null;
+  // After the words of the draft it replaced are gone, or the two would mix.
+  if (mayTakeBackWords && serverState && userId) {
+    takeBackCardWordsOf(serverState, userId);
+  }
+  return serverState;
 }
 
 /**
@@ -179,6 +213,27 @@ async function accountHoldsBrowserDraft(found: BrowserDraft): Promise<boolean> {
     account.ok &&
     account.draft !== null &&
     !accountDraftDiffers(account.draft, found)
+  );
+}
+
+/**
+ * True when the draft in this browser and on this page is the very version the
+ * account holds, so opening a finished Rule over it loses nothing.
+ */
+export async function accountHoldsThisVersion(
+  found: BrowserDraft,
+): Promise<boolean> {
+  if (found.cardWords || found.stagedLogo) return false;
+  const account = await readAccountDraft();
+  const saved = account.ok ? account.draft : null;
+  if (!saved?.serverDraftRevision) return false;
+  return (
+    !accountDraftDiffers(saved, found) &&
+    [found.answers, found.onScreen].every(
+      (draft) =>
+        draft.serverDraftRevision === saved.serverDraftRevision &&
+        sameCreateFlowDraftSnapshot(draft, saved),
+    )
   );
 }
 

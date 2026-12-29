@@ -106,7 +106,7 @@ export function useLeaveEditRule({
     if (createFlowStateHasProgress(stored) && ruleIdOf(stored) !== ruleId) {
       replaceState({});
     } else {
-      clearState({ preserveCardWords: true });
+      clearState();
     }
   };
 

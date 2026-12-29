@@ -9,6 +9,7 @@ import { createFlowStateForEditingPublishedRule } from "../../../../lib/create/b
 import { readLastPublishedRule } from "../../../../lib/create/lastPublishedRule";
 import { useCreateFlow } from "../context/CreateFlowContext";
 import {
+  accountHoldsThisVersion,
   finishedRuleWouldReplaceDraft,
   replaceBrowserDraft,
 } from "../utils/continueSavedDraft";
@@ -68,7 +69,9 @@ export function useEditFinishedRule(
         }
         return await replaceBrowserDraft({
           onScreen: () => stateRef.current,
-          losesDraft: (found) => finishedRuleWouldReplaceDraft(asked, found),
+          losesDraft: async (found) =>
+            finishedRuleWouldReplaceDraft(asked, found) &&
+            !(await accountHoldsThisVersion(found)),
           ask: () =>
             requestConfirm({
               title: draftQuestion[purpose].title,
