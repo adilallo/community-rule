@@ -253,17 +253,45 @@ test("a logo still on its way up in another tab stays off the Rule", async ({
   expect(await saveChanges(page)).not.toContain("api/uploads");
 });
 
-for (const [where, opened] of [
-  ["edit page", /\/create\/edit-rule$/],
-  ["page to invite members", /\/create\/confirm-stakeholders/],
+/** Starts a new Rule in a second tab, beside a finished Rule open in the first. */
+async function startAnotherDraft(context: BrowserContext) {
+  const other = await context.newPage();
+  await other.goto("/create/informational", { waitUntil: "networkidle" });
+  await press(other, firstStep.startNew);
+  await other
+    .getByRole("dialog", { name: question.createRule.title })
+    .getByRole("button", { name: question.createRule.proceed })
+    .click();
+  await expect
+    .poll(async () => (await browserDraft(other))?.title)
+    .toBeUndefined();
+  await press(other, "Continue");
+  await nameBox(other).fill("River Repair Club");
+
+  // The first page has the time to answer, which is when it wrote its Rule.
+  await other.waitForTimeout(1500);
+  await expect(nameBox(other)).toHaveValue("River Repair Club");
+  const draft = await browserDraft(other);
+  expect(draft).toMatchObject({ title: "River Repair Club" });
+  expect(draft).not.toHaveProperty("editingPublishedRuleId");
+  return draft;
+}
+
+for (const [where, purpose, button, opened] of [
+  ["edit page", "edit", "Edit", /\/create\/edit-rule/],
+  [
+    "page to invite members",
+    "invite",
+    completed.inviteYourMembers,
+    /\/create\/confirm-stakeholders/,
+  ],
 ] as const) {
-  test(`an open ${where} leaves the draft of another tab alone`, async ({
+  test(`an open ${where} leaves the draft of another tab alone and goes to the finished Rule`, async ({
     page,
     context,
   }) => {
-    if (where === "edit page") {
+    if (purpose === "edit") {
       await finishRule(page);
-      await press(page, "Edit");
     } else {
       await logIn(context);
       await page.addInitScript(
@@ -271,35 +299,65 @@ for (const [where, opened] of [
         JSON.stringify(COPY),
       );
       await page.goto("/create/completed", { waitUntil: "networkidle" });
-      await press(page, completed.inviteYourMembers);
     }
+    await press(page, button);
     await expect(page).toHaveURL(opened);
     await expect
       .poll(() => browserDraft(page))
       .toMatchObject({ title: RULE.title });
 
-    const other = await context.newPage();
-    await other.goto("/create/informational", { waitUntil: "networkidle" });
-    await press(other, firstStep.startNew);
-    await other
-      .getByRole("dialog", { name: question.createRule.title })
-      .getByRole("button", { name: question.createRule.proceed })
-      .click();
-    await expect
-      .poll(async () => (await browserDraft(other))?.title)
-      .toBeUndefined();
-    await press(other, "Continue");
-    await nameBox(other).fill("River Repair Club");
-
-    // The first page has the time to answer, which is when it wrote its Rule.
-    await other.waitForTimeout(1500);
-    await expect(nameBox(other)).toHaveValue("River Repair Club");
-    const draft = await browserDraft(other);
-    expect(draft).toMatchObject({ title: "River Repair Club" });
-    expect(draft).not.toHaveProperty("editingPublishedRuleId");
-
+    const draft = await startAnotherDraft(context);
     await page.bringToFront();
+    await expect(page).toHaveURL(/\/create\/completed$/);
     await page.waitForTimeout(500);
     expect(await browserDraft(page)).toEqual(draft);
+
+    // Back must not open the page again that has just sent the person here.
+    await page.goBack();
+    await page.waitForTimeout(1000);
+    await expect(page).not.toHaveURL(opened);
+    expect(await browserDraft(page)).toEqual(draft);
+
+    await page.goto("/create/completed", { waitUntil: "networkidle" });
+    await press(page, button);
+    await page
+      .getByRole("dialog", { name: question[purpose].title })
+      .getByRole("button", { name: question[purpose].proceed })
+      .click();
+    await expect(page).toHaveURL(opened);
+    await page.waitForTimeout(1000);
+    await expect(page).toHaveURL(opened);
+    expect(await browserDraft(page)).toMatchObject({ title: RULE.title });
   });
 }
+
+test("changes that are not saved stay on the page beside the draft of another tab", async ({
+  page,
+  context,
+}) => {
+  await finishRule(page);
+  await press(page, "Edit");
+  await page.waitForURL("**/create/edit-rule");
+  await press(page, `Edit ${RULE.title}`);
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("textbox").fill("Fern Street Farm");
+  await dialog.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(dialog).toBeHidden();
+  await expect
+    .poll(() => browserDraft(page))
+    .toMatchObject({ title: "Fern Street Farm" });
+
+  const draft = await startAnotherDraft(context);
+  await page.bringToFront();
+  await page.waitForTimeout(500);
+  await expect(page).toHaveURL(/\/create\/edit-rule$/);
+  await expect(
+    page.getByRole("button", { name: "Edit Fern Street Farm", exact: true }),
+  ).toBeVisible();
+  expect(await browserDraft(page)).toEqual(draft);
+
+  await press(page, "Save changes");
+  await page.waitForURL("**/create/completed?ruleId=**");
+  await expect(page.getByText("Fern Street Farm").first()).toBeVisible();
+  expect(await browserDraft(page)).toEqual(draft);
+});
