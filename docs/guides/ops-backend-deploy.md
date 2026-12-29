@@ -74,10 +74,16 @@ per-app in the manifest and provisioned at install time.
   until that review is done (the route 404s and public chrome does not
   link to it). Only this runtime name counts. A build-time
   `NEXT_PUBLIC_ENABLE_PRIVACY_POLICY` value does not turn the page on.
-- `ENABLE_TERMS=true`, `ENABLE_KIT=true`, `ENABLE_PRESS=true` — the same
-  for `/terms`, `/kit` and `/press`. **Unset is off. Set all three on
-  staging before the first deploy that has these switches, or all three
-  pages and every link to them disappear there.**
+- `ENABLE_TERMS=true`, `ENABLE_KIT=true` — the same for `/terms` and
+  `/kit`. **Unset is off. Set both on staging before the first deploy that
+  has these switches, or both pages and every link to them disappear
+  there.**
+- `ENABLE_PRESS=true` — turns on `/press` at runtime. Unset is off. Set it
+  on staging for testing the page, at a staging deploy that was approved
+  separately. Leave it unset in production until
+  `hello@communityrule.info` receives mail, the words of the page are
+  approved, and the operator has a clear yes for this setting. See
+  [Pages with a switch](ops-runbook.md#71-pages-with-a-switch).
 - `PRIVACY_POLICY_LIVE_DATE`, `TERMS_LIVE_DATE`, `KIT_LIVE_DATE` — the day
   the page went live, as `YYYY-MM-DD`. Set it together with the switch. See
   [ops-runbook.md](ops-runbook.md) §7.1.
