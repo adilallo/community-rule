@@ -90,9 +90,6 @@ const KINDS: Kind[] = [
     open: async (page) => {
       await seeAll(page);
       await page.locator('[data-card-id="accounts-and-keys"]').click();
-      await inDialog(page)
-        .getByRole("button", { name: "Generate draft", exact: true })
-        .click();
     },
     find: (page) =>
       inDialog(page).getByRole("button", { name: "Norms", exact: true }),
