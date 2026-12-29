@@ -10,7 +10,7 @@ import { CORE_VALUE_DETAILS_STORAGE_KEY } from "../../app/(app)/create/utils/cor
 import {
   clearCardWords,
   keepCopy,
-  readCardWords,
+  hasCardWordsOf,
 } from "../../app/(app)/create/utils/openCardStorage";
 import { createFlowStateForEditingPublishedRule } from "../../lib/create/beginEditingPublishedRule";
 import {
@@ -18,6 +18,11 @@ import {
   writeLastPublishedRule,
 } from "../../lib/create/lastPublishedRule";
 import messages from "../../messages/en/index";
+import {
+  keepWordsOf,
+  keepWordsSavedFor,
+  ownersOfKeptWords,
+} from "../utils/keptWords";
 import {
   act,
   forgetStoredDraft,
@@ -146,7 +151,128 @@ describe.each(PURPOSES)("opening a finished Rule to %s", (purpose) => {
     await expectOutcome(true);
     expect(onScreen()).toEqual(EDIT);
     expect(stored()).toEqual(EDIT);
-    expect(readCardWords()).toBe("");
+    expect(hasCardWordsOf(undefined)).toBe(false);
+  });
+
+  it.each<[string, CreateFlowState, string[]]>([
+    ["a new draft", OTHER, ["r1", "r2", "saved for u1"]],
+    [
+      "changes to another Rule",
+      { ...OTHER, editingPublishedRuleId: "r2" },
+      ["r1", "draft", "saved for u1"],
+    ],
+    [
+      "changes to this Rule",
+      { ...EDIT, title: "Oak Street Orchard" },
+      ["r2", "draft", "saved for u1"],
+    ],
+  ])("over %s, only that draft's kept words go", async (_what, ends, stay) => {
+    store(ends);
+    keepWordsOf("r1", "r2", undefined);
+    keepWordsSavedFor("u1");
+    renderWithStoredDraft(<Page />);
+    await click(purpose);
+    await answer(copy[purpose].proceed);
+    await expectOutcome(true);
+    expect(ownersOfKeptWords()).toEqual(stay);
+  });
+
+  it("asks once although words on another Rule's card changed", async () => {
+    store(OTHER);
+    renderWithStoredDraft(<Page />);
+    await click(purpose);
+    await question();
+    keepWordsOf("r2");
+    await answer(copy[purpose].proceed);
+    await expectOutcome(true);
+    expect(ownersOfKeptWords()).toEqual(["r2"]);
+  });
+
+  describe("with the draft saved in the account", () => {
+    const SAVED: CreateFlowState = { ...OTHER, serverDraftRevision: "one" };
+    const account = vi.fn<() => Promise<Response>>();
+
+    beforeEach(() => {
+      vi.stubEnv("NEXT_PUBLIC_ENABLE_BACKEND_SYNC", "true");
+      account
+        .mockReset()
+        .mockImplementation(async () =>
+          Response.json({ draft: { payload: OTHER, updatedAt: "one" } }),
+        );
+      vi.stubGlobal("fetch", account);
+    });
+    afterEach(() => {
+      vi.unstubAllEnvs();
+      vi.unstubAllGlobals();
+    });
+
+    it("does not ask, as nothing is lost, and leaves all kept words", async () => {
+      store(SAVED);
+      keepWordsOf("r1", "r2");
+      renderWithStoredDraft(<Page />);
+      await click(purpose);
+      await expectOutcome(true);
+      expect(onScreen()).toEqual(EDIT);
+      expect(ownersOfKeptWords()).toEqual(["r1", "r2"]);
+    });
+
+    it.each<[string, CreateFlowState, () => void]>([
+      [
+        "an answer is not saved yet",
+        { ...SAVED, title: "Mill Lane" },
+        () => {},
+      ],
+      [
+        "the account holds another version",
+        { ...SAVED, serverDraftRevision: "none of these" },
+        () => {},
+      ],
+      ["nobody knows which version is here", OTHER, () => {}],
+      ["words are kept on its cards", SAVED, () => keepWordsOf(undefined)],
+      [
+        "a logo is not uploaded yet",
+        SAVED,
+        () => readStagedLogo.mockResolvedValue(new File(["x"], "logo.png")),
+      ],
+      [
+        "the account cannot be read",
+        SAVED,
+        () =>
+          account.mockImplementation(
+            async () => new Response(null, { status: 503 }),
+          ),
+      ],
+      [
+        "the login has ended",
+        SAVED,
+        () =>
+          account.mockImplementation(
+            async () => new Response(null, { status: 401 }),
+          ),
+      ],
+      [
+        "the account has no draft any more",
+        SAVED,
+        () =>
+          account.mockImplementation(async () =>
+            Response.json({ draft: null }),
+          ),
+      ],
+    ])("asks when %s", async (_what, draft, arrange) => {
+      store(draft);
+      arrange();
+      renderWithStoredDraft(<Page />);
+      await click(purpose);
+      expect(await question()).toBeVisible();
+      expect(stored()).toEqual(draft);
+    });
+
+    it("asks when the page shows an answer that is not stored", async () => {
+      renderWithProviders(<Page />);
+      await click("type");
+      await click(purpose);
+      expect(await question()).toBeVisible();
+    });
   });
 
   it("does not ask about this Rule as it is", async () => {

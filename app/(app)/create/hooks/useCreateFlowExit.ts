@@ -33,10 +33,19 @@ import {
   readStoredWords,
 } from "../../../../lib/create/readStoredWords";
 import messages from "../../../../messages/en/index";
+import { isAnotherDraftStored } from "../utils/anonymousDraftStorage";
 import { forgetCommunityCardVisit } from "../utils/communityCardVisit";
 import { CREATE_ROUTES } from "../utils/createFlowPaths";
 import { deleteSavedDraft } from "../utils/deleteSavedDraft";
 import { isCreateDialogOpen } from "../utils/isCreateDialogOpen";
+import {
+  clearCardWordsOf,
+  clearCardWordsSavedFor,
+  hasCardWordsOf,
+  hasCardWordsSavedFor,
+  saveCardWordsFor,
+} from "../utils/openCardStorage";
+import { isLoggedInAs } from "../utils/savedDraftWords";
 import { isAccountDraftUnread } from "../utils/unreadAccountDraft";
 import type { CheckRuleBeforeSave } from "./useReopenedRuleEdit";
 
@@ -110,6 +119,11 @@ export function useCreateFlowExit({
   useLayoutEffect(() => {
     latestRef.current = { state, currentStep, isUploading };
   });
+  /**
+   * A save that ended an earlier draft while nobody could say for which
+   * account, so the words waiting for that draft are still there.
+   */
+  const uncheckedSaveRef = useRef<string | undefined>(undefined);
 
   return useCallback(async () => {
     const saveFailed = messages.create.topNav.draftSaveBannerDescription;
@@ -121,6 +135,10 @@ export function useCreateFlowExit({
     let ruleVersion: string | undefined;
     /** The save this one may replace, once that is not the page's own. */
     let replaces: string | undefined;
+    /** The account held no draft, or one that this press replaces. */
+    let isOtherDraftGone = false;
+    /** The session said so after the last save. Only asked when words depend on it. */
+    let isAccountConfirmed = false;
 
     const stay = (outcome: CreateFlowExitOutcome, message: string | null) => {
       // Without it the next login would take this browser's copy for an older one.
@@ -167,10 +185,11 @@ export function useCreateFlowExit({
         return "left";
       }
 
-      const prepared = await stateWithPendingCommunityAvatar({
-        ...state,
-        ...storedWords,
-      });
+      const toSave = { ...state, ...storedWords };
+      // The logo kept in the browser is the other tab's draft's then.
+      const prepared = isAnotherDraftStored(state)
+        ? ({ ok: true, state: toSave } as const)
+        : await stateWithPendingCommunityAvatar(toSave);
       if (prepared.ok === false) {
         return stay("failed", messages.create.upload.errors.generic);
       }
@@ -264,6 +283,7 @@ export function useCreateFlowExit({
                 : stay("failed", saveFailed);
             }
             accountDraft = account.draft ?? {};
+            isOtherDraftGone = account.draft === null;
           }
           // Onto the draft from before the press each time: an answer taken
           // away since the first save would come back from that save.
@@ -293,9 +313,27 @@ export function useCreateFlowExit({
           });
           if (!isReplacing) return stay("kept", null);
           replaces = result.anotherDraft;
+          isOtherDraftGone = true;
           continue;
         }
         savedDraft = true;
+        const replaced = replaces ?? stored.serverDraftRevision;
+        if (
+          (!accountDraftUnread && !draftState.serverDraftRevision) ||
+          (replaced && replaced === uncheckedSaveRef.current)
+        ) {
+          isOtherDraftGone = true;
+        }
+        if (user) {
+          const mustClear = isOtherDraftGone && hasCardWordsSavedFor(user.id);
+          // In another tab someone else can have logged in since this page opened.
+          isAccountConfirmed =
+            (mustClear || hasCardWordsOf(undefined)) &&
+            (await isLoggedInAs(user.id));
+          if (mustClear && isAccountConfirmed) clearCardWordsSavedFor(user.id);
+          uncheckedSaveRef.current =
+            mustClear && !isAccountConfirmed ? result.revision : undefined;
+        }
         replaces = result.revision ?? replaces;
         // The page does not hold all of a merged save, so it may not claim it.
         revision = accountDraftUnread ? undefined : result.revision;
@@ -311,8 +349,20 @@ export function useCreateFlowExit({
       if (hasUploadFailed?.()) return stay("uploadFailed", null);
       if (isCreateDialogOpen()) return stay("writing", null);
 
+      if (
+        editingId === "" &&
+        savedDraft &&
+        !isAccountConfirmed &&
+        hasCardWordsOf(undefined)
+      ) {
+        // Left behind, these words would turn up in the next draft made here.
+        return stay("failed", saveFailed);
+      }
+
       setDraftSaveBannerMessage?.(null);
-      clearState({ preserveCardWords: savedDraft });
+      if (editingId !== "") clearCardWordsOf(editingId);
+      else if (savedDraft && user) saveCardWordsFor(user.id);
+      clearState();
       // The new answers are saved, so Back must not bring the earlier ones.
       forgetCommunityCardVisit();
       if (savedDraft) draftSavedMessage.leave();

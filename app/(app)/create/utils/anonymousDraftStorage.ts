@@ -11,7 +11,6 @@ import {
   answersVersion,
   withoutAddress,
 } from "../../../../lib/create/finishedAnswers";
-import { clearCardWords } from "./openCardStorage";
 import { clearAccountDraftUnread } from "./unreadAccountDraft";
 
 /** Anonymous in-progress create flow (local only until magic-link transfer). */
@@ -57,10 +56,18 @@ const LEGACY_DRAFT_KEY = "create-flow-draft";
 let lastSeenRev = 0;
 
 /**
- * The step this tab stored last. A step alone is stored once per change: two
- * tabs on different steps would otherwise answer each other's writes forever.
+ * The step this tab stored last, or its own when it took in a draft. A step
+ * alone is stored only when the person moves here: two tabs on different steps
+ * would otherwise answer each other's writes forever.
  */
 let lastStoredStep: CreateFlowState["currentStep"];
+
+/** For a draft from the storage, before the page shows it on `step`. */
+export function setStepOfStoredDraft(
+  step: CreateFlowState["currentStep"],
+): void {
+  lastStoredStep = step;
+}
 
 function readStoredRev(): number {
   if (typeof window === "undefined") return 0;
@@ -107,6 +114,50 @@ export function readAnonymousCreateFlowState(): CreateFlowState {
 /** True when another tab has written a rev this tab has not adopted yet. */
 export function isStoredAnonymousDraftNewer(): boolean {
   return readStoredRev() > lastSeenRev;
+}
+
+/** True when something is stored that no page can show. It may be a draft. */
+export function isStoredDraftUnreadable(): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    const raw = window.localStorage.getItem(CREATE_FLOW_ANONYMOUS_KEY);
+    if (!raw) return false;
+    try {
+      migrateLegacyCreateFlowState(JSON.parse(raw));
+      return false;
+    } catch {
+      return true;
+    }
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * True when another tab has emptied the storage since this tab last used it.
+ * It takes out the draft before its rev, and this tab may look in between.
+ */
+export function isStoredDraftTakenAway(): boolean {
+  return (
+    lastSeenRev > 0 &&
+    readStoredRev() <= lastSeenRev &&
+    !createFlowStateHasProgress(readAnonymousCreateFlowStateUntracked())
+  );
+}
+
+/**
+ * True when `edit` changes a finished Rule and the storage holds something
+ * else. That is also so for a moment after this tab's own draft became a Rule.
+ */
+export function isAnotherDraftStored(edit: CreateFlowState): boolean {
+  const ruleId = edit.editingPublishedRuleId?.trim();
+  if (!ruleId) return false;
+  if (isStoredDraftUnreadable()) return true;
+  const stored = readAnonymousCreateFlowStateUntracked();
+  return (
+    createFlowStateHasProgress(stored) &&
+    stored.editingPublishedRuleId?.trim() !== ruleId
+  );
 }
 
 export type AnonymousDraftWriteResult =
@@ -178,11 +229,10 @@ export function writeAnonymousCreateFlowState(
   }
 }
 
+/** Leaves the words kept on cards: only the caller knows whose go with this draft. */
 export function clearAnonymousCreateFlowStorage(options?: {
   /** Keep the staged logo so a failed upload can retry. */
   preservePendingAvatar?: boolean;
-  /** The draft goes on in the account, so the words kept beside it stay. */
-  preserveCardWords?: boolean;
 }): void {
   if (typeof window === "undefined") return;
   clearAccountDraftUnread();
@@ -194,7 +244,6 @@ export function clearAnonymousCreateFlowStorage(options?: {
   } catch {
     // ignore
   }
-  if (!options?.preserveCardWords) clearCardWords();
   lastSeenRev = 0;
   lastStoredStep = undefined;
   if (options?.preservePendingAvatar) return;

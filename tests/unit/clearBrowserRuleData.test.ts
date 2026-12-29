@@ -5,6 +5,11 @@ import { CORE_VALUE_DETAILS_STORAGE_KEY } from "../../app/(app)/create/utils/cor
 import { LAST_LOGIN_EMAIL_KEY } from "../../app/components/modals/Login/LoginForm";
 import { CREATE_FLOW_LAST_PUBLISHED_KEY } from "../../lib/create/lastPublishedRule";
 import { CREATE_FLOW_PENDING_KEEP_RULE_LOGIN_KEY } from "../../lib/create/pendingKeepRuleLogin";
+import {
+  keepWordsOf,
+  keepWordsSavedFor,
+  ownersOfKeptWords,
+} from "../utils/keptWords";
 
 const deleteServerDraft = vi.fn();
 
@@ -52,6 +57,15 @@ describe("clearBrowserRuleData", () => {
       window.sessionStorage.getItem(CREATE_FLOW_PENDING_KEEP_RULE_LOGIN_KEY),
     ).toBeNull();
     expect(deleteServerDraft).not.toHaveBeenCalled();
+  });
+
+  it("drops the words kept on cards, whoever's they are", () => {
+    keepWordsOf("rule-1", undefined);
+    keepWordsSavedFor("user-1");
+
+    clearBrowserRuleData();
+
+    expect(ownersOfKeptWords()).toEqual([]);
   });
 
   it("forgets the address typed at Log in, so the next person here does not see it", () => {

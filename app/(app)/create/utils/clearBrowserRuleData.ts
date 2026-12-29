@@ -3,17 +3,20 @@ import { clearLastPublishedRule } from "../../../../lib/create/lastPublishedRule
 import { forgetKeptShare } from "../../../../lib/create/keptShare";
 import { clearCreateFlowPersistedDrafts } from "./clearCreateFlowPersistedDrafts";
 import { LAST_LOGIN_EMAIL_KEY } from "./lastLoginEmail";
+import { clearCardWords } from "./openCardStorage";
 
 const LEGACY_LIVE_KEY = "create-flow-state";
 const LEGACY_DRAFT_KEY = "create-flow-draft";
 
 /**
- * Drop every Rule the browser is holding: the anonymous draft, last finished
- * Rule, keep-this-rule prompt, what Share kept for a login, the address last typed at Log in, and leftover
- * pre-anonymous keys. Does not `DELETE /api/drafts/me`. Call after Log out and Delete account.
+ * Drop every Rule the browser is holding: the anonymous draft, the words kept
+ * on cards, last finished Rule, keep-this-rule prompt, what Share kept for a
+ * login, the address last typed at Log in, and leftover pre-anonymous keys.
+ * Does not `DELETE /api/drafts/me`. Call after Log out and Delete account.
  */
 export function clearBrowserRuleData(): void {
   clearCreateFlowPersistedDrafts();
+  clearCardWords();
   clearLastPublishedRule();
   clearPendingKeepRuleLogin();
   forgetKeptShare();

@@ -8,6 +8,7 @@ import { MembershipMethodsScreen } from "../../app/(app)/create/screens/card/Mem
 import { DecisionApproachesScreen } from "../../app/(app)/create/screens/right-rail/DecisionApproachesScreen";
 import { useCreateFlow } from "../../app/(app)/create/context/CreateFlowContext";
 import type { CreateFlowState } from "../../app/(app)/create/types";
+import { clearCardWordsOf } from "../../app/(app)/create/utils/openCardStorage";
 import { prepareFreshCreateFlowEntrySync } from "../../app/(app)/create/utils/prepareFreshCreateFlowEntry";
 import { buildPublishPayload } from "../../lib/create/buildPublishPayload";
 import {
@@ -647,6 +648,7 @@ describe("a card in the Rule", () => {
     await user.click(screen.getByRole("button", { name: "Undo" }));
     unmount();
     prepareFreshCreateFlowEntrySync();
+    clearCardWordsOf(undefined);
 
     openDeck(CommunicationMethodsScreen);
     await openCard("signal");

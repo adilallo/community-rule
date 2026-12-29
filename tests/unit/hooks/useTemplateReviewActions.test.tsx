@@ -1,21 +1,30 @@
 import { renderHook, act } from "@testing-library/react";
 import { afterEach, describe, it, expect, vi, beforeEach } from "vitest";
-import * as openCardStorage from "../../../app/(app)/create/utils/openCardStorage";
 import type { CreateFlowState } from "../../../app/(app)/create/types";
 import { useTemplateReviewActions } from "../../../app/(app)/create/hooks/useTemplateReviewActions";
 import {
   isAccountDraftUnread,
   markAccountDraftUnread,
 } from "../../../app/(app)/create/utils/unreadAccountDraft";
-import { deleteServerDraft, loadServerDraft } from "../../../lib/create/api";
+import {
+  deleteServerDraft,
+  fetchAuthSession,
+  loadServerDraft,
+} from "../../../lib/create/api";
 import { loadTemplateReviewBySlug } from "../../../lib/create/loadTemplateReviewBySlug";
 import type { CommunityPlace } from "../../../lib/create/communityPlace";
 import { BOULDER_COLORADO, LEEDS } from "../../fixtures/places";
+import {
+  keepWordsOf,
+  keepWordsSavedFor,
+  ownersOfKeptWords,
+} from "../../utils/keptWords";
 
 vi.mock("../../../lib/create/api", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../../lib/create/api")>()),
   loadServerDraft: vi.fn(),
   deleteServerDraft: vi.fn(),
+  fetchAuthSession: vi.fn(),
 }));
 
 vi.mock("../../../lib/create/loadTemplateReviewBySlug", () => ({
@@ -487,21 +496,54 @@ describe("useTemplateReviewActions", () => {
     });
 
     it("forgets the words kept on the agreements it replaces", async () => {
-      const kept = vi.spyOn(openCardStorage, "clearCardWords");
-      const { result } = renderActions({ title: "Oak Court" });
+      keepWordsOf(undefined, "rule-1", "rule-2");
+      keepWordsSavedFor("u1");
+      const before = ownersOfKeptWords();
+      const { result } = renderActions({
+        title: "Oak Court",
+        editingPublishedRuleId: "rule-1",
+      });
 
       requestConfirm.mockResolvedValueOnce(false);
       await act(async () => {
         await result.current.handleUseWithoutChanges();
       });
-      expect(kept).not.toHaveBeenCalled();
+      expect(ownersOfKeptWords()).toEqual(before);
 
       await act(async () => {
         await result.current.handleUseWithoutChanges();
       });
-      expect(kept).toHaveBeenCalledTimes(1);
-      kept.mockRestore();
+      expect(ownersOfKeptWords()).toEqual(["rule-2", "saved for u1"]);
     });
+
+    it.each([
+      ["go with the agreements of that draft", "u1", ["rule-1"]],
+      [
+        "stay when another person is logged in by then",
+        "u2",
+        ["rule-1", "saved for u1"],
+      ],
+    ])(
+      "words that wait for the account's draft %s",
+      async (_name, id, owners) => {
+        vi.mocked(loadServerDraft).mockResolvedValue({
+          ok: true,
+          draft: accountDraft,
+        });
+        vi.mocked(fetchAuthSession).mockResolvedValue({
+          user: { id, email: "fern@example.org" },
+        });
+        keepWordsOf("rule-1");
+        keepWordsSavedFor("u1");
+        const { result } = renderActions({}, false, "u1");
+        await act(async () => {
+          await result.current.handleUseWithoutChanges();
+        });
+
+        expect(router.push).toHaveBeenCalled();
+        expect(ownersOfKeptWords()).toEqual(owners);
+      },
+    );
 
     it("does not ask when the account has no draft", async () => {
       vi.mocked(loadServerDraft).mockResolvedValue({ ok: true, draft: null });

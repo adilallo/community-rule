@@ -6,7 +6,7 @@ import { CREATE_FLOW_ANONYMOUS_KEY } from "../../app/(app)/create/utils/anonymou
 import {
   keepCopy,
   keepValue,
-  readCardWords,
+  hasCardWordsOf,
   readKeptCopies,
   readKeptValue,
 } from "../../app/(app)/create/utils/openCardStorage";
@@ -273,10 +273,10 @@ describe("header and footer of Edit your Rule", () => {
     await openTheEdit({});
     await user.click(screen.getByRole("button", { name: "Cancel" }));
     const question = await findQuestion();
-    expect(readCardWords()).not.toBe("");
+    expect(hasCardWordsOf("rule-1")).toBe(true);
     await user.click(within(question).getByRole("button", { name: "Leave" }));
     await waitFor(() => expect(opened()).toEqual(["/create/completed"]));
-    expect(readCardWords()).toBe("");
+    expect(hasCardWordsOf("rule-1")).toBe(false);
   });
 
   it.each([
@@ -480,5 +480,18 @@ describe("adding a description to a finished Rule", () => {
     expect(nav.push).toHaveBeenCalledWith("/create/completed");
     expect(updatePublishedRule).not.toHaveBeenCalled();
     await waitFor(() => expect(storedDraft()).toEqual({}));
+  });
+
+  it("Exit without words opens Home and leaves the words kept on cards", async () => {
+    keepWords("rule-1");
+    keepWords("rule-2");
+    keepWords(undefined);
+    const { user } = await openTheDescription();
+    await user.click(screen.getByRole("button", { name: "Exit" }));
+    await waitFor(() => expect(nav.push).toHaveBeenCalledWith("/"));
+    await waitFor(() => expect(storedDraft()).toEqual({}));
+    for (const ruleId of ["rule-1", "rule-2", undefined]) {
+      expect(keptWords(ruleId)).toEqual(KEPT);
+    }
   });
 });

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import Rule, { type Category } from "../../../../components/cards/Rule";
 import Alert from "../../../../components/modals/Alert";
@@ -41,16 +41,7 @@ import { findCard, useMethodCardEditor } from "../../hooks/useMethodCardEditor";
 import { useValueEditor } from "../../hooks/useValueEditor";
 import { createFlowStepForFacetGroup } from "../../utils/facetGroupToCreateFlowStep";
 import { createFlowStateHasProgress } from "../../../../../lib/create/draftHydrationUtils";
-import { isPreviewSurfaceColor } from "../../../../../lib/create/previewSurfaceColor";
-import {
-  isStoredAnonymousDraftNewer,
-  readAnonymousCreateFlowStateUntracked,
-} from "../../utils/anonymousDraftStorage";
 import { missingPartsSentence } from "../../../../../lib/create/missingParts";
-import {
-  persistDraftPreviewSurfaceColor,
-  readDraftPreviewSurfaceColor,
-} from "../../utils/resolvePreviewSurfaceFallback";
 
 function bindingArbitrationNeedsSeparateYes(state: CreateFlowState): boolean {
   const membership = state.selectedMembershipMethodIds ?? [];
@@ -80,8 +71,7 @@ export function FinalReviewScreen({
 }: {
   variant?: "default" | "editPublished";
 } = {}) {
-  const { state, updateState, replaceState, markCreateFlowInteraction } =
-    useCreateFlow();
+  const { state, updateState, markCreateFlowInteraction } = useCreateFlow();
   const router = useRouter();
   const { goToStep } = useCreateFlowNavigation();
   const [openedWithDraft] = useState(() => createFlowStateHasProgress(state));
@@ -263,51 +253,11 @@ export function FinalReviewScreen({
   );
 
   const avatarUrl = useCommunityAvatarDisplayUrl(state.communityAvatarUrl);
-  const storedFallback =
-    typeof state.previewSurfaceColor === "string"
-      ? state.previewSurfaceColor
-      : undefined;
-  const persistFallback = useCallback(
-    (color: string) => {
-      replaceState((prev) => {
-        const stored = readAnonymousCreateFlowStateUntracked();
-        if (
-          isStoredAnonymousDraftNewer() &&
-          createFlowStateHasProgress(stored)
-        ) {
-          return stored;
-        }
-        const base = createFlowStateHasProgress(prev)
-          ? prev
-          : createFlowStateHasProgress(stored)
-            ? stored
-            : prev;
-        if (!createFlowStateHasProgress(base)) {
-          return prev;
-        }
-        const result = persistDraftPreviewSurfaceColor(color, base);
-        if (result.ok === false && result.reason === "stale") {
-          const latest = readAnonymousCreateFlowStateUntracked();
-          return createFlowStateHasProgress(latest) ? latest : prev;
-        }
-        const keep =
-          (base.previewSurfaceColor &&
-          isPreviewSurfaceColor(base.previewSurfaceColor)
-            ? base.previewSurfaceColor
-            : undefined) ??
-          readDraftPreviewSurfaceColor() ??
-          color;
-        return base.previewSurfaceColor === keep
-          ? base
-          : { ...base, previewSurfaceColor: keep };
-      });
-    },
-    [replaceState],
-  );
   const surfaceColor = usePreviewSurfaceColor(
     avatarUrl,
-    storedFallback,
-    persistFallback,
+    // Without a Rule to edit, this page shows a draft it was not opened for.
+    variant !== "editPublished" ||
+      Boolean(state.editingPublishedRuleId?.trim()),
   );
 
   return (

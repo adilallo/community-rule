@@ -11,11 +11,11 @@ import { ruleEditHasChanges } from "../../../../lib/create/beginEditingPublished
 import { createFlowStateHasProgress } from "../../../../lib/create/draftHydrationUtils";
 import type { StoredLastPublishedRule } from "../../../../lib/create/lastPublishedRule";
 import messages from "../../../../messages/en/index";
+import { isPlainClick } from "../../../../lib/isPlainClick";
 import type { AsyncConfirmOptions } from "../../../hooks/useAsyncConfirm";
 import { useBeforeUnloadGuard } from "../../../hooks/useBeforeUnloadGuard";
 import { useCreateFlow } from "../context/CreateFlowContext";
 import type { CreateFlowState } from "../types";
-import { readAnonymousCreateFlowStateUntracked } from "../utils/anonymousDraftStorage";
 import { createFlowStepPath } from "../utils/createFlowPaths";
 import { deleteSavedDraft } from "../utils/deleteSavedDraft";
 import { clearCardWordsOf, hasCardWordsOf } from "../utils/openCardStorage";
@@ -33,6 +33,8 @@ function ruleIdOf(state: CreateFlowState): string {
  * the browser's Back and a closed tab ask first. Leaving drops the changes.
  *
  * @param isEditPage Only this page asks. Elsewhere `cancelEdit` leaves at once.
+ * @param isOnlyCopy The browser does not keep the changes on this page, so the
+ * logo asks on every page.
  * @param isSaving Leaving does not stop a save, so Back and the logo do not ask.
  * @param isClosed The Rule cannot be opened any more. The changes can become a
  * new draft there, whose page must not find an entry for Back in its way.
@@ -42,11 +44,13 @@ function ruleIdOf(state: CreateFlowState): string {
  *
  * @example
  * const { cancelEdit, onLogoClick } = useLeaveEditRule({
- *   isEditPage, isSaving, isClosed, rule, router, requestConfirm, onDrop,
+ *   isEditPage, isOnlyCopy, isSaving, isClosed, rule, router, requestConfirm,
+ *   onDrop,
  * });
  */
 export function useLeaveEditRule({
   isEditPage,
+  isOnlyCopy,
   isSaving,
   isClosed,
   rule,
@@ -55,6 +59,7 @@ export function useLeaveEditRule({
   onDrop,
 }: {
   isEditPage: boolean;
+  isOnlyCopy: boolean;
   isSaving: boolean;
   isClosed: boolean;
   rule: StoredLastPublishedRule | null | undefined;
@@ -68,16 +73,18 @@ export function useLeaveEditRule({
   cancelEdit: () => void;
   onLogoClick: (_event: MouseEvent<HTMLAnchorElement>) => void;
 } {
-  const { state, clearState, replaceState } = useCreateFlow();
+  const { state, clearState } = useCreateFlow();
   const editingId = ruleIdOf(state);
   // Saving and leaving make the edit equal to the Rule, or empty, before the
   // next page opens. The answer has to stand until then: dropping the entry for
   // Back at that moment would undo the navigation.
-  const isSettled = isSaving || !createFlowStateHasProgress(state);
+  // The same goes for a different draft that another tab put here: the page
+  // is then on its way to the finished Rule.
+  const isSettled =
+    isSaving || !editingId || !createFlowStateHasProgress(state);
   /** `null` while there is no Rule to compare with. */
   const compared = useMemo(() => {
-    // Without an id it is a different draft, put here by another tab.
-    if (!isEditPage || isSettled || !editingId) return false;
+    if (!isEditPage || isSettled) return false;
     return rule?.id === editingId ? ruleEditHasChanges(state, rule) : null;
   }, [isEditPage, isSettled, rule, editingId, state]);
   const [lastAnswer, setLastAnswer] = useState<boolean | null>(false);
@@ -102,18 +109,16 @@ export function useLeaveEditRule({
     if (ruleIdOf(now) !== ruleId) return;
     // Left on the account, Profile would offer the changes again.
     if (now.serverDraftRevision) void deleteSavedDraft(now.serverDraftRevision);
-    const stored = readAnonymousCreateFlowStateUntracked();
-    if (createFlowStateHasProgress(stored) && ruleIdOf(stored) !== ruleId) {
-      replaceState({});
-    } else {
-      clearState({ preserveCardWords: true });
-    }
+    clearState();
   };
 
-  const leaveFor = async (href: string) => {
+  const leaveFor = async (href: string, mustAsk = false) => {
     // Words kept on this Rule's closed cards are not in the edit. Leaving
     // clears them too.
-    if (hasChanges !== false || hasCardWordsOf(editingId)) {
+    if (
+      editingId &&
+      (mustAsk || hasChanges !== false || hasCardWordsOf(editingId))
+    ) {
       const { leaveEdit } = messages.draftQuestion;
       const mayLeave = await requestConfirm({
         title: leaveEdit.title,
@@ -139,11 +144,12 @@ export function useLeaveEditRule({
   return {
     cancelEdit,
     onLogoClick: (event) => {
-      const opensElsewhere =
-        event.metaKey || event.ctrlKey || event.shiftKey || event.altKey;
-      if (hasChanges === false || isSaving || opensElsewhere) return;
+      const mayLoseChanges = hasChanges !== false || isOnlyCopy;
+      if (!editingId || !mayLoseChanges || isSaving || !isPlainClick(event)) {
+        return;
+      }
       event.preventDefault();
-      void leaveFor("/");
+      void leaveFor("/", isOnlyCopy);
     },
   };
 }

@@ -1,9 +1,21 @@
 import { renderHook, act } from "@testing-library/react";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import type { CreateFlowState } from "../../../app/(app)/create/types";
+import {
+  keepCopy,
+  keepValue,
+  saveCardWordsFor,
+  writeOpenCard,
+} from "../../../app/(app)/create/utils/openCardStorage";
+import type { MethodCardWorkingCopy } from "../../../lib/create/methodCardWorkingCopy";
 import { publishedRuleVersion } from "../../../lib/create/publishedRuleVersion";
 import messages from "../../../messages/en/index";
 import { BOULDER_COLORADO } from "../../fixtures/places";
+import {
+  keepWordsOf,
+  keepWordsSavedFor,
+  ownersOfKeptWords,
+} from "../../utils/keptWords";
 import { ruleIsUnchanged } from "../../utils/ruleSaveCheck";
 
 const deleteServerDraft = vi.fn();
@@ -13,6 +25,7 @@ const updatePublishedRule = vi.fn();
 const fetchRuleStakeholders = vi.fn();
 const deleteRuleStakeholder = vi.fn();
 const addRuleStakeholder = vi.fn();
+const fetchAuthSession = vi.fn();
 const pendingLogo = vi.fn(async (state: CreateFlowState) => ({
   ok: true as const,
   state,
@@ -40,6 +53,7 @@ vi.mock("../../../lib/create/api", () => ({
   fetchRuleStakeholders: (...args: unknown[]) => fetchRuleStakeholders(...args),
   deleteRuleStakeholder: (...args: unknown[]) => deleteRuleStakeholder(...args),
   addRuleStakeholder: (...args: unknown[]) => addRuleStakeholder(...args),
+  fetchAuthSession: () => fetchAuthSession(),
 }));
 
 const readLastPublishedRule = vi.fn();
@@ -73,6 +87,8 @@ describe("useCreateFlowExit", () => {
     fetchRuleStakeholders.mockReset();
     deleteRuleStakeholder.mockReset();
     addRuleStakeholder.mockReset();
+    fetchAuthSession.mockReset();
+    fetchAuthSession.mockResolvedValue({ user: { id: "u1" } });
     readLastPublishedRule.mockReset();
     readLastPublishedRule.mockReturnValue(null);
     writeLastPublishedRule.mockReset();
@@ -162,9 +178,8 @@ describe("useCreateFlowExit", () => {
 
   it("sends the picked place beside the changed Rule", async () => {
     updatePublishedRule.mockResolvedValue({ ok: true as const });
-    const { buildPublishPayload } = await import(
-      "../../../lib/create/buildPublishPayload"
-    );
+    const { buildPublishPayload } =
+      await import("../../../lib/create/buildPublishPayload");
     vi.mocked(buildPublishPayload).mockReturnValueOnce({
       ok: true,
       title: "T",
@@ -201,7 +216,10 @@ describe("useCreateFlowExit", () => {
   });
 
   it.each([
-    ["deletes the account's draft an edit came from once the Rule is saved", true],
+    [
+      "deletes the account's draft an edit came from once the Rule is saved",
+      true,
+    ],
     ["keeps that draft when the Rule was not saved", false],
   ])("%s", async (_name, isSaved) => {
     updatePublishedRule.mockResolvedValue(
@@ -294,9 +312,8 @@ describe("useCreateFlowExit", () => {
     }
 
     it("forgets the answers from before once the new ones are saved, and not when that fails", async () => {
-      const visit = await import(
-        "../../../app/(app)/create/utils/communityCardVisit"
-      );
+      const visit =
+        await import("../../../app/(app)/create/utils/communityCardVisit");
       visit.startCommunityCardVisit("community-name", { title: "Oak Court" });
       saveDraftToServer.mockResolvedValue({ ok: false as const });
       await exitWith(draft);
@@ -316,8 +333,356 @@ describe("useCreateFlowExit", () => {
         currentStep: "community-structure",
       });
       expect(clearState).toHaveBeenCalledTimes(1);
-      expect(clearState).toHaveBeenCalledWith({ preserveCardWords: true });
       expect(router.push).toHaveBeenCalledWith("/profile");
+    });
+
+    describe("words kept on a card", () => {
+      const savedBefore = { ...draft, serverDraftRevision: "one" };
+
+      beforeEach(() => {
+        keepWordsOf(undefined, "rule-1", "rule-2");
+        keepWordsSavedFor("u1");
+        keepWordsSavedFor("u2");
+        saveDraftToServer.mockResolvedValue({ ok: true as const });
+        updatePublishedRule.mockResolvedValue({ ok: true as const });
+      });
+
+      it("wait for the draft on this account once it is saved there", async () => {
+        await exitWith(savedBefore);
+        expect(ownersOfKeptWords().sort()).toEqual([
+          "rule-1",
+          "rule-2",
+          "saved for u1",
+          "saved for u1",
+          "saved for u2",
+        ]);
+      });
+
+      it("go with the edit of their own Rule only", async () => {
+        await exitWith({
+          editingPublishedRuleId: "rule-1",
+          cardsKeepingStoredWords: {},
+        });
+        expect(updatePublishedRule).toHaveBeenCalled();
+        expect(ownersOfKeptWords()).toEqual([
+          "draft",
+          "rule-2",
+          "saved for u1",
+          "saved for u2",
+        ]);
+      });
+
+      it("stay when there is no draft to save", async () => {
+        const before = ownersOfKeptWords();
+        await exitWith({});
+        expect(ownersOfKeptWords()).toEqual(before);
+      });
+
+      it("stay when nothing could be saved", async () => {
+        const before = ownersOfKeptWords();
+        saveDraftToServer.mockResolvedValue({ ok: false as const });
+        await exitWith(draft);
+        updatePublishedRule.mockResolvedValue({
+          ok: false,
+          error: "x",
+          status: 401,
+        });
+        await exitWith({
+          editingPublishedRuleId: "rule-1",
+          cardsKeepingStoredWords: {},
+        });
+        expect(ownersOfKeptWords()).toEqual(before);
+      });
+
+      describe("of a draft that this one replaces on the account", () => {
+        const replaceTheOther = async () => {
+          saveDraftToServer
+            .mockResolvedValueOnce({
+              ok: false,
+              message: "",
+              anotherDraft: "two",
+            })
+            .mockResolvedValueOnce({ ok: true, revision: "three" });
+          requestConfirm.mockResolvedValue(true);
+          await exitWith(savedBefore);
+        };
+
+        it("go after a yes", async () => {
+          await replaceTheOther();
+          expect(router.push).toHaveBeenCalledWith("/profile");
+          expect(ownersOfKeptWords().sort()).toEqual([
+            "rule-1",
+            "rule-2",
+            "saved for u1",
+            "saved for u2",
+          ]);
+        });
+
+        it.each([
+          ["another person", { user: { id: "u2" } }],
+          ["nobody", { user: null }],
+          ["nobody knows who", { user: null, failed: true }],
+        ])("stay when %s is logged in by then", async (_name, session) => {
+          const before = ownersOfKeptWords();
+          fetchAuthSession.mockResolvedValue(session);
+          await replaceTheOther();
+          expect(ownersOfKeptWords()).toEqual(before);
+          expect(router.push).not.toHaveBeenCalled();
+        });
+      });
+
+      describe("that has words waiting for this account too", () => {
+        const LOOKUP_FAILS = { user: null, failed: true };
+        const words = (meaning: string) => ({
+          details: { meaning, signals: "" },
+          blocks: null,
+        });
+        const cardWith = (
+          summary: string,
+          cardId = "signal",
+        ): MethodCardWorkingCopy => ({
+          group: "communication",
+          cardId,
+          name: cardId,
+          summary,
+          details: { corePrinciple: "", logisticsAdmin: "", codeOfConduct: "" },
+          addedParts: [],
+          visitedPartIds: [],
+        });
+        const keepWaiting = () => {
+          keepValue(undefined, "trust", words("Waiting value"));
+          keepCopy(undefined, cardWith("Waiting card"));
+          keepCopy(undefined, cardWith("Waiting alone", "slack"));
+          saveCardWordsFor("u1");
+        };
+        const keepNew = () => {
+          keepValue(undefined, "trust", words("New value"));
+          keepCopy(undefined, cardWith("New card"));
+        };
+        const openNew = () => {
+          const copy = cardWith("New open card");
+          writeOpenCard({ place: "review", opened: copy, copy });
+        };
+        /** Every word this browser holds, and whose it is. */
+        const allWords = () => {
+          const read = (key: string) =>
+            JSON.parse(localStorage.getItem(key) ?? "[]");
+          const open = JSON.parse(
+            sessionStorage.getItem("create-flow-open-card") ?? "null",
+          );
+          return [
+            ...read("create-flow-kept-values").map(
+              (value: { words: { details: { meaning: string } } }) => [
+                value,
+                value.words.details.meaning,
+              ],
+            ),
+            ...read("create-flow-kept-cards").map(
+              (card: { copy: MethodCardWorkingCopy }) => [
+                card,
+                card.copy.summary,
+              ],
+            ),
+            ...(open ? [[{ savedFor: "open" }, open.copy.summary]] : []),
+          ].map(([kept, text]) => `${kept.savedFor ?? "free"}: ${text}`);
+        };
+
+        beforeEach(() => {
+          localStorage.clear();
+          sessionStorage.clear();
+        });
+
+        /** `press` again after a render with what the hook wrote to the draft. */
+        async function openPage(state: CreateFlowState) {
+          const banner = vi.fn();
+          const { useCreateFlowExit } = await loadExitHook();
+          const { result, rerender } = renderHook(
+            ({ shown }) =>
+              useCreateFlowExit({
+                checkBeforeSave: ruleIsUnchanged,
+                state: shown,
+                currentStep: "community-structure",
+                clearState,
+                updateState,
+                requestConfirm,
+                router,
+                user,
+                setDraftSaveBannerMessage: banner,
+              }),
+            { initialProps: { shown: state } },
+          );
+          let shown = state;
+          updateState.mockImplementation((patch: Partial<CreateFlowState>) => {
+            shown = { ...shown, ...patch };
+          });
+          const press = async () => {
+            let outcome;
+            await act(async () => {
+              outcome = await result.current();
+            });
+            rerender({ shown });
+            return outcome;
+          };
+          return { banner, press };
+        }
+
+        const expectToStay = (banner: ReturnType<typeof vi.fn>) => {
+          expect(banner).toHaveBeenLastCalledWith(saveFailed);
+          expect(clearState).not.toHaveBeenCalled();
+          expect(router.push).not.toHaveBeenCalled();
+        };
+
+        const notTheirs: [string, object][] = [
+          ["another person is logged in", { user: { id: "u2" } }],
+          ["nobody is logged in", { user: null }],
+          ["the lookup fails", LOOKUP_FAILS],
+        ];
+
+        describe.each([
+          ["a new draft", draft],
+          ["a draft saved before", savedBefore],
+        ])("%s", (_name, state) => {
+          it.each(notTheirs)(
+            "changes no word and stays when %s",
+            async (_who, session) => {
+              keepWaiting();
+              keepNew();
+              openNew();
+              const before = allWords();
+              fetchAuthSession.mockResolvedValue(session);
+              saveDraftToServer.mockResolvedValue({
+                ok: true,
+                revision: "two",
+              });
+              const { banner, press } = await openPage(state);
+
+              expect(await press()).toBe("failed");
+              expect(allWords()).toEqual(before);
+              expectToStay(banner);
+              expect(updateState).toHaveBeenCalledWith({
+                serverDraftRevision: "two",
+              });
+            },
+          );
+
+          it.each(notTheirs)(
+            "gives this account no words when none wait there and %s",
+            async (_who, session) => {
+              keepNew();
+              const before = allWords();
+              fetchAuthSession.mockResolvedValue(session);
+              const { banner, press } = await openPage(state);
+
+              expect(await press()).toBe("failed");
+              expect(allWords()).toEqual(before);
+              expectToStay(banner);
+            },
+          );
+
+          it("leaves without a lookup of its own when it has no words", async () => {
+            fetchAuthSession.mockResolvedValue(LOOKUP_FAILS);
+            const { press } = await openPage(state);
+            expect(await press()).toBe("left");
+            expect(fetchAuthSession).not.toHaveBeenCalled();
+          });
+
+          it("leaves the waiting words alone when it has none and the lookup fails", async () => {
+            keepWaiting();
+            const before = allWords();
+            fetchAuthSession.mockResolvedValue(LOOKUP_FAILS);
+            const { press } = await openPage(state);
+            expect(await press()).toBe("left");
+            expect(allWords()).toEqual(before);
+          });
+        });
+
+        it("replaces only the words on the same value and card when it goes on", async () => {
+          keepWaiting();
+          keepNew();
+          const { press } = await openPage(savedBefore);
+          expect(await press()).toBe("left");
+          expect(allWords().sort()).toEqual([
+            "u1: New card",
+            "u1: New value",
+            "u1: Waiting alone",
+          ]);
+        });
+
+        it("replaces all of them when it is a new draft", async () => {
+          keepWaiting();
+          keepNew();
+          const { press } = await openPage(draft);
+          expect(await press()).toBe("left");
+          expect(allWords().sort()).toEqual(["u1: New card", "u1: New value"]);
+        });
+
+        it("brings its words along when none wait", async () => {
+          keepNew();
+          openNew();
+          const { press } = await openPage(savedBefore);
+          expect(await press()).toBe("left");
+          expect(allWords().sort()).toEqual([
+            "u1: New open card",
+            "u1: New value",
+          ]);
+        });
+
+        describe("and is saved again after a failed lookup", () => {
+          beforeEach(() => {
+            keepWaiting();
+            keepNew();
+            fetchAuthSession.mockResolvedValueOnce(LOOKUP_FAILS);
+            saveDraftToServer
+              .mockResolvedValueOnce({ ok: true, revision: "two" })
+              .mockResolvedValueOnce({ ok: true, revision: "three" });
+          });
+
+          it.each([
+            ["a new draft", draft, ["u1: New card", "u1: New value"]],
+            [
+              "a draft saved before",
+              savedBefore,
+              ["u1: New card", "u1: New value", "u1: Waiting alone"],
+            ],
+          ])(
+            "%s leaves, and nobody is asked about it",
+            async (_name, state, expected) => {
+              const { press } = await openPage(state);
+              expect(await press()).toBe("failed");
+              expect(await press()).toBe("left");
+              expect(saveDraftToServer).toHaveBeenLastCalledWith(
+                expect.objectContaining({ serverDraftRevision: "two" }),
+              );
+              expect(requestConfirm).not.toHaveBeenCalled();
+              expect(allWords().sort()).toEqual(expected);
+              expect(router.push).toHaveBeenCalledExactlyOnceWith("/profile");
+            },
+          );
+
+          it("a draft laid over the account's one leaves too", async () => {
+            const { markAccountDraftUnread } =
+              await import("../../../app/(app)/create/utils/unreadAccountDraft");
+            markAccountDraftUnread(user.id);
+            loadServerDraft
+              .mockResolvedValueOnce({ ok: true, draft: null })
+              .mockResolvedValueOnce({
+                ok: true,
+                draft: { ...draft, serverDraftRevision: "two" },
+              });
+            const { press } = await openPage(draft);
+            expect(await press()).toBe("failed");
+            expect(await press()).toBe("left");
+            expect(saveDraftToServer).toHaveBeenLastCalledWith(
+              expect.objectContaining({ serverDraftRevision: "two" }),
+            );
+            expect(requestConfirm).not.toHaveBeenCalled();
+            expect(allWords().sort()).toEqual([
+              "u1: New card",
+              "u1: New value",
+            ]);
+          });
+        });
+      });
     });
 
     describe("before the account's draft has been read", () => {
@@ -366,9 +731,8 @@ describe("useCreateFlowExit", () => {
           });
           saveDraftToServer.mockResolvedValue({ ok: true as const });
           const { useCreateFlowExit } = await loadExitHook();
-          const { clearAccountDraftUnread } = await import(
-            "../../../app/(app)/create/utils/unreadAccountDraft"
-          );
+          const { clearAccountDraftUnread } =
+            await import("../../../app/(app)/create/utils/unreadAccountDraft");
           const { result, rerender } = renderHook(
             ({ state }) =>
               useCreateFlowExit({
@@ -662,7 +1026,11 @@ describe("useCreateFlowExit", () => {
     ])(
       "a Rule that %o may not save (%s) is %s, and the answers stay",
       async (who, status, expected) => {
-        updatePublishedRule.mockResolvedValue({ ok: false, error: "x", status });
+        updatePublishedRule.mockResolvedValue({
+          ok: false,
+          error: "x",
+          status,
+        });
         const { outcome, setDraftSaveBannerMessage } = await outcomeOf(
           edited,
           who,

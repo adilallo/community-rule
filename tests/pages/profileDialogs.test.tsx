@@ -10,6 +10,11 @@ import {
   waitFor,
   within,
 } from "../utils/test-utils";
+import {
+  keepWordsOf,
+  keepWordsSavedFor,
+  ownersOfKeptWords,
+} from "../utils/keptWords";
 import messages from "../../messages/en/index";
 import ProfilePageClient from "../../app/(app)/profile/ProfilePageClient";
 
@@ -187,6 +192,71 @@ describe("Profile: deleting a draft", () => {
     );
     expect(storedWhenAsked).toContain("Mill Lane");
     expect(localStorage.getItem("create-flow-anonymous")).toBeNull();
+  });
+
+  describe("with words kept on cards", () => {
+    const waiting = `saved for ${OWNER.id}`;
+
+    async function deleteDraft(afterwards: () => Reply) {
+      replies[DELETE_DRAFT] = () => {
+        replies["GET /api/drafts/me"] = afterwards;
+        return { body: { ok: true } };
+      };
+      const user = await openProfile();
+      await user.click(cardButton("Mill Lane Tenants", /^Delete\b/));
+      await user.click(
+        within(screen.getByRole("dialog")).getByRole("button", {
+          name: copy.deleteDraftConfirmCta,
+        }),
+      );
+      await waitFor(() =>
+        expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+      );
+    }
+    const gone = () => ({ body: { draft: null } });
+
+    beforeEach(() => {
+      keepWordsOf("r1", undefined);
+      keepWordsSavedFor(OWNER.id);
+      keepWordsSavedFor("u2");
+    });
+
+    it.each<[string, string | null, string[]]>([
+      [
+        "the draft's own go, with its copy here",
+        '{"title":"Mill Lane Tenants"}',
+        ["r1", "saved for u2"],
+      ],
+      ["the draft's own go", null, ["r1", "saved for u2"]],
+      [
+        "those of another new draft in this browser stay",
+        '{"title":"River Repair Club"}',
+        ["r1", "draft", "saved for u2"],
+      ],
+    ])("%s", async (_what, inBrowser, owners) => {
+      if (inBrowser) localStorage.setItem("create-flow-anonymous", inBrowser);
+      await deleteDraft(gone);
+      expect(ownersOfKeptWords()).toEqual(owners);
+    });
+
+    it("those that wait stay when nobody knows whether it is gone", async () => {
+      localStorage.setItem(
+        "create-flow-anonymous",
+        '{"title":"River Repair Club"}',
+      );
+      await deleteDraft(() => failed);
+      expect(ownersOfKeptWords()).toContain(waiting);
+    });
+
+    it("those that wait stay when another person has logged in", async () => {
+      await deleteDraft(() => {
+        replies["GET /api/auth/session"] = () => ({
+          body: { user: { id: "u2", email: "ro@example.org" } },
+        });
+        return gone();
+      });
+      expect(ownersOfKeptWords()).toContain(waiting);
+    });
   });
 });
 

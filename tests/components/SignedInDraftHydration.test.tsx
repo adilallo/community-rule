@@ -16,11 +16,19 @@ import {
 import * as unreadDraft from "../../app/(app)/create/utils/unreadAccountDraft";
 import { AuthModalProvider } from "../../app/contexts/AuthModalContext";
 import { MessagesProvider } from "../../app/contexts/MessagesContext";
-import { loadServerDraft } from "../../lib/create/api";
+import { fetchAuthSession, loadServerDraft } from "../../lib/create/api";
 import messages from "../../messages/en/index";
 import { testPathname, testRouter } from "../mocks/navigation";
+import {
+  keepWordsOf,
+  keepWordsSavedFor,
+  ownersOfKeptWords,
+} from "../utils/keptWords";
 
-vi.mock("../../lib/create/api", () => ({ loadServerDraft: vi.fn() }));
+vi.mock("../../lib/create/api", () => ({
+  fetchAuthSession: vi.fn(),
+  loadServerDraft: vi.fn(),
+}));
 
 const copy = messages.create.draftHydration;
 const sessionUser = { id: "user-1", email: "maya@example.org" };
@@ -88,6 +96,9 @@ describe("SignedInDraftHydration", () => {
     testPathname.mockReturnValue("/create/community-name");
     testRouter.replace.mockReset();
     answers = [];
+    vi.mocked(fetchAuthSession)
+      .mockReset()
+      .mockResolvedValue({ user: sessionUser });
     vi.mocked(loadServerDraft)
       .mockReset()
       .mockImplementation(
@@ -277,6 +288,74 @@ describe("SignedInDraftHydration", () => {
     fireEvent.click(screen.getByRole("button", { name: "clear" }));
     await answers[0](saved);
     expect(shown()).toEqual({});
+  });
+
+  describe("with words kept on cards for the account's draft", () => {
+    const waiting = `saved for ${sessionUser.id}`;
+    const edit = { ...saved, editingPublishedRuleId: "rule-1" };
+    const logInAsAnother = () =>
+      vi.mocked(fetchAuthSession).mockResolvedValue({
+        user: { id: "user-2", email: "ro@example.org" },
+      });
+
+    beforeEach(() => {
+      keepWordsOf("rule-1");
+      keepWordsSavedFor(sessionUser.id);
+    });
+
+    it("gives them back with the draft", async () => {
+      openStep();
+      expect(ownersOfKeptWords()).toEqual(["rule-1", waiting]);
+      await answers[0](saved);
+      expect(shown()).toEqual(saved);
+      expect(ownersOfKeptWords()).toEqual(["rule-1", "draft"]);
+    });
+
+    it("drops them once the account says it has no draft", async () => {
+      openStep();
+      await answers[0](null);
+      expect(ownersOfKeptWords()).toEqual(["rule-1"]);
+    });
+
+    it.each<[string, CreateFlowState | null | "failed" | "loggedOut"]>([
+      ["the draft did not load", "failed"],
+      ["the login has ended", "loggedOut"],
+      ["the account holds changes to a finished Rule", edit],
+    ])("leaves them waiting when %s", async (_what, answer) => {
+      openStep();
+      await answers[0](answer);
+      expect(ownersOfKeptWords()).toEqual(["rule-1", waiting]);
+    });
+
+    it.each<[string, CreateFlowState | null]>([
+      ["a draft", saved],
+      ["no draft", null],
+    ])(
+      "leaves them waiting when the answer, %s, is another person's",
+      async (_what, answer) => {
+        logInAsAnother();
+        openStep();
+        await answers[0](answer);
+        expect(ownersOfKeptWords()).toEqual(["rule-1", waiting]);
+      },
+    );
+
+    it("leaves them waiting when the draft was cleared on the way", async () => {
+      openStep();
+      fireEvent.click(screen.getByRole("button", { name: "clear" }));
+      await answers[0](saved);
+      expect(shown()).toEqual({});
+      expect(ownersOfKeptWords()).toEqual(["rule-1", waiting]);
+    });
+
+    it("asks nothing more when only another person's words wait", async () => {
+      localStorage.clear();
+      keepWordsSavedFor("user-2");
+      openStep();
+      await answers[0](null);
+      expect(fetchAuthSession).not.toHaveBeenCalled();
+      expect(ownersOfKeptWords()).toEqual(["saved for user-2"]);
+    });
   });
 
   it.each([

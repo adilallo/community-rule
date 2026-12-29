@@ -45,6 +45,8 @@ import {
 import type { CreateFlowState } from "../create/types";
 import { clearBrowserRuleData } from "../create/utils/clearBrowserRuleData";
 import { clearBrowserCopyOfDraft } from "../create/utils/clearCreateFlowPersistedDrafts";
+import { clearCardWordsSavedFor } from "../create/utils/openCardStorage";
+import { mayTouchCardWordsSavedFor } from "../create/utils/savedDraftWords";
 import { createFlowStepPath } from "../create/utils/createFlowPaths";
 import {
   continueSavedDraftFromProfile,
@@ -617,6 +619,7 @@ export default function ProfilePageClient() {
         const continued = await continueSavedDraftFromProfile(
           readSavedDraft,
           requestConfirm,
+          user?.id,
         );
         if (!continued) return;
         router.push(createFlowStepPath(resumeCreateFlowStep(continued)));
@@ -625,7 +628,7 @@ export default function ProfilePageClient() {
         setContinueDraftBusy(false);
       }
     })();
-  }, [draft, readSavedDraft, requestConfirm, router]);
+  }, [draft, readSavedDraft, requestConfirm, router, user?.id]);
 
   const handleRequestDeleteDraft = useCallback(() => {
     setActionError(null);
@@ -652,6 +655,13 @@ export default function ProfilePageClient() {
     // nobody. It is on the card for the next try.
     const left = accepted ? await fetchServerDraftForProfile() : null;
     if (left?.hasDraft) setDraft(left);
+    if (
+      user &&
+      left?.hasDraft === false &&
+      (await mayTouchCardWordsSavedFor(user.id))
+    ) {
+      clearCardWordsSavedFor(user.id);
+    }
     const dismissed = generation !== draftDeleteGeneration.current;
     if (!dismissed) setDraftDeleteBusy(false);
     if (!accepted || left?.hasDraft) {
@@ -663,7 +673,7 @@ export default function ProfilePageClient() {
     setDraft({ hasDraft: false });
     setFocusRequest({ id: PROFILE_TITLE_ID, onlyIfLost: true });
     void load();
-  }, [draft, draftDeleteBusy, load, t]);
+  }, [draft, draftDeleteBusy, load, t, user]);
 
   const storedRuleForExport = useCallback(
     async (id: string): Promise<StoredLastPublishedRule | null> => {
