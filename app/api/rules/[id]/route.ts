@@ -24,7 +24,10 @@ import { publishRuleBodySchema } from "../../../../lib/server/validation/createF
 import { readLimitedJson } from "../../../../lib/server/validation/requestBody";
 import { jsonFromZodError } from "../../../../lib/server/validation/zodHttp";
 import { publishedRuleAnalyticsColumns } from "../../../../lib/server/publishedRulePersist";
-import { rulePlaceColumn } from "../../../../lib/server/rulePlace";
+import {
+  listedPlace,
+  savedPlaceColumn,
+} from "../../../../lib/server/rulePlace";
 import { publishedRuleSaveIsEdit } from "../../../../lib/create/beginEditingPublishedRule";
 import {
   isOlderDuplicate,
@@ -32,6 +35,8 @@ import {
 } from "../../../../lib/create/publishedRuleAnalytics";
 
 type RouteContext = { params: Promise<{ id: string }> };
+
+const UPDATE_REFUSED_MESSAGE = "You do not have permission to update this rule";
 
 export const GET = apiRoute<RouteContext>(
   "rules.byId",
@@ -77,17 +82,7 @@ export const PATCH = apiRoute<RouteContext>(
 
     const row = await prisma.publishedRule.findUnique({
       where: { id },
-      select: {
-        ...RULE_READER_SELECT,
-        summary: true,
-        document: true,
-        orgType: true,
-        communityLocation: true,
-        communityPlace: true,
-        uneditedCopy: true,
-        agreementRecordedAt: true,
-        agreementChanged: true,
-      },
+      select: RULE_READER_SELECT,
     });
     // This browser published the Rule and nobody has claimed it yet.
     const claimUpdate =
@@ -102,11 +97,7 @@ export const PATCH = apiRoute<RouteContext>(
       return unauthorized();
     }
     if (user && row.userId !== user.id && !claimUpdate) {
-      return refuseRuleRequest(
-        row,
-        user,
-        "You do not have permission to update this rule",
-      );
+      return refuseRuleRequest(row, user, UPDATE_REFUSED_MESSAGE);
     }
 
     const parsedBody = await readLimitedJson(request);
@@ -120,45 +111,74 @@ export const PATCH = apiRoute<RouteContext>(
     }
 
     const { title, summary, communityPlace } = validated.data;
-    const sent = keepStoredTypeAndPlace(validated.data.document, row.document);
-    const placeColumn = await rulePlaceColumn(
-      sent,
-      communityPlace,
-      row.communityPlace,
-    );
+    const listed = await listedPlace(communityPlace);
 
-    const { document, logoRemoved, agreementChanged } =
-      await prisma.$transaction(
-        async (tx) => {
-          await holdUploads(tx);
-          const checked = await withoutMissingLogo(tx, sent);
-          const isEdit = () =>
-            publishedRuleSaveIsEdit(row, {
-              title,
-              summary,
-              document: checked.document,
-            });
-          const agreementChanged =
-            row.agreementRecordedAt != null &&
-            (row.agreementChanged || isEdit());
-          await tx.publishedRule.update({
-            where: { id: row.id },
-            data: {
-              title,
-              summary,
-              document: checked.document as Prisma.InputJsonValue,
-              ...publishedRuleAnalyticsColumns(checked.document),
-              ...placeColumn,
-              ...(row.uneditedCopy || isOlderDuplicate(row)
-                ? { uneditedCopy: !isEdit() }
-                : {}),
-              ...(agreementChanged ? { agreementChanged } : {}),
-            },
-          });
-          return { ...checked, agreementChanged };
-        },
-        { timeout: DRAFT_TRANSACTION_TIMEOUT_MS },
-      );
+    const saved = await prisma.$transaction(
+      async (tx) => {
+        await holdUploads(tx);
+        // An agreement, a claim or another save may have come in since the read
+        // above. From here on they wait, so decide from the row as it is now.
+        await tx.$queryRaw`SELECT "id" FROM "PublishedRule" WHERE "id" = ${row.id} FOR UPDATE`;
+        const stored = await tx.publishedRule.findUnique({
+          where: { id: row.id },
+          select: {
+            ...RULE_READER_SELECT,
+            summary: true,
+            document: true,
+            orgType: true,
+            communityLocation: true,
+            communityPlace: true,
+            uneditedCopy: true,
+            agreementRecordedAt: true,
+            agreementChanged: true,
+          },
+        });
+        if (!stored) return { outcome: "gone" as const };
+        const mayUpdate =
+          stored.userId == null
+            ? claimUpdate && stored.claimTokenHash === row.claimTokenHash
+            : stored.userId === user?.id;
+        if (!mayUpdate) return { outcome: "refused" as const, stored };
+
+        const { document, logoRemoved } = await withoutMissingLogo(
+          tx,
+          keepStoredTypeAndPlace(validated.data.document, stored.document),
+        );
+        const isEdit = () =>
+          publishedRuleSaveIsEdit(stored, { title, summary, document });
+        const agreementChanged =
+          stored.agreementRecordedAt != null &&
+          (stored.agreementChanged || isEdit());
+        await tx.publishedRule.update({
+          where: { id: row.id },
+          data: {
+            title,
+            summary,
+            document: document as Prisma.InputJsonValue,
+            ...publishedRuleAnalyticsColumns(document),
+            ...savedPlaceColumn(document, listed, stored.communityPlace),
+            ...(stored.uneditedCopy || isOlderDuplicate(stored)
+              ? { uneditedCopy: !isEdit() }
+              : {}),
+            ...(agreementChanged ? { agreementChanged } : {}),
+          },
+        });
+        return {
+          outcome: "saved" as const,
+          document,
+          logoRemoved,
+          agreementChanged,
+        };
+      },
+      { timeout: DRAFT_TRANSACTION_TIMEOUT_MS },
+    );
+    if (saved.outcome === "gone") return notFound();
+    if (saved.outcome === "refused") {
+      return user
+        ? refuseRuleRequest(saved.stored, user, UPDATE_REFUSED_MESSAGE)
+        : unauthorized();
+    }
+    const { document, logoRemoved, agreementChanged } = saved;
     await linkUploadsToRule({
       ruleId: row.id,
       document,
