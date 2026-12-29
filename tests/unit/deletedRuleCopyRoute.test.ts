@@ -96,8 +96,11 @@ describe("GET /api/deleted-rules/[id]", () => {
     },
   );
 
-  it("says in plain text that a PDF is gone", async () => {
-    findUniqueMock.mockResolvedValue(null);
+  it.each([
+    ["is gone", null],
+    ["is not made yet", { filename: "Jardín CommunityRule.pdf", pdf: null }],
+  ])("says in plain text that a PDF %s", async (_name, stored) => {
+    findUniqueMock.mockResolvedValue(stored);
     const res = await open("copy-1", tokenFor("copy-1"));
     expect(res.status).toBe(404);
     expect(res.headers.get("content-type")).toBe("text/plain; charset=utf-8");

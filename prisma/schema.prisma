@@ -166,7 +166,12 @@ model DeletedRuleCopy {
   ruleId    String   @unique
   title     String
   filename  String
-  pdf       Bytes
+  /// Empty until it is made. Nobody is mailed and nobody loses access before.
+  pdf       Bytes?
+  /// Do not make the PDF again before this, and how often it was started. Both
+  /// are written ahead of a try, so one that ends the server counts as well.
+  pdfTryAt  DateTime?
+  pdfTries  Int      @default(0)
   createdAt DateTime @default(now())
   /// When the last link that was mailed ends. Links carry their own end date,
   /// so this only says when the daily cleanup may delete the row. It also waits
@@ -174,6 +179,17 @@ model DeletedRuleCopy {
   expiresAt DateTime
 
   @@index([expiresAt])
+}
+
+/// Who runs a job now, and how much it did in this clock hour. It ends by
+/// itself, because a server that is stopped cannot give it back. See
+/// lib/server/jobLease.ts.
+model JobLease {
+  name   String    @id
+  holder String
+  endsAt DateTime  @db.Timestamptz(3)
+  hour   DateTime? @db.Timestamptz(3)
+  done   Int       @default(0)
 }
 
 /// File written under UPLOAD_ROOT. Readers follow the linked Rule or draft.
@@ -266,9 +282,13 @@ model RuleStakeholder {
   sendingAt DateTime?
   /// Only while the Rule is being deleted: do not mail the PDF before this.
   /// Set ahead of each try, so a try that never ends is made again.
-  copyTryAt    DateTime?
-  /// How often the mail server refused this address for that PDF.
-  copyRefusals Int       @default(0)
+  copyTryAt        DateTime?
+  /// How often that PDF was on its way to the address this person has now.
+  copyTries        Int       @default(0)
+  /// When the mail server first refused that address. Empty again once it took it.
+  copyRefusedSince DateTime?
+  /// How the last try failed, a `MailFailure`. For the report of the hourly job.
+  copyFailure      String?
 
   @@unique([ruleId, email])
   @@index([userId])

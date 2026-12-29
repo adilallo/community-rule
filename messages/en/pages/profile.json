@@ -62,7 +62,7 @@
   "deleteRuleConfirm": "Delete this finished Rule? This cannot be undone.",
   "deleteRuleModalTitle": "Delete {{title}}?",
   "deleteRuleModalBody": "This cannot be undone.",
-  "deleteRuleModalBodyInvited": "This cannot be undone. The people you invited first get an email with a PDF of the Rule. Then they can no longer read it. We keep the PDF for 30 days.",
+  "deleteRuleModalBodyInvited": "This cannot be undone. The people you invited first get an email with a PDF of the Rule. Then they can no longer read it. We keep the PDF for 30 days after the last email.",
   "deleteRuleCancel": "Cancel",
   "deleteRuleConfirmCta": "Delete Rule",
   "deleteRuleFailed": "The Rule was not deleted. Try again in a moment.",

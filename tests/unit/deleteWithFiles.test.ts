@@ -14,7 +14,6 @@ vi.mock("../../lib/server/invitedReaders", () => ({
 
 vi.mock("../../lib/server/deletedRuleCopies", () => ({
   startDeletedRuleCopies: () => {},
-  finishRuleDeletions: async () => {},
 }));
 
 import { logger } from "../../lib/logger";

@@ -43,7 +43,7 @@ export const GET = apiRoute<RouteContext>(
       where: { id },
       select: { filename: true, pdf: true },
     });
-    if (!stored) return noLongerHere();
+    if (!stored?.pdf) return noLongerHere();
 
     return new NextResponse(Buffer.from(stored.pdf), {
       headers: {

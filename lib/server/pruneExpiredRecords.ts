@@ -5,6 +5,7 @@ import { GUEST_RULE_CLAIM_MAX_AGE_MS } from "./guestRuleClaim";
 import { isNamedNowhere } from "./uploads/namedNowhere";
 import { uploadRootProblem } from "./uploads/uploadRoot";
 import { lockUploads } from "./uploads/uploadsLock";
+import { utcTime } from "./utcTime";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const UNLINKED_UPLOAD_MAX_AGE_MS = DAY_MS;
@@ -119,10 +120,9 @@ function deleteOldRuleCopies(db: PruneStore, now: Date): Promise<number> {
 
 type FoundRow = { id: string };
 
-/** `ms` before `now`, as Postgres keeps times: in UTC and without a zone. */
+/** `ms` before `now`. */
 function before(now: Date, ms: number): Prisma.Sql {
-  const at = new Date(now.getTime() - ms).toISOString();
-  return Prisma.sql`(${at}::timestamptz AT TIME ZONE 'UTC')`;
+  return utcTime(new Date(now.getTime() - ms));
 }
 
 function isOldGuestRule(now: Date): Prisma.Sql {

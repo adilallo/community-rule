@@ -42,9 +42,15 @@ RUN ./node_modules/.bin/esbuild scripts/list-files-without-record.ts \
   --bundle --platform=node --format=cjs \
   --outfile=list-files-without-record.bundle.cjs \
   --external:@prisma/client
+# This one makes PDFs. It reads the fonts in public/ from where it runs, takes
+# sharp from the standalone server, and pdfkit's Node build looks for files a
+# bundle does not have.
 RUN ./node_modules/.bin/esbuild scripts/send-rule-follow-up.ts \
   --bundle --platform=node --format=cjs \
   --outfile=follow-up-mail.bundle.cjs \
+  --banner:js="process.chdir(__dirname);" \
+  --alias:pdfkit=./node_modules/pdfkit/js/pdfkit.standalone.js \
+  --external:sharp \
   --external:@prisma/client
 RUN ./node_modules/.bin/esbuild scripts/seed-team-rule.ts \
   --bundle --platform=node --format=cjs \

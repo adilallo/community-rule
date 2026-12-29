@@ -3,7 +3,9 @@ ALTER TABLE "PublishedRule" ADD COLUMN "deletingSince" TIMESTAMP(3);
 
 -- AlterTable
 ALTER TABLE "RuleStakeholder" ADD COLUMN "copyTryAt" TIMESTAMP(3),
-ADD COLUMN "copyRefusals" INTEGER NOT NULL DEFAULT 0;
+ADD COLUMN "copyTries" INTEGER NOT NULL DEFAULT 0,
+ADD COLUMN "copyRefusedSince" TIMESTAMP(3),
+ADD COLUMN "copyFailure" TEXT;
 
 -- CreateTable
 CREATE TABLE "DeletedRuleCopy" (
@@ -11,11 +13,24 @@ CREATE TABLE "DeletedRuleCopy" (
     "ruleId" TEXT NOT NULL,
     "title" TEXT NOT NULL,
     "filename" TEXT NOT NULL,
-    "pdf" BYTEA NOT NULL,
+    "pdf" BYTEA,
+    "pdfTryAt" TIMESTAMP(3),
+    "pdfTries" INTEGER NOT NULL DEFAULT 0,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "expiresAt" TIMESTAMP(3) NOT NULL,
 
     CONSTRAINT "DeletedRuleCopy_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "JobLease" (
+    "name" TEXT NOT NULL,
+    "holder" TEXT NOT NULL,
+    "endsAt" TIMESTAMPTZ(3) NOT NULL,
+    "hour" TIMESTAMPTZ(3),
+    "done" INTEGER NOT NULL DEFAULT 0,
+
+    CONSTRAINT "JobLease_pkey" PRIMARY KEY ("name")
 );
 
 -- CreateIndex

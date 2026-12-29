@@ -6,14 +6,16 @@ import {
 } from "./ruleStakeholderInviteMail";
 import { communityPossessive } from "../create/ruleInviteCardMeta";
 import { DELETED_RULE_COPY_TTL_DAYS } from "../privacyRetention";
+import type { MailStep } from "./mailFailure";
 
 export type DeletedRuleMailInput = {
   to: string;
   origin: string;
   communityName: string;
-  /** Works for as long as we keep the PDF. */
+  /** Works for 30 days. */
   pdfUrl: string;
   pdf: { filename: string; content: Uint8Array };
+  onStep?: (_step: MailStep) => void;
 };
 
 export type DeletedRuleMailContent = {
@@ -48,7 +50,7 @@ const SIGN_OFF = "The CommunityRule Creative Team";
  * leaves before the Rule is gone, so it says "is deleting", never "deleted".
  */
 export function buildDeletedRuleMail(
-  input: Omit<DeletedRuleMailInput, "to" | "pdf">,
+  input: Omit<DeletedRuleMailInput, "to" | "pdf" | "onStep">,
 ): DeletedRuleMailContent {
   const communityName = input.communityName.trim() || "A community";
   const origin = input.origin.replace(/\/$/, "");
@@ -56,7 +58,7 @@ export function buildDeletedRuleMail(
   const subject = `Your copy of ${communityPossessive(communityName)} Rule`;
   const previewText = "The PDF is attached.";
   const intro = `The person who made the Rule of ${communityName} is deleting it, so you can no longer read it on ${host}. Your copy is attached.`;
-  const linkNote = `This link works for ${DELETED_RULE_COPY_TTL_DAYS} days. Then we delete the PDF, so save the attached one.`;
+  const linkNote = `This link works for ${DELETED_RULE_COPY_TTL_DAYS} days, so save the attached PDF.`;
   const why = `You got this because someone invited you to read this Rule at ${host}.`;
   const { aboutUrl, privacyUrl } = mailLegalFooterUrls(origin);
 

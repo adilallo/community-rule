@@ -56,7 +56,12 @@ export async function restartCopies(
     ORDER BY "id" FOR UPDATE`;
   await tx.ruleStakeholder.updateMany({
     where: { userId, ruleId: { in: rules.map((rule) => rule.id) } },
-    data: { copyRefusals: 0, copyTryAt: null },
+    data: {
+      copyTries: 0,
+      copyTryAt: null,
+      copyRefusedSince: null,
+      copyFailure: null,
+    },
   });
 }
 

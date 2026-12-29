@@ -23,7 +23,7 @@ const LINES = [
   "Keep your copy of this Rule",
   "The person who made the Rule of Juniper Street Food Share is deleting it, so you can no longer read it on communityrule.info. Your copy is attached.",
   "Download the PDF",
-  "This link works for 30 days. Then we delete the PDF, so save the attached one.",
+  "This link works for 30 days, so save the attached PDF.",
   "The CommunityRule Creative Team",
   "You got this because someone invited you to read this Rule at communityrule.info.",
   "CommunityRule is made by the Media Economies Design Lab at the University of Colorado Boulder. 1511 University Ave, Boulder, CO 80309",
