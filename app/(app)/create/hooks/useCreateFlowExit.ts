@@ -41,9 +41,11 @@ import { isCreateDialogOpen } from "../utils/isCreateDialogOpen";
 import {
   clearCardWordsOf,
   clearCardWordsSavedFor,
+  hasCardWordsOf,
+  hasCardWordsSavedFor,
   saveCardWordsFor,
 } from "../utils/openCardStorage";
-import { mayTouchCardWordsSavedFor } from "../utils/savedDraftWords";
+import { isLoggedInAs } from "../utils/savedDraftWords";
 import { isAccountDraftUnread } from "../utils/unreadAccountDraft";
 import type { CheckRuleBeforeSave } from "./useReopenedRuleEdit";
 
@@ -117,6 +119,11 @@ export function useCreateFlowExit({
   useLayoutEffect(() => {
     latestRef.current = { state, currentStep, isUploading };
   });
+  /**
+   * A save that ended an earlier draft while nobody could say for which
+   * account, so the words waiting for that draft are still there.
+   */
+  const uncheckedSaveRef = useRef<string | undefined>(undefined);
 
   return useCallback(async () => {
     const saveFailed = messages.create.topNav.draftSaveBannerDescription;
@@ -130,6 +137,8 @@ export function useCreateFlowExit({
     let replaces: string | undefined;
     /** The account held no draft, or one that this press replaces. */
     let isOtherDraftGone = false;
+    /** The session said so after the last save. Only asked when words depend on it. */
+    let isAccountConfirmed = false;
 
     const stay = (outcome: CreateFlowExitOutcome, message: string | null) => {
       // Without it the next login would take this browser's copy for an older one.
@@ -308,15 +317,22 @@ export function useCreateFlowExit({
           continue;
         }
         savedDraft = true;
-        if (!accountDraftUnread && !draftState.serverDraftRevision) {
+        const replaced = replaces ?? stored.serverDraftRevision;
+        if (
+          (!accountDraftUnread && !draftState.serverDraftRevision) ||
+          (replaced && replaced === uncheckedSaveRef.current)
+        ) {
           isOtherDraftGone = true;
         }
-        if (
-          user &&
-          isOtherDraftGone &&
-          (await mayTouchCardWordsSavedFor(user.id))
-        ) {
-          clearCardWordsSavedFor(user.id);
+        if (user) {
+          const mustClear = isOtherDraftGone && hasCardWordsSavedFor(user.id);
+          // In another tab someone else can have logged in since this page opened.
+          isAccountConfirmed =
+            (mustClear || hasCardWordsOf(undefined)) &&
+            (await isLoggedInAs(user.id));
+          if (mustClear && isAccountConfirmed) clearCardWordsSavedFor(user.id);
+          uncheckedSaveRef.current =
+            mustClear && !isAccountConfirmed ? result.revision : undefined;
         }
         replaces = result.revision ?? replaces;
         // The page does not hold all of a merged save, so it may not claim it.
@@ -332,6 +348,16 @@ export function useCreateFlowExit({
       if (latest.isUploading) return stay("uploading", null);
       if (hasUploadFailed?.()) return stay("uploadFailed", null);
       if (isCreateDialogOpen()) return stay("writing", null);
+
+      if (
+        editingId === "" &&
+        savedDraft &&
+        !isAccountConfirmed &&
+        hasCardWordsOf(undefined)
+      ) {
+        // Left behind, these words would turn up in the next draft made here.
+        return stay("failed", saveFailed);
+      }
 
       setDraftSaveBannerMessage?.(null);
       if (editingId !== "") clearCardWordsOf(editingId);
