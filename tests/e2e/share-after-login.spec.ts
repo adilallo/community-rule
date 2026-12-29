@@ -192,6 +192,21 @@ test("another account finds nothing, and the address is deleted", async ({
   expect(await kept(tab)).toBeNull();
 });
 
+test("a reload does not lengthen the hour, and nobody has to press anything", async ({
+  page,
+  context,
+}) => {
+  await page.clock.install();
+  await serve(context);
+  await pressAndAskForLink(page, "Send invitations");
+  await page.clock.fastForward("10:00");
+  await page.reload({ waitUntil: "networkidle" });
+  await page.clock.fastForward("45:00");
+  expect(await kept(page)).toContain(ADDRESS);
+  await page.clock.fastForward("05:00");
+  await expect.poll(() => kept(page)).toBeNull();
+});
+
 test("an hour later Share is empty, and the address is deleted", async ({
   page,
   context,

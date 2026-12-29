@@ -25,9 +25,13 @@ function isFor(kept: Partial<StoredShare>, email: string): boolean {
   return kept.ownerEmail?.toLowerCase() === email.toLowerCase();
 }
 
-function isTooOld({ keptAt }: Partial<StoredShare>): boolean {
-  return typeof keptAt !== "number" || Date.now() - keptAt >= MAGIC_LINK_TTL_MS;
+/** 0 once it is too old. A time in the future counts as too old: the clock was set back. */
+function msLeft({ keptAt }: Partial<StoredShare>): number {
+  const age = typeof keptAt === "number" ? Date.now() - keptAt : -1;
+  return age < 0 ? 0 : Math.max(0, MAGIC_LINK_TTL_MS - age);
 }
+
+let deletionTimer: number | undefined;
 
 /**
  * In localStorage, because the login link opens a new tab. These are other
@@ -46,7 +50,7 @@ export function keepShare(
       keptAt: Date.now(),
     };
     window.localStorage.setItem(KEPT_SHARE_KEY, JSON.stringify(stored));
-    window.setTimeout(() => dropStaleKeptShare(null), MAGIC_LINK_TTL_MS);
+    dropStaleKeptShare(null);
   } catch {
     // Storage is off: Share opens empty after the login.
   }
@@ -60,14 +64,22 @@ export function forgetKeptShare(): void {
   }
 }
 
-/** Called on every page, with the address logged in there. */
+/**
+ * Called on every page, with the address logged in there once that is known.
+ * What is still fresh goes at the end of its hour, but only while a page is
+ * open: a closed browser can only delete it on the next visit.
+ */
 export function dropStaleKeptShare(email: string | null): void {
   try {
     const stored = readKept();
     if (!stored) return;
-    if (isTooOld(stored) || (email !== null && !isFor(stored, email))) {
+    const left = msLeft(stored);
+    if (left === 0 || (email !== null && !isFor(stored, email))) {
       forgetKeptShare();
+      return;
     }
+    window.clearTimeout(deletionTimer);
+    deletionTimer = window.setTimeout(() => dropStaleKeptShare(null), left);
   } catch {
     forgetKeptShare();
   }
@@ -87,7 +99,7 @@ export function takeKeptShare(
     if (
       stored?.ruleId !== ruleId ||
       !isFor(stored, ownerEmail) ||
-      isTooOld(stored)
+      msLeft(stored) === 0
     ) {
       return null;
     }

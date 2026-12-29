@@ -90,6 +90,8 @@ export async function fetchAuthSession(): Promise<{
   /** The session could not be read, so `user: null` does not mean logged out. */
   failed?: true;
 }> {
+  // Before the request, because the hour ends without an answer too.
+  dropStaleKeptShare(null);
   try {
     const res = await fetch("/api/auth/session", {
       credentials: "include",
