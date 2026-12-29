@@ -1064,8 +1064,12 @@ describe("Share modal", () => {
     });
 
     it("drops an answer that comes after the dialog closed", async () => {
-      let finish: (_value: { ok: false; status: number; error: string }) => void =
-        () => undefined;
+      let finish: (_value: {
+        ok: false;
+        status: number;
+        error: string;
+        mailFailed: true;
+      }) => void = () => undefined;
       vi.mocked(addRuleStakeholder).mockImplementationOnce(
         () =>
           new Promise((resolve) => {
@@ -1084,7 +1088,9 @@ describe("Share modal", () => {
       await invite("pat@example.com");
       rerender(share(false));
       rerender(share(true));
-      await act(async () => finish({ ok: false, status: 502, error: "no" }));
+      await act(async () =>
+        finish({ ok: false, status: 502, error: "no", mailFailed: true }),
+      );
       expect(field()).toHaveValue("");
       expect(
         screen.queryByText(/The invitation did not send/),
