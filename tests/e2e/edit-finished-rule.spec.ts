@@ -1,5 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import questions from "../../messages/en/components/draftQuestion.json";
+import cardDialog from "../../messages/en/create/customRule/cardDialog.json";
+import coreValues from "../../messages/en/create/customRule/coreValues.json";
 import publish from "../../messages/en/create/reviewAndComplete/publish.json";
 import { goBackInDialog } from "./helpers";
 
@@ -476,6 +478,64 @@ test("a visit to a deck does not switch the question off", async ({ page }) => {
   await expect(leaving(page)).toBeVisible();
   await answerLeaving(page, "keep");
   await expect(page).toHaveURL(/\/create\/edit-rule$/);
+});
+
+test("a changed value asks about its own words first, and Cancel about the Rule after that", async ({
+  page,
+}) => {
+  await openTheEdit(page);
+  const value = page.getByRole("dialog", { name: "Ecology", exact: true });
+  const aboutValue = page.getByRole("dialog", {
+    name: cardDialog.leave.value.title,
+  });
+  const meaning = value.getByRole("button", {
+    name: coreValues.detailModal.meaningLabel,
+  });
+  const words = value.getByRole("textbox");
+  const changeMeaning = async (to: string) => {
+    await chip(page, "Ecology").click();
+    await meaning.click();
+    await words.fill(to);
+    await value.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(words).toHaveCount(0);
+  };
+  const answerValue = async (answer: "keep" | "discard") => {
+    await expect(aboutValue).toBeVisible();
+    await expect(leaving(page)).toHaveCount(0);
+    await aboutValue
+      .getByRole("button", { name: cardDialog.leave[answer], exact: true })
+      .click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await settle(page);
+    await expect(leaving(page)).toHaveCount(0);
+    await expect(page).toHaveURL(/\/create\/edit-rule$/);
+  };
+
+  await changeMeaning("We tend the soil together.");
+  await page.keyboard.press("Escape");
+  await answerValue("keep");
+  await pressCancel(page);
+  await expect(aboutValue).toHaveCount(0);
+  await answerLeaving(page, "keep");
+  await chip(page, "Ecology").click();
+  await expect(meaning).toContainText("We tend the soil together.");
+  await page.keyboard.press("Escape");
+  await answerValue("discard");
+
+  // With a change in the Rule, Back has a question of its own under the value's.
+  await rename(page, "Fern Street Garden", "Fern Street Farm");
+  await changeMeaning("We tend every bed.");
+  await goBackInDialog(page);
+  await answerValue("discard");
+  await goBackInDialog(page);
+  await expect(aboutValue).toHaveCount(0);
+  await answerLeaving(page, "proceed");
+  await page.waitForURL(/\/create\/completed$/);
+  await settle(page);
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
+  await page.waitForURL("**/create/edit-rule");
+  await chip(page, "Ecology").click();
+  await expect(meaning).toContainText("We tend the soil.");
 });
 
 test("a save that fails leaves the question on, and the next one saves", async ({
