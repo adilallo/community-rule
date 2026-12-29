@@ -62,7 +62,7 @@ export default async function SiteMapPage() {
                 >
                   <h2
                     id={`site-map-${id}`}
-                    className="font-bricolage-grotesque text-x-small-heading"
+                    className="font-bricolage-grotesque text-x-small-heading wrap-break-word"
                   >
                     {title}
                   </h2>

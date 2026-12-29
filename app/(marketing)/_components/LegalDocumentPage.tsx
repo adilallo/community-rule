@@ -278,7 +278,12 @@ export default async function LegalDocumentPage({
               <p className="text-medium-paragraph">
                 {page.closing.text}
               </p>
-              <Button href={page.closing.href} palette="inverse" size="large">
+              <Button
+                href={page.closing.href}
+                palette="inverse"
+                size="large"
+                className="max-w-full text-center max-md:whitespace-normal"
+              >
                 {page.closing.button}
               </Button>
             </div>

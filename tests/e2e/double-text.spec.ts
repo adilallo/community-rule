@@ -51,7 +51,7 @@ test.describe("text at twice its size", () => {
         expect.soft(room, path).toBeLessThanOrEqual(0);
         // A page that clips what is too wide does not scroll.
         const cut = await page.evaluate(() =>
-          [...document.querySelectorAll("main p")]
+          [...document.querySelectorAll("main :is(h1, h2, h3, p)")]
             .filter((text) => {
               const range = document.createRange();
               range.selectNodeContents(text);

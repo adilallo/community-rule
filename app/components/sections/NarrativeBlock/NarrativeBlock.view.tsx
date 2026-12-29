@@ -53,6 +53,7 @@ function NarrativeBlockView({
                 palette="default"
                 size="medium"
                 onClick={onShareExperiences}
+                className="max-w-full text-center max-md:whitespace-normal"
               >
                 {shareExperiences}
               </Button>

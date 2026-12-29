@@ -2121,7 +2121,7 @@
   }
 }
 @utility section-title {
-  @apply font-display text-medium-heading;
+  @apply font-display text-medium-heading wrap-break-word;
   font-variation-settings:
     "opsz" 14,
     "wdth" 100;
