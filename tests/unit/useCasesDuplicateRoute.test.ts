@@ -4,6 +4,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const isDatabaseConfiguredMock = vi.fn();
 const createMock = vi.fn();
 const countMock = vi.fn();
+const findUploadsMock = vi.fn();
+const linkUploadsMock = vi.fn();
 const getSessionUserMock = vi.fn();
 
 vi.mock("../../lib/server/env", () => ({
@@ -12,7 +14,12 @@ vi.mock("../../lib/server/env", () => ({
 
 vi.mock("../../lib/server/db", () => ({
   prisma: {
-    $transaction: (steps: Promise<unknown>[]) => Promise.all(steps),
+    $transaction: async (save: (_tx: unknown) => unknown) =>
+      save((await import("../../lib/server/db")).prisma),
+    upload: {
+      findMany: (...args: unknown[]) => findUploadsMock(...args),
+      updateMany: (...args: unknown[]) => linkUploadsMock(...args),
+    },
     $executeRaw: async () => 1,
     publishedRule: {
       create: (...args: unknown[]) => createMock(...args),

@@ -181,7 +181,9 @@ function OpenTeamRule({
         viewerEmail={copyEmail ?? ""}
         isCopying={isCopying}
         failure={copyFailure}
-        onConfirm={(communityName) => void confirmCopy(communityName)}
+        onConfirm={(communityName, logoUrl) =>
+          void confirmCopy(communityName, logoUrl)
+        }
       />
     </>
   );

@@ -2,11 +2,15 @@
 
 /**
  * Figma: "Invite - Make a copy" (24393:23552), phone (24397:24312)
+ * The logo field: "Modal / Customize (template)" (24991:40503)
  */
-import { useId, useRef, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import LogoUpload from "../../components/controls/LogoUpload";
 import TextInput from "../../components/controls/TextInput";
 import Dialog from "../../components/modals/Dialog";
+import InputLabel from "../../components/type/InputLabel";
 import { useTranslation } from "../../contexts/MessagesContext";
+import { useLogoUpload } from "../../hooks";
 import type { MakeCopyRuleFailure } from "../../../lib/create/api";
 import {
   communityPossessive,
@@ -33,24 +37,66 @@ export function MakeACopyDialog({
   viewerEmail: string;
   isCopying: boolean;
   failure: MakeCopyRuleFailure | null;
-  onConfirm: (_title: string) => void;
+  /** Called once a logo still on its way has arrived. */
+  onConfirm: (_title: string, _logoUrl: string | null) => void;
 }) {
   const t = useTranslation("modals.makeACopy");
   const tProfile = useTranslation("pages.profile");
+  const tLogo = useTranslation("logoUpload");
   const formId = useId();
   const nameRef = useRef<HTMLInputElement>(null);
   const [title, setTitle] = useState("");
   const [nameError, setNameError] = useState<string | null>(null);
+  const [logoUrl, setLogoUrl] = useState<string | null>(null);
+  const logo = useLogoUpload({ onUploaded: ({ url }) => setLogoUrl(url) });
+  /** The press that waits for its logo. Closing the dialog drops it. */
+  const waitingRef = useRef<symbol | null>(null);
+  const [isWaiting, setIsWaiting] = useState(false);
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const { cancel: cancelLogo } = logo;
+  // Whoever goes Back while it waits did not get a copy, and must not later.
+  useEffect(
+    () => () => {
+      waitingRef.current = null;
+      cancelLogo();
+    },
+    [cancelLogo],
+  );
+
+  const stopWaiting = () => {
+    waitingRef.current = null;
+    setIsWaiting(false);
+  };
+
+  const close = () => {
+    if (isCopying) return;
+    stopWaiting();
+    cancelLogo();
+    onClose();
+  };
+
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (waitingRef.current) return;
     const trimmed = title.trim();
     if (trimmed.length === 0) {
       setNameError(t("nameRequired"));
       nameRef.current?.focus();
       return;
     }
-    onConfirm(trimmed);
+    if (!logo.busy) {
+      onConfirm(trimmed, logoUrl);
+      return;
+    }
+    const press = Symbol();
+    waitingRef.current = press;
+    setIsWaiting(true);
+    const outcome = await logo.settled();
+    if (waitingRef.current !== press) return;
+    stopWaiting();
+    // The field says what went wrong. The next press goes on without this file.
+    if (outcome.kind === "failed") return;
+    onConfirm(trimmed, outcome.kind === "added" ? outcome.url : logoUrl);
   };
 
   const failureWords = ({ status, retryAfterMs }: MakeCopyRuleFailure) => {
@@ -75,7 +121,7 @@ export function MakeACopyDialog({
   return (
     <Dialog
       isOpen={isOpen}
-      onClose={onClose}
+      onClose={close}
       title={t("title")}
       description={t("description")
         .replace("{possessive}", communityPossessive(originalName))
@@ -85,13 +131,18 @@ export function MakeACopyDialog({
       cancelButtonText={t("cancel")}
       nextButtonText={t("confirm")}
       nextButtonForm={formId}
-      nextButtonLoading={isCopying}
+      nextButtonLoading={isCopying || isWaiting}
       nextButtonLoadingText={t("copying")}
       cancelButtonDisabled={isCopying}
       error={failure ? failureWords(failure) : null}
-      onCancel={onClose}
+      onCancel={close}
     >
-      <form id={formId} noValidate onSubmit={handleSubmit}>
+      <form
+        id={formId}
+        noValidate
+        onSubmit={(event) => void handleSubmit(event)}
+        className="flex flex-col gap-6"
+      >
         <TextInput
           ref={nameRef}
           id="make-copy-community-name"
@@ -108,6 +159,24 @@ export function MakeACopyDialog({
             setNameError(null);
           }}
         />
+        <div className="flex flex-col gap-[8px]">
+          <InputLabel label={tLogo("fieldLabel")} size="s" tone="primary" />
+          <LogoUpload
+            layout="field"
+            label={tLogo("fieldLabel")}
+            communityName={title}
+            logoUrl={logoUrl}
+            status={logo.status}
+            hint={tLogo("fieldHint")}
+            onFile={logo.start}
+            onCancel={cancelLogo}
+            onRetry={logo.retry}
+            onRemove={() => {
+              cancelLogo();
+              setLogoUrl(null);
+            }}
+          />
+        </div>
       </form>
       <dl className="flex w-full flex-col gap-3 rounded-[var(--radius-400)] bg-[var(--color-surface-default-secondary)] px-3 py-4">
         {facts.map(({ label, value }) => (

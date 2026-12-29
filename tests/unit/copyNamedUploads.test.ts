@@ -118,6 +118,21 @@ describe("copyNamedUploadsForRule", () => {
     );
   });
 
+  it("leaves out a file the new Rule takes over itself", async () => {
+    findManyMock.mockResolvedValueOnce([]);
+    await copyNamedUploadsForRule({
+      document: {
+        communityAvatarUrl: `/api/uploads/${SOURCE_ID}`,
+        attachment: `/api/uploads/${OTHER_ID}`,
+      },
+      sourceRuleId: "rule-src",
+      destRuleId: "rule-dest",
+      userId: "user-1",
+      except: [SOURCE_ID],
+    });
+    expect(findManyMock.mock.calls[0]![0].where.id).toEqual({ in: [OTHER_ID] });
+  });
+
   it("leaves the document unchanged when the source Rule owns none of the named files", async () => {
     const document = { logo: `/api/uploads/${SOURCE_ID}` };
     findManyMock.mockResolvedValueOnce([]);

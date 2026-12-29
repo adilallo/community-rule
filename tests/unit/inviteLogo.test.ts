@@ -96,6 +96,7 @@ async function send(avatar: unknown, ruleId = "rule-1") {
       document: { communityAvatarUrl: avatar },
       agreementRecordedAt: null,
       agreementDate: null,
+      agreementChanged: false,
     },
   });
   const outcome = await sendMarkedInvite({

@@ -260,7 +260,7 @@ describe("the logo in Customize", () => {
     open();
     expect(
       screen.getByRole("button", { name: words.upload }),
-    ).toHaveAccessibleDescription(messages.create.templateCustomize.logoHint);
+    ).toHaveAccessibleDescription(messages.logoUpload.fieldHint);
     await choose();
     await userEvent.click(screen.getByRole("button", { name: "Continue" }));
     expect(onContinue).toHaveBeenCalledTimes(1);

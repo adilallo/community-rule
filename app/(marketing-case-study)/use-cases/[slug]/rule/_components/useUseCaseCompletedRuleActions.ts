@@ -55,7 +55,8 @@ export function useUseCaseCompletedRuleActions({
   }, [fixture.summary, fixture.title]);
 
   const copyRule = useCallback(
-    (communityName: string) => duplicateUseCaseTemplate(slug, communityName),
+    (communityName: string, logoUrl: string | null) =>
+      duplicateUseCaseTemplate(slug, communityName, logoUrl),
     [slug],
   );
   const onUnavailable = useCallback(() => {

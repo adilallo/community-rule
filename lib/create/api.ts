@@ -939,34 +939,48 @@ export type MakeCopyRuleFailure = Extract<MakeCopyRuleResult, { ok: false }>;
 export function makeCopyPublishedRule(
   id: string,
   title: string,
+  logoUrl: string | null,
 ): Promise<MakeCopyRuleResult> {
-  return requestCopy(`/api/rules/${encodeURIComponent(id)}/make-copy`, title);
+  return requestCopy(
+    `/api/rules/${encodeURIComponent(id)}/make-copy`,
+    title,
+    logoUrl,
+  );
 }
 
-export function copyTeamRule(title: string): Promise<MakeCopyRuleResult> {
-  return requestCopy("/api/team-rule/duplicate", title);
+export function copyTeamRule(
+  title: string,
+  logoUrl: string | null,
+): Promise<MakeCopyRuleResult> {
+  return requestCopy("/api/team-rule/duplicate", title, logoUrl);
 }
 
 export function duplicateUseCaseTemplate(
   slug: string,
   title: string,
+  logoUrl: string | null,
 ): Promise<MakeCopyRuleResult> {
   return requestCopy(
     `/api/use-cases/${encodeURIComponent(slug)}/duplicate`,
     title,
+    logoUrl,
   );
 }
 
 async function requestCopy(
   path: string,
   title: string,
+  logoUrl: string | null,
 ): Promise<MakeCopyRuleResult> {
   try {
     const res = await fetch(path, {
       method: "POST",
       credentials: "include",
       headers: jsonHeaders,
-      body: JSON.stringify({ title }),
+      body: JSON.stringify({
+        title,
+        ...(logoUrl ? { communityAvatarUrl: logoUrl } : {}),
+      }),
     });
     const data = (await safeParseJsonResponse(res)) as {
       rule?: {
@@ -1124,6 +1138,7 @@ async function requestRuleShare<
   init?: RequestInit,
 ): Promise<RuleShareResult<T>> {
   const limit = timeLimit(REQUEST_TIMEOUT_MS);
+  const tellThePage = ruleLinkAnswer(ruleId, init?.method === "PATCH");
   try {
     const res = await fetch(
       `/api/rules/${encodeURIComponent(ruleId)}/share`,
@@ -1138,7 +1153,6 @@ async function requestRuleShare<
       };
     }
     const share =
-  const tellThePage = ruleLinkAnswer(ruleId, init?.method === "PATCH");
       data && typeof data === "object" && "share" in data
         ? (data as { share: unknown }).share
         : null;
@@ -1149,6 +1163,7 @@ async function requestRuleShare<
         error: DRAFT_SAVE_NETWORK_ERROR,
       };
     }
+    tellThePage(share.visibility);
     return { ok: true as const, share };
   } catch {
     return {
@@ -1163,7 +1178,6 @@ async function requestRuleShare<
 
 function patchShareInit(
   visibility: "private" | "shared_by_link",
-    tellThePage(share.visibility);
   communityAgreed?: boolean,
 ): RequestInit {
   return {

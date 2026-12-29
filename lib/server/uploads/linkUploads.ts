@@ -92,6 +92,26 @@ export async function uploadIdsForLoginLink(
   return out;
 }
 
+/**
+ * The address of a logo picked for a copy, or `null` when it cannot be used. The
+ * reason stays out of the answer on purpose.
+ *
+ * @param userId - `null` when nobody is logged in: then only this browser counts
+ */
+export async function usableCopyLogo(
+  db: Prisma.TransactionClient,
+  logoUrl: string,
+  userId: string | null,
+): Promise<string | null> {
+  const [row] = await loadUploadRows(extractUploadIdsFromUnknown(logoUrl), db);
+  if (!row || row.draftId != null || row.ruleId != null) return null;
+  const isTheirs =
+    row.userId == null
+      ? await browserHoldsUploadGrant(row.id)
+      : row.userId === userId;
+  return isTheirs ? `/api/uploads/${row.id}` : null;
+}
+
 export async function linkUploadsToRule(opts: {
   ruleId: string;
   document: unknown;

@@ -305,7 +305,7 @@ describe("the place and the kind of community of a finished Rule", () => {
       origin: "https://communityrule.info",
       communityName: NAME,
       inviterEmail: owner.email,
-      agreement: { recorded: false, date: null },
+      agreement: { recorded: false, date: null, changed: false },
       summary: "We cook on Mondays.",
       document: stored.document as Record<string, unknown>,
     });

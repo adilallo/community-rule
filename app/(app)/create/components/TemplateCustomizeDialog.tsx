@@ -104,7 +104,8 @@ export function TemplateCustomizeDialog({
   onClose: () => void;
   onContinue: (_fields: TemplateCustomizeFields) => void;
 }) {
-  const { templateCustomize: copy, community } = useMessages().create;
+  const { create, logoUpload: logoWords } = useMessages();
+  const { templateCustomize: copy, community } = create;
   const placeCopy = community.communityPlace;
   const tName = useTranslation("create.community.communityName");
   const tDialogs = useTranslation("common.dialogs");
@@ -249,17 +250,17 @@ export function TemplateCustomizeDialog({
         {hideLogo ? null : (
         <div className="flex flex-col gap-[8px]">
           <InputLabel
-            label={copy.logoLabel}
+            label={logoWords.fieldLabel}
             size="s"
             tone="primary"
           />
           <LogoUpload
             layout="field"
-            label={copy.logoLabel}
+            label={logoWords.fieldLabel}
             communityName={title}
             logoUrl={state.communityAvatarUrl}
             status={logo.status}
-            hint={copy.logoHint}
+            hint={logoWords.fieldHint}
             onFile={(file) => {
               hasStartedLogoRef.current = true;
               logo.start(file);
