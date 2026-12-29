@@ -309,6 +309,17 @@ describe("Profile delete account, without a certain yes", () => {
     expect(deleteAccount).toHaveBeenLastCalledWith("user-2");
   });
 
+  test("says to try again when the same account is back", async () => {
+    const { answer, expectNothingCleared } = await pressDelete();
+    await answer(another);
+    expect(
+      await screen.findByText(messages.pages.profile.actionError),
+    ).toBeInTheDocument();
+    expect(await screen.findByText("Seed Library")).toBeInTheDocument();
+    expect(screen.queryByText(otherText)).not.toBeInTheDocument();
+    expectNothingCleared();
+  });
+
   test("shows neither account while it cannot be read which one is logged in", async () => {
     const { answer, expectNothingCleared } = await pressDelete();
     fetchAuthSession.mockResolvedValue({ user: null, failed: true });

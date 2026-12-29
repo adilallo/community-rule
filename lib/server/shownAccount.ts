@@ -4,7 +4,7 @@ import { errorJson } from "./responses";
 
 /**
  * 409 unless the request names `userId` as the account its page shows. Call it
- * before anything is written, sent or counted against a limit.
+ * before anything is written, deleted, sent or counted against a limit.
  */
 export function refuseOtherAccount(
   request: NextRequest,

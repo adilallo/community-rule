@@ -76,8 +76,7 @@ describe("calls whose error text reaches a person", () => {
     expect(url).toBe("/api/user/me");
     expect(init).toMatchObject({
       method: "DELETE",
-      headers: { "Content-Type": "application/json" },
-      body: '{"userId":"user-1"}',
+      headers: { "X-Shown-Account": "user-1" },
     });
   });
 
@@ -86,8 +85,8 @@ describe("calls whose error text reaches a person", () => {
     [401, "refused"],
     [403, "refused"],
     [429, "refused"],
-    [409, "anotherAccount"],
     [404, "unconfirmed"],
+    [409, "unconfirmed"],
     [500, "unconfirmed"],
     [502, "unconfirmed"],
     [503, "unconfirmed"],
@@ -95,6 +94,14 @@ describe("calls whose error text reaches a person", () => {
   ])("a deletion answered with %i is %s", async (status, reason) => {
     answer(status, "");
     expect(await deleteAccount("user-1")).toMatchObject({ ok: false, reason });
+  });
+
+  it("tells another account apart from other answers to a deletion", async () => {
+    answer(409, JSON.stringify({ error: { code: "other_account" } }));
+    expect(await deleteAccount("user-1")).toMatchObject({
+      ok: false,
+      reason: "anotherAccount",
+    });
   });
 
   it("does not take a lost, cut off or foreign answer for a deletion", async () => {

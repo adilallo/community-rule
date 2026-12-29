@@ -677,7 +677,10 @@ describe.skipIf(databaseUrl === "")("The upload cleanup on Postgres", () => {
     const deleteAccount = () => {
       jar = account;
       return DELETE_ACCOUNT(
-        request("DELETE", "/api/user/me", { userId }),
+        new NextRequest("https://x.test/api/user/me", {
+          method: "DELETE",
+          headers: { "X-Shown-Account": userId },
+        }),
         undefined,
       );
     };

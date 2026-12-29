@@ -45,13 +45,11 @@ beforeEach(() => {
   clearGuestRuleClaimCookieMock.mockReset();
 });
 
-const press = (body?: string, contentType = "application/json") =>
+const press = (shownAccount: string | null = "u1") =>
   DELETE(
     new NextRequest("https://x.test/api/user/me", {
       method: "DELETE",
-      ...(body === undefined
-        ? {}
-        : { headers: { "content-type": contentType }, body }),
+      headers: shownAccount === null ? {} : { "X-Shown-Account": shownAccount },
     }),
     undefined,
   );
@@ -59,14 +57,14 @@ const press = (body?: string, contentType = "application/json") =>
 describe("DELETE /api/user/me", () => {
   it("returns 503 when the database is not configured", async () => {
     isDatabaseConfiguredMock.mockReturnValue(false);
-    const res = await press('{"userId":"u1"}');
+    const res = await press();
     expect(res.status).toBe(503);
   });
 
   it("returns 401 when not signed in", async () => {
     isDatabaseConfiguredMock.mockReturnValue(true);
     getSessionUserMock.mockResolvedValue(null);
-    const res = await press('{"userId":"u1"}');
+    const res = await press();
     expect(res.status).toBe(401);
     expect(deleteAccountMock).not.toHaveBeenCalled();
   });
@@ -75,7 +73,7 @@ describe("DELETE /api/user/me", () => {
     isDatabaseConfiguredMock.mockReturnValue(true);
     getSessionUserMock.mockResolvedValue({ id: "u1", email: "a@b.c" });
     deleteAccountMock.mockResolvedValueOnce(undefined);
-    const res = await press('{"userId":"u1"}');
+    const res = await press();
     expect(res.status).toBe(200);
     expect(deleteAccountMock).toHaveBeenCalledWith({
       userId: "u1",
@@ -84,20 +82,17 @@ describe("DELETE /api/user/me", () => {
   });
 
   it.each([
-    ["another account", '{"userId":"u2"}'],
-    ["no account", "{}"],
-    ["an account that is not text", '{"userId":["u1"]}'],
-    ["nothing at all", undefined],
-    ["something that is not JSON", "u1"],
-    ["the account in a form", "userId=u1", "application/x-www-form-urlencoded"],
+    ["names another account", "u2"],
+    ["names no account", null],
+    ["leaves the name empty", ""],
   ])(
-    "deletes nothing and keeps the login when the request names %s",
-    async (_what, body?: string, contentType?: string) => {
+    "deletes nothing and keeps the login when the request %s",
+    async (_what, shownAccount) => {
       isDatabaseConfiguredMock.mockReturnValue(true);
       getSessionUserMock.mockResolvedValue({ id: "u1", email: "a@b.c" });
-      const res = await press(body, contentType);
+      const res = await press(shownAccount);
       expect(res.status).toBe(409);
-      expect((await res.json()).error.code).toBe("conflict");
+      expect((await res.json()).error.code).toBe("other_account");
       expect(deleteAccountMock).not.toHaveBeenCalled();
       expect(clearSessionCookieMock).not.toHaveBeenCalled();
       expect(clearGuestRuleClaimCookieMock).not.toHaveBeenCalled();

@@ -263,7 +263,10 @@ describe.skipIf(databaseUrl === "")("Deleting a Rule on Postgres", () => {
     DELETE_RULE(ask(`/api/rules/${id}`, "DELETE"), params(id));
   const pressDeleteAccount = (shown = owner) =>
     DELETE_ACCOUNT(
-      ask("/api/user/me", "DELETE", { userId: shown.id }),
+      new NextRequest(new URL("/api/user/me", ORIGIN), {
+        method: "DELETE",
+        headers: { "X-Shown-Account": shown.id },
+      }),
       undefined,
     );
 

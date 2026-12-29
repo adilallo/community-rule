@@ -1318,8 +1318,7 @@ export async function deleteAccount(
     const res = await fetch("/api/user/me", {
       method: "DELETE",
       credentials: "include",
-      headers: jsonHeaders,
-      body: JSON.stringify({ userId }),
+      headers: { [SHOWN_ACCOUNT_HEADER]: userId },
     });
     const data = await safeParseJsonResponse(res);
     if (res.status === 200 && (data as { ok?: unknown } | null)?.ok === true) {
@@ -1329,7 +1328,7 @@ export async function deleteAccount(
       ok: false as const,
       error: shownErrorMessage(res, data),
       reason:
-        res.status === 409
+        namesOtherAccount(data)
           ? "anotherAccount"
           : ACCOUNT_KEPT_STATUSES.includes(res.status)
             ? "refused"

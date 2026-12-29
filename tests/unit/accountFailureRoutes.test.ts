@@ -59,8 +59,7 @@ const calls = {
     deleteAccount(
       new NextRequest("https://x.test/api/user/me", {
         method: "DELETE",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ userId: "u1" }),
+        headers: { "X-Shown-Account": "u1" },
       }),
       undefined,
     ),

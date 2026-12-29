@@ -403,8 +403,6 @@ export const putDraftBodySchema = z.object({
 });
 export type CreateFlowStateValidated = z.infer<typeof createFlowStateSchema>;
 
-export const deleteAccountBodySchema = z.object({ userId: z.string() });
-
 export const magicLinkRequestBodySchema = z.object({
   email: z.string().max(EMAIL_MAX_LEN),
   next: z.string().optional(),

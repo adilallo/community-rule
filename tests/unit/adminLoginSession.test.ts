@@ -232,7 +232,10 @@ const accountActions: Array<[string, () => Promise<Response>]> = [
     "deleting the account",
     () =>
       DELETE_ACCOUNT(
-        request("DELETE", "/api/user/me", { userId: admin.id }),
+        new NextRequest("https://x.test/api/user/me", {
+          method: "DELETE",
+          headers: { "X-Shown-Account": admin.id },
+        }),
         undefined,
       ),
   ],
