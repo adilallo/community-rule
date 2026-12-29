@@ -45,6 +45,7 @@ const png = () =>
 let user: UserEvent;
 const onFinalize = vi.fn<CustomMethodCardWizardProps["onFinalize"]>();
 const onClose = vi.fn();
+const onKeep = vi.fn();
 
 const dialog = () => screen.getByRole("dialog");
 const button = (name: string | RegExp) =>
@@ -65,6 +66,7 @@ async function openSections(
       isOpen
       onClose={onClose}
       onFinalize={onFinalize}
+      onKeep={onKeep}
       initialValues={{ title: "Sharing", description: "", fieldBlocks }}
       {...props}
     />,
@@ -77,6 +79,7 @@ beforeEach(() => {
   user = userEvent.setup();
   onFinalize.mockReset();
   onClose.mockReset();
+  onKeep.mockReset();
 });
 
 afterEach(cleanup);
@@ -88,6 +91,7 @@ describe("the sections of an own value", () => {
         isOpen
         onClose={onClose}
         onFinalize={onFinalize}
+        onKeep={onKeep}
       />,
     );
     expect(button("Cancel")).toBeEnabled();

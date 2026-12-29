@@ -219,24 +219,34 @@ test("a value step returns to its row and asks about changed words", async ({
   const field = page.getByRole("dialog").getByRole("textbox");
   await expect(field).toBeFocused();
   const discard = page.getByRole("button", { name: "Discard", exact: true });
-  const keep = page.getByRole("button", { name: "Keep editing" });
-  await field.fill("Bare beds.");
-  for (const leave of [
-    () => page.getByRole("button", { name: "Back to Ecology" }).click(),
+  const keep = page.getByRole("button", { name: "Keep", exact: true });
+  const row = rows(page).nth(1);
+  for (const [words, leave] of [
+    [
+      "Bare beds.",
+      () => page.getByRole("button", { name: "Back to Ecology" }).click(),
+    ],
     // On a phone the dialog fills the screen, so nothing is outside it.
-    ...(isMobile ? [] : [() => page.mouse.click(5, 5)]),
-    () => page.goBack(),
-  ]) {
+    ...(isMobile
+      ? []
+      : ([["Late frost.", () => page.mouse.click(5, 5)]] as const)),
+    ["Dry soil.", () => page.goBack()],
+  ] as const) {
+    await field.fill(words);
     await leave();
     await keep.click();
-    await expect(discard).toHaveCount(0);
-    await expect(field).toHaveValue("Bare beds.");
+    await expect(keep).toHaveCount(0);
+    await expect(row).toBeFocused();
+    await expect(row).toContainText(words);
+    await row.click();
+    await expect(field).toHaveValue(words);
   }
+  await field.fill("Weeds.");
   await page.keyboard.press("Escape");
   await discard.click();
   await expect(rows(page)).toHaveCount(2);
-  await expect(rows(page).nth(1)).toBeFocused();
-  await expect(rows(page).nth(1)).not.toContainText("Bare beds.");
+  await expect(row).toBeFocused();
+  await expect(row).toContainText("Dry soil.");
 
   await rows(page).nth(1).click();
   await field.fill("Empty sheds.");
@@ -269,7 +279,7 @@ for (const late of [false, true]) {
       const heading = dialog.getByRole("heading", { name: "Tool care" });
       const name = dialog.getByRole("textbox").first();
       const customize = async () => {
-        await dialog.getByRole("button", { name: "More options" }).click();
+        await dialog.getByRole("button", { name: "Value options" }).click();
         await page.getByRole("menuitem", { name: "Customize" }).click();
         await expect(name).toHaveValue("Tool care");
       };
@@ -314,7 +324,7 @@ test("Back still leaves no step behind when the browser never answers", async ({
   await page.keyboard.press("Enter");
   const dialog = page.getByRole("dialog");
   const field = page.getByRole("textbox", { name: "Name the value" });
-  await dialog.getByRole("button", { name: "More options" }).click();
+  await dialog.getByRole("button", { name: "Value options" }).click();
   await page.getByRole("menuitem", { name: "Customize" }).click();
   // Next writes the history state again after a step back; the mark must stay.
   await goBackInDialog(page);
@@ -346,7 +356,7 @@ test("Back still leaves no step behind when the browser never answers", async ({
 });
 
 for (const width of [1280, 390]) {
-  test(`Back in Customize asks each time and Keep editing stays at ${width}`, async ({
+  test(`Back in Customize asks each time, and Keep goes back to the value with the words at ${width}`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height: width === 390 ? 844 : 800 });
@@ -355,26 +365,37 @@ for (const width of [1280, 390]) {
     await page.keyboard.type("Tool care");
     await page.keyboard.press("Enter");
     const dialog = page.getByRole("dialog");
-    await dialog.getByRole("button", { name: "More options" }).click();
+    await dialog.getByRole("button", { name: "Value options" }).click();
     await page.getByRole("menuitem", { name: "Customize" }).click();
     const name = page.getByRole("dialog").getByRole("textbox").first();
-    await name.fill("Tool sharing");
+    const heading = (value: string) =>
+      dialog.getByRole("heading", { name: value });
+    const customize = async () => {
+      await dialog.getByRole("button", { name: "Value options" }).click();
+      await page.getByRole("menuitem", { name: "Customize" }).click();
+    };
 
-    const keep = page.getByRole("button", { name: "Keep editing" });
-    for (let i = 0; i < 2; i += 1) {
-      await goBackInDialog(page);
-      await keep.click();
-      await expect(keep).toHaveCount(0);
-      await expect(name).toHaveValue("Tool sharing");
-    }
+    await name.fill("Tool sharing");
     await goBackInDialog(page);
     await page.getByRole("button", { name: "Discard", exact: true }).click();
     await expect(name).toHaveCount(0);
-    await expect(
-      dialog.getByRole("heading", { name: "Tool care" }),
-    ).toBeVisible();
+    await expect(heading("Tool care")).toBeVisible();
+
+    const keep = page.getByRole("button", { name: "Keep", exact: true });
+    for (const value of ["Tool sharing", "Seed sharing"]) {
+      await customize();
+      await name.fill(value);
+      await goBackInDialog(page);
+      await keep.click();
+      await expect(keep).toHaveCount(0);
+      await expect(heading(value)).toBeVisible();
+    }
     await goBackInDialog(page);
+    await keep.click();
     await expect(dialog).toHaveCount(0);
+    await expect(
+      page.getByRole("button", { name: "Seed sharing" }),
+    ).toHaveAttribute("aria-pressed", "false");
     await expect(page).toHaveURL(/\/create\/core-values/);
   });
 }

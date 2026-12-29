@@ -7,7 +7,7 @@ export const ADD_CUSTOM_FIELD_TYPE_ICONS = {
   text: "text_block",
   badges: "tags",
   upload: "image",
-  proportion: "number",
+  proportion: "percent",
 } as const satisfies Record<AddCustomFieldType, IconName>;
 
 export interface AddCustomFieldProps {

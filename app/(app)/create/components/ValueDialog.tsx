@@ -8,7 +8,6 @@
 
 import {
   memo,
-  useCallback,
   useEffect,
   useId,
   useLayoutEffect,
@@ -21,12 +20,12 @@ import HelpTip from "../../../components/controls/HelpTip";
 import Create from "../../../components/modals/Create";
 import type { CreateModalBodyProps } from "../../../components/modals/Create/CreateModalBody.types";
 import { useMessages } from "../../../contexts/MessagesContext";
-import { useAskBeforeClosing } from "../../../hooks/useAskBeforeClosing";
 import type { ModalHeaderMenuItem } from "../../../components/modals/ModalHeader/ModalHeader.types";
 import { isEarlierValueText } from "../../../../lib/create/earlierLibraryWords";
 import type { CoreValueDetailEntry } from "../types";
 import ModalTextAreaField from "./ModalTextAreaField";
 import { ValueDialogStepCard } from "./ValueDialogStepCard";
+import { useAskToKeep } from "../hooks/useAskToKeep";
 import { useCreateFlowDialogHistory } from "../hooks/useCreateFlowDialogHistory";
 import { useListPlace } from "../hooks/useListPlace";
 
@@ -44,15 +43,17 @@ export type ValueDialogProps = {
   generateDraft?: CoreValueDetailEntry;
   /** Tells words Generate draft inserted before the library changed them. */
   libraryId?: string | null;
+  /** Closes it without the changes. */
   onClose: () => void;
+  /** Closes it and keeps the changes, which stay out of the Rule. */
+  onKeep: () => void;
   onConfirm: () => void;
   onDeselect?: () => void;
-  /** The draft differs from what is saved. Turns Cancel into Save. */
+  /** The words differ from those it opened with. Turns Cancel into Save. */
   changed?: boolean;
   kebabTriggerAriaLabel?: string;
   kebabMenuAriaLabel?: string;
   kebabMenuItems?: ModalHeaderMenuItem[];
-  ariaLabel?: string;
   /** Customized field-blocks body. Replaces the meaning/signals step cards. */
   children?: ReactNode;
 };
@@ -66,13 +67,13 @@ function ValueDialogComponent({
   generateDraft,
   libraryId = null,
   onClose,
+  onKeep,
   onConfirm,
   onDeselect,
   changed = false,
   kebabTriggerAriaLabel,
   kebabMenuAriaLabel,
   kebabMenuItems,
-  ariaLabel,
   children,
 }: ValueDialogProps) {
   const m = useMessages();
@@ -107,27 +108,23 @@ function ValueDialogComponent({
     setActiveStep(step);
   };
 
-  const returnToList = useCallback(() => setActiveStep(null), []);
+  const returnToList = () => setActiveStep(null);
 
-  const dropStep = useCallback(() => {
-    if (activeStep != null && stepChanged) {
-      onDraftChange({ ...draft, [activeStep]: stepStart });
-    }
-    returnToList();
-  }, [activeStep, draft, onDraftChange, returnToList, stepChanged, stepStart]);
-
-  const { requestClose: requestStepClose, confirmDialog } = useAskBeforeClosing(
-    stepChanged,
-    dropStep,
-    {
-      title: t.discardTitle,
-      description: t.discardEditsDescription,
-      proceedText: t.discardProceed,
-      cancelText: t.discardKeepEditing,
+  const question = m.create.customRule.cardDialog.leave.value;
+  const step = useAskToKeep({
+    changed: stepChanged,
+    question,
+    onKeep: returnToList,
+    onLeave: () => {
+      if (activeStep != null && stepChanged) {
+        onDraftChange({ ...draft, [activeStep]: stepStart });
+      }
+      returnToList();
     },
-  );
+  });
+  const value = useAskToKeep({ changed, question, onKeep, onLeave: onClose });
 
-  const handleRequestClose = onStep ? requestStepClose : onClose;
+  const handleRequestClose = onStep ? step.requestClose : value.requestClose;
 
   useCreateFlowDialogHistory(isOpen, handleRequestClose);
 
@@ -209,8 +206,8 @@ function ValueDialogComponent({
     <>
       <Create
         isOpen={isOpen}
-        onClose={onClose}
-        onHeaderBack={onStep ? requestStepClose : undefined}
+        onClose={value.requestClose}
+        onHeaderBack={onStep ? step.requestClose : undefined}
         backAriaLabel={t.backToValue.replace("{value}", valueLabel)}
         section={activeStep ?? "list"}
         otherSections={useCustomBody ? undefined : others}
@@ -237,13 +234,14 @@ function ValueDialogComponent({
             ? kebabMenuItems
             : undefined
         }
-        ariaLabel={ariaLabel || valueLabel}
+        ariaLabel={valueLabel}
       >
         <div ref={bodyRef} className="contents">
           {useCustomBody ? children : shown.children}
         </div>
       </Create>
-      {confirmDialog}
+      {step.keepDialog}
+      {value.keepDialog}
     </>
   );
 }

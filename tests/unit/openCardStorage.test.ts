@@ -102,6 +102,11 @@ describe("kept words of a value", () => {
     );
   });
 
+  it("holds a changed name", () => {
+    keepValue(undefined, "trust", { ...words("first"), label: "Good faith" });
+    expect(readKeptValue(undefined, "trust")?.label).toBe("Good faith");
+  });
+
   it("counts as words of the draft, and goes with it", () => {
     expect(readCardWords()).toBe("");
     keepValue(undefined, "trust", words("first"));

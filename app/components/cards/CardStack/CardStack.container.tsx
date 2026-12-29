@@ -50,6 +50,7 @@ const CardStackContainer = memo<CardStackProps>(
     const [internalSelectedIds, setInternalSelectedIds] = useState<string[]>(
       [],
     );
+    const [cameLate] = useState(loadingLabel !== "");
     const [searchQuery, setSearchQuery] = useState("");
     const [searchOpen, setSearchOpen] = useState(false);
     const mdUp = useMediaQuery("md");
@@ -169,6 +170,7 @@ const CardStackContainer = memo<CardStackProps>(
         compactCardIds={compactCardIds}
         className={className}
         loadingLabel={loadingLabel}
+        cameLate={cameLate}
         ownCard={ownCard}
         onWriteOwnCard={onWriteOwnCard}
         deckName={deckName}

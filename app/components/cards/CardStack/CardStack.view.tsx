@@ -74,13 +74,13 @@ function LoadingTile({
     <div className={`relative w-full min-w-0 ${className}`}>
       <div className="invisible">{children}</div>
       <div
-        className={`absolute inset-0 rounded-[var(--radius-200)] border border-solid border-[var(--color-border-default-secondary)] px-[15px] pt-[18px] pb-[15px] ${
+        className={`absolute inset-0 motion-late rounded-[var(--radius-200)] border border-solid border-[var(--color-border-default-secondary)] px-[15px] pt-[18px] pb-[15px] ${
           isOwnCard ? "" : "bg-[var(--color-surface-default-secondary)]"
         }`}
       >
         {/* A line that does not fit wraps to a column out of sight, so a short
             card never shows half of one. */}
-        <div className="flex h-full animate-pulse flex-col flex-wrap content-start gap-y-[10px] overflow-hidden">
+        <div className="flex h-full motion-pulse flex-col flex-wrap content-start gap-y-[10px] overflow-hidden">
           <span className="w-full pb-[var(--space-100)]">
             <span
               className={`h-[14px] ${LOADING_BAR_CLASS} ${
@@ -112,6 +112,7 @@ export function CardStackView({
   compactCardIds,
   className,
   loadingLabel,
+  cameLate,
   ownCard,
   onWriteOwnCard,
   deckName,
@@ -170,7 +171,7 @@ export function CardStackView({
     <div
       className={`flex w-full min-w-0 flex-col gap-[var(--space-600)] ${
         expanded ? "page-measure" : ""
-      } ${className}`}
+      } ${cameLate && !isLoading ? "motion-fade" : ""} ${className}`}
       data-figma-node="19750:19149"
     >
       {loadingLabel ? (
@@ -272,8 +273,10 @@ export function CardStackView({
             {toggleLabel}
           </button>
           {isLoading ? (
-            <span className="absolute inset-x-[var(--space-400)] inset-y-0 flex animate-pulse items-center">
-              <span className={`h-[10px] w-full ${LOADING_BAR_CLASS}`} />
+            <span className="absolute inset-x-[var(--space-400)] inset-y-0 flex items-center motion-late">
+              <span
+                className={`h-[10px] w-full motion-pulse ${LOADING_BAR_CLASS}`}
+              />
             </span>
           ) : null}
         </div>

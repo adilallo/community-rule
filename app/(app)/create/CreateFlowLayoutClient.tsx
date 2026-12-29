@@ -1901,6 +1901,7 @@ function CreateFlowLayoutContent({
                   buttonType="filled"
                   palette="default"
                   size="medium"
+                  className="not-active:not-hover:motion-change!"
                   aria-describedby={footerMessageId}
                   disabled={
                     isPublishing ||

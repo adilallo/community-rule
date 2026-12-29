@@ -351,6 +351,161 @@ for (const viewport of windows) {
   });
 }
 
+/** An agreement of the community's own with a name, a text and one section of choices, left open in that section. */
+async function writeClosingUp(page: Page, press: Press) {
+  await openDeck(page, press);
+  await press(
+    page,
+    page.getByRole("button", { name: "Write one", exact: true }),
+  );
+  const field = (name: string) =>
+    dialogOf(page).getByRole("textbox", { name, exact: true });
+  await field("Name this agreement").fill("Closing up");
+  await field("What does your community do?").fill(
+    "The last person out locks the door and texts the group chat.",
+  );
+  await press(page, button(page, "Add your own section"));
+  await press(page, button(page, "Choices"));
+  await field("Name this section").fill("Who can lock up");
+  for (const choice of ["Any member", "Key holders"]) {
+    await press(page, button(page, "Add a choice"));
+    await field("Add a choice").fill(choice);
+    await field("Add a choice").press("Enter");
+    await expect(button(page, choice)).toHaveAttribute("aria-pressed", "true");
+  }
+}
+
+for (const { viewport, side, width, text, section, line, last } of [
+  {
+    viewport: { width: 1280, height: 800 },
+    side: 24,
+    width: 512,
+    text: 112,
+    section: 392,
+    line: { left: 11, top: 488, height: 30 },
+    last: 542,
+  },
+  {
+    viewport: { width: 390, height: 844 },
+    side: 20,
+    width: 350,
+    text: 144,
+    section: 424,
+    line: { left: 4.5, top: 520, height: 38 },
+    last: 582,
+  },
+]) {
+  test.describe(`the community's own agreement at ${viewport.width}`, () => {
+    test.use({ viewport });
+
+    test("its fields, rows and buttons keep their places", async ({ page }) => {
+      await writeClosingUp(page, byMouse);
+      await button(page, "Done").click();
+      const row = button(page, "Who can lock up");
+      await expect(row).toBeFocused();
+      await expect(row).toHaveAccessibleDescription(
+        "Finished. Any member, Key holders",
+      );
+      await expect(button(page, "Generate draft")).toHaveCount(0);
+
+      const dialog = (await dialogOf(page).boundingBox())!;
+      const place = async (target: Locator) => {
+        const box = (await target.boundingBox())!;
+        return [box.x - dialog.x, box.y - dialog.y, box.width, box.height].map(
+          Math.round,
+        );
+      };
+      const field = (name: string) =>
+        dialogOf(page).getByRole("textbox", { name, exact: true });
+      // From the left, from the top, width and height.
+      expect
+        .soft(
+          await place(
+            dialogOf(page).getByRole("heading", { name: "Your own agreement" }),
+          ),
+          "title",
+        )
+        .toEqual([side, 72, width, 36]);
+      expect
+        .soft(await place(field("Name this agreement")), "name")
+        .toEqual([side, 160, width, 44]);
+      expect
+        .soft(await place(field("What does your community do?")), "text")
+        .toEqual([side, 256, width, text]);
+      expect
+        .soft(await place(row), "section")
+        .toEqual([side, section, width, 72]);
+      const more = (await button(page, "Add a summary line").boundingBox())!;
+      // The plus stands on the margin, so the button hangs over it.
+      expect
+        .soft(more.x - dialog.x, "summary line, left")
+        .toBeCloseTo(line.left, 1);
+      expect
+        .soft(Math.round(more.y - dialog.y), "summary line, top")
+        .toBe(line.top);
+      expect
+        .soft(Math.round(more.height), "summary line, height")
+        .toBe(line.height);
+      expect
+        .soft(await place(button(page, "Add your own section")), "last row")
+        .toEqual([side, last, width, 68]);
+
+      const add = (await button(page, "Add to Rule").boundingBox())!;
+      expect.soft(add.height, "Add to Rule").toBe(38);
+      expect
+        .soft(dialog.x + dialog.width - add.x - add.width, "its right edge")
+        .toBeCloseTo(side, 0);
+      expect
+        .soft(dialog.y + dialog.height - add.y - add.height, "under it")
+        .toBeCloseTo(side, 0);
+      expect
+        .soft(Math.round(dialog.height), "dialog")
+        .toBe(viewport.width === 1280 ? 696 : 844);
+    });
+  });
+}
+
+test.describe("a choice on a phone", () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test("one tap leaves it out, the next takes it back", async ({
+    page,
+    hasTouch,
+  }) => {
+    const byTap: Press = (_page, target) =>
+      hasTouch ? target.tap() : target.click();
+    await writeClosingUp(page, byTap);
+    const member = button(page, "Any member");
+    const holders = button(page, "Key holders");
+    const tap = async (isPicked: boolean) => {
+      await byTap(page, holders);
+      await expect(holders).toHaveAttribute("aria-pressed", String(isPicked));
+      await expect(member).toHaveAttribute("aria-pressed", "true");
+    };
+
+    const [first, second] = [
+      (await member.boundingBox())!,
+      (await holders.boundingBox())!,
+    ];
+    expect(Math.round(first.x)).toBe(20);
+    expect(Math.round(first.height)).toBe(30);
+    expect(Math.round(second.x - first.x - first.width)).toBe(8);
+
+    await tap(false);
+    expect(await holders.boundingBox()).toEqual(second);
+    await tap(true);
+    expect(await holders.boundingBox()).toEqual(second);
+    await tap(false);
+
+    await byTap(page, button(page, "Done"));
+    const row = button(page, "Who can lock up");
+    await expect(row).toHaveAccessibleDescription("Finished. Any member");
+    await byTap(page, row);
+    await expect(member).toHaveAttribute("aria-pressed", "true");
+    await expect(holders).toHaveCount(0);
+  });
+});
+
 test.describe("a section at its 8,000 characters", () => {
   test.use({ viewport: { width: 1280, height: 800 } });
 

@@ -1,6 +1,7 @@
 import type { CustomMethodCardFieldBlock } from "./customMethodCardFieldBlocks";
 import { DECK_IDS, type DeckId } from "./deckTypes";
 import {
+  idsThatTakeTheNewId,
   resolveCoreValueId,
   resolveMethodId,
   type ResolvedMethodId,
@@ -28,19 +29,6 @@ function rowsOf(value: unknown): StoredRow[] {
 
 function textOf(value: unknown): string {
   return typeof value === "string" ? value.trim() : "";
-}
-
-/** Ids whose card or value already goes by its new id, or is the first to get it. */
-function idsThatTakeTheNewId(
-  ids: readonly string[],
-  newIdOf: (_id: string) => string | null,
-): Set<string> {
-  const takenBy = new Map<string, string>();
-  for (const id of ids) {
-    const next = newIdOf(id);
-    if (next && (next === id || !takenBy.has(next))) takenBy.set(next, id);
-  }
-  return new Set(takenBy.values());
 }
 
 /**

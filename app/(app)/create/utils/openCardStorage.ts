@@ -9,12 +9,14 @@ const OPEN_CARD_KEY = "create-flow-open-card";
 /** Words a person closed a card on and chose to keep. They live as long as the draft, in this browser only. */
 const KEPT_CARDS_KEY = "create-flow-kept-cards";
 
-/** The same for a value, when Undo brings back words that were not saved. */
+/** The same for a value the Rule holds. */
 const KEPT_VALUES_KEY = "create-flow-kept-values";
 
 type KeptCard = { ruleId?: string; copy: MethodCardWorkingCopy };
 
 export type KeptValueWords = {
+  /** Missing on words kept before a name could be kept too. */
+  label?: string;
   details: CoreValueDetailEntry;
   blocks: CustomMethodCardFieldBlock[] | null;
 };

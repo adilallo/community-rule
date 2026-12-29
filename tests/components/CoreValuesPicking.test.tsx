@@ -203,6 +203,28 @@ describe("Write a value", () => {
     return screen.findByRole("dialog");
   }
 
+  it("puts a value left with Keep in the list, not picked", async () => {
+    openValues();
+    const dialog = await write("Tool care");
+    await userEvent.click(
+      within(dialog).getByRole("button", { name: MEANING_ROW }),
+    );
+    await userEvent.type(
+      within(dialog).getByRole("textbox"),
+      "We mend what we borrow",
+    );
+    await userEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    await userEvent.keyboard("{Escape}");
+    await userEvent.click(await screen.findByRole("button", { name: "Keep" }));
+    expect(
+      await screen.findByRole("button", { name: "Tool care", pressed: false }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("0 of 6 picked")).toBeInTheDocument();
+    expect(await openValue("Tool care")).toHaveTextContent(
+      "We mend what we borrow",
+    );
+  });
+
   it("opens the value dialog with the typed name and picks it first", async () => {
     openValues({ selectedCoreValueIds: ["accountability"] });
     const dialog = await write("Rest");
@@ -409,9 +431,9 @@ describe("After the dialog", () => {
     openValues({ selectedCoreValueIds: ["accountability"] });
     const dialog = await openValue("Accountability");
     await userEvent.click(
-      within(dialog).getByRole("button", { name: "More options" }),
+      within(dialog).getByRole("button", { name: "Value options" }),
     );
-    await userEvent.click(screen.getByRole("menuitem", { name: "Duplicate" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Make a copy" }));
     expect(savedPicks()).toEqual(["accountability"]);
     await userEvent.click(
       await screen.findByRole("button", { name: "Add to Rule" }),
@@ -545,10 +567,15 @@ describe("Undo after Deselect", () => {
     const opened = await openValue("Rest");
     expect(within(opened).getByText("We stop on Mondays.")).toBeInTheDocument();
     await press("Close");
-    await userEvent.click(
-      await screen.findByRole("button", { name: "Keep editing" }),
+    await userEvent.click(await screen.findByRole("button", { name: "Keep" }));
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
     );
-    expect(within(opened).getByText("We stop on Mondays.")).toBeInTheDocument();
+    expect(storedDraft().coreValueDetailsByChipId.own.meaning).toBe(
+      "We stop on Sundays.",
+    );
+    const again = await openValue("Rest");
+    expect(within(again).getByText("We stop on Mondays.")).toBeInTheDocument();
     await press("Save");
     await waitFor(() =>
       expect(storedDraft().coreValueDetailsByChipId.own.meaning).toBe(
@@ -866,25 +893,48 @@ describe("Value steps", () => {
     await waitFor(() => expect(savedMeaning()).toBe("Something else."));
   });
 
-  it("asks when the back arrow or browser Back leaves a changed step, and keeps the words on Keep editing", async () => {
-    const dialog = await changeMeaning();
-    for (const leave of [
+  it.each([
+    [
+      "the back arrow",
       () =>
         userEvent.click(
-          within(dialog).getByRole("button", { name: "Back to Accountability" }),
+          screen.getByRole("button", { name: "Back to Accountability" }),
         ),
+    ],
+    [
+      "browser Back",
       async () => {
         fireEvent.popState(window);
       },
-    ]) {
+    ],
+  ])(
+    "asks when %s leaves a changed step, and goes back to the rows with the words on Keep",
+    async (_way, leave) => {
+      const dialog = await changeMeaning();
       await leave();
       await userEvent.click(
-        await screen.findByRole("button", { name: "Keep editing" }),
+        await screen.findByRole("button", { name: "Keep" }),
       );
-      expect(within(dialog).getByRole("textbox")).toHaveValue("Something else.");
-      // Back is listened for again a frame after the answer.
-      await new Promise((resolve) => setTimeout(resolve, 50));
-    }
+      expect(
+        within(dialog).getByRole("button", { name: MEANING_ROW }),
+      ).toBeInTheDocument();
+      expect(within(dialog).getByText("Something else.")).toBeInTheDocument();
+      expect(savedMeaning()).toBe("We own up.");
+    },
+  );
+
+  it("drops only the step's words on Discard", async () => {
+    const dialog = await changeMeaning();
+    await userEvent.click(
+      screen.getByRole("button", { name: "Back to Accountability" }),
+    );
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Discard" }),
+    );
+    expect(within(dialog).getByText("We own up.")).toBeInTheDocument();
+    expect(
+      within(dialog).getByRole("button", { name: "Cancel" }),
+    ).toBeInTheDocument();
   });
 
   it("draws a back arrow in the place of Close only on a step", async () => {

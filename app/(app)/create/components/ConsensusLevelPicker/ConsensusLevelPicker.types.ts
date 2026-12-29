@@ -9,6 +9,8 @@ export interface ConsensusLevelPickerProps {
   canBeEmpty?: boolean;
   /** Lazy consensus: the picker says how many objections stop a proposal. */
   silenceCountsAsYes?: boolean;
+  /** Beside the number, for an agreement that counts something other than members. */
+  unit?: string;
   /** How many people the example has. */
   people?: number;
   className?: string;

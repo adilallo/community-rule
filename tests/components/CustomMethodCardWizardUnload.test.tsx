@@ -19,6 +19,9 @@ describe("CustomMethodCardWizard — Enter in the name", () => {
         onFinalize={() => {
           /* noop */
         }}
+        onKeep={() => {
+          /* noop */
+        }}
       />,
     );
     const name = await screen.findByRole("textbox");
@@ -48,6 +51,9 @@ describe("CustomMethodCardWizard — tab close guard", () => {
         onFinalize={() => {
           /* noop */
         }}
+        onKeep={() => {
+          /* noop */
+        }}
       />,
     );
     await screen.findByRole("textbox");
@@ -62,6 +68,9 @@ describe("CustomMethodCardWizard — tab close guard", () => {
           /* noop */
         }}
         onFinalize={() => {
+          /* noop */
+        }}
+        onKeep={() => {
           /* noop */
         }}
       />,

@@ -1,6 +1,7 @@
 "use client";
 
 import { memo, useId } from "react";
+import Icon from "../../../../components/asset/icon";
 import Button from "../../../../components/buttons/Button";
 import InlineTextButton from "../../../../components/buttons/InlineTextButton";
 import AddCustomField from "../../../../components/controls/AddCustomField";
@@ -9,7 +10,10 @@ import type { CreateProps } from "../../../../components/modals/Create/Create.ty
 import { useMessages } from "../../../../contexts/MessagesContext";
 import type { CustomMethodCardFieldBlock } from "../../../../../lib/create/customMethodCardFieldBlocks";
 import { changeMethodCardPart } from "../../../../../lib/create/methodCardWorkingCopy";
-import { methodCardPartTitle } from "../../../../../lib/create/methodCardPartRows";
+import {
+  methodCardPartTitle,
+  openPartTitle,
+} from "../../../../../lib/create/methodCardPartRows";
 import { CardPartRow } from "../CardPartRow";
 import { WholeWords } from "../WholeWords";
 import {
@@ -77,37 +81,34 @@ function CardHeader({
   );
 }
 
-function Rows({
-  words,
+function PartRows({
   rows,
-  canAddPart,
   onOpenPart,
+}: Pick<MethodCardEditorViewProps, "rows" | "onOpenPart">) {
+  return rows.map(({ partId, ...row }) => (
+    <CardPartRow
+      key={partId}
+      id={partRowId(partId)}
+      {...row}
+      onClick={() => onOpenPart(partId)}
+    />
+  ));
+}
+
+function AddPartRow({
+  words,
+  canAddPart,
   onOpenPickKind,
-}: Pick<
-  MethodCardEditorViewProps,
-  "words" | "rows" | "canAddPart" | "onOpenPart" | "onOpenPickKind"
->) {
-  return (
-    <div className="flex shrink-0 flex-col gap-[var(--space-200)]">
-      {rows.map(({ partId, ...row }) => (
-        <CardPartRow
-          key={partId}
-          id={partRowId(partId)}
-          {...row}
-          onClick={() => onOpenPart(partId)}
-        />
-      ))}
-      {canAddPart ? (
-        <CardPartRow
-          kind="add"
-          id={ADD_PART_ROW_ID}
-          title={words.addSection.title}
-          line={words.addSection.hint}
-          onClick={onOpenPickKind}
-        />
-      ) : null}
-    </div>
-  );
+}: Pick<MethodCardEditorViewProps, "words" | "canAddPart" | "onOpenPickKind">) {
+  return canAddPart ? (
+    <CardPartRow
+      kind="add"
+      id={ADD_PART_ROW_ID}
+      title={words.addSection.title}
+      line={words.addSection.hint}
+      onClick={onOpenPickKind}
+    />
+  ) : null;
 }
 
 function SummaryField({
@@ -138,15 +139,16 @@ type BodyProps = Omit<MethodCardEditorViewProps, "bodyRef">;
 
 /** A card the community wrote itself: a name, one text and any sections after it. */
 function OneTextForm(props: BodyProps) {
-  const { words, copy, showsSummary, onChange, onAddSummary } = props;
+  const { words, copy, rows, showsSummary, onChange, onAddSummary } = props;
   const { canSave, changed, inRule, onSave } = props;
   const { partHelp } = useMessages().create.customRule;
   const [text] = copy.addedParts;
   return (
-    <div className="flex shrink-0 flex-col gap-[var(--space-500)] max-md:flex-1">
+    <div className="flex shrink-0 flex-col gap-[var(--space-600)] max-md:flex-1">
       <MethodCardLineField
         label={words.ownCard.name}
         tip={partHelp.card.name}
+        placeholder={words.ownCard.namePlaceholder}
         value={copy.name}
         maxLength={CUSTOM_METHOD_CARD_WIZARD_MAX_FIELD_CHARS}
         onChange={(name) => onChange((current) => ({ ...current, name }))}
@@ -168,6 +170,11 @@ function OneTextForm(props: BodyProps) {
           }
         />
       ) : null}
+      {rows.length > 0 ? (
+        <div className="flex shrink-0 flex-col gap-[var(--space-200)]">
+          <PartRows {...props} />
+        </div>
+      ) : null}
       {showsSummary ? (
         <SummaryField
           copy={copy}
@@ -178,13 +185,20 @@ function OneTextForm(props: BodyProps) {
         <Button
           buttonType="ghost"
           size="small"
-          className="-ml-[var(--space-250)] self-start"
+          // The padding and the space inside the icon, so the plus itself is on the margin.
+          className="-ml-[13px] self-start max-md:button-m max-md:-ml-[15.5px]"
           onClick={onAddSummary}
+          leadingIcon={
+            <Icon
+              name="add"
+              className="text-[color:var(--color-content-default-brand-primary)]"
+            />
+          }
         >
           {words.ownCard.addSummary}
         </Button>
       )}
-      <Rows {...props} />
+      <AddPartRow {...props} />
     </div>
   );
 }
@@ -193,7 +207,10 @@ function CardList(props: BodyProps) {
   const { words, libraryNote, alternative } = props;
   return (
     <>
-      <Rows {...props} />
+      <div className="flex shrink-0 flex-col gap-[var(--space-200)]">
+        <PartRows {...props} />
+        <AddPartRow {...props} />
+      </div>
       {libraryNote ? (
         <p className={NOTE_CLASS}>
           {libraryNote === "changed"
@@ -287,16 +304,20 @@ function MethodCardEditorViewComponent({
   bodyRef,
   ...props
 }: MethodCardEditorViewProps) {
-  const { words, place, copy, opened, isOneText, inRule } = props;
+  const { words, place, copy, isOneText, inRule } = props;
   const titleId = useId();
   const inList = place.view === "list";
-  const cardTitle = isOneText
-    ? (inRule && opened.name) || words.ownCard.title
-    : copy.name;
+  const cardTitle =
+    isOneText && !copy.name.trim() ? words.ownCard.title : copy.name;
+  const draftSaved = (
+    <span role="status" className={`${NOTE_CLASS} empty:absolute`}>
+      {props.draftSaved ? words.draftSaved : null}
+    </span>
+  );
 
   const listDialog: Partial<CreateProps> = {
     ...(isOneText
-      ? { title: cardTitle }
+      ? { title: words.ownCard.title }
       : {
           ariaLabelledBy: titleId,
           headerContent: (
@@ -331,12 +352,20 @@ function MethodCardEditorViewComponent({
             </Button>
           ),
         }
-      : {}),
+      : isOneText
+        ? { startContent: draftSaved }
+        : {}),
   };
 
+  const openAdded =
+    place.view === "part"
+      ? copy.addedParts.find((part) => part.id === place.partId)
+      : undefined;
   const heading =
     place.view === "part"
-      ? methodCardPartTitle(copy, place.partId, words)
+      ? openAdded
+        ? openPartTitle(openAdded, words.addSection)
+        : methodCardPartTitle(copy, place.partId, words)
       : place.view === "name"
         ? words.nameView.title
         : words.addSection.pickTitle;
@@ -348,20 +377,16 @@ function MethodCardEditorViewComponent({
     ),
     onHeaderBack: props.onBack,
     backAriaLabel: words.backTo.replace("{card}", cardTitle),
-    showNextButton: Boolean(props.onNext),
-    nextButtonText: words.nextSection,
-    onNext: props.onNext,
-    showCancelButton: place.view !== "pickKind",
+    showNextButton: place.view !== "pickKind",
+    nextButtonText: props.onNext ? words.nextSection : words.done,
+    onNext: props.onNext ?? props.onBack,
+    showCancelButton: Boolean(props.onNext),
     cancelButtonText: words.done,
     onCancel: props.onBack,
     showRemoveButton: Boolean(props.onRemovePart),
     removeButtonText: words.addSection.remove,
     onRemove: props.onRemovePart,
-    startContent: (
-      <span role="status" className={`${NOTE_CLASS} empty:absolute`}>
-        {props.draftSaved ? words.draftSaved : null}
-      </span>
-    ),
+    startContent: draftSaved,
   };
 
   return (

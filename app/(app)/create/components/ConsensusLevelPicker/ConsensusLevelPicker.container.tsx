@@ -40,6 +40,7 @@ const ConsensusLevelPickerContainer = memo<ConsensusLevelPickerProps>(
     onChange,
     canBeEmpty,
     silenceCountsAsYes = false,
+    unit,
     people = 12,
     className = "",
   }) => {
@@ -239,7 +240,8 @@ const ConsensusLevelPickerContainer = memo<ConsensusLevelPickerProps>(
         fieldLabel={copy.field.label}
         fieldTip={partHelp.decisionApproaches.consensusLevel}
         fieldUnit={
-          silenceCountsAsYes ? copy.field.ofAsked : copy.field.ofVoters
+          unit ??
+          (silenceCountsAsYes ? copy.field.ofAsked : copy.field.ofVoters)
         }
         fieldLine={mayBeEmpty ? copy.field.rangeOrEmpty : copy.field.range}
         fieldId={fieldId}

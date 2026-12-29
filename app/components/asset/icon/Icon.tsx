@@ -32,6 +32,7 @@ import NumberIcon from "./number.svg";
 import Numeric1CircleIcon from "./numeric-1-circle.svg";
 import Numeric2CircleIcon from "./numeric-2-circle.svg";
 import Numeric3CircleIcon from "./numeric-3-circle.svg";
+import PercentIcon from "./percent.svg";
 import PictureAsPdfIcon from "./picture_as_pdf.svg";
 import PrintIcon from "./print.svg";
 import PublishIcon from "./publish.svg";
@@ -73,6 +74,7 @@ export const ICON_NAME_OPTIONS = [
   "numeric_1_circle",
   "numeric_2_circle",
   "numeric_3_circle",
+  "percent",
   "picture_as_pdf",
   "print",
   "publish",
@@ -122,6 +124,7 @@ const iconMap: Record<IconName, SvgComponent> = {
   numeric_1_circle: Numeric1CircleIcon,
   numeric_2_circle: Numeric2CircleIcon,
   numeric_3_circle: Numeric3CircleIcon,
+  percent: PercentIcon,
   picture_as_pdf: PictureAsPdfIcon,
   print: PrintIcon,
   publish: PublishIcon,

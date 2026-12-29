@@ -10,6 +10,7 @@ import { buildPublishPayload } from "../../lib/create/buildPublishPayload";
 import {
   addCoreValueToDraft,
   deselectCoreValueInDraft,
+  keepCoreValueInDraft,
   putBackCoreValueInDraft,
 } from "../../lib/create/coreValueChipFacet";
 import {
@@ -537,6 +538,28 @@ describe("a Rule stored before its lines and headings were printed as today", ()
     },
   );
 
+  it("is no edit when its values are in another order than people see them", () => {
+    const values = [
+      { id: "trust", label: "Trust" },
+      { id: "ecology", label: "Ecology" },
+      { id: "tool-care", label: "Tool care" },
+      { id: "consent", label: "Consent" },
+    ];
+    const rule = finished({
+      ...ownState,
+      selectedCoreValueIds: values.map(({ id }) => id),
+      coreValuesChipsSnapshot: values.map((value) => ({
+        ...value,
+        state: "selected",
+      })),
+    });
+    expect(isUntouched(rule)).toBe(true);
+    expect(save(rule).document).toMatchObject(rule.document);
+    expect(rule.document.coreValues).toMatchObject(
+      values.map(({ label }) => ({ label })),
+    );
+  });
+
   it("is no edit when its cards are in another order than the library's", () => {
     const { methodSelections } = own.document as {
       methodSelections: Record<string, unknown[]>;
@@ -1022,24 +1045,36 @@ describe("added sections of what is not in the Rule", () => {
   const inDocument = ({ document }: Rule) =>
     document.customMethodCardFieldBlocksById as Record<string, unknown>;
 
-  it("stay out with a value that was taken out, and come with it when it is added", () => {
-    expect(
-      takenOut.customMethodCardFieldBlocksById?.["tools-first"],
-    ).toHaveLength(2);
-    const without = finished(takenOut);
-    expect(Object.keys(inDocument(without))).toEqual(["shed-board"]);
-    expect(JSON.stringify(without)).not.toContain("shed-plan.pdf");
+  const words = {
+    label: "Tools first",
+    details: { meaning: "", signals: "" },
+    blocks: [...sections],
+  };
+  const onlyKept = {
+    ...ownState,
+    ...keepCoreValueInDraft(ownState, "tools-first", words),
+  };
 
-    const added = {
-      ...takenOut,
-      ...addCoreValueToDraft(takenOut, {
-        id: "tools-first",
-        label: "Tools first",
-        details: { meaning: "", signals: "" },
-      }),
-    };
-    expect(inDocument(finished(added))["tools-first"]).toEqual(sections);
-  });
+  it.each([
+    ["taken out", takenOut],
+    ["only kept", onlyKept],
+  ])(
+    "stay out with a value that was %s, and come with it when it is added",
+    (_, value) => {
+      expect(
+        value.customMethodCardFieldBlocksById?.["tools-first"],
+      ).toHaveLength(2);
+      const without = finished(value);
+      expect(Object.keys(inDocument(without))).toEqual(["shed-board"]);
+      expect(JSON.stringify(without)).not.toContain("shed-plan.pdf");
+
+      const added = {
+        ...value,
+        ...addCoreValueToDraft(value, "tools-first", words),
+      };
+      expect(inDocument(finished(added))["tools-first"]).toEqual(sections);
+    },
+  );
 
   it("stay out with an agreement of one's own that is not picked, and come with it when it is", () => {
     const { selectedCommunicationMethodIds, ...unpicked } = ownState;

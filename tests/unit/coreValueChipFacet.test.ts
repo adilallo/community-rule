@@ -2,11 +2,14 @@ import { describe, expect, it } from "vitest";
 import {
   addCoreValueToDraft,
   deselectCoreValueInDraft,
+  keepCoreValueInDraft,
   putBackCoreValueInDraft,
 } from "../../lib/create/coreValueChipFacet";
+import type { CustomMethodCardFieldBlock } from "../../lib/create/customMethodCardFieldBlocks";
 import type { CreateFlowState } from "../../app/(app)/create/types";
 
 const details = { meaning: "We act on it.", signals: "We stop." };
+const words = (label: string) => ({ label, details, blocks: null });
 
 const draft: CreateFlowState = {
   selectedCoreValueIds: ["trust"],
@@ -19,9 +22,7 @@ const draft: CreateFlowState = {
 
 describe("addCoreValueToDraft", () => {
   it("saves the pick, its chip and its words together", () => {
-    expect(
-      addCoreValueToDraft(draft, { id: "care", label: "Care", details }),
-    ).toEqual({
+    expect(addCoreValueToDraft(draft, "care", words("Care"))).toEqual({
       selectedCoreValueIds: ["care", "trust"],
       coreValuesChipsSnapshot: [
         { id: "care", label: "Care", state: "selected" },
@@ -35,11 +36,7 @@ describe("addCoreValueToDraft", () => {
   });
 
   it("puts a value the person wrote first in the list", () => {
-    const patch = addCoreValueToDraft(draft, {
-      id: "own-1",
-      label: "Rest",
-      details,
-    });
+    const patch = addCoreValueToDraft(draft, "own-1", words("Rest"));
     expect(patch?.coreValuesChipsSnapshot?.map((row) => row.label)).toEqual([
       "Rest",
       "Care",
@@ -49,11 +46,11 @@ describe("addCoreValueToDraft", () => {
   });
 
   it("adds the first value to a draft with no values yet", () => {
-    expect(
-      addCoreValueToDraft({}, { id: "care", label: "Care", details }),
-    ).toEqual({
+    expect(addCoreValueToDraft({}, "care", words("Care"))).toEqual({
       selectedCoreValueIds: ["care"],
-      coreValuesChipsSnapshot: [{ id: "care", label: "Care", state: "selected" }],
+      coreValuesChipsSnapshot: [
+        { id: "care", label: "Care", state: "selected" },
+      ],
       coreValueDetailsByChipId: { care: details },
     });
   });
@@ -61,7 +58,8 @@ describe("addCoreValueToDraft", () => {
   it("saves new words on a picked value without moving or repeating it", () => {
     const patch = addCoreValueToDraft(
       { ...draft, selectedCoreValueIds: ["trust", "care"] },
-      { id: "care", label: "Care", details },
+      "care",
+      words("Care"),
     );
     expect(patch?.selectedCoreValueIds).toEqual(["trust", "care"]);
     expect(patch?.coreValuesChipsSnapshot).toHaveLength(2);
@@ -72,19 +70,55 @@ describe("addCoreValueToDraft", () => {
     const full: CreateFlowState = {
       selectedCoreValueIds: ["a", "b", "c", "d", "e", "f"],
     };
+    expect(addCoreValueToDraft(full, "g", words("G"))).toBeNull();
     expect(
-      addCoreValueToDraft(full, { id: "g", label: "G", details }),
-    ).toBeNull();
-    expect(
-      addCoreValueToDraft(full, { id: "f", label: "F", details })
-        ?.coreValueDetailsByChipId,
+      addCoreValueToDraft(full, "f", words("F"))?.coreValueDetailsByChipId,
     ).toEqual({ f: details });
   });
 
   it("does not change the draft it was given", () => {
     const before = structuredClone(draft);
-    addCoreValueToDraft(draft, { id: "care", label: "Care", details });
+    addCoreValueToDraft(draft, "care", words("Care"));
     expect(draft).toEqual(before);
+  });
+});
+
+describe("keepCoreValueInDraft", () => {
+  it("puts a value the person wrote first in the list, not picked", () => {
+    expect(keepCoreValueInDraft(draft, "own-1", words("Rest"))).toEqual({
+      coreValuesChipsSnapshot: [
+        { id: "own-1", label: "Rest", state: "unselected" },
+        ...draft.coreValuesChipsSnapshot!,
+      ],
+      coreValueDetailsByChipId: {
+        ...draft.coreValueDetailsByChipId,
+        "own-1": details,
+      },
+    });
+  });
+
+  it("keeps the words and sections of a library value in its place", () => {
+    const blocks: CustomMethodCardFieldBlock[] = [
+      { kind: "text", id: "t", blockTitle: "Where", placeholderText: "Here" },
+    ];
+    const patch = keepCoreValueInDraft(draft, "care", {
+      ...words("Care"),
+      blocks,
+    });
+    expect(patch.coreValuesChipsSnapshot).toEqual(
+      draft.coreValuesChipsSnapshot,
+    );
+    expect(patch.coreValueDetailsByChipId?.care).toEqual(details);
+    expect(patch.customMethodCardFieldBlocksById).toEqual({ care: blocks });
+  });
+
+  it("keeps words when six are picked", () => {
+    const full: CreateFlowState = {
+      selectedCoreValueIds: ["a", "b", "c", "d", "e", "f"],
+    };
+    const patch = keepCoreValueInDraft(full, "g", words("G"));
+    expect(patch.coreValueDetailsByChipId).toEqual({ g: details });
+    expect(patch).not.toHaveProperty("selectedCoreValueIds");
   });
 });
 
@@ -119,7 +153,7 @@ describe("Deselect and Undo", () => {
   }
 
   const pick = (id: string) => (state: CreateFlowState) =>
-    addCoreValueToDraft(state, { id, label: id.toUpperCase(), details });
+    addCoreValueToDraft(state, id, words(id.toUpperCase()));
 
   it.each([
     ["a", true],

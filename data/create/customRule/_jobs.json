@@ -240,12 +240,18 @@
         "general-meeting",
         "modified-consensus",
         "majority-rule"
+      ],
+      "roles": [
+        "elected-board-of-directors"
       ]
     },
     "workersCoop": {
       "big": [
         "modified-consensus",
         "general-meeting"
+      ],
+      "roles": [
+        "elected-board-of-directors"
       ]
     },
     "dao": {
@@ -293,7 +299,10 @@
   },
   "kindDefaultWhen": {
     "nonprofit": {
-      "minSize": "thirteenToOneHundred"
+      "minSize": "thirteenToOneHundred",
+      "jobs": [
+        "big"
+      ]
     }
   },
   "sizeDefaults": {
@@ -630,11 +639,11 @@
           "priority": 1,
           "everyRuleHas": true
         },
-        "elected-board-of-directors": {
+        "delegated-decision-making": {
           "job": "roles",
           "priority": 1
         },
-        "delegated-decision-making": {
+        "elected-board-of-directors": {
           "job": "roles",
           "priority": 2
         },

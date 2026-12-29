@@ -20,8 +20,21 @@ describe("CoreValuesSelectScreen", () => {
     vi.clearAllMocks();
   });
 
-  async function discardPendingValue() {
-    fireEvent.click(await screen.findByRole("button", { name: "Discard" }));
+  const KEEP_QUESTION = "Keep your changes to this value?";
+
+  /** Changes the meaning of Accessibility and closes it. */
+  async function leaveChangedValue() {
+    await openValueDialog();
+    await editMeaningInOpenDialog("Changed meaning");
+    fireEvent.keyDown(document, { key: "Escape" });
+    return screen.findByRole("dialog", { name: KEEP_QUESTION });
+  }
+
+  async function answer(question: HTMLElement, name: "Keep" | "Discard") {
+    fireEvent.click(within(question).getByRole("button", { name }));
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
   }
 
   async function openValueDialog(label = "Accessibility") {
@@ -98,12 +111,12 @@ describe("CoreValuesSelectScreen", () => {
     expect(
       within(dialog).queryByRole("button", { name: "Remove" }),
     ).not.toBeInTheDocument();
-    fireEvent.click(within(dialog).getByRole("button", { name: "More options" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Value options" }));
     expect(
       screen.getByRole("menuitem", { name: "Customize" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("menuitem", { name: "Duplicate" }),
+      screen.getByRole("menuitem", { name: "Make a copy" }),
     ).toBeInTheDocument();
     expect(
       screen.queryByRole("menuitem", { name: "Remove" }),
@@ -250,25 +263,18 @@ describe("CoreValuesSelectScreen", () => {
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     });
     expect(
-      screen.queryByRole("button", { name: "Keep editing" }),
-    ).not.toBeInTheDocument();
-    expect(
       screen.getByRole("button", { name: "Accessibility", pressed: false }),
     ).toBeInTheDocument();
   });
 
-  it("asks to discard when closing a pending value after an edit", async () => {
+  it("asks whether to keep a changed value, and forgets the words on Discard", async () => {
     renderWithProviders(<CoreValuesSelectScreen />);
-    fireEvent.click(screen.getByText("Accessibility"));
-    await editMeaningInOpenDialog("Changed meaning");
-    fireEvent.keyDown(document, { key: "Escape" });
-    expect(
-      await screen.findByRole("button", { name: "Keep editing" }),
-    ).toBeInTheDocument();
-    await discardPendingValue();
-    await waitFor(() => {
-      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    });
+    const question = await leaveChangedValue();
+    expect(question).toHaveTextContent(
+      "What you wrote stays in this value. It does not go in your Rule until you add or save the value.",
+    );
+    await answer(question, "Discard");
+    expect(await openValueDialog()).not.toHaveTextContent("Changed meaning");
   });
 
   it("does not block tab close when a pending value is unchanged", async () => {
@@ -284,16 +290,24 @@ describe("CoreValuesSelectScreen", () => {
     expect(dispatchBeforeUnload()).toBe(true);
   });
 
-  it("keeps the pending value modal open when Keep editing is chosen", async () => {
+  it("keeps the words of a changed value on Keep, out of the Rule", async () => {
     renderWithProviders(<CoreValuesSelectScreen />);
-    fireEvent.click(screen.getByText("Accessibility"));
-    await editMeaningInOpenDialog("Changed meaning");
-    fireEvent.keyDown(document, { key: "Escape" });
-    fireEvent.click(await screen.findByRole("button", { name: "Keep editing" }));
-    const dialog = await screen.findByRole("dialog");
+    await answer(await leaveChangedValue(), "Keep");
+    expect(screen.getByText("0 of 6 picked")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Accessibility", pressed: false }),
+    ).toBeInTheDocument();
+
+    const dialog = await openValueDialog();
+    expect(within(dialog).getByText("Changed meaning")).toBeInTheDocument();
     expect(
       within(dialog).getByRole("button", { name: ADD_TO_RULE }),
     ).toBeInTheDocument();
+
+    fireEvent.keyDown(document, { key: "Escape" });
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
   });
 
   it("keeps a value with empty meaning and signals when Add to Rule is clicked", async () => {
@@ -335,7 +349,7 @@ describe("CoreValuesSelectScreen", () => {
       within(editing).queryByRole("button", { name: "Remove" }),
     ).not.toBeInTheDocument();
     fireEvent.click(
-      within(editing).getByRole("button", { name: "More options" }),
+      within(editing).getByRole("button", { name: "Value options" }),
     );
     expect(
       screen.queryByRole("menuitem", { name: "Remove" }),
@@ -344,7 +358,7 @@ describe("CoreValuesSelectScreen", () => {
       screen.getByRole("menuitem", { name: "Customize" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("menuitem", { name: "Duplicate" }),
+      screen.getByRole("menuitem", { name: "Make a copy" }),
     ).toBeInTheDocument();
   });
 
@@ -368,7 +382,7 @@ describe("CoreValuesSelectScreen", () => {
     renderWithProviders(<CoreValuesSelectScreen />);
     const dialog = await openValueDialog();
     fireEvent.click(
-      within(dialog).getByRole("button", { name: "More options" }),
+      within(dialog).getByRole("button", { name: "Value options" }),
     );
     fireEvent.click(screen.getByRole("menuitem", { name: "Customize" }));
 
@@ -398,7 +412,7 @@ describe("CoreValuesSelectScreen", () => {
     fireEvent.click(screen.getByText("Accessibility"));
     const editing = await screen.findByRole("dialog");
     fireEvent.click(
-      within(editing).getByRole("button", { name: "More options" }),
+      within(editing).getByRole("button", { name: "Value options" }),
     );
     fireEvent.click(screen.getByRole("menuitem", { name: "Customize" }));
     expect(await screen.findByRole("textbox", { name: CUSTOMIZE_NAME })).toBeInTheDocument();
@@ -419,7 +433,7 @@ describe("CoreValuesSelectScreen", () => {
     renderWithProviders(<CoreValuesSelectScreen />);
     const dialog = await openValueDialog();
     fireEvent.click(
-      within(dialog).getByRole("button", { name: "More options" }),
+      within(dialog).getByRole("button", { name: "Value options" }),
     );
     fireEvent.click(screen.getByRole("menuitem", { name: "Customize" }));
     expect(
@@ -437,11 +451,44 @@ describe("CoreValuesSelectScreen", () => {
     ).toBeInTheDocument();
   });
 
+  it.each([
+    ["Keep", "Open doors"],
+    ["Discard", "Accessibility"],
+  ] as const)(
+    "%s on a changed Customize goes back to the value as %s",
+    async (choice, label) => {
+      renderWithProviders(<CoreValuesSelectScreen />);
+      const dialog = await openValueDialog();
+      fireEvent.click(
+        within(dialog).getByRole("button", { name: "Value options" }),
+      );
+      fireEvent.click(screen.getByRole("menuitem", { name: "Customize" }));
+      fireEvent.change(
+        await screen.findByRole("textbox", { name: CUSTOMIZE_NAME }),
+        { target: { value: "Open doors" } },
+      );
+      fireEvent.keyDown(document, { key: "Escape" });
+      fireEvent.click(
+        within(
+          await screen.findByRole("dialog", { name: KEEP_QUESTION }),
+        ).getByRole("button", { name: choice }),
+      );
+      expect(
+        await screen.findByRole("heading", { name: label }),
+      ).toBeInTheDocument();
+      expect(
+        within(screen.getByRole("dialog")).getByRole("button", {
+          name: ADD_TO_RULE,
+        }),
+      ).toBeInTheDocument();
+    },
+  );
+
   it("Customize Finalize shows reordered fields in the value modal", async () => {
     renderWithProviders(<CoreValuesSelectScreen />);
     const dialog = await openValueDialog();
     fireEvent.click(
-      within(dialog).getByRole("button", { name: "More options" }),
+      within(dialog).getByRole("button", { name: "Value options" }),
     );
     fireEvent.click(screen.getByRole("menuitem", { name: "Customize" }));
 
@@ -477,7 +524,7 @@ describe("CoreValuesSelectScreen", () => {
     renderWithProviders(<CoreValuesSelectScreen />);
     const dialog = await openValueDialog();
     fireEvent.click(
-      within(dialog).getByRole("button", { name: "More options" }),
+      within(dialog).getByRole("button", { name: "Value options" }),
     );
     fireEvent.click(screen.getByRole("menuitem", { name: "Customize" }));
     fireEvent.click(await screen.findByRole("button", { name: "Next" }));

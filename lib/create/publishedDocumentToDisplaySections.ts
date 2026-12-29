@@ -9,6 +9,7 @@ import {
   PUBLISH_FALLBACK_OVERVIEW_CATEGORY,
   parseDocumentSectionsForDisplay,
 } from "./documentSections";
+import { idsThatTakeTheNewId, resolveCoreValueId } from "./idAliases";
 import { resolveMethodPresetIdFromLabel } from "./methodPresetFromLabel";
 import {
   communicationPresetFor,
@@ -29,6 +30,7 @@ import {
   sectionFromDecision,
   sectionFromMembership,
 } from "./ruleSectionsFromMethodSelections";
+import { inValuesStepOrder } from "./savedCoreValues";
 import {
   templateCategoryToGroupKey,
   type TemplateFacetGroupKey,
@@ -209,12 +211,20 @@ function sectionFromStoredCoreValues(
   customFieldBlocksById?: Record<string, CustomMethodCardFieldBlock[]>,
 ): CommunityRuleSection | null {
   if (!Array.isArray(raw) || raw.length === 0) return null;
-  const entries: CommunityRuleEntry[] = [];
+  const values: Array<{ id: string; label: string; entry: CommunityRuleEntry }> =
+    [];
+  // Any other value becomes the community's own once the Rule is saved again,
+  // and would then change its place.
+  const libraryIds = idsThatTakeTheNewId(
+    raw.map((row) => nonEmptyTrimmed(row?.chipId) ?? ""),
+    resolveCoreValueId,
+  );
   for (const row of raw) {
     if (!row || typeof row !== "object") continue;
     const o = row as Record<string, unknown>;
     const label = nonEmptyTrimmed(o.label);
     if (!label) continue;
+    const id = nonEmptyTrimmed(o.chipId) ?? "";
     const meaning =
       typeof o.meaning === "string" ? o.meaning.trim() : "";
     const signals =
@@ -223,18 +233,23 @@ function sectionFromStoredCoreValues(
       typeof o.chipId === "string"
         ? customFieldBlocksById?.[o.chipId]
         : undefined;
-    entries.push(
-      valueEntry(
+    values.push({
+      id: (libraryIds.has(id) && resolveCoreValueId(id)) || "",
+      label,
+      entry: valueEntry(
         label,
         meaning,
         signals,
         // Customize saves meaning and signals here too, so they would print twice.
         savedBlocks?.filter((block) => !isValueOwnSectionId(block.id)),
       ),
-    );
+    });
   }
-  if (entries.length === 0) return null;
-  return { categoryName: CAT_VALUES, entries };
+  if (values.length === 0) return null;
+  return {
+    categoryName: CAT_VALUES,
+    entries: inValuesStepOrder(values).map(({ entry }) => entry),
+  };
 }
 
 function parseMethodSelectionsLoose(
