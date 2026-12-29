@@ -12,6 +12,7 @@ import type { CommunityRuleSection } from "../../type/CommunityRule";
 import ModalHeader from "../../modals/ModalHeader";
 import CreateModalBody from "../../modals/Create/CreateModalBody.container";
 import CreateModalFrame from "../../modals/Create/CreateModalFrame.container";
+import { FadeOnClose } from "../../modals/Create/FadeOnClose";
 import { useCreateModalA11y } from "../../modals/Create/useCreateModalA11y";
 import { useTranslation } from "../../../contexts/MessagesContext";
 
@@ -100,13 +101,13 @@ export function TeamRuleFullOverlay({
     <>
       {/* useCreateModalA11y takes Tab stops from the dialog's parent. Without
           this box that is the page, and focus lands behind the Rule. */}
-      <div className="section-tint fixed inset-0 z-[9998] overflow-y-auto [--section-surface:var(--color-surface-invert-brand-primary)]">
+      <div className="motion-dialog fixed inset-0 z-[9998] overflow-y-auto before:fixed before:inset-0 before:-z-10 before:bg-[var(--color-surface-invert-brand-primary)]">
         <div
           ref={dialogRef}
           role="dialog"
           aria-modal="true"
           aria-labelledby={titleId}
-          className="flex min-h-full flex-col tall:h-full tall:overflow-hidden"
+          className="section-tint flex min-h-full flex-col [--section-surface:var(--color-surface-invert-brand-primary)] tall:h-full tall:overflow-hidden"
         >
           <div className="relative z-[21] shrink-0 md:section-header-band">
             <div className="page-container flex items-center justify-between gap-[var(--space-300)] py-[var(--space-300)] md:py-[var(--space-400)]">
@@ -157,6 +158,7 @@ export function TeamRuleFullOverlay({
             </div>
           ) : null}
         </div>
+        <FadeOnClose />
       </div>
       <MakeACopyDialog
         isOpen={copyEmail !== null}

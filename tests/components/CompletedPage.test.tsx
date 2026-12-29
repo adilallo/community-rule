@@ -348,6 +348,55 @@ describe("CompletedScreen", () => {
     });
   });
 
+  it.each([
+    [{ ruleId: "rule-owned", share: "1" }, 1],
+    [{ ruleId: "rule-owned" }, 0],
+  ])(
+    "opens Share for %o %i times, once the Rule is here",
+    async (query, times) => {
+      const openShare = vi.fn(() =>
+        expect(
+          sessionStorage.getItem(CREATE_FLOW_LAST_PUBLISHED_KEY),
+        ).toContain("rule-owned"),
+      );
+      fetchPublishedRuleDetail.mockResolvedValue({
+        viewerIsOwner: true,
+        rule: { ...storedRuleFixture, id: "rule-owned" },
+      });
+      mockSearchParams(query);
+      render(
+        <CompletedNoticeContext.Provider
+          value={{ showNotice: vi.fn(), openShare }}
+        >
+          <CompletedScreen />
+        </CompletedNoticeContext.Provider>,
+      );
+      await screen.findByRole("heading", { name: storedRuleFixture.title });
+      expect(openShare).toHaveBeenCalledTimes(times);
+    },
+  );
+
+  it("deletes what Share kept when this person cannot edit the Rule", async () => {
+    localStorage.setItem("createFlow.keptShare", "{}");
+    const openShare = vi.fn();
+    fetchPublishedRuleDetail.mockResolvedValue({
+      viewerIsOwner: false,
+      rule: { ...storedRuleFixture, id: "rule-owned" },
+    });
+    mockSearchParams({ ruleId: "rule-owned", share: "1" });
+    render(
+      <CompletedNoticeContext.Provider
+        value={{ showNotice: vi.fn(), openShare }}
+      >
+        <CompletedScreen />
+      </CompletedNoticeContext.Provider>,
+    );
+    await waitFor(() =>
+      expect(localStorage.getItem("createFlow.keptShare")).toBeNull(),
+    );
+    expect(openShare).not.toHaveBeenCalled();
+  });
+
   it("shows the guest claim hint in the Rule column above Values", () => {
     sessionStorage.setItem(
       CREATE_FLOW_LAST_PUBLISHED_KEY,
@@ -695,7 +744,9 @@ describe("CompletedScreen", () => {
       agreement: { recorded: true, date: "25 April 2027", how: null },
     });
     render(
-      <CompletedNoticeContext.Provider value={{ showNotice }}>
+      <CompletedNoticeContext.Provider
+        value={{ showNotice, openShare: vi.fn() }}
+      >
         <CompletedScreen />
       </CompletedNoticeContext.Provider>,
     );

@@ -42,7 +42,7 @@ function ZineCardView({
     <Link
       href={href}
       data-figma-node="22137:893478"
-      className={`relative flex min-h-[240px] w-full bg-[var(--zine-card)] shadow-[0_0_15px_rgb(0_8_51/10%)] outline-none after:pointer-events-none after:absolute after:inset-0 after:border after:border-black/16 focus-visible:shadow-[var(--shadow-focus-default)] ${
+      className={`relative flex min-h-[240px] w-full bg-[var(--zine-card)] shadow-[var(--shadow-minimal-shadow)] outline-none after:pointer-events-none after:absolute after:inset-0 after:border after:border-black/16 focus-visible:shadow-[var(--shadow-focus-default)] ${
         lightWords
           ? "text-[var(--color-gray-000)]"
           : "text-[var(--color-content-invert-brand-navy)]"

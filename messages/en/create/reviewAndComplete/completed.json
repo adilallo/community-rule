@@ -34,7 +34,6 @@
   "shareNoRuleTitle": "Nothing to share yet",
   "shareNoRuleDescription": "Open this page from your profile after you finish, or finish a Rule first.",
   "shareLinkCopiedTitle": "Link copied",
-  "shareLinkCopiedDescription": "Paste the link anywhere to share your Rule.",
   "shareCopyFailedTitle": "Could not copy link",
   "shareCopyFailedDescription": "Copy the address from your browser bar, or try again.",
   "shareSlackFallbackTitle": "Link copied",

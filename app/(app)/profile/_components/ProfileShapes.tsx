@@ -2,7 +2,7 @@ const BAR_CLASS =
   "max-w-full shrink-0 bg-[var(--color-border-default-tertiary)] rounded-[var(--radius-200)]";
 
 /** A fast answer comes before the shapes do. */
-const WAIT_CLASS = "motion-fade [animation-delay:200ms]";
+const WAIT_CLASS = "motion-fade [animation-delay:var(--motion-late)]";
 
 /** Holds still after five seconds. */
 const BREATH_CLASS =
@@ -21,14 +21,12 @@ export function ProfileHeadingShapes() {
     <div
       aria-hidden="true"
       data-testid="profile-shapes"
-      className={`flex flex-col gap-1 lg:min-h-[98px] lg:justify-center lg:gap-[var(--space-200)] ${WAIT_CLASS}`}
+      className={`flex flex-col gap-1 md:gap-2 lg:min-h-[98px] lg:justify-center ${WAIT_CLASS}`}
     >
       <div
-        className={`flex h-[var(--text-x-small-heading--line-height)] items-center md:h-[var(--text-medium-heading--line-height)] lg:h-[var(--text-x-large-heading--line-height)] ${BREATH_CLASS}`}
+        className={`flex h-[var(--text-medium-heading--line-height)] items-center md:h-[var(--text-x-large-heading--line-height)] ${BREATH_CLASS}`}
       >
-        <div
-          className={`h-5 w-[170px] md:h-6 md:w-[220px] lg:h-8 lg:w-[280px] ${BAR_CLASS}`}
-        />
+        <div className={`h-6 w-[220px] md:h-8 md:w-[280px] ${BAR_CLASS}`} />
       </div>
       <div
         className={`flex h-[var(--text-small-paragraph--line-height)] items-center md:h-[var(--text-medium-paragraph--line-height)] ${BREATH_CLASS}`}
@@ -59,12 +57,11 @@ export function ProfileRuleShapes() {
       className={`rule-m w-full bg-[var(--color-surface-default-secondary)] md:rule-l ${WAIT_CLASS}`}
     >
       <div className={`flex flex-col gap-[var(--rule-gap)] ${BREATH_CLASS}`}>
-        <div className="flex min-h-[var(--rule-header)] items-stretch border-b border-transparent">
-          <div className="flex shrink-0 items-center p-[var(--rule-mark-pad)]">
-            <div className="size-[var(--rule-mark)] rounded-full bg-[var(--color-border-default-tertiary)]" />
-          </div>
-          <div className="flex min-w-0 flex-1 items-center border-l border-transparent p-[var(--rule-title-pad)]">
-            <div className={`h-5 w-[220px] md:h-7 ${BAR_CLASS}`} />
+        <div className="flex items-center gap-[var(--rule-mark-space)] border-b border-transparent pb-[var(--rule-mark-space)]">
+          <div className="size-[var(--rule-mark)] shrink-0 rounded-full bg-[var(--color-border-default-tertiary)]" />
+          <div className="border-l border-transparent" />
+          <div className="min-w-0 flex-1">
+            <div className={`h-5 w-[220px] ${BAR_CLASS}`} />
           </div>
         </div>
         <div className="flex flex-col gap-[var(--rule-links-space)]">

@@ -17,7 +17,7 @@ export function SendAgainButton({
       // Not `disabled`: pressing it starts the wait, and focus would be lost.
       aria-disabled={waiting}
       onClick={waiting ? undefined : onClick}
-      className={`self-start rounded-[var(--radius-100)] text-small-paragraph text-[var(--color-content-default-tertiary)] underline outline-none focus-visible:shadow-[var(--shadow-focus-default)] ${
+      className={`motion-fade self-start rounded-[var(--radius-100)] text-small-paragraph text-[var(--color-content-default-tertiary)] underline outline-none focus-visible:shadow-[var(--shadow-focus-default)] ${
         waiting
           ? "cursor-default opacity-40"
           : "cursor-pointer hover:opacity-90"

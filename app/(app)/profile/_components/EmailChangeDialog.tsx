@@ -132,12 +132,10 @@ export function EmailChangeDialog({
       <ModalFooter
         showNextButton
         nextButtonText={
-          sent
-            ? t("emailChangeConfirmationClose")
-            : busy
-              ? tLogin("sending")
-              : t("emailChangeSubmit")
+          sent ? t("emailChangeConfirmationClose") : t("emailChangeSubmit")
         }
+        nextButtonLoading={busy && !sent}
+        nextButtonLoadingText={sent ? undefined : tLogin("sending")}
         nextButtonForm={EMAIL_CHANGE_FORM_ID}
       />
     </CreateModalFrame>

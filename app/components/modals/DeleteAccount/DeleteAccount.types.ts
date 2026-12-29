@@ -62,6 +62,7 @@ export type DeleteAccountViewProps = {
   titleId: string;
   rulesHeadingId: string;
   copy: DeleteAccountCopy;
+  workingText: string;
   understood: boolean;
   onUnderstoodChange: (_checked: boolean) => void;
 };

@@ -1,5 +1,6 @@
 import { clearPendingKeepRuleLogin } from "../../../../lib/create/pendingKeepRuleLogin";
 import { clearLastPublishedRule } from "../../../../lib/create/lastPublishedRule";
+import { forgetKeptShare } from "../../../../lib/create/keptShare";
 import { clearCreateFlowPersistedDrafts } from "./clearCreateFlowPersistedDrafts";
 import { LAST_LOGIN_EMAIL_KEY } from "./lastLoginEmail";
 
@@ -8,13 +9,14 @@ const LEGACY_DRAFT_KEY = "create-flow-draft";
 
 /**
  * Drop every Rule the browser is holding: the anonymous draft, last finished
- * Rule, keep-this-rule prompt, the address last typed at Log in, and leftover
+ * Rule, keep-this-rule prompt, what Share kept for a login, the address last typed at Log in, and leftover
  * pre-anonymous keys. Does not `DELETE /api/drafts/me`. Call after Log out and Delete account.
  */
 export function clearBrowserRuleData(): void {
   clearCreateFlowPersistedDrafts();
   clearLastPublishedRule();
   clearPendingKeepRuleLogin();
+  forgetKeptShare();
   if (typeof window === "undefined") return;
   try {
     window.localStorage.removeItem(LEGACY_LIVE_KEY);

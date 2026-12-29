@@ -47,10 +47,11 @@ vi.mock("next/dynamic", () => {
   };
 });
 
-// Mock window.matchMedia for media query tests
+// Mock window.matchMedia for media query tests. Not a `vi.fn`, which
+// `vi.restoreAllMocks` would leave without an answer.
 Object.defineProperty(window, "matchMedia", {
   writable: true,
-  value: vi.fn().mockImplementation((query: string) => {
+  value: (query: string) => {
     // Parse the media query to determine if it matches
     const minWidthMatch = query.match(/min-width:\s*(\d+)px/);
     const maxWidthMatch = query.match(/max-width:\s*(\d+)px/);
@@ -77,7 +78,7 @@ Object.defineProperty(window, "matchMedia", {
       removeEventListener: vi.fn(),
       dispatchEvent: vi.fn(),
     };
-  }),
+  },
 });
 
 // MSW for API integration tests (mock fetch)

@@ -393,6 +393,9 @@ export function isDirectTemplateReviewEntry(
 /** `/create/completed?celebrate=1` — post-publish toast; set only after **initial** POST publish, not PATCH updates. */
 export const CREATE_FLOW_COMPLETED_CELEBRATE_QUERY = "celebrate" as const;
 export const CREATE_FLOW_COMPLETED_CELEBRATE_VALUE = "1" as const;
+/** Opens Share again on the finished Rule, after a login it asked for. */
+export const CREATE_FLOW_COMPLETED_SHARE_QUERY = "share" as const;
+export const CREATE_FLOW_COMPLETED_SHARE_VALUE = "1" as const;
 
 /** `/create/completed?saved=1`: an edit was saved without sending invitations. */
 export const CREATE_FLOW_COMPLETED_SAVED_QUERY = "saved" as const;

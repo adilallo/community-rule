@@ -5,13 +5,12 @@ import Button from "../../../components/buttons/Button";
 import NoRules from "../../../components/cards/NoRules";
 import Rule from "../../../components/cards/Rule";
 import List from "../../../components/layout/List";
-import type { ListItem, ListSize } from "../../../components/layout/List";
+import type { ListItem } from "../../../components/layout/List";
 import Dialog from "../../../components/modals/Dialog";
 import DeleteAccount, {
   type DeleteAccountListStatus,
 } from "../../../components/modals/DeleteAccount";
 import Alert from "../../../components/modals/Alert";
-import HeaderLockup from "../../../components/type/HeaderLockup";
 import { useTranslation } from "../../../contexts/MessagesContext";
 import type { CreateFlowState } from "../../create/types";
 import { createCompletedPath } from "../../create/utils/createFlowPaths";
@@ -74,10 +73,6 @@ export type ProfilePageViewProps = {
   hadRule: boolean;
   /** Whether the kit page is on. Without it nothing here names the kit. */
   hasKit: boolean;
-  /** `true` at `lg` (1024px)+ — welcome uses {@link HeaderLockup} size `L` per `21962:17220`. */
-  profileLgUp: boolean;
-  /** `m` = {@link List} M; `l` = List L at `xl` per Figma `22143:900256`. */
-  profileListSize: Extract<ListSize, "m" | "l">;
   rules: MyPublishedRule[];
   /** True only after `fetchMyPublishedRules` succeeds. Dismissing the warning does not set this. */
   rulesLoaded: boolean;
@@ -141,14 +136,19 @@ export type ProfilePageViewProps = {
   onStartNewCustomRule: () => void;
 };
 
+/** Figma `25206:93086`, `26720:72537`, `26720:72963`. */
+const profileTitleClass =
+  "font-bricolage-grotesque text-medium-heading text-[color:var(--color-content-default-primary)] md:text-x-large-heading";
+
+const profileHeaderClass =
+  "py-3 md:sticky md:top-0 md:z-10 md:bg-[var(--color-surface-default-primary)]";
+
 /** Figma `25206:92806`, `25206:93086`: one size at every width. */
 const profileSectionHeadingClass =
   "font-bricolage-grotesque text-x-small-heading text-[color:var(--color-content-default-primary)]";
 
 export type ProfilePageSignedOutViewProps = {
   onSignIn: () => void;
-  /** `min-width: 1024px` — welcome uses {@link HeaderLockup} `L` per Figma `21962:17220`. */
-  profileLgUp: boolean;
 };
 
 /** Profile when the session could not be read. */
@@ -158,10 +158,7 @@ export function ProfilePageFailedView({ onRetry }: { onRetry: () => void }) {
   return (
     <div className={profileShellClass}>
       <div className="page-container flex flex-col gap-1 pt-5 pb-8 lg:pt-[47px]">
-        <h1
-          id={PROFILE_TITLE_ID}
-          className="font-bricolage-grotesque text-x-small-heading text-[var(--color-content-default-primary)] md:text-medium-heading lg:text-x-large-heading"
-        >
+        <h1 id={PROFILE_TITLE_ID} className={profileTitleClass}>
           {t("pageTitle")}
         </h1>
       </div>
@@ -181,11 +178,10 @@ export function ProfilePageFailedView({ onRetry }: { onRetry: () => void }) {
 
 /**
  * Signed-out profile: same shell as {@link ProfilePageView}
- * (Figma mobile `22143:900762`, md `22143:900534`, lg `21962:17220` via {@link HeaderLockup}).
+ * (Figma mobile `22143:900762`, md `22143:900534`, lg `21962:17220`).
  */
 export function ProfilePageSignedOutView({
   onSignIn,
-  profileLgUp,
 }: ProfilePageSignedOutViewProps) {
   const t = useTranslation("pages.profile");
 
@@ -194,28 +190,10 @@ export function ProfilePageSignedOutView({
       <div
         className={`page-container flex flex-col gap-8 pt-8 pb-8 md:pt-2 lg:gap-10 lg:pt-6 ${PROFILE_CONTENT_FADE_CLASS}`}
       >
-        <header
-          className={
-            profileLgUp
-              ? "sticky top-0 z-10 bg-[var(--color-surface-default-primary)]"
-              : "flex flex-col gap-1 py-3 md:sticky md:top-0 md:z-10 md:bg-[var(--color-surface-default-primary)]"
-          }
-        >
-          {profileLgUp ? (
-            <HeaderLockup
-              titleId={PROFILE_TITLE_ID}
-              title={t("signInPrompt")}
-              size="L"
-              justification="left"
-            />
-          ) : (
-            <h1
-              id={PROFILE_TITLE_ID}
-              className="font-bricolage-grotesque text-x-small-heading text-[var(--color-content-default-primary)] md:text-medium-heading"
-            >
-              {t("signInPrompt")}
-            </h1>
-          )}
+        <header className={profileHeaderClass}>
+          <h1 id={PROFILE_TITLE_ID} className={profileTitleClass}>
+            {t("signInPrompt")}
+          </h1>
         </header>
         <Button
           type="button"
@@ -235,15 +213,13 @@ export function ProfilePageSignedOutView({
 /**
  * Figma: phone `25032:88248` / empty `25032:88410` (320–639);
  * several Rules `25206:93086`; belong-to phone `25219:136704` and desktop `25219:136446`;
- * desktop empty `25032:88574`; `xl` list + section type `22143:900247` (`List` L `21844:4405`).
+ * desktop empty `25032:88574`.
  */
 export function ProfilePageView({
   waitingFor = null,
   greeting,
   hadRule,
   hasKit,
-  profileLgUp,
-  profileListSize,
   rules,
   rulesLoaded,
   rulesError,
@@ -299,6 +275,7 @@ export function ProfilePageView({
   onStartNewCustomRule,
 }: ProfilePageViewProps) {
   const t = useTranslation("pages.profile");
+  const tButtons = useTranslation("common.buttons");
   const ownedRules = useMemo(
     () => rules.filter((rule) => rule.role === "owner"),
     [rules],
@@ -415,15 +392,9 @@ export function ProfilePageView({
     <>
       <div className={profileShellClass}>
         <div className="page-container flex flex-col gap-8 pt-8 pb-8 md:pt-2 lg:gap-10 lg:pt-6">
-          <header
-            className={
-              profileLgUp
-                ? "lg:sticky lg:top-0 lg:z-10 lg:bg-[var(--color-surface-default-primary)]"
-                : "py-3 md:sticky md:top-0 md:z-10 md:bg-[var(--color-surface-default-primary)]"
-            }
-          >
+          <header className={profileHeaderClass}>
             {waitingFor ? (
-              <div className={profileLgUp ? "py-3" : undefined}>
+              <>
                 <h1 id={PROFILE_TITLE_ID} className="sr-only">
                   {t("pageTitle")}
                 </h1>
@@ -431,26 +402,16 @@ export function ProfilePageView({
                   {t("loadingStatus")}
                 </p>
                 <ProfileHeadingShapes />
-              </div>
-            ) : profileLgUp ? (
-              <HeaderLockup
-                titleId={PROFILE_TITLE_ID}
-                title={welcomeTitle}
-                description={welcomeBody}
-                size="L"
-                justification="left"
-                className={`${PROFILE_CONTENT_FADE_CLASS} ${welcomeBody ? "min-h-[122px] justify-center" : ""}`.trimEnd()}
-              />
+              </>
             ) : (
-              <div className={`flex flex-col gap-1 ${PROFILE_CONTENT_FADE_CLASS}`}>
-                <h1
-                  id={PROFILE_TITLE_ID}
-                  className="font-bricolage-grotesque text-x-small-heading text-[var(--color-content-default-primary)] md:text-medium-heading"
-                >
+              <div
+                className={`flex flex-col gap-1 md:gap-2 ${PROFILE_CONTENT_FADE_CLASS} ${welcomeBody ? "lg:min-h-[98px] lg:justify-center" : ""}`.trimEnd()}
+              >
+                <h1 id={PROFILE_TITLE_ID} className={profileTitleClass}>
                   {welcomeTitle}
                 </h1>
                 {welcomeBody ? (
-                  <p className="max-w-[640px] text-small-paragraph text-[var(--color-content-default-tertiary)] md:text-medium-paragraph">
+                  <p className="measure-medium text-small-paragraph text-[var(--color-content-default-tertiary)] md:text-medium-paragraph">
                     {welcomeBody}
                   </p>
                 ) : null}
@@ -644,7 +605,6 @@ export function ProfilePageView({
                   >
                     <List
                       items={profileOptionsItems}
-                      size={profileListSize}
                       topDivider
                       leadingIcon="edit"
                     />
@@ -705,7 +665,8 @@ export function ProfilePageView({
         cancelButtonText={t("deleteRuleCancel")}
         nextButtonText={t("deleteRuleConfirmCta")}
         danger
-        nextButtonDisabled={ruleDeleteBusy}
+        nextButtonLoading={ruleDeleteBusy}
+        nextButtonLoadingText={tButtons("deleting")}
         error={ruleDeleteError}
         onCancel={onCloseDeleteRule}
         onNext={onConfirmDeleteRule}
@@ -721,7 +682,8 @@ export function ProfilePageView({
         cancelButtonText={t("deleteDraftCancel")}
         nextButtonText={t("deleteDraftConfirmCta")}
         danger
-        nextButtonDisabled={draftDeleteBusy}
+        nextButtonLoading={draftDeleteBusy}
+        nextButtonLoadingText={tButtons("deleting")}
         error={draftDeleteError}
         onCancel={onCloseDeleteDraft}
         onNext={onConfirmDeleteDraft}

@@ -28,6 +28,7 @@ import {
 import { copiedNameNotice } from "../../../../../lib/create/copiedNameNotice";
 import { communityLogoUrl } from "../../../../../lib/create/communityLogoUrl";
 import { formatInviteLastChanged } from "../../../../../lib/create/inviteLastChanged";
+import { forgetKeptShare } from "../../../../../lib/create/keptShare";
 import { ruleSurfaceColor } from "../../../../../lib/create/previewSurfaceColor";
 import { parsePublishedDocumentForCommunityRuleDisplay } from "../../../../../lib/create/publishedDocumentToDisplaySections";
 import {
@@ -50,6 +51,8 @@ import {
   CREATE_FLOW_COMPLETED_CELEBRATE_VALUE,
   CREATE_FLOW_COMPLETED_SAVED_QUERY,
   CREATE_FLOW_COMPLETED_SAVED_VALUE,
+  CREATE_FLOW_COMPLETED_SHARE_QUERY,
+  CREATE_FLOW_COMPLETED_SHARE_VALUE,
   CREATE_FLOW_MANAGE_STAKEHOLDERS_QUERY,
   CREATE_FLOW_MANAGE_STAKEHOLDERS_VALUE,
   CREATE_FLOW_REVIEW_RETURN_QUERY_KEY,
@@ -79,6 +82,9 @@ export function CompletedScreen() {
   const savedInUrl =
     searchParams.get(CREATE_FLOW_COMPLETED_SAVED_QUERY) ===
     CREATE_FLOW_COMPLETED_SAVED_VALUE;
+  const shareInUrl =
+    searchParams.get(CREATE_FLOW_COMPLETED_SHARE_QUERY) ===
+    CREATE_FLOW_COMPLETED_SHARE_VALUE;
   const copiedInUrl =
     searchParams.get(CREATE_FLOW_COPIED_QUERY) === CREATE_FLOW_COPIED_VALUE;
   const m = useMessages();
@@ -98,7 +104,7 @@ export function CompletedScreen() {
   const [showCelebrateToast] = useState(celebrateInUrl);
   const [showCopiedReady] = useState(copiedInUrl);
   const [showSavedToast] = useState(savedInUrl);
-  const { showNotice } = useCompletedNotice();
+  const { showNotice, openShare } = useCompletedNotice();
 
   const headerTitle = rule?.title ?? "";
   const headerDescription = rule?.summary?.trim() || undefined;
@@ -150,16 +156,18 @@ export function CompletedScreen() {
         parsePublishedDocumentForCommunityRuleDisplay(loaded.document)
           .length === 0
       ) {
+        if (shareInUrl) forgetKeptShare();
         router.replace(`/rules/${encodeURIComponent(ruleIdParam)}`);
         return;
       }
       writeLastPublishedRule(loaded);
+      if (shareInUrl) openShare();
       window.history.replaceState(null, "", "/create/completed");
     })();
     return () => {
       cancelled = true;
     };
-  }, [ruleIdParam, router]);
+  }, [openShare, ruleIdParam, router, shareInUrl]);
 
   useEffect(() => {
     if (!celebrateInUrl && !copiedInUrl) return;

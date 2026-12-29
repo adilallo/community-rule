@@ -142,6 +142,8 @@ A save link carries a random **`draftSave`** id beside `?syncDraft=1`, and the b
 
 The link's own copy of the draft goes into the account when it is opened, unless the account already holds **another** draft ([`linkDraftOutcome`](../lib/server/loginLinkDraft.ts)). `/login/confirm` then asks with **Keep my draft** or **Use the draft from the link**. Loading that page only reads. Either button sends the save of the account's draft that was on screen, and [`verify`](../app/api/auth/magic-link/verify/route.ts) asks again, without spending the link or logging anyone in, if that draft was saved since. If that draft is gone, neither button saves anything: the page comes back and says that **Continue** saves the link's draft. **Keep my draft** logs in and opens Profile.
 
+When a login has ended while Share is open, the login link goes to **`/create/completed?ruleId=…&share=1`**, which opens Share again. What the owner typed or was asked waits in **`localStorage`** ([`keptShare`](../lib/create/keptShare.ts)), never in the link or on the server, because it holds other people's addresses. It comes back once, to the same owner on the same Rule, and nothing is sent until they press again. Logging out, closing Share, finishing the change, another account and 60 minutes each delete it. The 60 minutes count from when it was stored, also after a reload and without an answer from the server, but only an open page can delete it: a closed browser does so on the next visit, and what is older than 60 minutes never comes back.
+
 See the [API reference](api.md) for confirmation, guest claims and draft access.
 
 ---

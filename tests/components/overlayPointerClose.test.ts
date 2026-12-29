@@ -6,15 +6,21 @@ const dialog = { id: "dialog" };
 
 describe("createOverlayPointerClose", () => {
   const onClose = vi.fn();
+  let isJustOpened = false;
   let handlers: ReturnType<typeof createOverlayPointerClose>;
 
   beforeEach(() => {
     onClose.mockReset();
-    handlers = createOverlayPointerClose(onClose);
+    isJustOpened = false;
+    handlers = createOverlayPointerClose(onClose, () => isJustOpened);
   });
 
-  const press = (from: object, to: object) => {
-    handlers.onPointerDown({ target: from, currentTarget: scrim } as never);
+  const press = (from: object, to: object, pointerType = "mouse") => {
+    handlers.onPointerDown({
+      target: from,
+      currentTarget: scrim,
+      pointerType,
+    } as never);
     handlers.onPointerUp({ target: to, currentTarget: scrim } as never);
   };
   const click = (detail = 1) =>
@@ -45,5 +51,20 @@ describe("createOverlayPointerClose", () => {
     press(scrim, scrim);
     click(1);
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ["touch", 0],
+    ["pen", 0],
+    ["mouse", 1],
+  ])("counts a %s on a new dialog %i times", (pointerType, times) => {
+    isJustOpened = true;
+    press(scrim, scrim, pointerType);
+    click();
+    expect(onClose).toHaveBeenCalledTimes(times);
+    isJustOpened = false;
+    press(scrim, scrim, pointerType);
+    click();
+    expect(onClose).toHaveBeenCalledTimes(times + 1);
   });
 });
