@@ -168,11 +168,15 @@ export const GET = apiRoute<RouteContext>(
 
     const refused = await refuseExport(request, id);
     if (refused) return refused;
-    return onePdfAtATime(async () =>
-      // Nobody reads this answer: the browser has gone.
-      request.signal.aborted
-        ? new NextResponse(null, { status: 499 })
-        : exportRule(request, id, format),
+    const browserHasGone = () => request.signal.aborted;
+    return onePdfAtATime(
+      prisma,
+      async () =>
+        // Nobody reads this answer.
+        browserHasGone()
+          ? new NextResponse(null, { status: 499 })
+          : exportRule(request, id, format),
+      browserHasGone,
     );
   },
 );

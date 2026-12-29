@@ -90,8 +90,10 @@ import {
 } from "../../lib/server/publishedRules";
 import { claimGuestRulesByHashes } from "../../lib/server/guestRuleClaim";
 import { hashSessionToken } from "../../lib/server/hash";
+import { PDF_LIMITS } from "../../lib/server/onePdfAtATime";
 import { pruneExpiredRecords } from "../../lib/server/pruneExpiredRecords";
 import { deleteFinishedRule } from "../../lib/server/ruleDeletion";
+import { RULE_LOCK_TRANSACTION } from "../../lib/server/ruleLock";
 import { sendDueRuleFollowUpEmails } from "../../lib/server/ruleFollowUp";
 import { loadRuleLaunchCounts } from "../../lib/server/ruleLaunchCounts";
 import { TEAM_RULE_TITLE } from "../../lib/create/teamRule";
@@ -110,6 +112,7 @@ import {
   GET as READ_SHARE,
   PATCH as EDIT_SHARE,
 } from "../../app/api/rules/[id]/share/route";
+import { GET as DOWNLOAD } from "../../app/api/rules/[id]/export/[format]/route";
 import { POST as ACCEPT } from "../../app/api/invites/rule-stakeholder/verify/route";
 import { POST as ASK_FOR_NEW_LINK } from "../../app/api/invites/rule-stakeholder/resend/route";
 import { POST as FINISH } from "../../app/api/rules/route";
@@ -119,6 +122,7 @@ import { POST as INVITE } from "../../app/api/rules/[id]/stakeholders/route";
 import { GET as PICTURE } from "../../app/api/uploads/[id]/route";
 import { POST as CHANGE_EMAIL } from "../../app/api/user/email-change/verify/route";
 import { DELETE as DELETE_ACCOUNT } from "../../app/api/user/me/route";
+import { holdPdfLock, untilPdfLockIsWaitedFor } from "../utils/pdfLock";
 import { pdfWords } from "../utils/pdfWords";
 import { rolledBack } from "../utils/rolledBack";
 import { onThrowawayDatabase } from "../utils/throwawayDatabase";
@@ -357,6 +361,9 @@ describe.skipIf(databaseUrl === "")("Deleting a Rule on Postgres", () => {
     vi.setSystemTime(now);
   }
 
+  /** A PDF is made in a transaction of its own, before the one that deletes. */
+  const isForPdf = (opts: object) => opts !== RULE_LOCK_TRANSACTION;
+
   /**
    * Runs a deletion up to its commit and waits there, so a request can still
    * read the Rule as its owner's. `commit` lets it go once `request` has either
@@ -373,8 +380,9 @@ describe.skipIf(databaseUrl === "")("Deleting a Rule on Postgres", () => {
           return (
             work: (_tx: Prisma.TransactionClient) => Promise<unknown>,
             opts: object,
-          ) =>
-            db.$transaction(async (tx) => {
+          ) => {
+            if (isForPdf(opts)) return db.$transaction(work, opts);
+            return db.$transaction(async (tx) => {
               const done = await work(tx);
               const [own] = await tx.$queryRaw<
                 { pid: number }[]
@@ -383,6 +391,7 @@ describe.skipIf(databaseUrl === "")("Deleting a Rule on Postgres", () => {
               await released;
               return done;
             }, opts);
+          };
         },
       }),
     );
@@ -417,10 +426,15 @@ describe.skipIf(databaseUrl === "")("Deleting a Rule on Postgres", () => {
     return new Proxy(prisma, {
       get(db, key) {
         if (key !== "$transaction") return Reflect.get(db, key);
-        return async (...args: Parameters<typeof prisma.$transaction>) => {
-          attempt += 1;
-          await run(attempt);
-          return db.$transaction(...args);
+        return async (
+          work: (_tx: Prisma.TransactionClient) => Promise<unknown>,
+          opts: object,
+        ) => {
+          if (!isForPdf(opts)) {
+            attempt += 1;
+            await run(attempt);
+          }
+          return db.$transaction(work, opts);
         };
       },
     });
@@ -703,11 +717,13 @@ describe.skipIf(databaseUrl === "")("Deleting a Rule on Postgres", () => {
           return (
             work: (_tx: Prisma.TransactionClient) => Promise<unknown>,
             opts: object,
-          ) =>
-            db.$transaction(async (tx) => {
+          ) => {
+            if (isForPdf(opts)) return db.$transaction(work, opts);
+            return db.$transaction(async (tx) => {
               await work(tx);
               throw new Error("the server stopped");
             }, opts);
+          };
         },
       });
 
@@ -1414,6 +1430,80 @@ describe.skipIf(databaseUrl === "")("Deleting a Rule on Postgres", () => {
       0,
     );
     expect(sendCopyMock).not.toHaveBeenCalled();
+  });
+
+  describe("while another process makes a PDF", () => {
+    const { waitMs } = PDF_LIMITS;
+    let other: Awaited<ReturnType<typeof holdPdfLock>>;
+    const download = (id: string) =>
+      DOWNLOAD(ask(`/api/rules/${id}/export/pdf`), {
+        params: Promise.resolve({ id, format: "pdf" }),
+      });
+
+    beforeEach(async () => {
+      other = await holdPdfLock(elsewhere);
+    });
+
+    afterEach(async () => {
+      PDF_LIMITS.waitMs = waitMs;
+      await other.release();
+    });
+
+    it("keeps nothing from others until its turn, and then takes the Rule as it is", async () => {
+      const id = await rule([invited(sam)]);
+      const deletion = pressDelete(id);
+      await untilPdfLockIsWaitedFor(prisma);
+
+      // Everything a deletion locks.
+      await prisma.$transaction(async (tx) => {
+        await tx.$executeRaw`SET LOCAL lock_timeout = '1s'`;
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(3)`;
+        for (const { id: person } of [owner, sam]) {
+          await tx.$executeRaw`
+            SELECT pg_advisory_xact_lock(hashtextextended(${person}, 0))`;
+        }
+        await tx.$executeRaw`
+          SELECT "id" FROM "RuleStakeholder" WHERE "ruleId" = ${id} FOR UPDATE`;
+        await tx.publishedRule.update({
+          where: { id },
+          data: { title: `Edited ${run}` },
+        });
+      });
+      expect(await stored(id)).toMatchObject({ deletingSince: null });
+
+      await other.release();
+      expect((await deletion).status).toBe(200);
+      await untilGone(id);
+      expect(
+        sendCopyMock.mock.calls.map(([mail]) => mail.communityName),
+      ).toEqual([`Edited ${run}`]);
+    });
+
+    it("changes nothing after too long a wait, and can be asked again", async () => {
+      const id = await rule([invited(sam)]);
+      const before = await stored(id);
+      PDF_LIMITS.waitMs = 300;
+      expect((await pressDelete(id)).status).toBe(500);
+      expect((await download(id)).status).toBe(500);
+      expect(await stored(id)).toEqual(before);
+      expect(sendCopyMock).not.toHaveBeenCalled();
+
+      await other.release();
+      expect((await download(id)).status).toBe(200);
+      expect((await pressDelete(id)).status).toBe(200);
+      await untilGone(id);
+      expect(mailedTo()).toEqual([sam.email]);
+    });
+
+    it("downloads no Rule that was deleted meanwhile", async () => {
+      const id = await rule([]);
+      const answer = download(id);
+      await untilPdfLockIsWaitedFor(prisma);
+      expect((await pressDelete(id)).status).toBe(200);
+
+      await other.release();
+      expect((await answer).status).toBe(404);
+    });
   });
 
   it("deletes neither account when the page shows another one than the login", async () => {

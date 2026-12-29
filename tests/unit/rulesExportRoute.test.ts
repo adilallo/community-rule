@@ -9,6 +9,7 @@ const getSessionUserMock = vi.fn();
 const isRuleAdminMock = vi.fn();
 const logAdminRuleReadMock = vi.fn();
 const buildPdfMock = vi.hoisted(() => vi.fn());
+const takeLockMock = vi.hoisted(() => vi.fn());
 
 vi.mock("../../lib/server/env", () => ({
   isDatabaseConfigured: () => isDatabaseConfiguredMock(),
@@ -20,6 +21,8 @@ vi.mock("../../lib/server/db", () => ({
     publishedRule: {
       findUnique: (...args: unknown[]) => findUniqueMock(...args),
     },
+    $transaction: (run: (_tx: object) => unknown) =>
+      run({ $executeRaw: takeLockMock }),
   },
 }));
 
@@ -44,6 +47,7 @@ vi.mock("../../lib/create/ruleExport", async (importOriginal) => {
 
 import { makeRuleCopy } from "../../lib/server/ruleCopyPdf";
 import { onePdfAtATime } from "../../lib/server/onePdfAtATime";
+import { freePdfLock } from "../utils/pdfLock";
 import { GET } from "../../app/api/rules/[id]/export/[format]/route";
 
 const PEPPER = "test-pepper-16chars";
@@ -82,6 +86,7 @@ beforeEach(() => {
   isRuleAdminMock.mockReset();
   logAdminRuleReadMock.mockReset();
   buildPdfMock.mockClear();
+  takeLockMock.mockReset().mockResolvedValue(1);
   isDatabaseConfiguredMock.mockReturnValue(true);
   getSessionPepperMock.mockReturnValue(PEPPER);
   getSessionUserMock.mockResolvedValue(null);
@@ -188,6 +193,7 @@ describe("a PDF download that waits for another PDF", () => {
   function anotherPdf() {
     let finish = () => {};
     const made = onePdfAtATime(
+      freePdfLock(),
       () =>
         new Promise<void>((resolve) => {
           finish = resolve;
@@ -235,9 +241,9 @@ describe("a PDF download that waits for another PDF", () => {
     });
     buildPdfMock.mockReturnValueOnce(pdf).mockReturnValueOnce(pdf);
     const findRule = vi.fn(async () => row());
-    const db = {
+    const db = Object.assign(freePdfLock(), {
       publishedRule: { findUnique: findRule },
-    } as unknown as Parameters<typeof makeRuleCopy>[0];
+    });
 
     const first = download();
     await vi.waitFor(() => expect(buildPdfMock).toHaveBeenCalledTimes(1));
@@ -314,6 +320,52 @@ describe("a PDF download that waits for another PDF", () => {
     expect(res.status).toBe(499);
     expect(await res.text()).toBe("");
     expect((await next).status).toBe(200);
+    expect(buildPdfMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("is checked again when it had to wait for another process", async () => {
+    let free = () => {};
+    takeLockMock.mockReturnValueOnce(
+      new Promise<void>((resolve) => {
+        free = resolve;
+      }),
+    );
+    const answer = download();
+    await vi.waitFor(() => expect(takeLockMock).toHaveBeenCalled());
+
+    getSessionUserMock.mockResolvedValue(null);
+    free();
+    expect((await answer).status).toBe(401);
+    expect(buildPdfMock).not.toHaveBeenCalled();
+  });
+
+  it("makes no PDF for a browser that left while another process made one", async () => {
+    let free = () => {};
+    takeLockMock.mockReturnValueOnce(
+      new Promise<void>((resolve) => {
+        free = resolve;
+      }),
+    );
+    const browser = new AbortController();
+    const gone = download("pdf", "", browser.signal);
+    await vi.waitFor(() => expect(takeLockMock).toHaveBeenCalled());
+    const alsoGone = download("pdf", "", browser.signal);
+    const next = download();
+
+    browser.abort();
+    free();
+    expect((await gone).status).toBe(499);
+    expect((await alsoGone).status).toBe(499);
+    expect((await next).status).toBe(200);
+    expect(buildPdfMock).toHaveBeenCalledTimes(1);
+    expect(takeLockMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("fails when the wait was too long, and the next one is made", async () => {
+    takeLockMock.mockRejectedValueOnce(new Error("lock timeout"));
+    const [failed, next] = await Promise.all([download(), download()]);
+    expect(failed.status).toBe(500);
+    expect(next.status).toBe(200);
     expect(buildPdfMock).toHaveBeenCalledTimes(1);
   });
 

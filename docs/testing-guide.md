@@ -91,6 +91,10 @@ shared database.** Use the pre-release command to give them a fresh one.
 - `ruleDeletionDatabase` checks that nobody who was invited loses access
   before their PDF is mailed, also when mail is down or the server stops
   halfway.
+- `onePdfAtATimeDatabase` runs processes that make a PDF at the same time and
+  stops one of them. It ends one database connection of its own and changes no
+  rows. It requires a loopback host, an explicit port and a matching database
+  name, and refuses port 5432.
 - `deletedRuleSenderDatabase` checks which of those PDFs go out first, how many
   an hour, and that two runs never mail at the same time. `followUpJobDatabase`
   builds the hourly job with the command in the Dockerfile and runs it against

@@ -17,6 +17,7 @@ import {
   it,
   vi,
 } from "vitest";
+import { holdPdfLock, untilPdfLockIsWaitedFor } from "../utils/pdfLock";
 import { onThrowawayDatabase } from "../utils/throwawayDatabase";
 
 const databaseUrl = process.env.TEST_DATABASE_URL?.trim() ?? "";
@@ -236,6 +237,23 @@ describe.skipIf(databaseUrl === "")("The hourly job on Postgres", () => {
     expect(await prisma.publishedRule.count({ where: { id } })).toBe(0);
     expect(reportIn(said.text)).toBeNull();
     expect((await printRule()).followUpEmailSentAt).toBeInstanceOf(Date);
+  }, 40_000);
+
+  it("waits for a PDF the app is making", async () => {
+    const id = await twoRules({ document: { sections: [] } });
+    const app = await holdPdfLock(prisma);
+    const { said, ended } = startJob();
+    try {
+      await untilPdfLockIsWaitedFor(prisma);
+      expect(
+        await prisma.deletedRuleCopy.findUnique({ where: { ruleId: id } }),
+      ).toMatchObject({ pdf: null, pdfTries: 0 });
+    } finally {
+      await app.release();
+    }
+    const [code] = await ended;
+    expect(code, said.text).toBe(0);
+    expect(mails.map(({ to }) => to)).toContain(invited());
   }, 40_000);
 
   it("mails the PDF and leaves the print mail alone while that is paused", async () => {

@@ -53,7 +53,9 @@ import {
 } from "../../lib/server/deletedRuleSender";
 import { countInLease, endLease, holdLease } from "../../lib/server/jobLease";
 import type { MailStep } from "../../lib/server/mailFailure";
+import { PDF_LIMITS } from "../../lib/server/onePdfAtATime";
 import { pruneExpiredRecords } from "../../lib/server/pruneExpiredRecords";
+import { holdPdfLock, untilPdfLockIsWaitedFor } from "../utils/pdfLock";
 import { rolledBack } from "../utils/rolledBack";
 import { onThrowawayDatabase } from "../utils/throwawayDatabase";
 
@@ -288,6 +290,84 @@ describe.skipIf(databaseUrl === "")("Mailing PDFs on Postgres", () => {
       expect(await waiting(id)).toEqual(["ida"]);
       // The other run still has it.
       expect(await hold("third")).toBeNull();
+    });
+
+    describe("while another process makes a PDF", () => {
+      const { waitMs } = PDF_LIMITS;
+      let other: Awaited<ReturnType<typeof holdPdfLock>>;
+      const tried = (ruleId: string) =>
+        prisma.deletedRuleCopy.findUnique({
+          where: { ruleId },
+          select: { pdfTries: true, pdfTryAt: true },
+        });
+      const notTried = { pdfTries: 0, pdfTryAt: null };
+
+      beforeEach(async () => {
+        other = await holdPdfLock(prisma);
+      });
+
+      afterEach(async () => {
+        PDF_LIMITS.waitMs = waitMs;
+        await other.release();
+      });
+
+      it("waits its turn and holds nothing meanwhile", async () => {
+        const id = await deletedRule(["sam"], { pdf: false });
+        const sending = job();
+        await untilPdfLockIsWaitedFor(prisma);
+        expect(await tried(id)).toEqual(notTried);
+        expect(makePdfMock).not.toHaveBeenCalled();
+
+        await other.release();
+        expect(await sending).toMatchObject({ pdfsMade: 1, sent: 1 });
+        expect(await isGone(id)).toBe(true);
+      });
+
+      it("leaves the PDFs for the next run after too long a wait", async () => {
+        PDF_LIMITS.waitMs = 300;
+        const id = await deletedRule(["sam"], { pdf: false });
+        await deletedRule(["ida"]);
+        const also = await deletedRule(["bo"], { pdf: false });
+        expect(await job()).toMatchObject({
+          pdfsMade: 0,
+          pdfsFailed: 0,
+          sent: 1,
+          stopped: null,
+        });
+        expect(mailed()).toEqual(["ida"]);
+        expect(await tried(id)).toEqual(notTried);
+        expect(await tried(also)).toEqual(notTried);
+
+        await other.release();
+        expect(await job()).toMatchObject({ pdfsMade: 2, sent: 2 });
+        expect(mailed()).toEqual(["ida", "sam", "bo"]);
+      });
+
+      it("makes none when another run took over meanwhile", async () => {
+        const id = await deletedRule(["sam"], { pdf: false });
+        const sending = job();
+        await untilPdfLockIsWaitedFor(prisma);
+        await isOver();
+        await hold("another run");
+
+        await other.release();
+        expect(await sending).toMatchObject({ stopped: "leaseLost" });
+        expect(makePdfMock).not.toHaveBeenCalled();
+        expect(await tried(id)).toEqual(notTried);
+      });
+
+      it("makes none when its time is over by then", async () => {
+        const id = await deletedRule(["sam"], { pdf: false });
+        const ms = 1_000;
+        const sending = sendDeletedRuleCopies(prisma, { limits: { ms } });
+        await untilPdfLockIsWaitedFor(prisma);
+        await new Promise((resolve) => setTimeout(resolve, ms));
+
+        await other.release();
+        expect(await sending).toMatchObject({ stopped: "limit" });
+        expect(makePdfMock).not.toHaveBeenCalled();
+        expect(await tried(id)).toEqual(notTried);
+      });
     });
 
     it("goes on where a run was killed, and leaves its last mail for an hour", async () => {

@@ -16,6 +16,7 @@ import { finishRuleDeletions } from "./finishRuleDeletions";
 import { countInLease, endLease, holdLease } from "./jobLease";
 import { checkDeletedRuleMailServer, sendDeletedRuleEmail } from "./mail";
 import { mailFailure, type MailStep } from "./mailFailure";
+import { PdfWaitError } from "./onePdfAtATime";
 import { makeRuleCopy } from "./ruleCopyPdf";
 import { utcTime } from "./utcTime";
 
@@ -244,20 +245,34 @@ async function copyToMail(
   }
   if (result.pdfsMade + result.pdfsFailed >= limits.pdfs) return null;
   if (!(await mayGoOn(run))) return null;
-  // Ahead of the try, so a Rule that ends the server is not tried at once.
-  await db.deletedRuleCopy.update({
-    where: { ruleId },
-    data: {
-      pdfTries: { increment: 1 },
-      pdfTryAt: afterTries(stored.pdfTries),
-    },
-  });
+  let started = false;
+  // The wait for another PDF counts as time of this run, and not as a try.
+  const mayStart = async () => {
+    if (!(await mayGoOn(run))) return false;
+    // Ahead of the try, so a Rule that ends the server is not tried at once.
+    const { count } = await db.deletedRuleCopy.updateMany({
+      where: { ruleId, pdf: null, pdfTries: stored.pdfTries },
+      data: {
+        pdfTries: { increment: 1 },
+        pdfTryAt: afterTries(stored.pdfTries),
+      },
+    });
+    started = count > 0;
+    return started;
+  };
   let pdf: Uint8Array<ArrayBuffer>;
   try {
-    const made = await makeRuleCopy(db, ruleId, origin);
+    const made = await makeRuleCopy(db, ruleId, origin, mayStart);
     if (!made) return null;
     pdf = made.pdf;
   } catch (err) {
+    if (err instanceof PdfWaitError) {
+      logger.warn({ scope: SCOPE, ruleId, message: err.message });
+      // The others would wait as long. The next run makes them.
+      limits.pdfs = 0;
+      return null;
+    }
+    if (!started) throw err;
     result.pdfsFailed += 1;
     logger.error({ scope: SCOPE, ruleId, message: message(err) });
     return null;

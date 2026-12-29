@@ -1,4 +1,4 @@
-import type { Prisma } from "@prisma/client";
+import type { PrismaClient } from "@prisma/client";
 import {
   buildStoredRulePdfBytes,
   exportPdfFilename,
@@ -30,13 +30,18 @@ export type RuleCopy = {
   pdf: Uint8Array<ArrayBuffer> | null;
 };
 
-/** `null` when the Rule is gone. Throws when its PDF cannot be made. */
+/**
+ * `null` when the Rule is gone, or when `mayStart` says no once it is this PDF's
+ * turn. Throws when it cannot be made.
+ */
 export function makeRuleCopy(
-  db: Pick<Prisma.TransactionClient, "publishedRule">,
+  db: PrismaClient,
   ruleId: string,
   origin: string,
+  mayStart?: () => Promise<boolean>,
 ): Promise<(RuleCopy & { pdf: Uint8Array<ArrayBuffer> }) | null> {
-  return onePdfAtATime(async () => {
+  return onePdfAtATime(db, async () => {
+    if (mayStart && !(await mayStart())) return null;
     const rule = await db.publishedRule.findUnique({
       where: { id: ruleId },
       select: RULE_TO_DELETE_SELECT,
