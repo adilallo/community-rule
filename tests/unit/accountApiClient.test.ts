@@ -35,7 +35,7 @@ afterEach(() => {
 describe("calls whose error text reaches a person", () => {
   const calls = {
     requestMagicLink: () => requestMagicLink("maya@example.org"),
-    requestEmailChange: () => requestEmailChange("maya@example.org"),
+    requestEmailChange: () => requestEmailChange("maya@example.org", "user-1"),
     deletePublishedRule: () => deletePublishedRule("rule-1"),
     deleteAccount: () => deleteAccount(),
   };
@@ -76,10 +76,44 @@ describe("calls whose error text reaches a person", () => {
         error: { code: "validation_error", message: "That is your address." },
       }),
     );
-    expect(await requestEmailChange("maya@example.org")).toMatchObject({
+    expect(
+      await requestEmailChange("maya@example.org", "user-1"),
+    ).toMatchObject({
       ok: false,
       error: "That is your address.",
     });
+  });
+});
+
+describe("requestEmailChange", () => {
+  it("names the account the page shows", async () => {
+    const fetchMock = vi.fn(
+      async (_url: string, _init: RequestInit) =>
+        new Response(JSON.stringify({ ok: true }), { status: 200 }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    await requestEmailChange("maya@example.org", "user-1");
+    await requestMagicLink("maya@example.org");
+
+    const [change, login] = fetchMock.mock.calls.map(
+      ([, init]) => new Headers(init.headers),
+    );
+    expect(change.get("X-Shown-Account")).toBe("user-1");
+    expect(change.get("Content-Type")).toBe("application/json");
+    expect(login.has("X-Shown-Account")).toBe(false);
+  });
+
+  it("tells another account apart from other refusals", async () => {
+    answer(409, JSON.stringify({ error: { code: "other_account" } }));
+    expect(
+      await requestEmailChange("maya@example.org", "user-1"),
+    ).toMatchObject({ ok: false, isOtherAccount: true });
+
+    answer(409, JSON.stringify({ error: { code: "conflict" } }));
+    expect(
+      await requestEmailChange("maya@example.org", "user-1"),
+    ).toMatchObject({ ok: false, isOtherAccount: false });
   });
 });
 
@@ -90,7 +124,10 @@ describe("a request for an emailed link that gets no answer", () => {
 
   it.each([
     ["requestMagicLink", () => requestMagicLink("maya@example.org")],
-    ["requestEmailChange", () => requestEmailChange("maya@example.org")],
+    [
+      "requestEmailChange",
+      () => requestEmailChange("maya@example.org", "user-1"),
+    ],
   ])("%s stops waiting after 20 seconds", async (_name, call) => {
     vi.useFakeTimers();
     vi.stubGlobal(

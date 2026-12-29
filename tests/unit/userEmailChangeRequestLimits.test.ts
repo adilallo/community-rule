@@ -36,7 +36,11 @@ function request(userId: string, newEmail: string, ip: string) {
     new NextRequest("https://x.test/api/user/email-change/request", {
       method: "POST",
       body: JSON.stringify({ newEmail }),
-      headers: { "content-type": "application/json", "x-forwarded-for": ip },
+      headers: {
+        "content-type": "application/json",
+        "x-forwarded-for": ip,
+        "x-shown-account": userId,
+      },
     }),
     undefined,
   );

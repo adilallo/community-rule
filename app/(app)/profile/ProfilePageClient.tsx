@@ -209,6 +209,7 @@ export default function ProfilePageClient() {
   useEffect(() => {
     return () => {
       accountDeleteGeneration.current += 1;
+      emailChangeGeneration.current += 1;
     };
   }, []);
 
@@ -354,8 +355,25 @@ export default function ProfilePageClient() {
   const handleRetryLoad = useCallback(() => {
     setSessionLoaded(false);
     setFocusRequest({ id: PROFILE_TITLE_ID });
-    void load().then(() => setFocusRequest({ id: PROFILE_TITLE_ID }));
+    return load().then((loaded) => {
+      setFocusRequest({ id: PROFILE_TITLE_ID });
+      return loaded;
+    });
   }, [load]);
+
+  /** Nothing shown so far belongs to the login there is now. */
+  const showOtherAccount = useCallback(
+    async (shownUserId: string, message: string) => {
+      setUser(null);
+      setRules([]);
+      setRulesLoaded(false);
+      setDraft(null);
+      const loaded = await handleRetryLoad();
+      if (!loaded) return;
+      setActionError(loaded.id === shownUserId ? t("actionError") : message);
+    },
+    [handleRetryLoad, t],
+  );
 
   const handleDismissProfileSuccess = useCallback(() => {
     const ruleId = profileSuccessMessage?.ruleId;
@@ -388,7 +406,7 @@ export default function ProfilePageClient() {
 
   const handleSubmitEmailChange = useCallback(async () => {
     const trimmed = emailChangeInput.trim();
-    if (emailChangeBusy) return;
+    if (emailChangeBusy || !user) return;
     if (!INVITE_EMAIL_PATTERN.test(trimmed)) {
       setEmailChangeModalError(
         tLogin(
@@ -403,13 +421,19 @@ export default function ProfilePageClient() {
     emailChangeGeneration.current = generation;
     setEmailChangeModalError(null);
     setEmailChangeBusy(true);
-    const res = await requestEmailChange(trimmed).catch(() => ({
+    const res = await requestEmailChange(trimmed, user.id).catch(() => ({
       ok: false as const,
       status: undefined,
       isInUse: false,
+      isOtherAccount: false,
     }));
     if (generation !== emailChangeGeneration.current) return;
     setEmailChangeBusy(false);
+    if (res.ok === false && res.isOtherAccount) {
+      handleCloseEmailChange();
+      await showOtherAccount(user.id, t("emailChangeOther"));
+      return;
+    }
     if (res.ok === false) {
       setEmailChangeRequestSent(false);
       setEmailChangeModalError(
@@ -433,9 +457,12 @@ export default function ProfilePageClient() {
   }, [
     emailChangeBusy,
     emailChangeInput,
+    handleCloseEmailChange,
+    showOtherAccount,
     startEmailChangeResendWait,
     t,
     tLogin,
+    user,
   ]);
 
   const handleSignOut = useCallback(async () => {
