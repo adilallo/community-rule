@@ -22,6 +22,8 @@ export async function markRuleDeleting(
   await tx.deletedRuleCopy.create({
     // Each mail that may be out moves the end to that of its link.
     data: { ruleId, title, filename, pdf, expiresAt: now },
+    // Without this the database sends the whole PDF back.
+    select: { ruleId: true },
   });
   await tx.ruleStakeholder.deleteMany({
     where: { ruleId, id: { notIn: readers.map((reader) => reader.id) } },

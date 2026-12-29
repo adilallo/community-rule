@@ -277,7 +277,12 @@ async function copyToMail(
     logger.error({ scope: SCOPE, ruleId, message: message(err) });
     return null;
   }
-  await db.deletedRuleCopy.update({ where: { ruleId }, data: { pdf } });
+  await db.deletedRuleCopy.update({
+    where: { ruleId },
+    data: { pdf },
+    // Without this the database sends the whole PDF back.
+    select: { ruleId: true },
+  });
   result.pdfsMade += 1;
   return { ...stored, pdf };
 }
