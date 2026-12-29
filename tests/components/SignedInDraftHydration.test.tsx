@@ -129,17 +129,16 @@ describe("SignedInDraftHydration", () => {
     expect(unreadDraft.isAccountDraftUnread(sessionUser.id)).toBe(false);
   });
 
-  it.each([
-    "membership-methods",
-    "decision-approaches",
-    "conflict-management",
-  ])("stays on %s, which Home links to, with the draft", async (step) => {
-    testPathname.mockReturnValue(`/create/${step}`);
-    openStep();
-    await answers[0](saved);
-    expect(shown()).toEqual(saved);
-    expect(testRouter.replace).not.toHaveBeenCalled();
-  });
+  it.each(["membership-methods", "decision-approaches", "conflict-management"])(
+    "stays on %s, which Home links to, with the draft",
+    async (step) => {
+      testPathname.mockReturnValue(`/create/${step}`);
+      openStep();
+      await answers[0](saved);
+      expect(shown()).toEqual(saved);
+      expect(testRouter.replace).not.toHaveBeenCalled();
+    },
+  );
 
   it("opens the saved step from another step", async () => {
     testPathname.mockReturnValue("/create/communication-methods");
