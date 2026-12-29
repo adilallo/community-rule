@@ -10,6 +10,7 @@ import {
   resolveMethodPresetIdFromLabel,
   type MethodPreset,
 } from "./methodPresetFromLabel";
+import { inValuesStepOrder } from "./savedCoreValues";
 import {
   templateCategoryToGroupKey,
   type TemplateFacetGroupKey,
@@ -154,12 +155,17 @@ export function buildFinalReviewCategoryRowsDetailed(
   names: FinalReviewCategoryNames,
 ): FinalReviewCategoryRowDetailed[] {
   const sections = parseSectionsFromCreateFlowState(state);
-  const coreValues = buildCoreValuesForDocument(state);
+  const coreValues = inValuesStepOrder(
+    buildCoreValuesForDocument(state).map(({ chipId: id, label }) => ({
+      id,
+      label,
+    })),
+  );
 
   const coreValueEntries: FinalReviewChipEntry[] = coreValues.map((r) => ({
     label: r.label,
     groupKey: "coreValues" as const,
-    overrideKey: r.chipId,
+    overrideKey: r.id,
   }));
 
   // Use-without-changes / pre-rendered template body.

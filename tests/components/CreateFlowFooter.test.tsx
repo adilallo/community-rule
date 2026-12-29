@@ -1,7 +1,8 @@
 import React from "react";
-import { describe, it, expect } from "vitest";
-import { screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, it, expect, vi } from "vitest";
+import { act, screen } from "@testing-library/react";
 import { renderWithProviders as render } from "../utils/test-utils";
+import { mockReducedMotion } from "../utils/reducedMotion";
 import "@testing-library/jest-dom/vitest";
 import CreateFlowFooter from "../../app/components/navigation/CreateFlowFooter";
 import Button from "../../app/components/buttons/Button";
@@ -135,5 +136,77 @@ describe("CreateFlowFooter (behavioral tests)", () => {
     expect(columns).toContainElement(
       screen.getByRole("button", { name: "Back" }),
     );
+  });
+});
+
+describe("when the line's words change", () => {
+  const OLD = "No agreement yet for meetings and messages.";
+  const NEW = "No agreement yet for messages.";
+  const footer = (message: string, step: "1-0" | "1-1" = "1-0") => (
+    <CreateFlowFooter message={message} proportionBarProgress={step} />
+  );
+  const wait = (ms: number) => act(() => vi.advanceTimersByTime(ms));
+
+  beforeEach(() => {
+    mockReducedMotion(false);
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    mockReducedMotion(true);
+  });
+
+  it("waits a moment, then fades the old words out and the new ones in", () => {
+    const { rerender } = render(footer(OLD));
+    const old = screen.getByText(OLD);
+    expect(old).not.toHaveClass("motion-fade");
+
+    rerender(footer(NEW));
+    wait(99);
+    expect(screen.getByRole("status")).toHaveTextContent(OLD);
+    expect(screen.queryByText(NEW)).not.toBeInTheDocument();
+
+    wait(1);
+    expect(screen.getByText(NEW)).toHaveClass("motion-fade");
+    // The same element, or there is nothing to fade from.
+    expect(screen.getByText(OLD)).toBe(old);
+    expect(old).toHaveClass("opacity-0", "motion-change", "absolute");
+    expect(old).toHaveAttribute("aria-hidden", "true");
+
+    wait(150);
+    expect(screen.getByRole("status").textContent).toBe(NEW);
+  });
+
+  it("leaves the line empty once nothing is missing", () => {
+    const { rerender } = render(footer(OLD));
+    rerender(footer(""));
+    wait(100);
+    expect(screen.getByText(OLD)).toHaveClass("opacity-0");
+    wait(150);
+    expect(screen.getByRole("status")).toBeEmptyDOMElement();
+  });
+
+  it("keeps words that come back before the wait is over", () => {
+    const { rerender } = render(footer(OLD));
+    rerender(footer(NEW));
+    wait(50);
+    rerender(footer(OLD));
+    wait(300);
+    expect(screen.getByText(OLD)).not.toHaveClass("motion-fade");
+    expect(screen.queryByText(NEW)).not.toBeInTheDocument();
+  });
+
+  it("shows the words of another step at once", () => {
+    const { rerender } = render(footer(OLD));
+    rerender(footer(NEW, "1-1"));
+    expect(screen.getByRole("status").textContent).toBe(NEW);
+    expect(screen.getByText(NEW)).not.toHaveClass("motion-fade");
+  });
+
+  it("changes at once with reduced motion", () => {
+    mockReducedMotion(true);
+    const { rerender } = render(footer(OLD));
+    rerender(footer(NEW));
+    expect(screen.getByRole("status").textContent).toBe(NEW);
   });
 });

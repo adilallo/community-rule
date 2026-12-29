@@ -155,10 +155,12 @@ function kindDefaultList(
   config: EngineConfig,
 ): string[] | undefined {
   if (!kind) return undefined;
-  const min = config.kindDefaultWhen?.[kind]?.minSize;
-  if (min) {
+  const when = config.kindDefaultWhen?.[kind];
+  if (when?.jobs.includes(jobId)) {
     if (!band) return undefined;
-    if (SIZE_BANDS.indexOf(band) < SIZE_BANDS.indexOf(min)) return undefined;
+    if (SIZE_BANDS.indexOf(band) < SIZE_BANDS.indexOf(when.minSize)) {
+      return undefined;
+    }
   }
   return config.kindDefaults?.[kind]?.[jobId];
 }

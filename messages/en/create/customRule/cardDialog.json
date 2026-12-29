@@ -10,17 +10,14 @@
   "editLabel": "Edit name and summary",
   "backTo": "Back to {card}",
   "draftSaved": "Draft saved",
-  "draftList": "Generate draft",
-  "draftListHint": "See our first draft for this agreement",
-  "draftSection": "Generate draft",
-  "draftSectionHint": "See our first draft for this section",
-  "draftedHint": "A first draft. Change anything that does not fit.",
   "textPlaceholder": "Describe how this works in your community",
   "rowState": {
     "finished": "Finished.",
     "written": "Has words you have not opened yet.",
     "empty": "Nothing written yet."
   },
+  "scopeAnd": "and",
+  "mustSayYes": "{share} must say yes",
   "noNumber": "No number set",
   "noFile": "No file yet",
   "addSection": {
@@ -30,6 +27,7 @@
     "nameLabel": "Name this section",
     "contentLabel": "What does your community do?",
     "choicesLabel": "Which choices do people have?",
+    "choicesHint": "Selected choices go in your Rule. Tap one to leave it out.",
     "fileLabel": "Which file belongs here?",
     "fileHint": "You can add an image or a PDF to this agreement.",
     "percentLabel": "Starting percentage",
@@ -44,8 +42,7 @@
       "badges": "Choices",
       "upload": "File",
       "proportion": "Percentage"
-    },
-    "removeChoice": "Remove {choice}"
+    }
   },
   "nameView": {
     "title": "Name and summary",
@@ -55,6 +52,7 @@
   "ownCard": {
     "title": "Your own agreement",
     "name": "Name this agreement",
+    "namePlaceholder": "A few words",
     "content": "What does your community do?",
     "contentPlaceholder": "Such as who locks up and how everyone knows it is done",
     "addSummary": "Add a summary line",
@@ -68,6 +66,10 @@
     "written": {
       "title": "Keep the agreement you wrote?",
       "description": "It is not in your Rule yet. If you discard it you will lose what you wrote."
+    },
+    "value": {
+      "title": "Keep your changes to this value?",
+      "description": "What you wrote stays in this value. It does not go in your Rule until you add or save the value."
     },
     "discard": "Discard",
     "keep": "Keep"

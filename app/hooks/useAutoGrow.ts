@@ -21,7 +21,14 @@ export function useAutoGrow(
     const el = ref.current;
     if (!el || typeof CSS === "undefined" || !CSS.supports) return;
     if (CSS.supports("field-sizing", "content")) return;
+    // The column keeps its height while the field is measured, or a dialog
+    // around a long text would scroll back to its top at every letter.
+    const column = el.parentElement;
+    if (column) column.style.minHeight = `${column.offsetHeight}px`;
+    el.style.flexGrow = "0";
     el.style.height = "auto";
     el.style.height = `${el.scrollHeight + el.offsetHeight - el.clientHeight}px`;
+    el.style.flexGrow = "";
+    if (column) column.style.minHeight = "";
   }, [ref, value]);
 }

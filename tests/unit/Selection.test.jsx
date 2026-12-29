@@ -144,4 +144,40 @@ describe("Selection Component", () => {
       "Label only",
     );
   });
+
+  describe("what fades in", () => {
+    const fading = (container) =>
+      [...container.querySelectorAll(".motion-fade")].map(
+        (part) => part.textContent || "edge",
+      );
+
+    it("shows a card that is already in the Rule without a fade", () => {
+      const { container } = render(<Selection {...defaultProps} selected />);
+      expect(fading(container)).toEqual([]);
+    });
+
+    it("fades in the tag and the edge when the card is picked", () => {
+      const { container, rerender } = render(<Selection {...defaultProps} />);
+      rerender(<Selection {...defaultProps} selected />);
+      expect(fading(container)).toEqual(["SELECTED", "edge"]);
+    });
+
+    it("fades in only the words that came back changed", () => {
+      const { container, rerender } = render(<Selection {...defaultProps} />);
+      rerender(
+        <Selection {...defaultProps} supportText="Our own words" selected />,
+      );
+      expect(fading(container)).toEqual(["SELECTED", "Our own words", "edge"]);
+    });
+
+    it("changes at once when the card is let go", () => {
+      const { container, rerender } = render(
+        <Selection {...defaultProps} supportText="Our own words" selected />,
+      );
+      rerender(<Selection {...defaultProps} hasRecommendedTag />);
+      expect(fading(container)).toEqual([]);
+      expect(screen.queryByText("SELECTED")).not.toBeInTheDocument();
+      expect(container.querySelector("svg rect")).toBeNull();
+    });
+  });
 });

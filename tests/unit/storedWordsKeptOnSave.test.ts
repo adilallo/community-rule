@@ -10,7 +10,6 @@ import { mergeIntoAccountDraft } from "../../lib/create/mergeIntoAccountDraft";
 import {
   commitMethodCard,
   deselectMethodCard,
-  draftMethodCardParts,
   openMethodCardWorkingCopy,
   putBackMethodCard,
   type MethodCardWorkingCopy,
@@ -182,7 +181,7 @@ describe("a Rule finished before open sentences were settled", () => {
 
     it("settles when it is taken out and added again", () => {
       const { state } = takeOut(openForEditing(older), group, id);
-      expectSettled(change(state, group, id, draftMethodCardParts));
+      expectSettled(change(state, group, id));
     });
 
     it("keeps its words when taking it out is undone", () => {

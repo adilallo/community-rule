@@ -95,6 +95,7 @@ beforeEach(() => {
 afterEach(() => {
   forgetStoredDraft();
   sessionStorage.clear();
+  router.prefetch.mockClear();
   vi.unstubAllGlobals();
 });
 
@@ -117,6 +118,31 @@ describe("a deck opened by a reload", () => {
       expect(new Set(shown).size).toBe(1);
     },
   );
+
+  it("keeps Confirm off and fades the cards in once they are there", async () => {
+    localStorage.setItem(
+      CREATE_FLOW_ANONYMOUS_KEY,
+      JSON.stringify({ ...DRAFT, selectedCommunicationMethodIds: ["signal"] }),
+    );
+    openDeck();
+    const confirm = screen.getByRole("button", {
+      name: messages.create.footer.confirmCommunication,
+    });
+    const deck = document.querySelector('[data-figma-node="19750:19149"]');
+    expect(confirm).toBeDisabled();
+    expect(deck).not.toHaveClass("motion-fade");
+    await answer("/api/auth/session", Response.json({ user: null }));
+    expect(confirm).toBeEnabled();
+    expect(deck).toHaveClass("motion-fade");
+  });
+
+  it("fetches the next card step ahead", async () => {
+    openDeck();
+    await answer("/api/auth/session", Response.json({ user: null }));
+    expect(router.prefetch.mock.calls).toEqual([
+      ["/create/membership-methods", { kind: "full" }],
+    ]);
+  });
 
   it("shows the cards when there is no draft", async () => {
     openDeck();

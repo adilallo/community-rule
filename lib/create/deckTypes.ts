@@ -159,7 +159,10 @@ export interface JobsFile {
   sizeAnswers: Record<string, SizeBand>;
   kindColumns?: Partial<Record<Kind, string[]>>;
   kindDefaults?: Partial<Record<Kind, Record<string, string[]>>>;
-  kindDefaultWhen?: Partial<Record<Kind, { minSize: SizeBand }>>;
+  /** Below `minSize`, or with no size, a kind's own order does not count for these jobs. */
+  kindDefaultWhen?: Partial<
+    Record<Kind, { minSize: SizeBand; jobs: string[] }>
+  >;
   sizeDefaults?: Partial<Record<SizeBand, Record<string, string[]>>>;
   covers?: Record<string, string[]>;
   deliberateSkips?: DeliberateSkip[];

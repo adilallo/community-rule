@@ -59,9 +59,14 @@ for (const width of [1280, 390, 320]) {
       );
     }
     const [first, second] = await rows(page).all();
-    // However long the meaning, its row shows two lines of it.
+    // However long the meaning, its row shows all of it.
+    const meaning = first.getByText(long.trim(), { exact: true });
+    await expect(meaning).toBeVisible();
+    expect(
+      await meaning.evaluate((el) => el.scrollHeight <= el.clientHeight),
+    ).toBe(true);
     if (width === 1280)
-      expect(Math.round((await first.boundingBox())!.height)).toBe(100);
+      expect(Math.round((await first.boundingBox())!.height)).toBe(188);
     // A phone has no pointer to hover with and no Tab key.
     if (isMobile) return;
     const edge = (row: Locator) =>
@@ -155,6 +160,56 @@ test("Generate draft in a value section says the words are a first draft", async
   );
 });
 
+for (const before of ["", "  ", "Bare beds."]) {
+  test(`keyboard Undo after Generate draft goes back to ${JSON.stringify(before)}`, async ({
+    page,
+    browserName,
+  }) => {
+    // Playwright's keys make one Undo step in WebKit, so the typed words can't come back there.
+    const oneStep = browserName === "webkit";
+    await openValue(page, "Accessibility", "accessibility");
+    await rows(page).nth(1).click();
+    const dialog = page.getByRole("dialog");
+    const field = dialog.getByRole("textbox");
+    const generate = dialog.getByRole("button", { name: "Generate draft" });
+    const save = dialog.getByRole("button", { name: "Save", exact: true });
+    await field.pressSequentially(before);
+    // The button is only there while the box holds no words.
+    const typed = before.trim() !== "";
+    if (typed) {
+      await field.press("ControlOrMeta+a");
+      await field.press("Backspace");
+    }
+    const left = typed ? "" : before;
+    await expect(field).toHaveValue(left);
+
+    await generate.click();
+    await expect(field).toBeFocused();
+    await expect(field).toHaveValue(/\w/);
+    const drafted = await field.inputValue();
+    await expect(save).toBeVisible();
+
+    await page.keyboard.press("ControlOrMeta+z");
+    const undone = oneStep ? "" : left;
+    await expect(field).toHaveValue(undone);
+    await expect(generate).toBeVisible();
+    await expect(save).toBeVisible({ visible: undone !== "" });
+
+    await page.keyboard.press("ControlOrMeta+Shift+z");
+    await expect(field).toHaveValue(drafted);
+    await expect(save).toBeVisible();
+
+    if (typed && !oneStep) {
+      for (let i = 0; i < 3; i++) {
+        if ((await field.inputValue()) === before) break;
+        await page.keyboard.press("ControlOrMeta+z");
+      }
+      await expect(field).toHaveValue(before);
+      await expect(save).toBeVisible();
+    }
+  });
+}
+
 test("a value step returns to its row and asks about changed words", async ({
   page,
   isMobile,
@@ -164,31 +219,41 @@ test("a value step returns to its row and asks about changed words", async ({
   const field = page.getByRole("dialog").getByRole("textbox");
   await expect(field).toBeFocused();
   const discard = page.getByRole("button", { name: "Discard", exact: true });
-  const keep = page.getByRole("button", { name: "Keep editing" });
-  await field.fill("Bare beds.");
-  for (const leave of [
-    () => page.getByRole("button", { name: "Back to Ecology" }).click(),
+  const keep = page.getByRole("button", { name: "Keep", exact: true });
+  const row = rows(page).nth(1);
+  for (const [words, leave] of [
+    [
+      "Bare beds.",
+      () => page.getByRole("button", { name: "Back to Ecology" }).click(),
+    ],
     // On a phone the dialog fills the screen, so nothing is outside it.
-    ...(isMobile ? [] : [() => page.mouse.click(5, 5)]),
-    () => page.goBack(),
-  ]) {
+    ...(isMobile
+      ? []
+      : ([["Late frost.", () => page.mouse.click(5, 5)]] as const)),
+    ["Dry soil.", () => page.goBack()],
+  ] as const) {
+    await field.fill(words);
     await leave();
     await keep.click();
-    await expect(discard).toHaveCount(0);
-    await expect(field).toHaveValue("Bare beds.");
+    await expect(keep).toHaveCount(0);
+    await expect(row).toBeFocused();
+    await expect(row).toContainText(words);
+    await row.click();
+    await expect(field).toHaveValue(words);
   }
+  await field.fill("Weeds.");
   await page.keyboard.press("Escape");
   await discard.click();
   await expect(rows(page)).toHaveCount(2);
-  await expect(rows(page).nth(1)).toBeFocused();
-  await expect(rows(page).nth(1)).not.toContainText("Bare beds.");
+  await expect(row).toBeFocused();
+  await expect(row).toContainText("Dry soil.");
 
   await rows(page).nth(1).click();
   await field.fill("Empty sheds.");
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(rows(page).nth(1)).toBeFocused();
   await expect(rows(page).nth(1)).toContainText("Empty sheds.");
-  expect(Math.round((await rows(page).nth(1).boundingBox())!.height)).toBe(76);
+  expect(Math.round((await rows(page).nth(1).boundingBox())!.height)).toBe(68);
 });
 
 for (const late of [false, true]) {
@@ -214,7 +279,7 @@ for (const late of [false, true]) {
       const heading = dialog.getByRole("heading", { name: "Tool care" });
       const name = dialog.getByRole("textbox").first();
       const customize = async () => {
-        await dialog.getByRole("button", { name: "More options" }).click();
+        await dialog.getByRole("button", { name: "Value options" }).click();
         await page.getByRole("menuitem", { name: "Customize" }).click();
         await expect(name).toHaveValue("Tool care");
       };
@@ -259,7 +324,7 @@ test("Back still leaves no step behind when the browser never answers", async ({
   await page.keyboard.press("Enter");
   const dialog = page.getByRole("dialog");
   const field = page.getByRole("textbox", { name: "Name the value" });
-  await dialog.getByRole("button", { name: "More options" }).click();
+  await dialog.getByRole("button", { name: "Value options" }).click();
   await page.getByRole("menuitem", { name: "Customize" }).click();
   // Next writes the history state again after a step back; the mark must stay.
   await goBackInDialog(page);
@@ -291,7 +356,7 @@ test("Back still leaves no step behind when the browser never answers", async ({
 });
 
 for (const width of [1280, 390]) {
-  test(`Back in Customize asks each time and Keep editing stays at ${width}`, async ({
+  test(`Back in Customize asks each time, and Keep goes back to the value with the words at ${width}`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height: width === 390 ? 844 : 800 });
@@ -300,26 +365,37 @@ for (const width of [1280, 390]) {
     await page.keyboard.type("Tool care");
     await page.keyboard.press("Enter");
     const dialog = page.getByRole("dialog");
-    await dialog.getByRole("button", { name: "More options" }).click();
+    await dialog.getByRole("button", { name: "Value options" }).click();
     await page.getByRole("menuitem", { name: "Customize" }).click();
     const name = page.getByRole("dialog").getByRole("textbox").first();
-    await name.fill("Tool sharing");
+    const heading = (value: string) =>
+      dialog.getByRole("heading", { name: value });
+    const customize = async () => {
+      await dialog.getByRole("button", { name: "Value options" }).click();
+      await page.getByRole("menuitem", { name: "Customize" }).click();
+    };
 
-    const keep = page.getByRole("button", { name: "Keep editing" });
-    for (let i = 0; i < 2; i += 1) {
-      await goBackInDialog(page);
-      await keep.click();
-      await expect(keep).toHaveCount(0);
-      await expect(name).toHaveValue("Tool sharing");
-    }
+    await name.fill("Tool sharing");
     await goBackInDialog(page);
     await page.getByRole("button", { name: "Discard", exact: true }).click();
     await expect(name).toHaveCount(0);
-    await expect(
-      dialog.getByRole("heading", { name: "Tool care" }),
-    ).toBeVisible();
+    await expect(heading("Tool care")).toBeVisible();
+
+    const keep = page.getByRole("button", { name: "Keep", exact: true });
+    for (const value of ["Tool sharing", "Seed sharing"]) {
+      await customize();
+      await name.fill(value);
+      await goBackInDialog(page);
+      await keep.click();
+      await expect(keep).toHaveCount(0);
+      await expect(heading(value)).toBeVisible();
+    }
     await goBackInDialog(page);
+    await keep.click();
     await expect(dialog).toHaveCount(0);
+    await expect(
+      page.getByRole("button", { name: "Seed sharing" }),
+    ).toHaveAttribute("aria-pressed", "false");
     await expect(page).toHaveURL(/\/create\/core-values/);
   });
 }

@@ -19,7 +19,9 @@ import { normalizePublishedDocumentForEdit } from "../../lib/create/normalizePub
 import { createFlowStateFromPublishedRule } from "../../lib/create/publishedDocumentToCreateFlowState";
 import { MAIN_CONTENT_ID } from "../../lib/mainContent";
 import wizard from "../../messages/en/create/customRule/customMethodCardWizard.json";
+import draftField from "../../messages/en/create/draftField.json";
 import { textOnlyRule } from "../fixtures/textOnlyRule";
+import { mockReducedMotion } from "../utils/reducedMotion";
 import useCases from "../../messages/en/pages/useCasesCompletedRules.json";
 import {
   act,
@@ -84,7 +86,7 @@ const cardOnDeck = (id: string) =>
 
 const dialog = () => screen.getByRole("dialog");
 const button = (name: string) => within(dialog()).getByRole("button", { name });
-const noButton = (name: string) =>
+const noButton = (name: string | RegExp) =>
   expect(
     within(dialog()).queryByRole("button", { name }),
   ).not.toBeInTheDocument();
@@ -142,6 +144,70 @@ afterEach(() => {
   sessionStorage.clear();
 });
 
+describe("the tick of a section", () => {
+  afterEach(() => mockReducedMotion(true));
+  const mark = (name: string) =>
+    button(name).querySelector("[data-mark]")?.getAttribute("data-mark");
+
+  it("comes a moment after Done, and is there at once the next time", async () => {
+    mockReducedMotion(false);
+    openDeck(CommunicationMethodsScreen);
+    await openCard("signal");
+    await press("How it works");
+    await press("Done");
+    expect(button("How it works")).toHaveAccessibleDescription(/^Finished/);
+    expect(mark("How it works")).toBe("open");
+    await waitFor(() => expect(mark("How it works")).toBe("finished"));
+
+    await press("Norms");
+    await press("Done");
+    expect(mark("How it works")).toBe("finished");
+    expect(mark("Norms")).toBe("open");
+    await waitFor(() => expect(mark("Norms")).toBe("finished"));
+  });
+
+  it("is there when the list returns with reduced motion", async () => {
+    openDeck(CommunicationMethodsScreen);
+    await openCard("signal");
+    await press("How it works");
+    await press("Done");
+    expect(mark("How it works")).toBe("finished");
+  });
+
+  it("stands from the start on a card that is in the Rule", async () => {
+    mockReducedMotion(false);
+    openDeck(CommunicationMethodsScreen, SAVED_SIGNAL);
+    await openCard("signal");
+    expect(mark("How it works")).toBe("finished");
+  });
+});
+
+describe("the Selected tag on the deck", () => {
+  afterEach(() => mockReducedMotion(true));
+  const tag = () => within(cardOnDeck("signal")).queryByText("SELECTED");
+
+  it("fades in once the dialog is gone", async () => {
+    mockReducedMotion(false);
+    openDeck(CommunicationMethodsScreen);
+    await openCard("signal");
+    await press("Add to Rule");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(state.selectedCommunicationMethodIds).toEqual(["signal"]);
+    expect(tag()).not.toBeInTheDocument();
+    await waitFor(() => expect(tag()).toBeInTheDocument());
+    expect(cardOnDeck("signal").querySelector(".motion-fade")).toContainElement(
+      tag(),
+    );
+  });
+
+  it("is there at once with reduced motion", async () => {
+    openDeck(CommunicationMethodsScreen);
+    await openCard("signal");
+    await press("Add to Rule");
+    expect(tag()).toBeInTheDocument();
+  });
+});
+
 describe("a library card", () => {
   it.each([
     [
@@ -187,26 +253,31 @@ describe("a library card", () => {
       expect(button("Add to Rule")).toBeEnabled();
       noButton("Deselect");
       noButton("Cancel");
-      noButton("More options");
+      noButton(/options/i);
     },
   );
 
-  it("starts empty, takes a first draft and saves the changed words", async () => {
+  it("opens with the library's words in every section and saves a change", async () => {
+    const library = communicationPresetFor("signal");
     openDeck(CommunicationMethodsScreen);
     await openCard("signal");
-    const row = "Core principle and scope";
-    expect(button(row)).toHaveAccessibleDescription(
-      "Nothing written yet. What does this cover and why?",
-    );
+    noButton("Generate draft");
+    noButton("Go back to the library version");
+    for (const [name, words] of [
+      ["Core principle and scope", library.corePrinciple],
+      ["How it works", library.logisticsAdmin],
+      ["Norms", library.codeOfConduct],
+    ]) {
+      expect(button(name)).toHaveAccessibleDescription(
+        `Has words you have not opened yet. ${words}`,
+      );
+    }
 
+    const row = "Core principle and scope";
     await press(row);
     expect(within(dialog()).getByRole("heading", { name: row })).toHaveFocus();
-    expect(box()).toHaveValue("");
-    await press("Generate draft");
-    expect(box()).toHaveValue(communicationPresetFor("signal").corePrinciple);
-    expect(box()).toHaveFocus();
+    expect(box()).toHaveValue(library.corePrinciple);
     noButton("Generate draft");
-
     await replaceWords("Custom principle");
     await press("Done");
     expect(button(row)).toHaveFocus();
@@ -217,56 +288,172 @@ describe("a library card", () => {
     await press("Add to Rule");
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(state.selectedCommunicationMethodIds).toEqual(["signal"]);
-    expect(state.communicationMethodDetailsById?.signal).toMatchObject({
+    expect(state.communicationMethodDetailsById?.signal).toEqual({
+      ...library,
       corePrinciple: "Custom principle",
-      logisticsAdmin: "",
     });
     expect(state.customMethodCardMetaById?.signal).toBeUndefined();
   });
 
-  it("joins the Rule with no words at all", async () => {
+  it("joins the Rule untouched with the library's words, and is not called changed", async () => {
     openDeck(CommunicationMethodsScreen);
     await openCard("signal");
     await press("Add to Rule");
     expect(state.selectedCommunicationMethodIds).toEqual(["signal"]);
+    expect(state.communicationMethodDetailsById?.signal).toEqual(
+      communicationPresetFor("signal"),
+    );
+    await openCard("signal");
+    expect(button("Norms")).toHaveAccessibleDescription(
+      `Finished. ${communicationPresetFor("signal").codeOfConduct}`,
+    );
+    expect(button("Cancel")).toBeInTheDocument();
+    noButton("Go back to the library version");
+    noButton("Generate draft");
   });
 
-  it("drafts every empty section from the list and keeps written ones", async () => {
+  it("offers the library's words back for a section that was emptied", async () => {
+    const { codeOfConduct } = communicationPresetFor("signal");
     openDeck(CommunicationMethodsScreen);
     await openCard("signal");
     await press("Norms");
-    await user.type(box(), "No pile-ons.");
+    await user.clear(box());
     await press("Done");
-    await press("Generate draft");
     expect(button("Norms")).toHaveAccessibleDescription(
-      "Finished. No pile-ons.",
+      "Nothing written yet. What do we always do or never do?",
     );
-    expect(button("How it works")).toHaveAccessibleDescription(
-      /^Has words you have not opened yet\. /,
+    await press("Go back to the library version");
+    expect(button("Norms")).toHaveAccessibleDescription(
+      `Finished. ${codeOfConduct}`,
     );
-    noButton("Generate draft");
-    await press("Add to Rule");
-    expect(state.communicationMethodDetailsById?.signal).toEqual({
-      ...communicationPresetFor("signal"),
-      codeOfConduct: "No pile-ons.",
+  });
+
+  it("leaves empty sections of a saved Rule empty, with the way back at hand", async () => {
+    const empty = { corePrinciple: "", logisticsAdmin: "", codeOfConduct: "" };
+    openDeck(CommunicationMethodsScreen, {
+      selectedCommunicationMethodIds: ["signal"],
+      communicationMethodDetailsById: { signal: empty },
     });
+    await openCard("signal");
+    expect(button("Norms")).toHaveAccessibleDescription(
+      "Nothing written yet. What do we always do or never do?",
+    );
+    expect(button("Cancel")).toBeInTheDocument();
+    await press("Go back to the library version");
+    await press("Save");
+    expect(state.communicationMethodDetailsById?.signal).toEqual(
+      communicationPresetFor("signal"),
+    );
   });
 
   it("walks through its sections with Next section", async () => {
     openDeck(CommunicationMethodsScreen);
     await openCard("signal");
     await press("Core principle and scope");
-    await press("Next section");
-    expect(
-      within(dialog()).getByRole("heading", { name: "How it works" }),
-    ).toHaveFocus();
-    await press("Next section");
-    expect(
-      within(dialog()).getByRole("heading", { name: "Norms" }),
-    ).toHaveFocus();
+    for (const name of ["How it works", "Norms"]) {
+      await press("Next section");
+      expect(
+        within(dialog()).getByRole("heading", { name }),
+      ).toBeInTheDocument();
+      expect(box()).toHaveFocus();
+    }
     noButton("Next section");
     await press("Back to Signal");
     expect(button("Norms")).toHaveFocus();
+  });
+
+  it("puts the focus on the title of a next section without a text box", async () => {
+    openDeck(DecisionApproachesScreen);
+    await openCard("lazy-consensus");
+    await press("Core principle");
+    for (const name of ["Applicable scope", "Consensus level"]) {
+      await press("Next section");
+      expect(within(dialog()).getByRole("heading", { name })).toHaveFocus();
+    }
+    await press("Next section");
+    expect(box()).toHaveFocus();
+  });
+
+  it("starts a section at its top and comes back to the same place in the list", async () => {
+    const scroller = () =>
+      button("Norms").closest<HTMLElement>(".overflow-y-auto")!;
+    openDeck(CommunicationMethodsScreen);
+    await openCard("signal");
+    const list = scroller();
+    list.scrollTop = 120;
+    await press("Norms");
+    expect(list.scrollTop).toBe(0);
+    await replaceWords("Ask first.");
+    list.scrollTop = 40;
+    await press("Done");
+    expect(scroller()).toBe(list);
+    expect(list.scrollTop).toBe(120);
+    expect(button("Norms")).toHaveFocus();
+    expect(button("Norms")).toHaveAccessibleDescription("Finished. Ask first.");
+  });
+
+  it("says under its summary why it fits, and in a section names only the agreement", async () => {
+    openDeck(CommunicationMethodsScreen, {
+      selectedOrganizationTypeIds: ["mutualAid"],
+      selectedCommunitySizeIds: ["thirteenToOneHundred"],
+    });
+    const id = document.querySelector<HTMLElement>("[data-card-id]")!.dataset
+      .cardId!;
+    await openCard(id);
+    const fit = within(dialog()).getByText(
+      "Recommended. Fits a mutual aid group of 13 to 100 people",
+    );
+    expect(cardOnDeck(id)).toHaveTextContent(
+      fit.previousElementSibling!.textContent!,
+    );
+    await press("How it works");
+    expect(dialog()).toHaveAccessibleName("How it works");
+    expect(within(dialog()).queryByText(/^Recommended/)).toBeNull();
+  });
+
+  it("says under a section whose words it holds", async () => {
+    openDeck(DecisionApproachesScreen);
+    await openCard("weighted-voting");
+    await press("Core principle");
+    expect(box()).toHaveAccessibleDescription(draftField.firstDraft);
+    await user.type(box(), " We agreed on this in May.");
+    expect(box()).toHaveAccessibleDescription(draftField.communityWords);
+    await user.clear(box());
+    expect(dialog()).not.toHaveTextContent(draftField.communityWords);
+    await press("Done");
+
+    const scope = () =>
+      within(dialog()).getByRole("group", { name: "What does this cover?" });
+    await press("Applicable scope");
+    expect(scope()).toHaveAccessibleDescription(draftField.firstDraft);
+    await press("Token votes");
+    expect(scope()).toHaveAccessibleDescription(draftField.communityWords);
+    await press("Token votes");
+    expect(scope()).toHaveAccessibleDescription(draftField.firstDraft);
+  });
+
+  it.each([
+    ["token-votes-for-everyday-decisions", "percent of the token votes cast"],
+    ["token-votes-for-big-decisions", "percent of the token votes cast"],
+    ["weighted-voting", "percent of the weight cast"],
+    ["majority-rule", "percent of the members who vote"],
+  ])("names what %s counts beside the number", async (id, unit) => {
+    openDeck(DecisionApproachesScreen, {
+      selectedDecisionApproachIds: [id],
+    });
+    await openCard(id);
+    await press("Consensus level");
+    expect(box()).toHaveAccessibleName(`How many of us have to agree? ${unit}`);
+  });
+
+  it("calls the steps a first draft after only the consensus level moved", async () => {
+    openDeck(DecisionApproachesScreen);
+    await openCard("consensus-decision-making");
+    await press("Consensus level");
+    await replaceWords("80");
+    await press("Done");
+    await press("Step-by-step instructions");
+    expect(box()).toHaveAccessibleDescription(draftField.firstDraft);
   });
 
   it("shows a note to the writer beside the box, never as its text", async () => {
@@ -386,21 +573,21 @@ describe("a card in the Rule", () => {
     await openCard("signal");
     await press("Deselect");
 
-    const opensEmpty = async () => {
+    const opensWithLibraryWords = async () => {
       await openCard("signal");
       expect(button("Add to Rule")).toBeInTheDocument();
-      expect(
-        button("Core principle and scope"),
-      ).not.toHaveAccessibleDescription(/principle$/);
+      expect(button("Core principle and scope")).toHaveAccessibleDescription(
+        `Has words you have not opened yet. ${communicationPresetFor("signal").corePrinciple}`,
+      );
       await press("Close");
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     };
-    await opensEmpty();
+    await opensWithLibraryWords();
     // It stays until someone leaves the step.
     expect(screen.getByRole("button", { name: "Undo" })).toBeInTheDocument();
     unmount();
     openDeck(CommunicationMethodsScreen);
-    await opensEmpty();
+    await opensWithLibraryWords();
   });
 
   it("keeps the newer words when it was opened again before Undo", async () => {
@@ -585,7 +772,7 @@ describe("closing a card", () => {
     openDeck(CommunicationMethodsScreen);
     await openCard("signal");
     await press("Core principle and scope");
-    await user.type(box(), "New principle");
+    await replaceWords("New principle");
     expect(dispatchBeforeUnload()).toBe(true);
     await user.keyboard("{Escape}");
     expect(button("Core principle and scope")).toHaveFocus();
@@ -617,7 +804,7 @@ describe("closing a card", () => {
     const { unmount } = openDeck(CommunicationMethodsScreen);
     await openCard("signal");
     await press("Core principle and scope");
-    await user.type(box(), "New principle");
+    await replaceWords("New principle");
     await press("Done");
     await press("Close");
     await answer(CHANGED, "Keep");
@@ -671,7 +858,7 @@ describe("closing a card", () => {
     openDeck(CommunicationMethodsScreen);
     await openCard("signal");
     await press("Core principle and scope");
-    await user.type(box(), "New principle");
+    await replaceWords("New principle");
     await press("Done");
     await press("Close");
     await answer(CHANGED, "Keep");
@@ -762,7 +949,7 @@ describe("closing a card", () => {
     const { unmount } = openDeck(CommunicationMethodsScreen);
     await openCard("signal");
     await press("Core principle and scope");
-    await user.type(box(), "New principle");
+    await replaceWords("New principle");
     expect(within(dialog()).getByText("Draft saved")).toBeInTheDocument();
     unmount();
 
@@ -856,6 +1043,43 @@ describe("the consensus level of a Rule opened again", () => {
       consensusLevel: 80,
       stepByStepInstructions: reworded,
     });
+  });
+});
+
+describe("the consensus level of Lazy consensus", () => {
+  const id = "lazy-consensus";
+  const inRule = (level: { consensusLevel?: number }): CreateFlowState => {
+    const { consensusLevel: _library, ...words } =
+      decisionApproachPresetFor(id);
+    return {
+      selectedDecisionApproachIds: [id],
+      decisionApproachDetailsById: { [id]: { ...words, ...level } },
+    };
+  };
+
+  it.each<[string, CreateFlowState]>([
+    ["before it is in the Rule", {}],
+    ["with 0 stored", inRule({ consensusLevel: 0 })],
+    ["with nothing stored", inRule({})],
+    ["with 100 stored", inRule({ consensusLevel: 100 })],
+  ])("opens at everyone %s, and that is no change", async (_name, draft) => {
+    openDeck(DecisionApproachesScreen, draft);
+    await openCard(id);
+    expect(button("Consensus level")).toHaveAccessibleDescription(
+      /Every active member\. Saying nothing counts as consent\./,
+    );
+    await press("Consensus level");
+    expect(within(dialog()).getByRole("slider")).toHaveAttribute(
+      "aria-valuetext",
+      "No one objects, 12 of 12 yes or silent",
+    );
+    expect(box()).toHaveValue("100");
+    expect(box()).toHaveAccessibleDescription(
+      /^Enter a number from 51 to 100\./,
+    );
+    await press("Done");
+    noButton("Save");
+    expect(dialog()).not.toHaveTextContent("You changed this agreement.");
   });
 });
 
@@ -1005,7 +1229,26 @@ describe("adding a section", () => {
       await press(wizard.fieldModals.badges.addOptionLabel);
       await user.keyboard(`${choice}{Enter}`);
     }
-    await press("Remove Drivers");
+    expect(
+      within(dialog()).getByRole("heading", { name: "Choices" }),
+    ).toBeInTheDocument();
+    const choices = within(dialog()).getByRole("group", {
+      name: "Which choices do people have?",
+    });
+    expect(choices).toHaveAccessibleDescription(
+      "Selected choices go in your Rule. Tap one to leave it out.",
+    );
+    // Off and on again keeps its place, off leaves it out.
+    for (const choice of ["Keepers", "Keepers", "Drivers"]) {
+      await press(choice);
+    }
+    expect(button("Keepers")).toHaveAttribute("aria-pressed", "true");
+    expect(button("Drivers")).toHaveAttribute("aria-pressed", "false");
+    await press("Done");
+    await press("Who can add people");
+    expect(
+      within(dialog()).queryByRole("button", { name: "Drivers" }),
+    ).not.toBeInTheDocument();
     await press("Done");
 
     await addSection("Percentage", "How many answer");
@@ -1032,6 +1275,38 @@ describe("adding a section", () => {
         defaultPercent: 50,
       }),
     ]);
+  });
+
+  it("stays out of the Rule while its agreement is only kept", async () => {
+    const inRule = () => {
+      const made = buildPublishPayload({ ...state, title: "Tern Street" });
+      return made.ok ? made.document.customMethodCardFieldBlocksById : null;
+    };
+    openDeck(CommunicationMethodsScreen);
+    const tile = () =>
+      screen.getByRole("button", { name: /^Write your own agreement/ });
+    await user.click(tile());
+    await user.type(
+      within(dialog()).getByRole("textbox", { name: "Name this agreement" }),
+      "Radio net",
+    );
+    await addSection("Text", "Channel");
+    await user.type(
+      within(dialog()).getByRole("textbox", {
+        name: "What does your community do?",
+      }),
+      "Channel nine.",
+    );
+    await press("Done");
+    await user.keyboard("{Escape}");
+    await answer(WRITTEN, "Keep");
+    expect(inRule()).toBeUndefined();
+
+    await user.click(tile());
+    await press("Add to Rule");
+    expect(Object.values(inRule() ?? {}).flat()).toContainEqual(
+      expect.objectContaining({ placeholderText: "Channel nine." }),
+    );
   });
 
   it("moves and removes a section and drops one left blank", async () => {
@@ -1222,5 +1497,84 @@ describe("an agreement of the community's own", () => {
     expect(state.customMethodCardFieldBlocksById?.[OWN_CARD]).toEqual([
       expect.objectContaining({ placeholderText: "We ask first." }),
     ]);
+  });
+
+  it("keeps its title and shows its sections before the summary and the way to add one", async () => {
+    openDeck(CommunicationMethodsScreen);
+    await user.click(
+      screen.getByRole("button", { name: /^Write your own agreement/ }),
+    );
+    const name = within(dialog()).getByRole("textbox", {
+      name: "Name this agreement",
+    });
+    expect(name).toHaveAttribute("placeholder", "A few words");
+    await user.type(name, "Radio net");
+    expect(within(dialog()).getByText("Draft saved")).toBeInTheDocument();
+
+    await press("Add your own section");
+    await user.click(within(dialog()).getByRole("button", { name: "Text" }));
+    expect(
+      within(dialog()).getByText("Radio net", { selector: "p" }),
+    ).toBeInTheDocument();
+    expect(button("Back to Radio net")).toBeInTheDocument();
+    await user.type(
+      within(dialog()).getByRole("textbox", {
+        name: "What does your community do?",
+      }),
+      "Any member",
+    );
+    await press("Done");
+
+    const names = within(dialog())
+      .getAllByRole("button")
+      .map((one) => one.getAttribute("aria-label") ?? one.textContent);
+    const at = (label: string) => names.indexOf(label);
+    expect(at("Text")).toBeGreaterThan(-1);
+    expect(at("Add a summary line")).toBe(at("Text") + 1);
+    expect(at("Add your own section")).toBe(at("Text") + 2);
+    expect(button("Text")).toHaveAccessibleDescription("Finished. Any member");
+    expect(
+      button("Text").querySelector('[data-mark="finished"]'),
+    ).toBeInTheDocument();
+    expect(button("Add a summary line").querySelector("svg")).not.toBeNull();
+
+    await press("Add to Rule");
+    await openCard(state.selectedCommunicationMethodIds![0]!);
+    expect(
+      within(dialog()).getByRole("heading", { name: "Your own agreement" }),
+    ).toBeInTheDocument();
+  });
+});
+
+describe("Done in a section", () => {
+  const isFilled = (label: string) =>
+    button(label).classList.contains(
+      "bg-[var(--color-surface-invert-primary)]",
+    );
+
+  it("is the filled button only where no other stands beside it", async () => {
+    openDeck(CommunicationMethodsScreen);
+    await openCard("signal");
+    await press("Core principle and scope");
+    expect(isFilled("Next section")).toBe(true);
+    expect(isFilled("Done")).toBe(false);
+    await press("Next section");
+    await press("Next section");
+    expect(
+      within(dialog()).queryByRole("button", { name: "Next section" }),
+    ).not.toBeInTheDocument();
+    expect(isFilled("Done")).toBe(true);
+    await press("Done");
+
+    await press("Edit name and summary");
+    expect(isFilled("Done")).toBe(true);
+    await press("Done");
+
+    await press("Add your own section");
+    expect(
+      within(dialog()).queryByRole("button", { name: "Done" }),
+    ).not.toBeInTheDocument();
+    await user.click(within(dialog()).getByRole("button", { name: "Text" }));
+    expect(isFilled("Done")).toBe(true);
   });
 });

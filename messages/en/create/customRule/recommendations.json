@@ -23,8 +23,8 @@
     "everyRuleHas": "Every Rule has"
   },
   "why": {
-    "fit": "Fits {group}",
-    "fitWithAnswer": "Fits {group} that {answer}",
+    "fit": "Recommended. Fits {group}",
+    "fitWithAnswer": "Recommended. Fits {group} that {answer}",
     "opened": "Suggested because you said {answer}",
     "added": "Added because you said {answer}"
   },

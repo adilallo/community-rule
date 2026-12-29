@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { CreateFlowState } from "../../app/(app)/create/types";
 import {
   createFlowStateForEditingPublishedRule,
+  createFlowStateMatchesPublishedRule,
   publishedRuleSaveIsEdit,
   publishedRuleWasMadeFrom,
 } from "../../lib/create/beginEditingPublishedRule";
@@ -9,6 +10,7 @@ import { buildPublishPayload } from "../../lib/create/buildPublishPayload";
 import {
   addCoreValueToDraft,
   deselectCoreValueInDraft,
+  keepCoreValueInDraft,
   putBackCoreValueInDraft,
 } from "../../lib/create/coreValueChipFacet";
 import {
@@ -18,13 +20,15 @@ import {
   openMethodCardWorkingCopy,
   putBackMethodCard,
 } from "../../lib/create/methodCardWorkingCopy";
-import { stripCopiedRuleDocument } from "../../lib/create/copiedRuleDocument";
-import type { DeckId } from "../../lib/create/deckTypes";
+import { CUSTOM_RULE_FACET_BY_GROUP } from "../../lib/create/customRuleFacets";
 import {
   communicationPresetFor,
+  conflictManagementPresetFor,
   decisionApproachPresetFor,
   membershipPresetFor,
 } from "../../lib/create/finalReviewChipPresets";
+import { stripCopiedRuleDocument } from "../../lib/create/copiedRuleDocument";
+import type { DeckId } from "../../lib/create/deckTypes";
 import {
   resolveCoreValueId,
   resolveMethodId,
@@ -175,7 +179,7 @@ const earlierDraft = {
   selectedDecisionApproachIds: [supermajority.id],
   decisionApproachDetailsById: {
     [supermajority.id]: {
-      ...supermajority.sections,
+      ...decisionApproachPresetFor(supermajority.id),
       corePrinciple: earlier.supermajorityCorePrinciple,
     },
   },
@@ -225,13 +229,13 @@ const earlierAgreementsDraft = (fairPayMeaning: string) =>
         selectedApplicableScope: earlier.emergencyScopes,
       },
       "petition-and-referendum": {
-        ...sectionsOf(decisionApproaches.methods, "petition-and-referendum"),
+        ...decisionApproachPresetFor("petition-and-referendum"),
         stepByStepInstructions: earlier.petitionSteps,
       },
     },
     conflictManagementDetailsById: {
       "safety-lead": {
-        ...sectionsOf(conflictManagement.methods, "safety-lead"),
+        ...conflictManagementPresetFor("safety-lead"),
         corePrinciple: earlier.safetyLeadCorePrinciple,
       },
     },
@@ -353,6 +357,22 @@ const copies: Array<[string, Rule]> = [
     }),
   ]),
 ];
+
+/** Opens every agreement in the dialog and presses Save with nothing changed. */
+function openAndSaveEach(state: CreateFlowState): CreateFlowState {
+  for (const group of [
+    "communication",
+    "membership",
+    "decisionApproaches",
+    "conflictManagement",
+  ] as const)
+    for (const id of CUSTOM_RULE_FACET_BY_GROUP.get(group)!.selectionIds(state))
+      state = {
+        ...state,
+        ...commitMethodCard(state, openMethodCardWorkingCopy(state, group, id)),
+      };
+  return state;
+}
 
 describe.each(copies)("saving a copy made with %s", (_name, copy) => {
   it("is not an edit when nothing changed, on the first save or the next", () => {
@@ -518,6 +538,28 @@ describe("a Rule stored before its lines and headings were printed as today", ()
     },
   );
 
+  it("is no edit when its values are in another order than people see them", () => {
+    const values = [
+      { id: "trust", label: "Trust" },
+      { id: "ecology", label: "Ecology" },
+      { id: "tool-care", label: "Tool care" },
+      { id: "consent", label: "Consent" },
+    ];
+    const rule = finished({
+      ...ownState,
+      selectedCoreValueIds: values.map(({ id }) => id),
+      coreValuesChipsSnapshot: values.map((value) => ({
+        ...value,
+        state: "selected",
+      })),
+    });
+    expect(isUntouched(rule)).toBe(true);
+    expect(save(rule).document).toMatchObject(rule.document);
+    expect(rule.document.coreValues).toMatchObject(
+      values.map(({ label }) => ({ label })),
+    );
+  });
+
   it("is no edit when its cards are in another order than the library's", () => {
     const { methodSelections } = own.document as {
       methodSelections: Record<string, unknown[]>;
@@ -539,6 +581,155 @@ describe("a Rule stored before its lines and headings were printed as today", ()
 });
 
 describe("publishedRuleSaveIsEdit", () => {
+  it("is not an edit when library agreements added untouched are opened and saved", () => {
+    const added = (
+      [
+        ["communication", "signal"],
+        ["membership", "ending-a-membership"],
+        ["decisionApproaches", "supermajority-rule"],
+        ["conflictManagement", "safety-lead"],
+      ] as const
+    ).reduce<CreateFlowState>(
+      (state, [group, id]) => ({
+        ...state,
+        ...commitMethodCard(state, openMethodCardWorkingCopy(state, group, id)),
+      }),
+      {
+        title: "Fern Street Pantry",
+        selectedCoreValueIds: ownState.selectedCoreValueIds,
+        coreValuesChipsSnapshot: ownState.coreValuesChipsSnapshot,
+      },
+    );
+    const rule = finished(added);
+    expect(JSON.stringify(rule.document)).toContain(
+      JSON.stringify(supermajority.sections.corePrinciple),
+    );
+    const saved = save(rule, openAndSaveEach);
+    expect(publishedRuleSaveIsEdit(rule, saved)).toBe(false);
+    expect(publishedRuleSaveIsEdit(saved, save(saved, openAndSaveEach))).toBe(
+      false,
+    );
+  });
+
+  it("opens an agreement with the library's earlier words, not today's, and calls it unchanged", () => {
+    const state = createFlowStateForEditingPublishedRule({
+      id: "r1",
+      ...earlierAgreementsRules[0],
+    });
+    for (const [group, id, words] of [
+      [
+        "decisionApproaches",
+        "petition-and-referendum",
+        { stepByStepInstructions: earlier.petitionSteps },
+      ],
+      [
+        "conflictManagement",
+        "safety-lead",
+        { corePrinciple: earlier.safetyLeadCorePrinciple },
+      ],
+    ] as const) {
+      const card = openMethodCardWorkingCopy(state, group, id);
+      expect(card.details).toMatchObject(words);
+      expect(differsFromLibraryCard(card)).toBe(false);
+    }
+  });
+
+  describe("with Lazy consensus", () => {
+    const id = "lazy-consensus";
+    const { consensusLevel: _library, ...library } =
+      decisionApproachPresetFor(id);
+    // The dialog ticks every scope of an untouched agreement.
+    const words = {
+      ...library,
+      selectedApplicableScope: library.applicableScope,
+    };
+    const draftAt = (consensusLevel?: number): CreateFlowState => ({
+      ...ownState,
+      selectedDecisionApproachIds: [id],
+      decisionApproachDetailsById: {
+        [id]:
+          consensusLevel === undefined ? words : { ...words, consensusLevel },
+      },
+      // Only a draft with this section stores the printed line in its Rule.
+      sections: [
+        {
+          categoryName: "Decision-making",
+          entries: [{ title: "Lazy consensus", body: "" }],
+        },
+      ],
+    });
+    const TODAY = "Every active member. Saying nothing counts as consent.";
+    const LINES = [
+      TODAY,
+      "Every active member. Silence counts as consent.",
+      "All of the members we ask. Saying nothing counts as a yes.",
+    ];
+    const ruleWith = (level: number | undefined, line: string): Rule => {
+      const rule = finished(draftAt(level));
+      const text = JSON.stringify(rule.document);
+      expect(text).toContain(`"body":"${TODAY}"`);
+      return {
+        ...rule,
+        document: JSON.parse(text.replaceAll(TODAY, line)),
+      };
+    };
+
+    it.each(
+      [0, undefined, 100].flatMap((level) =>
+        LINES.map((line) => [level, line] as const),
+      ),
+    )("finds nothing new at %s, printed as %s", (level, line) => {
+      const rule = ruleWith(level, line);
+      expect(publishedRuleSaveIsEdit(rule, save(rule))).toBe(false);
+      expect(publishedRuleSaveIsEdit(rule, save(rule, openAndSaveEach))).toBe(
+        false,
+      );
+      for (const other of [0, undefined, 100]) {
+        const last = { id: "r1", ...rule };
+        expect(publishedRuleSaveIsEdit(rule, finished(draftAt(other)))).toBe(
+          false,
+        );
+        expect(publishedRuleWasMadeFrom(draftAt(other), last)).toBe(true);
+        expect(
+          createFlowStateMatchesPublishedRule(
+            {
+              ...createFlowStateForEditingPublishedRule(last),
+              decisionApproachDetailsById:
+                draftAt(other).decisionApproachDetailsById,
+            },
+            last,
+          ),
+        ).toBe(true);
+      }
+    });
+
+    it("sees a new level", () => {
+      const rule = ruleWith(0, TODAY);
+      expect(publishedRuleSaveIsEdit(rule, finished(draftAt(75)))).toBe(true);
+      expect(publishedRuleWasMadeFrom(draftAt(75), { id: "r1", ...rule })).toBe(
+        false,
+      );
+    });
+
+    it("sees a new level, and only that, when the save drops a picked place", () => {
+      for (const level of [0, undefined, 100]) {
+        const rule = ruleWith(level, TODAY);
+        const stored = {
+          ...rule,
+          document: { ...rule.document, communityPlace: { id: 4711 } },
+        };
+        for (const other of [0, undefined, 100]) {
+          expect(
+            publishedRuleSaveIsEdit(stored, finished(draftAt(other))),
+          ).toBe(false);
+        }
+        expect(publishedRuleSaveIsEdit(stored, finished(draftAt(75)))).toBe(
+          true,
+        );
+      }
+    });
+  });
+
   it("neither brings back nor counts the words an older version stored for changes", () => {
     const older = {
       ...own,
@@ -854,24 +1045,36 @@ describe("added sections of what is not in the Rule", () => {
   const inDocument = ({ document }: Rule) =>
     document.customMethodCardFieldBlocksById as Record<string, unknown>;
 
-  it("stay out with a value that was taken out, and come with it when it is added", () => {
-    expect(
-      takenOut.customMethodCardFieldBlocksById?.["tools-first"],
-    ).toHaveLength(2);
-    const without = finished(takenOut);
-    expect(Object.keys(inDocument(without))).toEqual(["shed-board"]);
-    expect(JSON.stringify(without)).not.toContain("shed-plan.pdf");
+  const words = {
+    label: "Tools first",
+    details: { meaning: "", signals: "" },
+    blocks: [...sections],
+  };
+  const onlyKept = {
+    ...ownState,
+    ...keepCoreValueInDraft(ownState, "tools-first", words),
+  };
 
-    const added = {
-      ...takenOut,
-      ...addCoreValueToDraft(takenOut, {
-        id: "tools-first",
-        label: "Tools first",
-        details: { meaning: "", signals: "" },
-      }),
-    };
-    expect(inDocument(finished(added))["tools-first"]).toEqual(sections);
-  });
+  it.each([
+    ["taken out", takenOut],
+    ["only kept", onlyKept],
+  ])(
+    "stay out with a value that was %s, and come with it when it is added",
+    (_, value) => {
+      expect(
+        value.customMethodCardFieldBlocksById?.["tools-first"],
+      ).toHaveLength(2);
+      const without = finished(value);
+      expect(Object.keys(inDocument(without))).toEqual(["shed-board"]);
+      expect(JSON.stringify(without)).not.toContain("shed-plan.pdf");
+
+      const added = {
+        ...value,
+        ...addCoreValueToDraft(value, "tools-first", words),
+      };
+      expect(inDocument(finished(added))["tools-first"]).toEqual(sections);
+    },
+  );
 
   it("stay out with an agreement of one's own that is not picked, and come with it when it is", () => {
     const { selectedCommunicationMethodIds, ...unpicked } = ownState;

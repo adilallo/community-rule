@@ -85,6 +85,7 @@
       "label": "Weighted voting",
       "supportText": "Members with more shares, tokens or recorded hours get more votes, and every member can see the record.",
       "levelSentence": "{share} of the weight cast",
+      "levelUnit": "percent of the weight cast",
       "sections": {
         "corePrinciple": "Some groups give more say to members who carry more of the risk or the work, as companies do with shares and many DAOs do with tokens. If we weight votes, we say exactly what earns weight and keep the record open to every member. Weighted voting gives some members more say than others, so the biggest decisions also need a majority of members, with each member counted once. The danger is a few members holding enough weight to outvote everyone else.",
         "applicableScope": [
@@ -102,6 +103,7 @@
       "label": "Token votes for everyday decisions",
       "supportText": "For DAOs. A small proposal passes by a token vote open for three days, and no member casts more than a tenth of all tokens.",
       "levelSentence": "{share} of the votes cast",
+      "levelUnit": "percent of the token votes cast",
       "sections": {
         "corePrinciple": "We vote with our token, a record on a public blockchain that shows who belongs. One token carries one vote, so members who hold more have more say, up to a limit. That suits small decisions that come up often and are easy to undo. Members do not have an equal say this way. A few large holders can end up deciding everything, and when few members vote a handful can pass what they like.",
         "applicableScope": [
@@ -122,6 +124,7 @@
       "label": "Token votes for big decisions",
       "supportText": "For DAOs. A big proposal needs two thirds of the token votes and more than half of the members who vote, and no member casts more than a tenth of all tokens.",
       "levelSentence": "{share} of the token votes cast and more than half of the members who vote",
+      "levelUnit": "percent of the token votes cast",
       "sections": {
         "corePrinciple": "Big decisions bind everyone, so they need the tokens and the people. We count each proposal twice, once by tokens and once by members. The first count gives more say to members who hold more. The second keeps a few large holders from deciding for the rest. Counting twice takes longer. It does not work if members stop voting or if one person votes from several wallets and nobody knows they belong to the same person.",
         "applicableScope": [

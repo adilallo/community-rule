@@ -14,9 +14,8 @@ import type {
 } from "../../app/(app)/create/types";
 
 /**
- * Catalog copy for method/value sections. Generate draft inserts these into
- * empty creation-modal fields. Publish keeps blank parts blank — it does not
- * fill library text the pen holder never wrote.
+ * The library's words. A library agreement opens with them, and Generate draft
+ * puts a value's into its empty fields. Publish keeps blank parts blank.
  */
 type CustomRuleMethodRow = {
   id: string;
@@ -157,20 +156,6 @@ export function decisionApproachPresetFor(
     entry.consensusLevel = asNumberClamped(s.consensusLevel, 0, 100, 0);
   }
   return entry;
-}
-
-/** Catalog scopes/consensus kept; text fields start empty for Generate draft. */
-export function emptyDecisionApproachTextFields(
-  preset: DecisionApproachDetailEntry,
-): DecisionApproachDetailEntry {
-  return {
-    ...preset,
-    corePrinciple: "",
-    stepByStepInstructions: "",
-    objectionsDeadlocks: "",
-    applicableScope: [...preset.applicableScope],
-    selectedApplicableScope: [...preset.selectedApplicableScope],
-  };
 }
 
 export function emptyDecisionApproachDetails(): DecisionApproachDetailEntry {

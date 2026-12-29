@@ -174,6 +174,44 @@ for (const width of [390, 768, 1280]) {
   });
 }
 
+for (const width of [390, 768, 1280]) {
+  test(`what is typed above the values is 16 high and stands on the line of the count at ${width}`, async ({
+    page,
+  }) => {
+    await open(page, "core-values", width, 900);
+    const count = page.getByText("0 of 6 picked");
+    const before = await baseline(count);
+    for (const [name, field] of [
+      ["Search", page.getByRole("searchbox")],
+      ["Write a value", page.getByRole("textbox", { name: "Name the value" })],
+    ] as const) {
+      await button(page, name).click();
+      await field.fill("rest");
+      const typed = await field.evaluate((input) => {
+        const { font, fontSize, paddingTop, paddingBottom } =
+          getComputedStyle(input);
+        const pen = document.createElement("canvas").getContext("2d")!;
+        pen.font = font;
+        const { fontBoundingBoxAscent: up, fontBoundingBoxDescent: down } =
+          pen.measureText("rest");
+        const { top, height } = input.getBoundingClientRect();
+        const room =
+          height - parseFloat(paddingTop) - parseFloat(paddingBottom);
+        return {
+          fontSize,
+          height: input.closest("form")!.getBoundingClientRect().height,
+          baseline: top + parseFloat(paddingTop) + (room + up - down) / 2,
+        };
+      });
+      expect(typed.fontSize).toBe("16px");
+      expect(typed.height).toBe(44);
+      expect(await baseline(count)).toBe(before);
+      expect(Math.abs(typed.baseline - before)).toBeLessThan(1);
+      await page.keyboard.press("Escape");
+    }
+  });
+}
+
 /** Where the title is, and the space between it and the values. */
 async function valuesPlaces(page: Page) {
   const { top } = await edges(heading(page));

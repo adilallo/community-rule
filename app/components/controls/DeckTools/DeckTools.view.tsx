@@ -54,14 +54,12 @@ export function DeckToolsView({
       className="flex h-11 w-full min-w-0 items-center justify-between gap-[var(--space-400)]"
       data-figma-node="27622:415884"
     >
-      <h2
-        className={`min-w-0 text-x-small-paragraph text-[color:var(--color-content-default-tertiary)] ${
-          open ? "shrink-0 max-md:hidden" : ""
-        }`}
-      >
-        <span className="max-sm:hidden">{name}</span>
-        <span className="sm:hidden">{copy.shortName}</span>
-      </h2>
+      {open ? null : (
+        <h2 className="min-w-0 text-small-paragraph text-[color:var(--color-content-default-tertiary)]">
+          <span className="max-sm:hidden">{name}</span>
+          <span className="sm:hidden">{copy.shortName}</span>
+        </h2>
+      )}
       {open ? (
         <div
           className={`relative flex h-11 min-w-0 flex-1 items-center rounded-full bg-[var(--color-surface-default-secondary)] pl-[var(--space-400)] md:h-[30px] ${
@@ -86,12 +84,12 @@ export function DeckToolsView({
             aria-label={copy.label}
             placeholder={copy.label}
             autoComplete="off"
-            className="h-full min-w-0 flex-1 appearance-none text-ellipsis bg-transparent pl-[var(--space-200)] pr-[var(--space-300)] text-medium-paragraph text-[color:var(--color-content-default-brand-primary)] caret-[color:var(--color-content-default-primary)] outline-none placeholder:text-[color:var(--color-content-default-tertiary)] placeholder-shown:pr-0 md:text-x-small-paragraph [&::-webkit-search-cancel-button]:hidden"
+            className="h-full min-w-0 flex-1 appearance-none text-ellipsis bg-transparent pl-[var(--space-200)] pr-[var(--space-300)] text-medium-paragraph text-[color:var(--color-content-default-brand-primary)] caret-[color:var(--color-content-default-primary)] outline-none placeholder:text-[color:var(--color-content-default-tertiary)] placeholder-shown:pr-0 [&::-webkit-search-cancel-button]:hidden"
           />
           {countLabel ? (
             <span
               aria-hidden="true"
-              className="shrink-0 text-x-small-paragraph text-[color:var(--color-content-default-tertiary)]"
+              className="shrink-0 text-small-paragraph text-[color:var(--color-content-default-tertiary)]"
             >
               {countLabel}
             </span>

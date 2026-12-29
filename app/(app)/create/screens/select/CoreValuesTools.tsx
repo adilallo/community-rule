@@ -20,6 +20,7 @@ const TOOL_CLASS =
 export function CoreValuesTools({
   copy,
   countText,
+  isCountBright,
   atLimit,
   field,
   text,
@@ -30,6 +31,7 @@ export function CoreValuesTools({
 }: {
   copy: typeof messages.create.customRule.coreValues.tools;
   countText: string;
+  isCountBright: boolean;
   atLimit: boolean;
   field: CoreValuesField | null;
   text: string;
@@ -62,7 +64,11 @@ export function CoreValuesTools({
     <div className="flex h-11 w-full items-center justify-between gap-[17px]">
       <p
         aria-live="polite"
-        className="shrink-0 whitespace-nowrap text-x-small-label text-[color:var(--color-content-default-tertiary)]"
+        className={`shrink-0 whitespace-nowrap text-x-small-label motion-change ${
+          isCountBright
+            ? "text-[color:var(--color-content-default-brand-primary)]"
+            : "text-[color:var(--color-content-default-tertiary)]"
+        }`}
       >
         <span key={countText} className="motion-fade">
           {countText}
@@ -70,7 +76,7 @@ export function CoreValuesTools({
       </p>
       {field ? (
         <form
-          className="flex h-full min-w-0 flex-1 items-center md:h-[30px] rounded-[var(--radius-full)] bg-[var(--color-surface-default-secondary)] text-[color:var(--color-content-default-brand-primary)] has-[input:focus-visible]:shadow-[var(--shadow-focus-default)]"
+          className="flex h-full min-w-0 flex-1 items-center rounded-[var(--radius-full)] bg-[var(--color-surface-default-secondary)] text-[color:var(--color-content-default-brand-primary)] has-[input:focus-visible]:shadow-[var(--shadow-focus-default)]"
           onSubmit={(event) => {
             event.preventDefault();
             if (field === "write") onWrite();
@@ -89,6 +95,7 @@ export function CoreValuesTools({
               <Icon name="check" size={16} />
             </button>
           )}
+          {/* The 3px under the words put them on one baseline with the smaller count. */}
           <input
             ref={inputRef}
             type={field === "search" ? "search" : "text"}
@@ -105,7 +112,7 @@ export function CoreValuesTools({
               event.preventDefault();
               close();
             }}
-            className="h-full min-w-0 flex-1 bg-transparent text-[16px] leading-[24px] outline-none placeholder:text-[color:var(--color-content-default-tertiary)] md:text-[12px] md:leading-[16px] [&::-webkit-search-cancel-button]:hidden"
+            className="h-full min-w-0 flex-1 bg-transparent pb-[3px] text-medium-paragraph outline-none placeholder:text-[color:var(--color-content-default-tertiary)] [&::-webkit-search-cancel-button]:hidden"
           />
           <button
             type="button"

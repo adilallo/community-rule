@@ -19,7 +19,10 @@ export function CreateFlowDeckShell({
 }: CreateFlowDeckShellProps) {
   return (
     <CreateFlowStepShell titleStart={startsAtTop ? "high" : "standard"}>
-      <div className="flex w-full min-w-0 flex-col gap-[var(--space-600)] md:gap-[var(--space-800)] lg:gap-[var(--space-1200)]">
+      <div
+        data-create-flow-deck
+        className="flex w-full min-w-0 flex-col gap-[var(--space-600)] md:gap-[var(--space-800)] lg:gap-[var(--space-1200)]"
+      >
         <div className="page-measure">{header}</div>
         <div className="w-full min-w-0">{children}</div>
       </div>

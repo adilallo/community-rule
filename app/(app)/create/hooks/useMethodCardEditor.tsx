@@ -7,7 +7,6 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import Create from "../../../components/modals/Create";
 import { useMessages } from "../../../contexts/MessagesContext";
 import { useBeforeUnloadGuard } from "../../../hooks/useBeforeUnloadGuard";
 import { clampCreateFlowField } from "../../../../lib/create/createFlowFieldLimits";
@@ -41,6 +40,7 @@ import {
   readOpenCard,
   writeOpenCard,
 } from "../utils/openCardStorage";
+import { useAskToKeep } from "./useAskToKeep";
 import { useCreateFlowDialogHistory } from "./useCreateFlowDialogHistory";
 import { useRemovedNotice, type RemovedPick } from "./useRemovedNotice";
 
@@ -60,6 +60,7 @@ type UseMethodCardEditorResult = {
   openOwnCard: (_group: MethodFacetGroupKey, _name?: string) => void;
   /** Offers Undo for a value, in the same place as for a card. */
   showRemoved: (_pick: RemovedPick) => void;
+  isOpen: boolean;
   /** Render once, at the end of the screen. */
   dialogs: ReactNode;
 };
@@ -126,9 +127,7 @@ export function useMethodCardEditor(
     useCreateFlow();
   const [session, setSession] = useState<Session | null>(null);
   const { showRemoved, notice } = useRemovedNotice();
-  const [isAsking, setIsAsking] = useState(false);
   const sessionRef = useRef<Session | null>(null);
-  const answeredRef = useRef<(() => void) | null>(null);
   const nextCardIdRef = useRef<string | null>(null);
   const backRef = useRef<(() => void) | null>(null);
   const ruleId = state.editingPublishedRuleId;
@@ -204,37 +203,21 @@ export function useMethodCardEditor(
     ? hasMethodCardChanged(session.opened, session.copy)
     : false;
 
-  /** Resolves once the card is closed or the person is back in it. */
-  const requestClose = useCallback((): Promise<void> => {
-    if (!changed) {
+  const { requestClose, keepDialog } = useAskToKeep({
+    changed,
+    question:
+      inRule || isCatalogMethodCardId(cardId)
+        ? words.leave.changed
+        : words.leave.written,
+    onKeep: () => {
+      if (sessionRef.current) keepCopy(ruleId, sessionRef.current.copy);
       close();
-      return Promise.resolve();
-    }
-    if (answeredRef.current) return Promise.resolve();
-    return new Promise((resolve) => {
-      answeredRef.current = resolve;
-      setIsAsking(true);
-    });
-  }, [changed, close]);
-
-  // Called from the question's own buttons and not after a wait, so it opens
-  // the next card from the answers of now and not from those before it asked.
-  const answer = (choice?: "keep" | "discard") => {
-    const current = sessionRef.current;
-    setIsAsking(false);
-    if (current && choice) {
-      if (choice === "keep") keepCopy(ruleId, current.copy);
-      else forgetKeptCopy(ruleId, current.copy);
+    },
+    onLeave: () => {
+      if (sessionRef.current) forgetKeptCopy(ruleId, sessionRef.current.copy);
       close();
-    }
-    answeredRef.current?.();
-    answeredRef.current = null;
-  };
-
-  const question =
-    inRule || isCatalogMethodCardId(cardId)
-      ? words.leave.changed
-      : words.leave.written;
+    },
+  });
 
   useBeforeUnloadGuard(changed);
   useCreateFlowDialogHistory(session !== null, () =>
@@ -300,6 +283,7 @@ export function useMethodCardEditor(
   const { reason, alternative } = (cardId && adviceFor?.(cardId)) || {};
 
   return {
+    isOpen: session !== null,
     openCard,
     showRemoved,
     openOwnCard: useCallback(
@@ -348,20 +332,7 @@ export function useMethodCardEditor(
             }
           />
         ) : null}
-        <Create
-          isOpen={isAsking}
-          onClose={() => answer()}
-          title={question.title}
-          description={question.description}
-          presentation="bottomSheet"
-          showBackButton={false}
-          showCancelButton
-          cancelButtonText={words.leave.discard}
-          onCancel={() => answer("discard")}
-          nextButtonText={words.leave.keep}
-          onNext={() => answer("keep")}
-          ariaLabel={question.title}
-        />
+        {keepDialog}
         {notice}
       </>
     ),

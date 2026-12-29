@@ -7,11 +7,11 @@ import type { SelectionViewProps } from "./Selection.types";
  * CSS cannot set the gap of a dashed border, so the picked card's edge
  * (3 on, 12 off) is a stroked rectangle.
  */
-function SelectedEdge() {
+function SelectedEdge({ className }: { className: string }) {
   return (
     <svg
       aria-hidden="true"
-      className="pointer-events-none absolute inset-0 size-full"
+      className={`pointer-events-none absolute inset-0 size-full ${className}`}
     >
       <rect
         x="1.5"
@@ -34,6 +34,7 @@ export function SelectionView({
   statusLine,
   statusLineId,
   tagId,
+  newOnCard,
   id,
   className,
   onClick,
@@ -46,6 +47,8 @@ export function SelectionView({
   ]
     .filter(Boolean)
     .join(" ");
+  const fadeOf = (part: string) =>
+    newOnCard.includes(part) ? "motion-fade" : "";
 
   return (
     <div
@@ -71,14 +74,17 @@ export function SelectionView({
         }`}
       >
         <div className="flex w-full min-w-0 items-start gap-[var(--space-300)]">
-          <span className="min-w-0 flex-1 break-words text-medium-label text-[color:var(--color-content-invert-secondary)]">
+          <span
+            key={label}
+            className={`min-w-0 flex-1 break-words text-medium-label text-[color:var(--color-content-invert-secondary)] ${fadeOf("label")}`}
+          >
             {label}
           </span>
           {/* As wide as the Recommended tag with or without one, so a pick
               never wraps the title again. */}
           <span className="flex min-w-[90px] shrink-0 justify-end">
             {selected ? (
-              <Tag variant="selected" />
+              <Tag variant="selected" className={fadeOf("selected")} />
             ) : isRecommended ? (
               <span id={tagId} className="flex">
                 <Tag variant="recommended" />
@@ -87,20 +93,24 @@ export function SelectionView({
           </span>
         </div>
         {supportText ? (
-          <span className="break-words text-small-paragraph text-[color:var(--color-content-invert-tertiary)]">
+          <span
+            key={supportText}
+            className={`break-words text-small-paragraph text-[color:var(--color-content-invert-tertiary)] ${fadeOf("supportText")}`}
+          >
             {supportText}
           </span>
         ) : null}
         {statusLine ? (
           <span
+            key={statusLine}
             id={statusLineId}
-            className="text-x-small-paragraph text-[color:var(--color-content-invert-tertiary)]"
+            className={`text-x-small-paragraph text-[color:var(--color-content-invert-tertiary)] ${fadeOf("statusLine")}`}
           >
             {statusLine}
           </span>
         ) : null}
       </div>
-      {selected ? <SelectedEdge /> : null}
+      {selected ? <SelectedEdge className={fadeOf("selected")} /> : null}
     </div>
   );
 }

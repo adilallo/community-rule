@@ -9,6 +9,8 @@ export interface ConsensusLevelPickerProps {
   canBeEmpty?: boolean;
   /** Lazy consensus: the picker says how many objections stop a proposal. */
   silenceCountsAsYes?: boolean;
+  /** Beside the number, for an agreement that counts something other than members. */
+  unit?: string;
   /** How many people the example has. */
   people?: number;
   className?: string;
@@ -22,6 +24,10 @@ export interface ConsensusArcLabel {
 export interface ConsensusLevelPickerViewProps {
   name: string;
   level: number;
+  /** Where the handle stands on the arc, also on its way to `level`. */
+  position: number;
+  /** While a pointer holds the handle nothing fades, so nothing lags. */
+  isHeld: boolean;
   title: string;
   line: string;
   /** Every line the picker can show, so the tallest one keeps its room. */

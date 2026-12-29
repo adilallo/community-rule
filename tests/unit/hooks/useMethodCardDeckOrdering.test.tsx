@@ -131,12 +131,13 @@ describe("useMethodCardDeckOrdering", () => {
     },
   );
 
-  it("says nothing is written yet on an own card with no words", () => {
+  it("sums up an own agreement with its summary, or how its first section starts", () => {
     const { deck } = renderDeck({
-      selectedCommunicationMethodIds: ["own-empty", "own-words"],
+      selectedCommunicationMethodIds: ["own-empty", "own-words", "own-summary"],
       customMethodCardMetaById: {
         "own-empty": { label: "Potluck", supportText: "" },
         "own-words": { label: "Notice board", supportText: "" },
+        "own-summary": { label: "Radio net", supportText: "We talk by radio." },
       },
       customMethodCardFieldBlocksById: {
         "own-words": [
@@ -144,7 +145,15 @@ describe("useMethodCardDeckOrdering", () => {
             kind: "text",
             id: "words",
             blockTitle: "Where it hangs",
-            placeholderText: "By the kitchen door.",
+            placeholderText: "By the kitchen door. Anyone can pin a note.",
+          },
+        ],
+        "own-summary": [
+          {
+            kind: "text",
+            id: "words",
+            blockTitle: "",
+            placeholderText: "Channel 5 at 7 pm.",
           },
         ],
       },
@@ -153,6 +162,7 @@ describe("useMethodCardDeckOrdering", () => {
       deck().sampleCards.find((card) => card.id === id)?.supportText;
 
     expect(line("own-empty")).toBe("Nothing written yet");
-    expect(line("own-words")).toBe("");
+    expect(line("own-words")).toBe("By the kitchen door.");
+    expect(line("own-summary")).toBe("We talk by radio.");
   });
 });

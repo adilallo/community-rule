@@ -9,7 +9,6 @@ import { keepStoredWordsInEarlierDraft } from "../../lib/create/keepStoredWordsI
 import {
   commitMethodCard,
   deselectMethodCard,
-  draftMethodCardParts,
   openMethodCardWorkingCopy,
   putBackMethodCard,
   type MethodCardWorkingCopy,
@@ -175,9 +174,7 @@ describe.each(GENERATIONS)("a Rule finished with %s", (_name, older) => {
     for (const id of [LAZY, MODIFIED, SPEEDS, CHANGING]) {
       const { patch } = deselectMethodCard(state, "decisionApproaches", id);
       state = { ...state, ...patch };
-      const copy = draftMethodCardParts(
-        openMethodCardWorkingCopy(state, "decisionApproaches", id),
-      );
+      const copy = openMethodCardWorkingCopy(state, "decisionApproaches", id);
       state = { ...state, ...commitMethodCard(state, copy) };
     }
     const rule = finishedRule(state);

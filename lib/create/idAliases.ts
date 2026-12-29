@@ -58,6 +58,19 @@ export function resolveCoreValueId(id: string): string | null {
   return id;
 }
 
+/** Ids whose card or value already goes by its new id, or is the first to get it. */
+export function idsThatTakeTheNewId(
+  ids: readonly string[],
+  newIdOf: (_id: string) => string | null,
+): Set<string> {
+  const takenBy = new Map<string, string>();
+  for (const id of ids) {
+    const next = newIdOf(id);
+    if (next && (next === id || !takenBy.has(next))) takenBy.set(next, id);
+  }
+  return new Set(takenBy.values());
+}
+
 /**
  * Several old values became one. The entry already under the new id wins, then
  * the picked value's, so a leftover never replaces words the group still uses.

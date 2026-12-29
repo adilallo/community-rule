@@ -13,6 +13,7 @@ import HelpTip from "../../../components/controls/HelpTip";
 import InputLabel from "../../../components/type/InputLabel";
 import type { ChipSizeValue } from "../../../../lib/propNormalization";
 import { AddPill } from "./AddPill";
+import { FieldNote } from "./FieldNote";
 
 export interface ApplicableScopeFieldProps {
   /** Label rendered above the capsule row. */
@@ -48,6 +49,8 @@ export interface ApplicableScopeFieldProps {
    * @default "s"
    */
   size?: ChipSizeValue;
+  /** Whose scopes these are, on a line under them. */
+  note?: string;
   className?: string;
 }
 
@@ -63,21 +66,24 @@ function ApplicableScopeFieldComponent({
   optional = false,
   tip,
   size = "s",
+  note,
   className = "",
 }: ApplicableScopeFieldProps) {
   const labelId = useId();
+  const noteId = useId();
 
   return (
     <div
       role="group"
       aria-labelledby={labelId}
+      aria-describedby={note ? noteId : undefined}
       className={`flex flex-col gap-2 ${className}`.trim()}
     >
       {tip ? (
         <HelpTip
           name={label}
           tip={tip}
-          className="text-small-paragraph text-[color:var(--color-content-default-primary)]"
+          className="text-medium-label text-[color:var(--color-content-default-primary)]"
         >
           <span id={labelId}>{label}</span>
         </HelpTip>
@@ -86,8 +92,9 @@ function ApplicableScopeFieldComponent({
           id={labelId}
           label={label}
           size="s"
-          palette="default"
+          tone="primary"
           hasOptionalText={optional}
+          className="[&_p]:text-medium-label"
         />
       )}
       <div className="flex flex-wrap items-center gap-2">
@@ -117,6 +124,7 @@ function ApplicableScopeFieldComponent({
           />
         )}
       </div>
+      {note ? <FieldNote id={noteId}>{note}</FieldNote> : null}
     </div>
   );
 }

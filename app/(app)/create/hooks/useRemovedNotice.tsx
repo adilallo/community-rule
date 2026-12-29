@@ -61,6 +61,7 @@ export function useRemovedNotice(): {
 
   const undo = () => {
     if (!removed) return;
+    const before = removed.find();
     // The card or chip may only be on the page again after this update.
     flushSync(() => {
       markCreateFlowInteraction();
@@ -71,6 +72,7 @@ export function useRemovedNotice(): {
     // The notice goes away with its button, so the focus needs a new place.
     // The browser's own scroll on focus would also move one already in view.
     const found = removed.find();
+    if (found && !before) found.classList.add("motion-fade");
     (found ?? document.getElementById(MAIN_CONTENT_ID))?.focus({
       preventScroll: true,
     });

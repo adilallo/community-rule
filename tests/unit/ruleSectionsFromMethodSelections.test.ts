@@ -148,6 +148,18 @@ describe("sectionFromDecision", () => {
       0,
       "Every active member. Saying nothing counts as consent.",
     ],
+    [
+      "lazy consensus that never had one",
+      "lazy-consensus",
+      undefined,
+      "Every active member. Saying nothing counts as consent.",
+    ],
+    [
+      "lazy consensus with everyone",
+      "lazy-consensus",
+      100,
+      "Every active member. Saying nothing counts as consent.",
+    ],
     ["weight", "weighted-voting", 51, "More than half of the weight cast"],
     [
       "an everyday token vote",
@@ -206,6 +218,34 @@ describe("sectionFromDecision", () => {
       body,
     });
   });
+
+  it.each([
+    [0, "Every active member. Silence counts as consent."],
+    [undefined, "Every active member. Silence counts as consent."],
+    [100, "All of the members we ask. Saying nothing counts as a yes."],
+  ])(
+    "prints what a Rule saved without its line always printed, for lazy consensus at %s",
+    (consensusLevel, body) => {
+      const section = sectionFromDecision([
+        {
+          id: "lazy-consensus",
+          label: "Lazy consensus",
+          sections: {
+            corePrinciple: "",
+            applicableScope: [],
+            selectedApplicableScope: [],
+            stepByStepInstructions: "Post a deadline.",
+            consensusLevel,
+            objectionsDeadlocks: "",
+          },
+        },
+      ]);
+      expect(section?.entries[0]?.blocks).toContainEqual({
+        label: "Consensus level",
+        body,
+      });
+    },
+  );
 
   it("does not duplicate consensus when a wizard proportion block exists", () => {
     const section = sectionFromDecision(

@@ -87,6 +87,8 @@
   /* Gray shapes: how long they wait to show, and one of their two fades. */
   --motion-late: 200ms;
   --motion-breath: 2500ms;
+  /* One of the five fades of the shapes in a deck. */
+  --motion-pulse: 1000ms;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -208,6 +210,20 @@
   animation: motion-rise var(--motion-arrive) var(--ease-arrive) backwards;
 }
 
+/*
+ * Gray shapes in the place of content that is late. In CSS, so the wait also
+ * holds before the page's scripts run. `!important` beats the reset above.
+ */
+@utility motion-late {
+  animation: motion-fade 0s var(--motion-late) backwards;
+  animation-delay: var(--motion-late) !important;
+}
+
+/* Their bars, for five seconds. They end at full strength. */
+@utility motion-pulse {
+  animation: motion-pulse var(--motion-pulse) var(--ease-change) 5 alternate;
+}
+
 /* A dialog and the dark layer behind it. */
 @utility motion-dialog {
   &::before {
@@ -238,6 +254,12 @@
 @keyframes motion-fade {
   from {
     opacity: 0;
+  }
+}
+
+@keyframes motion-pulse {
+  from {
+    opacity: 0.5;
   }
 }
 

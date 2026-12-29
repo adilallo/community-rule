@@ -709,7 +709,8 @@ function CreateFlowLayoutContent({
     scrollSelector:
       currentStep === "completed"
         ? "[data-create-flow-rule-column]"
-        : createFlowStepUsesDeckLayout(currentStep)
+        : createFlowStepUsesDeckLayout(currentStep) ||
+            currentStep === "decision-approaches"
           ? "[data-create-flow-main]"
           : "[data-create-flow-keep-place-scroll]",
     itemSelector:
@@ -1286,7 +1287,11 @@ function CreateFlowLayoutContent({
   const isFinalReviewLike =
     currentStep === "final-review" || currentStep === "edit-rule";
   const isEditRuleStep = currentStep === "edit-rule";
-  /** Two-column question-and-options: below `lg` main scrolls; at `lg+` only the right column scrolls. */
+  /**
+   * Two-column question-and-options: below `lg` main scrolls; at `lg+` only the
+   * right column scrolls. After See all Decisions is one column, a deck, and
+   * main scrolls again.
+   */
   const isSelectSplitScrollStep = createFlowStepUsesSelectSplitScroll(
     currentStep,
   );
@@ -1295,7 +1300,7 @@ function CreateFlowLayoutContent({
   const mainContentClass = isCompletedStep
     ? "items-stretch tall:overflow-y-auto tall:lg:overflow-hidden"
     : isSelectSplitScrollStep
-      ? "items-start justify-start tall:overflow-y-auto tall:lg:min-h-0 tall:lg:items-stretch tall:lg:overflow-hidden"
+      ? "items-start justify-start tall:overflow-y-auto tall:lg:min-h-0 tall:lg:items-stretch tall:lg:overflow-hidden tall:lg:has-[[data-create-flow-deck]]:items-start tall:lg:has-[[data-create-flow-deck]]:overflow-y-auto"
       : "items-start justify-center tall:overflow-y-auto";
   /** A row would hold a finished Rule to one screen, and its color would end there. */
   const mainResponsiveLayout = isCompletedStep
@@ -1909,6 +1914,7 @@ function CreateFlowLayoutContent({
                   buttonType="filled"
                   palette="default"
                   size="medium"
+                  className="not-active:not-hover:motion-change!"
                   aria-describedby={footerMessageId}
                   disabled={
                     isPublishing ||

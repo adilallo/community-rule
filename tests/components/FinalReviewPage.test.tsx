@@ -445,7 +445,7 @@ describe("FinalReviewScreen — chip detail modal", () => {
     ).toBeInTheDocument();
   });
 
-  it("gives an agreement no More options", async () => {
+  it("gives an agreement no options menu", async () => {
     render(<FinalReviewWithCustomizeSelections />);
     fireEvent.click(await screen.findByRole("button", { name: catalogChipName("Signal") }));
     const dialog = await screen.findByRole("dialog");
@@ -453,11 +453,11 @@ describe("FinalReviewScreen — chip detail modal", () => {
       within(dialog).getByRole("button", { name: "Edit name and summary" }),
     ).toBeInTheDocument();
     expect(
-      within(dialog).queryByRole("button", { name: /more options/i }),
+      within(dialog).queryByRole("button", { name: /options/i }),
     ).not.toBeInTheDocument();
   });
 
-  it("values chip modal kebab offers Customize and Duplicate under the cap", async () => {
+  it("values chip modal kebab offers Customize and Make a copy under the cap", async () => {
     function CoreValuesHarness() {
       const { replaceState } = useCreateFlow();
       useLayoutEffect(() => {
@@ -476,11 +476,11 @@ describe("FinalReviewScreen — chip detail modal", () => {
     );
     const dialog = await screen.findByRole("dialog");
     fireEvent.click(
-      within(dialog).getByRole("button", { name: /more options/i }),
+      within(dialog).getByRole("button", { name: /options/i }),
     );
     await waitFor(() => {
       expect(
-        screen.getByRole("menuitem", { name: /^duplicate$/i }),
+        screen.getByRole("menuitem", { name: /^make a copy$/i }),
       ).toBeInTheDocument();
     });
     expect(
@@ -491,7 +491,7 @@ describe("FinalReviewScreen — chip detail modal", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("offers Duplicate with five values picked and hides it at six", async () => {
+  it("offers Make a copy with five values picked and hides it at six", async () => {
     function CoreValuesHarness({ count }: { count: number }) {
       const { replaceState } = useCreateFlow();
       useLayoutEffect(() => {
@@ -514,11 +514,11 @@ describe("FinalReviewScreen — chip detail modal", () => {
     );
     fireEvent.click(
       within(await screen.findByRole("dialog")).getByRole("button", {
-        name: /more options/i,
+        name: /options/i,
       }),
     );
     expect(
-      await screen.findByRole("menuitem", { name: /^duplicate$/i }),
+      await screen.findByRole("menuitem", { name: /^make a copy$/i }),
     ).toBeInTheDocument();
     unmount();
 
@@ -528,7 +528,7 @@ describe("FinalReviewScreen — chip detail modal", () => {
     );
     fireEvent.click(
       within(await screen.findByRole("dialog")).getByRole("button", {
-        name: /more options/i,
+        name: /options/i,
       }),
     );
     await waitFor(() => {
@@ -537,11 +537,64 @@ describe("FinalReviewScreen — chip detail modal", () => {
       ).toBeInTheDocument();
     });
     expect(
-      screen.queryByRole("menuitem", { name: /^duplicate$/i }),
+      screen.queryByRole("menuitem", { name: /^make a copy$/i }),
     ).not.toBeInTheDocument();
   });
 
-  it("duplicates a fifth value into the remaining slot", async () => {
+  it("keeps the changed words of a value on Keep, and writes them in the Rule on Save", async () => {
+    let latest: CreateFlowState = {};
+    render(
+      <FinalReviewWithStateProbe
+        onState={(s) => {
+          latest = s;
+        }}
+        initial={{
+          title: "Oak Park Commons",
+          selectedCoreValueIds: ["trust"],
+          coreValuesChipsSnapshot: [
+            { id: "trust", label: "Trust", state: "selected" },
+          ],
+          coreValueDetailsByChipId: {
+            trust: { meaning: "We rely on each other", signals: "" },
+          },
+        }}
+      />,
+    );
+    const open = async () => {
+      fireEvent.click(
+        await screen.findByRole("button", { name: catalogChipName("Trust") }),
+      );
+      return screen.findByRole("dialog");
+    };
+    const storedMeaning = () =>
+      latest.coreValueDetailsByChipId?.trust?.meaning;
+
+    const dialog = await open();
+    fireEvent.click(
+      within(dialog).getByRole("button", {
+        name: "What does this value mean to your community?",
+      }),
+    );
+    fireEvent.change(within(dialog).getByRole("textbox"), {
+      target: { value: "We say what we will do" },
+    });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    fireEvent.keyDown(document, { key: "Escape" });
+    fireEvent.click(await screen.findByRole("button", { name: "Keep" }));
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+    expect(storedMeaning()).toBe("We rely on each other");
+
+    const again = await open();
+    expect(again).toHaveTextContent("We say what we will do");
+    fireEvent.click(within(again).getByRole("button", { name: "Save" }));
+    await waitFor(() => {
+      expect(storedMeaning()).toBe("We say what we will do");
+    });
+  });
+
+  it("adds a copy of a fifth value to the remaining slot only with Add to Rule", async () => {
     let latest: CreateFlowState = {};
     render(
       <FinalReviewWithStateProbe
@@ -563,12 +616,15 @@ describe("FinalReviewScreen — chip detail modal", () => {
     );
     fireEvent.click(
       within(await screen.findByRole("dialog")).getByRole("button", {
-        name: /more options/i,
+        name: /options/i,
       }),
     );
     fireEvent.click(
-      await screen.findByRole("menuitem", { name: /^duplicate$/i }),
+      await screen.findByRole("menuitem", { name: /^make a copy$/i }),
     );
+    const add = await screen.findByRole("button", { name: "Add to Rule" });
+    expect(latest.selectedCoreValueIds).toHaveLength(5);
+    fireEvent.click(add);
     await waitFor(() => {
       expect(latest.selectedCoreValueIds).toHaveLength(6);
     });
@@ -723,7 +779,7 @@ describe("FinalReviewScreen — chip detail modal", () => {
     );
     const dialog = await screen.findByRole("dialog");
     fireEvent.click(
-      within(dialog).getByRole("button", { name: /more options/i }),
+      within(dialog).getByRole("button", { name: /options/i }),
     );
     fireEvent.click(
       await screen.findByRole("menuitem", { name: /^customize$/i }),
@@ -951,7 +1007,7 @@ describe("FinalReviewScreen — chip detail modal", () => {
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     });
     expect(
-      screen.queryByRole("button", { name: "Keep editing" }),
+      screen.queryByRole("button", { name: "Keep" }),
     ).not.toBeInTheDocument();
   });
 
@@ -979,7 +1035,7 @@ describe("FinalReviewScreen — chip detail modal", () => {
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     });
     expect(
-      screen.queryByRole("button", { name: "Keep editing" }),
+      screen.queryByRole("button", { name: "Keep" }),
     ).not.toBeInTheDocument();
   });
 
@@ -1073,6 +1129,9 @@ describe("FinalReviewScreen — chip detail modal", () => {
     ]);
     expect(latest.communicationMethodDetailsById).toEqual(details);
     expect(screen.getByRole("button", { name: "Signal" })).toHaveFocus();
+    expect(screen.getByRole("button", { name: "Signal" })).toHaveClass(
+      "motion-fade",
+    );
     expect(
       screen.queryByRole("button", { name: "Undo" }),
     ).not.toBeInTheDocument();
@@ -1112,7 +1171,7 @@ describe("FinalReviewScreen — chip detail modal", () => {
     ).toHaveAccessibleDescription("Finished. Edited principle");
   });
 
-  describe("a value taken out", () => {
+  describe("a value", () => {
     const initial: CreateFlowState = {
       title: "Oak Park Commons",
       selectedCoreValueIds: ["trust", "own", "agency"],
@@ -1167,6 +1226,23 @@ describe("FinalReviewScreen — chip detail modal", () => {
         expect(undo()).not.toBeInTheDocument();
       },
     );
+
+    it("closes its dialog on Save, with the new words in the draft", async () => {
+      const latest = await openReview();
+      fireEvent.click(chip("Rest")!);
+      openSection("What does this value mean to your community?");
+      fireEvent.change(screen.getByRole("textbox"), {
+        target: { value: "We stop on Mondays." },
+      });
+      openSection("Save");
+      expect(latest.state).toMatchObject(initial);
+
+      openSection("Save");
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      expect(latest.state.coreValueDetailsByChipId?.own?.meaning).toBe(
+        "We stop on Mondays.",
+      );
+    });
 
     it("comes back with words that were not saved, and asks nothing first", async () => {
       const latest = await openReview();
