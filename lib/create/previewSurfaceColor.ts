@@ -112,6 +112,17 @@ export function ruleSurfaceColor(document: unknown): string {
   );
 }
 
+/** `--color-surface-invert-brand-teal` in `app/tailwind.css`, for a file with no styles. */
+const TEAL_50: [number, number, number] = [0xc9, 0xfe, 0xf9];
+
+/** `ruleSurfaceColor` as red, green and blue, for a drawing that has no CSS. */
+export function ruleSurfaceRgb(stored: unknown): [number, number, number] {
+  const match = readableSurfaceColor(stored)?.match(STORED_SURFACE_COLOR);
+  if (!match) return TEAL_50;
+  const [h, s, l] = match.slice(1).map(Number);
+  return hslToRgb(h / 360, s / 100, l / 100);
+}
+
 function storedHsl(h: number, s: number, l: number): string {
   return `hsl(${Math.round(h * 360)}, ${Math.round(s * 100)}%, ${Math.round(l * 100)}%)`;
 }
