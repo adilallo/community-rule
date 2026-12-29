@@ -1,7 +1,15 @@
 import { inflateSync } from "node:zlib";
 import PDFDocument from "pdfkit";
 import sharp from "sharp";
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 import { ruleExportDocumentToPdfBytes } from "../../../lib/create/ruleExportPdf";
 import { communityMark } from "../../../lib/create/communityMark";
 import type { RuleExportDocument } from "../../../lib/create/ruleExportModel";
@@ -436,6 +444,82 @@ describe("the PDF's lines", () => {
     done = true;
     clock.mockRestore();
     expect(turns).toBeGreaterThan(10);
+  });
+
+  describe("what stays of a word that was set", () => {
+    const words = [
+      "We share tools.",
+      "نتشارك الأدوات (كلها)",
+      "আমরা সরঞ্জাম ভাগ করি",
+      "யாம் கருவிகளைப் பகிர்கிறோம்",
+      "យើងចែករំលែកឧបករណ៍",
+      "हम औज़ार साझा करते हैं",
+      "我们共享工具。",
+    ];
+    type SetWords = {
+      _font: { layoutCache: Record<string, object>; layoutRun: unknown };
+    };
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it.each(words)("is only what is drawn: %s", async (text) => {
+      const doc = new PDFDocument({ autoFirstPage: true, margin: 0 });
+      const type = createPdfTypesetter(doc, readPdfFont);
+      const spans: PdfSpan[] = [{ text, style: "regular" }];
+      await type.prepare(spans);
+      await type.layout(spans, 10, 480);
+      const kept = Object.values(
+        (doc as unknown as SetWords)._font.layoutCache,
+      );
+      expect(kept.length).toBeGreaterThan(0);
+      for (const word of kept) {
+        expect(Object.keys(word).sort()).toEqual([
+          "advanceWidth",
+          "glyphs",
+          "positions",
+        ]);
+      }
+    });
+
+    it("gives the same file as all that pdfkit would keep", async () => {
+      // The time of writing is in the file.
+      vi.useFakeTimers({ toFake: ["Date"], now: Date.UTC(2026, 0, 5) });
+      const rule: Partial<RuleExportDocument> = {
+        title: words[1],
+        sections: words.map((title) => ({
+          title,
+          // Twice, so that a word is also drawn from what was kept.
+          cards: [
+            { title, lines: words.concat(words).map((body) => ({ body })) },
+          ],
+        })),
+      };
+      const ours = await pdfOf(rule);
+
+      const doc = new PDFDocument({ autoFirstPage: true, margin: 0 });
+      doc.registerFont("any", await readPdfFont("Inter-400")).font("any");
+      const everyFont = Object.getPrototypeOf(
+        (doc as unknown as SetWords)._font,
+      );
+      const own = Object.getOwnPropertyDescriptor(everyFont, "layoutRun")!;
+      let left = 0;
+      Object.defineProperty(everyFont, "layoutRun", {
+        configurable: true,
+        get: () => own.value,
+        set: () => {
+          left += 1;
+        },
+      });
+      try {
+        const theirs = await pdfOf(rule);
+        expect(left).toBe(theirs.loaded.length);
+        expect(ours.raw === theirs.raw).toBe(true);
+      } finally {
+        Object.defineProperty(everyFont, "layoutRun", own);
+      }
+    });
   });
 
   it("keeps the writer's own line breaks", async () => {
