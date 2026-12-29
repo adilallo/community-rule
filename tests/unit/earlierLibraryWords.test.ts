@@ -26,7 +26,11 @@ const DECKS = {
 
 /** Every text the library had before, with the part it stood in. */
 const EARLIER: [group: Group, id: string, field: string, words: Words][] = [
-  ...[libraryBeforePlainWords, earlier.beforeRecallShare]
+  ...[
+    libraryBeforePlainWords,
+    earlier.beforeRecallShare,
+    earlier.beforeRecallSteps,
+  ]
     .flatMap((library) => Object.entries(library))
     .flatMap(([group, cards]) =>
       Object.entries(cards as Record<string, Record<string, Words>>).flatMap(

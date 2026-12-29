@@ -43,7 +43,7 @@ const LINK_CLASS =
 
 const DISPLAY = "font-bricolage-grotesque font-medium";
 
-const HERO_TITLE = `${DISPLAY} text-small-display max-[360px]:text-[length:28px]/[32px] md:text-medium-display lg:text-[length:44px]/[52px] lg2:text-large-display text-[color:var(--color-content-invert-primary)]`;
+const HERO_TITLE = `${DISPLAY} text-small-display max-[360px]:text-[length:28px]/[32px] min-[560px]:text-large-display md:text-medium-display lg:text-[length:44px]/[52px] lg2:text-large-display xl:text-x-large-display text-[color:var(--color-content-invert-primary)]`;
 
 const VARIANT_STYLES: Record<
   Exclude<ContentLockupVariantValue, "ask">,
@@ -59,7 +59,8 @@ const VARIANT_STYLES: Record<
     subtitle: HERO_TITLE,
     description:
       "body-text text-[color:var(--color-content-invert-primary)]",
-    shape: "size-[21px] shrink-0 max-[360px]:size-[18px] md:size-[33px]",
+    shape:
+      "size-[21px] shrink-0 max-[360px]:size-[18px] min-[560px]:size-[35px] md:size-[30px] lg:size-[33px] xl:size-[42px]",
   },
   about: {
     container: "relative z-10 flex flex-col gap-[var(--space-500)]",

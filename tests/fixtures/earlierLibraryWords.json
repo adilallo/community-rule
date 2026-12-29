@@ -121,5 +121,28 @@
         "joiningProcess": "Anyone who has worked with us for a month, and anyone we serve who wants to, can come to an open forum. We hold it at least every three months and before any decision about their work, pay, hours or safety or about who may join, except a decision someone makes alone to prevent immediate harm. We report that one to the forum afterward. Those at the forum choose one or two speakers among themselves. Speakers serve six months, come to our meetings and speak on any item, and only the people they speak for can replace them. Anyone this part of our Rule covers can put an item on a meeting’s agenda by asking any member, and we discuss it within two meetings. A proposal that touches their work, pay or safety, or any aid they get from us, goes where they will see it at least seven days before we decide, unless waiting would cause immediate harm. Their comments go into our records beside the decision, without names unless the person asks to be named."
       }
     }
+  },
+  "beforeRecallSteps": {
+    "decisionApproaches": {
+      "delegated-decision-making": {
+        "objectionsDeadlocks": "Any member can question a decision made under a mandate. If the role holder and the member cannot settle it, the group reviews it, and a good faith decision inside the mandate stands unless it is unsafe. When someone does not do what the mandate says, we first remind them, then talk with them, then ask the group to recall them. The whole group can decide to end any mandate at any time. Recalling someone before their term ends takes at least three quarters of the active members who vote, unless our Rule sets another share. At least half of active members must vote. If we have two or more, at least two must vote. In a group of more than a hundred, a tenth is enough. Mandates end when their term ends unless the group renews them."
+      },
+      "consensus-seeking-with-delegates": {
+        "objectionsDeadlocks": "A delegate who cannot agree without new instructions asks for a pause, and the delegates meet again within two weeks once delegates have checked with their groups. If a group still objects after two rounds, the delegates vote. The proposal passes with at least three quarters of the delegates who vote. At least half of the delegates must vote. If we have two or more, at least two must vote. With more than a hundred delegates, a tenth is enough. Otherwise it fails, and any group can still act on it alone. Any group can recall its delegate at any time. A recall takes at least three quarters of that group’s active members who vote, unless the group’s own Rule sets another share. Each group keeps its own Rule, its own money and its own decisions."
+      }
+    },
+    "membership": {
+      "a-voice-for-people-without-a-vote": {
+        "joiningProcess": "Anyone who has worked with us for a month, and anyone we serve who wants to, can come to an open forum. We hold it at least every three months and before any decision about their work, pay, hours or safety or about who may join, except a decision someone makes alone to prevent immediate harm. We report that one to the forum afterward. Those at the forum choose one or two speakers among themselves. Speakers serve six months, come to our meetings and speak on any item, and only the people they speak for can replace them. Replacing a speaker early takes at least three quarters of those people who vote, unless our Rule sets another share. Anyone this part of our Rule covers can put an item on a meeting’s agenda by asking any member, and we discuss it within two meetings. A proposal that touches their work, pay or safety, or any aid they get from us, goes where they will see it at least seven days before we decide, unless waiting would cause immediate harm. Their comments go into our records beside the decision, without names unless the person asks to be named."
+      },
+      "roster-upkeep": {
+        "expectations": "Becoming a former member is not removal, and we do not judge anyone for it. Former members can come back by asking and pick up where they left off. Roster keepers never share the roster outside the group and delete former members’ details after two years. A roster holds private details, so we keep only what we need for the count. If the roster keepers fall behind two months running, the members name new ones. Disputes about the roster go to our conflict process."
+      }
+    },
+    "communication": {
+      "shared-records": {
+        "codeOfConduct": "Our records never hold addresses, phone numbers, the roster or anyone’s private situation, which stay with the few members who need them. Members fix what is wrong in the records rather than working around it, and do not copy records into chats or personal accounts. Any member can ask the steward to correct or add something, and disputes about what was decided go to the next meeting. If the steward falls behind two months running, the members name another. A copy stored with a company is never our only copy."
+      }
+    }
   }
 }

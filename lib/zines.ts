@@ -78,6 +78,12 @@ export const ZINE_NUMBERS = Object.keys(ANTHOLOGY).sort() as ZineNumber[];
 
 export const ZINE_IDS: ZineId[] = [...ZINE_NUMBERS, "structure-before-crisis"];
 
+/**
+ * The zines with a print link. A zine is on this list only while its PDF is in
+ * `public/zines/` and has the same words as its page.
+ */
+export const ZINES_TO_PRINT: ZineId[] = ["structure-before-crisis"];
+
 export function zineSlug(number: ZineId): string {
   return ZINES[number].slug;
 }
