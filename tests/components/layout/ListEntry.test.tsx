@@ -51,6 +51,11 @@ describe("ListEntry", () => {
     ).toBeInTheDocument();
   });
 
+  it("sets the title at 16 in size m", () => {
+    render(<ListEntry title="A" size="m" href="#" />);
+    expect(screen.getByText("A")).toHaveClass("text-medium-label");
+  });
+
   it("omits description when showDescription is false", () => {
     render(
       <ListEntry

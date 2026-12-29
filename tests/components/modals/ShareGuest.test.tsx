@@ -218,6 +218,40 @@ describe("Share, logged out", () => {
     expect(screen.getByText("Anyone with the link")).toBeInTheDocument();
   });
 
+  it("shows only the newest failure", async () => {
+    const user = userEvent.setup();
+    await openShare(linkOn);
+    failWith(500);
+    Object.defineProperty(window.navigator, "clipboard", {
+      configurable: true,
+      value: { writeText },
+    });
+    writeText.mockRejectedValue(new Error("blocked"));
+    const failures = () =>
+      screen
+        .queryAllByText(/did not (copy|turn off)/)
+        .map((p) => p.textContent);
+
+    await user.click(screen.getByRole("button", { name: "Copy link" }));
+    await waitFor(() =>
+      expect(failures()).toEqual([
+        "The link did not copy. Select it and copy it yourself.",
+      ]),
+    );
+
+    await user.click(screen.getByRole("button", { name: "Turn off link" }));
+    await waitFor(() =>
+      expect(failures()).toEqual(["The link did not turn off. Try again."]),
+    );
+
+    await user.click(screen.getByRole("button", { name: "Copy link" }));
+    await waitFor(() =>
+      expect(failures()).toEqual([
+        "The link did not copy. Select it and copy it yourself.",
+      ]),
+    );
+  });
+
   it("asks any other browser to log in", async () => {
     vi.mocked(fetchGuestRuleShare).mockResolvedValue({
       ok: false,

@@ -8,7 +8,7 @@ function pointerEvent(target: object, currentTarget: object) {
 describe("createOverlayPointerClose", () => {
   it("closes only when press starts and ends on the scrim", () => {
     const onClose = vi.fn();
-    const handlers = createOverlayPointerClose(onClose);
+    const handlers = createOverlayPointerClose(onClose, () => false);
     const scrim = { id: "scrim" };
     const dialog = { id: "dialog" };
 

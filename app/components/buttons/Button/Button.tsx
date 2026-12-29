@@ -115,8 +115,10 @@ const FILLED_WORKING =
 const BASE_CLASS =
   "inline-flex items-center justify-center box-border whitespace-nowrap shrink-0 touch-manipulation [-webkit-tap-highlight-color:transparent] rounded-[var(--radius-full)] font-inter cursor-pointer [--edge:var(--button-edge)] active:[--edge:var(--button-edge-active)] outline-solid outline-[length:var(--edge)] outline-offset-[calc(var(--edge)*-1)] motion-control disabled:outline-transparent disabled:cursor-not-allowed";
 
+// The unseen letter puts the icon on the label's baseline. Without it, words beside the button line up
+// with the bottom of the icon.
 const ICON_CLASS =
-  "flex size-[var(--button-icon)] shrink-0 items-center justify-center [&>svg]:size-full [&>img]:size-full";
+  "flex size-[var(--button-icon)] shrink-0 items-center justify-center before:invisible before:w-0 before:content-['x'] [&>svg]:size-full [&>img]:size-full";
 
 const Button = memo<ButtonProps>(
   ({

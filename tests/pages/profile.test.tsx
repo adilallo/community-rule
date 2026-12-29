@@ -25,8 +25,6 @@ function viewProps(
     greeting: "return",
     hadRule: false,
     hasKit: true,
-    profileLgUp: true,
-    profileListSize: "l",
     rules: [],
     rulesLoaded: true,
     rulesError: false,

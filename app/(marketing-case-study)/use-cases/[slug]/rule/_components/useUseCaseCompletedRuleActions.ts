@@ -45,7 +45,6 @@ export function useUseCaseCompletedRuleActions({
         key: "shareCopied",
         status: "positive",
         title: t("shareLinkCopiedTitle"),
-        description: t("shareLinkCopiedDescription"),
       });
       return true;
     } catch {
