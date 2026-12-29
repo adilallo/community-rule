@@ -13,11 +13,14 @@ import {
 import { CORE_VALUE_DETAILS_STORAGE_KEY } from "../../app/(app)/create/utils/coreValueDetailsLocalStorage";
 import { useAsyncConfirm } from "../../app/hooks/useAsyncConfirm";
 import {
+  addRuleStakeholder,
   deleteServerDraft,
   fetchAuthSession,
   loadPublishedRuleDetail,
   loadServerDraft,
+  publishRule,
   updatePublishedRule,
+  type PublishedRuleDetailForClient,
 } from "../../lib/create/api";
 import { createFlowStateForEditingPublishedRule } from "../../lib/create/beginEditingPublishedRule";
 import {
@@ -57,10 +60,12 @@ vi.mock("next/navigation", () => ({
 
 vi.mock("../../lib/create/api", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../lib/create/api")>()),
+  addRuleStakeholder: vi.fn(async () => ({ ok: true })),
   fetchAuthSession: vi.fn(),
   fetchRuleStakeholders: vi.fn(async () => []),
   loadPublishedRuleDetail: vi.fn(),
   loadServerDraft: vi.fn(),
+  publishRule: vi.fn(),
   updatePublishedRule: vi.fn(),
   deleteServerDraft: vi.fn(async () => true),
 }));
@@ -355,6 +360,112 @@ describe("a finished Rule's page beside a draft of another tab", () => {
       expectAtFinishedRule();
       expect(stored()).toEqual(before);
     });
+  });
+
+  describe.each([
+    ["a draft with exactly the Rule's words and no Rule of its own", true],
+    ["no draft at all", false],
+  ])("beside %s", (_what, hasDraft) => {
+    type Rule = Pick<
+      PublishedRuleDetailForClient,
+      "id" | "title" | "summary"
+    > & { document: Record<string, unknown> };
+    const NOT_DESCRIBED: Rule = { ...RULE, summary: null };
+    const storeWordsOf = (rule: Rule) => {
+      if (!hasDraft) return;
+      store({
+        ...createFlowStateForEditingPublishedRule(rule),
+        editingPublishedRuleId: undefined,
+      });
+    };
+
+    it.each<[string, Rule, Partial<CreateFlowState>, string]>([
+      ["Edit your Rule", RULE, { title: CHANGED.title }, "Save changes"],
+      ["a page of the edit", RULE, { title: CHANGED.title }, "Save changes"],
+      [
+        "Add a description",
+        NOT_DESCRIBED,
+        { communityContext: "We cook together." },
+        "Confirm description",
+      ],
+    ])(
+      "%s saves that Rule and no second one",
+      async (name, rule, change, save) => {
+        const [, ...place] = FINISHED_RULE_PAGES.find(
+          ([page]) => page === name,
+        )!;
+        writeLastPublishedRule(rule);
+        vi.mocked(loadPublishedRuleDetail).mockResolvedValue({
+          ok: true,
+          detail: { viewerIsOwner: true, rule },
+        });
+        storeWordsOf(rule);
+        goTo(place);
+        const { show } = await openPage(change);
+        expect(onScreen().title).toBe(RULE.title);
+        await press("change");
+        if (name === "a page of the edit") {
+          goTo(EDIT_PAGE);
+          await show();
+        }
+        expect(nav.router.replace).not.toHaveBeenCalled();
+        await waitFor(() =>
+          expect(screen.getByRole("button", { name: save })).toBeEnabled(),
+        );
+        await press(save);
+        await waitFor(() =>
+          expect(opened()).toEqual(["/create/completed?ruleId=rule-1&saved=1"]),
+        );
+        expect(updatePublishedRule).toHaveBeenCalledExactlyOnceWith(
+          "rule-1",
+          expect.objectContaining({
+            title: change.title ?? RULE.title,
+            summary: change.communityContext ?? RULE.summary,
+          }),
+        );
+        expect(publishRule).not.toHaveBeenCalled();
+      },
+    );
+
+    it("Invite your members invites to that Rule", async () => {
+      vi.mocked(fetchAuthSession).mockResolvedValue({
+        user: { id: "user-1", email: "maya@example.org" },
+      });
+      storeWordsOf(RULE);
+      goTo(["confirm-stakeholders", "manageStakeholders=1"]);
+      await openPage({ stakeholderEmails: ["rosa@example.org"] });
+      await press("change");
+      expectNotMoved();
+      await press("Send invitations");
+      await waitFor(() =>
+        expect(addRuleStakeholder).toHaveBeenCalledExactlyOnceWith(
+          "rule-1",
+          "rosa@example.org",
+          "",
+        ),
+      );
+      expect(publishRule).not.toHaveBeenCalled();
+    });
+  });
+
+  it("Add a description opens the Rule when the account's draft could not be loaded", async () => {
+    vi.stubEnv("NEXT_PUBLIC_ENABLE_BACKEND_SYNC", "true");
+    vi.mocked(fetchAuthSession).mockResolvedValue({
+      user: { id: "user-1", email: "maya@example.org" },
+    });
+    vi.mocked(loadServerDraft).mockResolvedValue({ ok: false });
+    writeLastPublishedRule({ ...RULE, summary: null });
+    goTo(["community-context", "reviewReturn=completed"]);
+    await openPage({ communityContext: "We cook together." });
+    expect(onScreen().editingPublishedRuleId).toBe("rule-1");
+    await press("change");
+    expect(onScreen().communityContext).toBe("We cook together.");
+    expectNotMoved();
+    const { loadFailedRetry, loadFailedTitle } = messages.create.draftHydration;
+    expect(screen.getByText(loadFailedTitle)).toBeInTheDocument();
+    await press(loadFailedRetry);
+    expect(screen.queryByText(loadFailedTitle)).not.toBeInTheDocument();
+    expect(onScreen().communityContext).toBe("We cook together.");
   });
 
   it.each(FINISHED_RULE_PAGES)(

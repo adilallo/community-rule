@@ -178,6 +178,7 @@ export function SignedInDraftHydration({
       hasBrowserDraft &&
       (!isAccountDraftUnread(userId) || browserDraft.editingPublishedRuleId)
     ) {
+      setLoadFailed(false);
       finishedUserIdRef.current = userId;
       return;
     }

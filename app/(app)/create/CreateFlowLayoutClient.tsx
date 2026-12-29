@@ -1163,8 +1163,15 @@ function CreateFlowLayoutContent({
     router,
   ]);
 
+  // Without the Rule's id, the first change on such a page would count as
+  // another draft, and a save would make a second Rule.
+  const mustOpenRule =
+    isFinishedRulePage &&
+    currentStep !== "confirm-stakeholders" &&
+    editingPublishedRuleIdTrimmed === "" &&
+    draftRead;
   useEffect(() => {
-    if (!isEditingFinishedRule) {
+    if (!isEditingFinishedRule && !mustOpenRule) {
       if (!isFinishedRulePage) finishedRef.current = false;
       return;
     }
@@ -1194,12 +1201,13 @@ function CreateFlowLayoutContent({
      * may already match draft state while compact CardStack pins stayed false
      * (pins are normally set only on facet **Confirm**).
      *
-     * An empty id with that same content is a finished edit. Writing the id
-     * back would make the next Finish update the old Rule.
+     * Without an id this is a draft with the Rule's own words, which gets the
+     * id here. A finished edit has none either, and `finishedRef` stops above.
      *
      * With the id, an empty name is one the person has just cleared.
      */
     if (
+      editingId !== "" &&
       (titleOk || editingId === last.id) &&
       sectionsClear &&
       !isPublishedRuleHydratePatchIncomplete(state, patch)
@@ -1225,6 +1233,7 @@ function CreateFlowLayoutContent({
   }, [
     isEditingFinishedRule,
     isFinishedRulePage,
+    mustOpenRule,
     reopenedStatus,
     holdsOtherDraft,
     updateState,
