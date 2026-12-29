@@ -954,6 +954,44 @@ describe("publishedRuleSaveIsEdit", () => {
   });
 });
 
+describe("a Rule saved before a picture's file name was printed", () => {
+  it("is not edited by a save that changes nothing", () => {
+    const now = finished({
+      ...ownState,
+      sections: [
+        {
+          categoryName: "Communication",
+          entries: [{ title: "Shed board", body: "By the door" }],
+        },
+      ],
+      customMethodCardFieldBlocksById: {
+        "shed-board": [
+          {
+            kind: "upload",
+            id: "u1",
+            blockTitle: "Where it hangs",
+            fileName: "shed.png",
+            assetUrl: "/api/uploads/550e8400-e29b-41d4-a716-446655440001",
+          },
+        ],
+      },
+    });
+    const name = /,?"imageName":"shed.png"/;
+    const text = JSON.stringify(now);
+    expect(text).toMatch(name);
+    const older: Rule = JSON.parse(text.replace(name, "").replace("{,", "{"));
+    expect(JSON.stringify(older)).not.toContain("imageName");
+
+    expect(publishedRuleSaveIsEdit(older, save(older))).toBe(false);
+    expect(
+      publishedRuleSaveIsEdit(
+        older,
+        save(older, () => ({ communityContext: "We share tools." })),
+      ),
+    ).toBe(true);
+  });
+});
+
 describe("added sections of what is not in the Rule", () => {
   const sections = [
     { kind: "text", id: "t1", blockTitle: "Who", placeholderText: "Not yet" },

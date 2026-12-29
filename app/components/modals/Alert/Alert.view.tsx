@@ -33,7 +33,8 @@ export function AlertView({
           size="xsmall"
           palette={closePalette}
           onClick={onAction}
-          className="md:button-s"
+          // One lower than the middle, so its words stand on the title's line.
+          className="relative top-px md:button-s"
         >
           {actionLabel}
         </Button>

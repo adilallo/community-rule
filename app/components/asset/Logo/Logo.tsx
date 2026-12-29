@@ -22,6 +22,8 @@ interface LogoProps {
    * @default true
    */
   wordmark?: boolean;
+  /** Runs before the link opens Home, to close what lies over it. */
+  onClick?: () => void;
 }
 
 interface SizeConfig {
@@ -33,7 +35,7 @@ interface SizeConfig {
 }
 
 const Logo = memo<LogoProps>(
-  ({ size = "default", palette = "default", wordmark = true }) => {
+  ({ size = "default", palette = "default", wordmark = true, onClick }) => {
     const t = useTranslation("controlsChrome");
 
     // Figma: "Asset / Logo" (4002:6735) — 40×6×27 at 1x; nav/footer/create-flow
@@ -105,6 +107,7 @@ const Logo = memo<LogoProps>(
     return (
       <Link
         href="/"
+        onClick={onClick}
         className={`group relative block w-fit max-w-full rounded-[var(--radius-200)] outline-none after:absolute after:left-1/2 after:top-1/2 after:size-full after:min-h-6 after:min-w-6 after:-translate-x-1/2 after:-translate-y-1/2 after:content-[''] ${
           isInverse
             ? "focus-visible:shadow-[var(--shadow-focus-invert)]"

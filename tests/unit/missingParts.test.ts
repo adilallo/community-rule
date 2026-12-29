@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import jobsFile from "../../data/create/customRule/_jobs.json";
 import { DECK_IDS, type DeckId } from "../../lib/create/deckTypes";
+import { buildAppliedTemplateCreateFlowState } from "../../lib/create/applyTemplatePrefill";
 import {
   emptyQuestionsSentence,
   missingPartsFor,
@@ -48,6 +49,24 @@ describe("missingPartsFor", () => {
     expect(missingPartsFor("conflictManagement", [police![0]])).toHaveLength(4);
   });
 
+  it("leaves out changing this Rule only when a picked agreement has it ticked", () => {
+    const left = (cardIds: string[], ticked?: string[]) =>
+      missingPartsFor("decisionApproaches", cardIds, {
+        "consensus-decision-making": ticked && {
+          selectedApplicableScope: ticked,
+        },
+      });
+    const consensus = ["consensus-decision-making"];
+    expect(left(consensus)).toContain("changingThisRule");
+    expect(left(consensus, ["Policies"])).toContain("changingThisRule");
+    expect(left(consensus, ["Changing this Rule"])).not.toContain(
+      "changingThisRule",
+    );
+    expect(left(["annual-budget"], ["Changing this Rule"])).toContain(
+      "changingThisRule",
+    );
+  });
+
   it("has words for every part, and each part can be covered by a library card", () => {
     for (const deck of DECK_IDS) {
       expect(missingPartsFor(deck, [])).toEqual(Object.keys(copy.parts[deck]));
@@ -88,6 +107,30 @@ describe("missingPartsSentence", () => {
     expect(
       missingPartsSentence("conflictManagement", ["conflict-ladder"], copy),
     ).toBe("No agreement yet for serious cases, safety or repair.");
+  });
+
+  it("counts what a template ticks when a community customizes it", () => {
+    const state = buildAppliedTemplateCreateFlowState({
+      slug: "consensus",
+      body: null,
+      mode: "customize",
+    });
+    const sentence = (short: boolean) =>
+      asRead(
+        missingPartsSentence(
+          "decisionApproaches",
+          state.selectedDecisionApproachIds ?? [],
+          copy,
+          {
+            short,
+            decisionDetailsById: state.decisionApproachDetailsById,
+          },
+        ),
+      );
+    expect(sentence(false)).toBe(
+      "No agreement yet for emergencies, shared money, spending or roles.",
+    );
+    expect(sentence(true)).toBe("No agreement yet for emergencies and 3 more.");
   });
 
   it("asks a community to check its own card", () => {

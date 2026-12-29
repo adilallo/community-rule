@@ -37,7 +37,6 @@ export default {
     },
     linkText: { control: { type: "text" } },
     linkHref: { control: { type: "text" } },
-    linkInline: { control: { type: "boolean" } },
     icon: { control: false },
     buttons: { control: false },
   },

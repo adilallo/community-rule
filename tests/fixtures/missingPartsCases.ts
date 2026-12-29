@@ -15,6 +15,7 @@ export function missingPartsCases(): {
   deck: DeckId;
   cardIds: string[];
   missing: string[];
+  full: string;
   short: string;
 }[] {
   return DECK_IDS.flatMap((deck) => {
@@ -41,6 +42,7 @@ export function missingPartsCases(): {
           deck,
           cardIds,
           missing: missingPartsFor(deck, cardIds),
+          full: missingPartsSentence(deck, cardIds, copy),
           short: missingPartsSentence(deck, cardIds, copy, { short: true }),
         })),
     );

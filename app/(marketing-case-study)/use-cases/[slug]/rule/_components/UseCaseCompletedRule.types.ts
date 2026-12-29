@@ -1,4 +1,5 @@
 import type { CommunityRuleSection } from "../../../../../components/type/CommunityRule/CommunityRule.types";
+import type { MakeCopyRuleFailure } from "../../../../../../lib/create/api";
 import type { UseCaseDetailSlug } from "../../../../../../lib/useCaseSyntheticPost";
 import type { UseCaseCompletedRuleFixture } from "../../../../../../lib/useCaseCompletedRule";
 import type { UseCaseCompletedRuleActionBanner } from "./useUseCaseCompletedRuleActions";
@@ -22,7 +23,8 @@ export type UseCaseCompletedRuleViewProps = UseCaseCompletedRuleProps & {
   onActionBannerClose: () => void;
   /** Null while the Make a copy dialog is closed. */
   copyEmail: string | null;
-  copyFailed: boolean;
+  isCopying: boolean;
+  copyFailure: MakeCopyRuleFailure | null;
   onCopyClose: () => void;
   onCopyConfirm: (_communityName: string) => void;
 };

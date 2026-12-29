@@ -38,7 +38,7 @@ export default {
         "bg-[var(--color-surface-default-brand-rust)]",
         "bg-[var(--color-surface-default-brand-red)]",
         "bg-[var(--color-surface-default-brand-teal)]",
-        "bg-[var(--color-community-teal-100)]",
+        "bg-[var(--color-teal-teal100)]",
       ],
       description: "The background color variant for the card",
     },
@@ -53,7 +53,7 @@ export default {
     },
     sizeLabel: {
       control: { type: "text" },
-      description: "Group size tag above the title",
+      description: "Group size in plain text under the title",
     },
     size: {
       control: { type: "select" },
@@ -85,7 +85,7 @@ export const Default = {
   },
 };
 
-/** The size tag the templates grid and template pages print above the title. */
+/** The size line the templates grid and template pages print under the title. */
 export const WithSizeLabel = {
   args: { ...Default.args, sizeLabel: circles.size },
 };
@@ -353,7 +353,7 @@ export const InteractiveStates = {
     title: "Interactive Demo",
     description:
       "Hover over this card to see its edge. Use Tab to focus and Enter/Space to activate. Click pills and + buttons to see event handlers.",
-    backgroundColor: "bg-[var(--color-community-teal-100)]",
+    backgroundColor: "bg-[var(--color-teal-teal100)]",
     expanded: true,
     size: "L",
     icon: (

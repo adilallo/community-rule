@@ -32,7 +32,7 @@ const RuleContainer = memo<RuleProps>(
     titleEditAriaLabel,
     titleHref,
     icon,
-    backgroundColor = "bg-[var(--color-community-teal-100)]",
+    backgroundColor = "bg-[var(--color-teal-teal100)]",
     className = "",
     onClick,
     href,

@@ -10,6 +10,11 @@ export type RuleAgreementStatusCopy = {
   changeAgreement: string;
   agreed: string;
   agreedOn: string;
+  changedSinceAgreed: string;
+  changedSinceAgreedOn: string;
+  /** Takes the place of how the community agreed once the Rule has changed. */
+  changedSinceAgreedHelper?: string;
+  recordAgreementAgain: string;
 };
 
 type RuleAgreementStatusProps = {
@@ -30,25 +35,40 @@ export function RuleAgreementStatus({
   copy,
   className = "",
 }: RuleAgreementStatusProps) {
-  const heading = agreement.recorded
-    ? agreement.date
-      ? copy.agreedOn.replace("{date}", agreement.date)
-      : copy.agreed
-    : copy.notYetAgreed;
-  const helper = agreement.recorded ? agreement.how : copy.agreementHelper;
+  const { recorded, date, how, changed } = agreement;
+  const [agreed, agreedOn] = changed
+    ? [copy.changedSinceAgreed, copy.changedSinceAgreedOn]
+    : [copy.agreed, copy.agreedOn];
+  const heading = !recorded
+    ? copy.notYetAgreed
+    : date
+      ? agreedOn.replace("{date}", () => date)
+      : agreed;
+  const helper = !recorded
+    ? copy.agreementHelper
+    : changed
+      ? (copy.changedSinceAgreedHelper ?? how)
+      : how;
+  const buttonLabel = !recorded
+    ? copy.recordAgreement
+    : changed
+      ? copy.recordAgreementAgain
+      : copy.changeAgreement;
 
   return (
     <div
-      className={`flex w-full flex-col gap-[var(--space-200)] rounded-[var(--radius-200)] border border-[var(--color-content-invert-primary)] p-[var(--space-400)] ${className}`}
+      className={`flex w-full flex-col gap-[var(--space-400)] rounded-[var(--radius-200)] border border-[var(--color-content-invert-primary)] p-[var(--space-500)] ${className}`}
     >
-      <p className="text-medium-paragraph font-bold text-[var(--color-content-invert-primary)]">
-        {heading}
-      </p>
-      {helper ? (
-        <p className="measure-small break-words text-small-paragraph text-[var(--color-content-invert-primary)]">
-          {helper}
+      <div className="flex flex-col gap-[var(--space-100)]">
+        <p className="break-words text-medium-label text-[var(--color-content-invert-primary)]">
+          {heading}
         </p>
-      ) : null}
+        {helper ? (
+          <p className="measure-medium break-words text-small-paragraph text-[var(--color-content-invert-primary)]">
+            {helper}
+          </p>
+        ) : null}
+      </div>
       {canRecord && onRecord ? (
         <Button
           type="button"
@@ -58,7 +78,7 @@ export function RuleAgreementStatus({
           className="self-start"
           onClick={onRecord}
         >
-          {agreement.recorded ? copy.changeAgreement : copy.recordAgreement}
+          {buttonLabel}
         </Button>
       ) : null}
       <p className="measure-small break-words text-small-paragraph text-[var(--color-content-invert-tertiary)]">

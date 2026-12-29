@@ -87,11 +87,11 @@ export interface MultiSelectProps {
    */
   chipAriaMode?: "toggle" | "label";
   /**
-   * Figma Has Flag: short line after the add chip in the same row, with no
-   * fill and no extra height.
+   * Figma Has Flag: a line in its own row under the chips, after a warning
+   * icon.
    */
   flag?: string;
-  /** A quiet line in its own row under the chips, without the warning icon. */
+  /** The same row without the icon. A `flag` takes its place. */
   note?: string;
   /**
    * Whether to show form header (label and help icon) above multi-select (Figma prop).

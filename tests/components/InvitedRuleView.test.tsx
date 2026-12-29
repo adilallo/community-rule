@@ -1,12 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import userEvent from "@testing-library/user-event";
 import {
+  act,
   renderWithProviders as render,
   screen,
+  waitFor,
   within,
 } from "../utils/test-utils";
 import "@testing-library/jest-dom/vitest";
 import { InvitedRuleView } from "../../app/(app)/invite/_components/InvitedRuleView";
+import { readLastPublishedRule } from "../../lib/create/lastPublishedRule";
 import { RULE_VISIBILITY } from "../../lib/ruleVisibility";
 import { emptyRuleAgreement } from "../../lib/ruleAgreement";
 
@@ -20,6 +23,8 @@ vi.mock("next/navigation", () => ({
     back: vi.fn(),
     forward: vi.fn(),
   }),
+  usePathname: () => "/invite/rule-1",
+  useSearchParams: () => new URLSearchParams(),
 }));
 
 const output = vi.hoisted(() => ({ pdf: vi.fn(), print: vi.fn() }));
@@ -108,6 +113,13 @@ describe("InvitedRuleView", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("leads to the reader's Profile from the header", () => {
+    render(<InvitedRuleView {...baseProps} />);
+    expect(
+      within(screen.getByRole("banner")).getByRole("link", { name: "Profile" }),
+    ).toHaveAttribute("href", "/profile");
+  });
+
   it("names nobody to write to when no address is known", () => {
     render(
       <InvitedRuleView {...baseProps} inviterEmail={null} ownerEmail={null} />,
@@ -154,6 +166,7 @@ describe("InvitedRuleView", () => {
           recorded: true,
           date: "25 April 2027",
           how: "Show of hands at the April meeting.",
+          changed: false,
         }}
       />,
     );
@@ -163,6 +176,27 @@ describe("InvitedRuleView", () => {
     ).toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "Add the date you agreed" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("says when the Rule changed after the community agreed", () => {
+    render(
+      <InvitedRuleView
+        {...baseProps}
+        agreement={{
+          recorded: true,
+          date: "25 April 2027",
+          how: "By vote",
+          changed: true,
+        }}
+      />,
+    );
+    expect(
+      screen.getByText("Agreed 25 April 2027. Changed since then."),
+    ).toBeInTheDocument();
+    expect(screen.getByText("By vote")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Add the date you agreed again" }),
     ).not.toBeInTheDocument();
   });
 
@@ -250,13 +284,14 @@ describe("InvitedRuleView", () => {
   describe("Make a copy", () => {
     const openDialog = async () => {
       const user = userEvent.setup();
-      render(<InvitedRuleView {...baseProps} />);
+      const { rerender } = render(<InvitedRuleView {...baseProps} />);
       await user.click(
         screen.getAllByRole("button", { name: "Make a copy of this Rule" })[0],
       );
       return {
         user,
         dialog: within(screen.getByRole("dialog")),
+        leave: () => rerender(<p>Another page</p>),
       };
     };
 
@@ -291,7 +326,11 @@ describe("InvitedRuleView", () => {
       expect(name).toHaveFocus();
       expect(api.makeCopy).not.toHaveBeenCalled();
 
-      api.makeCopy.mockResolvedValue({ ok: false, error: "no" });
+      api.makeCopy.mockResolvedValue({
+        ok: false,
+        error: "no",
+        status: 500,
+      });
       await user.type(name, " Cedar Tenants {Enter}");
       expect(api.makeCopy).toHaveBeenCalledWith("rule-1", "Cedar Tenants");
       expect(dialog.getByRole("alert")).toHaveTextContent(
@@ -299,9 +338,72 @@ describe("InvitedRuleView", () => {
       );
     });
 
+    it("asks to log in again when the login has ended", async () => {
+      const { user, dialog } = await openDialog();
+      api.makeCopy.mockResolvedValue({ ok: false, error: "no", status: 401 });
+      await user.type(
+        dialog.getByLabelText("What is your community called?"),
+        "Cedar Tenants{Enter}",
+      );
+      const login = within(await screen.findByRole("dialog"));
+      expect(
+        await login.findByRole("textbox", { name: /email/i }),
+      ).toBeInTheDocument();
+      expect(
+        login.queryByLabelText("What is your community called?"),
+      ).not.toBeInTheDocument();
+    });
+
+    it.each([
+      ["the login has ended", { ok: false, error: "no", status: 401 }],
+      [
+        "the copy is made",
+        {
+          ok: true,
+          id: "rule-2",
+          title: "Cedar Tenants",
+          summary: null,
+          document,
+          copiedFromTitle: "Juniper Street Food Share",
+          copiedNameHit: null,
+        },
+      ],
+    ])(
+      "stays open while it works, and after leaving opens nothing when %s",
+      async (_name, answer) => {
+        sessionStorage.clear();
+        const { user, dialog, leave } = await openDialog();
+        let respond = (_result: object) => {};
+        api.makeCopy.mockReturnValue(
+          new Promise((resolve) => {
+            respond = resolve;
+          }),
+        );
+        const confirm = dialog.getByRole("button", { name: "Make a copy" });
+        await user.type(
+          dialog.getByLabelText("What is your community called?"),
+          "Cedar Tenants{Enter}",
+        );
+        await waitFor(() => expect(confirm).toHaveAccessibleName("Copying"));
+        await user.keyboard("{Escape}");
+        expect(confirm).toBeInTheDocument();
+
+        leave();
+        await act(async () => respond(answer));
+        expect(screen.getByText("Another page")).toBeInTheDocument();
+        expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+        expect(nav.push).not.toHaveBeenCalled();
+        expect(readLastPublishedRule()).toBeNull();
+      },
+    );
+
     it("makes one copy on a double press, and can try again after a failure", async () => {
       const { user, dialog } = await openDialog();
-      api.makeCopy.mockResolvedValueOnce({ ok: false, error: "no" });
+      api.makeCopy.mockResolvedValueOnce({
+        ok: false,
+        error: "no",
+        status: 500,
+      });
       await user.type(
         dialog.getByLabelText("What is your community called?"),
         "Cedar Tenants",
@@ -319,9 +421,12 @@ describe("InvitedRuleView", () => {
         copiedFromTitle: "Juniper Street Food Share",
         copiedNameHit: null,
       });
+      expect(confirm).toHaveAccessibleName("Make a copy");
       await user.dblClick(confirm);
       expect(api.makeCopy).toHaveBeenCalledTimes(2);
       expect(nav.push).toHaveBeenCalledTimes(1);
+      // Until the new page is here.
+      await waitFor(() => expect(confirm).toHaveAccessibleName("Copying"));
     });
   });
 });

@@ -8,6 +8,24 @@ export function findSectionHeading(id: string): HTMLElement | null {
   return element.querySelector<HTMLElement>("h2");
 }
 
+const LINE_HOLD_MS = 400;
+const LINE_FADE_MS = 200;
+
+/** Turns the line beside a Rule's section black for a moment. */
+function markSectionLine(heading: HTMLElement): void {
+  if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+  const line = heading.closest("section")?.querySelector("[data-section-line]");
+  const duration = LINE_HOLD_MS + LINE_FADE_MS;
+  line?.animate?.(
+    [
+      { backgroundColor: "#000" },
+      { backgroundColor: "#000", offset: LINE_HOLD_MS / duration },
+      {},
+    ],
+    duration,
+  );
+}
+
 export function goToSection(id: string): void {
   const heading = findSectionHeading(id);
   if (!heading) return;
@@ -17,4 +35,5 @@ export function goToSection(id: string): void {
   heading.scrollIntoView({ block: "start", behavior: "instant" });
   heading.style.scrollMarginTop = ownMargin;
   heading.focus({ preventScroll: true });
+  markSectionLine(heading);
 }

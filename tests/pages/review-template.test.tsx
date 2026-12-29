@@ -65,9 +65,10 @@ describe("a template's page", () => {
     expect(container).toHaveTextContent(/^Loading template$/);
     expect(screen.getByRole("status")).toHaveTextContent("Loading template");
     expect(container.querySelector("a, button, input, [tabindex]")).toBeNull();
-    for (const shapes of container.querySelectorAll(".animate-pulse")) {
-      expect(shapes.closest('[aria-hidden="true"]')).not.toBeNull();
-      expect(shapes).toHaveClass("motion-reduce:animate-none");
+    const shapes = container.querySelectorAll(".loading-shapes, .loading-wait");
+    expect(shapes).toHaveLength(3);
+    for (const shape of shapes) {
+      expect(shape.closest('[aria-hidden="true"]')).not.toBeNull();
     }
   });
 

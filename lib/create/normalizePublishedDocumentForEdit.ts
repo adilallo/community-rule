@@ -9,6 +9,7 @@ import { parseDocumentSectionsForDisplay } from "./documentSections";
 import type { CustomMethodCardFieldBlock } from "./customMethodCardFieldBlocks";
 import { CUSTOM_METHOD_CARD_WIZARD_MAX_DESCRIPTION_CHARS } from "./customMethodCardWizardConstants";
 import {
+  UNNAMED_PICTURE,
   isCardAtThreeQuarters,
   readPrintedConsensusLevel,
   wizardUploadDisplaysAsImage,
@@ -164,7 +165,7 @@ function addedPartsFromBlock(
   // The page shows a picture only when a file ending says it is one.
   const picture = wizardUploadDisplaysAsImage(null, url)
     ? upload
-    : { ...upload, fileName: "image.png" };
+    : { ...upload, fileName: UNNAMED_PICTURE };
   return body ? [picture, text] : [picture];
 }
 

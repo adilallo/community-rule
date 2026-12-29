@@ -57,12 +57,11 @@ export function ProfileRuleShapes() {
       className={`rule-m w-full bg-[var(--color-surface-default-secondary)] md:rule-l ${WAIT_CLASS}`}
     >
       <div className={`flex flex-col gap-[var(--rule-gap)] ${BREATH_CLASS}`}>
-        <div className="flex min-h-[var(--rule-header)] items-stretch border-b border-transparent">
-          <div className="flex shrink-0 items-center p-[var(--rule-mark-pad)]">
-            <div className="size-[var(--rule-mark)] rounded-full bg-[var(--color-border-default-tertiary)]" />
-          </div>
-          <div className="flex min-w-0 flex-1 items-center border-l border-transparent p-[var(--rule-title-pad)]">
-            <div className={`h-5 w-[220px] md:h-7 ${BAR_CLASS}`} />
+        <div className="flex items-center gap-[var(--rule-mark-space)] border-b border-transparent pb-[var(--rule-mark-space)]">
+          <div className="size-[var(--rule-mark)] shrink-0 rounded-full bg-[var(--color-border-default-tertiary)]" />
+          <div className="border-l border-transparent" />
+          <div className="min-w-0 flex-1">
+            <div className={`h-5 w-[220px] ${BAR_CLASS}`} />
           </div>
         </div>
         <div className="flex flex-col gap-[var(--rule-links-space)]">

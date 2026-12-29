@@ -25,7 +25,7 @@
   "sendAgain": "Send a new link",
   "close": "Close",
   "successTitle": "Check your email",
-  "sentBody": "We sent a login link to {email}. It works once, within {minutes} minutes. You can send a new link in a minute.",
+  "sentBody": "We sent a login link to {email}. The link works once and expires in {minutes} minutes. You can send a new link in a minute.",
   "expiredTitle": "That link has expired",
   "expiredBody": "That login link has expired or was already used. Send a new one.",
   "confirmTitle": "Open this login link",

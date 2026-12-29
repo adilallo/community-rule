@@ -96,7 +96,7 @@ function HeroBannerView({
             ariaLabel={ruleAriaLabel}
             onOpen={onOpenRule}
             className="z-10 lg:min-w-0 lg:flex-1"
-            ruleClassName="md:rule-l md:[--rule-description-inset:var(--space-300)] md:[--rule-edge-space:var(--space-400)] md:[--rule-gap:var(--space-400)] md:[--rule-header:136px] md:[--rule-section-gap:var(--space-400)] md:[--rule-title-pad:var(--space-600)_var(--space-400)]"
+            ruleClassName="md:rule-l md:[--rule-edge-space:var(--space-400)] md:[--rule-gap:var(--space-400)] md:[--rule-section-gap:var(--space-400)]"
           />
         </div>
       </div>

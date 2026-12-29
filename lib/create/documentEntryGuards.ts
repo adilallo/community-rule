@@ -8,6 +8,8 @@ function isLabeledBlock(x: unknown): x is CommunityRuleLabeledBlock {
   const o = x as Record<string, unknown>;
   if (typeof o.label !== "string" || typeof o.body !== "string") return false;
   if (o.imageUrl !== undefined && typeof o.imageUrl !== "string") return false;
+  if (o.imageName !== undefined && typeof o.imageName !== "string")
+    return false;
   if (o.fileUrl !== undefined && typeof o.fileUrl !== "string") return false;
   return true;
 }

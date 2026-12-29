@@ -118,6 +118,7 @@ import { readInviteList } from "../../../lib/create/inviteList";
 import { capitalizeCountWord } from "../../../lib/create/inviteSendFailedCopy";
 import { seedContinuedDraftLocalStorage } from "./utils/seedContinuedDraftLocalStorage";
 import { useEditFinishedRule } from "./hooks/useEditFinishedRule";
+import { useFinishedRuleOwner } from "./hooks/useFinishedRuleOwner";
 import { useStoredWordsInEarlierDraft } from "./hooks/useStoredWordsInEarlierDraft";
 import { useLastPublishedRule } from "./hooks/useLastPublishedRule";
 import {
@@ -228,6 +229,8 @@ function CreateFlowSessionShell({ children }: { children: ReactNode }) {
       cancelled = true;
     };
   }, []);
+
+  useFinishedRuleOwner(sessionUser?.id, pendingGuestRules.length > 0);
 
   const sessionResolved = sessionUser !== undefined;
   // Mirror in-progress draft to localStorage for ALL visitors once we know who
@@ -452,8 +455,13 @@ function CreateFlowLayoutContent({
     setShareModalOpen(true);
   };
 
+  /** "Add a description of your community" on a finished Rule (27044:227002). */
+  const isDescribingFinishedRule =
+    currentStep === "community-context" && reviewReturnTarget === "completed";
+  const hasDescription = Boolean(state.communityContext?.trim());
+
   const loginReturnPath =
-    currentStep === "edit-rule"
+    currentStep === "edit-rule" || isDescribingFinishedRule
       ? createFlowStepPathWithSyncDraft("edit-rule")
       : createFlowStepPathWithSyncDraft("final-review");
 
@@ -623,6 +631,12 @@ function CreateFlowLayoutContent({
     router.push(createFlowStepPath("completed"));
   };
 
+  const confirmDescription = () => {
+    // Without an id this would publish a second Rule.
+    if (hasDescription && editingPublishedRuleIdTrimmed) void handleFinalize();
+    else cancelEdit();
+  };
+
   const returnToReview = (step: CreateFlowStep) =>
     router.push(
       createFlowStepPathAfterStrippingReviewReturn(step, searchParams),
@@ -778,6 +792,7 @@ function CreateFlowLayoutContent({
   // A template opened on its own shows nothing of a draft this browser holds.
   const hasSomethingToSave =
     !isDirectTemplateReviewEntry(pathname, searchParams) &&
+    (!isDescribingFinishedRule || hasDescription) &&
     !isInvitingToRule &&
     (uploadBusy ||
       shouldOfferCreateFlowSaveAndExit(
@@ -791,6 +806,8 @@ function CreateFlowLayoutContent({
   const hasDraftToSave =
     hasSomethingToSave ||
     (!isInvitingToRule &&
+      (!isDescribingFinishedRule ||
+        Boolean(storedOrShownState.communityContext?.trim())) &&
       !isDirectTemplateReviewEntry(pathname, searchParams) &&
       shouldOfferCreateFlowSaveAndExit(
         currentStep,
@@ -890,6 +907,7 @@ function CreateFlowLayoutContent({
       return;
     }
     if (!hasSomethingToSave) {
+      if (isDescribingFinishedRule) clearState();
       leaveToHome();
       return;
     }
@@ -1304,7 +1322,8 @@ function CreateFlowLayoutContent({
     !isTemplateReviewRoute &&
     !isCreateTemplatesPickerRoute &&
     currentStep !== "edit-rule" &&
-    reviewReturnTarget !== "edit-rule";
+    reviewReturnTarget !== "edit-rule" &&
+    !isDescribingFinishedRule;
   const proportionBarProgress = getProportionBarProgressForCreateFlowStep(
     draftStep ?? currentStep,
   );
@@ -1616,6 +1635,10 @@ function CreateFlowLayoutContent({
                 state.communityContext,
               )
             ) {
+              return;
+            }
+            if (isDescribingFinishedRule) {
+              confirmDescription();
               return;
             }
             if (currentStep === "community-place") confirmPlace();
@@ -1977,7 +2000,8 @@ function CreateFlowLayoutContent({
                 disabled={
                   isPublishing ||
                   isDraftUnread ||
-                  (isEditRuleStep && !sessionResolved) ||
+                  ((isEditRuleStep || isDescribingFinishedRule) &&
+                    !sessionResolved) ||
                   (isEditingFinishedRule && reopenedStatus !== "ready") ||
                   (currentStep === "final-review" &&
                     isFinalReviewContinueBlocked(state)) ||
@@ -2015,6 +2039,10 @@ function CreateFlowLayoutContent({
                   ) {
                     return;
                   }
+                  if (isDescribingFinishedRule) {
+                    confirmDescription();
+                    return;
+                  }
                   // Pressed before the stored draft is on the page.
                   const early = readAnonymousCreateFlowStateUntracked();
                   const savedStep =
@@ -2035,7 +2063,7 @@ function CreateFlowLayoutContent({
               >
                 {currentStep === "final-review"
                   ? footer.continue
-                  : isFinalReviewLike
+                  : isFinalReviewLike || (isDescribingFinishedRule && isPublishing)
                     ? isPublishing
                       ? messages.create.reviewAndComplete.publish
                           .publishButtonPublishing
@@ -2051,7 +2079,7 @@ function CreateFlowLayoutContent({
           isBackReadable={currentStep === "confirm-stakeholders"}
           smallBackOnPhones={currentStep === "confirm-stakeholders"}
           onBackClick={
-            isEditRuleStep
+            isEditRuleStep || isDescribingFinishedRule
               ? cancelEdit
               : isCreateTemplatesPickerRoute
               ? goBack(() => router.push(CREATE_ROUTES.review))

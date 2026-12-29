@@ -1,10 +1,20 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import {
+  renderWithProviders as render,
+  screen,
+  within,
+} from "../utils/test-utils";
 import PublicRuleDetailPage from "../../app/(marketing)/rules/[id]/page";
 import SharedRuleDetailPage from "../../app/(marketing)/r/[shareSlug]/page";
 import { getReadablePublishedRule } from "../../lib/server/publishedRules";
 
-vi.mock("next/navigation", () => ({ notFound: vi.fn(), redirect: vi.fn() }));
+vi.mock("next/navigation", () => ({
+  notFound: vi.fn(),
+  redirect: vi.fn(),
+  usePathname: () => "/",
+  useRouter: () => ({ push: vi.fn() }),
+  useSearchParams: () => new URLSearchParams(),
+}));
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
 vi.mock("../../lib/server/session", () => ({
   getRuleReader: async () => ({ user: null, isInviteSession: false }),
@@ -55,6 +65,25 @@ describe.each(Object.entries(pages))("the community on %s", (_, page) => {
     readable({});
     render(await page());
     expect(screen.getByText("J")).toBeInTheDocument();
+  });
+});
+
+describe.each(Object.entries(pages))("the sections on %s", (_, page) => {
+  it("each open the section menu from their name", async () => {
+    readable({
+      sections: ["Values", "Communication"].map((categoryName) => ({
+        categoryName,
+        entries: [{ title: "Repair", body: "We talk first." }],
+      })),
+    });
+    render(await page());
+    for (const name of ["Values", "Communication"]) {
+      expect(
+        within(screen.getByRole("heading", { level: 2, name })).getByRole(
+          "button",
+        ),
+      ).toHaveAttribute("aria-haspopup", "menu");
+    }
   });
 });
 

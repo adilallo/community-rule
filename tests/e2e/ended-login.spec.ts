@@ -3,13 +3,15 @@ import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { PrismaClient } from "@prisma/client";
 import { hashSessionToken } from "../../lib/server/hash";
+import completed from "../../messages/en/create/reviewAndComplete/completed.json";
 import confirmStakeholders from "../../messages/en/create/reviewAndComplete/confirmStakeholders.json";
 import login from "../../messages/en/pages/login.json";
 import profile from "../../messages/en/pages/profile.json";
 import { onThrowawayDatabase } from "../utils/throwawayDatabase";
 
 /**
- * A login that ends while a page is open, and a Finish whose answer is lost.
+ * A login that ends while a page is open, one made in another tab, and a Finish
+ * whose answer is lost.
  * Skipped unless TEST_DATABASE_URL and SESSION_SECRET are the ones the app
  * under test runs with and E2E_SERVER_LOG is its output
  * (docs/testing-guide.md). It adds rows and removes only its own.
@@ -191,6 +193,49 @@ test("a guest whose Finish got no answer finds the same Rule on the next press",
   expect(await prisma.publishedRule.count({ where: { title: title() } })).toBe(
     1,
   );
+});
+
+test("the finished page knows its owner after a login in another tab", async ({
+  page,
+}) => {
+  user = { id: "", email: `ana-${mark}@example.org` };
+  await page.goto("/create/informational", { waitUntil: "networkidle" });
+  await storeDraft(page, { ...DRAFT, title: title() });
+  await page.goto("/create/confirm-stakeholders", { waitUntil: "networkidle" });
+  await page
+    .getByRole("button", { name: confirmStakeholders.finishWithoutInviting })
+    .first()
+    .click();
+  await page.waitForURL(/\/create\/completed/);
+  await expect(page.getByText(completed.onlyThisBrowserCanEdit)).toBeVisible();
+  await page
+    .getByRole("button", { name: completed.guestClaimHintAction, exact: true })
+    .last()
+    .click();
+  const loginDialog = page.getByRole("dialog");
+  await loginDialog.getByRole("textbox").fill(user.email);
+  await loginDialog.getByRole("button", { name: login.sendMagicLink }).click();
+  await expect(page.getByText(login.successTitle)).toBeVisible();
+
+  const other = await page.context().newPage();
+  await other.goto(await readLink());
+  await other
+    .getByRole("button", { name: login.confirmButton, exact: true })
+    .click();
+  await other.waitForURL("**/profile*");
+  const question = other.getByRole("dialog", {
+    name: profile.guestClaimsTitle,
+  });
+  await question
+    .getByRole("button", { name: profile.guestClaimsAttach })
+    .click();
+  await expect(question).toHaveCount(0);
+
+  await page.reload({ waitUntil: "networkidle" });
+  await expect(
+    page.getByText(completed.onlyYouCanEdit.replace("{email}", user.email)),
+  ).toBeVisible();
+  await expect(page.getByText(completed.guestClaimHintTitle)).toHaveCount(0);
 });
 
 test("Profile says the login ended, to wait, and that a Rule is gone", async ({

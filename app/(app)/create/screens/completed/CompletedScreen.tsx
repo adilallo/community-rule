@@ -20,11 +20,13 @@ import { RuleFactRow } from "../../../_components/RuleFactRow";
 import { RuleAgreementStatus } from "../../../_components/RuleAgreementStatus";
 import { useAuthModal } from "../../../../contexts/AuthModalContext";
 import { useMessages } from "../../../../contexts/MessagesContext";
+import { useHasLeft } from "../../../../hooks";
 import { useAsyncConfirm } from "../../../../hooks/useAsyncConfirm";
 import {
   fetchPublishedRuleDetail,
   patchRuleAgreement,
 } from "../../../../../lib/create/api";
+import { copiedNameNotice } from "../../../../../lib/create/copiedNameNotice";
 import { communityLogoUrl } from "../../../../../lib/create/communityLogoUrl";
 import { formatInviteLastChanged } from "../../../../../lib/create/inviteLastChanged";
 import { forgetKeptShare } from "../../../../../lib/create/keptShare";
@@ -32,6 +34,7 @@ import { ruleSurfaceColor } from "../../../../../lib/create/previewSurfaceColor"
 import { parsePublishedDocumentForCommunityRuleDisplay } from "../../../../../lib/create/publishedDocumentToDisplaySections";
 import {
   GUEST_COMPLETED_BANNER,
+  readLastPublishedRule,
   storedRuleFromDetail,
   writeLastPublishedRule,
 } from "../../../../../lib/create/lastPublishedRule";
@@ -48,6 +51,8 @@ import { hasBrowserCreateFlowDraft } from "../../utils/createRuleEntry";
 import {
   CREATE_FLOW_COMPLETED_CELEBRATE_QUERY,
   CREATE_FLOW_COMPLETED_CELEBRATE_VALUE,
+  CREATE_FLOW_COMPLETED_SAVED_QUERY,
+  CREATE_FLOW_COMPLETED_SAVED_VALUE,
   CREATE_FLOW_COMPLETED_SHARE_QUERY,
   CREATE_FLOW_COMPLETED_SHARE_VALUE,
   CREATE_FLOW_MANAGE_STAKEHOLDERS_QUERY,
@@ -61,6 +66,7 @@ import {
 import { communityPossessive } from "../../../../../lib/create/ruleInviteCardMeta";
 import messages from "../../../../../messages/en/index";
 import { RuleDocumentScrollRegion } from "../../../../components/type/CommunityRule/RuleDocumentScrollRegion";
+import { CompletedRuleSkeleton } from "./CompletedRuleSkeleton";
 
 const COPY_SURFACE = "var(--color-surface-invert-brand-lavender)";
 
@@ -75,6 +81,9 @@ export function CompletedScreen() {
   const celebrateInUrl =
     searchParams.get(CREATE_FLOW_COMPLETED_CELEBRATE_QUERY) ===
     CREATE_FLOW_COMPLETED_CELEBRATE_VALUE;
+  const savedInUrl =
+    searchParams.get(CREATE_FLOW_COMPLETED_SAVED_QUERY) ===
+    CREATE_FLOW_COMPLETED_SAVED_VALUE;
   const shareInUrl =
     searchParams.get(CREATE_FLOW_COMPLETED_SHARE_QUERY) ===
     CREATE_FLOW_COMPLETED_SHARE_VALUE;
@@ -96,6 +105,7 @@ export function CompletedScreen() {
   /** Latch: toast copy should survive `router.replace` after we strip `?celebrate=1`. */
   const [showCelebrateToast] = useState(celebrateInUrl);
   const [showCopiedReady] = useState(copiedInUrl);
+  const [showSavedToast] = useState(savedInUrl);
   const { showNotice, openShare } = useCompletedNotice();
 
   const headerTitle = rule?.title ?? "";
@@ -105,6 +115,7 @@ export function CompletedScreen() {
     [rule?.document],
   );
   const agreement = rule?.agreement ?? emptyRuleAgreement();
+  const asksForDate = !agreement.recorded || agreement.changed;
   const copiedFromTitle = ruleIdParam ? undefined : rule?.copiedFromTitle;
   const copiedNameHit = rule?.copiedNameHit;
   const guestBanner = ruleIdParam ? undefined : rule?.guestBanner;
@@ -121,6 +132,7 @@ export function CompletedScreen() {
     };
   }, [headerTitle]);
 
+  const hasLeftRef = useHasLeft();
   const [recordOpen, setRecordOpen] = useState(false);
   const [recordDate, setRecordDate] = useState("");
   const [recordHow, setRecordHow] = useState("");
@@ -167,7 +179,7 @@ export function CompletedScreen() {
 
   const handleSaveAgreement = useCallback(async () => {
     if (!rule || recordBusy) return;
-    if (!agreement.recorded && !recordDate.trim() && !recordHow.trim()) {
+    if (asksForDate && !recordDate.trim() && !recordHow.trim()) {
       setRecordNothing(true);
       return;
     }
@@ -177,12 +189,19 @@ export function CompletedScreen() {
       date: recordDate,
       how: recordHow,
     });
+    if (result.ok) {
+      // After the browser's Back another Rule may be stored here by now.
+      const now = readLastPublishedRule();
+      if (now?.id === rule.id) {
+        writeLastPublishedRule({ ...now, agreement: result.agreement });
+      }
+    }
+    if (hasLeftRef.current) return;
     setRecordBusy(false);
     if (result.ok === false) {
       setRecordFailed(true);
       return;
     }
-    writeLastPublishedRule({ ...rule, agreement: result.agreement });
     setRecordOpen(false);
     showNotice(
       "agreement",
@@ -197,7 +216,8 @@ export function CompletedScreen() {
     );
   }, [
     rule,
-    agreement.recorded,
+    asksForDate,
+    hasLeftRef,
     recordBusy,
     recordDate,
     recordHow,
@@ -205,8 +225,13 @@ export function CompletedScreen() {
     completed,
   ]);
 
-  const handleEdit = async () => {
-    if (await editFinishedRule()) router.push(createFlowStepPath("edit-rule"));
+  const handleAddDescription = async () => {
+    if (!(await editFinishedRule())) return;
+    router.push(
+      createFlowStepPath("community-context", {
+        [CREATE_FLOW_REVIEW_RETURN_QUERY_KEY]: "completed",
+      }),
+    );
   };
 
   const handleInviteMembers = async () => {
@@ -226,8 +251,25 @@ export function CompletedScreen() {
     writeLastPublishedRule(rest);
   };
 
+  const toastCopy = showCopiedReady
+    ? {
+        title: completed.copyReadyToastTitle,
+        description: completed.copyReadyToastDescription.replace(
+          "{possessive}",
+          communityPossessive(copiedFromTitle ?? ""),
+        ),
+      }
+    : showCelebrateToast
+      ? { title: completed.toastTitle, description: completed.toastDescription }
+      : showSavedToast
+        ? {
+            title: completed.savedToastTitle,
+            description: completed.savedToastDescription,
+          }
+        : null;
+
   const toast =
-    rule && !toastDismissed && (showCopiedReady || showCelebrateToast) ? (
+    rule && !toastDismissed && toastCopy ? (
       <div
         className="z-10 shrink-0 tall:sticky tall:bottom-0"
         role="status"
@@ -235,19 +277,8 @@ export function CompletedScreen() {
       >
         <CreateFlowToast
           status="positive"
-          title={
-            showCopiedReady
-              ? completed.copyReadyToastTitle
-              : completed.toastTitle
-          }
-          description={
-            showCopiedReady
-              ? completed.copyReadyToastDescription.replace(
-                  "{possessive}",
-                  communityPossessive(copiedFromTitle ?? ""),
-                )
-              : completed.toastDescription
-          }
+          title={toastCopy.title}
+          description={toastCopy.description}
           hasLeadingIcon
           hasBodyText
           onClose={() => setToastDismissed(true)}
@@ -297,6 +328,7 @@ export function CompletedScreen() {
             </CreateRuleButton>
           </div>
         ) : null}
+        {!rule && !showNoRule ? <CompletedRuleSkeleton /> : null}
         {rule ? (
           <div
             className={`page-container flex flex-1 flex-col ${isCopy ? "gap-[var(--space-600)] lg:grid-cols-12" : "gap-[var(--space-800)] lg:grid-cols-2 lg:gap-[var(--space-600)]"} py-[var(--space-800)] lg:grid lg:py-0 tall:lg:min-h-0 tall:lg:overflow-hidden`}
@@ -323,7 +355,7 @@ export function CompletedScreen() {
                   size="large"
                   leadingIcon={<Icon name="add" size={20} />}
                   className="max-w-full self-start"
-                  onClick={() => void handleEdit()}
+                  onClick={() => void handleAddDescription()}
                 >
                   <span className="whitespace-normal text-left">
                     {completed.addDescription}
@@ -349,7 +381,7 @@ export function CompletedScreen() {
                 className={`relative flex min-w-0 flex-col lg:-mx-[var(--space-400)] lg:px-[var(--space-400)] tall:lg:h-full tall:lg:overflow-y-auto tall:lg:overflow-x-hidden ${CREATE_FLOW_SCROLL_REGION_CLASS}`}
               >
                 <div
-                  className="pointer-events-none sticky top-0 z-10 hidden h-5 shrink-0 bg-gradient-to-b from-[var(--section-surface)]/55 from-0% via-[var(--section-surface)]/20 via-50% to-transparent tall:lg:block"
+                  className="pointer-events-none sticky top-0 z-10 hidden h-5 shrink-0 bg-[var(--section-surface)] [mask-image:linear-gradient(rgb(0_0_0/55%),rgb(0_0_0/20%)_50%,transparent)] tall:lg:block"
                   aria-hidden
                 />
                 <div
@@ -359,13 +391,11 @@ export function CompletedScreen() {
                   {copiedNameHit && copiedFromTitle ? (
                     <Alert
                       status="neutral"
-                      title={completed.copyNameHitTitle.replace(
-                        "{name}",
+                      {...copiedNameNotice(
+                        copiedNameHit,
                         copiedFromTitle,
+                        completed,
                       )}
-                      description={completed.copyNameHitDescription
-                        .replace("{entry}", copiedNameHit.entryTitle)
-                        .replace("{category}", copiedNameHit.categoryName)}
                       hasTrailingIcon={false}
                       className="w-full"
                     />
@@ -383,8 +413,11 @@ export function CompletedScreen() {
                       }
                       canRecord
                       onRecord={() => {
-                        setRecordDate(agreement.date ?? "");
-                        setRecordHow(agreement.how ?? "");
+                        const { date, how } = asksForDate
+                          ? emptyRuleAgreement()
+                          : agreement;
+                        setRecordDate(date ?? "");
+                        setRecordHow(how ?? "");
                         setRecordFailed(false);
                         setRecordNothing(false);
                         setRecordOpen(true);
@@ -396,6 +429,11 @@ export function CompletedScreen() {
                         changeAgreement: completed.changeAgreement,
                         agreed: completed.agreed,
                         agreedOn: completed.agreedOn,
+                        changedSinceAgreed: completed.changedSinceAgreed,
+                        changedSinceAgreedOn: completed.changedSinceAgreedOn,
+                        changedSinceAgreedHelper:
+                          completed.changedSinceAgreedHelper,
+                        recordAgreementAgain: completed.recordAgreementAgain,
                       }}
                     />
                   )}
@@ -415,7 +453,7 @@ export function CompletedScreen() {
                       {completed.askOrganizerLead}{" "}
                       <Link
                         href={`/#${ASK_ORGANIZER_HASH}`}
-                        className="text-[var(--color-content-invert-primary)] underline"
+                        className="text-[var(--color-content-invert-primary)] underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
                       >
                         {completed.askOrganizerLink}
                       </Link>

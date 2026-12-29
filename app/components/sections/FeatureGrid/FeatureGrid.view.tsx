@@ -57,7 +57,6 @@ function FeatureGridView({
                 className="md:content-lockup-l"
                 linkText={linkText}
                 linkHref={linkHref}
-                linkInline
                 titleId={labelledBy}
                 headingLevel="h2"
               />

@@ -126,9 +126,13 @@ export function createFlowFooterMessage(
   const deck = confirm && methodCardFacetSectionForConfirmStep(confirm.step);
   if (!deck) return undefined;
   const cardIds = confirm.selectionIds(state);
+  const { decisionApproachDetailsById: decisionDetailsById } = state;
   return {
-    message: missingPartsSentence(deck, cardIds, copy),
-    shortMessage: missingPartsSentence(deck, cardIds, copy, { short: true }),
+    message: missingPartsSentence(deck, cardIds, copy, { decisionDetailsById }),
+    shortMessage: missingPartsSentence(deck, cardIds, copy, {
+      short: true,
+      decisionDetailsById,
+    }),
   };
 }
 

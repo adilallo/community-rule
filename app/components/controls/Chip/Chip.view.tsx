@@ -24,7 +24,7 @@ const PALETTE_CLASS = {
     unselected:
       "text-[color:var(--color-content-invert-primary)] outline-[var(--color-border-default-primary)] card-edge [--card-edge:var(--color-border-invert-brand-primary)]",
     selected:
-      "bg-[var(--color-surface-default-semi-opaque)] text-[color:var(--color-content-invert-primary)] outline-[var(--color-border-default-primary)] card-edge [--card-edge:var(--color-border-invert-brand-primary)]",
+      "text-[color:var(--color-content-invert-primary)] outline-[var(--color-border-default-primary)] card-edge [--card-edge:var(--color-border-invert-brand-primary)]",
     disabled:
       "bg-[var(--color-surface-invert-tertiary)] text-[color:var(--color-content-default-tertiary)] outline-transparent",
     focus: "focus-visible:shadow-[var(--shadow-focus-invert)]",
@@ -81,7 +81,7 @@ function CustomChip({
         onKeyDown={onInputKeyDown}
         placeholder={typeToAddPlaceholder}
         className={`min-w-0 flex-1 border-none bg-transparent text-[color:var(--color-content-default-primary)] caret-[var(--color-content-default-brand-secondary)] outline-none placeholder:text-[color:var(--color-content-default-tertiary)] ${
-          size === "s" ? "text-x-small-paragraph" : "text-medium-paragraph"
+          size === "s" ? "text-x-small-label" : "text-medium-label"
         }`}
       />
       <Button

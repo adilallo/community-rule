@@ -403,6 +403,16 @@ test("the Rule on Home, where only the name opens, has no line", async ({
     await page.setViewportSize({ width, height: 844 });
     await page.goto("/", { waitUntil: "networkidle" });
     await center(card);
+    // Firefox moves the page by one more pixel a few frames after a scroll.
+    await card.evaluate(async (el) => {
+      let place = NaN;
+      for (let same = 0; same < 10; ) {
+        await new Promise(requestAnimationFrame);
+        const { y } = el.getBoundingClientRect();
+        same = y === place ? same + 1 : 0;
+        place = y;
+      }
+    });
     const rest = await look();
     expect(rest.line).toMatch(/^(none|normal)$/);
     expect(rest).toMatchObject({ cursor: "auto", moving: 0 });

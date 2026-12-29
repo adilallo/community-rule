@@ -5,12 +5,8 @@ const findFirstStakeholderMock = vi.fn();
 const createRuleMock = vi.fn();
 const deleteRuleMock = vi.fn();
 const getSessionUserMock = vi.fn();
-const rateLimitKeyMock = vi.fn(
-  (
-    _key: string,
-    _minIntervalMs: number,
-  ): { ok: true } | { ok: false; retryAfterMs: number } => ({ ok: true }),
-);
+const countMock = vi.fn();
+let isInviteSession = false;
 
 vi.mock("../../lib/server/env", () => ({
   isDatabaseConfigured: () => true,
@@ -19,15 +15,9 @@ vi.mock("../../lib/server/env", () => ({
 vi.mock("../../lib/server/session", () => ({
   getRuleReader: async () => ({
     user: await getSessionUserMock(),
-    isInviteSession: false,
+    isInviteSession,
   }),
-}));
-
-vi.mock("../../lib/server/rateLimit", () => ({
-  rateLimitKey: (key: string, minIntervalMs: number) =>
-    rateLimitKeyMock(key, minIntervalMs),
-  rateLimitHits: () => ({ ok: true as const }),
-  rateLimitHitsConsume: () => ({ ok: true as const }),
+  openFilesToInviteSession: vi.fn(),
 }));
 
 vi.mock("../../lib/server/db", () => ({
@@ -40,7 +30,7 @@ vi.mock("../../lib/server/db", () => ({
     publishedRule: {
       create: (...args: unknown[]) => createRuleMock(...args),
       delete: (...args: unknown[]) => deleteRuleMock(...args),
-      count: vi.fn().mockResolvedValue(0),
+      count: () => countMock(),
     },
   },
 }));
@@ -52,19 +42,22 @@ vi.mock("../../lib/server/uploads/copyNamedUploads", () => ({
 }));
 
 import { POST } from "../../app/api/rules/[id]/make-copy/route";
+import { pruneRateLimitKeys } from "../../lib/server/rateLimit";
+import { openFilesToInviteSession } from "../../lib/server/session";
 import { copyNamedUploadsForRule } from "../../lib/server/uploads/copyNamedUploads";
 
 const viewer = { id: "user-2", email: "reader@example.com" };
 const routeCtx = { params: Promise.resolve({ id: "rule-1" }) };
 
 beforeEach(() => {
+  isInviteSession = false;
   findFirstStakeholderMock.mockReset();
   createRuleMock.mockReset();
   deleteRuleMock.mockReset();
   getSessionUserMock.mockReset();
   deleteRuleMock.mockResolvedValue({});
-  rateLimitKeyMock.mockReset();
-  rateLimitKeyMock.mockReturnValue({ ok: true as const });
+  countMock.mockReset().mockResolvedValue(0);
+  pruneRateLimitKeys(Infinity);
   getSessionUserMock.mockResolvedValue(viewer);
   vi.mocked(copyNamedUploadsForRule).mockReset();
   vi.mocked(copyNamedUploadsForRule).mockImplementation(
@@ -282,5 +275,122 @@ describe("POST /api/rules/[id]/make-copy", () => {
     );
     expect(res.status).toBe(500);
     expect(deleteRuleMock).toHaveBeenCalledWith({ where: { id: "rule-copy" } });
+  });
+
+  describe("the wait of a minute between two copies", () => {
+    const makeCopy = () =>
+      POST(
+        new NextRequest("https://x.test/api/rules/rule-1/make-copy", {
+          method: "POST",
+          body: JSON.stringify({ title: "New group" }),
+          headers: { "content-type": "application/json" },
+        }),
+        routeCtx,
+      );
+    const sections = [{ categoryName: "Values", entries: [] }];
+    const invitedRule = (
+      userId = "owner-1",
+      document: object = { sections },
+    ) => ({
+      id: "st-1",
+      rule: {
+        id: "rule-1",
+        title: "Juniper Street Food Share",
+        userId,
+        document,
+      },
+    });
+    const down = new Error("no database");
+    const tooDeep = JSON.parse("[".repeat(200) + "]".repeat(200));
+
+    beforeEach(() => {
+      findFirstStakeholderMock.mockResolvedValue(invitedRule());
+      createRuleMock.mockResolvedValue({
+        id: "rule-copy",
+        title: "New group",
+        summary: null,
+        createdAt: new Date("2026-01-01T00:00:00Z"),
+        updatedAt: new Date("2026-01-01T00:00:00Z"),
+      });
+    });
+
+    it("starts with a finished copy, and says how long is left", async () => {
+      expect((await makeCopy()).status).toBe(200);
+      const second = await makeCopy();
+      expect(second.status).toBe(429);
+      expect((await second.json()).details.retryAfterMs).toBeGreaterThan(0);
+      expect(createRuleMock).toHaveBeenCalledOnce();
+    });
+
+    it.each([
+      [
+        "the invitation cannot be looked up",
+        500,
+        () => findFirstStakeholderMock.mockRejectedValueOnce(down),
+      ],
+      [
+        "the Rule is gone",
+        404,
+        () => findFirstStakeholderMock.mockResolvedValueOnce(null),
+      ],
+      [
+        "the Rule is your own",
+        403,
+        () =>
+          findFirstStakeholderMock.mockResolvedValueOnce(
+            invitedRule(viewer.id),
+          ),
+      ],
+      [
+        "your Rules cannot be counted",
+        500,
+        () => countMock.mockRejectedValueOnce(down),
+      ],
+      [
+        "you have your Rules for today",
+        429,
+        () => countMock.mockResolvedValueOnce(20),
+      ],
+      [
+        "the Rule cannot be copied",
+        400,
+        () =>
+          findFirstStakeholderMock.mockResolvedValueOnce(
+            invitedRule("owner-1", { sections, tooDeep }),
+          ),
+      ],
+      ["saving fails", 500, () => createRuleMock.mockRejectedValueOnce(down)],
+      [
+        "its files cannot be copied",
+        500,
+        () => vi.mocked(copyNamedUploadsForRule).mockRejectedValueOnce(down),
+      ],
+    ])("does not start when %s", async (_name, status, fail) => {
+      fail();
+      expect((await makeCopy()).status).toBe(status);
+      expect((await makeCopy()).status).toBe(200);
+    });
+
+    it("starts when the copy is still there after its files failed", async () => {
+      vi.mocked(copyNamedUploadsForRule).mockRejectedValueOnce(down);
+      deleteRuleMock.mockRejectedValueOnce(down);
+      expect((await makeCopy()).status).toBe(500);
+      expect((await makeCopy()).status).toBe(429);
+    });
+
+    it("starts when only opening the copied files fails", async () => {
+      isInviteSession = true;
+      vi.mocked(openFilesToInviteSession).mockRejectedValueOnce(down);
+      expect((await makeCopy()).status).toBe(500);
+      expect((await makeCopy()).status).toBe(429);
+    });
+
+    it("does not start when an opened invitation has ended", async () => {
+      isInviteSession = true;
+      findFirstStakeholderMock.mockResolvedValueOnce(null);
+      expect((await makeCopy()).status).toBe(401);
+      isInviteSession = false;
+      expect((await makeCopy()).status).toBe(200);
+    });
   });
 });

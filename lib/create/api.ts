@@ -10,6 +10,7 @@ import {
 } from "../ruleAgreement";
 import { isRuleVisibility } from "../ruleVisibility";
 import type { CommunityPlace } from "./communityPlace";
+import type { CopiedNameHit } from "./copiedRuleDocument";
 import { noteCopiedRuleId } from "./copiedRuleIds";
 import { dropStaleKeptShare, forgetKeptShare } from "./keptShare";
 import { migrateLegacyCreateFlowState } from "./migrateLegacyCreateFlowState";
@@ -531,7 +532,7 @@ export async function updatePublishedRule(
     communityPlace?: CommunityPlace;
   },
 ): Promise<
-  | { ok: true; logoRemoved?: true }
+  | { ok: true; agreementChanged?: true; logoRemoved?: true }
   | { ok: false; error: string; status?: number }
 > {
   const limit = timeLimit(REQUEST_TIMEOUT_MS);
@@ -562,9 +563,13 @@ export async function updatePublishedRule(
         status: res.status,
       };
     }
-    const { logoRemoved } = (data ?? {}) as { logoRemoved?: unknown };
+    const { agreementChanged, logoRemoved } = (data ?? {}) as {
+      agreementChanged?: unknown;
+      logoRemoved?: unknown;
+    };
     return {
       ok: true as const,
+      ...(agreementChanged === true ? { agreementChanged } : {}),
       ...(logoRemoved === true ? { logoRemoved } : {}),
     };
   } catch {
@@ -628,11 +633,7 @@ export type PublishedRuleDetailForClient = {
   document: unknown;
   createdAt?: string;
   ownerEmail?: string | null;
-  agreement?: {
-    recorded: boolean;
-    date: string | null;
-    how: string | null;
-  };
+  agreement?: RuleAgreement;
 };
 
 export type FetchPublishedRuleDetailResult = {
@@ -687,23 +688,7 @@ export async function loadPublishedRuleDetail(
         : ownerEmailRaw === null
           ? null
           : undefined;
-    const agreementRaw = data.rule.agreement;
-    const agreement =
-      agreementRaw &&
-      typeof agreementRaw === "object" &&
-      typeof (agreementRaw as { recorded?: unknown }).recorded === "boolean"
-        ? {
-            recorded: (agreementRaw as { recorded: boolean }).recorded,
-            date:
-              typeof (agreementRaw as { date?: unknown }).date === "string"
-                ? (agreementRaw as { date: string }).date
-                : null,
-            how:
-              typeof (agreementRaw as { how?: unknown }).how === "string"
-                ? (agreementRaw as { how: string }).how
-                : null,
-          }
-        : undefined;
+    const agreement = parseRuleAgreement(data.rule.agreement);
     return {
       ok: true,
       detail: {
@@ -938,18 +923,27 @@ export type MakeCopyRuleResult =
       summary: string | null;
       document: Record<string, unknown>;
       copiedFromTitle: string;
-      copiedNameHit: {
-        categoryName: string;
-        entryTitle: string;
-      } | null;
+      copiedNameHit: CopiedNameHit | null;
     }
-  | { ok: false; error: string; status: number };
+  | {
+      ok: false;
+      error: string;
+      status: number;
+      /** Set when this account made a copy of the same Rule a moment ago. */
+      retryAfterMs?: number;
+    };
+
+export type MakeCopyRuleFailure = Extract<MakeCopyRuleResult, { ok: false }>;
 
 export function makeCopyPublishedRule(
   id: string,
   title: string,
 ): Promise<MakeCopyRuleResult> {
   return requestCopy(`/api/rules/${encodeURIComponent(id)}/make-copy`, title);
+}
+
+export function copyTeamRule(title: string): Promise<MakeCopyRuleResult> {
+  return requestCopy("/api/team-rule/duplicate", title);
 }
 
 export function duplicateUseCaseTemplate(
@@ -980,10 +974,7 @@ async function requestCopy(
         summary?: string | null;
         document?: Record<string, unknown>;
         copiedFromTitle?: string;
-        copiedNameHit?: {
-          categoryName: string;
-          entryTitle: string;
-        } | null;
+        copiedNameHit?: CopiedNameHit | null;
       };
     } | null;
     const rule = data && typeof data === "object" ? data.rule : undefined;
@@ -1007,6 +998,7 @@ async function requestCopy(
         ok: false as const,
         error: msg,
         status: res.status,
+        retryAfterMs: retryAfterFromResponse(res, data),
       };
     }
     noteCopiedRuleId(rule.id);
@@ -1217,11 +1209,7 @@ export function patchGuestRuleShare(
 export type PatchRuleAgreementResult =
   | {
       ok: true;
-      agreement: {
-        recorded: boolean;
-        date: string | null;
-        how: string | null;
-      };
+      agreement: RuleAgreement;
     }
   | { ok: false; error: string; status: number };
 
@@ -1250,34 +1238,17 @@ export async function patchRuleAgreement(
         status: res.status,
       };
     }
-    const agreement =
-      data && typeof data === "object" && "agreement" in data
-        ? (data as { agreement: unknown }).agreement
-        : null;
-    if (
-      !agreement ||
-      typeof agreement !== "object" ||
-      typeof (agreement as { recorded?: unknown }).recorded !== "boolean"
-    ) {
+    const agreement = parseRuleAgreement(
+      (data as { agreement?: unknown } | null)?.agreement,
+    );
+    if (!agreement) {
       return {
         ok: false as const,
         error: DRAFT_SAVE_NETWORK_ERROR,
         status: res.status,
       };
     }
-    const a = agreement as {
-      recorded: boolean;
-      date?: unknown;
-      how?: unknown;
-    };
-    return {
-      ok: true as const,
-      agreement: {
-        recorded: a.recorded,
-        date: typeof a.date === "string" ? a.date : null,
-        how: typeof a.how === "string" ? a.how : null,
-      },
-    };
+    return { ok: true as const, agreement };
   } catch {
     return {
       ok: false as const,
