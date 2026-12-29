@@ -655,10 +655,11 @@ export function ConfirmStakeholdersScreen() {
   return (
     <CreateFlowTwoColumnSelectShell
       header={header}
-      lgVerticalAlign="center-heading"
+      lgVerticalAlign="start"
     >
-      {/* 24 above the caption from `lg`, and 8 between the card and the row. */}
-      <InviteRulePreview className="flex -mb-[var(--space-600)] lg:-mt-[var(--space-400)]" />
+      {/* From `md` to `lg` 32 is the smallest gap under a title, and more would
+          push the email field under the footer at 640 by 800. */}
+      <InviteRulePreview className="flex -mb-[var(--space-600)] md:-mt-[var(--space-100)] lg:-mt-[var(--space-400)]" />
       <div
         className={`flex w-full max-w-[564px] shrink-0 min-w-0 flex-col gap-[var(--space-600)] ${LIST_PART_CLASS}`}
       >

@@ -45,7 +45,7 @@ export function TemplateReviewSkeleton() {
           </p>
           <div
             aria-hidden="true"
-            className={`flex flex-col gap-[var(--space-200)] py-[var(--space-300)] max-lg:pt-0 ${FADE_CLASS}`}
+            className={`flex flex-col gap-[var(--space-200)] pb-[var(--space-300)] ${FADE_CLASS}`}
           >
             <div className="flex h-9 items-center md:h-11">
               <div className={`h-7 w-[260px] ${BAR_CLASS}`} />
