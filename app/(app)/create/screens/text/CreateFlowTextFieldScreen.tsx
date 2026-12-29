@@ -156,7 +156,7 @@ export function CreateFlowTextFieldScreen({
     : hasFieldHint
       ? t("fieldHint")
       : characterCount;
-  // Without the hint's height the step would move when an error replaces it.
+  // Without the hint's height a scrolled step would move when an error replaces it.
   const hintOrError =
     showFieldError && restingHint ? (
       <span className="grid *:[grid-area:1/1]">
@@ -190,7 +190,7 @@ export function CreateFlowTextFieldScreen({
   const fieldLabel = t("inputLabel");
 
   return (
-    <CreateFlowStepShell centered>
+    <CreateFlowStepShell>
       <div
         className={`page-measure flex flex-col ${
           isEmail ? "gap-[var(--space-600)]" : "gap-[var(--space-200)]"

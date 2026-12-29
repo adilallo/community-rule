@@ -259,6 +259,25 @@ test("Save changes on Edit your Rule leaves no draft behind", async ({
   expect(await saved(page)).toEqual({});
 });
 
+test("the title of the edit starts where every step's does", async ({
+  page,
+}) => {
+  await openTheEdit(page);
+  for (const { top, ...size } of [
+    { width: 1280, height: 800, top: 183 },
+    { width: 768, height: 1024, top: 208 },
+    { width: 390, height: 844, top: 93 },
+  ]) {
+    await page.setViewportSize(size);
+    await expect
+      .poll(async () => {
+        const title = page.getByRole("heading", { level: 1 });
+        return Math.round((await title.boundingBox())!.y);
+      })
+      .toBe(top);
+  }
+});
+
 test("a fresh browser fills the edit in from the finished Rule", async ({
   page,
 }) => {
