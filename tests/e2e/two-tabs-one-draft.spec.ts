@@ -92,10 +92,9 @@ for (const [name, step, logo] of [
     const other = await context.newPage();
     await other.goto(`/create/${step}`, { waitUntil: "networkidle" });
     await expect(other.getByText(DRAFT.title).first()).toBeVisible();
-    await expect
-      .poll(async () => (await browserDraft(other)).previewSurfaceColor)
-      .toBeTruthy();
-    await other.waitForTimeout(1500);
+    // Time to settle. Waiting for the color instead would hide the count: tabs
+    // that answer each other lose it.
+    await other.waitForTimeout(3000);
 
     await forgetWrites(page);
     await forgetWrites(other);
@@ -104,6 +103,7 @@ for (const [name, step, logo] of [
     expect(await lastWrites(page)).toEqual([]);
     expect(await lastWrites(other)).toEqual([]);
     expect(settled).toMatchObject({ ...DRAFT, ...logo, currentStep: step });
+    expect(settled.previewSurfaceColor).toBeTruthy();
     expect(await browserDraft(other)).toEqual(settled);
 
     // Words still reach the other tab, with the step they were typed on.
