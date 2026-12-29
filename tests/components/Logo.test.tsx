@@ -89,6 +89,13 @@ describe("Logo (behavioral tests)", () => {
     expect(wordmark.className).not.toContain("sm:flex");
   });
 
+  it("lets the footer's name break between its two words only", () => {
+    render(<Logo size="footer" />);
+    const wordmark = screen.getByText("CommunityRule");
+    expect(wordmark.innerHTML).toBe("Community<wbr>Rule");
+    expect(screen.getByRole("link")).toHaveAccessibleName("CommunityRule");
+  });
+
   it("renders with different size variants", () => {
     const { rerender } = render(<Logo size="default" />);
     expect(screen.getByRole("link")).toBeInTheDocument();
