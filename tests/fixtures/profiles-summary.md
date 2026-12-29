@@ -34,11 +34,11 @@ Made by engine/run-profiles.ts. Counts are out of the 92 real-group profiles as 
 | Money | floor | How we are covered (added) | 14 | 14 |  |
 | Spending | floor | Spending limits | 75 | 17 |  |
 | Spending | floor | No card | 17 |  |  |
-| Roles and delegation | fitted | Elected board of directors | 12 | 12 |  |
-| Roles and delegation | fitted | Delegated decision-making | 69 | 69 |  |
+| Roles and delegation | fitted | Elected board of directors | 30 | 30 |  |
+| Roles and delegation | fitted | Delegated decision-making | 51 | 51 |  |
 | Roles and delegation | fitted | Rotating roles | 7 | 7 |  |
-| Roles and delegation | fitted | Decisions about one person | 4 | 4 |  |
-| Roles and delegation | fitted | Follow-through | 0 | 0 |  |
+| Roles and delegation | fitted | Decisions about one person | 0 | 0 |  |
+| Roles and delegation | fitted | Follow-through | 4 | 4 |  |
 | Roles and delegation | fitted | Coordinating committee | 0 | 0 |  |
 | Roles and delegation | fitted | Appointed board | 0 | 0 |  |
 | Roles and delegation | fitted | Conflicts of interest | 0 | 0 |  |
@@ -185,7 +185,7 @@ The 27 Oct ruling on call 1 asks this run to report, job by job, how many picks 
 | Communication | Meetings and discussion | 2 | 0 | 34 | 56 |
 | All | All jobs | 1044 | 61 | 316 | 1044 |
 
-Of 2464 picks for the 92 groups, row order settled 1056, other kinds 254, fit 42, size default 17, kind default 36, and 1059 had one eligible card.
+Of 2464 picks for the 92 groups, row order settled 1033, other kinds 247, fit 42, size default 17, kind default 66, and 1059 had one eligible card.
 
 ## A whole Rule
 
