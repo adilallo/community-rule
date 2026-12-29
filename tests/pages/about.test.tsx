@@ -47,7 +47,7 @@ describe("AboutPage", () => {
     expect(
       screen.getByRole("heading", { name: "A good Rule stays short" })
         .parentElement,
-    ).toHaveClass("lg2:page-cols", "lg2:items-baseline");
+    ).toHaveClass("lg:flex-row", "lg:items-baseline");
   });
 
   test("tells the study story without the old stats, books, or FAQ", () => {
@@ -82,8 +82,12 @@ describe("AboutPage", () => {
     expect(
       within(participant as HTMLElement).queryByText(/Colorado/),
     ).not.toBeInTheDocument();
-    expect(screen.getByText("How do you talk?")).toBeInTheDocument();
-    expect(screen.getByText("What happens when you disagree?")).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "How do you talk?" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "What happens when you disagree?" }),
+    ).toBeInTheDocument();
     expect(screen.getByText("9 in 10")).toBeInTheDocument();
     expect(screen.getByText("2 in 3")).toBeInTheDocument();
     expect(screen.getByText("1 in 2")).toBeInTheDocument();

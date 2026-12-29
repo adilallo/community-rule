@@ -6,8 +6,8 @@ import { shortHash } from "./shortHash";
  * Whole texts the library had before. A Rule can still hold them untouched, so
  * they count as the library's when saved words are compared. Only their hashes
  * ship: the texts are several times the size of a page's own code. When the
- * library changes a text, add the old one to `libraryBeforePlainWords.json` in
- * the test fixtures. The test then names the hash to add.
+ * library changes a text, add the old one to `earlierLibraryWords.json` in the
+ * test fixtures. The test then names the hash to add.
  */
 const EARLIER_WORDS: ReadonlySet<string> = new Set(earlierWords);
 

@@ -1264,10 +1264,10 @@ function CreateFlowLayoutContent({
     : isSelectSplitScrollStep
       ? "items-start justify-start tall:overflow-y-auto tall:lg:min-h-0 tall:lg:items-stretch tall:lg:overflow-hidden"
       : "items-start justify-center tall:overflow-y-auto";
-  const mainMaxMdCross = isCompletedStep
-    ? "max-md:flex-col max-md:items-stretch"
-    : "max-md:flex-col max-md:items-center";
-  const mainResponsiveLayout = `${mainMaxMdCross} max-md:justify-start md:flex-row md:justify-center`;
+  /** A row would hold a finished Rule to one screen, and its color would end there. */
+  const mainResponsiveLayout = isCompletedStep
+    ? "max-lg:flex-col max-lg:justify-start lg:flex-row lg:justify-center"
+    : "max-md:flex-col max-md:items-center max-md:justify-start md:flex-row md:justify-center";
   /** Null while `?ruleId=` is still loading another Rule. */
   const finishedRuleIdParam = searchParams.get("ruleId");
   const finishedRule =

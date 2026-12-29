@@ -5,7 +5,6 @@
  */
 
 import { memo, useMemo } from "react";
-import { featureIconPath, getAssetPath } from "../../../../lib/assetUtils";
 import { useTranslation } from "../../../contexts/MessagesContext";
 import FeatureGridView from "./FeatureGrid.view";
 import type { FeatureGridProps, Feature } from "./FeatureGrid.types";
@@ -17,43 +16,43 @@ const FeatureGridContainer = memo<FeatureGridProps>(
     const features: Feature[] = useMemo(
       () => [
         {
-          backgroundColor: "bg-[var(--color-surface-invert-brand-lime)]",
+          toneClassName:
+            "bg-[var(--color-surface-invert-brand-lime)] text-[var(--color-content-invert-brand-lime)]",
           title: t("pages.home.featureGrid.features.valuesAlignment.title"),
           description: t(
             "pages.home.featureGrid.features.valuesAlignment.description",
           ),
-          descriptionClassName: "text-[var(--color-content-invert-brand-lime)]",
-          iconSrc: getAssetPath(featureIconPath("arrow-left-right")),
+          icon: "compass",
           href: t("featureGrid.features.valuesAlignment.href") || undefined,
         },
         {
-          backgroundColor: "bg-[var(--color-surface-invert-brand-teal)]",
+          toneClassName:
+            "bg-[var(--color-surface-invert-brand-teal)] text-[var(--color-content-invert-brand-teal)]",
           title: t("pages.home.featureGrid.features.membershipGuidance.title"),
           description: t(
             "pages.home.featureGrid.features.membershipGuidance.description",
           ),
-          descriptionClassName: "text-[var(--color-content-invert-brand-teal)]",
-          iconSrc: getAssetPath(featureIconPath("door-open")),
+          icon: "door_open",
           href: t("featureGrid.features.membershipGuidance.href") || undefined,
         },
         {
-          backgroundColor: "bg-[var(--color-surface-invert-brand-lavender)]",
+          toneClassName:
+            "bg-[var(--color-surface-invert-brand-lavender)] text-[var(--color-content-invert-brand-lavender)]",
           title: t("pages.home.featureGrid.features.decisionMaking.title"),
           description: t(
             "pages.home.featureGrid.features.decisionMaking.description",
           ),
-          descriptionClassName: "text-[var(--color-content-invert-brand-lavender)]",
-          iconSrc: getAssetPath(featureIconPath("git-branch")),
+          icon: "vote",
           href: t("featureGrid.features.decisionMaking.href") || undefined,
         },
         {
-          backgroundColor: "bg-[var(--color-surface-invert-brand-red)]",
+          toneClassName:
+            "bg-[var(--color-surface-invert-brand-red)] text-[var(--color-content-invert-brand-red)]",
           title: t("pages.home.featureGrid.features.conflictResolution.title"),
           description: t(
             "pages.home.featureGrid.features.conflictResolution.description",
           ),
-          descriptionClassName: "text-[var(--color-content-invert-brand-red)]",
-          iconSrc: getAssetPath(featureIconPath("message-square-share")),
+          icon: "messages_square",
           href: t("featureGrid.features.conflictResolution.href") || undefined,
         },
       ],
