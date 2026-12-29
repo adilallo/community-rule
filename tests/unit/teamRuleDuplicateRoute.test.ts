@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const isDatabaseConfiguredMock = vi.fn();
 const createMock = vi.fn();
+const countMock = vi.fn();
 const findFirstMock = vi.fn();
 const getSessionUserMock = vi.fn();
 
@@ -17,7 +18,7 @@ vi.mock("../../lib/server/db", () => ({
     publishedRule: {
       create: (...args: unknown[]) => createMock(...args),
       findFirst: (...args: unknown[]) => findFirstMock(...args),
-      count: vi.fn().mockResolvedValue(0),
+      count: () => countMock(),
     },
   },
 }));
@@ -48,6 +49,7 @@ beforeEach(() => {
   isDatabaseConfiguredMock.mockReturnValue(true);
   getSessionUserMock.mockResolvedValue({ id: "u1", email: "a@b.c" });
   findFirstMock.mockResolvedValue(null);
+  countMock.mockResolvedValue(0);
   createMock.mockImplementation(async ({ data }) => ({ ...data, id: "r-new" }));
 });
 
@@ -118,8 +120,11 @@ describe("POST /api/team-rule/duplicate", () => {
     expect((await post()).status).toBe(200);
   });
 
-  it("can be tried again at once after saving failed", async () => {
-    createMock.mockRejectedValueOnce(new Error("no database"));
+  it.each([
+    ["counting", countMock],
+    ["saving", createMock],
+  ])("can be tried again at once after %s failed", async (_name, mock) => {
+    mock.mockRejectedValueOnce(new Error("no database"));
     expect((await post()).status).toBe(500);
     expect((await post()).status).toBe(200);
   });

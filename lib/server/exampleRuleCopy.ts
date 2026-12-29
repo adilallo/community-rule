@@ -42,13 +42,13 @@ export async function saveExampleCopy(
   const rl = rateLimitKey(limitKey, 60_000);
   if (rl.ok === false) return rateLimited(rl.retryAfterMs);
 
-  if (!(await consumeAccountNewRule(userId))) {
-    rateLimitRelease(limitKey);
-    return capReached(ACCOUNT_RULE_CAP_MESSAGE);
-  }
+  let isSaved = false;
+  try {
+    if (!(await consumeAccountNewRule(userId))) {
+      return capReached(ACCOUNT_RULE_CAP_MESSAGE);
+    }
 
-  const [, newRule] = await prisma
-    .$transaction([
+    const [, newRule] = await prisma.$transaction([
       holdUploads(prisma),
       prisma.publishedRule.create({
         data: {
@@ -59,22 +59,22 @@ export async function saveExampleCopy(
           uneditedCopy: true,
         },
       }),
-    ])
-    .catch((err) => {
-      rateLimitRelease(limitKey);
-      throw err;
-    });
+    ]);
+    isSaved = true;
 
-  return NextResponse.json({
-    rule: {
-      id: newRule.id,
-      title: newRule.title,
-      summary: newRule.summary,
-      document,
-      copiedFromTitle,
-      copiedNameHit,
-      createdAt: newRule.createdAt,
-      updatedAt: newRule.updatedAt,
-    },
-  });
+    return NextResponse.json({
+      rule: {
+        id: newRule.id,
+        title: newRule.title,
+        summary: newRule.summary,
+        document,
+        copiedFromTitle,
+        copiedNameHit,
+        createdAt: newRule.createdAt,
+        updatedAt: newRule.updatedAt,
+      },
+    });
+  } finally {
+    if (!isSaved) rateLimitRelease(limitKey);
+  }
 }
