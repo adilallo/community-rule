@@ -21,6 +21,7 @@ import {
 import { stripCopiedRuleDocument } from "../../lib/create/copiedRuleDocument";
 import type { DeckId } from "../../lib/create/deckTypes";
 import {
+  communicationPresetFor,
   decisionApproachPresetFor,
   membershipPresetFor,
 } from "../../lib/create/finalReviewChipPresets";
@@ -36,6 +37,7 @@ import { keepStoredTypeAndPlace } from "../../lib/create/publishedRuleAnalytics"
 import { withoutExtraSections } from "../../lib/create/withoutExtraSections";
 import idAliases from "../../data/create/customRule/_idAliases.json";
 import useCases from "../../messages/en/pages/useCasesCompletedRules.json";
+import communication from "../../messages/en/create/customRule/communication.json";
 import conflictManagement from "../../messages/en/create/customRule/conflictManagement.json";
 import coreValues from "../../messages/en/create/customRule/coreValues.json";
 import decisionApproaches from "../../messages/en/create/customRule/decisionApproaches.json";
@@ -238,59 +240,76 @@ const earlierAgreementsRules = earlier.fairPayMeanings.map((meaning) =>
   finished(earlierAgreementsDraft(meaning)),
 );
 
-/** Every agreement as it stood before the library named the share for a recall. */
-const beforeRecallShare = (
-  ["decisionApproaches", "membership"] as const
-).flatMap((group) =>
-  Object.entries(earlier.beforeRecallShare[group]).map(([id, words]) => ({
-    group,
-    id,
-    words: words as Record<string, string>,
-  })),
-);
-const recallDraft = {
-  ...ownState,
-  selectedDecisionApproachIds: Object.keys(
-    earlier.beforeRecallShare.decisionApproaches,
-  ),
-  decisionApproachDetailsById: Object.fromEntries(
-    Object.entries(earlier.beforeRecallShare.decisionApproaches).map(
-      ([id, words]) => {
-        const preset = decisionApproachPresetFor(id);
-        // As the step stores an agreement that was added.
-        const selectedApplicableScope = preset.applicableScope;
-        return [id, { ...preset, selectedApplicableScope, ...words }];
-      },
-    ),
-  ),
-  selectedMembershipMethodIds: Object.keys(
-    earlier.beforeRecallShare.membership,
-  ),
-  membershipMethodDetailsById: Object.fromEntries(
-    Object.entries(earlier.beforeRecallShare.membership).map(([id, words]) => [
+/** Agreements as they stood before the library changed its words on a recall. */
+function beforeRecall(
+  library: Partial<
+    Record<
+      "communication" | "decisionApproaches" | "membership",
+      Record<string, object>
+    >
+  >,
+) {
+  const {
+    communication: channels,
+    decisionApproaches: decisions = {},
+    membership: members = {},
+  } = library;
+  const cards = Object.entries(library).flatMap(([group, byId]) =>
+    Object.entries(byId).map(([id, words]) => ({
+      group: group as keyof typeof library,
       id,
-      { ...membershipPresetFor(id), ...words },
-    ]),
-  ),
-} as CreateFlowState;
-const recallRule = finished(recallDraft);
-
-/** Opens those agreements in the dialog and saves each with nothing changed. */
-const saveEachRecallCard = (state: CreateFlowState) =>
-  beforeRecallShare.reduce<CreateFlowState>(
-    (now, { group, id }) => ({
-      ...now,
-      ...commitMethodCard(now, openMethodCardWorkingCopy(now, group, id)),
-    }),
-    state,
+      words: words as Record<string, string>,
+    })),
   );
+  const withWords = (
+    byId: Record<string, object>,
+    presetFor: (_id: string) => object,
+  ) =>
+    Object.fromEntries(
+      Object.entries(byId).map(([id, words]) => [
+        id,
+        { ...presetFor(id), ...words },
+      ]),
+    );
+  const draft = {
+    ...ownState,
+    ...(channels && {
+      selectedCommunicationMethodIds: Object.keys(channels),
+      communicationMethodDetailsById: withWords(
+        channels,
+        communicationPresetFor,
+      ),
+    }),
+    selectedDecisionApproachIds: Object.keys(decisions),
+    decisionApproachDetailsById: withWords(decisions, (id) => {
+      const preset = decisionApproachPresetFor(id);
+      // As the step stores an agreement that was added.
+      return { ...preset, selectedApplicableScope: preset.applicableScope };
+    }),
+    selectedMembershipMethodIds: Object.keys(members),
+    membershipMethodDetailsById: withWords(members, membershipPresetFor),
+  } as CreateFlowState;
+  /** Opens those agreements in the dialog and saves each with nothing changed. */
+  const saveEachCard = (state: CreateFlowState) =>
+    cards.reduce<CreateFlowState>(
+      (now, { group, id }) => ({
+        ...now,
+        ...commitMethodCard(now, openMethodCardWorkingCopy(now, group, id)),
+      }),
+      state,
+    );
+  return { cards, draft, rule: finished(draft), saveEachCard };
+}
+const beforeRecallShare = beforeRecall(earlier.beforeRecallShare);
+const beforeRecallSteps = beforeRecall(earlier.beforeRecallSteps);
 
 const copies: Array<[string, Rule]> = [
   ["A Profile copy", { ...own, title: `${own.title} 2` }],
   ["the library's earlier words", earlierRule],
   ["earlier agreements and the first Fair pay", earlierAgreementsRules[0]],
   ["earlier agreements and the second Fair pay", earlierAgreementsRules[1]],
-  ["agreements that named no share for a recall", recallRule],
+  ["agreements that named no share for a recall", beforeRecallShare.rule],
+  ["agreements with the shorter words on a recall", beforeRecallSteps.rule],
   ["An older Profile copy", { ...own, title: `${own.title} (Copy)` }],
   [
     "Make a copy",
@@ -603,44 +622,52 @@ describe("publishedRuleSaveIsEdit", () => {
     },
   );
 
-  it("keeps the words from before the share for a recall, in a draft and a finished Rule", () => {
-    const opened = createFlowStateForEditingPublishedRule({
-      id: "r1",
-      ...recallRule,
-    });
-    const stored = [
-      recallRule,
-      save(recallRule),
-      save(recallRule, saveEachRecallCard),
-      finished(saveEachRecallCard(recallDraft)),
-    ];
-    const library = {
-      decisionApproaches: decisionApproaches.methods,
-      membership: membership.methods,
-    };
-    expect(beforeRecallShare).toHaveLength(9);
-    for (const { group, id, words } of beforeRecallShare) {
-      const [[field, text]] = Object.entries(words);
-      const today = (
-        sectionsOf<{ id: string; sections: object }>(
-          library[group],
-          id,
-        ) as Record<string, string>
-      )[field];
-      for (const { document } of stored) {
-        expect(JSON.stringify(document)).toContain(JSON.stringify(text));
-        expect(JSON.stringify(document)).not.toContain(JSON.stringify(today));
+  it.each([
+    ["the share for a recall", beforeRecallShare, 9],
+    ["the later words on a recall", beforeRecallSteps, 5],
+  ])(
+    "keeps the words from before %s, in a draft and a finished Rule",
+    (_, before, count) => {
+      const { cards, draft, rule, saveEachCard } = before;
+      const opened = createFlowStateForEditingPublishedRule({
+        id: "r1",
+        ...rule,
+      });
+      const stored = [
+        rule,
+        save(rule),
+        save(rule, saveEachCard),
+        finished(saveEachCard(draft)),
+      ];
+      const library = {
+        communication: communication.methods,
+        decisionApproaches: decisionApproaches.methods,
+        membership: membership.methods,
+      };
+      expect(cards).toHaveLength(count);
+      for (const { group, id, words } of cards) {
+        const [[field, text]] = Object.entries(words);
+        const today = (
+          sectionsOf<{ id: string; sections: object }>(
+            library[group],
+            id,
+          ) as Record<string, string>
+        )[field];
+        for (const { document } of stored) {
+          expect(JSON.stringify(document)).toContain(JSON.stringify(text));
+          expect(JSON.stringify(document)).not.toContain(JSON.stringify(today));
+        }
+        for (const state of [draft, opened]) {
+          const card = openMethodCardWorkingCopy(state, group, id);
+          expect(card.details).toMatchObject(words);
+          expect(differsFromLibraryCard(card), id).toBe(false);
+        }
       }
-      for (const state of [recallDraft, opened]) {
-        const card = openMethodCardWorkingCopy(state, group, id);
-        expect(card.details).toMatchObject(words);
-        expect(differsFromLibraryCard(card), id).toBe(false);
+      for (const saved of stored) {
+        expect(publishedRuleSaveIsEdit(rule, saved)).toBe(false);
       }
-    }
-    for (const saved of stored) {
-      expect(publishedRuleSaveIsEdit(recallRule, saved)).toBe(false);
-    }
-  });
+    },
+  );
 
   it("prints no summary for a renamed agreement that kept the library's", () => {
     const row = (supportText: string) => {

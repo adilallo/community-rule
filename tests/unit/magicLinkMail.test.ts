@@ -47,6 +47,12 @@ describe("buildMagicLinkMail", () => {
     },
   );
 
+  it("ends its text by saying why it was sent", () => {
+    expect(mail.text.split("\n").at(-1)).toBe(
+      "You got this email because you asked to log in at communityrule.info.",
+    );
+  });
+
   it("does not invent a first name", () => {
     expect(mail.html).not.toContain("Hi ");
     expect(mail.text).not.toContain("Hi ");
@@ -92,6 +98,12 @@ describe("buildEmailChangeMail", () => {
     expect(mail.subject).not.toMatch(/Community Rule/);
     expect(mail.html).not.toMatch(/Community Rule/);
     expect(mail.text).not.toMatch(/Community Rule/);
+  });
+
+  it("ends its text by saying why it was sent", () => {
+    expect(mail.text.split("\n").at(-1)).toBe(
+      "You got this email because you asked to change the email on your CommunityRule account at communityrule.info.",
+    );
   });
 });
 

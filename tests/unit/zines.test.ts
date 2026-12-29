@@ -7,6 +7,7 @@ import { articleShareImages } from "../../lib/siteMetadata";
 import {
   ZINE_IDS,
   ZINE_NUMBERS,
+  ZINES_TO_PRINT,
   isZineSlug,
   zineHref,
   zinePdfHref,
@@ -86,11 +87,11 @@ describe("the Anthology", () => {
     expect(Object.keys(learn.articleSummaries).sort()).toEqual(slugs);
   });
 
-  it("keeps the PDF of every zine, and no other", () => {
+  it("keeps the PDF of every zine with a print link, and no other", () => {
     const kept = fs
       .globSync("public/zines/*", { cwd: root })
       .map((file) => file.replace(/^public/, ""));
-    expect(kept.sort()).toEqual(ZINE_IDS.map(zinePdfHref).sort());
+    expect(kept.sort()).toEqual(ZINES_TO_PRINT.map(zinePdfHref).sort());
   });
 });
 

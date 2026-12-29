@@ -40,11 +40,11 @@ function HeroBannerView({
       data-figma-node="18477-15473"
     >
       <div className="flex flex-col gap-[var(--space-250)]">
-        <div className="relative flex flex-col gap-[var(--space-600)] overflow-hidden rounded-tl-none rounded-tr-[var(--radius-400)] rounded-br-[var(--radius-400)] rounded-bl-[var(--radius-400)] section-tint [--section-surface:var(--color-surface-invert-brand-primary)] px-[var(--space-300)] pt-[var(--space-600)] pb-[var(--space-300)] md:gap-[var(--space-800)] md:px-[var(--space-400)] md:py-[var(--space-1200)] lg:flex-row lg:items-center lg:gap-[var(--space-600)] lg:px-[var(--space-1000)]">
+        <div className="relative flex flex-col gap-[var(--space-600)] overflow-hidden rounded-tl-none rounded-tr-[var(--radius-400)] rounded-br-[var(--radius-400)] rounded-bl-[var(--radius-400)] section-tint [--section-surface:var(--color-surface-invert-brand-primary)] px-[var(--space-300)] pt-[var(--space-600)] pb-[var(--space-300)] min-[560px]:px-[var(--space-250)] min-[560px]:pb-[var(--space-400)] md:gap-[var(--space-800)] md:px-[var(--space-400)] md:py-[var(--space-1200)] lg:flex-row lg:items-center lg:gap-[var(--space-600)] lg:px-[var(--space-1000)] xl:py-[var(--space-2400)]">
           <HeroDecor
             className="pointer-events-none absolute z-0
                       left-0 top-0
-                      translate-x-[-97px] translate-y-[15px] md:translate-y-[208px] lg:translate-y-[120px]
+                      translate-x-[-97px] translate-y-[15px] md:translate-y-[249px] lg:translate-y-[120px] xl:translate-y-[15px]
                       w-[1540px] h-[645px]"
           />
 
@@ -53,13 +53,13 @@ function HeroBannerView({
               variant="hero"
               titleContent={
                 <>
-                  <span className="inline-flex items-center gap-[var(--space-150)] md:gap-[var(--space-200)]">
+                  <span className="inline-flex items-center gap-[var(--space-150)] md:gap-[var(--space-200)] xl:gap-[var(--space-300)]">
                     {title}
                     {/* eslint-disable-next-line @next/next/no-img-element -- decorative shape SVG */}
                     <img
                       src={getAssetPath(contentLockupShapePath())}
                       alt=""
-                      className="size-[21px] shrink-0 max-[360px]:size-[18px] md:size-[33px]"
+                      className="size-[21px] shrink-0 max-[360px]:size-[18px] min-[560px]:size-[35px] md:size-[30px] lg:size-[33px] xl:size-[42px]"
                       role="presentation"
                     />
                   </span>

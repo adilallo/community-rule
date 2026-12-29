@@ -50,8 +50,10 @@ describe("ContentLockup", () => {
 
     expect(screen.getByRole("heading", { name: "Collaborate" })).toHaveClass(
       "text-small-display",
+      "min-[560px]:text-large-display",
       "md:text-medium-display",
       "lg2:text-large-display",
+      "xl:text-x-large-display",
       "font-medium",
     );
     expect(
