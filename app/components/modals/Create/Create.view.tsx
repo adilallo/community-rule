@@ -4,6 +4,7 @@ import ModalFooter from "../ModalFooter";
 import ModalHeader from "../ModalHeader";
 import CreateModalBody from "./CreateModalBody.container";
 import CreateModalFrame from "./CreateModalFrame.container";
+import { TallestSection } from "./TallestSection";
 import type { CreateViewProps } from "./Create.types";
 
 export function CreateView({
@@ -15,6 +16,8 @@ export function CreateView({
   description,
   headerContent,
   children,
+  section,
+  otherSections,
   className,
   ariaLabel,
   ariaLabelledBy,
@@ -53,11 +56,13 @@ export function CreateView({
         title={title}
         description={description}
         header={headerContent}
+        section={section}
       >
         {children}
       </CreateModalBody>
 
       <ModalFooter {...footer} />
+      {otherSections ? <TallestSection sections={otherSections} /> : null}
     </CreateModalFrame>
   );
 }

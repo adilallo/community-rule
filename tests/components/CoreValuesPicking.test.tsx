@@ -658,7 +658,7 @@ describe("Six picked", () => {
   it("answers a press on another chip with the count and a spoken sentence only", async () => {
     openValues({ selectedCoreValueIds: SIX.map((value) => value.id) });
     renderWithProviders(<LiveRegions />);
-    const count = await screen.findByText("6 of 6 picked");
+    const count = (await screen.findByText("6 of 6 picked")).parentElement;
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     try {
       fireEvent.click(seventh());
@@ -690,6 +690,9 @@ describe("Six picked", () => {
       fireEvent.click(
         within(dialog).getByRole("button", { name: "Add to Rule" }),
       );
+      fireEvent.click(seventh());
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      act(() => vi.advanceTimersByTime(100));
       expect(screen.getByText("6 of 6 picked")).toBeInTheDocument();
       act(() => vi.advanceTimersByTime(99));
       expect(seventh()).not.toHaveAttribute("aria-disabled");
@@ -802,13 +805,14 @@ describe("Value steps", () => {
     openValues(picked);
     const dialog = await openValue("Accountability");
     const row = () => within(dialog).getByRole("button", { name: SIGNALS_ROW });
-    const list = row().closest<HTMLElement>(".overflow-y-auto")!;
-    list.scrollTop = 90;
+    const box = (part: HTMLElement) =>
+      part.closest<HTMLElement>(".overflow-y-auto")!;
+    box(row()).scrollTop = 90;
     await userEvent.click(row());
-    expect(list.scrollTop).toBe(0);
+    expect(box(within(dialog).getByRole("textbox")).scrollTop).toBe(0);
     await userEvent.type(within(dialog).getByRole("textbox"), "We hide it.");
     await userEvent.click(within(dialog).getByRole("button", { name: "Save" }));
-    expect(list.scrollTop).toBe(90);
+    expect(box(row()).scrollTop).toBe(90);
     expect(row()).toHaveFocus();
   });
 

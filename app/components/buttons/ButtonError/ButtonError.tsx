@@ -29,11 +29,11 @@ export default function ButtonError({
   }, [error]);
 
   return (
-    <div className={`min-h-4 ${className}`}>
+    <div className={`min-h-5 ${className}`}>
       {error ? (
         <p
           id={id}
-          className="motion-fade measure-x-small text-x-small-paragraph text-[var(--color-content-default-negative-primary)]"
+          className="motion-fade measure-small text-small-paragraph text-[var(--color-content-default-negative-primary)]"
         >
           {error}
         </p>

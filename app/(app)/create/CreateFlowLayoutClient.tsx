@@ -46,6 +46,8 @@ import CreateFlowTopNav from "../../components/navigation/CreateFlowTopNav";
 import {
   CREATE_FLOW_MANAGE_STAKEHOLDERS_QUERY,
   CREATE_FLOW_MANAGE_STAKEHOLDERS_VALUE,
+  CREATE_FLOW_COMPLETED_SHARE_QUERY,
+  CREATE_FLOW_COMPLETED_SHARE_VALUE,
   CREATE_FLOW_REVIEW_RETURN_QUERY_KEY,
   FIRST_STEP,
   draftStepToContinue,
@@ -66,6 +68,7 @@ import {
   CREATE_FLOW_SYNC_DRAFT_QUERY,
   CREATE_FLOW_SYNC_DRAFT_VALUE,
   CREATE_ROUTES,
+  createCompletedPath,
   createFlowStepPath,
   createFlowStepPathAfterStrippingReviewReturn,
   createFlowStepPathWithSyncDraft,
@@ -419,11 +422,14 @@ function CreateFlowLayoutContent({
     },
     [],
   );
+  const [shareModalOpen, setShareModalOpen] = useState(false);
   const completedNotice = useMemo(
-    () => ({ showNotice: showCompletedNotice }),
+    () => ({
+      showNotice: showCompletedNotice,
+      openShare: () => setShareModalOpen(true),
+    }),
     [showCompletedNotice],
   );
-  const [shareModalOpen, setShareModalOpen] = useState(false);
   const [tabConflictBanner, setTabConflictBanner] = useState(0);
   const { requestConfirm, confirmDialog } = useAsyncConfirm();
   const editFinishedRule = useEditFinishedRule(requestConfirm);
@@ -1139,7 +1145,10 @@ function CreateFlowLayoutContent({
   ]);
 
   useEffect(() => {
-    if (currentStep !== "completed") setCompletedNotices({});
+    if (currentStep === "completed") return;
+    setCompletedNotices({});
+    // The browser's Back leads to another step while Share is open.
+    setShareModalOpen(false);
   }, [currentStep]);
 
   // The step shows its own failure, which must not follow the person as a toast.
@@ -1257,16 +1266,16 @@ function CreateFlowLayoutContent({
     currentStep,
   );
 
-  /** Shells center themselves with `my-auto`, so a tall step scrolls from its top. */
+  /** The shells set where a step starts. Centered from here, a tall step would lose its top. */
   const mainContentClass = isCompletedStep
     ? "items-stretch tall:overflow-y-auto tall:lg:overflow-hidden"
     : isSelectSplitScrollStep
       ? "items-start justify-start tall:overflow-y-auto tall:lg:min-h-0 tall:lg:items-stretch tall:lg:overflow-hidden tall:lg:has-[[data-create-flow-deck]]:items-start tall:lg:has-[[data-create-flow-deck]]:overflow-y-auto"
       : "items-start justify-center tall:overflow-y-auto";
-  const mainMaxMdCross = isCompletedStep
-    ? "max-md:flex-col max-md:items-stretch"
-    : "max-md:flex-col max-md:items-center";
-  const mainResponsiveLayout = `${mainMaxMdCross} max-md:justify-start md:flex-row md:justify-center`;
+  /** A row would hold a finished Rule to one screen, and its color would end there. */
+  const mainResponsiveLayout = isCompletedStep
+    ? "max-lg:flex-col max-lg:justify-start lg:flex-row lg:justify-center"
+    : "max-md:flex-col max-md:items-center max-md:justify-start md:flex-row md:justify-center";
   /** Null while `?ruleId=` is still loading another Rule. */
   const finishedRuleIdParam = searchParams.get("ruleId");
   const finishedRule =
@@ -1468,6 +1477,24 @@ function CreateFlowLayoutContent({
 
   const lastPublishedRuleId = readLastPublishedRule()?.id ?? null;
 
+  // Share loads its details again whenever one of these two changes.
+  const handleCloseShare = useCallback(() => setShareModalOpen(false), []);
+  const handleShareLogin = useCallback(
+    () =>
+      openLogin({
+        variant: "share",
+        // The mail opens a new tab, which does not know the Rule.
+        nextPath: lastPublishedRuleId
+          ? createCompletedPath({
+              ruleId: lastPublishedRuleId,
+              [CREATE_FLOW_COMPLETED_SHARE_QUERY]:
+                CREATE_FLOW_COMPLETED_SHARE_VALUE,
+            })
+          : CREATE_ROUTES.completed,
+      }),
+    [lastPublishedRuleId, openLogin],
+  );
+
   return (
     <div
       className={`${CREATE_FLOW_VIEWPORT_FRAME_CLASS} bg-black`}
@@ -1481,12 +1508,12 @@ function CreateFlowLayoutContent({
       </Suspense>
       {shareModalOpen && sessionUser === null && lastPublishedRuleId ? (
         <ShareGuest
-          onClose={() => setShareModalOpen(false)}
+          onClose={handleCloseShare}
           ruleId={lastPublishedRuleId}
           onRequestLogin={() => openLogin({ nextPath: pathname })}
           onLogInToInvite={() =>
             // Profile asks whether to keep the Rule, whichever browser opens the mail.
-            openLogin({ variant: "invite", nextPath: "/profile" })
+            openLogin({ variant: "share", nextPath: "/profile" })
           }
           onLogInToKeep={() =>
             openLogin({ variant: "keepRule", nextPath: "/profile" })
@@ -1495,13 +1522,9 @@ function CreateFlowLayoutContent({
       ) : (
         <Share
           isOpen={shareModalOpen}
-          onClose={() => setShareModalOpen(false)}
+          onClose={handleCloseShare}
           ruleId={lastPublishedRuleId}
-          onRequestLogin={() =>
-            openLogin({
-              nextPath: pathname,
-            })
-          }
+          onRequestLogin={handleShareLogin}
         />
       )}
       {confirmDialog}

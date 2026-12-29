@@ -7,7 +7,6 @@ import { useMessages } from "../../../../contexts/MessagesContext";
 import { useCreateFlow } from "../../context/CreateFlowContext";
 import { useCreateFlowContinueAttempt } from "../../context/CreateFlowContinueAttemptContext";
 import { CreateFlowHeaderLockup } from "../../components/CreateFlowHeaderLockup";
-import { useCreateFlowMdUp } from "../../hooks/useCreateFlowMdUp";
 import { useShowMissingAnswer } from "../../hooks/useShowMissingAnswer";
 import { CreateFlowTwoColumnSelectShell } from "../../components/CreateFlowTwoColumnSelectShell";
 
@@ -50,15 +49,13 @@ function withSoleSelection(
 
 /**
  * One question.
- * Figma: "Flow - Size" (24715:26346), chips size M; "Phone / Flow - Size"
- * (24849:32390), chips size S.
+ * Figma: "Flow - Size" (24715:26346), "Phone / Flow - Size" (24849:32390)
  */
 export function CommunitySizeSelectScreen() {
   const m = useMessages();
   const cs = m.create.community.communitySize;
   const { markCreateFlowInteraction, updateState, state } = useCreateFlow();
   const { attempted } = useCreateFlowContinueAttempt();
-  const mdUp = useCreateFlowMdUp();
 
   const [communitySizeOptions, setCommunitySizeOptions] = useState<
     ChipOption[]
@@ -106,7 +103,7 @@ export function CommunitySizeSelectScreen() {
       groupName={cs.header.title}
       selectionMode="single"
       chipAriaMode="label"
-      size={mdUp ? "m" : "s"}
+      size="s"
       gapSize="m"
       options={communitySizeOptions}
       onChipClick={handleCommunitySizeClick}
@@ -122,7 +119,6 @@ export function CommunitySizeSelectScreen() {
           title={cs.header.title}
           description={cs.header.description}
           justification="left"
-          className="max-lg:pt-0"
         />
       }
     >

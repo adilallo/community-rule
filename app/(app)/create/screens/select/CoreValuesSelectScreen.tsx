@@ -507,12 +507,14 @@ export function CoreValuesSelectScreen() {
     ],
   );
 
-  const pickedCount = shownOptions.filter(
-    (option) => option.state === "selected",
-  ).length;
-  const atSelectionLimit = pickedCount >= MAX_SELECTED_CORE_VALUES;
+  const countPicked = (options: typeof coreValueOptions) =>
+    options.filter((option) => option.state === "selected").length;
+  const pickedCount = countPicked(shownOptions);
+  // The sixth counts at once, or a quick press could open a seventh.
+  const atSelectionLimit =
+    countPicked(coreValueOptions) >= MAX_SELECTED_CORE_VALUES;
   const { isRestDim, isCountBright, onPressWhenFull } = useFullPicks(
-    atSelectionLimit,
+    pickedCount >= MAX_SELECTED_CORE_VALUES,
     cv.tools.limitReached,
   );
   const visibleOptions =
@@ -564,9 +566,8 @@ export function CoreValuesSelectScreen() {
   return (
     <>
     <CreateFlowTwoColumnSelectShell
-      lgVerticalAlign="center-heading"
-      centeredBelowLg
-      titleSpace="values"
+      lgVerticalAlign="start"
+      hasWideGap
       header={
         <CreateFlowHeaderLockup
           title={cv.header.title}

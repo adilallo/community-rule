@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import { createPortal } from "react-dom";
 import LiveRegions from "../../../_components/LiveRegions";
 import { createOverlayPointerClose } from "./overlayPointerClose";
+import { FadeOnClose } from "./FadeOnClose";
 import type { CreateModalFrameViewProps } from "./CreateModalFrame.types";
 
 /**
@@ -20,6 +21,7 @@ const BACKDROP_CLASS = {
 export function CreateModalFrameView({
   isOpen,
   onOverlayClick,
+  isJustOpened,
   className = "",
   ariaLabel,
   ariaLabelledBy,
@@ -34,13 +36,15 @@ export function CreateModalFrameView({
   viewportOffsetTop,
 }: CreateModalFrameViewProps) {
   const overlayPointer = useMemo(
-    () => createOverlayPointerClose(onOverlayClick),
-    [onOverlayClick],
+    () => createOverlayPointerClose(onOverlayClick, isJustOpened),
+    [onOverlayClick, isJustOpened],
   );
 
   if (!isOpen || (usePortal && typeof document === "undefined")) return null;
 
   const isBottomSheet = presentation === "bottomSheet";
+  // On `/login` the yellow is the page itself, and nothing is behind it.
+  const fades = backdrop === "dim";
   const isShort = viewportHeight != null && viewportHeight < SHORT_WINDOW_PX;
 
   const overlay = (
@@ -50,7 +54,7 @@ export function CreateModalFrameView({
       ref={overlayRef}
       className={`group/dialog fixed inset-x-0 top-0 z-[9998] flex h-dvh flex-col overflow-y-auto before:fixed before:inset-0 before:-z-10 ${BACKDROP_CLASS[backdrop]} ${
         isBottomSheet ? "justify-end" : ""
-      } md:items-center md:justify-start md:gap-6 md:p-8 md:data-short:gap-2 md:data-short:p-2`}
+      } ${fades ? "motion-dialog" : ""} md:items-center md:justify-start md:gap-6 md:p-6 md:data-short:gap-2 md:data-short:p-2`}
       data-short={isShort ? "" : undefined}
       style={
         viewportHeight != null
@@ -68,7 +72,11 @@ export function CreateModalFrameView({
         aria-labelledby={ariaLabelledBy}
         className={`section-clear flex min-h-0 w-full flex-col bg-[var(--color-surface-default-primary)] shadow-[0px_0px_48px_0px_rgba(0,0,0,0.1)] outline outline-1 outline-[var(--color-border-default-secondary)] ${
           isBottomSheet ? "max-h-full rounded-t-[var(--radius-500)]" : "h-full"
-        } md:my-auto ${belowCard ? "md:mb-0" : ""} md:h-auto md:max-h-[752px] md:w-[560px] md:max-w-full md:rounded-[var(--radius-500)] group-data-short/dialog:overflow-y-auto ${className}`}
+        } md:my-auto ${
+          belowCard
+            ? "md:mb-0 md:min-h-[min(var(--dialog-height,0px),752px,calc(100%-44px))]"
+            : "md:min-h-[min(var(--dialog-height,0px),752px,100%)]"
+        } md:h-auto md:max-h-[752px] md:w-[560px] md:max-w-full md:rounded-[var(--radius-500)] group-data-short/dialog:overflow-y-auto ${className}`}
       >
         {children}
         <LiveRegions />
@@ -81,6 +89,7 @@ export function CreateModalFrameView({
           {belowCard}
         </div>
       ) : null}
+      {fades ? <FadeOnClose /> : null}
     </div>
   );
 

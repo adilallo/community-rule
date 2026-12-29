@@ -37,6 +37,8 @@ export interface CreateModalFrameProps {
 }
 
 export interface CreateModalFrameViewProps extends CreateModalFrameProps {
+  /** True while a tap can still be the second tap on the opening button. */
+  isJustOpened: () => boolean;
   /** Visible viewport height, so the footer rides above a phone keyboard. */
   viewportHeight?: number;
   /** `visualViewport.offsetTop`, so the dialog tracks the visible region on iOS. */

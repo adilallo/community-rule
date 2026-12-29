@@ -1,4 +1,5 @@
 import { act, renderHook } from "@testing-library/react";
+import { flushSync } from "react-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useShownAfterDialog } from "../../../app/(app)/create/hooks/useShownAfterDialog";
 import { mockReducedMotion } from "../../utils/reducedMotion";
@@ -49,6 +50,28 @@ describe("useShownAfterDialog", () => {
     wait(100);
     expect(result.current).toBe("newer");
   });
+
+  // React draws a click before updates that still wait, which `rerender` alone
+  // does not.
+  it.each(["first", "second"])(
+    "holds for the %s dialog when it opens after the wait",
+    (dialog) => {
+      const { result, rerender } = setup();
+      const click = (value: string, isOpen: boolean) =>
+        act(() => flushSync(() => rerender({ value, isOpen })));
+      wait(1000);
+      if (dialog === "second") {
+        click("older", true);
+        click("old", false);
+        wait(1000);
+      }
+      click("old", true);
+      click("new", false);
+      expect(result.current).toBe("old");
+      wait(100);
+      expect(result.current).toBe("new");
+    },
+  );
 
   it("shows it with the closing dialog when motion is reduced", () => {
     mockReducedMotion(true);

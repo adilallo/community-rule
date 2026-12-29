@@ -1,5 +1,7 @@
 import React, { useState } from "react";
+import { userEvent, within } from "storybook/test";
 import Share from "../../app/components/modals/Share";
+import share from "../../messages/en/modals/share.json";
 
 /** Figma: Overlay / Modal / Share — node 24972-2094. */
 export default {
@@ -57,6 +59,16 @@ function ShareStoryHost() {
 
 export const Default = {
   render: () => <ShareStoryHost />,
+};
+
+export const BeforeTurningOnTheLink = {
+  render: () => <ShareStoryHost />,
+  play: async ({ canvasElement }) => {
+    const page = within(canvasElement.ownerDocument.body);
+    await userEvent.click(
+      await page.findByRole("button", { name: share.shareByLink }),
+    );
+  },
 };
 
 export const AnyoneWithTheLink = {

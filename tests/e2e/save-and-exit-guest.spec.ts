@@ -91,6 +91,8 @@ for (const { width, height } of [
     page,
     browserName,
   }) => {
+    // A dialog that is still moving in has no fixed place to measure.
+    await page.emulateMedia({ reducedMotion: "reduce" });
     await page.setViewportSize({ width, height });
     const dialog = await openDialog(page);
     const leave = dialog.getByRole("button", {

@@ -11,6 +11,7 @@ import {
 import { isRuleVisibility } from "../ruleVisibility";
 import type { CommunityPlace } from "./communityPlace";
 import { noteCopiedRuleId } from "./copiedRuleIds";
+import { dropStaleKeptShare, forgetKeptShare } from "./keptShare";
 import { migrateLegacyCreateFlowState } from "./migrateLegacyCreateFlowState";
 import { finishTimeLimitMs } from "./stakeholderLimits";
 import { timeLimit } from "./timeLimit";
@@ -89,12 +90,19 @@ export async function fetchAuthSession(): Promise<{
   /** The session could not be read, so `user: null` does not mean logged out. */
   failed?: true;
 }> {
+  // Before the request, because the hour ends without an answer too.
+  dropStaleKeptShare(null);
   try {
     const res = await fetch("/api/auth/session", {
       credentials: "include",
     });
     if (!res.ok) return { user: null, failed: true };
-    return await parseJson(res);
+    const session = await parseJson<{
+      user: { id: string; email: string } | null;
+      pendingGuestRules?: PendingGuestRuleForClient[];
+    }>(res);
+    dropStaleKeptShare(session.user?.email ?? null);
+    return session;
   } catch {
     // The create flow keeps answers in the browser only once this settles.
     return { user: null, failed: true };
@@ -189,6 +197,7 @@ export async function requestMagicLink(
 }
 
 export async function logout(): Promise<{ ok: true } | { ok: false }> {
+  forgetKeptShare();
   try {
     const res = await fetch("/api/auth/logout", {
       method: "POST",

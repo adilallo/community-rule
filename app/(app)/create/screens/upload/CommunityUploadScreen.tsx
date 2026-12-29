@@ -80,7 +80,7 @@ export function CommunityUploadScreen() {
   }, [remove]);
 
   return (
-    <CreateFlowStepShell centered>
+    <CreateFlowStepShell>
       <div className="page-measure flex flex-col items-center gap-4 md:gap-[18px]">
         <div className="w-full">
           <CreateFlowHeaderLockup

@@ -161,6 +161,15 @@ async function open(page: Page, { path, open, find }: Kind) {
   await open?.(page);
   const card = find(page);
   await center(card);
+  // A dialog that is still moving in has no fixed place to measure.
+  await card.evaluate((el) =>
+    Promise.allSettled(
+      document
+        .getAnimations()
+        .filter(({ effect }) => (effect as KeyframeEffect).target?.contains(el))
+        .map(({ finished }) => finished),
+    ),
+  );
   // Nothing opens, so the card is still there after the press.
   await page.evaluate(() =>
     window.addEventListener(

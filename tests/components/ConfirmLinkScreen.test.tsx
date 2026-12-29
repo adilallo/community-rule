@@ -1,6 +1,7 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import {
   act,
+  createEvent,
   fireEvent,
   renderWithProviders as render,
   screen,
@@ -106,14 +107,30 @@ describe("ConfirmLinkScreen", () => {
 
     // fireEvent returns false when the submit was cancelled.
     expect(fireEvent.submit(form)).toBe(true);
-    expect(button).toBeDisabled();
+    expect(button).toHaveAttribute("aria-busy", "true");
+    const again = createEvent.click(button);
+    fireEvent(button, again);
+    expect(again.defaultPrevented).toBe(true);
 
     const pageShow = new Event("pageshow");
     Object.defineProperty(pageShow, "persisted", { value: true });
     act(() => {
       window.dispatchEvent(pageShow);
     });
-    expect(button).toBeEnabled();
+    expect(button).not.toHaveAttribute("aria-busy");
+  });
+
+  it("says Opening on the pressed button when the page takes long", () => {
+    vi.useFakeTimers();
+    const { container } = render(<ConfirmLinkScreen {...baseProps} />);
+    const button = screen.getByRole("button", { name: "Continue" });
+
+    fireEvent.submit(container.querySelector("form") as HTMLFormElement);
+    act(() => vi.advanceTimersByTime(299));
+    expect(button).toHaveAccessibleName("Continue");
+    act(() => vi.advanceTimersByTime(1));
+    expect(button).toHaveAccessibleName("Opening");
+    vi.useRealTimers();
   });
 
   it("offers two choices, each with its own answer, and sends one", async () => {
@@ -131,10 +148,9 @@ describe("ConfirmLinkScreen", () => {
       screen.queryByRole("button", { name: "Continue" }),
     ).not.toBeInTheDocument();
     const buttons = screen.getAllByRole("button");
-    expect(buttons.map((button) => button.textContent)).toEqual([
-      "Keep my draft",
-      "Use the other",
-    ]);
+    expect(buttons[0]).toHaveAccessibleName("Keep my draft");
+    expect(buttons[1]).toHaveAccessibleName("Use the other");
+    expect(buttons).toHaveLength(2);
     await waitFor(() => expect(buttons[0]).toHaveFocus());
 
     const sent = buttons.map((button) => {
@@ -147,7 +163,9 @@ describe("ConfirmLinkScreen", () => {
     ]);
 
     fireEvent.submit(container.querySelector("form") as HTMLFormElement);
-    for (const button of buttons) expect(button).toBeDisabled();
+    expect(buttons[0]).toHaveAttribute("aria-busy", "true");
+    expect(buttons[0]).toBeEnabled();
+    expect(buttons[1]).toBeDisabled();
   });
 
   it("draws the way home in gray text inside the black card on phones", () => {

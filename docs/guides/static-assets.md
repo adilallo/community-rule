@@ -8,7 +8,7 @@ Convention for files served from `public/`. Path helpers live in
 ```
 public/
   assets/
-    icons/              # UI chrome (close) + FeatureGrid card glyphs
+    icons/              # UI chrome (close)
     logos/              # Brand + social lockups
       partners/         # Logo wall partner SVGs (kebab org slug)
     marketing/          # Hero, OG share images, feature panels, section numbers, avatars, banners, book cover
@@ -27,7 +27,7 @@ public/
 
 | Location | Used for | Resolution |
 | --- | --- | --- |
-| `public/assets/icons/` | Static chrome served by URL (`icon-close.svg`) and FeatureGrid card glyphs (`icon-git-branch.svg`, …) | `ASSETS.ICON_CLOSE`, `featureIconPath()` |
+| `public/assets/icons/` | Static chrome served by URL (`icon-close.svg`) | `ASSETS.ICON_CLOSE` |
 | `app/components/asset/icon/` | Bundled SVGs including [help](../../app/components/asset/icon/help.svg), imported by [Icon.tsx](../../app/components/asset/icon/Icon.tsx) | Module import |
 
 Do not duplicate the same glyph in both places unless migrating between systems.
@@ -67,7 +67,6 @@ new assets are staged. Raster → SVG conversion is tracked in
 | --- | --- | --- |
 | `logos/partners/*.svg` (×6) | LogoWall | **Done** — SVG (kebab org slug, no `logo-` prefix) |
 | `marketing/feature-*.svg` (×4) | Mini cards | Panel art (`support`, `exercises`, `guidance`, `tools`) |
-| `icons/icon-{git-branch,arrow-left-right,door-open,message-square-share}.svg` | FeatureGrid | Card glyphs from Figma Section/Feature-Grid (18632:10668) |
 | `marketing/section-number-*.svg` (×3) | SectionNumber | **Done** — SVG |
 | `marketing/avatar-*.png` (×3) | Avatar / ASSETS | **Done** — PNG portraits (not SVG wrappers) |
 | `marketing/hero-image.png` | HeroBanner | **Design review** — likely keep raster |

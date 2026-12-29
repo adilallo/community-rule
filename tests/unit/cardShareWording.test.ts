@@ -41,6 +41,15 @@ const cards = [conflictManagement, decisionApproaches, membership].flatMap(
     })),
 );
 
+const TURNOUTS: Record<string, number> = {
+  // Also says how many must take part in the token vote itself.
+  "token-votes-for-big-decisions": 2,
+  // One for the delegates' own vote, one for the group's vote on a recall.
+  "consensus-seeking-with-delegates": 2,
+  // Those who vote here are not members, so there is no count to take a share of.
+  "a-voice-for-people-without-a-vote": 0,
+};
+
 const OLD_TERMS = /supermajority share|our quorum/i;
 
 describe("shares and turnout in card text", () => {
@@ -125,9 +134,7 @@ describe("shares and turnout in card text", () => {
         text.match(
           /a tenth (is enough|in a group|in a network|of it)|a quarter of active members must vote/g,
         ) ?? [];
-      // This one also says how many must take part in the token vote itself.
-      const questions = id === "token-votes-for-big-decisions" ? 2 : 1;
-      expect(turnouts, id).toHaveLength(questions);
+      expect(turnouts, id).toHaveLength(TURNOUTS[id] ?? 1);
     }
   });
 });

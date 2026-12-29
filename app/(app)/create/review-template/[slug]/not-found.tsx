@@ -5,7 +5,7 @@ import { CreateFlowStepShell } from "../../components/CreateFlowStepShell";
 /** No such template, or the database did not answer. */
 export default function ReviewTemplateNotFound() {
   return (
-    <CreateFlowStepShell contentTopBelowMd="space-800">
+    <CreateFlowStepShell>
       <Alert
         type="banner"
         status="danger"

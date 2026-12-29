@@ -18,7 +18,8 @@ export type AuthModalLoginVariant =
   | "default"
   | "saveProgress"
   | "keepRule"
-  | "invite";
+  | "invite"
+  | "share";
 
 export type OpenLoginOptions = {
   variant?: AuthModalLoginVariant;
@@ -88,11 +89,11 @@ export function AuthModalProvider({ children }: { children: ReactNode }) {
         usePortal
         ariaLabelledBy={headingId}
         belowCard={
-          opts.variant === "invite" ? (
+          opts.variant === "invite" || opts.variant === "share" ? (
             <button
               type="button"
               onClick={closeLogin}
-              className="cursor-pointer hover:opacity-90"
+              className="cursor-pointer rounded-[var(--radius-100)] outline-none hover:opacity-90 focus-visible:shadow-[var(--shadow-focus-default)]"
             >
               {tLogin("backToYourRule")}
             </button>

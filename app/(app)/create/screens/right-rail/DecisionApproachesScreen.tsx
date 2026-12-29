@@ -102,9 +102,8 @@ export function DecisionApproachesScreen() {
         </CreateFlowDeckShell>
       ) : (
         <CreateFlowTwoColumnSelectShell
-          lgVerticalAlign="center-heading"
-          centeredBelowLg
-          titleSpace="deck"
+          lgVerticalAlign="start"
+          hasWideGap
           header={header}
         >
           {deck}

@@ -393,6 +393,9 @@ export function isDirectTemplateReviewEntry(
 /** `/create/completed?celebrate=1` — post-publish toast; set only after **initial** POST publish, not PATCH updates. */
 export const CREATE_FLOW_COMPLETED_CELEBRATE_QUERY = "celebrate" as const;
 export const CREATE_FLOW_COMPLETED_CELEBRATE_VALUE = "1" as const;
+/** Opens Share again on the finished Rule, after a login it asked for. */
+export const CREATE_FLOW_COMPLETED_SHARE_QUERY = "share" as const;
+export const CREATE_FLOW_COMPLETED_SHARE_VALUE = "1" as const;
 
 /** `/create/{step}?reviewReturn=…` — set when opening a custom-rule step from final-review or edit-rule via + */
 export const CREATE_FLOW_REVIEW_RETURN_QUERY_KEY = "reviewReturn" as const;

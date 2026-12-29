@@ -21,7 +21,7 @@ export type ListPlace = {
 export function useListPlace(
   bodyRef: RefObject<HTMLElement | null>,
 ): ListPlace {
-  const keptRef = useRef<{ rowId: string; tops: [HTMLElement, number][] }>({
+  const keptRef = useRef<{ rowId: string; tops: number[] }>({
     rowId: "",
     tops: [],
   });
@@ -40,7 +40,7 @@ export function useListPlace(
       keep: (rowId) => {
         keptRef.current = {
           rowId,
-          tops: boxes().map((box) => [box, box.scrollTop]),
+          tops: boxes().map((box) => box.scrollTop),
         };
       },
       startAtTop: () => {
@@ -48,7 +48,10 @@ export function useListPlace(
       },
       goBackTo: (row) => {
         const { rowId, tops } = keptRef.current;
-        for (const [box, top] of tops) box.scrollTop = top;
+        // Not by element: a dialog can draw a new box for each section.
+        for (const [index, box] of boxes().entries()) {
+          box.scrollTop = tops[index] ?? 0;
+        }
         row?.focus({ preventScroll: true });
         // After Next section, or for a new section, the row can be out of view.
         if (row?.id !== rowId) row?.scrollIntoView?.({ block: "nearest" });
