@@ -612,9 +612,9 @@ Have the operator check queue growth, SMTP rate and volume limits, database
 connections and load, CPU and peak memory for the web app and workers. The
 manifest declares 768 MiB. Actual headroom is unknown. Verify that existing
 resources can handle concurrent web traffic and jobs. Estimate the duration
-of the whole hourly task under web load, including any pending PDF retries.
+of the whole hourly task under web load, including any other work in it.
 Require a safe margin under the scheduler's time limit. A long print run
-could delay independent retries even though the switch leaves them alone.
+could delay the task’s other work.
 Never enable mail as a probe.
 
 Keep follow-ups paused until the operator confirms the whole backlog fits,
