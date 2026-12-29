@@ -386,6 +386,11 @@ describe("the PDF's lines", () => {
     expect(line.text).toBe("שלום (Garden 2026) עולם");
   });
 
+  it("turns Arabic signs around that the font's own table does not know", async () => {
+    const [line] = await linesOf("\u0870\u0871");
+    expect(line.atoms.map((atom) => atom.text)).toEqual(["\u0871\u0870"]);
+  });
+
   it("breaks Thai between words and keeps every letter", async () => {
     const text = "เราปลูกอาหารด้วยกันทุกวันเสาร์และยินดีต้อนรับทุกคน".repeat(3);
     const lines = await linesOf(text, 200);
@@ -399,6 +404,38 @@ describe("the PDF's lines", () => {
     const lines = await linesOf(word, 200);
     expect(lines.map((line) => line.text).join("")).toBe(word);
     for (const line of lines) expect(line.width).toBeLessThanOrEqual(200);
+  });
+
+  it("keeps every letter of a long paragraph with a long word in it", async () => {
+    const text = `${"We share tools. ".repeat(40)}${"tools".repeat(600)} ${"We share seeds. ".repeat(40)}end`;
+    const lines = await linesOf(text, 200);
+    const letters = lines.map((line) => line.text).join("");
+    expect(letters.replaceAll(" ", "")).toBe(text.replaceAll(" ", ""));
+    for (const line of lines) expect(line.width).toBeLessThanOrEqual(200);
+  });
+
+  it("lets other work in between the steps of a long text", async () => {
+    const type = await typesetter([{ text: "Tools", style: "regular" }]);
+    let now = performance.now();
+    const clock = vi
+      .spyOn(performance, "now")
+      .mockImplementation(() => (now += 1));
+    let turns = 0;
+    let done = false;
+    const others = () => {
+      if (done) return;
+      turns += 1;
+      setImmediate(others);
+    };
+    setImmediate(others);
+    await type.layout(
+      [{ text: "We share tools. ".repeat(100), style: "regular" }],
+      10,
+      200,
+    );
+    done = true;
+    clock.mockRestore();
+    expect(turns).toBeGreaterThan(10);
   });
 
   it("keeps the writer's own line breaks", async () => {

@@ -1,5 +1,5 @@
-import sharp from "sharp";
 import { PDF_LOGO_PIXELS } from "../create/ruleExport";
+import { convertLogo } from "./convertLogo";
 import { prisma } from "./db";
 import { extractUploadIdsFromUnknown } from "./uploads/extractUploadIds";
 import { resolveUploadedFileById } from "./uploads/resolveUploadedFile";
@@ -30,10 +30,12 @@ export async function readPdfLogo(
 ): Promise<Uint8Array | null> {
   const path = await ownRuleLogoPath(ruleId, url);
   if (!path) return null;
-  return sharp(path)
-    .rotate()
-    .resize(PDF_LOGO_PIXELS, PDF_LOGO_PIXELS, { fit: "cover" })
-    .flatten({ background: "#fff" })
-    .jpeg({ quality: 92 })
-    .toBuffer();
+  return convertLogo(path, (logo) =>
+    logo
+      .rotate()
+      .resize(PDF_LOGO_PIXELS, PDF_LOGO_PIXELS, { fit: "cover" })
+      .flatten({ background: "#fff" })
+      .jpeg({ quality: 92 })
+      .toBuffer(),
+  );
 }

@@ -1,13 +1,12 @@
 import { stat } from "node:fs/promises";
-import sharp from "sharp";
 import { communityLogoUrl } from "../create/communityLogoUrl";
+import { convertLogo } from "./convertLogo";
 import { prisma } from "./db";
 import { ownRuleLogoPath } from "./pdfLogo";
 import { maxBytesForPurpose } from "./uploads/uploadConstants";
 
 /** Twice the 56 it is shown at. */
 const INVITE_LOGO_PIXELS = 112;
-const PICTURE_FORMATS = new Set(["jpeg", "png", "webp", "gif"]);
 
 /**
  * The community's logo for the card in an invitation. It travels inside the
@@ -32,11 +31,11 @@ export async function readInviteLogo(
   if ((await stat(path)).size > maxBytesForPurpose("communityAvatar")) {
     return null;
   }
-  const { format } = await sharp(path).metadata();
-  if (!PICTURE_FORMATS.has(format ?? "")) return null;
-  return sharp(path)
-    .rotate()
-    .resize(INVITE_LOGO_PIXELS, INVITE_LOGO_PIXELS, { fit: "cover" })
-    .png()
-    .toBuffer();
+  return convertLogo(path, (logo) =>
+    logo
+      .rotate()
+      .resize(INVITE_LOGO_PIXELS, INVITE_LOGO_PIXELS, { fit: "cover" })
+      .png()
+      .toBuffer(),
+  );
 }

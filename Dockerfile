@@ -63,6 +63,10 @@ FROM base AS runner
 # openssl: Prisma engines. gosu: privilege drop in start.sh after chown.
 RUN apt-get update -y && apt-get install -y openssl gosu && rm -rf /var/lib/apt/lists/*
 ENV NODE_ENV=production
+# The system's allocator holds on to what each thread has freed. These two
+# keep memory low while PDFs are made, in the app and in the scheduled jobs.
+ENV MALLOC_ARENA_MAX=2
+ENV MALLOC_MMAP_THRESHOLD_=131072
 
 # Reuse the `node` user (uid/gid 1000) shipped in the base image.
 # Cloudron's localstorage addon mounts /app/data with root:root ownership at
