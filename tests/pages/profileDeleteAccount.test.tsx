@@ -8,6 +8,11 @@ import {
   waitFor,
   within,
 } from "../utils/test-utils";
+import {
+  keepWordsOf,
+  keepWordsSavedFor,
+  ownersOfKeptWords,
+} from "../utils/keptWords";
 import ProfilePageClient from "../../app/(app)/profile/ProfilePageClient";
 import { readLastProfileVisit } from "../../app/(app)/profile/utils/profileGreeting";
 import {
@@ -96,9 +101,17 @@ async function confirmDeleteAccount() {
   return { user, dialog };
 }
 
+function keepWordsOnCards() {
+  keepWordsOf("r1", undefined);
+  keepWordsSavedFor("user-1");
+}
+
 describe("Profile delete account", () => {
+  afterEach(() => localStorage.clear());
+
   test("still signs out when delete succeeds after the dialog is closed", async () => {
     signedInProfile();
+    keepWordsOnCards();
     let resolveDelete: (value: { ok: true }) => void = () => {};
     deleteAccount.mockImplementationOnce(
       () =>
@@ -122,11 +135,13 @@ describe("Profile delete account", () => {
     expect(
       await screen.findByText(messages.pages.profile.signInPrompt),
     ).toBeInTheDocument();
+    expect(ownersOfKeptWords()).toEqual([]);
   });
 
-  test("leaves the message for Home and forgets the last visit and copies", async () => {
+  test("leaves the message for Home and forgets the last visit, copies and kept words", async () => {
     signedInProfile();
     noteCopiedRuleId("r1");
+    keepWordsOnCards();
     deleteAccount.mockResolvedValueOnce({ ok: true });
     render(<ProfilePageClient />);
 
@@ -136,11 +151,13 @@ describe("Profile delete account", () => {
     });
     expect(readLastProfileVisit("user-1")).toBeNull();
     expect(readCopiedRuleIds()).toEqual([]);
+    expect(ownersOfKeptWords()).toEqual([]);
     expect(takeAccountDeletedMessage()).toBe(true);
   });
 
   test("does not show a failed-delete message after the dialog was dismissed", async () => {
     signedInProfile();
+    keepWordsOnCards();
     let resolveDelete: (value: { ok: false; error: string }) => void = () => {};
     deleteAccount.mockImplementationOnce(
       () =>
@@ -164,6 +181,7 @@ describe("Profile delete account", () => {
     expect(
       screen.queryByText(messages.pages.profile.deleteAccountFailed),
     ).not.toBeInTheDocument();
+    expect(ownersOfKeptWords()).toHaveLength(3);
   });
 });
 

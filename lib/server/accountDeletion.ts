@@ -1,5 +1,6 @@
 import { Prisma, type PrismaClient } from "@prisma/client";
 import { exportPdfFilename } from "../create/ruleExport";
+import { logger } from "../logger";
 import { startDeletedRuleCopies } from "./deletedRuleCopies";
 import { finishRuleDeletions } from "./finishRuleDeletions";
 import { loadInvitedReaders } from "./invitedReaders";
@@ -94,5 +95,15 @@ export async function deleteAccount(
 
   await deleteFreedFiles(db, done.uploads);
   startDeletedRuleCopies(db, done.waitingIds, origin);
-  if (done.leftIds.length > 0) await finishRuleDeletions(db, done.leftIds);
+  if (done.leftIds.length === 0) return;
+  try {
+    await finishRuleDeletions(db, done.leftIds);
+  } catch (err) {
+    // The account is gone, and an error would tell its owner that it is not.
+    // The hourly job finishes these Rules.
+    logger.error({
+      scope: "deletedRuleCopies",
+      message: err instanceof Error ? err.message : "failed",
+    });
+  }
 }
