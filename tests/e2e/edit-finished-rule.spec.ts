@@ -538,6 +538,93 @@ test("a changed value asks about its own words first, and Cancel about the Rule 
   await expect(meaning).toContainText("We tend the soil.");
 });
 
+/** Opens a card, writes in one part of it and closes it with the words kept on it only. */
+async function keepWordsOn(
+  page: Page,
+  { card, part, to }: { card: string; part: string; to: string },
+) {
+  await chip(page, card).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: part }).click();
+  await dialog.getByRole("textbox").fill(to);
+  await dialog.getByRole("button", { name: /^(Done|Save)$/ }).click();
+  await expect(dialog.getByRole("textbox")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await page
+    .getByRole("button", { name: cardDialog.leave.keep, exact: true })
+    .click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+}
+
+test("Leave drops the words kept on this Rule, and those of a saved draft stay", async ({
+  page,
+}) => {
+  const inCard = { card: "Signal", part: "How it works" };
+  const inValue = {
+    card: "Ecology",
+    part: coreValues.detailModal.meaningLabel,
+  };
+  const expectWords = async ({ card }: { card: string }, text: string) => {
+    await chip(page, card).click();
+    await expect(
+      page.getByRole("dialog", { name: card, exact: true }),
+    ).toContainText(text);
+  };
+  const reviewTheDraft = async () => {
+    await page.evaluate(
+      ([key, value]) => localStorage.setItem(key, value),
+      [DRAFT_KEY, JSON.stringify(draft)],
+    );
+    await page.goto("/create/final-review", { waitUntil: "networkidle" });
+    await settle(page);
+  };
+  const keptKeys = ["create-flow-kept-cards", "create-flow-kept-values"];
+
+  await page.goto("/create/informational", { waitUntil: "networkidle" });
+  await reviewTheDraft();
+  await keepWordsOn(page, { ...inCard, to: "Ask Ana first." });
+  await keepWordsOn(page, { ...inValue, to: "We share every seed." });
+  const kept = await page.evaluate(
+    (keys) => keys.map((key) => [key, localStorage.getItem(key)!]),
+    keptKeys,
+  );
+
+  await openTheEdit(page);
+  // What Save and exit leaves: the draft is on the account, its words are here.
+  await page.evaluate(
+    (words) =>
+      words.forEach(([key, value]) => localStorage.setItem(key, value)),
+    kept,
+  );
+  await keepWordsOn(page, { ...inCard, to: "Two people hold the keys." });
+  await keepWordsOn(page, { ...inValue, to: "We tend every bed." });
+  await rename(page, "Fern Street Garden", "Fern Street Farm");
+  await pressCancel(page);
+  await answerLeaving(page, "proceed");
+  await page.waitForURL(/\/create\/completed$/);
+  await settle(page);
+
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
+  await page.waitForURL("**/create/edit-rule");
+  await expectWords(inCard, "Post here.");
+  await page.keyboard.press("Escape");
+  await expectWords(inValue, "We tend the soil.");
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await settle(page);
+  await pressCancel(page);
+  await page.waitForURL(/\/create\/completed$/);
+  await expect(leaving(page)).toHaveCount(0);
+
+  await reviewTheDraft();
+  await expectWords(inCard, "Ask Ana first.");
+  await page.keyboard.press("Escape");
+  await page
+    .getByRole("button", { name: cardDialog.leave.keep, exact: true })
+    .click();
+  await expectWords(inValue, "We share every seed.");
+});
+
 test("a save that fails leaves the question on, and the next one saves", async ({
   page,
 }) => {

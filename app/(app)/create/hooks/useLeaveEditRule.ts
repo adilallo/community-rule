@@ -18,7 +18,7 @@ import type { CreateFlowState } from "../types";
 import { readAnonymousCreateFlowStateUntracked } from "../utils/anonymousDraftStorage";
 import { createFlowStepPath } from "../utils/createFlowPaths";
 import { deleteSavedDraft } from "../utils/deleteSavedDraft";
-import { readCardWords } from "../utils/openCardStorage";
+import { clearCardWordsOf, hasCardWordsOf } from "../utils/openCardStorage";
 import {
   openInPlaceOfDialog,
   useCreateFlowDialogHistory,
@@ -89,24 +89,31 @@ export function useLeaveEditRule({
     stateRef.current = state;
   }, [state]);
 
-  /** Another tab can have put a different draft here, and that one stays. */
+  /**
+   * Another tab can have put a different draft here, and that one stays. So do
+   * words kept on the cards of other Rules and drafts: the question names only
+   * this Rule.
+   */
   const dropEdit = (ruleId: string) => {
     onDrop();
+    if (!ruleId) return;
+    clearCardWordsOf(ruleId);
     const now = stateRef.current;
-    if (!ruleId || ruleIdOf(now) !== ruleId) return;
+    if (ruleIdOf(now) !== ruleId) return;
     // Left on the account, Profile would offer the changes again.
     if (now.serverDraftRevision) void deleteSavedDraft(now.serverDraftRevision);
     const stored = readAnonymousCreateFlowStateUntracked();
     if (createFlowStateHasProgress(stored) && ruleIdOf(stored) !== ruleId) {
       replaceState({});
     } else {
-      clearState();
+      clearState({ preserveCardWords: true });
     }
   };
 
   const leaveFor = async (href: string) => {
-    // Words kept on a closed card are not in the edit, and go with it.
-    if (hasChanges !== false || readCardWords() !== "") {
+    // Words kept on this Rule's closed cards are not in the edit. Leaving
+    // clears them too.
+    if (hasChanges !== false || hasCardWordsOf(editingId)) {
       const { leaveEdit } = messages.draftQuestion;
       const mayLeave = await requestConfirm({
         title: leaveEdit.title,

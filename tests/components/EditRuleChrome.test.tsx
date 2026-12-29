@@ -4,8 +4,11 @@ import "@testing-library/jest-dom/vitest";
 import CreateFlowLayoutClient from "../../app/(app)/create/CreateFlowLayoutClient";
 import { CREATE_FLOW_ANONYMOUS_KEY } from "../../app/(app)/create/utils/anonymousDraftStorage";
 import {
+  keepCopy,
   keepValue,
   readCardWords,
+  readKeptCopies,
+  readKeptValue,
 } from "../../app/(app)/create/utils/openCardStorage";
 import {
   readLastPublishedRule,
@@ -98,6 +101,31 @@ const findQuestion = () =>
 /** With changes, the next page takes the place of the entry that makes Back ask. */
 const opened = () =>
   [...nav.push.mock.calls, ...nav.replace.mock.calls].map(([href]) => href);
+
+/** One card and one value with words that are only in this browser. */
+function keepWords(ruleId?: string) {
+  keepCopy(ruleId, {
+    group: "communication",
+    cardId: "signal",
+    name: "Signal",
+    summary: "Ask Ana first.",
+    details: { corePrinciple: "", logisticsAdmin: "", codeOfConduct: "" },
+    addedParts: [],
+    visitedPartIds: [],
+  });
+  keepValue(ruleId, "ecology", {
+    details: { meaning: "We tend the soil.", signals: "" },
+    blocks: null,
+  });
+}
+
+const keptWords = (ruleId?: string) => [
+  ...readKeptCopies(ruleId, "communication").map((copy) => copy.summary),
+  readKeptValue(ruleId, "ecology")?.details.meaning,
+];
+
+const KEPT = ["Ask Ana first.", "We tend the soil."];
+const GONE = [undefined];
 
 async function openTheDescription(communityContext?: string) {
   localStorage.setItem(
@@ -251,6 +279,56 @@ describe("header and footer of Edit your Rule", () => {
     expect(readCardWords()).toBe("");
   });
 
+  it.each([
+    [
+      "Cancel",
+      () => userEvent.click(screen.getByRole("button", { name: "Cancel" })),
+      "/create/completed",
+    ],
+    [
+      "the logo",
+      () =>
+        userEvent.click(screen.getByRole("link", { name: "CommunityRule" })),
+      "/",
+    ],
+    ["Back", async () => act(() => window.history.back()), "/create/completed"],
+  ])(
+    "Leave through %s drops the kept words of this Rule only",
+    async (_name, leave, next) => {
+      keepWords("rule-1");
+      keepWords("rule-2");
+      // The draft that Save and exit put on the account.
+      keepWords();
+      await openTheEdit();
+      await leave();
+      const question = await findQuestion();
+      expect(keptWords("rule-1")).toEqual(KEPT);
+      await userEvent.click(
+        within(question).getByRole("button", { name: "Leave" }),
+      );
+      await waitFor(() => expect(opened()).toEqual([next]));
+      expect(keptWords("rule-1")).toEqual(GONE);
+      expect(keptWords("rule-2")).toEqual(KEPT);
+      expect(keptWords()).toEqual(KEPT);
+      await waitFor(() => expect(storedDraft()).toEqual({}));
+    },
+  );
+
+  it.each([
+    ["another finished Rule", "rule-2"],
+    ["the draft on the account", undefined],
+  ])(
+    "Cancel asks nothing when only words of %s are kept, and they stay",
+    async (_name, ruleId) => {
+      keepWords(ruleId);
+      await openTheEdit({});
+      await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+      await waitFor(() => expect(opened()).toEqual(["/create/completed"]));
+      expect(screen.queryByRole("dialog")).toBeNull();
+      expect(keptWords(ruleId)).toEqual(KEPT);
+    },
+  );
+
   it("Leave takes the changes off the account they were continued from", async () => {
     const user = userEvent.setup();
     await openTheEdit({
@@ -269,14 +347,47 @@ describe("header and footer of Edit your Rule", () => {
 
   it("Leave does not touch a different draft another tab has put here", async () => {
     const user = userEvent.setup();
+    keepWords("rule-1");
     await openTheEdit();
     await user.click(screen.getByRole("button", { name: "Cancel" }));
     const question = await findQuestion();
+    keepWords();
     const other = JSON.stringify({ title: "Willow Lane Library" });
     localStorage.setItem(CREATE_FLOW_ANONYMOUS_KEY, other);
     await user.click(within(question).getByRole("button", { name: "Leave" }));
     await waitFor(() => expect(opened()).toEqual(["/create/completed"]));
     expect(storedDraft().title).toBe("Willow Lane Library");
+    expect(keptWords()).toEqual(KEPT);
+    expect(keptWords("rule-1")).toEqual(GONE);
+  });
+
+  it("Leave drops only this Rule's words when the page already shows another tab's draft", async () => {
+    keepWords("rule-1");
+    await openTheEdit();
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    const question = await findQuestion();
+    keepWords();
+    localStorage.setItem(
+      CREATE_FLOW_ANONYMOUS_KEY,
+      // With the same agreements, or the page would fill in the Rule again.
+      JSON.stringify({
+        ...createFlowStateForEditingPublishedRule(rule),
+        editingPublishedRuleId: undefined,
+        title: "Willow Lane Library",
+      }),
+    );
+    act(() => {
+      window.dispatchEvent(
+        new StorageEvent("storage", { key: CREATE_FLOW_ANONYMOUS_KEY }),
+      );
+    });
+    await userEvent.click(
+      within(question).getByRole("button", { name: "Leave" }),
+    );
+    await waitFor(() => expect(opened()).toEqual(["/create/completed"]));
+    expect(storedDraft().title).toBe("Willow Lane Library");
+    expect(keptWords()).toEqual(KEPT);
+    expect(keptWords("rule-1")).toEqual(GONE);
   });
 
   it("Save changes saves the edit and leaves no draft", async () => {
