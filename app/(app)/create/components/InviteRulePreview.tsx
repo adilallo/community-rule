@@ -4,28 +4,37 @@
  * Figma: "Card / Rule Preview" (27214:439500)
  */
 
+import { useSearchParams } from "next/navigation";
 import { useMemo, type CSSProperties } from "react";
 import CommunityLogo from "../../../components/asset/CommunityLogo";
 import { useTranslation } from "../../../contexts/MessagesContext";
 import { buildPublishPayload } from "../../../../lib/create/buildPublishPayload";
+import { readableSurfaceColor } from "../../../../lib/create/previewSurfaceColor";
 import { parsePublishedDocumentForCommunityRuleDisplay } from "../../../../lib/create/publishedDocumentToDisplaySections";
 import { useCreateFlow } from "../context/CreateFlowContext";
 import { useCommunityAvatarDisplayUrl } from "../hooks/useCommunityAvatarDisplayUrl";
 import { usePreviewSurfaceColor } from "../hooks/usePreviewSurfaceColor";
+import {
+  CREATE_FLOW_MANAGE_STAKEHOLDERS_QUERY,
+  CREATE_FLOW_MANAGE_STAKEHOLDERS_VALUE,
+} from "../utils/flowSteps";
 
 const MAX_ENTRIES = 2;
-
-/** Final review already keeps the color on the draft; this page only reads it. */
-const keepNothing = () => {};
 
 export function InviteRulePreview({ className = "" }: { className?: string }) {
   const { state } = useCreateFlow();
   const t = useTranslation("create.reviewAndComplete");
   const logoUrl = useCommunityAvatarDisplayUrl(state.communityAvatarUrl);
+  const searchParams = useSearchParams();
+  // A finished Rule's page can show a draft it was not opened for.
+  const isOwnDraft =
+    searchParams?.get(CREATE_FLOW_MANAGE_STAKEHOLDERS_QUERY) !==
+      CREATE_FLOW_MANAGE_STAKEHOLDERS_VALUE ||
+    Boolean(state.editingPublishedRuleId?.trim());
   const surfaceColor = usePreviewSurfaceColor(
     logoUrl,
-    state.previewSurfaceColor,
-    keepNothing,
+    // Final review keeps the color. A draft can get here without it.
+    isOwnDraft && !readableSurfaceColor(state.previewSurfaceColor),
   );
 
   const section = useMemo(() => {

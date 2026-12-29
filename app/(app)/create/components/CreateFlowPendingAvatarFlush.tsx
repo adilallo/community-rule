@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useCreateFlow } from "../context/CreateFlowContext";
+import { isStoredDraftTakenAway } from "../utils/anonymousDraftStorage";
 import { flushPendingCommunityAvatar } from "../../../../lib/create/flushPendingCommunityAvatar";
 
 /** Background tries after a transient upload failure. The file stays staged. */
@@ -39,6 +40,9 @@ export function CreateFlowPendingAvatarFlush({
     void (async () => {
       const result = await flushPendingCommunityAvatar();
       if (cancelled) return;
+      // The logo would count as a new answer and bring back a draft that
+      // another tab ended.
+      if (isStoredDraftTakenAway()) return;
       if (result.status === "uploaded") {
         updateState({ communityAvatarUrl: result.url });
         lastFlushedUserIdRef.current = sessionUser.id;

@@ -382,6 +382,18 @@ export interface CreateFlowContextValue {
   isBesideOtherDraft: boolean;
   /** `check` says whether the page holds changes to a finished Rule that are not saved. */
   setUnsavedEditCheck: (_check: () => boolean) => void;
+  /**
+   * `stepFor` says which step this page stands for with a given draft. A draft
+   * from another tab is shown with it, so neither tab stores the step again.
+   */
+  setStepForDraft: (
+    _stepFor: (_draft: CreateFlowState) => CreateFlowState["currentStep"],
+  ) => void;
+  /**
+   * Keeps the card's color with the draft on the page. A page picks it on its
+   * own, so it is not stored for a draft that another tab has just stored.
+   */
+  keepSurfaceColor: (_color: string) => void;
   /** Goes up with each {@link loadAccountDraft}. */
   accountDraftAttempt: number;
   /** Reads the account's draft again, after a load that failed. */

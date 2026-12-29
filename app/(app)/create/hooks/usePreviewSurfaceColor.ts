@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   PREVIEW_SURFACE_TINTS,
   dominantColorFromImageUrl,
   isPreviewSurfaceColor,
   readableSurfaceColor,
 } from "../../../../lib/create/previewSurfaceColor";
+import { useCreateFlow } from "../context/CreateFlowContext";
 import {
   draftHasPhoto,
   resolvePreviewSurfaceFallback,
@@ -15,60 +16,86 @@ import {
 /**
  * Fill for the review preview card. An uploaded photo contributes its most
  * common color, lightened when text could not be read on it; no photo gets one
- * of eight tints. Either is stored on the draft, so a reload and the finished
+ * of eight tints. Either is kept with the draft, so a reload and the finished
  * Rule keep it.
  *
  * @param imageUrl Uploaded logo URL, or `null` when the user skipped the photo.
- * @param storedFallback Draft `previewSurfaceColor`, if already picked.
- * @param persistFallback Writes the color onto React state.
+ * @param keeps False when the page only shows the color.
  * @returns A CSS color, or `undefined` before the client resolves one.
  *
  * @example
- * const color = usePreviewSurfaceColor(avatarUrl, state.previewSurfaceColor, persist);
+ * const color = usePreviewSurfaceColor(avatarUrl, true);
  */
 export function usePreviewSurfaceColor(
   imageUrl: string | null,
-  storedFallback: string | undefined,
-  persistFallback: (_color: string) => void,
+  keeps: boolean,
 ): string | undefined {
+  const { state, draftRead, keepSurfaceColor } = useCreateFlow();
+  const storedColor = state.previewSurfaceColor;
   const [color, setColor] = useState<string | undefined>(() =>
-    imageUrl || isPreviewSurfaceColor(storedFallback ?? "")
-      ? readableSurfaceColor(storedFallback)
+    imageUrl || isPreviewSurfaceColor(storedColor ?? "")
+      ? readableSurfaceColor(storedColor)
       : undefined,
   );
+  /** Kept, so that a tint picked before the draft was read stays the same. */
+  const tintRef = useRef<string | undefined>(undefined);
+  const photoRef = useRef<{ url: string; color: string } | null>(null);
+  const latestRef = useRef({ state, keeps });
+  useLayoutEffect(() => {
+    latestRef.current = { state, keeps };
+  });
 
   useLayoutEffect(() => {
-    if (imageUrl) return;
-    const waitsForPhoto =
-      !isPreviewSurfaceColor(storedFallback ?? "") && draftHasPhoto();
-    // Teal is what a Rule saved without a color is drawn on.
-    const next = waitsForPhoto
-      ? (readableSurfaceColor(storedFallback) ?? PREVIEW_SURFACE_TINTS[0])
-      : resolvePreviewSurfaceFallback(storedFallback);
-    if (!waitsForPhoto) persistFallback(next);
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- apply before paint so reload does not flash the teal token
-    setColor((prev) => (prev === next ? prev : next));
-  }, [imageUrl, persistFallback, storedFallback]);
+    const shown = latestRef.current.state;
+    let next: string | undefined;
+    if (imageUrl) {
+      next =
+        readableSurfaceColor(storedColor) ??
+        (photoRef.current?.url === imageUrl
+          ? photoRef.current.color
+          : undefined);
+      if (!next) return;
+    } else if (
+      !isPreviewSurfaceColor(storedColor ?? "") &&
+      draftHasPhoto(shown)
+    ) {
+      // Teal is what a Rule saved without a color is drawn on.
+      setColor(readableSurfaceColor(storedColor) ?? PREVIEW_SURFACE_TINTS[0]);
+      return;
+    } else {
+      next = resolvePreviewSurfaceFallback(shown, tintRef.current);
+      tintRef.current = next;
+    }
+    if (keeps && next !== storedColor) keepSurfaceColor(next);
+    // Apply before paint so a reload does not flash the teal token.
+    setColor(next);
+  }, [imageUrl, storedColor, keeps, keepSurfaceColor, draftRead]);
 
+  // Once per photo. Two tabs can get two colors from one photo, and reading it
+  // again for a color from the other tab would store the two in turn forever.
   useEffect(() => {
     if (!imageUrl) return;
 
     let cancelled = false;
     void dominantColorFromImageUrl(imageUrl).then((extracted) => {
       if (cancelled) return;
+      const latest = latestRef.current;
       // A photo that will not load keeps the color it gave before.
       const next =
         extracted ??
-        readableSurfaceColor(storedFallback) ??
-        resolvePreviewSurfaceFallback(storedFallback);
-      persistFallback(next);
+        readableSurfaceColor(latest.state.previewSurfaceColor) ??
+        resolvePreviewSurfaceFallback(latest.state, tintRef.current);
+      photoRef.current = { url: imageUrl, color: next };
+      if (latest.keeps && next !== latest.state.previewSurfaceColor) {
+        keepSurfaceColor(next);
+      }
       setColor(next);
     });
 
     return () => {
       cancelled = true;
     };
-  }, [imageUrl, persistFallback, storedFallback]);
+  }, [imageUrl, keepSurfaceColor]);
 
   return color;
 }

@@ -27,6 +27,7 @@ import {
   isStoredDraftTakenAway,
   readAnonymousCreateFlowState,
   readAnonymousCreateFlowStateUntracked,
+  setStepOfStoredDraft,
   writeAnonymousCreateFlowState,
 } from "../utils/anonymousDraftStorage";
 import { createFlowStateHasProgress } from "../../../../lib/create/draftHydrationUtils";
@@ -60,6 +61,16 @@ function mergeStoredDraftIntoState(
     };
   }
   return merged;
+}
+
+/** Both hold the same answers, step and marks. The color may differ. */
+function differsOnlyInSurfaceColor(
+  a: CreateFlowState,
+  b: CreateFlowState,
+): boolean {
+  return Object.keys({ ...a, ...b }).every(
+    (key) => key === "previewSurfaceColor" || Object.is(a[key], b[key]),
+  );
 }
 
 interface CreateFlowProviderProps {
@@ -118,6 +129,39 @@ export function CreateFlowProvider({
   stateRef.current = state;
   /** What the page held when the storage last held a draft. */
   const lastStoredRef = useRef<CreateFlowState>({});
+
+  /**
+   * The draft of another tab as this page took it in. Until something else than
+   * the color changes, nobody did anything here, and an answer to the other
+   * tab's write would be answered again.
+   */
+  const heardRef = useRef<CreateFlowState | null>(null);
+  /** `null` once the page holds value details of its own. */
+  const heardDetailsRef = useRef<
+    CreateFlowState["coreValueDetailsByChipId"] | null
+  >(null);
+  const stepForDraftRef = useRef<
+    (_draft: CreateFlowState) => CreateFlowState["currentStep"]
+  >((draft) => draft.currentStep);
+  const setStepForDraft = useCallback<
+    CreateFlowContextValue["setStepForDraft"]
+  >((stepFor) => {
+    stepForDraftRef.current = stepFor;
+  }, []);
+  const showStoredDraft = useCallback(
+    (draft: CreateFlowState, isFromOtherTab = false) => {
+      const shown = isFromOtherTab
+        ? { ...draft, currentStep: stepForDraftRef.current(draft) }
+        : draft;
+      setStepOfStoredDraft(shown.currentStep);
+      heardRef.current = isFromOtherTab ? shown : null;
+      heardDetailsRef.current = isFromOtherTab
+        ? shown.coreValueDetailsByChipId
+        : null;
+      setState(shown);
+    },
+    [],
+  );
 
   const hasUnsavedEditRef = useRef<() => boolean>(() => false);
   const setUnsavedEditCheck = useCallback((check: () => boolean) => {
@@ -244,7 +288,7 @@ export function CreateFlowProvider({
         createFlowStateHasProgress(stored)
       ) {
         appliedFromStorageRef.current = true;
-        setState(() => mergeStoredDraftIntoState(stored));
+        showStoredDraft(mergeStoredDraftIntoState(stored));
       }
       return;
     }
@@ -260,12 +304,16 @@ export function CreateFlowProvider({
     ) {
       appliedFromStorageRef.current = true;
       const shown = readAnonymousCreateFlowState();
-      setState(() => mergeStoredDraftIntoState(shown));
+      showStoredDraft(mergeStoredDraftIntoState(shown));
       return;
     }
     // Finish clears storage then setState({}). Migrating a persisted `{}`
     // adds empty chip arrays, which looks like a resume-able draft.
     if (!createFlowStateHasProgress(state)) return;
+    if (heardRef.current) {
+      if (differsOnlyInSurfaceColor(heardRef.current, state)) return;
+      heardRef.current = null;
+    }
     // Another tab ended this draft. The page also changes on its own, and that
     // must not bring the draft back: the other tab would open it.
     if (
@@ -284,10 +332,16 @@ export function CreateFlowProvider({
         window.dispatchEvent(new Event(CREATE_FLOW_DRAFT_TAB_CONFLICT_EVENT));
       }
       appliedFromStorageRef.current = true;
-      setState(newer);
+      showStoredDraft(newer, true);
       setDraftSource("browser");
     }
-  }, [state, enableLocalDraftMirroring, setBeside, staysBesideStoredDraft]);
+  }, [
+    state,
+    enableLocalDraftMirroring,
+    setBeside,
+    showStoredDraft,
+    staysBesideStoredDraft,
+  ]);
 
   /** Meaning/signals for core values: survives refresh for signed-in users; merged with anonymous draft when both exist. */
   useEffect(() => {
@@ -300,6 +354,8 @@ export function CreateFlowProvider({
       return;
     }
     const details = state.coreValueDetailsByChipId;
+    if (details === heardDetailsRef.current) return;
+    heardDetailsRef.current = null;
     const detailsEmpty = !details || Object.keys(details).length === 0;
     if (detailsEmpty && !createFlowStateHasProgress(stateRef.current)) {
       return;
@@ -330,7 +386,10 @@ export function CreateFlowProvider({
       }
       appliedFromStorageRef.current = !hasTyped;
       persistWriteSkipRef.current = !hasTyped;
-      setState(() => mergeStoredDraftIntoState(from, typed, storedDetails));
+      showStoredDraft(
+        mergeStoredDraftIntoState(from, typed, storedDetails),
+        isFromOtherTab,
+      );
       setDraftSource("browser");
     };
 
@@ -357,7 +416,12 @@ export function CreateFlowProvider({
       window.removeEventListener(CREATE_FLOW_DRAFT_SEEDED_EVENT, onSeeded);
       window.removeEventListener("storage", onStorage);
     };
-  }, [enableLocalDraftMirroring, setBeside, staysBesideStoredDraft]);
+  }, [
+    enableLocalDraftMirroring,
+    setBeside,
+    showStoredDraft,
+    staysBesideStoredDraft,
+  ]);
 
   const markCreateFlowInteraction = useCallback(() => {
     setInteractionTouched(true);
@@ -414,11 +478,23 @@ export function CreateFlowProvider({
     [],
   );
 
+  const keepSurfaceColor = useCallback(
+    (color: string) =>
+      replaceState((prev) =>
+        createFlowStateHasProgress(prev)
+          ? { ...prev, previewSurfaceColor: color }
+          : prev,
+      ),
+    [replaceState],
+  );
+
   const clearState = useCallback(() => {
     const isStoredOneKept =
       isBesideRef.current || isAnotherDraftStored(stateRef.current);
     setBeside(false);
     typedBeforeReadRef.current = {};
+    heardRef.current = null;
+    heardDetailsRef.current = null;
     setState({});
     setInteractionTouched(false);
     setDraftSource("browser");
@@ -466,6 +542,8 @@ export function CreateFlowProvider({
     setDraftSource,
     isBesideOtherDraft,
     setUnsavedEditCheck,
+    setStepForDraft,
+    keepSurfaceColor,
     accountDraftAttempt,
     loadAccountDraft,
   };

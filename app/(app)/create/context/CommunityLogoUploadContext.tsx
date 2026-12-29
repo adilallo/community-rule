@@ -18,6 +18,7 @@ import {
   type UploadedLogo,
 } from "../../../hooks";
 import type { CreateFlowState } from "../types";
+import { isStoredDraftTakenAway } from "../utils/anonymousDraftStorage";
 import {
   addToCommunityCardVisitBefore,
   readCommunityCardVisit,
@@ -90,16 +91,25 @@ export function CommunityLogoUploadProvider({
     },
     [updateState],
   );
+  const startedWithoutDraftRef = useRef(false);
+  /** Changes when another tab ends the draft, but not for a logo picked since. */
+  const readOwner = useCallback(
+    () =>
+      isStoredDraftTakenAway() && !startedWithoutDraftRef.current
+        ? "none"
+        : readLogoDraft(),
+    [],
+  );
   const { status, busy, start, retry, cancel, settled } = useLogoUpload({
     onUploaded: store,
-    readOwner: readLogoDraft,
+    readOwner,
   });
   useBeforeUnloadGuard(busy);
 
   const hasFailed = status.kind === "failed";
   // A failure of a draft that is no longer here says nothing about this one.
   useEffect(() => {
-    if (hasFailed && readLogoDraft() !== draftRef.current) cancel();
+    if (hasFailed && readOwner() !== draftRef.current) cancel();
   });
   const hasFailedRef = useRef(hasFailed);
   useEffect(() => {
@@ -109,11 +119,12 @@ export function CommunityLogoUploadProvider({
   const startForDraft = useCallback(
     (file: File) => {
       markCreateFlowInteraction();
-      draftRef.current = readLogoDraft();
+      startedWithoutDraftRef.current = isStoredDraftTakenAway();
+      draftRef.current = readOwner();
       visitRef.current = readCommunityCardVisit();
       start(file);
     },
-    [markCreateFlowInteraction, start],
+    [markCreateFlowInteraction, readOwner, start],
   );
 
   const remove = useCallback(() => {

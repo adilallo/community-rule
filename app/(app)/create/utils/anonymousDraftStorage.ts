@@ -56,10 +56,18 @@ const LEGACY_DRAFT_KEY = "create-flow-draft";
 let lastSeenRev = 0;
 
 /**
- * The step this tab stored last. A step alone is stored once per change: two
- * tabs on different steps would otherwise answer each other's writes forever.
+ * The step this tab stored last, or its own when it took in a draft. A step
+ * alone is stored only when the person moves here: two tabs on different steps
+ * would otherwise answer each other's writes forever.
  */
 let lastStoredStep: CreateFlowState["currentStep"];
+
+/** For a draft from the storage, before the page shows it on `step`. */
+export function setStepOfStoredDraft(
+  step: CreateFlowState["currentStep"],
+): void {
+  lastStoredStep = step;
+}
 
 function readStoredRev(): number {
   if (typeof window === "undefined") return 0;
@@ -125,11 +133,14 @@ export function isStoredDraftUnreadable(): boolean {
   }
 }
 
-/** True when another tab has emptied the storage since this tab last used it. */
+/**
+ * True when another tab has emptied the storage since this tab last used it.
+ * It takes out the draft before its rev, and this tab may look in between.
+ */
 export function isStoredDraftTakenAway(): boolean {
   return (
     lastSeenRev > 0 &&
-    readStoredRev() === 0 &&
+    readStoredRev() <= lastSeenRev &&
     !createFlowStateHasProgress(readAnonymousCreateFlowStateUntracked())
   );
 }
