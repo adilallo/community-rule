@@ -115,6 +115,7 @@ import { readInviteList } from "../../../lib/create/inviteList";
 import { capitalizeCountWord } from "../../../lib/create/inviteSendFailedCopy";
 import { seedContinuedDraftLocalStorage } from "./utils/seedContinuedDraftLocalStorage";
 import { useEditFinishedRule } from "./hooks/useEditFinishedRule";
+import { useFinishedRuleOwner } from "./hooks/useFinishedRuleOwner";
 import { useStoredWordsInEarlierDraft } from "./hooks/useStoredWordsInEarlierDraft";
 import { useLastPublishedRule } from "./hooks/useLastPublishedRule";
 import {
@@ -225,6 +226,8 @@ function CreateFlowSessionShell({ children }: { children: ReactNode }) {
       cancelled = true;
     };
   }, []);
+
+  useFinishedRuleOwner(sessionUser?.id, pendingGuestRules.length > 0);
 
   const sessionResolved = sessionUser !== undefined;
   // Mirror in-progress draft to localStorage for ALL visitors once we know who
