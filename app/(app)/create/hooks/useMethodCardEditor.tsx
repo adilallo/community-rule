@@ -60,6 +60,7 @@ type UseMethodCardEditorResult = {
   openOwnCard: (_group: MethodFacetGroupKey, _name?: string) => void;
   /** Offers Undo for a value, in the same place as for a card. */
   showRemoved: (_pick: RemovedPick) => void;
+  isOpen: boolean;
   /** Render once, at the end of the screen. */
   dialogs: ReactNode;
 };
@@ -282,6 +283,7 @@ export function useMethodCardEditor(
   const { reason, alternative } = (cardId && adviceFor?.(cardId)) || {};
 
   return {
+    isOpen: session !== null,
     openCard,
     showRemoved,
     openOwnCard: useCallback(

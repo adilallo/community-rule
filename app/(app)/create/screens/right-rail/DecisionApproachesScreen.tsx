@@ -18,6 +18,7 @@ import { useCreateFlowMdUp } from "../../hooks/useCreateFlowMdUp";
 import { useKeptSeeAll } from "../../hooks/useKeptSeeAll";
 import { useMethodCardDeckOrdering } from "../../hooks/useMethodCardDeckOrdering";
 import { useMethodCardEditor } from "../../hooks/useMethodCardEditor";
+import { useShownAfterDialog } from "../../hooks/useShownAfterDialog";
 import { CreateFlowDeckShell } from "../../components/CreateFlowDeckShell";
 import { CreateFlowHeaderLockup } from "../../components/CreateFlowHeaderLockup";
 import { CreateFlowTwoColumnSelectShell } from "../../components/CreateFlowTwoColumnSelectShell";
@@ -54,10 +55,11 @@ export function DecisionApproachesScreen() {
     mergedMethods,
     selectedIds,
   );
-  const { openCard, openOwnCard, dialogs } = useMethodCardEditor(
+  const { isOpen, openCard, openOwnCard, dialogs } = useMethodCardEditor(
     "decisionApproaches",
     adviceFor,
   );
+  const shownIds = useShownAfterDialog(selectedIds, isOpen);
   const writeOwnCard = useCallback(
     (name?: string) => openOwnCard("decisionApproaches", name),
     [openOwnCard],
@@ -73,7 +75,7 @@ export function DecisionApproachesScreen() {
   const deck = (
     <CardStack
       cards={sampleCards}
-      selectedIds={selectedIds}
+      selectedIds={shownIds}
       onCardSelect={(id) => openCard("decisionApproaches", id)}
       expanded={expanded}
       focusSearchOnMount={expanded}
