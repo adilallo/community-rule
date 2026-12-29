@@ -78,8 +78,10 @@ type Run = {
   pepper: string;
   /** In a row, up to now. */
   failedRules: number;
-  /** `null` until the first mail is due. PDFs are still made while it is down. */
+  /** `null` when it has to be asked. PDFs are still made while it is down. */
   mailServer: null | "up" | "down";
+  /** A mail did not get to the server, which was then asked once more. */
+  askedAgain: boolean;
   result: DeletedRuleCopiesResult;
 };
 
@@ -152,6 +154,9 @@ async function mayMail(run: Run): Promise<boolean> {
     return false;
   }
   run.mailServer = "up";
+  if (run.askedAgain) {
+    logger.warn({ scope: SCOPE, message: "The mail server answers again" });
+  }
   // A slow server may have used up much of the lease.
   return mayGoOn(run);
 }
@@ -286,7 +291,12 @@ async function mailPeople(
     for (const { id } of people) {
       after = id;
       if (!(await mayMail(run))) return failedMails;
-      const outcome = await mail(run, copy, id);
+      let outcome = await mail(run, copy, id);
+      // One lost connection must not hold up everyone else for an hour. The
+      // server has nothing of this mail, so it cannot arrive twice.
+      if (outcome === "notHandedOver" && (await mayMail(run))) {
+        outcome = await mail(run, copy, id);
+      }
       if (outcome === "sent") {
         failedMails = 0;
         run.failedRules = 0;
@@ -303,7 +313,7 @@ async function mail(
   run: Run,
   copy: CopyToMail,
   id: string,
-): Promise<"sent" | "failed" | "other"> {
+): Promise<"sent" | "failed" | "notHandedOver" | "other"> {
   const { db, origin, result } = run;
   const { ruleId } = copy;
   const claim = await claimCopy(db, { id, ruleId });
@@ -337,7 +347,10 @@ async function mail(
       failure,
       code: (err as { responseCode?: number } | null)?.responseCode,
     });
-    if (failure === "down") run.mailServer = "down";
+    if (failure === "down") {
+      run.mailServer = run.askedAgain ? "down" : null;
+      run.askedAgain = true;
+    }
     const gaveUp = await settleFailed(db, claim, {
       failure,
       handedOver: reached.step === "handedOver",
@@ -349,6 +362,7 @@ async function mail(
         result.gaveUpRuleIds.push(ruleId);
       }
     }
+    if (failure === "down") return "notHandedOver";
     return failure === "unclear" || failure === "unanswered"
       ? "failed"
       : "other";
@@ -381,6 +395,7 @@ export async function sendDeletedRuleCopies(
     pepper: getSessionPepper(),
     failedRules: 0,
     mailServer: null,
+    askedAgain: false,
     result: {
       sent: 0,
       failed: 0,

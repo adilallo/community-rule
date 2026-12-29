@@ -296,10 +296,10 @@ describe.skipIf(databaseUrl === "")("Deleting a Rule on Postgres", () => {
     await untilIdle();
     return sendDueDeletedRuleCopies(prisma);
   };
-  /** Mail was down, so one mail was tried and nothing written down for it. */
+  /** Mail was down, so one mail was tried twice and nothing written down for it. */
   async function untilTried() {
     await untilIdle();
-    expect(sendCopyMock).toHaveBeenCalledTimes(1);
+    expect(sendCopyMock).toHaveBeenCalledTimes(2);
     expect(
       await prisma.ruleStakeholder.count({
         where: { ruleId: { in: ruleIds }, copyTryAt: { not: null } },
