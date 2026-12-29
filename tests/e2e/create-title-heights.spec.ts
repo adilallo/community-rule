@@ -125,9 +125,14 @@ async function open(page: Page, path: string, draft: object = DRAFT) {
 const topOf = async (title: Locator) =>
   Math.round((await title.boundingBox())!.y);
 
-/** Doubles the text and leaves everything else its size. */
+/**
+ * Doubles the text and leaves everything else its size. The focus goes first:
+ * Safari scrolls a focused field back into view when the text above it grows,
+ * which nobody sees whose text was large from the start.
+ */
 const doubleText = (page: Page) =>
   page.getByRole("main").evaluate((main) => {
+    (document.activeElement as HTMLElement | null)?.blur();
     const all = [...main.querySelectorAll<HTMLElement>("*")];
     const sizes = all.map((element) => {
       const { fontSize, lineHeight } = getComputedStyle(element);
@@ -415,29 +420,74 @@ for (const step of [
   "setup-questions",
   "core-values",
   "decision-approaches",
+  "confirm-stakeholders",
 ]) {
   test(`the keyboard reaches the heading of ${step} only while it is cut off`, async ({
     page,
+    browserName,
   }) => {
+    const heading = headingStop(page);
+    const saveAndExit = button(page, "Save and exit");
+    const options = page.locator("main [data-create-flow-keep-place-scroll]");
+    const nextControl = page
+      .locator("main")
+      .locator("button, input, textarea, [role=button]")
+      .first();
+    // Safari's Tab passes over chips and checkboxes unless Option is held.
+    const option = browserName === "webkit" ? "Alt+" : "";
+    const pressPastScrolling = async (key: string) => {
+      await page.keyboard.press(key);
+      // Firefox stops at any part that scrolls, also one with controls in it.
+      if (
+        browserName === "firefox" &&
+        (await options.evaluateAll((halves) =>
+          halves.some((half) => half === document.activeElement),
+        ))
+      )
+        await page.keyboard.press(key);
+    };
+    const expectPassedBy = async () => {
+      await expect(heading).toHaveCount(0);
+      await saveAndExit.focus();
+      await pressPastScrolling(`${option}Tab`);
+      await expect(nextControl).toBeFocused();
+    };
+
     await page.setViewportSize({ width: 1280, height: 800 });
     await open(page, step);
-    await expect(headingStop(page)).toHaveCount(0);
+    await expectPassedBy();
 
     await page.setViewportSize({ width: 1024, height: 480 });
     await doubleText(page);
-    const heading = headingStop(page);
     await expect(heading).toHaveAttribute(
       "aria-label",
       (await page.locator("main h1").textContent())!,
     );
-    await heading.focus();
-    await page.keyboard.press("ArrowDown");
-    await expect
-      .poll(() => heading.evaluate((half) => half.scrollTop))
-      .toBeGreaterThan(0);
+    await saveAndExit.focus();
+    await page.keyboard.press("Tab");
+    await expect(heading).toBeFocused();
+    await expect(heading).toHaveCSS("outline-style", "solid");
+    await expect(heading).toHaveCSS("outline-width", "2px");
+    const scrolled = () => heading.evaluate((half) => half.scrollTop);
+    // Safari drops an arrow key in the first 50 ms after the focus moves, on a
+    // page without any code too, so a press that did nothing is made again.
+    await expect(async () => {
+      await page.keyboard.press("ArrowDown");
+      expect(await scrolled()).toBeGreaterThan(0);
+    }).toPass({ timeout: 5000 });
+    await expect(async () => {
+      await page.keyboard.press("ArrowUp");
+      expect(await scrolled()).toBe(0);
+    }).toPass({ timeout: 5000 });
+    await pressPastScrolling(`${option}Tab`);
+    await expect(nextControl).toBeFocused();
+    await pressPastScrolling("Shift+Tab");
+    await expect(heading).toBeFocused();
+    await page.keyboard.press("Shift+Tab");
+    await expect(saveAndExit).toBeFocused();
 
     await page.setViewportSize({ width: 1280, height: 1400 });
-    await expect(headingStop(page)).toHaveCount(0);
+    await expectPassedBy();
   });
 }
 
