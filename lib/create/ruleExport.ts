@@ -28,7 +28,6 @@ export {
 export {
   RULE_MD_FILENAME,
   exportPdfFilename,
-  exportZineFilename,
   type RuleExportSource,
 } from "./ruleExportModel";
 
