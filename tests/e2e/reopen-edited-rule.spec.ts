@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import questions from "../../messages/en/components/draftQuestion.json";
 import copy from "../../messages/en/create/draftHydration.json";
 import topNav from "../../messages/en/create/topNav.json";
 import loginCopy from "../../messages/en/pages/login.json";
@@ -241,6 +242,28 @@ test.describe("coming back to changes to a finished Rule", () => {
     await expect(save(page)).toBeEnabled();
     await settle(page);
     await expect(message(page, copy.ruleNewerTitle)).toHaveCount(0);
+  });
+
+  test("Leave drops them from the account too, and the Rule stays as it was", async ({
+    page,
+  }) => {
+    await logIn(page, email);
+    const ruleId = await startAnEdit(page);
+    await moveToAnotherDevice(page);
+    await continueFromProfile(page);
+    await expect(save(page)).toBeEnabled();
+    await settle(page);
+
+    await button(page, "Cancel").click();
+    await page
+      .getByRole("dialog", { name: questions.leaveEdit.title })
+      .getByRole("button", { name: questions.leaveEdit.proceed, exact: true })
+      .click();
+    await page.waitForURL(/\/create\/completed/);
+    await expect.poll(() => accountDraft(page)).toBeNull();
+    expect(await browserDraft(page)).toBeNull();
+    const { body } = await api(page, `/api/rules/${ruleId}`);
+    expect(body.rule.title).toBe(DRAFT.title);
   });
 
   test("Save and exit on the last step sends nothing until the Rule was checked", async ({

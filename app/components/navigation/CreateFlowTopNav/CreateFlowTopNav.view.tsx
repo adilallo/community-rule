@@ -29,6 +29,7 @@ export function CreateFlowTopNavView({
   hasDuplicate = false,
   hasExit = true,
   saveDraftOnExit = false,
+  onLogoClick,
   onShare,
   onSelectExportFormat,
   onEdit,
@@ -84,6 +85,7 @@ export function CreateFlowTopNavView({
             size={hasActions ? "createFlowTop" : "createFlow"}
             wordmark
             palette={palette}
+            onClick={onLogoClick}
           />
         </div>
 

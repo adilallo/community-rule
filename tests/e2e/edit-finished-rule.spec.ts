@@ -1,4 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
+import questions from "../../messages/en/components/draftQuestion.json";
+import { goBackInDialog } from "./helpers";
 
 /**
  * Editing a finished Rule in a real browser against the local database. Each
@@ -105,6 +107,23 @@ async function takeOut(page: Page, name: string) {
   await dialog.getByRole("button", { name: "Deselect" }).click();
   await expect(dialog).toBeHidden();
 }
+
+/** The question before changes that are not saved get lost. */
+const leaving = (page: Page) =>
+  page.getByRole("dialog", { name: questions.leaveEdit.title });
+
+async function answerLeaving(page: Page, answer: "keep" | "proceed") {
+  await leaving(page)
+    .getByRole("button", { name: questions.leaveEdit[answer], exact: true })
+    .click();
+  await expect(leaving(page)).toHaveCount(0);
+}
+
+/** The dev overlay's badge can sit on top of it. */
+const pressCancel = (page: Page) =>
+  page
+    .getByRole("button", { name: "Cancel", exact: true })
+    .dispatchEvent("click");
 
 /** Read by the page itself: its cookies are `Secure`, and a request from the test drops them on http. */
 const readRule = (page: Page, id: string | null) =>
@@ -338,9 +357,8 @@ test("Cancel drops the edit and does not touch the finished Rule", async ({
   await expect(page.getByRole("button", { name: /Exit|Invite/ })).toHaveCount(
     0,
   );
-  await page
-    .getByRole("button", { name: "Cancel", exact: true })
-    .dispatchEvent("click");
+  await pressCancel(page);
+  await answerLeaving(page, "proceed");
   await page.waitForURL(/\/create\/completed$/);
   await settle(page);
   expect(await last()).toEqual(before);
@@ -352,6 +370,136 @@ test("Cancel drops the edit and does not touch the finished Rule", async ({
   await settle(page);
   await expect(chip(page, "Open admission")).toBeVisible();
   await expect(page.getByText("Fern Street Garden").first()).toBeVisible();
+});
+
+for (const size of [
+  { width: 1280, height: 800 },
+  { width: 390, height: 844 },
+]) {
+  test.describe(`leaving at ${size.width}`, () => {
+    test.use({ viewport: size });
+
+    test("one agreement taken out: Cancel, the logo and Back all ask, and Keep editing keeps it", async ({
+      page,
+    }) => {
+      await openTheEdit(page);
+      await takeOut(page, "Open admission");
+      await settle(page);
+      const before = await saved(page);
+      const ways = [
+        () => pressCancel(page),
+        () =>
+          page
+            .getByRole("banner")
+            .getByRole("link", { name: "CommunityRule" })
+            .click(),
+        () => goBackInDialog(page),
+        () => goBackInDialog(page),
+      ];
+      for (const leave of ways) {
+        await leave();
+        await expect(leaving(page)).toBeVisible();
+        await answerLeaving(page, "keep");
+        await settle(page);
+        await expect(page).toHaveURL(/\/create\/edit-rule$/);
+        await expect(chip(page, "Open admission")).toBeHidden();
+        expect(await saved(page)).toEqual(before);
+      }
+    });
+
+    test("the logo opens Home after Leave, and the changes are gone", async ({
+      page,
+    }) => {
+      await openTheEdit(page);
+      await rename(page, "Fern Street Garden", "Fern Street Farm");
+      await settle(page);
+      await page
+        .getByRole("banner")
+        .getByRole("link", { name: "CommunityRule" })
+        .click();
+      await answerLeaving(page, "proceed");
+      await page.waitForURL(/\/$/);
+      await settle(page);
+      expect(await saved(page)).toEqual({});
+      await page.goBack();
+      await settle(page);
+      await expect(page.getByText("Fern Street Farm")).toHaveCount(0);
+    });
+
+    test("an agreement opened and closed with Cancel is no change", async ({
+      page,
+    }) => {
+      await openTheEdit(page);
+      await chip(page, "Open admission").click();
+      const dialog = page.getByRole("dialog");
+      await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
+      await expect(dialog).toBeHidden();
+      await settle(page);
+      await pressCancel(page);
+      await page.waitForURL(/\/create\/completed$/);
+      await expect(leaving(page)).toHaveCount(0);
+    });
+  });
+}
+
+test("Back after Leave does not bring the changes or the question back", async ({
+  page,
+}) => {
+  await openTheEdit(page);
+  await rename(page, "Fern Street Garden", "Fern Street Farm");
+  await settle(page);
+  await goBackInDialog(page);
+  await answerLeaving(page, "proceed");
+  await page.waitForURL(/\/create\/completed$/);
+  await settle(page);
+  await expect(page.getByText("Fern Street Garden").first()).toBeVisible();
+  await page.goBack();
+  await settle(page);
+  await expect(page.getByText("Fern Street Farm")).toHaveCount(0);
+  await expect(leaving(page)).toHaveCount(0);
+});
+
+test("a visit to a deck does not switch the question off", async ({ page }) => {
+  await openTheEdit(page);
+  await takeOut(page, "Open admission");
+  await page
+    .getByRole("button", { name: "Add a conflict management agreement" })
+    .click();
+  await page.waitForURL("**/create/conflict-management**");
+  await settle(page);
+  await expect(leaving(page)).toHaveCount(0);
+  await page.getByRole("button", { name: "Confirm", exact: true }).click();
+  await page.waitForURL("**/create/edit-rule");
+  await settle(page);
+  await goBackInDialog(page);
+  await expect(leaving(page)).toBeVisible();
+  await answerLeaving(page, "keep");
+  await expect(page).toHaveURL(/\/create\/edit-rule$/);
+});
+
+test("a closed tab asks only while something is not saved, and a save asks nothing", async ({
+  page,
+}) => {
+  await openTheEdit(page);
+  const asked: string[] = [];
+  page.on("dialog", (dialog) => {
+    asked.push(dialog.type());
+    void dialog.accept();
+  });
+  await page.reload({ waitUntil: "networkidle" });
+  await settle(page);
+  expect(asked).toEqual([]);
+
+  await rename(page, "Fern Street Garden", "Fern Street Farm");
+  await page.reload({ waitUntil: "networkidle" });
+  await settle(page);
+  expect(asked).toEqual(["beforeunload"]);
+
+  await page.getByRole("button", { name: "Save changes", exact: true }).click();
+  await page.waitForURL("**/create/completed?ruleId=**");
+  await expect(leaving(page)).toHaveCount(0);
+  await page.reload({ waitUntil: "networkidle" });
+  expect(asked).toEqual(["beforeunload"]);
 });
 
 test("a question left without an agreement says so", async ({ page }) => {

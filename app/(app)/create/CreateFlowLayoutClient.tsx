@@ -36,6 +36,8 @@ import { CommunityPlaceAnswerProvider } from "./context/CommunityPlaceAnswerCont
 import type { SavedPlace } from "./utils/placeAnswer";
 import { useCreateFlowExit } from "./hooks/useCreateFlowExit";
 import { useDeckDraft } from "./hooks/useDeckDraft";
+import { useLeaveEditRule } from "./hooks/useLeaveEditRule";
+import { openInPlaceOfDialog } from "./hooks/useCreateFlowDialogHistory";
 import { useSaveLinkMessage } from "./hooks/useSaveLinkMessage";
 import { useCreateFlowFinalize } from "./hooks/useCreateFlowFinalize";
 import { useTemplateReviewActions } from "./hooks/useTemplateReviewActions";
@@ -535,6 +537,10 @@ function CreateFlowLayoutContent({
     },
     [checkBeforeSave, setDraftSaveBannerMessage],
   );
+  const routerAfterSave = useMemo(
+    () => ({ push: (href: string) => openInPlaceOfDialog(router, href) }),
+    [router],
+  );
   const {
     publishBannerTitle,
     publishBannerMessage,
@@ -543,7 +549,7 @@ function CreateFlowLayoutContent({
     finalize: handleFinalize,
   } = useCreateFlowFinalize({
     state,
-    router,
+    router: routerAfterSave,
     openLogin,
     updateState,
     loginReturnPath,
@@ -625,11 +631,15 @@ function CreateFlowLayoutContent({
     if (publishBannerMessage) publishAlertRef.current?.focus();
   }, [publishBannerMessage]);
 
-  const cancelEdit = () => {
-    finishedRef.current = true;
-    clearState();
-    router.push(createFlowStepPath("completed"));
-  };
+  const { cancelEdit, onLogoClick } = useLeaveEditRule({
+    isEditPage: currentStep === "edit-rule",
+    isSaving: isPublishing,
+    isClosed: reopenedStatus === "closed",
+    rule: storedFinishedRule,
+    router,
+    requestConfirm,
+    isLeavingRef: finishedRef,
+  });
 
   const confirmDescription = () => {
     // Without an id this would publish a second Rule.
@@ -1566,6 +1576,7 @@ function CreateFlowLayoutContent({
         hasExport={canShareFinishedRule}
         hasEdit={finishedRule !== null}
         hasExit={!isEditRuleStep && !isTemplateReviewRoute}
+        onLogoClick={onLogoClick}
         saveDraftOnExit={hasDraftToSave || isLeaving}
         onShare={
           isCompletedStep ? () => void handleOpenCompletedShareModal() : undefined

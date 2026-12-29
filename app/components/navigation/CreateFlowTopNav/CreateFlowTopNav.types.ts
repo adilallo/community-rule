@@ -8,6 +8,7 @@
 import type {
   Dispatch,
   KeyboardEventHandler,
+  MouseEvent,
   RefObject,
   SetStateAction,
 } from "react";
@@ -45,6 +46,8 @@ export interface CreateFlowTopNavProps {
    * @default false
    */
   saveDraftOnExit?: boolean;
+  /** Runs before the logo opens Home. `preventDefault()` keeps the page. */
+  onLogoClick?: (_event: MouseEvent<HTMLAnchorElement>) => void;
   /**
    * Callback when Share button is clicked
    */

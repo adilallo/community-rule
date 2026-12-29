@@ -247,3 +247,26 @@ export function publishedRuleSaveIsEdit(
     return true;
   }
 }
+
+/**
+ * True when saving this edit would change the finished Rule, its name included.
+ * An edit that cannot be saved yet, or cannot be compared, counts as changed.
+ */
+export function ruleEditHasChanges(
+  state: CreateFlowState,
+  stored: StoredLastPublishedRule,
+): boolean {
+  try {
+    const edit = buildPublishPayload(state);
+    return (
+      !edit.ok ||
+      edit.title !== stored.title.trim() ||
+      publishedRuleSaveIsEdit(stored, {
+        ...edit,
+        document: keepStoredTypeAndPlace(edit.document, stored.document),
+      })
+    );
+  } catch {
+    return true;
+  }
+}
