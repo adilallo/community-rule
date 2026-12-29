@@ -97,7 +97,7 @@ function FourQuestionsView({
           </div>
         ) : null}
         <div className="flex flex-col gap-6 lg:flex-row lg:items-baseline">
-          <h2 className="page-measure ms-0 section-title text-balance text-[var(--color-content-default-primary)] lg:w-[368px] lg:shrink-0">
+          <h2 className="page-measure mx-0 section-title text-balance text-[var(--color-content-default-primary)] lg:w-[368px] lg:shrink-0">
             {wishHeading}
           </h2>
           <div className="flex flex-col gap-[1lh]">

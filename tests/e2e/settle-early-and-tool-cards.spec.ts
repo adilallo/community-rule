@@ -177,6 +177,21 @@ test("About has the figures between the questions and the advice", async ({
   expect(tops).toEqual([...tops].sort((a, b) => a - b));
 });
 
+test("About's advice starts at one place beside its heading", async ({
+  page,
+}) => {
+  await page.goto("/about", { waitUntil: "networkidle" });
+  const { wishHeading, wishParagraphs } = about.fourQuestions;
+  for (const width of [1024, 1280, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    const heading = await page
+      .getByRole("heading", { name: wishHeading, exact: true })
+      .boundingBox();
+    const text = await page.getByText(wishParagraphs[0]!).boundingBox();
+    expect(text!.x - heading!.x).toBeCloseTo(392, 0);
+  }
+});
+
 const browserDraft = (page: Page) =>
   page.evaluate(() =>
     JSON.parse(localStorage.getItem("create-flow-anonymous") ?? "{}"),
