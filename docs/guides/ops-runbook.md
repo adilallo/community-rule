@@ -701,9 +701,10 @@ fewer emails, lower `DELETED_RULE_MAILS_PER_HOUR` in
 [`lib/server/deletedRuleSender.ts`](../../lib/server/deletedRuleSender.ts).
 Before its first email a run connects to the mail server and logs in. If that
 fails, it mails nobody and counts no try, but still makes the PDFs. A run with
-nobody to mail does not connect. When an email does not reach the server, the
-run connects once more, sends that email again and goes on. The second time, it
-mails nobody else.
+nobody to mail does not connect. If the connection drops before the mail server
+accepts an email, the run tries to reconnect once and resend that email. If it
+cannot reconnect or loses the connection again during the same run, it sends no
+more PDF emails until the next run.
 
 While anyone waits, each run logs one line, “People wait for the PDF of a
 deleted Rule”. It says how many Rules and people wait, since when the oldest
