@@ -64,6 +64,8 @@ const DELETE_DRAFT = `DELETE /api/drafts/me?revision=${encodeURIComponent(DRAFT.
 type Reply = { status?: number; body?: unknown } | Promise<Response>;
 let replies: Record<string, () => Reply>;
 let calls: Array<{ key: string; body: unknown }>;
+/** What each request named as the account on the page. */
+let named: Array<{ key: string; account: string | null }>;
 
 const failed = {
   status: 500,
@@ -76,6 +78,7 @@ beforeEach(() => {
   sessionStorage.clear();
   window.history.replaceState(null, "", "/profile");
   calls = [];
+  named = [];
   replies = {
     "GET /api/auth/session": () => ({ body: { user: OWNER } }),
     "GET /api/rules/me": () => ({ body: { rules: [RULE] } }),
@@ -89,6 +92,10 @@ beforeEach(() => {
         key,
         body: typeof init?.body === "string" ? JSON.parse(init.body) : null,
       });
+      named.push({
+        key,
+        account: new Headers(init?.headers).get("X-Shown-Account"),
+      });
       const reply = replies[key]?.() ?? { body: {} };
       if (reply instanceof Promise) return reply;
       return new Response(JSON.stringify(reply.body ?? {}), {
@@ -100,6 +107,8 @@ beforeEach(() => {
 });
 
 const sent = (key: string) => calls.filter((call) => call.key === key);
+const shownAccounts = (key: string) =>
+  named.filter((call) => call.key === key).map((call) => call.account);
 
 function cardButton(cardTitle: string, name: string | RegExp): HTMLElement {
   const heading = screen.getAllByText(cardTitle)[0];
@@ -671,6 +680,82 @@ describe("Profile: New email, waiting and closing", () => {
     expect(
       screen.queryByText(messages.pages.login.errors.sendFailed),
     ).not.toBeInTheDocument();
+  });
+});
+
+describe("Profile: New email, when another account is logged in", () => {
+  const REQUEST = "POST /api/user/email-change/request";
+  const refused = {
+    status: 409,
+    body: { error: { code: "other_account", message: "The server's words." } },
+  };
+  const other = {
+    user: { id: "u2", email: "ro@example.org" },
+    rule: { ...RULE, id: "r2", title: "Tool Shed" },
+  };
+
+  async function askWhileLoginIs(session: () => Reply) {
+    const user = await openProfile();
+    await user.click(
+      screen.getByRole("button", { name: copy.optionChangeEmail }),
+    );
+    replies[REQUEST] = () => {
+      replies["GET /api/auth/session"] = session;
+      return refused;
+    };
+    await user.type(
+      within(screen.getByRole("dialog")).getByRole("textbox"),
+      "ana.new@example.org{Enter}",
+    );
+    await waitFor(() => expect(sent(REQUEST)).toHaveLength(1));
+    return user;
+  }
+
+  it("shows that account and says its email was not changed", async () => {
+    replies["GET /api/rules/me"] = () => ({
+      body: { rules: [sent(REQUEST).length ? other.rule : RULE] },
+    });
+    const user = await askWhileLoginIs(() => ({ body: { user: other.user } }));
+
+    expect(await screen.findAllByText("Tool Shed")).not.toHaveLength(0);
+    expect(await screen.findByText(copy.emailChangeOther)).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.queryByText(RULE.title)).not.toBeInTheDocument();
+    expect(sent(REQUEST)).toHaveLength(1);
+
+    replies[REQUEST] = () => ({ body: { ok: true } });
+    await user.click(
+      screen.getByRole("button", { name: copy.optionChangeEmail }),
+    );
+    expect(screen.queryByText(copy.emailChangeOther)).not.toBeInTheDocument();
+    await user.type(
+      within(screen.getByRole("dialog")).getByRole("textbox"),
+      "ro.new@example.org{Enter}",
+    );
+    await screen.findByRole("dialog", { name: NEW.sentTitle });
+    expect(shownAccounts(REQUEST)).toEqual(["u1", "u2"]);
+  });
+
+  it("shows only that Profile could not be loaded when the login cannot be read", async () => {
+    await askWhileLoginIs(() => failed);
+    expect(
+      await screen.findByText(copy.profileLoadFailedTitle),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(copy.emailChangeOther)).not.toBeInTheDocument();
+    expect(screen.queryByText(RULE.title)).not.toBeInTheDocument();
+  });
+
+  it("asks for a login when there is none any more", async () => {
+    await askWhileLoginIs(() => ({ body: { user: null } }));
+    expect(await screen.findByText(copy.signInPrompt)).toBeInTheDocument();
+    expect(screen.queryByText(copy.emailChangeOther)).not.toBeInTheDocument();
+  });
+
+  it("says to try again when the same account is back", async () => {
+    await askWhileLoginIs(() => ({ body: { user: OWNER } }));
+    expect(await screen.findByText(copy.actionError)).toBeInTheDocument();
+    expect(screen.queryByText(copy.emailChangeOther)).not.toBeInTheDocument();
+    expect(screen.getAllByText(RULE.title)).not.toHaveLength(0);
   });
 });
 
