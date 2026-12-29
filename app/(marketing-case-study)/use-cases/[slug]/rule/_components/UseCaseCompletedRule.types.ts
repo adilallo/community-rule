@@ -23,6 +23,7 @@ export type UseCaseCompletedRuleViewProps = UseCaseCompletedRuleProps & {
   onActionBannerClose: () => void;
   /** Null while the Make a copy dialog is closed. */
   copyEmail: string | null;
+  isCopying: boolean;
   copyFailure: MakeCopyRuleFailure | null;
   onCopyClose: () => void;
   onCopyConfirm: (_communityName: string) => void;

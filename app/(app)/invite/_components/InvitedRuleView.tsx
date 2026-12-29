@@ -82,6 +82,7 @@ export function InvitedRuleView({
   const { openLogin } = useAuthModal();
   const [copyOpen, setCopyOpen] = useState(openCopyDialog);
   const copyingRef = useRef(false);
+  const [isCopying, setIsCopying] = useState(false);
   const [copyFailure, setCopyFailure] = useState<MakeCopyRuleFailure | null>(
     null,
   );
@@ -170,10 +171,12 @@ export function InvitedRuleView({
     async (communityName: string) => {
       if (copyingRef.current) return;
       copyingRef.current = true;
+      setIsCopying(true);
       setCopyFailure(null);
       const result = await makeCopyPublishedRule(ruleId, communityName);
       if (result.ok === false) {
         copyingRef.current = false;
+        setIsCopying(false);
         if (result.status === 401) {
           setCopyOpen(false);
           openLogin({ nextPath: `/invite/${encodeURIComponent(ruleId)}` });
@@ -396,6 +399,7 @@ export function InvitedRuleView({
         originalName={title}
         document={document}
         viewerEmail={viewerEmail}
+        isCopying={isCopying}
         failure={copyFailure}
         onConfirm={(communityName) => {
           void handleCopy(communityName);

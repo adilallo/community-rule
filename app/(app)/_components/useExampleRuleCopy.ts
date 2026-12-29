@@ -20,7 +20,7 @@ import { copyReadyPath } from "../create/utils/copyReadyPath";
  *
  * @example
  * ```tsx
- * const { openCopy, copyEmail, copyFailure, closeCopy, confirmCopy } =
+ * const { openCopy, copyEmail, isCopying, copyFailure, closeCopy, confirmCopy } =
  *   useExampleRuleCopy({ copyRule: copyTeamRule, onUnavailable });
  * ```
  */
@@ -36,6 +36,7 @@ export function useExampleRuleCopy({
   const { openLogin } = useAuthModal();
   const copyBusy = useRef(false);
   const [copyEmail, setCopyEmail] = useState<string | null>(null);
+  const [isCopying, setIsCopying] = useState(false);
   const [copyFailure, setCopyFailure] = useState<MakeCopyRuleFailure | null>(
     null,
   );
@@ -67,6 +68,7 @@ export function useExampleRuleCopy({
     async (communityName: string) => {
       if (copyBusy.current) return;
       copyBusy.current = true;
+      setIsCopying(true);
       setCopyFailure(null);
       const result = await copyRule(communityName);
       if (result.ok === true) {
@@ -74,6 +76,7 @@ export function useExampleRuleCopy({
         return;
       }
       copyBusy.current = false;
+      setIsCopying(false);
       if (result.status === 401) {
         setCopyEmail(null);
         askToLogIn();
@@ -84,5 +87,12 @@ export function useExampleRuleCopy({
     [askToLogIn, copyRule, router],
   );
 
-  return { openCopy, copyEmail, copyFailure, closeCopy, confirmCopy };
+  return {
+    openCopy,
+    copyEmail,
+    isCopying,
+    copyFailure,
+    closeCopy,
+    confirmCopy,
+  };
 }

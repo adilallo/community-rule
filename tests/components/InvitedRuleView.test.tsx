@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import {
   renderWithProviders as render,
   screen,
+  waitFor,
   within,
 } from "../utils/test-utils";
 import "@testing-library/jest-dom/vitest";
@@ -374,9 +375,12 @@ describe("InvitedRuleView", () => {
         copiedFromTitle: "Juniper Street Food Share",
         copiedNameHit: null,
       });
+      expect(confirm).toHaveAccessibleName("Make a copy");
       await user.dblClick(confirm);
       expect(api.makeCopy).toHaveBeenCalledTimes(2);
       expect(nav.push).toHaveBeenCalledTimes(1);
+      // Until the new page is here.
+      await waitFor(() => expect(confirm).toHaveAccessibleName("Copying"));
     });
   });
 });

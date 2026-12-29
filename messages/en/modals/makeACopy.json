@@ -12,6 +12,7 @@
   "copyNote": "Only you can see your copy until you invite people or turn on a link. It is in your account, {email}.",
   "cancel": "Cancel",
   "confirm": "Make a copy",
+  "copying": "Copying",
   "copyFailed": "Could not make a copy. Try again.",
   "copiedMomentAgo": "You just made a copy. Wait a minute and try again.",
   "nameRequired": "Add your community’s name to continue."

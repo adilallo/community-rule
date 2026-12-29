@@ -22,6 +22,7 @@ export function MakeACopyDialog({
   originalName,
   document,
   viewerEmail,
+  isCopying,
   failure,
   onConfirm,
 }: {
@@ -30,6 +31,7 @@ export function MakeACopyDialog({
   originalName: string;
   document: Record<string, unknown>;
   viewerEmail: string;
+  isCopying: boolean;
   failure: MakeCopyRuleFailure | null;
   onConfirm: (_title: string) => void;
 }) {
@@ -83,6 +85,9 @@ export function MakeACopyDialog({
       cancelButtonText={t("cancel")}
       nextButtonText={t("confirm")}
       nextButtonForm={formId}
+      nextButtonLoading={isCopying}
+      nextButtonLoadingText={t("copying")}
+      cancelButtonDisabled={isCopying}
       error={failure ? failureWords(failure) : null}
       onCancel={onClose}
     >

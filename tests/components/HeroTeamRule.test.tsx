@@ -4,6 +4,7 @@ import {
   act,
   renderWithProviders as render,
   screen,
+  waitFor,
   within,
 } from "../utils/test-utils";
 import HeroBanner from "../../app/components/sections/HeroBanner";
@@ -151,6 +152,40 @@ describe("Make a copy of the team's Rule", () => {
     );
     expect(api.copyTeamRule).toHaveBeenCalledExactlyOnceWith("Cedar Tenants");
     expect(push).toHaveBeenCalledWith("/create/completed?copied=1");
+  });
+
+  it("says Copying while the copy is made, and stays open", async () => {
+    const { user, rule } = await openRuleAndCopy(LOGGED_IN);
+    const [dialog] = screen
+      .getAllByRole("dialog")
+      .filter((candidate) => candidate !== rule);
+    let fail = (_result: object) => {};
+    api.copyTeamRule.mockReturnValue(
+      new Promise((resolve) => {
+        fail = resolve;
+      }),
+    );
+    await user.type(
+      within(dialog!).getByLabelText("What is your community called?"),
+      "Cedar Tenants",
+    );
+    const confirm = within(dialog!).getByRole("button", {
+      name: "Make a copy",
+    });
+    await user.click(confirm);
+    await waitFor(() => expect(confirm).toHaveAccessibleName("Copying"));
+    expect(confirm).toHaveFocus();
+    expect(
+      within(dialog!).getByRole("button", { name: "Cancel" }),
+    ).toBeDisabled();
+    await user.keyboard("{Escape}");
+    expect(dialog).toBeInTheDocument();
+
+    act(() => fail({ ok: false, status: 500 }));
+    await waitFor(() => expect(confirm).toHaveAccessibleName("Make a copy"));
+    expect(
+      within(dialog!).getByRole("button", { name: "Cancel" }),
+    ).toBeEnabled();
   });
 
   it.each([
