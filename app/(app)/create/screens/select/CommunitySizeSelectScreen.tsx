@@ -7,7 +7,10 @@ import { useMessages } from "../../../../contexts/MessagesContext";
 import { useCreateFlow } from "../../context/CreateFlowContext";
 import { useCreateFlowContinueAttempt } from "../../context/CreateFlowContinueAttemptContext";
 import { CreateFlowHeaderLockup } from "../../components/CreateFlowHeaderLockup";
+import { useShowMissingAnswer } from "../../hooks/useShowMissingAnswer";
 import { CreateFlowTwoColumnSelectShell } from "../../components/CreateFlowTwoColumnSelectShell";
+
+const SIZE_ID = "create-flow-size";
 
 function chipRowsFromLabels(
   rows: readonly { id?: string; label: string }[],
@@ -44,7 +47,10 @@ function withSoleSelection(
   );
 }
 
-/** Create Community — Figma `24715:26346`, chips size M (one question). */
+/**
+ * One question.
+ * Figma: "Flow - Size" (24715:26346), "Phone / Flow - Size" (24849:32390)
+ */
 export function CommunitySizeSelectScreen() {
   const m = useMessages();
   const cs = m.create.community.communitySize;
@@ -89,13 +95,16 @@ export function CommunitySizeSelectScreen() {
   const showSizeError =
     attempted && soleSizeId(state.selectedCommunitySizeIds) == null;
 
+  useShowMissingAnswer(showSizeError ? [SIZE_ID] : []);
+
   const multiSelectBlock = (
     <MultiSelect
       hasFormHeader={false}
       groupName={cs.header.title}
       selectionMode="single"
       chipAriaMode="label"
-      size="m"
+      size="s"
+      gapSize="m"
       options={communitySizeOptions}
       onChipClick={handleCommunitySizeClick}
       hasAddButton={false}
@@ -113,7 +122,9 @@ export function CommunitySizeSelectScreen() {
         />
       }
     >
-      {multiSelectBlock}
+      <div id={SIZE_ID} className="w-full min-w-0">
+        {multiSelectBlock}
+      </div>
     </CreateFlowTwoColumnSelectShell>
   );
 }

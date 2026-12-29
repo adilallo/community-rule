@@ -9,8 +9,8 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import "@testing-library/jest-dom/vitest";
-import { renderWithProviders } from "../utils/test-utils";
 import { mockReducedMotion } from "../utils/reducedMotion";
+import { renderWithProviders } from "../utils/test-utils";
 import { CreateFlowProvider } from "../../app/(app)/create/context/CreateFlowContext";
 import {
   CREATE_FLOW_ANONYMOUS_KEY,
@@ -293,6 +293,30 @@ describe("After the dialog", () => {
     expect(
       screen.queryByPlaceholderText("Name the value"),
     ).not.toBeInTheDocument();
+  });
+
+  it("fills the chip and changes the count together, once the dialog is closed", async () => {
+    mockReducedMotion(false);
+    openValues();
+    const dialog = await openValue("Accountability");
+    vi.useFakeTimers();
+    try {
+      fireEvent.click(
+        within(dialog).getByRole("button", { name: "Add to Rule" }),
+      );
+      const chip = screen.getByRole("button", { name: "Accountability" });
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      expect(chip).toHaveAttribute("aria-pressed", "false");
+      expect(screen.getByText("0 of 6 picked")).toBeInTheDocument();
+
+      act(() => vi.advanceTimersByTime(100));
+      expect(chip).toHaveAttribute("aria-pressed", "true");
+      expect(chip).toHaveClass("motion-change");
+      expect(screen.getByText("1 of 6 picked")).toHaveClass("motion-fade");
+    } finally {
+      vi.useRealTimers();
+      mockReducedMotion(true);
+    }
   });
 
   it("keeps the typed name when a new value is cancelled", async () => {
@@ -661,7 +685,7 @@ describe("Six picked", () => {
   it("answers a press on another chip with the count and a spoken sentence only", async () => {
     openValues({ selectedCoreValueIds: SIX.map((value) => value.id) });
     renderWithProviders(<LiveRegions />);
-    const count = await screen.findByText("6 of 6 picked");
+    const count = (await screen.findByText("6 of 6 picked")).parentElement;
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     try {
       fireEvent.click(seventh());
@@ -693,6 +717,9 @@ describe("Six picked", () => {
       fireEvent.click(
         within(dialog).getByRole("button", { name: "Add to Rule" }),
       );
+      fireEvent.click(seventh());
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      act(() => vi.advanceTimersByTime(100));
       expect(screen.getByText("6 of 6 picked")).toBeInTheDocument();
       act(() => vi.advanceTimersByTime(99));
       expect(seventh()).not.toHaveAttribute("aria-disabled");
@@ -805,13 +832,14 @@ describe("Value steps", () => {
     openValues(picked);
     const dialog = await openValue("Accountability");
     const row = () => within(dialog).getByRole("button", { name: SIGNALS_ROW });
-    const list = row().closest<HTMLElement>(".overflow-y-auto")!;
-    list.scrollTop = 90;
+    const box = (part: HTMLElement) =>
+      part.closest<HTMLElement>(".overflow-y-auto")!;
+    box(row()).scrollTop = 90;
     await userEvent.click(row());
-    expect(list.scrollTop).toBe(0);
+    expect(box(within(dialog).getByRole("textbox")).scrollTop).toBe(0);
     await userEvent.type(within(dialog).getByRole("textbox"), "We hide it.");
     await userEvent.click(within(dialog).getByRole("button", { name: "Save" }));
-    expect(list.scrollTop).toBe(90);
+    expect(box(row()).scrollTop).toBe(90);
     expect(row()).toHaveFocus();
   });
 

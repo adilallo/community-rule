@@ -3,6 +3,7 @@
   "description": "Use the name your members know. You can change this later.",
   "inputLabel": "Community name",
   "placeholder": "Enter community name",
+  "fieldHint": "This name shows at the top of your Rule.",
   "characterCountTemplate": "{current}/{max}",
   "errorMessage": "Add your community’s name to continue."
 }

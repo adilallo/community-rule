@@ -19,6 +19,7 @@ export type CreateFlowStep =
   | "community-size"
   | "setup-questions"
   | "community-context"
+  | "community-place"
   | "community-structure"
   | "community-upload"
   | "community-save"
@@ -39,7 +40,6 @@ export type CreateFlowTextStateField =
   | "title"
   | "summary"
   | "communityContext"
-  | "communityLocation"
   | "communitySaveEmail";
 
 /**
@@ -230,8 +230,8 @@ export interface CreateFlowState {
    * Set when a user starts from a template (Customize or Use without changes).
    * Kept for the rest of the wizard so community setup is skipped, decks skip
    * the engine, and Back knows which path it is. Customize walks values and
-   * the four decks; Use without changes runs name, description, and photo,
-   * then final review. Cleared when the flow is reset.
+   * the four decks; Use without changes runs name, description, place, and
+   * photo, then final review. Cleared when the flow is reset.
    */
   pendingTemplateAction?: {
     slug: string;
@@ -279,7 +279,12 @@ export interface CreateFlowState {
    * invites are sent at first publish (`POST /api/rules`).
    */
   stakeholderEmails?: string[];
-  /** The invite step's optional line. Goes into the Rule's document. */
+  /**
+   * The invite step's optional message. Goes into the mails of one send and
+   * must never reach the Rule's document, a copy or an export.
+   */
+  inviteMessage?: string;
+  /** What older drafts have instead. Never published. */
   howToSuggestChanges?: string;
   /** Addresses whose invitations did not send on the last publish. */
   failedInviteEmails?: string[];
@@ -287,8 +292,9 @@ export interface CreateFlowState {
    * Everyone this draft's Send has tried, kept while the send is unfinished so
    * that taking a person off the list also takes back their invitation.
    * `newRule` is false when the send followed an edit of a finished Rule.
+   * `sent` names those whose mail certainly went out.
    */
-  inviteAttempt?: { emails: string[]; newRule: boolean };
+  inviteAttempt?: { emails: string[]; newRule: boolean; sent?: string[] };
   /** `updatedAt` of the saved draft these answers came from or went into. */
   serverDraftRevision?: string;
   /** `answersVersion` when Finish was last pressed for a new Rule. */

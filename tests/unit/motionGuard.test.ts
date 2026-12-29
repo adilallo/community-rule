@@ -5,14 +5,6 @@ import { describe, expect, it } from "vitest";
 const root = resolve(__dirname, "../..");
 const read = (file: string) => readFileSync(resolve(root, file), "utf8");
 
-/**
- * Files that still have times of their own. Take a file off when it uses
- * `lib/motion` and the `motion-*` classes. Never add one.
- */
-const NOT_YET_SWITCHED = [
-  "app/(app)/create/screens/select/CommunityStructureSelectScreen.tsx",
-];
-
 const OWN_MOTION = [
   /\btransition-(all|colors|opacity|shadow|transform|\[)/,
   /\b(duration|delay)-(\d|\[|\()/,
@@ -39,15 +31,7 @@ describe("one set of times for all motion", () => {
       .filter((file) => /\.tsx?$/.test(file))
       .map((file) => `app/${file}`);
     expect(files.length).toBeGreaterThan(300);
-    expect(
-      files
-        .filter((file) => !NOT_YET_SWITCHED.includes(file))
-        .flatMap(ownMotion),
-    ).toEqual([]);
-  });
-
-  it.each(NOT_YET_SWITCHED)("still has to be used by %s", (file) => {
-    expect(ownMotion(file), "Take this file off the list").not.toEqual([]);
+    expect(files.flatMap(ownMotion)).toEqual([]);
   });
 
   it("is written down once in the CSS", () => {

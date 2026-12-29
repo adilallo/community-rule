@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { AuthModalProvider } from "../../app/contexts/AuthModalContext";
 import { MessagesProvider } from "../../app/contexts/MessagesContext";
 import messages from "../../messages/en/index";
 import { SignedInDraftHydration } from "../../app/(app)/create/SignedInDraftHydration";
@@ -38,7 +39,6 @@ const descriptionStep = (
     stateField="communityContext"
     maxLength={200}
     multiline
-    locationField
   />
 );
 const emailStep = (
@@ -58,12 +58,6 @@ const boxes = [
     field: "communityContext",
     step: descriptionStep,
     text: "We mend bikes.",
-  },
-  {
-    label: "Where is your community based?",
-    field: "communityLocation",
-    step: descriptionStep,
-    text: "Leeds",
   },
   {
     label: "Email address",
@@ -104,14 +98,16 @@ function openStep(
 ) {
   const page = (sessionKnown: boolean) => (
     <MessagesProvider messages={messages}>
-      <CreateFlowProvider enableLocalDraftMirroring={sessionKnown}>
-        <SignedInDraftHydration
-          sessionUser={sessionKnown ? user : undefined}
-          sessionResolved={sessionKnown}
-        />
-        <Probe />
-        {step}
-      </CreateFlowProvider>
+      <AuthModalProvider>
+        <CreateFlowProvider enableLocalDraftMirroring={sessionKnown}>
+          <SignedInDraftHydration
+            sessionUser={sessionKnown ? user : undefined}
+            sessionResolved={sessionKnown}
+          />
+          <Probe />
+          {step}
+        </CreateFlowProvider>
+      </AuthModalProvider>
     </MessagesProvider>
   );
   const container = document.body.appendChild(document.createElement("div"));
@@ -210,7 +206,7 @@ it("holds text typed before the page was ready to the length limit", () => {
 });
 
 it("trims an address typed before the page was ready, once it is left", () => {
-  const { box } = openStep(boxes[3], "Ana@Example.org", { focused: true });
+  const { box } = openStep(boxes[2], "Ana@Example.org", { focused: true });
   expect(box).toHaveValue("Ana@Example.org");
   fireEvent.blur(box);
   expect(box).toHaveValue("ana@example.org");

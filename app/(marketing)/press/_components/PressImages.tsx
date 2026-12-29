@@ -45,7 +45,7 @@ function PictureGroup({
                 loading="lazy"
                 className={`h-auto w-full ${className}`}
               />
-              <figcaption className="text-small-paragraph text-[var(--color-content-default-secondary)]">
+              <figcaption className="small-text text-[var(--color-content-default-secondary)]">
                 {caption}
               </figcaption>
             </figure>
@@ -67,12 +67,12 @@ export default function PressImages() {
       <div className="flex flex-col gap-[var(--space-400)]">
         <h2
           id="press-images-title"
-          className="font-bricolage-grotesque text-[length:28px]/[40px] font-bold text-[var(--color-content-default-primary)] md:text-large-heading"
+          className="section-title text-[var(--color-content-default-primary)]"
         >
           {images.title}
         </h2>
         <div className="flex flex-col gap-[var(--space-400)] md:flex-row md:items-baseline md:justify-between md:gap-[var(--space-800)]">
-          <p className="text-large-paragraph text-[var(--color-content-default-secondary)] md:max-w-[560px]">
+          <p className="body-text text-[var(--color-content-default-secondary)]">
             {images.body}
           </p>
           <Button

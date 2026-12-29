@@ -35,9 +35,9 @@ function htmlText(html: string): string {
 const INVITED_LINES = [
   "Ask every member to read your Rule",
   "You finished a sketch of the Rule for Juniper Street Food Share two days ago. The people you invited can read it.",
-  "Or download Markdown for a wiki or a repository.",
-  "Give every member at least seven days to object before you call it agreed. Change anything that already reads wrong. Open the Rule and choose Edit. It is easier to fix today than in a year.",
-  "A Rule works when people can find it. Put it in the doc new members read, pin it in the group chat or print it for the wall where you meet.",
+  "Or download Markdown, a plain text file for a wiki or a code repository.",
+  "Give every member at least seven days to object before you call it agreed. If anything already looks wrong, open the Rule and choose Edit. It is easier to fix today than in a year.",
+  "Your Rule only helps if people can find it. Put it in the doc new members read, pin it in the group chat or print it for the wall where you meet.",
   "Bring it to office hours if you want someone to read it with you. You do not need to sign up. The next one is listed at communityrule.info/kit.",
   "Which two communities should hear about CommunityRule next? Send them to communityrule.info or tell us through Ask an organizer.",
 ];
@@ -52,7 +52,7 @@ const NOT_INVITED_LINES = [
 
 const SHARED_LINES = [
   "The CommunityRule Creative Team",
-  "We will not send another reminder about this Rule. You got it because you finished a Rule at communityrule.info.",
+  "We will not send another reminder about this Rule. You got this email because you finished a Rule at communityrule.info.",
   "CommunityRule is made by the Media Economies Design Lab at the University of Colorado Boulder. 1511 University Ave, Boulder, CO 80309",
 ];
 

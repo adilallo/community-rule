@@ -8,7 +8,6 @@ import { CreateFlowStepShell } from "../../components/CreateFlowStepShell";
 import { useCreateFlow } from "../../context/CreateFlowContext";
 import { useCommunityAvatarDisplayUrl } from "../../hooks/useCommunityAvatarDisplayUrl";
 import { useCreateFlowMdUp } from "../../hooks/useCreateFlowMdUp";
-import { useFitsCreateFlowMain } from "../../hooks/useFitsCreateFlowMain";
 import {
   communityCardStepFor,
   startCommunityCardVisit,
@@ -32,8 +31,19 @@ function focusOpener(part: CommunityCardPart) {
     document.querySelector<HTMLElement>(
       `[id^="${communityCardOpenerId(`${row}:` as CommunityCardPart)}"]`,
     );
-  opener?.focus();
+  opener?.focus({ preventScroll: true });
 }
+
+/**
+ * From `lg` the card centers on the room between the top bar, 72 tall, and the
+ * footer, 70. A change to either bar's height moves the 142. The window's height
+ * and not the step's, which a message above the footer makes shorter: the card
+ * would jump each time one comes or goes. A card too tall starts 43 under the
+ * bar and the step scrolls.
+ */
+const CARD_ROW_CLASS = "tall:lg:min-h-[calc(100dvh-142px)]";
+const CARD_COLUMN_CLASS =
+  "lg:flex lg:flex-col lg:before:min-h-[43px] lg:before:flex-[1_0_0px] lg:after:min-h-[var(--space-400)] lg:after:flex-[1_0_0px]";
 
 /** Create Community review. Figma: "Review" (19706:12135, card 26763:422224) */
 export function CommunityReviewScreen() {
@@ -41,7 +51,6 @@ export function CommunityReviewScreen() {
   const copy = useMessages().create.community;
   const { state, draftRead } = useCreateFlow();
   const mdUp = useCreateFlowMdUp();
-  const [rowRef, fits] = useFitsCreateFlowMain();
 
   /**
    * Leftover pin from an older draft: go on to the template path. The pin stays
@@ -94,22 +103,18 @@ export function CommunityReviewScreen() {
   };
 
   return (
-    <CreateFlowStepShell className="pb-[var(--space-800)] pt-3 md:pb-[var(--space-800)] md:pt-11 lg:py-0 tall:lg:my-auto">
+    <CreateFlowStepShell hasOwnTopFromLg className="lg:pb-0">
       <div
-        ref={rowRef}
-        className={`flex w-full min-w-0 flex-col gap-[var(--space-600)] md:gap-[var(--space-1000)] lg:grid lg:grid-cols-12 lg:items-start lg:gap-x-[var(--space-600)] lg:py-[18px] ${
-          fits ? "tall:lg:items-center" : ""
-        }`}
+        className={`flex w-full min-w-0 flex-col gap-[var(--space-600)] md:gap-[var(--space-1000)] lg:grid lg:grid-cols-12 lg:gap-x-[var(--space-600)] ${CARD_ROW_CLASS}`}
       >
-        <div
-          className={`title-column lg:col-span-4 lg:pt-5 ${fits ? "tall:lg:pt-0" : ""}`}
-        >
+        <div className="title-column lg:col-span-4 lg:pt-[111px]">
           <CreateFlowHeaderLockup
             title={copy.review.header.title}
             description={copy.review.header.description}
+            className="pt-0"
           />
         </div>
-        <div className="min-w-0 lg:col-span-8">
+        <div className={`min-w-0 lg:col-span-8 ${CARD_COLUMN_CLASS}`}>
           <CommunityCard
             copy={copy.review.card}
             answers={answers}

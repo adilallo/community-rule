@@ -14,8 +14,7 @@ const ruleDelete = vi.hoisted(() => vi.fn());
 vi.mock("../../lib/server/env", () => ({ isDatabaseConfigured }));
 vi.mock("../../lib/server/db", () => ({
   prisma: {
-    user: { delete: userDelete },
-    publishedRule: { findUnique: ruleFind, delete: ruleDelete },
+    publishedRule: { findUnique: ruleFind },
   },
 }));
 vi.mock("../../lib/server/session", () => ({
@@ -35,9 +34,9 @@ vi.mock("../../lib/server/ruleDrafts", () => ({ deleteRuleDraftForUser }));
 vi.mock("../../lib/server/uploads/linkUploads", () => ({
   linkUploadsToDraft: vi.fn(),
 }));
-vi.mock("../../lib/server/uploads/deleteUploadedFiles", () => ({
-  deleteUploadsForUser: vi.fn().mockResolvedValue(undefined),
-  deleteUploadsForRule: vi.fn().mockResolvedValue(undefined),
+vi.mock("../../lib/server/uploads/deleteWithFiles", () => ({
+  deleteAccountWithFiles: userDelete,
+  deleteRuleWithFiles: ruleDelete,
 }));
 
 import { POST as logout } from "../../app/api/auth/logout/route";

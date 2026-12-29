@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import {
   renderWithProviders as render,
@@ -12,17 +13,15 @@ import {
   CreateFlowProvider,
   useCreateFlow,
 } from "../../app/(app)/create/context/CreateFlowContext";
-import { CommunityUploadScreen } from "../../app/(app)/create/screens/upload/CommunityUploadScreen";
+import { CommunityLogoUploadProvider } from "../../app/(app)/create/context/CommunityLogoUploadContext";
+import { CommunityUploadScreen as UploadScreen } from "../../app/(app)/create/screens/upload/CommunityUploadScreen";
 import { startNextLogoDraft } from "../../lib/create/logoDraft";
 import {
   clearPendingCommunityAvatarFile,
   readPendingCommunityAvatarFile,
   storePendingCommunityAvatarFile,
 } from "../../lib/create/pendingCommunityAvatarUpload";
-import {
-  CreateFlowUploadValidationError,
-  uploadCreateFlowFile,
-} from "../../lib/create/uploadToServer";
+import { uploadCreateFlowFile } from "../../lib/create/uploadToServer";
 import messages from "../../messages/en/index";
 
 vi.mock("../../lib/create/pendingCommunityAvatarUpload", () => ({
@@ -47,8 +46,27 @@ const pngBytes = Uint8Array.from(
   ),
 );
 
-const copy = messages.create.community.communityUpload;
-const uploadErrors = messages.create.upload.errors;
+const copy = {
+  ...messages.create.community.communityUpload,
+  ...messages.logoUpload,
+};
+
+function CommunityUploadScreen() {
+  return (
+    <CommunityLogoUploadProvider>
+      <UploadScreen />
+    </CommunityLogoUploadProvider>
+  );
+}
+
+const logoFile = () => new File([pngBytes], "logo.png", { type: "image/png" });
+const stored = {
+  url: "/api/uploads/guest-logo",
+  id: "11111111-1111-4111-8111-111111111111",
+  mimeType: "image/png",
+  byteLength: pngBytes.byteLength,
+};
+const shownName = (name: string) => screen.findByRole("button", { name });
 
 function fileInput(): HTMLInputElement {
   const input = document.querySelector('input[type="file"]');
@@ -61,6 +79,18 @@ function LogoInState() {
   return (
     <output>{`${communityAvatarUrl ?? ""}${communityAvatarFileName ?? ""}`}</output>
   );
+}
+
+/** A draft that already has a logo when the step opens. */
+function StartWithLogo({ url }: { url: string }) {
+  const { updateState } = useCreateFlow();
+  useEffect(() => {
+    updateState({
+      communityAvatarUrl: url,
+      communityAvatarFileName: "oak.png",
+    });
+  }, [updateState, url]);
+  return null;
 }
 
 describe("CommunityUploadScreen", () => {
@@ -83,6 +113,8 @@ describe("CommunityUploadScreen", () => {
 
   afterEach(() => {
     cleanup();
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
     Reflect.deleteProperty(URL, "createObjectURL");
     Reflect.deleteProperty(URL, "revokeObjectURL");
   });
@@ -115,9 +147,9 @@ describe("CommunityUploadScreen", () => {
     const preview = await screen.findByRole("img", { name: copy.previewAlt });
     expect(preview).toHaveAttribute("src", "blob:pending-avatar");
     expect(
-      screen.getByRole("button", { name: copy.replaceButton }),
+      screen.getByRole("button", { name: copy.replace }),
     ).toBeInTheDocument();
-    expect(screen.getByText("avatar.png")).toBeInTheDocument();
+    expect(screen.queryByText("avatar.png")).not.toBeInTheDocument();
   });
 
   it("writes a waiting photo's name to the draft when the photo is read before the draft", async () => {
@@ -142,170 +174,124 @@ describe("CommunityUploadScreen", () => {
     );
   });
 
-  it("previews the chosen image while uploading and does not show the file name", async () => {
-    let resolveUpload: (_value: {
-      url: string;
-      id: string;
-      mimeType: string;
-      byteLength: number;
-    }) => void = () => undefined;
+  it("does not bring a waiting photo back once it is removed", async () => {
+    vi.mocked(readPendingCommunityAvatarFile).mockResolvedValue(
+      new File([pngBytes], "avatar.png", { type: "image/png" }),
+    );
+    render(<CommunityUploadScreen />);
+    await screen.findByRole("img", { name: copy.previewAlt });
+    vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + 1000 });
+    fireEvent.click(await shownName(copy.remove));
+
+    expect(await shownName(copy.upload)).toHaveFocus();
+    await act(async () => {});
+    expect(screen.queryByRole("img", { name: copy.previewAlt })).toBeNull();
+    expect(clearPendingCommunityAvatarFile).toHaveBeenCalled();
+  });
+
+  it("shows the chosen image at once and never the file name", async () => {
+    let finish = () => {};
     vi.mocked(uploadCreateFlowFile).mockReturnValue(
       new Promise((resolve) => {
-        resolveUpload = resolve;
+        finish = () => resolve(stored);
       }),
     );
-
-    render(<CommunityUploadScreen />);
-    await screen.findByRole("heading", { name: copy.title });
-
-    fireEvent.change(fileInput(), {
-      target: {
-        files: [new File([pngBytes], "logo.png", { type: "image/png" })],
-      },
-    });
-
-    expect(
-      await screen.findByRole("img", { name: copy.previewAlt }),
-    ).toHaveAttribute("src", "blob:pending-avatar");
-    expect(
-      screen.getAllByText(copy.uploadingLabel).length,
-    ).toBeGreaterThanOrEqual(1);
-    expect(screen.queryByText("logo.png")).not.toBeInTheDocument();
-
-    resolveUpload({
-      url: "/api/uploads/guest-logo",
-      id: "11111111-1111-4111-8111-111111111111",
-      mimeType: "image/png",
-      byteLength: pngBytes.byteLength,
-    });
-    expect(await screen.findByText("logo.png")).toBeInTheDocument();
-  });
-
-  it("does not flash uploading when a dropped file fails validation", async () => {
-    render(<CommunityUploadScreen />);
-    await screen.findByRole("heading", { name: copy.title });
-
-    fireEvent.change(fileInput(), {
-      target: { files: [new File([], "empty.png", { type: "image/png" })] },
-    });
-
-    expect(screen.queryByText(copy.uploadingLabel)).not.toBeInTheDocument();
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      uploadErrors.empty,
-    );
-    expect(screen.queryByText(copy.uploadingLabel)).not.toBeInTheDocument();
-    expect(uploadCreateFlowFile).not.toHaveBeenCalled();
-  });
-
-  it("uploads a guest logo without signing in", async () => {
-    vi.mocked(uploadCreateFlowFile).mockResolvedValue({
-      url: "/api/uploads/guest-logo",
-      id: "11111111-1111-4111-8111-111111111111",
-      mimeType: "image/png",
-      byteLength: pngBytes.byteLength,
-    });
-
-    render(<CommunityUploadScreen />);
-    await screen.findByRole("heading", { name: copy.title });
-
-    fireEvent.change(fileInput(), {
-      target: {
-        files: [new File([pngBytes], "logo.png", { type: "image/png" })],
-      },
-    });
-
-    expect(await screen.findByText("logo.png")).toBeInTheDocument();
-    expect(uploadCreateFlowFile).toHaveBeenCalledWith(
-      expect.any(File),
-      "communityAvatar",
-    );
-    expect(storePendingCommunityAvatarFile).not.toHaveBeenCalled();
-  });
-
-  it("keeps the logo in the draft when its picture cannot load", async () => {
-    const url = "/api/uploads/11111111-1111-4111-8111-111111111111";
-    vi.mocked(uploadCreateFlowFile).mockResolvedValue({
-      url,
-      id: "11111111-1111-4111-8111-111111111111",
-      mimeType: "image/png",
-      byteLength: pngBytes.byteLength,
-    });
     render(
       <>
         <CommunityUploadScreen />
         <LogoInState />
       </>,
     );
-    await act(async () => {
-      fireEvent.change(fileInput(), {
-        target: {
-          files: [new File([pngBytes], "logo.png", { type: "image/png" })],
-        },
-      });
-    });
-    const picture = await screen.findByRole("img", { name: copy.previewAlt });
-    await waitFor(() => expect(picture).toHaveAttribute("src", url));
-    fireEvent.error(picture);
+    fireEvent.change(fileInput(), { target: { files: [logoFile()] } });
+    expect(
+      await screen.findByRole("img", { name: copy.previewAlt }),
+    ).toHaveAttribute("src", "blob:pending-avatar");
+
+    await act(async () => finish());
+    expect(await shownName(copy.replace)).toBeInTheDocument();
+    expect(await shownName(copy.remove)).toBeInTheDocument();
+    expect(screen.getByText(copy.added)).toHaveAttribute("role", "status");
+    expect(document.querySelector("output")).toHaveTextContent(
+      "/api/uploads/guest-logologo.png",
+    );
+    expect(screen.queryByText("logo.png")).not.toBeInTheDocument();
+    expect(uploadCreateFlowFile).toHaveBeenCalledWith(
+      expect.any(File),
+      "communityAvatar",
+      expect.anything(),
+    );
+    expect(storePendingCommunityAvatarFile).not.toHaveBeenCalled();
+  });
+
+  it("keeps the logo in the draft when its picture cannot load", async () => {
+    vi.mocked(uploadCreateFlowFile).mockResolvedValue(stored);
+    render(
+      <>
+        <CommunityUploadScreen />
+        <LogoInState />
+      </>,
+    );
+    fireEvent.change(fileInput(), { target: { files: [logoFile()] } });
+    await shownName(copy.replace);
+    fireEvent.error(screen.getByRole("img", { name: copy.previewAlt }));
+
+    expect(await shownName(copy.upload)).toBeInTheDocument();
     expect(screen.queryByRole("img", { name: copy.previewAlt })).toBeNull();
-    expect(document.querySelector("output")).toHaveTextContent(url);
+    expect(document.querySelector("output")).toHaveTextContent(stored.url);
   });
 
-  it("rejects an empty file with a clear error and does not stage it", async () => {
-    vi.mocked(uploadCreateFlowFile).mockRejectedValue(
-      new CreateFlowUploadValidationError("empty"),
+  it("asks for a deleted logo again, leaves the draft alone, and takes a new one", async () => {
+    const old = `/api/uploads/${stored.id}`;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (path: string) =>
+        path === old
+          ? new Response(null, { status: 404 })
+          : Response.json({ user: null }),
+      ),
     );
-    render(<CommunityUploadScreen />);
-    await screen.findByRole("heading", { name: copy.title });
-
-    fireEvent.change(fileInput(), {
-      target: { files: [new File([], "empty.png", { type: "image/png" })] },
-    });
-
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      uploadErrors.empty,
+    vi.mocked(uploadCreateFlowFile).mockResolvedValue(stored);
+    render(
+      <>
+        <StartWithLogo url={old} />
+        <CommunityUploadScreen />
+        <LogoInState />
+      </>,
     );
-    expect(storePendingCommunityAvatarFile).not.toHaveBeenCalled();
+    expect(
+      await screen.findByText(copy.gone, { selector: "[role=status]" }),
+    ).toBeInTheDocument();
+    expect(await shownName(copy.upload)).toBeInTheDocument();
+    expect(screen.queryByRole("img", { name: copy.previewAlt })).toBeNull();
+    expect(document.querySelector("output")).toHaveTextContent(`${old}oak.png`);
+
+    fireEvent.change(fileInput(), { target: { files: [logoFile()] } });
+    expect(await shownName(copy.replace)).toBeInTheDocument();
+    expect(screen.queryByText(copy.gone)).not.toBeInTheDocument();
+    expect(document.querySelector("output")).toHaveTextContent(stored.url);
   });
 
-  it("rejects a text file renamed as PNG", async () => {
-    vi.mocked(uploadCreateFlowFile).mockRejectedValue(
-      new CreateFlowUploadValidationError("invalidType"),
-    );
+  it.each([
+    ["an empty file", new File([], "empty.png", { type: "image/png" })],
+    [
+      "a text file with a picture's name",
+      new File(["hello"], "photo.png", { type: "image/png" }),
+    ],
+    [
+      "an SVG",
+      new File(
+        ['<svg xmlns="http://www.w3.org/2000/svg"></svg>'],
+        "photo.png",
+        { type: "image/png" },
+      ),
+    ],
+  ])("says that %s cannot be used, and sends nothing", async (_what, file) => {
     render(<CommunityUploadScreen />);
-    await screen.findByRole("heading", { name: copy.title });
-
-    fireEvent.change(fileInput(), {
-      target: {
-        files: [new File(["hello"], "photo.png", { type: "image/png" })],
-      },
-    });
-
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      "That file type is not supported. Use a JPG, PNG, WebP or GIF.",
-    );
-    expect(storePendingCommunityAvatarFile).not.toHaveBeenCalled();
-  });
-
-  it("rejects SVG uploads", async () => {
-    vi.mocked(uploadCreateFlowFile).mockRejectedValue(
-      new CreateFlowUploadValidationError("svg"),
-    );
-    render(<CommunityUploadScreen />);
-    await screen.findByRole("heading", { name: copy.title });
-
-    fireEvent.change(fileInput(), {
-      target: {
-        files: [
-          new File(
-            ['<svg xmlns="http://www.w3.org/2000/svg"></svg>'],
-            "photo.png",
-            { type: "image/png" },
-          ),
-        ],
-      },
-    });
-
-    expect(await screen.findByRole("alert")).toHaveTextContent(uploadErrors.svg);
+    fireEvent.change(fileInput(), { target: { files: [file] } });
+    expect(
+      await screen.findByText(copy.invalidType, { selector: "[role=status]" }),
+    ).toBeInTheDocument();
+    expect(uploadCreateFlowFile).not.toHaveBeenCalled();
     expect(storePendingCommunityAvatarFile).not.toHaveBeenCalled();
   });
 
@@ -355,8 +341,7 @@ describe("CommunityUploadScreen", () => {
         await act(async () => end());
 
         expect(screen.queryByRole("img", { name: copy.previewAlt })).toBeNull();
-        expect(screen.queryByRole("alert")).not.toBeInTheDocument();
-        expect(screen.queryByText(copy.uploadingLabel)).toBeNull();
+        expect(document.querySelector("[role=status]")).toBeEmptyDOMElement();
         expect(document.querySelector("output")).toHaveTextContent(/^$/);
       },
     );

@@ -13,6 +13,8 @@ export function CreateModalBodyView({
   titleId,
   header,
   children,
+  section,
+  fadesIn,
   hasMore,
   scrolls,
   endRef,
@@ -30,14 +32,18 @@ export function CreateModalBodyView({
       />
     ) : null);
 
+  const fade = fadesIn ? "motion-fade" : "";
+
   return (
     <div
+      data-dialog-body
       className={`peer/body relative flex min-h-0 flex-1 flex-col last:pb-4 md:last:pb-5 group-data-short/dialog:shrink-0 group-data-short/dialog:basis-auto ${TEXT_WIDTHS}`}
       data-more={hasMore ? "" : undefined}
     >
       {heading ? (
         <div
-          className={`shrink-0 px-5 pt-6 md:px-6 [&_h1]:outline-none ${children ? "pb-5" : "pb-1"}`}
+          key={`heading-${section}`}
+          className={`${fade} shrink-0 px-5 pt-6 md:px-6 [&_h1]:outline-none ${children ? "pb-5" : "pb-1"}`}
         >
           {heading}
         </div>
@@ -47,7 +53,8 @@ export function CreateModalBodyView({
         // would otherwise cut off. It takes focus while it scrolls, so the arrow
         // keys reach text that no field or button brings into view.
         <div
-          className="scrollbar-design flex min-h-0 flex-1 flex-col overflow-x-clip overflow-y-auto px-5 py-1 outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--color-border-invert-primary)] group-data-short/dialog:shrink-0 group-data-short/dialog:basis-auto group-data-short/dialog:overflow-visible md:px-6"
+          key={`content-${section}`}
+          className={`${fade} scrollbar-design flex min-h-0 flex-1 flex-col overflow-x-clip overflow-y-auto px-5 py-1 outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--color-border-invert-primary)] group-data-short/dialog:shrink-0 group-data-short/dialog:basis-auto group-data-short/dialog:overflow-visible md:px-6`}
           {...(scrolls
             ? { tabIndex: 0, role: "group", "aria-labelledby": titleId }
             : {})}

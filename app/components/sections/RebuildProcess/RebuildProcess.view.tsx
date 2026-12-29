@@ -10,16 +10,14 @@ function RebuildProcessView({ heading, body }: RebuildProcessViewProps) {
       className="border-b border-white bg-black"
       aria-labelledby="about-rebuild-heading"
     >
-      <div className="page-container section-space flex flex-col gap-6 lg:grid lg:grid-cols-12">
+      <div className="page-container section-space flex flex-col gap-6 lg:grid lg:grid-cols-12 lg:items-baseline">
         <h2
           id="about-rebuild-heading"
-          className="font-bricolage-grotesque text-heading-l text-[var(--color-content-default-primary)] lg:col-span-4"
+          className="section-title text-[var(--color-content-default-primary)] lg:col-span-4"
         >
           {heading}
         </h2>
-        <p className="font-inter text-paragraph-l text-[#8e8e93] lg:col-span-8 lg:text-paragraph-xl">
-          {body}
-        </p>
+        <p className="body-text text-[#8e8e93] lg:col-span-8">{body}</p>
       </div>
     </section>
   );

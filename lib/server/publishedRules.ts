@@ -78,7 +78,7 @@ const RULE_ACCESS_SELECT = {
   user: { select: { email: true } },
 } as const;
 
-function toAgreement(row: {
+export function toAgreement(row: {
   agreementRecordedAt: Date | null;
   agreementDate: string | null;
   agreementHow: string | null;
@@ -103,7 +103,9 @@ function toPublicRule(row: {
     id: row.id,
     title: row.title,
     summary: row.summary,
-    document: withoutExtraSections(withoutPickedPlace(row.document)),
+    document: withoutHowToSuggestChanges(
+      withoutExtraSections(withoutPickedPlace(row.document)),
+    ),
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
     isListed: isListedPublishedRule({ visibility: row.visibility }),
@@ -114,7 +116,9 @@ function toPublicRule(row: {
 function documentForReader<T>(document: T): T {
   return withoutTypeAndPlace(
     withoutExtraSections(
-      withoutPickedPlace(withoutLibraryWordingRecord(document)),
+      withoutPickedPlace(
+        withoutLibraryWordingRecord(withoutHowToSuggestChanges(document)),
+      ),
     ),
   );
 }
@@ -150,17 +154,11 @@ async function resolveAccessForRow(opts: {
     access.holdsGuestClaim && row.userId == null;
   const viewerIsOwner = signedInOwner || guestStillHoldsUnclaimedRule;
   return {
-    // Only the owner edits and republishes, which is all the record is for. How
-    // to suggest a change is for the people invited, who read at /invite.
+    // Only the owner edits and republishes, which is all the record is for.
     rule: toPublicRule(
       viewerIsOwner
         ? row
-        : {
-            ...row,
-            document: withoutHowToSuggestChanges(
-              documentForReader(row.document),
-            ),
-          },
+        : { ...row, document: documentForReader(row.document) },
     ),
     viewerIsOwner,
     viewerIsInvited:
@@ -264,6 +262,8 @@ type OwnedOrInvitedRuleListItem = OwnerPublishedRuleListItem & {
   logoUrl: string | null;
   /** `null` for a Rule finished before colors were saved. */
   surfaceColor: string | null;
+  /** On owned Rules only: a reader is not told who else was invited. */
+  hasInvitedPeople?: boolean;
 };
 
 const PROFILE_RULE_SELECT = {
@@ -337,9 +337,15 @@ export async function listPublishedRulesForUser(
       where: { userId },
       orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
       take: clamped,
-      select: PROFILE_RULE_SELECT,
+      select: {
+        ...PROFILE_RULE_SELECT,
+        _count: { select: { stakeholders: true } },
+      },
     });
-    return rows.map(withLogoAndColor);
+    return rows.map(({ _count, ...row }) => ({
+      ...withLogoAndColor(row),
+      hasInvitedPeople: _count.stakeholders > 0,
+    }));
   } catch {
     return null;
   }

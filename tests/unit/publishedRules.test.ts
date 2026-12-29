@@ -462,7 +462,9 @@ describe("listProfileRulesForUser", () => {
       createdAt: new Date("2026-09-01T00:00:00.000Z"),
       updatedAt: new Date("2026-11-02T00:00:00.000Z"),
     };
-    findManyMock.mockResolvedValueOnce([owned]);
+    findManyMock.mockResolvedValueOnce([
+      { ...owned, _count: { stakeholders: 2 } },
+    ]);
     stakeholderFindManyMock.mockResolvedValueOnce([{ rule: invited }]);
 
     const listed = await listProfileRulesForUser("user-1", 50);
@@ -474,7 +476,13 @@ describe("listProfileRulesForUser", () => {
     );
     expect(listed).toEqual([
       { ...invited, role: "stakeholder", logoUrl: null, surfaceColor: null },
-      { ...owned, role: "owner", logoUrl: null, surfaceColor: null },
+      {
+        ...owned,
+        role: "owner",
+        hasInvitedPeople: true,
+        logoUrl: null,
+        surfaceColor: null,
+      },
     ]);
   });
 
@@ -488,7 +496,9 @@ describe("listProfileRulesForUser", () => {
         createdAt: new Date("2026-10-01T00:00:00.000Z"),
         updatedAt: new Date("2026-11-01T00:00:00.000Z"),
       }));
-    findManyMock.mockResolvedValueOnce(many("owned"));
+    findManyMock.mockResolvedValueOnce(
+      many("owned").map((rule) => ({ ...rule, _count: { stakeholders: 0 } })),
+    );
     stakeholderFindManyMock.mockResolvedValueOnce(
       many("invited").map((rule) => ({ rule })),
     );
@@ -509,11 +519,21 @@ describe("listProfileRulesForUser", () => {
       createdAt: new Date("2026-10-01T00:00:00.000Z"),
       updatedAt: new Date("2026-11-01T00:00:00.000Z"),
     };
-    findManyMock.mockResolvedValueOnce([owned]);
+    findManyMock.mockResolvedValueOnce([
+      { ...owned, _count: { stakeholders: 0 } },
+    ]);
     stakeholderFindManyMock.mockResolvedValueOnce([{ rule: owned }]);
 
     const listed = await listProfileRulesForUser("user-1", 50);
-    expect(listed).toEqual([{ ...owned, role: "owner", logoUrl: null, surfaceColor: null }]);
+    expect(listed).toEqual([
+      {
+        ...owned,
+        role: "owner",
+        hasInvitedPeople: false,
+        logoUrl: null,
+        surfaceColor: null,
+      },
+    ]);
   });
 
   it("hands over the logo address and color and nothing else from the document", async () => {
@@ -526,18 +546,22 @@ describe("listProfileRulesForUser", () => {
       updatedAt: new Date("2026-11-01T00:00:00.000Z"),
       document,
     });
+    const owned = (id: string, document: unknown) => ({
+      ...rule(id, document),
+      _count: { stakeholders: 0 },
+    });
     findManyMock.mockResolvedValueOnce([
-      rule("owned-logo", {
+      owned("owned-logo", {
         communityAvatarUrl: " /api/uploads/owned ",
         surfaceColor: "hsl(72, 92%, 89%)",
         sections: [{ categoryName: "Private wording" }],
       }),
-      rule("owned-blank", {
+      owned("owned-blank", {
         communityAvatarUrl: "  ",
         surfaceColor: "url(https://example.org/x)",
       }),
-      rule("owned-not-text", { communityAvatarUrl: 7 }),
-      rule("owned-no-document", null),
+      owned("owned-not-text", { communityAvatarUrl: 7 }),
+      owned("owned-no-document", null),
     ]);
     stakeholderFindManyMock.mockResolvedValueOnce([
       {
@@ -565,6 +589,7 @@ describe("listProfileRulesForUser", () => {
     for (const item of listed ?? []) {
       expect(Object.keys(item).sort()).toEqual([
         "createdAt",
+        ...(item.role === "owner" ? ["hasInvitedPeople"] : []),
         "id",
         "logoUrl",
         "role",
@@ -621,16 +646,16 @@ describe("getAcceptedStakeholderInviteView", () => {
   });
 });
 
-describe("how to suggest changes", () => {
+describe("the words an older version stored for changes", () => {
   const document = { sections: [], howToSuggestChanges: "Email Maya" };
 
   beforeEach(() => isDatabaseConfiguredMock.mockReturnValue(true));
 
   it.each([
-    ["user-1", document],
-    ["user-2", { sections: [] }],
-    [null, { sections: [] }],
-  ])("reaches the owner and no public reader: %s", async (id, expected) => {
+    ["the owner", "user-1"],
+    ["another person", "user-2"],
+    ["a logged-out reader", null],
+  ])("do not reach %s", async (_who, id) => {
     findUniqueMock.mockResolvedValueOnce(
       row({ document, visibility: RULE_VISIBILITY.public_and_featured }),
     );
@@ -640,10 +665,10 @@ describe("how to suggest changes", () => {
       viaShareSlug: false,
       requestPath: "/api/rules/owned-1",
     });
-    expect(resolved?.rule.document).toEqual(expected);
+    expect(resolved?.rule.document).toEqual({ sections: [] });
   });
 
-  it("reaches an invited reader", async () => {
+  it("do not reach an invited reader", async () => {
     stakeholderFindFirstMock.mockResolvedValueOnce({
       invitedBy: null,
       rule: row({ document }),
@@ -652,7 +677,7 @@ describe("how to suggest changes", () => {
       userId: "user-2",
       ruleId: "owned-1",
     });
-    expect(view?.document).toEqual(document);
+    expect(view?.document).toEqual({ sections: [] });
   });
 });
 

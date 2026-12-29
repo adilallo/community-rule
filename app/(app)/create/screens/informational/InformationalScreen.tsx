@@ -149,8 +149,8 @@ export function InformationalScreen() {
   ];
 
   return (
-    <CreateFlowStepShell className="max-md:grow py-[var(--space-800)] md:my-auto md:pb-[var(--space-400)]">
-      <div className="page-measure flex flex-col items-center max-md:grow gap-[var(--space-800)]">
+    <CreateFlowStepShell titleStart="highFromLg">
+      <div className="page-measure flex flex-col items-center gap-[var(--space-800)]">
         <CreateFlowHeaderLockup
           title={(hasDraft && shown.title?.trim()) || copy.title}
           description={
@@ -161,10 +161,10 @@ export function InformationalScreen() {
                 : copy.draftInBrowser
           }
           justification="left"
-          className="[&>p]:text-medium-paragraph [&>p]:max-w-[534px]!"
+          className="!pt-0 [&>p]:max-w-[534px]!"
         />
         <div
-          className={`mt-auto w-full ${
+          className={`w-full ${
             hasDraft
               ? "md:[&_li:first-child_p]:max-w-[440px] lg:[&_li:first-child_p]:max-w-[384px]"
               : ""
@@ -191,7 +191,7 @@ export function InformationalScreen() {
           </div>
         ) : kit ? (
           <div
-            className="flex w-full flex-col items-start gap-3 [--link-line:var(--text-medium-paragraph--line-height)] [--link-text:var(--text-medium-paragraph)] border-t border-[var(--color-border-default-tertiary)] pt-5 md:pt-6"
+            className="flex w-full flex-col items-start gap-3 [--link-line:var(--text-small-paragraph--line-height)] [--link-text:var(--text-small-paragraph)] border-t border-[var(--color-border-default-tertiary)] pt-5 md:pt-6"
             data-figma-node="25849:15228"
           >
             <p className="w-full measure-medium text-medium-paragraph text-[var(--color-content-default-tertiary)]">

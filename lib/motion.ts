@@ -15,6 +15,12 @@ export const COPIED_MS = 3000;
 /** How long a plain toast stays. A reading time, so reduced motion keeps it. */
 export const TOAST_MS = 8000;
 
+/**
+ * How long a second tap may follow the first and still belong to it. Reduced
+ * motion keeps it, because nobody taps faster for it.
+ */
+export const DOUBLE_TAP_MS = 350;
+
 export function prefersReducedMotion(): boolean {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
@@ -35,6 +41,18 @@ export function afterMotion(
   }
   const timer = window.setTimeout(callback, MOTION_MS[time]);
   return () => window.clearTimeout(timer);
+}
+
+/**
+ * Plays an arriving motion, such as `motion-fade`, on something that is already
+ * on the page. A class that is only left on it plays once.
+ */
+export function playMotion(element: Element | null, motionClass: string): void {
+  if (!element) return;
+  element.classList.remove(motionClass);
+  // Without a layout in between, the browser does not start it again.
+  element.getBoundingClientRect();
+  element.classList.add(motionClass);
 }
 
 /** `--ease-arrive`: the height of `cubic-bezier(0, 0, .2, 1)` at `progress`. */

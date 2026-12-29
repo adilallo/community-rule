@@ -51,7 +51,7 @@ export const listEntrySizeLayout: Record<ListSize, RowLayout> = {
     shell: `${rowShellBase} min-h-16 gap-[var(--space-200)] py-[var(--space-300)]`,
     textCol: "flex min-w-0 flex-1 flex-col items-start justify-center",
     title:
-      "min-w-0 flex-1 text-large-label text-[var(--color-content-default-primary)]",
+      "min-w-0 flex-1 text-medium-label text-[var(--color-content-default-primary)]",
     description:
       "w-full text-medium-paragraph text-[var(--color-content-default-secondary)]",
     rowFigma: FIGMA_LIST_ENTRY_ROW.m,

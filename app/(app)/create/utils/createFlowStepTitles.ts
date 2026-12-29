@@ -12,6 +12,7 @@ export const CREATE_FLOW_STEP_TITLES: Record<CreateFlowStep, string> = {
   "community-name": community.communityName.title,
   "community-structure": community.communityStructure.header.title,
   "community-context": community.communityContext.title,
+  "community-place": community.communityPlace.title,
   "community-size": community.communitySize.header.title,
   "setup-questions": community.setupQuestions.title,
   "community-upload": community.communityUpload.title,

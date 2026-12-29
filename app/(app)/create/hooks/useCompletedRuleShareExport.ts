@@ -115,7 +115,6 @@ export function useCompletedRuleShareExport({
       key: "completedShareCopied",
       status: "positive",
       title: t("shareLinkCopiedTitle"),
-      description: t("shareLinkCopiedDescription"),
     });
   }, [setActionBanner, t]);
 

@@ -18,6 +18,7 @@ import {
   matchCoreValues,
 } from "../../../../../lib/create/coreValueSearch";
 import { useCreateFlow } from "../../context/CreateFlowContext";
+import { useShownAfterDialog } from "../../hooks/useShownAfterDialog";
 import { parseReviewReturnSearchParam } from "../../utils/flowSteps";
 import { CreateFlowHeaderLockup } from "../../components/CreateFlowHeaderLockup";
 import { CreateFlowTwoColumnSelectShell } from "../../components/CreateFlowTwoColumnSelectShell";
@@ -139,31 +140,34 @@ export function CoreValuesSelectScreen() {
       if (!findChip(id)) closeField();
     },
   });
+  const shownOptions = useShownAfterDialog(coreValueOptions, isOpen);
 
   // No dependencies: the new chip is there only once the draft has it.
   useEffect(() => {
-    if (!focusAfterRef.current || isOpen) return;
+    if (!focusAfterRef.current || shownOptions !== coreValueOptions) return;
     findChip(focusAfterRef.current)?.focus();
     focusAfterRef.current = null;
   });
 
-  const pickedCount = coreValueOptions.filter(
-    (option) => option.state === "selected",
-  ).length;
-  const atSelectionLimit = pickedCount >= MAX_SELECTED_CORE_VALUES;
+  const countPicked = (options: typeof coreValueOptions) =>
+    options.filter((option) => option.state === "selected").length;
+  const pickedCount = countPicked(shownOptions);
+  // The sixth counts at once, or a quick press could open a seventh.
+  const atSelectionLimit =
+    countPicked(coreValueOptions) >= MAX_SELECTED_CORE_VALUES;
   const { isRestDim, isCountBright, onPressWhenFull } = useFullPicks(
-    atSelectionLimit,
+    pickedCount >= MAX_SELECTED_CORE_VALUES,
     cv.tools.limitReached,
   );
   const visibleOptions =
     field === "search"
-      ? matchCoreValues(coreValueOptions, fieldText)
-      : coreValueOptions;
+      ? matchCoreValues(shownOptions, fieldText)
+      : shownOptions;
   const typedName = fieldText.trim().replace(/\s+/g, " ");
   const canAddTyped =
     field === "search" &&
     typedName !== "" &&
-    !findCoreValueByName(coreValueOptions, typedName);
+    !findCoreValueByName(shownOptions, typedName);
 
   const openOption = (option: ChipOption) => {
     setRemovedId(null);
@@ -187,9 +191,8 @@ export function CoreValuesSelectScreen() {
   return (
     <>
     <CreateFlowTwoColumnSelectShell
-      lgVerticalAlign="center-heading"
-      centeredBelowLg
-      titleSpace="values"
+      lgVerticalAlign="start"
+      hasWideGap
       header={
         <CreateFlowHeaderLockup
           title={cv.header.title}

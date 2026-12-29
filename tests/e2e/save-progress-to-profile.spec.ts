@@ -1,8 +1,9 @@
 import { test, expect, type Page } from "@playwright/test";
+import common from "../../messages/en/common.json";
 import communitySave from "../../messages/en/create/community/communitySave.json";
 import draftQuestion from "../../messages/en/components/draftQuestion.json";
 import topNav from "../../messages/en/create/topNav.json";
-import upload from "../../messages/en/create/upload.json";
+import upload from "../../messages/en/components/logoUpload.json";
 import loginCopy from "../../messages/en/pages/login.json";
 import profileCopy from "../../messages/en/pages/profile.json";
 import { confirmLink, readLinkFor, serverLog } from "./helpers";
@@ -343,7 +344,7 @@ test.describe("Emailed links to Profile", () => {
       buffer: Buffer.from(ONE_PIXEL_PNG, "base64"),
     });
     const reason = page
-      .getByText(upload.errors.generic)
+      .getByText(upload.failed)
       .filter({ visible: true })
       .first();
     await expect(reason).toBeVisible();
@@ -532,10 +533,21 @@ test.describe("Emailed links to Profile", () => {
           name: draftQuestion.loginLink.title,
         });
         const buttons = dialog.getByRole("button");
-        await expect(buttons).toHaveText([
-          draftQuestion.keep,
-          draftQuestion.loginLink.proceed,
-        ]);
+        const words = [draftQuestion.keep, draftQuestion.loginLink.proceed];
+        await expect(buttons).toHaveCount(words.length);
+        for (const [index, word] of words.entries()) {
+          const button = buttons.nth(index);
+          await expect(button).toHaveAccessibleName(word);
+          await expect(button.getByText(word, { exact: true })).toHaveCSS(
+            "opacity",
+            "1",
+          );
+          const opening = button.getByText(common.buttons.opening, {
+            exact: true,
+          });
+          await expect(opening).toHaveCSS("opacity", "0");
+          await expect(opening).toHaveAttribute("aria-hidden", "true");
+        }
         await expect(buttons.first()).toBeFocused();
         for (const width of [320, 390, 639, 640, 1280]) {
           const height = 800;

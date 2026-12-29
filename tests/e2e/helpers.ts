@@ -65,32 +65,42 @@ export async function goBackInDialog(page: Page) {
  * in the same frame, which nobody sees. An intersection observer measures as
  * the last step before the paint.
  *
+ * @param mayBeMissing Leaves out frames without the element. Otherwise one such
+ * frame makes the returned function throw.
  * @returns A function that waits half a second more and gives every top.
  */
 export async function recordPaintedTops(
   page: Page,
   selector: string,
+  { mayBeMissing = false } = {},
 ): Promise<() => Promise<number[]>> {
   const recorder = await page.evaluateHandle((target) => {
-    const tops: number[] = [];
-    let frame = 0;
+    const record = { tops: [] as number[], missing: 0, stop: () => {} };
     const onFrame = () => {
+      const element = document.querySelector(target);
       const beforePaint = new IntersectionObserver(([entry]) => {
-        tops.push(entry!.boundingClientRect.top);
+        record.tops.push(entry!.boundingClientRect.top);
         beforePaint.disconnect();
       });
-      beforePaint.observe(document.querySelector(target)!);
-      frame = requestAnimationFrame(onFrame);
+      if (element) beforePaint.observe(element);
+      else record.missing += 1;
+      const frame = requestAnimationFrame(onFrame);
+      record.stop = () => cancelAnimationFrame(frame);
     };
     onFrame();
-    return { tops, stop: () => cancelAnimationFrame(frame) };
+    return record;
   }, selector);
-  return () =>
-    recorder.evaluate(async ({ tops, stop }) => {
+  return async () => {
+    const { tops, missing } = await recorder.evaluate(async (record) => {
       await new Promise((done) => setTimeout(done, 500));
-      stop();
-      return tops;
+      record.stop();
+      return { tops: record.tops, missing: record.missing };
     });
+    if (missing > 0 && !mayBeMissing) {
+      throw new Error(`"${selector}" was missing in ${missing} frames`);
+    }
+    return tops;
+  };
 }
 
 /** The server log of a local run with no mail server, where the links are written. */
@@ -167,3 +177,20 @@ export const stageLogo = (page: Page) =>
       }),
     ONE_PIXEL_PNG,
   );
+
+/** Where the letters of an element's first line stand, from the top of the screen. */
+export const baseline = (locator: Locator) =>
+  locator.evaluate((el) => {
+    const mark = document.createElement("span");
+    mark.style.cssText = "display:inline-block;width:0;height:0";
+    const text = document
+      .createTreeWalker(el, NodeFilter.SHOW_TEXT)
+      .nextNode() as Text;
+    // In a flex parent the mark alone would be placed as an item of its own.
+    const line = document.createElement("span");
+    text.replaceWith(line);
+    line.append(mark, text);
+    const { bottom } = mark.getBoundingClientRect();
+    line.replaceWith(text);
+    return bottom;
+  });

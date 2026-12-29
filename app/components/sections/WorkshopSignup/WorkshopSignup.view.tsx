@@ -76,11 +76,11 @@ function WorkshopSignupView({
             <h2
               id={WORKSHOP_SIGNUP_ANCHOR_ID}
               tabIndex={-1}
-              className="scroll-mt-6 font-bricolage-grotesque text-x-large-heading wrap-anywhere outline-none"
+              className="section-title scroll-mt-6 wrap-anywhere outline-none"
             >
               {copy.title}
             </h2>
-            <p className="text-medium-paragraph text-[var(--color-content-default-tertiary)] lg:text-[var(--color-content-default-primary)]">
+            <p className="body-text text-[var(--color-content-default-tertiary)] lg:text-[var(--color-content-default-primary)]">
               {copy.intro}
             </p>
           </div>
@@ -155,7 +155,7 @@ function WorkshopSignupView({
                 </div>
 
                 <fieldset className="flex flex-col gap-6">
-                  <legend className="mb-[var(--space-400)] text-small-label text-[var(--color-content-default-tertiary)]">
+                  <legend className="mb-[var(--space-400)] text-medium-label text-[var(--color-content-default-tertiary)]">
                     {copy.sections.takeOn}
                   </legend>
                   <div
@@ -267,7 +267,7 @@ function WorkshopSignupView({
                 </fieldset>
 
                 <fieldset className="flex flex-col gap-6">
-                  <legend className="mb-[var(--space-400)] text-small-label text-[var(--color-content-default-tertiary)]">
+                  <legend className="mb-[var(--space-400)] text-medium-label text-[var(--color-content-default-tertiary)]">
                     {copy.sections.organization}
                   </legend>
                   <Field
@@ -314,7 +314,7 @@ function WorkshopSignupView({
                 </fieldset>
 
                 <fieldset className="flex flex-col gap-6">
-                  <legend className="mb-[var(--space-400)] text-small-label text-[var(--color-content-default-tertiary)]">
+                  <legend className="mb-[var(--space-400)] text-medium-label text-[var(--color-content-default-tertiary)]">
                     {copy.sections.aboutYou}
                   </legend>
                   <Field
@@ -393,7 +393,7 @@ function WorkshopSignupView({
                 <p className="text-medium-label text-[var(--color-content-default-primary)]">
                   {item.q}
                 </p>
-                <p className="text-small-paragraph text-[var(--color-content-default-tertiary)]">
+                <p className="body-text text-[var(--color-content-default-tertiary)]">
                   {(!hasKit && item.aWithoutKit) || item.a}
                 </p>
               </div>
@@ -403,7 +403,7 @@ function WorkshopSignupView({
                 <p className="text-medium-label text-[var(--color-content-default-primary)]">
                   {copy.side.volunteerTitle}
                 </p>
-                <p className="text-small-paragraph text-[var(--color-content-default-tertiary)]">
+                <p className="body-text text-[var(--color-content-default-tertiary)]">
                   {copy.side.volunteerBodyBefore}
                   {copy.side.volunteerLink ? (
                     <a href={copy.side.kitHref} className="underline focus-visible:rounded-[var(--radius-100)] focus-visible:outline-none focus-visible:shadow-[var(--shadow-focus-default)]">
@@ -430,16 +430,16 @@ function WorkshopSignupView({
             <ol className="flex flex-col gap-4">
               {copy.side.steps.map((step, index) => (
                 <li key={step} className="flex items-baseline gap-3">
-                  <span className="w-2.5 shrink-0 text-small-label text-[var(--color-content-default-brand-teal)]">
+                  <span className="w-2.5 shrink-0 text-medium-label text-[var(--color-content-default-brand-teal)]">
                     {index + 1}
                   </span>
-                  <span className="text-small-paragraph text-[var(--color-content-default-tertiary)]">
+                  <span className="body-text text-[var(--color-content-default-tertiary)]">
                     {step}
                   </span>
                 </li>
               ))}
             </ol>
-            <p className="border-t border-[var(--color-border-default-secondary)] pt-6 text-x-small-label text-[var(--color-content-default-tertiary)]">
+            <p className="border-t border-[var(--color-border-default-secondary)] pt-6 text-small-paragraph text-[var(--color-content-default-tertiary)]">
               {copy.side.nextCredit}
             </p>
           </div>

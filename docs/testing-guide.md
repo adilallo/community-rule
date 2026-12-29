@@ -71,10 +71,15 @@ shared database.** Use the pre-release command to give them a fresh one.
   the invited Rule.
 - `loginLinkUploadsDatabase` checks who can open a guest's logo once a login
   link carries their draft. It runs the daily cleanup on the whole database.
+- `guestFinishDatabase` checks that a guest's Finish sent twice leaves one
+  Rule with the newest answers, also when an older press arrives last. Presses
+  at the same time wait for each other on a database lock.
 - `uploadCleanupDatabase` checks that the daily cleanup keeps a logo or a
   guest Rule that is saved or claimed while it runs. It also bundles
   `scripts/prune-sessions.ts` and runs it with a temporary upload folder,
   without one, and with a file that cannot be deleted.
+  It deletes a Rule and an account with such a file, and runs
+  `scripts/list-files-without-record.ts`.
   It needs a loopback host, an explicit port and a matching database name.
 - `tests/unit/seedPilotRulesDatabase.test.ts` and
   `tests/unit/seedTeamRuleDatabase.test.ts` rewrite and delete Rules with
@@ -222,6 +227,37 @@ TEST_DATABASE_URL="${FIXTURE_DB:?Set the same disposable database}" \
   SESSION_SECRET="$(cat "${fixture:?Set the private directory}/session-secret")" \
   BASE_URL=http://127.0.0.1:3140 \
   npm run e2e -- tests/e2e/opened-invitation.spec.ts --project=chromium --workers=2
+```
+
+**A login that ended** (`tests/e2e/ended-login.spec.ts`) ends sessions and
+adds Rules. It skips without the server’s disposable database, session secret
+and log. Use the same running server and private directory.
+
+```bash
+TEST_DATABASE_URL="${FIXTURE_DB:?Set the same disposable database}" \
+  SESSION_SECRET="$(cat "${fixture:?Set the private directory}/session-secret")" \
+  E2E_SERVER_LOG="$fixture/server.log" BASE_URL=http://127.0.0.1:3140 \
+  npm run e2e -- tests/e2e/ended-login.spec.ts --project=chromium --workers=2
+```
+
+**A place from the list** (`tests/e2e/community-place.spec.ts`): one test
+adds a place to the server’s own list, picks it and finishes a Rule. It takes
+the place out again and leaves the Rule. It skips without the server’s
+disposable database. Use the same running server in the second terminal.
+
+```bash
+TEST_DATABASE_URL="${FIXTURE_DB:?Set the same disposable database}" \
+  BASE_URL=http://127.0.0.1:3140 \
+  npm run e2e -- tests/e2e/community-place.spec.ts --project=chromium --workers=2
+```
+
+**A room that asks for login links** (`tests/e2e/login-link-room.spec.ts`)
+opens thirty browsers on one network. It skips without the server log.
+
+```bash
+E2E_SERVER_LOG="${fixture:?Set the private directory}/server.log" \
+  BASE_URL=http://127.0.0.1:3140 \
+  npm run e2e -- tests/e2e/login-link-room.spec.ts --project=chromium --workers=2
 ```
 
 Stop the server with Ctrl+C. Delete the private directory including the

@@ -13,6 +13,7 @@
 import dynamic from "next/dynamic";
 import type { ReactNode } from "react";
 import type { CreateFlowStep } from "../types";
+import { CommunityPlaceStep } from "../components/CommunityPlaceStep";
 import { InformationalScreen } from "./informational/InformationalScreen";
 import { CreateFlowTextFieldScreen } from "./text/CreateFlowTextFieldScreen";
 import { CommunitySizeSelectScreen } from "./select/CommunitySizeSelectScreen";
@@ -72,6 +73,7 @@ export function renderCreateFlowScreen(screenId: CreateFlowStep): ReactNode {
           stateField="title"
           maxLength={48}
           required
+          hasFieldHint
           autoFocus
         />
       );
@@ -85,10 +87,11 @@ export function renderCreateFlowScreen(screenId: CreateFlowStep): ReactNode {
           maxLength={200}
           mainAlign="center"
           multiline
-          locationField
           autoFocus
         />
       );
+    case "community-place":
+      return <CommunityPlaceStep />;
     case "community-size":
       return <CommunitySizeSelectScreen />;
     case "setup-questions":

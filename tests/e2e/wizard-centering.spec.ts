@@ -1,7 +1,10 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { recordPaintedTops } from "./helpers";
+import { baseline, recordPaintedTops } from "./helpers";
 
-/** What is centered beside what on the community steps. */
+/**
+ * What stands beside and under the title on the community and values steps. The
+ * height of the title itself is in `create-title-heights`.
+ */
 async function open(
   page: Page,
   step: string,
@@ -48,35 +51,39 @@ const FULL_CARD = {
 
 async function edges(locator: Locator) {
   const box = (await locator.boundingBox())!;
-  return { top: box.y, middle: box.y + box.height / 2 };
+  return {
+    top: box.y,
+    middle: box.y + box.height / 2,
+    height: box.height,
+  };
 }
 
-const heading = (page: Page) => page.locator("main .title-column");
-const card = (page: Page) => page.locator("main .title-column + div");
+const heading = (page: Page) => page.getByRole("heading", { level: 1 });
+/** The title with the lines under it. */
+const lockup = (page: Page) => page.locator("main .title-column");
+const card = (page: Page) => page.locator("main article");
 
 for (const [width, height] of [
   [1024, 768],
   [1280, 800],
   [1920, 1080],
 ]) {
-  test(`the community card and its heading sit in the middle at ${width}`, async ({
+  test(`the community card sits in the middle at ${width}`, async ({
     page,
   }) => {
     await open(page, "review", width, height);
     const { middle } = await edges(page.getByRole("main"));
-    for (const part of [heading(page), card(page)])
-      expect(Math.abs((await edges(part)).middle - middle)).toBeLessThan(1);
+    expect(Math.abs((await edges(card(page))).middle - middle)).toBeLessThan(1);
   });
 }
 
 for (const height of [540, 460]) {
-  test(`both start at the top when the card does not fit in ${height}`, async ({
+  test(`a card that does not fit in ${height} starts at the top`, async ({
     page,
   }) => {
     await open(page, "review", 1280, height);
     const { top } = await edges(page.getByRole("main"));
-    for (const part of [heading(page), card(page)])
-      expect(Math.round((await edges(part)).top - top)).toBe(18);
+    expect(Math.round((await edges(card(page))).top - top)).toBe(43);
   });
 }
 
@@ -113,82 +120,86 @@ for (const [width, height, scrolls] of [
   [1920, 1080, false],
   [1280, 560, true],
 ] as const) {
-  test(`the values title stays in the middle at ${width} by ${height}`, async ({
+  test(`the values title stays where it is at ${width} by ${height}`, async ({
     page,
   }) => {
     await open(page, "core-values", width, height);
-    const { middle } = await edges(page.getByRole("main"));
-    const expectCentered = async () =>
-      expect(
-        Math.abs((await edges(heading(page))).middle - middle),
-      ).toBeLessThan(1);
-    await expectCentered();
+    const expectStill = async () =>
+      expect(Math.round((await edges(heading(page))).top)).toBe(183);
+    await expectStill();
 
     const scrolled = await values(page).evaluate((el) => {
       el.scrollTop = el.scrollHeight;
       return el.scrollTop;
     });
     if (scrolls) expect(scrolled).toBeGreaterThan(0);
-    await expectCentered();
+    await expectStill();
 
     await button(page, "Search").click();
-    await expectCentered();
+    await expectStill();
     await page.getByRole("searchbox").fill("rest");
     await expect(button(page, "Empathy")).toHaveCount(0);
-    await expectCentered();
+    await expectStill();
     await page.getByRole("searchbox").fill("zzz");
-    await expectCentered();
+    await expectStill();
     await page.keyboard.press("Escape");
     await button(page, "Write a value").click();
-    await expectCentered();
+    await expectStill();
     await page.keyboard.press("Escape");
 
     await button(page, "Empathy").click();
     await button(page, "Add to Rule").click();
     await expect(page.getByText("1 of 6 picked")).toBeVisible();
     await expect(page.getByRole("dialog")).toHaveCount(0);
-    await expectCentered();
+    await expectStill();
   });
 }
 
-/** The heading's first line, and the values with the row above them. */
-async function valuesPlaces(page: Page) {
-  const box = async (locator: Locator) => (await locator.boundingBox())!;
-  const title = await box(page.getByRole("heading", { level: 1 }));
-  const options = await box(values(page).locator("> div"));
-  const main = await box(page.getByRole("main"));
-  return {
-    title: Math.round(title.y),
-    above: title.y - main.y,
-    gap: options.y - (title.y + title.height),
-    below: main.y + main.height - (options.y + options.height),
-  };
+for (const width of [390, 768, 1280]) {
+  test(`each label on the community card stands on the line of its answer at ${width}`, async ({
+    page,
+  }) => {
+    await open(page, "review", width, 900, FULL_CARD);
+    const rows = card(page).getByRole("group");
+    expect(await rows.count()).toBeGreaterThan(2);
+    for (const row of await rows.all()) {
+      const label = row.locator("> p");
+      // On phones the description has no label that shows.
+      if ((await edges(label)).height <= 1) continue;
+      const answer = row.locator("> div button > span, > div p").first();
+      expect(
+        Math.abs((await baseline(label)) - (await baseline(answer))),
+      ).toBeLessThan(1);
+    }
+  });
 }
 
-/** The space above the title's words that is centered with them is 4. */
-const offCenter = ({ above, below }: { above: number; below: number }) =>
-  Math.abs(above - 4 - below);
+/** Where the title is, and the space between it and the values. */
+async function valuesPlaces(page: Page) {
+  const { top } = await edges(heading(page));
+  const words = await edges(lockup(page));
+  const options = await edges(values(page).locator("> div"));
+  return { title: top, gap: options.top - (words.top + words.height) };
+}
 
-for (const [width, height, gap, tooLongAt] of [
-  [390, 844, 24, 93],
-  [639, 1000, 24, null],
-  [640, 900, 32, null],
-  [640, 640, 32, 115],
-  [768, 1024, 32, null],
-  [1023, 768, 32, null],
+for (const [width, height, gap] of [
+  [390, 844, 24],
+  [639, 1000, 24],
+  [640, 900, 32],
+  [640, 640, 32],
+  [768, 1024, 32],
+  [1023, 768, 32],
 ] as const) {
-  test(`the values and their title ${tooLongAt ? `start at ${tooLongAt}` : "sit in the middle"} at ${width} by ${height}`, async ({
+  test(`nothing moves the values or their title at ${width} by ${height}`, async ({
     page,
   }) => {
     await open(page, "core-values", width, height);
     const before = await valuesPlaces(page);
     expect(Math.round(before.gap)).toBe(gap);
-    if (tooLongAt) expect(before.title).toBe(tooLongAt);
-    else expect(offCenter(before)).toBeLessThanOrEqual(1);
 
     const expectStill = async () => {
       const now = await valuesPlaces(page);
-      expect(Math.abs(now.above - before.above)).toBeLessThan(0.1);
+      expect(Math.abs(now.title - before.title)).toBeLessThan(0.1);
       expect(Math.abs(now.gap - before.gap)).toBeLessThan(0.1);
     };
     await button(page, "Search").click();
@@ -211,12 +222,6 @@ for (const [width, height, gap, tooLongAt] of [
     await expectStill();
   });
 }
-
-test("the values title starts at 244 at 768 by 1024", async ({ page }) => {
-  await open(page, "core-values", 768, 1024);
-  const { title } = await valuesPlaces(page);
-  expect(Math.abs(title - 244)).toBeLessThanOrEqual(1);
-});
 
 for (const [width, height] of [
   [768, 1024],
@@ -257,11 +262,7 @@ for (const [width, height] of [
     expect(message.height).toBeGreaterThan(40);
     const during = await read();
     expect(during.parts).toEqual(before.parts);
-    // Below 1024 the end of the step can be scrolled out from under it.
-    expect(during.extra[0]).toBe(0);
-    expect(
-      Math.abs(during.extra[1] - (width < 1024 ? message.height : 0)),
-    ).toBeLessThanOrEqual(1);
+    expect(during.extra).toEqual([0, 0]);
 
     await button(page, "Undo").click();
     await expect(page.getByText("1 of 6 picked")).toBeVisible();
@@ -314,15 +315,13 @@ for (const [width, height] of [
   });
 }
 
-test("a new value moves the title once and never while someone types", async ({
-  page,
-}) => {
+test("a new value adds a row and moves no title", async ({ page }) => {
   await open(page, "core-values", 768, 1024);
   const before = await valuesPlaces(page);
-  const expectAt = async (place: typeof before) => {
+  const expectStill = async () => {
     const now = await valuesPlaces(page);
-    expect(Math.abs(now.above - place.above)).toBeLessThan(0.1);
-    expect(Math.abs(now.gap - place.gap)).toBeLessThan(0.1);
+    expect(Math.abs(now.title - before.title)).toBeLessThan(0.1);
+    expect(Math.abs(now.gap - before.gap)).toBeLessThan(0.1);
   };
   const rows = () =>
     values(page).evaluate((list) => {
@@ -334,60 +333,44 @@ test("a new value moves the title once and never while someone types", async ({
 
   await button(page, "Search").click();
   await page.keyboard.type("rest");
-  await expectAt(before);
+  await expectStill();
   await page.keyboard.press("Escape");
-  await expectAt(before);
+  await expectStill();
 
   // The last row may have room for the first name, so names are added until one
   // needs a row of its own.
   const rowsBefore = await rows();
-  let after = before;
   for (const name of [
     "Looking after the tools we share with each other",
     "Looking after the rooms we share with each other",
   ]) {
     await button(page, "Write a value").click();
-    await expectAt(before);
+    await expectStill();
     await page.keyboard.type(name);
-    await expectAt(before);
+    await expectStill();
     await page.keyboard.press("Enter");
     await button(page, "Add to Rule").click();
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(button(page, name)).toBeVisible();
-    after = await valuesPlaces(page);
+    await expectStill();
     if ((await rows()) > rowsBefore) break;
-    await expectAt(before);
   }
   expect(await rows()).toBe(rowsBefore + 1);
-  // One row is 30 with 8 above it, and half of that goes above the title.
-  expect(before.above - after.above).toBeCloseTo(19, 0);
-  expect(offCenter(after)).toBeLessThanOrEqual(1);
 
   await button(page, "Search").click();
   await page.keyboard.type("looking");
   await expect(button(page, "Empathy")).toHaveCount(0);
-  await expectAt(after);
+  await expectStill();
   await page.keyboard.press("Escape");
-  await expectAt(after);
+  await expectStill();
 });
-
-for (const step of ["core-values", "decision-approaches"]) {
-  test(`${step} has no empty strip above its title at 1024 by 440`, async ({
-    page,
-  }) => {
-    await open(page, step, 1024, 440);
-    const { top } = await edges(page.getByRole("main"));
-    const title = page.getByRole("heading", { level: 1 });
-    expect(Math.round((await edges(title)).top - top)).toBe(28);
-  });
-}
 
 for (const [width, top, gap] of [
   [390, 93, 24],
   [639, 93, 24],
-  [640, 115, 32],
-  [768, 115, 32],
-  [1023, 115, 32],
+  [640, 208, 32],
+  [768, 208, 32],
+  [1023, 208, 32],
 ]) {
   test(`the values title starts at ${top} with text twice as large at ${width}`, async ({
     page,
@@ -428,30 +411,59 @@ test("every value shows at 1280 by 800 without scrolling", async ({ page }) => {
   ).toBeLessThanOrEqual(0);
 });
 
-for (const [step, width, height] of [
-  ["core-values", 1280, 460],
-  ["confirm-stakeholders", 1280, 800],
-] as const) {
-  test(`the title on ${step} starts at the top at ${width} by ${height}`, async ({
+test("Get the kit stays clear of the bar at 1280 by 800", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/create/informational", { waitUntil: "networkidle" });
+  const kit = page
+    .getByRole("main")
+    .getByRole("link", { name: /get the kit/i });
+  const link = (await kit.boundingBox())!;
+  const main = (await page.getByRole("main").boundingBox())!;
+  expect(main.y + main.height - (link.y + link.height)).toBeGreaterThanOrEqual(
+    16,
+  );
+});
+
+for (const width of [390, 768, 1280]) {
+  test(`Add your own stands level with the kinds beside it at ${width}`, async ({
     page,
   }) => {
-    await open(page, step, width, height);
-    const { top } = await edges(page.getByRole("main"));
-    expect(Math.round((await edges(heading(page))).top - top)).toBe(28);
+    await open(page, "community-structure", width, 800);
+    const groups = page
+      .getByRole("main")
+      .locator("fieldset")
+      .filter({ has: page.getByRole("button", { name: /^Add your own/ }) });
+    await expect(groups).toHaveCount(2);
+    for (const group of await groups.all()) {
+      const add = await edges(
+        group.getByRole("button", { name: /^Add your own/ }),
+      );
+      const last = await edges(
+        group
+          .getByText(/^(Other|Collective)$/)
+          .last()
+          .locator("xpath=ancestor-or-self::button"),
+      );
+      expect(add.height).toBe(last.height);
+      const rows = Math.round((add.middle - last.middle) / 38);
+      expect(add.middle - last.middle).toBeCloseTo(rows * 38, 1);
+    }
   });
 }
 
 for (const width of [360, 375, 390, 768, 1280]) {
   test(`the Invite buttons share one row at ${width}`, async ({ page }) => {
     await open(page, "confirm-stakeholders", width, 844);
-    const boxes = await Promise.all(
-      ["Back", "Finish without inviting", "Send invitations"].map(
-        async (name) =>
-          (await page
-            .getByRole("button", { name, exact: true })
-            .boundingBox())!,
-      ),
+    const buttons = ["Back", "Finish without inviting", "Send invitations"].map(
+      (name) => button(page, name),
     );
+    const boxes = await Promise.all(
+      buttons.map(async (one) => (await one.boundingBox())!),
+    );
+    for (const [i, one] of buttons.entries()) {
+      expect(boxes[i].height).toBeCloseTo(38, 1);
+      await expect(one).toHaveCSS("font-size", width < 640 ? "12px" : "14px");
+    }
     const middles = boxes.map((box) => Math.round(box.y + box.height / 2));
     expect(Math.max(...middles) - Math.min(...middles)).toBeLessThanOrEqual(1);
     expect(boxes[0].x).toBeGreaterThanOrEqual(0);
@@ -460,16 +472,15 @@ for (const width of [360, 375, 390, 768, 1280]) {
   });
 }
 
-test("a values title taller than its half starts at the top and scrolls", async ({
+test("a values title taller than its half starts at its height and scrolls", async ({
   page,
 }) => {
   await open(page, "core-values", 1024, 500);
   await page.getByRole("heading", { level: 1 }).evaluate((el) => {
     el.textContent = "Choose up to six core values ".repeat(12);
   });
-  const { top } = await edges(page.getByRole("main"));
-  expect(Math.round((await edges(heading(page))).top - top)).toBe(28);
-  await heading(page).evaluate((el) => {
+  expect(Math.round((await edges(heading(page))).top)).toBe(183);
+  await lockup(page).evaluate((el) => {
     el.parentElement!.scrollTop = el.parentElement!.scrollHeight;
   });
   const main = (await page.getByRole("main").boundingBox())!;

@@ -85,17 +85,19 @@ describe("flowSteps", () => {
     expect(getStepIndex("bogus")).toBe(-1);
   });
 
-  it("places community-structure before community-context and community-size (Figma order)", () => {
+  it("asks kind, description, place, then size", () => {
     expect(getStepIndex("community-structure")).toBe(2);
     expect(getStepIndex("community-context")).toBe(3);
-    expect(getStepIndex("community-size")).toBe(4);
+    expect(getStepIndex("community-place")).toBe(4);
+    expect(getStepIndex("community-size")).toBe(5);
     expect(getNextStep("community-name")).toBe("community-structure");
     expect(getNextStep("community-structure")).toBe("community-context");
-    expect(getNextStep("community-context")).toBe("community-size");
+    expect(getNextStep("community-context")).toBe("community-place");
+    expect(getNextStep("community-place")).toBe("community-size");
   });
 
   it("places setup-questions after community-size and before the logo upload", () => {
-    expect(getStepIndex("setup-questions")).toBe(5);
+    expect(getStepIndex("setup-questions")).toBe(6);
     expect(getNextStep("community-size")).toBe("setup-questions");
     expect(getNextStep("setup-questions")).toBe("community-upload");
     expect(getPreviousStep("community-upload")).toBe("setup-questions");
@@ -127,18 +129,20 @@ describe("flowSteps", () => {
     expect(getPreviousStep("final-review", opts)).toBe("conflict-management");
   });
 
-  it("templatePathMode useWithoutChanges runs name, description, and photo, then skips the decks", () => {
+  it("templatePathMode useWithoutChanges runs name, description, place and logo, then skips the decks", () => {
     const opts = { templatePathMode: "useWithoutChanges" as const };
     expect(getNextStep("informational", opts)).toBe("community-name");
     expect(getNextStep("community-name", opts)).toBe("community-context");
-    expect(getNextStep("community-context", opts)).toBe("community-upload");
+    expect(getNextStep("community-context", opts)).toBe("community-place");
+    expect(getNextStep("community-place", opts)).toBe("community-upload");
     expect(getNextStep("community-upload", opts)).toBe("final-review");
     expect(getNextStep("setup-questions", opts)).toBe("community-upload");
     expect(getNextStep("core-values", opts)).toBe("final-review");
     expect(getNextStep("final-review", opts)).toBe("confirm-stakeholders");
     expect(getPreviousStep("community-name", opts)).toBeNull();
     expect(getPreviousStep("community-context", opts)).toBe("community-name");
-    expect(getPreviousStep("community-upload", opts)).toBe("community-context");
+    expect(getPreviousStep("community-upload", opts)).toBe("community-place");
+    expect(getPreviousStep("community-place", opts)).toBe("community-context");
     expect(getPreviousStep("final-review", opts)).toBe("community-upload");
   });
 

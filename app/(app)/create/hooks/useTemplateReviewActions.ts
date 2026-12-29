@@ -17,6 +17,7 @@ import { hasBrowserCreateFlowDraft } from "../utils/createRuleEntry";
 import { createFlowStepPath } from "../utils/createFlowPaths";
 import { clearCardWords } from "../utils/openCardStorage";
 import { latchTemplateApply } from "../utils/prepareFreshCreateFlowEntry";
+import type { SavedPlace } from "../utils/placeAnswer";
 import { readAccountDraft } from "../utils/readAccountDraft";
 import {
   clearAccountDraftUnread,
@@ -48,8 +49,7 @@ export type TemplateCustomizeDialogModel = {
 export type TemplateCustomizeFields = {
   title: string;
   communityContext: string;
-  communityLocation: string;
-};
+} & SavedPlace;
 
 export type UseTemplateReviewActionsResult = {
   /** True iff the current pathname is a template-review route (locale/basePath tolerant). */
@@ -97,6 +97,18 @@ function answerFromField(
   draft: string | undefined,
 ): string | undefined {
   return field.trim() === opened.trim() ? draft : field;
+}
+
+function placeFromField(
+  field: SavedPlace,
+  opened: SavedPlace,
+  draft: SavedPlace,
+): SavedPlace {
+  const isUnchanged =
+    (field.communityLocation ?? "") === (opened.communityLocation ?? "") &&
+    field.communityPlace?.id === opened.communityPlace?.id;
+  const { communityLocation, communityPlace } = isUnchanged ? draft : field;
+  return { communityLocation, communityPlace };
 }
 
 /**
@@ -242,7 +254,8 @@ export function useTemplateReviewActions({
       initial: {
         title: draft.title ?? "",
         communityContext: draft.communityContext ?? "",
-        communityLocation: draft.communityLocation ?? "",
+        communityLocation: draft.communityLocation,
+        communityPlace: draft.communityPlace,
         hasLogo: Boolean(
           draft.communityAvatarUrl?.trim() ||
           draft.communityAvatarFileName?.trim(),
@@ -279,11 +292,7 @@ export function useTemplateReviewActions({
               initial.communityContext,
               draft.communityContext,
             ),
-            communityLocation: answerFromField(
-              fields.communityLocation,
-              initial.communityLocation,
-              draft.communityLocation,
-            ),
+            ...placeFromField(fields, initial, draft),
           },
           fromCreateFlow: fromCreateWizard,
         }),

@@ -15,15 +15,13 @@ export function CreateFlowTemplatesPageClient({
   const t = useTranslation("pages.templates");
 
   return (
-    <CreateFlowStepShell
-      contentTopBelowMd="space-1400"
-      className="md:pt-[var(--space-1000)]"
-    >
-      <div className="flex w-full min-w-0 flex-col gap-6 pb-8">
+    <CreateFlowStepShell>
+      <div className="flex w-full min-w-0 flex-col gap-6">
         <CreateFlowHeaderLockup
           title={t("title")}
           description={t("subtitle")}
           justification="left"
+          className="!pt-0"
         />
         <GovernanceTemplateGrid
           entries={initialGridEntries}

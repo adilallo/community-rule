@@ -17,6 +17,7 @@ export const FLOW_STEP_ORDER: readonly CreateFlowStep[] = [
   "community-name",
   "community-structure",
   "community-context",
+  "community-place",
   "community-size",
   "setup-questions",
   "community-upload",
@@ -53,7 +54,7 @@ export type CreateFlowNavigationOptions = {
    * Template path. Skips size, kind, scale, maturity, and setup questions.
    * Customize still walks values and the four decks; identity is collected
    * in the Customize dialog. Use without changes runs name, description,
-   * and photo, then jumps to final review (no decks unless + Add opens one).
+   * place, and photo, then jumps to final review (no decks unless + Add opens one).
    */
   templatePathMode?: "customize" | "useWithoutChanges";
 };
@@ -74,11 +75,12 @@ const TEMPLATE_PATH_COMMUNITY_SKIP = new Set<CreateFlowStep>([
 
 /**
  * Customize collects identity in its dialog, so it also skips name,
- * description, and photo. Use without changes runs those three screens.
+ * description, place, and photo. Use without changes runs those four screens.
  */
 const TEMPLATE_PATH_CUSTOMIZE_IDENTITY_SKIP = new Set<CreateFlowStep>([
   "community-name",
   "community-context",
+  "community-place",
   "community-upload",
 ]);
 
@@ -391,6 +393,9 @@ export function isDirectTemplateReviewEntry(
 /** `/create/completed?celebrate=1` — post-publish toast; set only after **initial** POST publish, not PATCH updates. */
 export const CREATE_FLOW_COMPLETED_CELEBRATE_QUERY = "celebrate" as const;
 export const CREATE_FLOW_COMPLETED_CELEBRATE_VALUE = "1" as const;
+/** Opens Share again on the finished Rule, after a login it asked for. */
+export const CREATE_FLOW_COMPLETED_SHARE_QUERY = "share" as const;
+export const CREATE_FLOW_COMPLETED_SHARE_VALUE = "1" as const;
 
 /** `/create/{step}?reviewReturn=…` — set when opening a custom-rule step from final-review or edit-rule via + */
 export const CREATE_FLOW_REVIEW_RETURN_QUERY_KEY = "reviewReturn" as const;

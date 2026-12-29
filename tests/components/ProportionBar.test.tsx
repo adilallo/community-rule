@@ -58,11 +58,11 @@ describe("ProportionBar (behavioral tests)", () => {
   });
 
   it("handles all proportion states correctly", () => {
-    // Figma `17790:19708`: eight parts, then five, then two.
+    // Figma `17790:19708` drew eight parts first; the place question makes nine.
     const testCases = [
       { progress: "1-0" as const, expected: 0 },
-      { progress: "1-5" as const, expected: 5 / 8 },
-      { progress: "1-8" as const, expected: 1 },
+      { progress: "1-5" as const, expected: 5 / 9 },
+      { progress: "1-9" as const, expected: 1 },
       { progress: "2-0" as const, expected: 1 },
       { progress: "2-3" as const, expected: 1 + 3 / 5 },
       { progress: "2-4" as const, expected: 1 + 4 / 5 },
@@ -80,8 +80,29 @@ describe("ProportionBar (behavioral tests)", () => {
     });
   });
 
+  const fills = () =>
+    Array.from(screen.getByRole("progressbar").children, (part) =>
+      Number(
+        (part.firstElementChild as HTMLElement).style.transform.match(
+          /^scaleX\((.+)\)$/,
+        )?.[1],
+      ),
+    );
+
   it("draws no fill until a part is done", () => {
-    const { container } = render(<ProportionBar progress="1-0" />);
-    expect(container.querySelectorAll("[style]")).toHaveLength(0);
+    render(<ProportionBar progress="1-0" />);
+    expect(fills()).toEqual([0, 0, 0]);
+  });
+
+  it("grows the same fills from one step to the next", () => {
+    const { rerender } = render(<ProportionBar progress="1-9" />);
+    const drawn = screen.getByRole("progressbar").innerHTML;
+    expect(fills()).toEqual([1, 0, 0]);
+
+    rerender(<ProportionBar progress="2-1" />);
+    expect(fills()[1]).toBeCloseTo(1 / 5);
+
+    rerender(<ProportionBar progress="1-9" />);
+    expect(screen.getByRole("progressbar").innerHTML).toBe(drawn);
   });
 });

@@ -20,7 +20,6 @@ import {
   isDocumentSection,
   PUBLISH_FALLBACK_OVERVIEW_CATEGORY,
 } from "./documentSections";
-import { tidyHowToSuggestChanges } from "./howToSuggestChanges";
 import { isLibrarySummary } from "./isLibrarySummary";
 import {
   hasEarlierPrintedSteps,
@@ -227,13 +226,6 @@ export function buildPublishPayload(
   const surfaceColor = readableSurfaceColor(state.previewSurfaceColor);
   if (surfaceColor) {
     document.surfaceColor = surfaceColor;
-  }
-
-  const howToSuggestChanges = tidyHowToSuggestChanges(
-    state.howToSuggestChanges,
-  );
-  if (howToSuggestChanges) {
-    document.howToSuggestChanges = howToSuggestChanges;
   }
 
   const fieldBlocks = state.customMethodCardFieldBlocksById;

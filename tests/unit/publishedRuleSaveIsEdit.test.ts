@@ -22,8 +22,10 @@ import {
 } from "../../lib/create/methodCardWorkingCopy";
 import { CUSTOM_RULE_FACET_BY_GROUP } from "../../lib/create/customRuleFacets";
 import {
+  communicationPresetFor,
   conflictManagementPresetFor,
   decisionApproachPresetFor,
+  membershipPresetFor,
 } from "../../lib/create/finalReviewChipPresets";
 import { stripCopiedRuleDocument } from "../../lib/create/copiedRuleDocument";
 import type { DeckId } from "../../lib/create/deckTypes";
@@ -39,6 +41,7 @@ import { keepStoredTypeAndPlace } from "../../lib/create/publishedRuleAnalytics"
 import { withoutExtraSections } from "../../lib/create/withoutExtraSections";
 import idAliases from "../../data/create/customRule/_idAliases.json";
 import useCases from "../../messages/en/pages/useCasesCompletedRules.json";
+import communication from "../../messages/en/create/customRule/communication.json";
 import conflictManagement from "../../messages/en/create/customRule/conflictManagement.json";
 import coreValues from "../../messages/en/create/customRule/coreValues.json";
 import decisionApproaches from "../../messages/en/create/customRule/decisionApproaches.json";
@@ -92,7 +95,6 @@ const ownState = {
   title: "Fern Street Pantry",
   communityContext: "We share food.",
   communityLocation: "Boulder, CO",
-  howToSuggestChanges: "Come to the Sunday meeting",
   selectedOrganizationTypeIds: ["mutualAid"],
   communityAvatarUrl: "/api/uploads/550e8400-e29b-41d4-a716-446655440000",
   selectedCoreValueIds: ["ecology"],
@@ -242,11 +244,76 @@ const earlierAgreementsRules = earlier.fairPayMeanings.map((meaning) =>
   finished(earlierAgreementsDraft(meaning)),
 );
 
+/** Agreements as they stood before the library changed its words on a recall. */
+function beforeRecall(
+  library: Partial<
+    Record<
+      "communication" | "decisionApproaches" | "membership",
+      Record<string, object>
+    >
+  >,
+) {
+  const {
+    communication: channels,
+    decisionApproaches: decisions = {},
+    membership: members = {},
+  } = library;
+  const cards = Object.entries(library).flatMap(([group, byId]) =>
+    Object.entries(byId).map(([id, words]) => ({
+      group: group as keyof typeof library,
+      id,
+      words: words as Record<string, string>,
+    })),
+  );
+  const withWords = (
+    byId: Record<string, object>,
+    presetFor: (_id: string) => object,
+  ) =>
+    Object.fromEntries(
+      Object.entries(byId).map(([id, words]) => [
+        id,
+        { ...presetFor(id), ...words },
+      ]),
+    );
+  const draft = {
+    ...ownState,
+    ...(channels && {
+      selectedCommunicationMethodIds: Object.keys(channels),
+      communicationMethodDetailsById: withWords(
+        channels,
+        communicationPresetFor,
+      ),
+    }),
+    selectedDecisionApproachIds: Object.keys(decisions),
+    decisionApproachDetailsById: withWords(decisions, (id) => {
+      const preset = decisionApproachPresetFor(id);
+      // As the step stores an agreement that was added.
+      return { ...preset, selectedApplicableScope: preset.applicableScope };
+    }),
+    selectedMembershipMethodIds: Object.keys(members),
+    membershipMethodDetailsById: withWords(members, membershipPresetFor),
+  } as CreateFlowState;
+  /** Opens those agreements in the dialog and saves each with nothing changed. */
+  const saveEachCard = (state: CreateFlowState) =>
+    cards.reduce<CreateFlowState>(
+      (now, { group, id }) => ({
+        ...now,
+        ...commitMethodCard(now, openMethodCardWorkingCopy(now, group, id)),
+      }),
+      state,
+    );
+  return { cards, draft, rule: finished(draft), saveEachCard };
+}
+const beforeRecallShare = beforeRecall(earlier.beforeRecallShare);
+const beforeRecallSteps = beforeRecall(earlier.beforeRecallSteps);
+
 const copies: Array<[string, Rule]> = [
   ["A Profile copy", { ...own, title: `${own.title} 2` }],
   ["the library's earlier words", earlierRule],
   ["earlier agreements and the first Fair pay", earlierAgreementsRules[0]],
   ["earlier agreements and the second Fair pay", earlierAgreementsRules[1]],
+  ["agreements that named no share for a recall", beforeRecallShare.rule],
+  ["agreements with the shorter words on a recall", beforeRecallSteps.rule],
   ["An older Profile copy", { ...own, title: `${own.title} (Copy)` }],
   [
     "Make a copy",
@@ -386,10 +453,6 @@ describe.each(copies)("saving a copy made with %s", (_name, copy) => {
     ["a card added", () => ({ selectedMembershipMethodIds: ["open-access"] })],
     ["the picture", () => ({ communityAvatarUrl: "/api/uploads/new" })],
     ["the place", () => ({ communityLocation: "Portland, ME" })],
-    [
-      "how to suggest changes",
-      () => ({ howToSuggestChanges: "Email Maya instead" }),
-    ],
   ])("is an edit when the owner changes %s", (_part, change) => {
     expect(publishedRuleSaveIsEdit(copy, save(copy, change))).toBe(true);
   });
@@ -667,16 +730,25 @@ describe("publishedRuleSaveIsEdit", () => {
     });
   });
 
-  it("brings how to suggest changes back, and clears another draft's words", () => {
-    const open = (document: Record<string, unknown>) => ({
-      howToSuggestChanges: "From another draft",
-      ...createFlowStateForEditingPublishedRule({ id: "r1", ...own, document }),
+  it("neither brings back nor counts the words an older version stored for changes", () => {
+    const older = {
+      ...own,
+      document: { ...own.document, howToSuggestChanges: "Email Maya" },
+    };
+    const opened = createFlowStateForEditingPublishedRule({
+      id: "r1",
+      ...older,
     });
-    expect(open(own.document).howToSuggestChanges).toBe(
-      "Come to the Sunday meeting",
-    );
-    expect(open({ sections: [] }).howToSuggestChanges).toBeUndefined();
-    expect(publishedRuleSaveIsEdit(own, save(own))).toBe(false);
+    expect(JSON.stringify(opened)).not.toContain("Email Maya");
+    const saved = save(older);
+    expect(saved.document).not.toHaveProperty("howToSuggestChanges");
+    expect(publishedRuleSaveIsEdit(older, saved)).toBe(false);
+    expect(
+      publishedRuleSaveIsEdit(
+        older,
+        save(older, () => ({ communityLocation: "Portland, ME" })),
+      ),
+    ).toBe(true);
   });
 
   it("finishes and saves the library's earlier words as the draft holds them", () => {
@@ -737,6 +809,53 @@ describe("publishedRuleSaveIsEdit", () => {
         expect(emergency.selectedApplicableScope).toEqual(
           earlier.emergencyScopes,
         );
+      }
+    },
+  );
+
+  it.each([
+    ["the share for a recall", beforeRecallShare, 9],
+    ["the later words on a recall", beforeRecallSteps, 5],
+  ])(
+    "keeps the words from before %s, in a draft and a finished Rule",
+    (_, before, count) => {
+      const { cards, draft, rule, saveEachCard } = before;
+      const opened = createFlowStateForEditingPublishedRule({
+        id: "r1",
+        ...rule,
+      });
+      const stored = [
+        rule,
+        save(rule),
+        save(rule, saveEachCard),
+        finished(saveEachCard(draft)),
+      ];
+      const library = {
+        communication: communication.methods,
+        decisionApproaches: decisionApproaches.methods,
+        membership: membership.methods,
+      };
+      expect(cards).toHaveLength(count);
+      for (const { group, id, words } of cards) {
+        const [[field, text]] = Object.entries(words);
+        const today = (
+          sectionsOf<{ id: string; sections: object }>(
+            library[group],
+            id,
+          ) as Record<string, string>
+        )[field];
+        for (const { document } of stored) {
+          expect(JSON.stringify(document)).toContain(JSON.stringify(text));
+          expect(JSON.stringify(document)).not.toContain(JSON.stringify(today));
+        }
+        for (const state of [draft, opened]) {
+          const card = openMethodCardWorkingCopy(state, group, id);
+          expect(card.details).toMatchObject(words);
+          expect(differsFromLibraryCard(card), id).toBe(false);
+        }
+      }
+      for (const saved of stored) {
+        expect(publishedRuleSaveIsEdit(rule, saved)).toBe(false);
       }
     },
   );

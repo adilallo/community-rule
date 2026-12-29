@@ -11,6 +11,10 @@ const FOOTER_TOP = 8;
 async function expectOnlyToast(page: Page, words: string) {
   await expect(toasts(page)).toHaveCount(1);
   await expect(toasts(page)).toContainText(words);
+  // It rises 8 when it comes.
+  await toasts(page).evaluate((el) =>
+    Promise.all(el.getAnimations().map((rise) => rise.finished)),
+  );
   const toast = (await toasts(page).boundingBox())!;
   const footer = (await page.locator("footer").last().boundingBox())!;
   expect(

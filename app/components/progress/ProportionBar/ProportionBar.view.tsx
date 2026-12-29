@@ -1,7 +1,7 @@
 import type { ProportionBarViewProps } from "./ProportionBar.types";
 
 /** Steps in each part of the flow, which is how far each `X-N` fills. */
-const PARTS_PER_SEGMENT = [8, 5, 2] as const;
+const PARTS_PER_SEGMENT = [9, 5, 2] as const;
 
 const SEGMENT_CORNERS = [
   "rounded-l-[var(--radius-full)]",
@@ -40,12 +40,10 @@ export function ProportionBarView({
             key={index}
             className={`h-full flex-1 overflow-hidden bg-[var(--color-surface-default-tertiary)] outline outline-1 -outline-offset-1 outline-transparent ${SEGMENT_CORNERS[index]}`}
           >
-            {fill > 0 ? (
-              <div
-                className="h-full bg-[var(--color-content-default-brand-primary)] forced-colors:forced-selected"
-                style={{ width: `${fill * 100}%` }}
-              />
-            ) : null}
+            <div
+              className="h-full motion-progress bg-[var(--color-content-default-brand-primary)] forced-colors:forced-selected"
+              style={{ transform: `scaleX(${fill})` }}
+            />
           </div>
         );
       })}

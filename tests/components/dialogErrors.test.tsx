@@ -9,7 +9,7 @@ import { renderWithProviders, screen, within } from "../utils/test-utils";
 
 const ALERT = '[data-figma-node="6351:14646"]';
 
-/** Plain red 12 on 16 words inside the dialog, heard once and tied to the control. */
+/** Plain red words inside the dialog, heard once and tied to the control. */
 function expectPlainRedWords(
   dialog: HTMLElement,
   control: HTMLElement,
@@ -17,7 +17,7 @@ function expectPlainRedWords(
 ) {
   expect(document.querySelector(ALERT)).toBeNull();
   const line = within(dialog).getByText(words);
-  expect(line.className).toContain("text-x-small-paragraph");
+  expect(line.className).toContain("text-small-paragraph");
   expect(line.className).toContain("--color-content-default-negative-primary");
   expect(control).toHaveAccessibleDescription(
     expect.stringMatching(words instanceof RegExp ? words : new RegExp(words)),
