@@ -91,6 +91,12 @@ shared database.** Use the pre-release command to give them a fresh one.
 - `ruleDeletionDatabase` checks that nobody who was invited loses access
   before their PDF is mailed, also when mail is down or the server stops
   halfway.
+- `deletedRuleSenderDatabase` checks which of those PDFs go out first, how many
+  an hour, and that two runs never mail at the same time. `followUpJobDatabase`
+  builds the hourly job with the command in the Dockerfile and runs it against
+  a mail server inside the test. Both empty the `DeletedRuleCopy` and `JobLease`
+  tables and delete every Rule that is being deleted. Both require a loopback
+  host, an explicit port and a matching database name, and refuse port 5432.
 - `placesDatabase` checks that a load that fails leaves the old place list
   in use. It empties the `Place` table and matches the typed place of every
   Rule. It requires a loopback host, an explicit port and a matching

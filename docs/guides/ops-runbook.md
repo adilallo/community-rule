@@ -478,7 +478,7 @@ cloudron env set --app <app> ENABLE_TERMS=true TERMS_LIVE_DATE=2027-02-18
 | Image pull error on update | Private repo, wrong tag, or amd64 manifest missing | Confirm repo is public; verify pull with `--platform linux/amd64` (§3.1) |
 | Health returns `not_configured` or `error` | Missing configuration or failed query | Stop and use the [health check](#health-check). |
 | Container crash on start | Migration failure | App logs around `prisma migrate deploy`; fix forward with new migration |
-| Log line “Deleted Rules are still here because people wait for their PDF” | Mail is down, or the mail server refuses an address | Fix mail as in the next row; the hourly job then finishes by itself (§9.1) |
+| Log line “People wait for the PDF of a deleted Rule” | Mail is down or refused, or a PDF cannot be made | Look up its `kinds` in §9.1. Most end by themselves. |
 | Magic link not sent | Mail addon, `SMTP_FROM`, or SES DNS | Cloudron mail logs (`CLOUDRON_MAIL_SMTP_*`); inbox/spam; SPF/DKIM for SES (§8.1) |
 | Upload `server_misconfigured` | `UPLOAD_ROOT` unset | `cloudron env set --app <app> UPLOAD_ROOT=/app/data/uploads` |
 | `/api/ops/rule-counts` is 404 | Neither `RULE_ADMIN_EMAILS` nor `OPS_PRUNE_TOKEN` is set | Set at least one. Strangers then get 401; a named admin or the bearer token gets 200. |
@@ -519,8 +519,8 @@ Periods the privacy policy states. Source of truth:
 [`scripts/prune-sessions.ts`](../../scripts/prune-sessions.ts)) and
 deletes expired sessions, unused login / save-progress / email-change
 tokens and the drafts they carry, workshop inquiries older than 12
-months, and PDFs of deleted Rules 30 days after their last email. It
-leaves invitation token hashes in place: an expired link cannot be used
+months, and PDFs of deleted Rules once the link in their last email has
+ended. It leaves invitation token hashes in place: an expired link cannot be used
 to join, and that hash is how the person requests a new link.
 
 It also deletes guest Rules nobody claimed within 30 days, uploads that
@@ -586,27 +586,51 @@ again if sending fails, so overlapping runs cannot deliver it twice. A Rule
 saved during the run waits for the next one. The mail leads with inviting
 members when nobody was invited, and with the PDF otherwise.
 
-The same run finishes deleted Rules. When someone deletes a finished Rule, or
-their account, everyone they invited first gets an email with a PDF of it. Each
-person can read the Rule until the mail server has accepted their email, and
-the Rule itself is deleted after the last one. This normally takes seconds and
-does not wait for the job. The job tries again when mail was down, every hour,
-and when the mail server refused an address, less and less often, down to once
-a day. It never gives up, so a Rule can wait for days. Its owner already sees
-it as deleted.
+Before that mail, the same run finishes deleted Rules. When someone deletes a
+finished Rule, or their account, everyone they invited first gets an email with
+a PDF of it. Each person can read the Rule until the mail server has accepted
+their email, and the Rule itself is deleted after the last one. Its owner
+already sees it as deleted. This normally takes seconds and does not wait for
+the job. After an account is deleted the app makes up to 3 of its PDFs, and the
+job makes the rest.
 
 The list is read again right before each email, so someone who changed their
 account's address gets it at the new one, at the next run at the latest, and
 someone who deleted their account gets none. If the address changes while that
 very email is being sent, the old mailbox gets the PDF and the new one does too.
 
-The link in each email ends 30 days after that email. A later attempt for
-somebody else does not change it. The stored PDF stays while anyone is waiting
-and until 30 days after the last email that was accepted, so one address that
-is always refused keeps the PDF, but keeps nobody's link open.
+The link in each email ends 30 days after that email. The stored PDF stays
+until the last of these links has ended and nobody waits any more, and goes
+with the next daily run.
 
-Each run prints `waitingRules` and `waitingPeople`, and logs an error with the
-Rule ids while anyone is waiting. To count the Rules without sending anything:
+Only one run goes on at a time, in the app or in the job. A run that is killed
+blocks the next one for up to 15 minutes. The app and the job together send at
+most **200 of these emails an hour**, because login emails use the same mail
+server. One run of the job makes at most 50 PDFs and starts nothing new after
+12 minutes. What is left waits for the next run. If your mail server allows
+fewer emails, lower `DELETED_RULE_MAILS_PER_HOUR` in
+[`lib/server/deletedRuleSender.ts`](../../lib/server/deletedRuleSender.ts).
+
+While anyone waits, each run logs one line, “People wait for the PDF of a
+deleted Rule”. It says how many Rules and people wait, since when the oldest
+one does, and the same for each kind, with Rule ids and never an address or a
+name. The line is an error, and the job ends with exit code 1, when a run found
+mail down, three Rules in a row failed, a PDF failed twice, or somebody has
+waited longer than a day for another reason than a refused address. The line and
+the exit code are set before the print follow-up starts.
+
+| Kind | What it means | What to do |
+| ---- | ------------- | ---------- |
+| `notTriedYet` | Their turn has not come, or mail is down | If `stopped` is `mailDown`, fix mail (§8). The next run goes on by itself, with no last date. |
+| `refused` | The mail server says the address does not exist | Nothing. It is tried less and less often, down to once a day. After 30 days of refusals of the same address that person loses access without a copy, and the line lists the Rule in `gaveUpRuleIds`. |
+| `mailFailing` | The mail server does not take this one email | Look for the Rule id in the log, where the server's answer code is. 552 means the email is larger than the server allows: raise its limit. Tried again once a day, with no last date. |
+| `unanswered` | The connection broke after the email was handed over, so it may have arrived | If it keeps coming back, look at the connection to the mail server. Tried again after 1, 2, 4 and then every 7 days, so somebody may get the email twice. |
+| `pdfFailing` | The PDF cannot be made | Needs a developer: the log has the error next to the Rule id. The invited people can still read the Rule. Tried again once a day, with no last date. |
+
+Do not go back to an older version of the app while Rules wait. It does not know
+that they are deleted.
+
+To count them without sending anything:
 
 ```bash
 cloudron exec --app staging.communityrule.info -- node -e '
