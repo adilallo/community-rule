@@ -51,6 +51,11 @@ for (const view of [
         "Your PDF is downloadedPrint a copy for anyone who reads on paper.",
       ],
       [
+        "zine",
+        "Fern Street Garden zine.pdf",
+        "Your zine is downloadedPrint on both sides and flip on the short edge. Fold it in half and staple the fold.",
+      ],
+      [
         "Markdown",
         "RULE.md",
         "Markdown is downloadedPut it in a wiki or a shared folder so your community can find it.",
@@ -59,6 +64,7 @@ for (const view of [
       test(`says that the ${item} is downloaded`, async ({ page }) => {
         await openFinishedRule(page);
         await page.getByRole("button", { name: "Export" }).press("Enter");
+        await expect(page.getByRole("menu")).toHaveCSS("width", "208px");
         const [download] = await Promise.all([
           page.waitForEvent("download"),
           page.getByRole("menuitem", { name: item }).press("Enter"),

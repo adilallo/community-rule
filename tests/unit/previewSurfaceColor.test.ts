@@ -8,6 +8,7 @@ import {
   readableCardFill,
   readableSurfaceColor,
   ruleSurfaceColor,
+  ruleSurfaceRgb,
 } from "../../lib/create/previewSurfaceColor";
 
 function pixel(r: number, g: number, b: number, a = 255): number[] {
@@ -177,6 +178,23 @@ describe("ruleSurfaceColor", () => {
       expect(ruleSurfaceColor(document)).toBe(
         "var(--color-surface-invert-brand-teal)",
       );
+    }
+  });
+});
+
+describe("ruleSurfaceRgb", () => {
+  it("is the saved color as numbers, or the same teal the pages use", () => {
+    expect(ruleSurfaceRgb("hsl(0, 100%, 80%)")).toEqual([255, 153, 153]);
+    const css = readFileSync("app/tailwind.css", "utf8");
+    const name = css.match(
+      /--color-surface-invert-brand-teal:\s*var\((--[\w-]+)\)/,
+    )?.[1];
+    const teal = css.match(new RegExp(`${name}:\\s*(#[0-9a-f]{6})`, "i"))?.[1];
+    for (const stored of [undefined, null, "red", "hsl(0, 0%, 1%)"]) {
+      const hex = ruleSurfaceRgb(stored)
+        .map((value) => value.toString(16).padStart(2, "0"))
+        .join("");
+      expect(`#${hex}`).toBe(teal?.toLowerCase());
     }
   });
 });

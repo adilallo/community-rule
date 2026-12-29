@@ -146,6 +146,7 @@ const CreateFlowTopNavContainer = memo<CreateFlowTopNavProps>(
         exportMenuId={exportMenuId}
         exportPopoverMenuAriaLabel={tPopover("menuAriaLabel")}
         exportPopoverPdfLabel={tPopover("downloadPdf")}
+        exportPopoverZineLabel={tPopover("downloadZine")}
         exportPopoverMarkdownLabel={tPopover("downloadMarkdown")}
         exportPopoverPrintLabel={tPopover("print")}
         shareLabel={t("share")}

@@ -12,6 +12,7 @@ import {
   RULE_MD_FILENAME,
   buildRuleExportDocument,
   exportPdfFilename,
+  exportZineFilename,
 } from "../../../lib/create/ruleExportModel";
 import { readPdfFont } from "../../../lib/server/pdfFonts";
 import exportCopy from "../../../messages/en/create/export.json";
@@ -66,6 +67,10 @@ describe("ruleExport", () => {
     );
     expect(exportPdfFilename(" a/b:c\\d\u0007 ")).toBe("a b c d Rule.pdf");
     expect(exportPdfFilename("???")).toBe("Rule Rule.pdf");
+    expect(exportZineFilename("Juniper Street Food Share")).toBe(
+      "Juniper Street Food Share zine.pdf",
+    );
+    expect(exportZineFilename("a/b")).toBe("a b zine.pdf");
   });
 
   it.each([
