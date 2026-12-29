@@ -51,6 +51,11 @@ for (const view of [
         "Your PDF is downloadedPrint a copy for anyone who reads on paper.",
       ],
       [
+        "zine",
+        "Fern Street Garden zine.pdf",
+        "Your zine is downloadedPrint on both sides and flip on the short edge. Fold it in half and staple the fold.",
+      ],
+      [
         "Markdown",
         "RULE.md",
         "Markdown is downloadedPut it in a wiki or a shared folder so your community can find it.",

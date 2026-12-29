@@ -165,14 +165,21 @@ export function yamlQuote(value: string): string {
   return JSON.stringify(value);
 }
 
-export function exportPdfFilename(title: string): string {
+function filenameTitle(title: string): string {
   const cleaned = title
     // eslint-disable-next-line no-control-regex -- control characters are refused in file names
     .replace(/[\\/:*?"<>|\u0000-\u001f]/g, " ")
     .replace(/\s+/g, " ")
     .trim();
-  const base = cleaned.length > 0 ? cleaned : "Rule";
-  return `${base} Rule.pdf`;
+  return cleaned.length > 0 ? cleaned : "Rule";
+}
+
+export function exportPdfFilename(title: string): string {
+  return `${filenameTitle(title)} Rule.pdf`;
+}
+
+export function exportZineFilename(title: string): string {
+  return `${filenameTitle(title)} zine.pdf`;
 }
 
 export const RULE_MD_FILENAME = exportCopy.ruleMdFilename;
