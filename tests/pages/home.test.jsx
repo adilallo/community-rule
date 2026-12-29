@@ -145,19 +145,16 @@ describe("Page", () => {
     expect(learnMore[0]).toHaveAttribute("href", "/templates");
     expect(
       screen.getByRole("link", { name: /Choose how you decide/ }),
-    ).toHaveAttribute("href", "/blog/making-decisions-without-hierarchy");
+    ).toHaveAttribute("href", "/create/decision-approaches");
     expect(
       screen.getByRole("link", { name: /Name your values/ }),
     ).toHaveAttribute("href", "/how-it-works");
     expect(
       screen.getByRole("link", { name: /Define membership/ }),
-    ).toHaveAttribute(
-      "href",
-      "/blog/integrating-new-members-without-dilution",
-    );
+    ).toHaveAttribute("href", "/create/membership-methods");
     expect(
       screen.getByRole("link", { name: /Plan for conflict/ }),
-    ).toHaveAttribute("href", "/blog/resolving-active-conflicts");
+    ).toHaveAttribute("href", "/create/conflict-management");
   });
 
   test("keeps a single page heading and leaves Card Steps unlinked", async () => {

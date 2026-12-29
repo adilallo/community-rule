@@ -110,31 +110,31 @@
     "cards": [
       {
         "tone": "yellow",
-        "question": "How do you talk?",
-        "line": "Where do members talk and where do you write things down?"
+        "question": ["How do", "you talk?"],
+        "line": "Where do members talk and where do you write things\u00a0down?"
       },
       {
         "tone": "teal",
-        "question": "Who belongs?",
-        "line": "How does someone join, take on a role and step away?"
+        "question": ["Who", "belongs?"],
+        "line": "How does someone join, take on a role and step\u00a0away?"
       },
       {
         "tone": "lavender",
-        "question": "How do you decide?",
-        "line": "Which decisions need everyone and which can one person make?"
+        "question": ["How do", "you decide?"],
+        "line": "Which decisions need everyone and which can one person\u00a0make?"
       },
       {
         "tone": "red",
-        "question": "What happens when you disagree?",
-        "line": "What do two members do when they clash? Who helps them?"
+        "question": ["What happens", "when", "you disagree?"],
+        "line": "What do two members do when they clash? Who helps\u00a0them?"
       }
     ],
     "wishHeading": "A good Rule stays short",
     "wishParagraphs": [
-      "Written rules can also become hard to change. They can favor whoever writes well and has the most time. Write down who can get into the bank account and who runs the group chat. Say how the Rule changes and how someone can leave."
+      "Written rules can also become hard to change. They can favor whoever writes well and has the most time. Write down who can get into the bank account and who runs the group chat. Say how the Rule changes and how someone can\u00a0leave."
     ],
     "statsHeading": "What unwritten rules cost",
-    "statsSource": "From interviews with members of forty groups from April 2025 to February 2026.",
+    "statsSource": "From interviews with members of forty groups from April 2025 to February\u00a02026.",
     "stats": [
       {
         "value": "9 in 10",
