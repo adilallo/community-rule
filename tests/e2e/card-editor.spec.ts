@@ -387,7 +387,11 @@ test.describe("a list that scrolls", () => {
       ["How it works", 72],
       ["Add your own section", 68],
     ] as const) {
-      expect((await button(page, row).boundingBox())!.height).toBe(height);
+      // Up to a rounding error: the dialog may still be rising.
+      expect((await button(page, row).boundingBox())!.height).toBeCloseTo(
+        height,
+        2,
+      );
     }
 
     await button(page, "Norms").scrollIntoViewIfNeeded();
