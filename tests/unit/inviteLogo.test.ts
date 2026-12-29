@@ -41,6 +41,7 @@ const ID = "3f2b8c1e-5d4a-4b6c-8e7f-0a1b2c3d4e5f";
 const BROKEN_ID = "9f2b8c1e-5d4a-4b6c-8e7f-0a1b2c3d4e5f";
 const DRAWING_ID = "8f2b8c1e-5d4a-4b6c-8e7f-0a1b2c3d4e5f";
 const HUGE_ID = "7f2b8c1e-5d4a-4b6c-8e7f-0a1b2c3d4e5f";
+const LARGE_ID = "5f2b8c1e-5d4a-4b6c-8e7f-0a1b2c3d4e5f";
 const GONE_ID = "6f2b8c1e-5d4a-4b6c-8e7f-0a1b2c3d4e5f";
 let root = "";
 
@@ -55,6 +56,16 @@ beforeAll(async () => {
   })
     .webp()
     .toFile(path.join(root, `${ID}.webp`));
+  await sharp({
+    create: {
+      width: 10_000,
+      height: 5_100,
+      channels: 3,
+      background: "#123456",
+    },
+  })
+    .jpeg()
+    .toFile(path.join(root, `${LARGE_ID}.jpg`));
   await writeFile(path.join(root, `${BROKEN_ID}.webp`), "not a picture");
   await writeFile(
     path.join(root, `${DRAWING_ID}.png`),
@@ -141,6 +152,7 @@ describe("the community's logo in an invitation", () => {
     ["the file is missing", `/api/uploads/${GONE_ID}`, "rule-1"],
     ["the file is no photo type", `/api/uploads/${DRAWING_ID}`, "rule-1"],
     ["the file is over 5 MB", `/api/uploads/${HUGE_ID}`, "rule-1"],
+    ["its dimensions are over the limit", `/api/uploads/${LARGE_ID}`, "rule-1"],
   ])("gives way to the initials when %s", async (_why, avatar, ruleId) => {
     const mail = await send(avatar, ruleId);
     expect(mail.attachments).toBeUndefined();
