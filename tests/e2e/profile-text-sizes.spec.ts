@@ -114,6 +114,8 @@ test.describe("Profile text sizes", () => {
     test(`keeps each Rule clear of its files in Delete account at ${width}`, async ({
       page,
     }) => {
+      // A dialog that is still moving in has no fixed place to measure.
+      await page.emulateMedia({ reducedMotion: "reduce" });
       await openProfile(page, width, TITLES);
       await option(page).click();
       const dialog = page.getByRole("dialog");
