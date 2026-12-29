@@ -15,18 +15,23 @@ import { useAfterMotion } from "../../../hooks/useAfterMotion";
  * const shownOptions = useShownAfterDialog(options, openId !== null);
  */
 export function useShownAfterDialog<T>(value: T, isDialogOpen: boolean): T {
-  const [held, setHeld] = useState<{ value: T } | null>(null);
-  const [wasOpen, setWasOpen] = useState(false);
+  const [{ wasOpen, held }, setShown] = useState<{
+    wasOpen: boolean;
+    held: { value: T } | null;
+  }>({ wasOpen: false, held: null });
   const afterMotion = useAfterMotion();
 
+  // One state for both: React may apply the end of an earlier wait only after
+  // this, and would then drop what is held while the dialog is open.
   if (isDialogOpen !== wasOpen) {
-    setWasOpen(isDialogOpen);
-    if (isDialogOpen) setHeld({ value });
+    setShown({ wasOpen: isDialogOpen, held: isDialogOpen ? { value } : held });
   }
 
   useLayoutEffect(() => {
     if (isDialogOpen) return undefined;
-    return afterMotion("wait", () => setHeld(null));
+    return afterMotion("wait", () =>
+      setShown((shown) => ({ ...shown, held: null })),
+    );
   }, [isDialogOpen, afterMotion]);
 
   return held ? held.value : value;
