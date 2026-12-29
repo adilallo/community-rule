@@ -371,7 +371,7 @@ describe.skipIf(databaseUrl === "")("Places on Postgres", () => {
         );
       });
 
-      it("can have a longer name, and Santa Cruz, California stays", async () => {
+      it("is an exact name before a longer one: Santa Cruz", async () => {
         await savePlaceList(prisma, [
           ...LIST,
           row("Santa Cruz, California", 62_000),
@@ -384,16 +384,62 @@ describe.skipIf(databaseUrl === "")("Places on Postgres", () => {
           "Santa Cruz, California",
           "Santa Cruz, Argentina",
           "Santa Cruz, Philippines",
-          "Santa Cruz de la Sierra, Bolivia",
+          "Santa Cruz, Chile",
         ]);
+      });
+
+      it("is the city and not the county with a longer name: Cambridge", async () => {
+        const county = { county: "Cambridgeshire", state: "England" };
+        await savePlaceList(prisma, [
+          ...LIST,
+          ...inStates("Cambridge", ["Ohio", "Maryland", "Iowa", "Maine"]),
+          row(
+            "Cambridgeshire, United Kingdom",
+            580_000,
+            abroad("United Kingdom", county),
+          ),
+          row(
+            "Cambridge, United Kingdom",
+            145_000,
+            abroad("United Kingdom", county),
+          ),
+        ]);
+        const four = (last: string) => [
+          "Cambridge, Ohio",
+          "Cambridge, Maryland",
+          "Cambridge, Iowa",
+          last,
+        ];
+        expect(await labels("Cambridge")).toEqual(
+          four("Cambridge, United Kingdom"),
+        );
+        expect(await labels("Cambridg")).toEqual(
+          four("Cambridgeshire, United Kingdom"),
+        );
+      });
+
+      it("has a longer name only when no exact name fits", async () => {
+        await savePlaceList(prisma, [
+          ...LIST,
+          ...inStates("Mossford", ["Iowa", "Ohio", "Texas", "Utah"]),
+          row(
+            "Mossfordshire, United Kingdom",
+            60_000,
+            abroad("United Kingdom"),
+          ),
+        ]);
+        expect((await labels("Mossford"))?.[3]).toBe("Mossford, Utah");
+        expect((await labels("Mossfor"))?.[3]).toBe(
+          "Mossfordshire, United Kingdom",
+        );
       });
 
       it("changes nothing when the largest is in the United States", async () => {
         await savePlaceList(prisma, [
           ...LIST,
           ...inStates("Mossford", ["Iowa", "Ohio", "Texas", "Utah"]),
-          row("Mossford, France", 60_000, abroad("France")),
-          row("Mossford Hill, Ohio", 90_000),
+          row("Mossford, France", 5_000, abroad("France")),
+          row("Mossford Bay, France", 60_000, abroad("France")),
         ]);
         expect(await labels("Mossford")).toEqual([
           "Mossford, Iowa",

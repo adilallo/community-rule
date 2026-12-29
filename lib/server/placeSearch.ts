@@ -30,10 +30,11 @@ function namesStartingWith(name: string, limit: number): Promise<Found[]> {
 }
 
 /**
- * The place with the most people whose name starts with these letters, if it is
- * outside the United States. The number of a state or county is the sum of its
- * towns, so by size alone Paris is the department and never the city: the town
- * with the area's name stands for it. Towns have the shorter label.
+ * The place with the most people, if it is outside the United States. Exact
+ * names count before longer ones: by size alone Cambridge is Cambridgeshire.
+ * The number of a state or county is the sum of its towns, so Paris would be
+ * the department and never the city: the town with the area's name stands for
+ * it. Towns have the shorter label.
  */
 function largestAbroad(name: string): Promise<Found[]> {
   return prisma.$queryRaw<Found[]>`
@@ -41,7 +42,8 @@ function largestAbroad(name: string): Promise<Found[]> {
       SELECT id, name, county, state, country, search
       FROM "Place"
       WHERE listed AND search >= ${name} AND search < ${name + LAST_LETTER}
-      ORDER BY population DESC, (search = ${name}) DESC, id
+      ORDER BY (search = ${name} AND ${name.length >= EXACT_NAME_FROM}) DESC,
+        population DESC, (search = ${name}) DESC, id
       LIMIT 1
     )
     SELECT place.id, place.label, place.name, place.county, place.state,
