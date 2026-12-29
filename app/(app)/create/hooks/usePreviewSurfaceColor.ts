@@ -17,7 +17,8 @@ import {
  * Fill for the review preview card. An uploaded photo contributes its most
  * common color, lightened when text could not be read on it; no photo gets one
  * of eight tints. Either is kept with the draft, so a reload and the finished
- * Rule keep it.
+ * Rule keep it. An opened finished Rule keeps the color it came with until its
+ * photo changes, or fixing a word would give the Rule another color.
  *
  * @param imageUrl Uploaded logo URL, or `null` when the user skipped the photo.
  * @param keeps False when the page only shows the color.
@@ -32,6 +33,10 @@ export function usePreviewSurfaceColor(
 ): string | undefined {
   const { state, draftRead, keepSurfaceColor } = useCreateFlow();
   const storedColor = state.previewSurfaceColor;
+  const finishedRuleColor = state.editingPublishedRuleId?.trim()
+    ? readableSurfaceColor(storedColor)
+    : undefined;
+  const readsPhoto = !finishedRuleColor;
   const [color, setColor] = useState<string | undefined>(() =>
     imageUrl || isPreviewSurfaceColor(storedColor ?? "")
       ? readableSurfaceColor(storedColor)
@@ -48,7 +53,9 @@ export function usePreviewSurfaceColor(
   useLayoutEffect(() => {
     const shown = latestRef.current.state;
     let next: string | undefined;
-    if (imageUrl) {
+    if (finishedRuleColor) {
+      next = finishedRuleColor;
+    } else if (imageUrl) {
       next =
         readableSurfaceColor(storedColor) ??
         (photoRef.current?.url === imageUrl
@@ -69,12 +76,19 @@ export function usePreviewSurfaceColor(
     if (keeps && next !== storedColor) keepSurfaceColor(next);
     // Apply before paint so a reload does not flash the teal token.
     setColor(next);
-  }, [imageUrl, storedColor, keeps, keepSurfaceColor, draftRead]);
+  }, [
+    imageUrl,
+    storedColor,
+    finishedRuleColor,
+    keeps,
+    keepSurfaceColor,
+    draftRead,
+  ]);
 
   // Once per photo. Two tabs can get two colors from one photo, and reading it
   // again for a color from the other tab would store the two in turn forever.
   useEffect(() => {
-    if (!imageUrl) return;
+    if (!imageUrl || !readsPhoto) return;
 
     let cancelled = false;
     void dominantColorFromImageUrl(imageUrl).then((extracted) => {
@@ -95,7 +109,7 @@ export function usePreviewSurfaceColor(
     return () => {
       cancelled = true;
     };
-  }, [imageUrl, keepSurfaceColor]);
+  }, [imageUrl, readsPhoto, keepSurfaceColor]);
 
   return color;
 }
