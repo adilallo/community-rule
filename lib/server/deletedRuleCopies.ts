@@ -7,7 +7,7 @@ import {
 } from "./deletedRuleSender";
 import { finishRuleDeletions } from "./finishRuleDeletions";
 
-/** Making a PDF holds up everybody's pages, so the hourly job makes the rest. */
+/** Pages are slower while the app makes a PDF, so the hourly job makes the rest. */
 const APP_PDFS = 3;
 
 /** On the process, because each route can be built with its own copy of this file. */
