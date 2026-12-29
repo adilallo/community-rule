@@ -1,6 +1,7 @@
 import { expect, type BrowserContext, type Page } from "@playwright/test";
 import upload from "../../messages/en/components/logoUpload.json";
 import completed from "../../messages/en/create/reviewAndComplete/completed.json";
+import invite from "../../messages/en/create/reviewAndComplete/confirmStakeholders.json";
 import firstStep from "../../messages/en/create/community/informational.json";
 import question from "../../messages/en/components/draftQuestion.json";
 import { stageLogo, testWithStoredFiles as test } from "./helpers";
@@ -277,6 +278,18 @@ async function startAnotherDraft(context: BrowserContext) {
   return draft;
 }
 
+/** The page to invite members to a finished Rule, for someone logged in. */
+async function openInvitePage(page: Page, context: BrowserContext) {
+  await logIn(context);
+  await page.addInitScript(
+    (stored) => sessionStorage.setItem("createFlow.lastPublished", stored),
+    JSON.stringify(COPY),
+  );
+  await page.goto("/create/completed", { waitUntil: "networkidle" });
+  await press(page, completed.inviteYourMembers);
+  await expect(page).toHaveURL(/\/create\/confirm-stakeholders/);
+}
+
 for (const [where, purpose, button, opened] of [
   ["edit page", "edit", "Edit", /\/create\/edit-rule/],
   [
@@ -292,16 +305,11 @@ for (const [where, purpose, button, opened] of [
   }) => {
     if (purpose === "edit") {
       await finishRule(page);
+      await press(page, button);
+      await expect(page).toHaveURL(opened);
     } else {
-      await logIn(context);
-      await page.addInitScript(
-        (stored) => sessionStorage.setItem("createFlow.lastPublished", stored),
-        JSON.stringify(COPY),
-      );
-      await page.goto("/create/completed", { waitUntil: "networkidle" });
+      await openInvitePage(page, context);
     }
-    await press(page, button);
-    await expect(page).toHaveURL(opened);
     await expect
       .poll(() => browserDraft(page))
       .toMatchObject({ title: RULE.title });
@@ -359,5 +367,36 @@ test("changes that are not saved stay on the page beside the draft of another ta
   await press(page, "Save changes");
   await page.waitForURL("**/create/completed?ruleId=**");
   await expect(page.getByText("Fern Street Farm").first()).toBeVisible();
+  expect(await browserDraft(page)).toEqual(draft);
+});
+
+test("the logo asks before it drops an address that only this page holds", async ({
+  page,
+  context,
+}) => {
+  await openInvitePage(page, context);
+  const address = page.getByRole("textbox", { name: invite.emailLabel });
+  await address.fill("rosa@example.org");
+
+  const draft = await startAnotherDraft(context);
+  await page.bringToFront();
+  await page.waitForTimeout(500);
+  await expect(page).toHaveURL(/\/create\/confirm-stakeholders/);
+  await expect(address).toHaveValue("rosa@example.org");
+  expect(await browserDraft(page)).toEqual(draft);
+
+  const logo = page
+    .getByRole("banner")
+    .getByRole("link", { name: "CommunityRule" });
+  const { title, keep, proceed } = question.unsentInvites;
+  const dialog = page.getByRole("dialog", { name: title });
+  await logo.click();
+  await dialog.getByRole("button", { name: keep }).click();
+  await expect(dialog).toBeHidden();
+  await expect(address).toHaveValue("rosa@example.org");
+
+  await logo.click();
+  await dialog.getByRole("button", { name: proceed }).click();
+  await expect(page).toHaveURL(/\/$/);
   expect(await browserDraft(page)).toEqual(draft);
 });

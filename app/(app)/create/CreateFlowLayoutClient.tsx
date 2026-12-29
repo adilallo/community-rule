@@ -144,6 +144,7 @@ import { setComingBack } from "./utils/stepPlace";
 import { runCompletedStepExit } from "./utils/runCompletedStepExit";
 import { isAccountDraftUnread } from "./utils/unreadAccountDraft";
 import messages from "../../../messages/en/index";
+import { isPlainClick } from "../../../lib/isPlainClick";
 import { MAIN_CONTENT_ID } from "../../../lib/mainContent";
 import {
   CREATE_FLOW_FOOTER_MESSAGE_ID,
@@ -653,8 +654,18 @@ function CreateFlowLayoutContent({
     if (publishBannerMessage) publishAlertRef.current?.focus();
   }, [publishBannerMessage]);
 
+  const isEditUnlikeRule = () =>
+    storedFinishedRule?.id !== editingPublishedRuleIdTrimmed ||
+    hasUnsentWords ||
+    Boolean(state.communityAvatarFileName) ||
+    ruleEditHasChanges(state, storedFinishedRule);
+  // The storage holds the other tab's draft then, so this page has the only copy.
+  const isOnlyCopy =
+    isBesideOtherDraft &&
+    (editingPublishedRuleIdTrimmed ? isEditUnlikeRule() : hasDraft);
   const { cancelEdit, onLogoClick } = useLeaveEditRule({
     isEditPage: currentStep === "edit-rule",
+    isOnlyCopy,
     isSaving: isPublishing,
     isClosed: reopenedStatus === "closed",
     rule: storedFinishedRule,
@@ -665,11 +676,6 @@ function CreateFlowLayoutContent({
     },
   });
 
-  const isEditUnlikeRule = () =>
-    storedFinishedRule?.id !== editingPublishedRuleIdTrimmed ||
-    hasUnsentWords ||
-    Boolean(state.communityAvatarFileName) ||
-    ruleEditHasChanges(state, storedFinishedRule);
   useLayoutEffect(() => {
     setUnsavedEditCheck(
       () =>
@@ -684,11 +690,7 @@ function CreateFlowLayoutContent({
           isEditUnlikeRule()),
     );
   });
-  // The storage holds the other tab's draft, so this page has the only copy.
-  useBeforeUnloadGuard(
-    isBesideOtherDraft &&
-      (editingPublishedRuleIdTrimmed ? isEditUnlikeRule() : hasDraft),
-  );
+  useBeforeUnloadGuard(isOnlyCopy);
 
   const confirmDescription = () => {
     if (finishedRef.current) return;
@@ -1696,7 +1698,17 @@ function CreateFlowLayoutContent({
         hasExport={canShareFinishedRule}
         hasEdit={finishedRule !== null}
         hasExit={!isEditRuleStep && !isTemplateReviewRoute}
-        onLogoClick={onLogoClick}
+        onLogoClick={(event) => {
+          const losesInvites =
+            isInvitingToRule && isBesideOtherDraft && hasUnsentWords;
+          if (!losesInvites || !isPlainClick(event)) {
+            onLogoClick(event);
+            return;
+          }
+          // As Exit there: it waits for a send and asks about unsent words.
+          event.preventDefault();
+          handleExit();
+        }}
         saveDraftOnExit={hasDraftToSave || isLeaving}
         onShare={
           isCompletedStep ? () => void handleOpenCompletedShareModal() : undefined

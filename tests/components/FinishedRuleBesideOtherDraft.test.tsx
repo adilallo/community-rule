@@ -581,6 +581,68 @@ describe("a finished Rule's page beside a draft of another tab", () => {
       expect(stored()).toEqual(OTHER);
     });
 
+    describe("the logo", () => {
+      const pressLogo = () =>
+        userEvent.click(
+          within(screen.getByRole("banner")).getByRole("link", {
+            name: "CommunityRule",
+          }),
+        );
+      const answer = async (title: string, name: string) => {
+        const dialog = await screen.findByRole("dialog", { name: title });
+        await userEvent.click(within(dialog).getByRole("button", { name }));
+      };
+
+      it.each([
+        [
+          "Invite your members",
+          { inviteMessage: "See you on Sunday." },
+          "Leave without sending?",
+          "Stay here",
+          "Leave without sending",
+        ],
+        [
+          "a page of the edit",
+          { title: CHANGED.title },
+          "Leave without saving?",
+          "Keep editing",
+          "Leave",
+        ],
+        [
+          "Add a description",
+          { communityContext: "We cook together." },
+          "Leave without saving?",
+          "Keep editing",
+          "Leave",
+        ],
+      ])(
+        "on %s asks, since the browser does not keep them",
+        async (name, change, title, stay, leave) => {
+          const [, ...place] = FINISHED_RULE_PAGES.find(
+            ([page]) => page === name,
+          )!;
+          goTo(place);
+          store(EDIT);
+          keepWordsOf("rule-2");
+          await openPage(change);
+          await press("change");
+          await otherTabStores(OTHER);
+          expect(onScreen()).toMatchObject(change);
+
+          await pressLogo();
+          await answer(title, stay);
+          expect(onScreen()).toMatchObject(change);
+          expectNotMoved();
+
+          await pressLogo();
+          await answer(title, leave);
+          await waitFor(() => expect(opened()).toEqual(["/"]));
+          expect(stored()).toEqual(OTHER);
+          expect(ownersOfKeptWords()).toEqual(["rule-2"]);
+        },
+      );
+    });
+
     it("Cancel and Leave drop the changes only", async () => {
       await openChanged();
       await otherTabStores(OTHER);
