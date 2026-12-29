@@ -142,6 +142,8 @@ model PublishedRule {
   agreementDate       String?
   /// Optional one line on how the community agreed.
   agreementHow        String?
+  /// The Rule changed after the community agreed. Recording the agreement again turns it off.
+  agreementChanged    Boolean   @default(false)
 
   stakeholders RuleStakeholder[]
   uploads      Upload[]

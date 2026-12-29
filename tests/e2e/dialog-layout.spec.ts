@@ -164,7 +164,7 @@ const askToDelete = (page: Page) =>
 const dialogs: Dialogs[] = [
   {
     name: "Community name",
-    heading: "Community name",
+    heading: "What is your community called?",
     open: async (page) => {
       await review(page);
       await page
@@ -174,7 +174,7 @@ const dialogs: Dialogs[] = [
   },
   {
     name: "Community description",
-    heading: "Community description",
+    heading: "What does your community do?",
     open: async (page) => {
       await review(page);
       await page

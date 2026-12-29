@@ -88,6 +88,7 @@ describe("TemplateCustomizeDialog", () => {
       const overlay = screen.getByRole("dialog").parentElement!;
       fireEvent.pointerDown(overlay);
       fireEvent.pointerUp(overlay);
+      fireEvent.click(overlay);
     };
 
     it.each([

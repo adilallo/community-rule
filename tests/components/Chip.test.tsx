@@ -140,6 +140,16 @@ describe("Chip", () => {
     expect(input).toHaveAccessibleName("Type to add");
   });
 
+  it.each([
+    ["s", "text-x-small-label"],
+    ["m", "text-medium-label"],
+  ] as const)("types in the style the %s chip keeps", (size, look) => {
+    const { rerender } = render(<Chip label="" type="custom" size={size} />);
+    expect(screen.getByRole("textbox")).toHaveClass(look);
+    rerender(<Chip label="Tools" size={size} />);
+    expect(screen.getByRole("button")).toHaveClass(look);
+  });
+
   it("is a field with two buttons, not a button around them", async () => {
     const onCheck = vi.fn();
     const onClose = vi.fn();

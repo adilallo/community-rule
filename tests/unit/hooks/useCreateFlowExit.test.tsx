@@ -122,6 +122,44 @@ describe("useCreateFlowExit", () => {
     expect(router.push).toHaveBeenCalledWith("/");
   });
 
+  it("marks the kept agreement as changed when the edit changed the Rule", async () => {
+    updatePublishedRule.mockResolvedValue({
+      ok: true as const,
+      agreementChanged: true,
+    });
+    const agreement = {
+      recorded: true,
+      date: "25 April 2027",
+      how: null,
+      changed: false,
+    };
+    readLastPublishedRule.mockReturnValue({ id: "rule-1", agreement });
+    const { useCreateFlowExit } = await loadExitHook();
+    const { result } = renderHook(() =>
+      useCreateFlowExit({
+        checkBeforeSave: ruleIsUnchanged,
+        state: {
+          editingPublishedRuleId: "rule-1",
+          cardsKeepingStoredWords: {},
+        },
+        currentStep: "edit-rule",
+        clearState,
+        updateState,
+        requestConfirm,
+        router,
+        user,
+      }),
+    );
+
+    await act(async () => {
+      await result.current();
+    });
+
+    expect(writeLastPublishedRule).toHaveBeenCalledWith(
+      expect.objectContaining({ agreement: { ...agreement, changed: true } }),
+    );
+  });
+
   it("sends the picked place beside the changed Rule", async () => {
     updatePublishedRule.mockResolvedValue({ ok: true as const });
     const { buildPublishPayload } = await import(
@@ -683,7 +721,7 @@ describe("useCreateFlowExit", () => {
       updatePublishedRule.mockResolvedValue({ ok: true });
       const known = {
         finishedAt: "2026-01-01T00:00:00.000Z",
-        agreement: { kind: "signed" },
+        agreement: { kind: "signed", changed: false },
         ownerEmail: "a@b.c",
         guestBanner: "closed",
       };

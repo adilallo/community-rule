@@ -223,7 +223,14 @@ export function useCreateFlowExit({
         const kept = last?.id === editingId ? last : null;
         writeLastPublishedRule({
           ...(kept?.finishedAt ? { finishedAt: kept.finishedAt } : {}),
-          ...(kept?.agreement ? { agreement: kept.agreement } : {}),
+          ...(kept?.agreement
+            ? {
+                agreement: {
+                  ...kept.agreement,
+                  changed: updateResult.agreementChanged === true,
+                },
+              }
+            : {}),
           ...(kept?.ownerEmail ? { ownerEmail: kept.ownerEmail } : {}),
           ...(kept?.guestBanner ? { guestBanner: kept.guestBanner } : {}),
           id: editingId,

@@ -61,6 +61,7 @@ export const GET = apiRoute<RouteContext>(
         agreementRecordedAt: true,
         agreementDate: true,
         agreementHow: true,
+        agreementChanged: true,
       },
     });
     // Read the session first so an admin's export is logged even when the
@@ -114,6 +115,7 @@ export const GET = apiRoute<RouteContext>(
       agreementRecorded: row.agreementRecordedAt != null,
       agreementDate: row.agreementDate,
       agreementHow: row.agreementHow,
+      agreementChanged: row.agreementChanged,
     };
 
     if (format === "pdf") {

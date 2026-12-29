@@ -46,7 +46,7 @@ describe("storedRuleFromDetail", () => {
       document: { sections: [] },
       finishedAt: "2026-11-08T12:00:00.000Z",
       ownerEmail: "ana@example.org",
-      agreement: { recorded: false, date: null, how: null },
+      agreement: { recorded: false, date: null, how: null, changed: false },
     });
     expect(storedRuleFromDetail(detail)).not.toHaveProperty("ownerEmail");
   });
@@ -124,6 +124,7 @@ describe("owner email and agreement", () => {
         recorded: true,
         date: "25 April 2027",
         how: "Show of hands",
+        changed: true,
       },
     });
     expect(readLastPublishedRule()).toMatchObject({
@@ -132,6 +133,7 @@ describe("owner email and agreement", () => {
         recorded: true,
         date: "25 April 2027",
         how: "Show of hands",
+        changed: true,
       },
     });
   });

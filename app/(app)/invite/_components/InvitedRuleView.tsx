@@ -16,8 +16,13 @@ import Button from "../../../components/buttons/Button";
 import Alert from "../../../components/modals/Alert";
 import CommunityRule from "../../../components/type/CommunityRule";
 import { RuleDocumentScrollRegion } from "../../../components/type/CommunityRule/RuleDocumentScrollRegion";
+import { useAuthModal } from "../../../contexts/AuthModalContext";
 import { useTranslation } from "../../../contexts/MessagesContext";
-import { makeCopyPublishedRule } from "../../../../lib/create/api";
+import { useHasLeft } from "../../../hooks";
+import {
+  makeCopyPublishedRule,
+  type MakeCopyRuleFailure,
+} from "../../../../lib/create/api";
 import { communityLogoUrl } from "../../../../lib/create/communityLogoUrl";
 import { ruleSurfaceColor } from "../../../../lib/create/previewSurfaceColor";
 import { communityPossessive } from "../../../../lib/create/ruleInviteCardMeta";
@@ -75,9 +80,14 @@ export function InvitedRuleView({
   const t = useTranslation("pages.invite");
   const tCompleted = useTranslation("create.reviewAndComplete.completed");
   const router = useRouter();
+  const { openLogin } = useAuthModal();
   const [copyOpen, setCopyOpen] = useState(openCopyDialog);
+  const hasLeftRef = useHasLeft();
   const copyingRef = useRef(false);
-  const [copyFailed, setCopyFailed] = useState(false);
+  const [isCopying, setIsCopying] = useState(false);
+  const [copyFailure, setCopyFailure] = useState<MakeCopyRuleFailure | null>(
+    null,
+  );
   const [bannerOpen, setBannerOpen] = useState(true);
   const [outputNotice, setOutputNotice] = useState<{
     status: "positive" | "warning" | "danger";
@@ -126,6 +136,7 @@ export function InvitedRuleView({
     agreementRecorded: agreement.recorded,
     agreementDate: agreement.date,
     agreementHow: agreement.how,
+    agreementChanged: agreement.changed,
   };
 
   const handlePdf = async () => {
@@ -162,20 +173,29 @@ export function InvitedRuleView({
     async (communityName: string) => {
       if (copyingRef.current) return;
       copyingRef.current = true;
-      setCopyFailed(false);
+      setIsCopying(true);
+      setCopyFailure(null);
       const result = await makeCopyPublishedRule(ruleId, communityName);
+      // A copy that was made waits in Profile.
+      if (hasLeftRef.current) return;
       if (result.ok === false) {
         copyingRef.current = false;
-        setCopyFailed(true);
+        setIsCopying(false);
+        if (result.status === 401) {
+          setCopyOpen(false);
+          openLogin({ nextPath: `/invite/${encodeURIComponent(ruleId)}` });
+          return;
+        }
+        setCopyFailure(result);
         return;
       }
       router.push(copyReadyPath(result));
     },
-    [ruleId, router],
+    [hasLeftRef, openLogin, ruleId, router],
   );
 
   const openCopy = () => {
-    setCopyFailed(false);
+    setCopyFailure(null);
     setCopyOpen(true);
   };
 
@@ -190,17 +210,27 @@ export function InvitedRuleView({
           aria-label={t("navAria")}
         >
           <Logo size="createFlow" wordmark palette="inverse" />
-          <Button
-            buttonType="outline"
-            palette="inverse"
-            size="small"
-            ariaLabel={t("makeACopyAria")}
-            leadingIcon={<Icon name="content_copy" size={14} />}
-            className="max-md:hidden"
-            onClick={openCopy}
-          >
-            {t("makeACopy")}
-          </Button>
+          <div className="flex items-center gap-[var(--space-300)]">
+            <Button
+              buttonType="outline"
+              palette="inverse"
+              size="small"
+              ariaLabel={t("makeACopyAria")}
+              leadingIcon={<Icon name="content_copy" size={14} />}
+              className="max-md:hidden"
+              onClick={openCopy}
+            >
+              {t("makeACopy")}
+            </Button>
+            <Button
+              href="/profile"
+              buttonType="outline"
+              palette="inverse"
+              className="md:button-s"
+            >
+              {t("profile")}
+            </Button>
+          </div>
         </nav>
       </header>
 
@@ -262,6 +292,9 @@ export function InvitedRuleView({
                 changeAgreement: "",
                 agreed: t("agreed"),
                 agreedOn: t("agreedOn"),
+                changedSinceAgreed: t("changedSinceAgreed"),
+                changedSinceAgreedOn: t("changedSinceAgreedOn"),
+                recordAgreementAgain: "",
               }}
             />
             <div className="flex flex-wrap gap-[var(--space-300)] print:hidden">
@@ -370,7 +403,8 @@ export function InvitedRuleView({
         originalName={title}
         document={document}
         viewerEmail={viewerEmail}
-        failed={copyFailed}
+        isCopying={isCopying}
+        failure={copyFailure}
         onConfirm={(communityName) => {
           void handleCopy(communityName);
         }}

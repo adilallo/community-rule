@@ -34,6 +34,8 @@ import type { CreateFlowState } from "../types";
 import {
   CREATE_FLOW_COMPLETED_CELEBRATE_QUERY,
   CREATE_FLOW_COMPLETED_CELEBRATE_VALUE,
+  CREATE_FLOW_COMPLETED_SAVED_QUERY,
+  CREATE_FLOW_COMPLETED_SAVED_VALUE,
 } from "../utils/flowSteps";
 import { createFlowStepPath } from "../utils/createFlowPaths";
 import {
@@ -328,6 +330,7 @@ export function useCreateFlowFinalize({
         newRule: boolean;
         ruleId: string;
         invited: string[];
+        send?: boolean;
       }) => {
         // An edit has this only when it came from the account's draft. Another
         // draft there is left alone.
@@ -364,7 +367,15 @@ export function useCreateFlowFinalize({
                   [CREATE_FLOW_COMPLETED_CELEBRATE_QUERY]:
                     CREATE_FLOW_COMPLETED_CELEBRATE_VALUE,
                 }
-              : { ruleId: landing.ruleId },
+              : {
+                  ruleId: landing.ruleId,
+                  ...(landing.send
+                    ? {}
+                    : {
+                        [CREATE_FLOW_COMPLETED_SAVED_QUERY]:
+                          CREATE_FLOW_COMPLETED_SAVED_VALUE,
+                      }),
+                },
           ),
         );
       };
@@ -529,7 +540,10 @@ export function useCreateFlowFinalize({
               ...(sameRule?.finishedAt
                 ? { finishedAt: sameRule.finishedAt }
                 : {}),
-              agreement: sameRule?.agreement ?? emptyRuleAgreement(),
+              agreement: {
+                ...(sameRule?.agreement ?? emptyRuleAgreement()),
+                changed: updateResult.agreementChanged === true,
+              },
               ...(ownerEmail ? { ownerEmail } : {}),
               ...(isGuest
                 ? { guestBanner: GUEST_COMPLETED_BANNER.claimHint }

@@ -2,6 +2,11 @@ import { test, expect } from "@playwright/test";
 import { stubDestructiveApis } from "./helpers";
 
 const WIDTHS = [390, 768, 1024, 1280, 1440, 1920];
+const EXAMPLES = [
+  "food-not-bombs",
+  "mutual-aid-colorado",
+  "boulder-county-street-medics",
+];
 const LOGO_PATH = "/api/uploads/aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee";
 const LOGO =
   '<svg xmlns="http://www.w3.org/2000/svg" width="72" height="72"><rect width="72" height="72" fill="#c00"/></svg>';
@@ -59,6 +64,49 @@ test.describe("Finished Rule layout", () => {
     });
   }
 
+  for (const slug of EXAMPLES) {
+    test(`${slug}'s Rule does not jump as it loads`, async ({ page }) => {
+      await page.addInitScript(() => {
+        const seen = { heights: [] as number[], shift: 0 };
+        Object.assign(window, { seen });
+        const look = () => {
+          const height = document
+            .querySelector("header")
+            ?.getBoundingClientRect().height;
+          if (height && !seen.heights.includes(height)) {
+            seen.heights.push(height);
+          }
+          requestAnimationFrame(look);
+        };
+        look();
+        // Only Chromium reports layout shifts.
+        if (!PerformanceObserver.supportedEntryTypes.includes("layout-shift")) {
+          return;
+        }
+        new PerformanceObserver((list) => {
+          for (const entry of list.getEntries()) {
+            seen.shift += (entry as unknown as { value: number }).value;
+          }
+        }).observe({ type: "layout-shift", buffered: true });
+      });
+      for (const width of [390, 1280]) {
+        await page.setViewportSize({ width, height: 844 });
+        await page.goto(`/use-cases/${slug}/rule`);
+        await page.waitForLoadState("networkidle");
+        const { heights, shift } = await page.evaluate(
+          () =>
+            (
+              window as unknown as {
+                seen: { heights: number[]; shift: number };
+              }
+            ).seen,
+        );
+        expect(heights, `header heights at ${width}`).toHaveLength(1);
+        expect(shift, `layout shift at ${width}`).toBe(0);
+      }
+    });
+  }
+
   for (const path of ["/create/completed", "/use-cases/food-not-bombs/rule"]) {
     test(`${path} keeps the Rule clear of its name and text`, async ({
       page,
@@ -80,11 +128,17 @@ test.describe("Finished Rule layout", () => {
             const text = document.createRange();
             text.selectNodeContents(title);
             const lines = Array.from(text.getClientRects());
-            const rule = title.nextElementSibling!.getBoundingClientRect();
+            const column = title.nextElementSibling!;
+            const rule = column.getBoundingClientRect();
+            const section = column
+              .querySelector("[data-name=Section]")!
+              .getBoundingClientRect();
             const end = (edge: "right" | "bottom") =>
               Math.max(...lines.map((line) => line[edge]));
             return Math.round(
-              sideBySide ? rule.left - end("right") : rule.top - end("bottom"),
+              sideBySide
+                ? section.left - end("right")
+                : rule.top - end("bottom"),
             );
           }, width >= 1024);
         await expect

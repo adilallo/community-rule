@@ -74,6 +74,8 @@ describe("SectionMenu", () => {
       "false",
     ]);
     expect(rows[1]).toHaveFocus();
+    expect(rows[1].firstElementChild).not.toHaveClass("invisible");
+    expect(rows[2].firstElementChild).toHaveClass("invisible");
   });
 
   it("moves with the arrow keys, Home and End", async () => {

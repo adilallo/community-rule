@@ -195,7 +195,7 @@ describe("LoginForm", () => {
       screen.getByText(/we sent a login link to pat@example.com/i),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(/it works once, within 60 minutes/i),
+      screen.getByText(/the link works once and expires in 60 minutes\./i),
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /^close$/i })).toBeInTheDocument();
     expect(

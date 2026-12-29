@@ -47,7 +47,8 @@ function UseCaseCompletedRuleContainerComponent({
       actionBanner={actionBanner}
       onActionBannerClose={() => setActionBanner(null)}
       copyEmail={copy.copyEmail}
-      copyFailed={copy.copyFailed}
+      isCopying={copy.isCopying}
+      copyFailure={copy.copyFailure}
       onCopyClose={copy.closeCopy}
       onCopyConfirm={(communityName) => void copy.confirmCopy(communityName)}
     />

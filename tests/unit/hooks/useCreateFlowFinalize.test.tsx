@@ -1232,7 +1232,7 @@ describe("useCreateFlowFinalize", () => {
     });
 
     expect(router.push).toHaveBeenCalledWith(
-      "/create/completed?ruleId=existing-id",
+      "/create/completed?ruleId=existing-id&saved=1",
     );
     expect(publishRule).not.toHaveBeenCalled();
     expect(updatePublishedRule).toHaveBeenCalledWith(
@@ -1258,7 +1258,7 @@ describe("useCreateFlowFinalize", () => {
     expect(onPublished).not.toHaveBeenCalled();
   });
 
-  it("keeps recorded agreement and finish date when an edit rewrites the snapshot", async () => {
+  it("keeps recorded agreement and finish date when an edit rewrites the snapshot, and marks the agreement as changed", async () => {
     sessionStorage.setItem(
       CREATE_FLOW_LAST_PUBLISHED_KEY,
       JSON.stringify({
@@ -1274,7 +1274,10 @@ describe("useCreateFlowFinalize", () => {
         ownerEmail: "owner@example.com",
       }),
     );
-    vi.mocked(updatePublishedRule).mockResolvedValue({ ok: true });
+    vi.mocked(updatePublishedRule).mockResolvedValue({
+      ok: true,
+      agreementChanged: true,
+    });
 
     const { result } = renderHook(() =>
       useCreateFlowFinalize({
@@ -1306,6 +1309,7 @@ describe("useCreateFlowFinalize", () => {
         recorded: true,
         date: "25 April 2027",
         how: "Show of hands",
+        changed: true,
       },
       ownerEmail: "owner@example.com",
     });
@@ -1397,7 +1401,7 @@ describe("useCreateFlowFinalize", () => {
       sessionStorage.getItem(CREATE_FLOW_PENDING_KEEP_RULE_LOGIN_KEY),
     ).toBeNull();
     expect(router.push).toHaveBeenCalledWith(
-      "/create/completed?ruleId=guest-rule-1",
+      "/create/completed?ruleId=guest-rule-1&saved=1",
     );
   });
 
@@ -1691,7 +1695,12 @@ describe("useCreateFlowFinalize", () => {
     const kept = {
       summary: "Edited summary",
       document: { answer: "edited" },
-      agreement: { recorded: true, date: "25 April 2027", how: null },
+      agreement: {
+        recorded: true,
+        date: "25 April 2027",
+        how: null,
+        changed: false,
+      },
     };
     vi.mocked(publishRule).mockResolvedValue({
       ok: true,
@@ -2325,7 +2334,7 @@ describe("useCreateFlowFinalize", () => {
       expect(fetchRuleStakeholders).not.toHaveBeenCalled();
       expect(addRuleStakeholder).not.toHaveBeenCalled();
       expect(router.push).toHaveBeenCalledWith(
-        "/create/completed?ruleId=new-rule-id",
+        "/create/completed?ruleId=new-rule-id&saved=1",
       );
     });
 

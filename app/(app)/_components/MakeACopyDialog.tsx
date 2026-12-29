@@ -7,6 +7,7 @@ import { useId, useRef, useState, type FormEvent } from "react";
 import TextInput from "../../components/controls/TextInput";
 import Dialog from "../../components/modals/Dialog";
 import { useTranslation } from "../../contexts/MessagesContext";
+import type { MakeCopyRuleFailure } from "../../../lib/create/api";
 import {
   communityPossessive,
   inviteRuleCountsInDigits,
@@ -21,7 +22,8 @@ export function MakeACopyDialog({
   originalName,
   document,
   viewerEmail,
-  failed,
+  isCopying,
+  failure,
   onConfirm,
 }: {
   isOpen: boolean;
@@ -29,10 +31,12 @@ export function MakeACopyDialog({
   originalName: string;
   document: Record<string, unknown>;
   viewerEmail: string;
-  failed: boolean;
+  isCopying: boolean;
+  failure: MakeCopyRuleFailure | null;
   onConfirm: (_title: string) => void;
 }) {
   const t = useTranslation("modals.makeACopy");
+  const tProfile = useTranslation("pages.profile");
   const formId = useId();
   const nameRef = useRef<HTMLInputElement>(null);
   const [title, setTitle] = useState("");
@@ -47,6 +51,11 @@ export function MakeACopyDialog({
       return;
     }
     onConfirm(trimmed);
+  };
+
+  const failureWords = ({ status, retryAfterMs }: MakeCopyRuleFailure) => {
+    if (retryAfterMs) return t("copiedMomentAgo");
+    return status === 404 ? tProfile("ruleGone") : t("copyFailed");
   };
 
   const facts = [
@@ -76,7 +85,10 @@ export function MakeACopyDialog({
       cancelButtonText={t("cancel")}
       nextButtonText={t("confirm")}
       nextButtonForm={formId}
-      error={failed ? t("copyFailed") : null}
+      nextButtonLoading={isCopying}
+      nextButtonLoadingText={t("copying")}
+      cancelButtonDisabled={isCopying}
+      error={failure ? failureWords(failure) : null}
       onCancel={onClose}
     >
       <form id={formId} noValidate onSubmit={handleSubmit}>

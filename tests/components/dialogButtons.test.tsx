@@ -45,12 +45,12 @@ function liveWords(root: HTMLElement): string {
 
 const editors = [
   {
-    name: "Community name",
+    name: "What is your community called?",
     before: "Fern Street Garden",
     Modal: FinalReviewTitleEditModal,
   },
   {
-    name: "Community description",
+    name: "What does your community do?",
     before: "We grow food together.",
     Modal: FinalReviewCommunityContextEditModal,
   },

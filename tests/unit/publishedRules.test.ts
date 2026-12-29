@@ -71,6 +71,7 @@ function row(overrides: Record<string, unknown> = {}) {
     agreementRecordedAt: null,
     agreementDate: null,
     agreementHow: null,
+    agreementChanged: false,
     user: { email: "owner@example.com" },
     stakeholders: [],
     ...overrides,
@@ -120,6 +121,7 @@ describe("getReadablePublishedRule", () => {
       recorded: false,
       date: null,
       how: null,
+      changed: false,
     });
   });
 
@@ -132,6 +134,7 @@ describe("getReadablePublishedRule", () => {
         agreementRecordedAt: new Date("2027-04-25T00:00:00.000Z"),
         agreementDate: "25 April 2027",
         agreementHow: "Show of hands",
+        agreementChanged: false,
       }),
     );
 
@@ -146,6 +149,7 @@ describe("getReadablePublishedRule", () => {
       recorded: true,
       date: "25 April 2027",
       how: "Show of hands",
+      changed: false,
     });
   });
 
@@ -617,6 +621,7 @@ describe("getAcceptedStakeholderInviteView", () => {
         agreementRecordedAt: null,
         agreementDate: null,
         agreementHow: null,
+        agreementChanged: false,
         user: { email: "Pen@Example.com" },
       },
     });
@@ -630,7 +635,7 @@ describe("getAcceptedStakeholderInviteView", () => {
       inviterEmail: "inviter@example.com",
       ownerEmail: "pen@example.com",
       visibility: RULE_VISIBILITY.shared_by_link,
-      agreement: { recorded: false, date: null, how: null },
+      agreement: { recorded: false, date: null, how: null, changed: false },
     });
   });
 

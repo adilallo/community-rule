@@ -33,10 +33,6 @@ export interface ContentLockupProps {
   linkText?: string;
   linkHref?: string;
   /**
-   * Put `linkText` at the end of the subtitle instead of on a line under it.
-   */
-  linkInline?: boolean;
-  /**
    * Text alignment.
    */
   alignment?: ContentLockupAlignmentValue;
@@ -71,7 +67,6 @@ export interface ContentLockupViewProps extends Omit<
   ContentLockupProps,
   "size" | "palette"
 > {
-  linkInline: boolean;
   alignment: ContentLockupAlignmentValue;
   headingLevel: ContentLockupHeadingLevel;
   className: string;

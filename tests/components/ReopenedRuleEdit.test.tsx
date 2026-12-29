@@ -140,7 +140,7 @@ describe("a saved edit opened in a tab that does not hold its Rule", () => {
     await userEvent.click(save());
     await waitFor(() =>
       expect(router.push).toHaveBeenCalledWith(
-        "/create/completed?ruleId=rule-1",
+        "/create/completed?ruleId=rule-1&saved=1",
       ),
     );
     expect(updatePublishedRule).toHaveBeenCalledWith(
