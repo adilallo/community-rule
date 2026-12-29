@@ -10,7 +10,11 @@ import {
   vi,
 } from "vitest";
 import { communityMark } from "../../../lib/create/communityMark";
-import type { RuleExportDocument } from "../../../lib/create/ruleExportModel";
+import {
+  buildRuleExportDocument,
+  exportZineFilename,
+  type RuleExportDocument,
+} from "../../../lib/create/ruleExportModel";
 import {
   ruleExportDocumentToZineBytes,
   zineSheetSides,
@@ -365,6 +369,24 @@ describe("the zine of a finished Rule", () => {
     }
     expect(sizes.slice(0, 4)).toEqual([52, 44, 36, 36]);
     expect(sizes[4]).toBeLessThan(36);
+  });
+
+  it("says Rule, as its file does, for a name no one can see", async () => {
+    for (const title of ["", " \u00a0", "\u0007", "\u200b\u2060", "\u3164"]) {
+      const { mark, ...named } = buildRuleExportDocument(
+        { id: "rule-1", title, document: {} },
+        "https://communityrule.info",
+      );
+      const zine = await zineOf({ title: named.title, mark });
+      expect(zine.pages[1].map((at) => at.text)).toEqual([
+        "Rule",
+        "Our Rule",
+        "R",
+      ]);
+      expect(zine.pages[2].at(-1)?.text).toBe("Rule");
+      expect(exportZineFilename(title)).toBe("Rule zine.pdf");
+      vi.restoreAllMocks();
+    }
   });
 
   it("covers the zine in the Rule's color, with its picture or the mark", async () => {

@@ -109,11 +109,16 @@ function finishedOn(
   return date.toISOString().slice(0, 10);
 }
 
+const NAMELESS = "Rule";
+
+/** Something other than spaces, control characters and characters no one sees. */
+const VISIBLE = /[^\s\p{Cc}\p{Default_Ignorable_Code_Point}]/u;
+
 export function buildRuleExportDocument(
   rule: RuleExportSource,
   origin: string,
 ): RuleExportDocument {
-  const title = rule.title.trim();
+  const title = VISIBLE.test(rule.title) ? rule.title.trim() : NAMELESS;
   const summary = typeof rule.summary === "string" ? rule.summary.trim() : "";
   const display = parsePublishedDocumentForCommunityRuleDisplay(rule.document);
   const sections: RuleExportSection[] = [];
@@ -146,9 +151,9 @@ export function buildRuleExportDocument(
       ? emptyRuleAgreement()
       : undefined;
   return {
-    title: title.length > 0 ? title : "Rule",
+    title,
     summary,
-    mark: communityMark(title.length > 0 ? title : "Rule"),
+    mark: communityMark(title),
     photoUrl: communityLogoUrl(rule.document.communityAvatarUrl) ?? undefined,
     finishedOn: finishedOn(rule.finishedAt),
     ...(agreement ? { agreement } : {}),
@@ -171,7 +176,7 @@ function filenameTitle(title: string): string {
     .replace(/[\\/:*?"<>|\u0000-\u001f]/g, " ")
     .replace(/\s+/g, " ")
     .trim();
-  return cleaned.length > 0 ? cleaned : "Rule";
+  return VISIBLE.test(cleaned) ? cleaned : NAMELESS;
 }
 
 export function exportPdfFilename(title: string): string {
