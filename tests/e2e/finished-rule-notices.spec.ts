@@ -64,6 +64,7 @@ for (const view of [
       test(`says that the ${item} is downloaded`, async ({ page }) => {
         await openFinishedRule(page);
         await page.getByRole("button", { name: "Export" }).press("Enter");
+        await expect(page.getByRole("menu")).toHaveCSS("width", "208px");
         const [download] = await Promise.all([
           page.waitForEvent("download"),
           page.getByRole("menuitem", { name: item }).press("Enter"),
