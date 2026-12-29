@@ -16,6 +16,7 @@ import {
   CREATE_FLOW_ANONYMOUS_KEY,
   resetAnonymousDraftWriteTracking,
 } from "../../app/(app)/create/utils/anonymousDraftStorage";
+import LiveRegions from "../../app/_components/LiveRegions";
 import { CoreValuesSelectScreen } from "../../app/(app)/create/screens/select/CoreValuesSelectScreen";
 import { coreValuePresetFor } from "../../lib/create/finalReviewChipPresets";
 import coreValues from "../../messages/en/create/customRule/coreValues.json";
@@ -74,6 +75,7 @@ async function openValue(name: string) {
 
 afterEach(() => {
   search.value = "";
+  mockReducedMotion(true);
   cleanup();
   localStorage.clear();
   resetAnonymousDraftWriteTracking();
@@ -592,6 +594,19 @@ describe("Undo after Deselect", () => {
     expect(undo()).not.toBeInTheDocument();
   });
 
+  it("loses its fill at once and gets it back with a fade", async () => {
+    openValues(OWN);
+    await deselect("Trust");
+    const chip = () => screen.getByRole("button", { name: "Trust" });
+    expect(chip()).toHaveClass("!transition-none");
+    expect(screen.getByRole("button", { name: "Agency" })).not.toHaveClass(
+      "!transition-none",
+    );
+    await press("Undo");
+    expect(chip()).not.toHaveClass("!transition-none");
+    expect(screen.getByText("3 of 6 picked")).toBeInTheDocument();
+  });
+
   it("offers Undo only for the last of two", async () => {
     openValues(OWN);
     await deselect("Trust");
@@ -625,15 +640,72 @@ describe("Undo after Deselect", () => {
 });
 
 describe("Six picked", () => {
+  const BRIGHT = "text-[color:var(--color-content-default-brand-primary)]";
+  const LIMIT_SENTENCE = coreValues.tools.limitReached;
+  const seventh = () => screen.getByRole("button", { name: SEVENTH.label });
+
   it("turns off the other chips and Write a value, and still opens a picked one", async () => {
     openValues({ selectedCoreValueIds: SIX.map((value) => value.id) });
     expect(await screen.findByText("6 of 6 picked")).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Write a value" }),
     ).toBeDisabled();
-    expect(screen.getByRole("button", { name: SEVENTH.label })).toBeDisabled();
-    expect(screen.queryByText(/^Six of six values/)).not.toBeInTheDocument();
+    expect(seventh()).toHaveAttribute("aria-disabled", "true");
+    expect(screen.queryByText(LIMIT_SENTENCE)).not.toBeInTheDocument();
     expect(await openValue(SIX[0].label)).toBeInTheDocument();
+  });
+
+  it("answers a press on another chip with the count and a spoken sentence only", async () => {
+    openValues({ selectedCoreValueIds: SIX.map((value) => value.id) });
+    renderWithProviders(<LiveRegions />);
+    const count = (await screen.findByText("6 of 6 picked")).parentElement;
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      fireEvent.click(seventh());
+      expect(count).toHaveClass(BRIGHT);
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      act(() => vi.advanceTimersByTime(900));
+      expect(screen.getByText(LIMIT_SENTENCE).parentElement).toHaveClass(
+        "sr-only",
+      );
+
+      fireEvent.click(seventh());
+      act(() => vi.advanceTimersByTime(900));
+      expect(count).toHaveClass(BRIGHT);
+      act(() => vi.advanceTimersByTime(100));
+      expect(count).not.toHaveClass(BRIGHT);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("dims the others a moment after the sixth goes in", async () => {
+    openValues({
+      selectedCoreValueIds: SIX.slice(0, 5).map((value) => value.id),
+    });
+    const dialog = await openValue(SIX[5].label);
+    mockReducedMotion(false);
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      fireEvent.click(
+        within(dialog).getByRole("button", { name: "Add to Rule" }),
+      );
+      fireEvent.click(seventh());
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      act(() => vi.advanceTimersByTime(100));
+      expect(screen.getByText("6 of 6 picked")).toBeInTheDocument();
+      act(() => vi.advanceTimersByTime(99));
+      expect(seventh()).not.toHaveAttribute("aria-disabled");
+      fireEvent.click(seventh());
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      act(() => vi.advanceTimersByTime(1));
+      expect(seventh()).toHaveAttribute("aria-disabled", "true");
+      expect(
+        screen.getByRole("button", { name: "Write a value" }),
+      ).toBeDisabled();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 
@@ -727,6 +799,21 @@ describe("Value steps", () => {
     expect(within(dialog).getByRole("textbox")).toHaveFocus();
     await userEvent.keyboard("{Escape}");
     await waitFor(() => expect(row()).toHaveFocus());
+  });
+
+  it("comes back to the same place in the list from a step", async () => {
+    openValues(picked);
+    const dialog = await openValue("Accountability");
+    const row = () => within(dialog).getByRole("button", { name: SIGNALS_ROW });
+    const box = (part: HTMLElement) =>
+      part.closest<HTMLElement>(".overflow-y-auto")!;
+    box(row()).scrollTop = 90;
+    await userEvent.click(row());
+    expect(box(within(dialog).getByRole("textbox")).scrollTop).toBe(0);
+    await userEvent.type(within(dialog).getByRole("textbox"), "We hide it.");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    expect(box(row()).scrollTop).toBe(90);
+    expect(row()).toHaveFocus();
   });
 
   it("keeps focus in the field after Generate draft", async () => {

@@ -20,6 +20,7 @@ const TOOL_CLASS =
 export function CoreValuesTools({
   copy,
   countText,
+  isCountBright,
   atLimit,
   field,
   text,
@@ -30,6 +31,7 @@ export function CoreValuesTools({
 }: {
   copy: typeof messages.create.customRule.coreValues.tools;
   countText: string;
+  isCountBright: boolean;
   atLimit: boolean;
   field: CoreValuesField | null;
   text: string;
@@ -62,7 +64,11 @@ export function CoreValuesTools({
     <div className="flex h-11 w-full items-center justify-between gap-[17px]">
       <p
         aria-live="polite"
-        className="shrink-0 whitespace-nowrap text-x-small-label text-[color:var(--color-content-default-tertiary)]"
+        className={`shrink-0 whitespace-nowrap text-x-small-label motion-change ${
+          isCountBright
+            ? "text-[color:var(--color-content-default-brand-primary)]"
+            : "text-[color:var(--color-content-default-tertiary)]"
+        }`}
       >
         <span key={countText} className="motion-fade">
           {countText}

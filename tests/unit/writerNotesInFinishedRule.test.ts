@@ -10,7 +10,6 @@ import {
 import {
   commitMethodCard,
   deselectMethodCard,
-  draftMethodCardParts,
   openMethodCardWorkingCopy,
 } from "../../lib/create/methodCardWorkingCopy";
 import { createFlowStateFromPublishedRule } from "../../lib/create/publishedDocumentToCreateFlowState";
@@ -375,8 +374,10 @@ describe("Changing this Rule saved before its share was spelled out", () => {
           CHANGING,
         );
         const without = { ...changed, ...patch };
-        const again = draftMethodCardParts(
-          openMethodCardWorkingCopy(without, "decisionApproaches", CHANGING),
+        const again = openMethodCardWorkingCopy(
+          without,
+          "decisionApproaches",
+          CHANGING,
         );
         const added = { ...without, ...commitMethodCard(without, again) };
         expect(changeSteps(added)).toBe(finished.noVote);

@@ -63,15 +63,15 @@ function ValueDialogStepCardComponent({
         )}
       </svg>
       <span className="flex min-w-0 flex-1 flex-col items-start gap-[4px]">
-        <span className="w-full text-medium-paragraph text-[color:var(--color-content-default-primary)]">
+        <span className="w-full text-medium-label text-[color:var(--color-content-default-primary)] [overflow-wrap:anywhere]">
           {title}
         </span>
         <span
           id={descriptionId}
-          className={`line-clamp-2 w-full ${
+          className={`w-full text-small-paragraph [overflow-wrap:anywhere] ${
             done
-              ? "text-medium-paragraph text-[color:var(--color-content-default-secondary,#c2c2c2)]"
-              : "text-small-paragraph text-[color:var(--color-content-default-tertiary,#a4a4a4)]"
+              ? "text-[color:var(--color-content-default-secondary,#c2c2c2)]"
+              : "text-[color:var(--color-content-default-tertiary,#a4a4a4)]"
           }`}
         >
           {description}

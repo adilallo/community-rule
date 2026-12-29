@@ -75,19 +75,19 @@ for (const viewport of windows) {
       ["a mouse", byMouse],
       ["the keyboard alone", byKeyboard],
     ] as const) {
-      test(`a card is drafted, changed, saved, taken out and put back with ${name}`, async ({
+      test(`a card is changed, saved, taken out and put back with ${name}`, async ({
         page,
       }) => {
         await openDeck(page, press);
         await press(page, cardOnDeck(page));
 
-        await press(page, button(page, "Generate draft"));
+        await expect(button(page, "Generate draft")).toHaveCount(0);
         await press(page, button(page, "Norms"));
         await expect(
           dialogOf(page).getByRole("heading", { name: "Norms", exact: true }),
         ).toBeFocused();
-        const drafted = await box(page).inputValue();
-        expect(drafted.length).toBeGreaterThan(100);
+        const library = await box(page).inputValue();
+        expect(library.length).toBeGreaterThan(100);
 
         if (press === byMouse) await box(page).click();
         else {
@@ -99,9 +99,13 @@ for (const viewport of windows) {
         await page.keyboard.type("Ask Ana first. ");
         const written = await box(page).inputValue();
         expect(written).toContain("Ask Ana first. ");
-        expect(written.length).toBeGreaterThan(drafted.length);
+        expect(written.length).toBeGreaterThan(library.length);
         await press(page, button(page, "Done"));
         await expect(button(page, "Norms")).toBeFocused();
+        const ring = button(page, "Norms");
+        if (press === byMouse)
+          await expect(ring).toHaveCSS("box-shadow", "none");
+        else await expect(ring).not.toHaveCSS("box-shadow", "none");
         await press(page, button(page, "Add to Rule"));
         await expect(dialogOf(page)).toHaveCount(0);
         await expect(cardOnDeck(page)).toBeFocused();
@@ -279,7 +283,7 @@ for (const viewport of windows) {
               return {
                 fromLeft: Math.round(x - edge.left),
                 fromRight: Math.round(edge.right - x),
-                offMiddle: Math.round(r.top + r.height / 2 - middle),
+                offMiddle: Math.round(Math.abs(r.top + r.height / 2 - middle)),
               };
             }),
             words: Math.round(words.getBoundingClientRect().left - edge.left),
@@ -346,3 +350,76 @@ for (const viewport of windows) {
     });
   });
 }
+
+test.describe("a section at its 8,000 characters", () => {
+  test.use({ viewport: { width: 1280, height: 800 } });
+
+  test("typing past the end shows the line that says so", async ({ page }) => {
+    await openDeck(page, byMouse);
+    await cardOnDeck(page).click();
+    await button(page, "Norms").click();
+    await box(page).fill("Ask one of us first. ".repeat(400).slice(0, 8000));
+    // By hand, because a phone has no End key.
+    await box(page).evaluate((el) => {
+      const field = el as HTMLTextAreaElement;
+      field.setSelectionRange(field.value.length, field.value.length);
+    });
+    await box(page).pressSequentially("a");
+    await expect(
+      dialogOf(page).getByText("The end of your text was left out."),
+    ).toBeInViewport({ ratio: 1 });
+  });
+});
+
+test.describe("a list that scrolls", () => {
+  test.use({ viewport: { width: 1280, height: 560 } });
+
+  test("a section starts at its top and gives the list its place back", async ({
+    page,
+  }) => {
+    await openDeck(page, byMouse);
+    await cardOnDeck(page).click();
+    const scrolled = (row: string) =>
+      button(page, row).evaluate(
+        (el) => el.closest(".overflow-y-auto")!.scrollTop,
+      );
+    for (const [row, height] of [
+      ["How it works", 72],
+      ["Add your own section", 68],
+    ] as const) {
+      // Up to a rounding error: the dialog may still be rising.
+      expect((await button(page, row).boundingBox())!.height).toBeCloseTo(
+        height,
+        2,
+      );
+    }
+
+    await button(page, "Norms").scrollIntoViewIfNeeded();
+    // Not with the wheel: Firefox glides on after it, and a phone has none.
+    await button(page, "Norms").evaluate((el) =>
+      el.closest(".overflow-y-auto")!.scrollBy(0, 40),
+    );
+    expect(await scrolled("Norms")).toBeGreaterThan(0);
+    const place = await scrolled("Norms");
+    await button(page, "Norms").click();
+    expect(
+      await box(page).evaluate(
+        (el) => el.closest("div.overflow-y-auto")!.scrollTop,
+      ),
+    ).toBe(0);
+    await box(page).fill("Ask first.");
+    await button(page, "Done").click();
+    await expect(button(page, "Norms")).toBeFocused();
+    expect(await scrolled("Norms")).toBe(place);
+
+    await button(page, "Core principle and scope").click();
+    await button(page, "Next section").click();
+    await expect(box(page)).toBeFocused();
+    await button(page, "Next section").click();
+    await expect(box(page)).toBeFocused();
+    await expect(box(page)).toHaveValue("Ask first.");
+    await button(page, "Done").click();
+    await expect(button(page, "Norms")).toBeFocused();
+    await expect(button(page, "Norms")).toBeInViewport({ ratio: 1 });
+  });
+});

@@ -1073,6 +1073,9 @@ describe("FinalReviewScreen — chip detail modal", () => {
     ]);
     expect(latest.communicationMethodDetailsById).toEqual(details);
     expect(screen.getByRole("button", { name: "Signal" })).toHaveFocus();
+    expect(screen.getByRole("button", { name: "Signal" })).toHaveClass(
+      "motion-fade",
+    );
     expect(
       screen.queryByRole("button", { name: "Undo" }),
     ).not.toBeInTheDocument();
@@ -1112,7 +1115,7 @@ describe("FinalReviewScreen — chip detail modal", () => {
     ).toHaveAccessibleDescription("Finished. Edited principle");
   });
 
-  describe("a value taken out", () => {
+  describe("a value", () => {
     const initial: CreateFlowState = {
       title: "Oak Park Commons",
       selectedCoreValueIds: ["trust", "own", "agency"],
@@ -1167,6 +1170,23 @@ describe("FinalReviewScreen — chip detail modal", () => {
         expect(undo()).not.toBeInTheDocument();
       },
     );
+
+    it("closes its dialog on Save, with the new words in the draft", async () => {
+      const latest = await openReview();
+      fireEvent.click(chip("Rest")!);
+      openSection("What does this value mean to your community?");
+      fireEvent.change(screen.getByRole("textbox"), {
+        target: { value: "We stop on Mondays." },
+      });
+      openSection("Save");
+      expect(latest.state).toMatchObject(initial);
+
+      openSection("Save");
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      expect(latest.state.coreValueDetailsByChipId?.own?.meaning).toBe(
+        "We stop on Mondays.",
+      );
+    });
 
     it("comes back with words that were not saved, and asks nothing first", async () => {
       const latest = await openReview();

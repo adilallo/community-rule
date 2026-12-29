@@ -10,17 +10,14 @@
   "editLabel": "Edit name and summary",
   "backTo": "Back to {card}",
   "draftSaved": "Draft saved",
-  "draftList": "Generate draft",
-  "draftListHint": "See our first draft for this agreement",
-  "draftSection": "Generate draft",
-  "draftSectionHint": "See our first draft for this section",
-  "draftedHint": "A first draft. Change anything that does not fit.",
   "textPlaceholder": "Describe how this works in your community",
   "rowState": {
     "finished": "Finished.",
     "written": "Has words you have not opened yet.",
     "empty": "Nothing written yet."
   },
+  "scopeAnd": "and",
+  "mustSayYes": "{share} must say yes",
   "noNumber": "No number set",
   "noFile": "No file yet",
   "addSection": {

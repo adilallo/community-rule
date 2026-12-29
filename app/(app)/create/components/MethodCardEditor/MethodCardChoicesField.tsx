@@ -2,7 +2,6 @@
 
 import { memo, useId, useRef } from "react";
 import Icon from "../../../../components/asset/icon";
-import InputLabel from "../../../../components/type/InputLabel";
 import { MAX_PART_CHOICES } from "../../../../../lib/create/customMethodCardFieldBlocks";
 import { AddPill } from "../AddPill";
 
@@ -38,7 +37,12 @@ function MethodCardChoicesFieldComponent({
       aria-labelledby={labelId}
       className="flex flex-col gap-[var(--space-200)]"
     >
-      <InputLabel id={labelId} label={label} size="s" tone="primary" />
+      <p
+        id={labelId}
+        className="text-medium-label text-[color:var(--color-content-default-primary)]"
+      >
+        {label}
+      </p>
       <div className="flex flex-wrap items-center gap-[var(--space-200)]">
         {choices.map((choice, index) => (
           <button

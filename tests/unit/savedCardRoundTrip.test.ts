@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { CreateFlowState } from "../../app/(app)/create/types";
+import { publishedRuleSaveIsEdit } from "../../lib/create/beginEditingPublishedRule";
 import { buildPublishPayload } from "../../lib/create/buildPublishPayload";
+import { stripCopiedRuleDocument } from "../../lib/create/copiedRuleDocument";
 import { withoutLibraryWordingRecord } from "../../lib/create/finishedCardWording";
 import { methodSupportTextFor } from "../../lib/create/finalReviewChipPresets";
 import { customMethodCardFieldBlocksByIdSchema } from "../../lib/create/customMethodCardFieldBlocks";
@@ -9,7 +11,6 @@ import { printedConsensusLevel } from "../../lib/create/ruleSectionsFromMethodSe
 import {
   commitMethodCard,
   decisionStepsWithShare,
-  draftMethodCardParts,
   methodCardConsensusLevel,
   openMethodCardWorkingCopy,
   type MethodCardDetails,
@@ -320,8 +321,9 @@ describe("a finished Rule stored only as text", () => {
         },
       });
       const reopened = edit(asTextOnly(finished));
+      // Everyone and no number print the same line there.
       expect(reopened.decisionApproachDetailsById?.[id].consensusLevel).toBe(
-        consensusLevel,
+        id === "lazy-consensus" && consensusLevel === 100 ? 0 : consensusLevel,
       );
       expect(reopened.customMethodCardFieldBlocksById).toBeUndefined();
       expect(printedLevels(finished, title)).toHaveLength(1);
@@ -367,8 +369,10 @@ describe("a finished Rule stored only as text", () => {
     },
   );
 
-  it("reads the older line of Lazy consensus, on that agreement only", () => {
-    const older = "Every active member. Silence counts as consent.";
+  it.each([
+    "Every active member. Silence counts as consent.",
+    "All of the members we ask. Saying nothing counts as a yes.",
+  ])("reads this older line on Lazy consensus only: %s", (older) => {
     const lazy = edit(decisionInText("Lazy consensus", older));
     expect(
       lazy.decisionApproachDetailsById?.["lazy-consensus"].consensusLevel,
@@ -376,6 +380,34 @@ describe("a finished Rule stored only as text", () => {
     expect(printedLevels(finish(lazy), "Lazy consensus")).toEqual([older]);
     const other = edit(decisionInText("Majority rule", older));
     expect(printedLevels(finish(other), "Majority rule")).toEqual([older]);
+  });
+
+  it.each([
+    "Every active member. Silence counts as consent.",
+    "All of the members we ask. Saying nothing counts as a yes.",
+    "Every active member. Saying nothing counts as consent.",
+  ])("keeps this line of Lazy consensus in saves and copies: %s", (line) => {
+    const summary = "We lend tools to our neighbors.";
+    const original = decisionInText("Lazy consensus", line);
+    for (const stored of [
+      original,
+      stripCopiedRuleDocument(original),
+      normalizePublishedDocumentForEdit(original),
+    ]) {
+      let document: Record<string, unknown> = stored;
+      expect(printedLevels(document, "Lazy consensus")).toEqual([line]);
+      for (let save = 0; save < 2; save++) {
+        const saved = finish(edit(document));
+        expect(printedLevels(saved, "Lazy consensus")).toEqual([line]);
+        expect(
+          publishedRuleSaveIsEdit(
+            { summary, document },
+            { title: "Tern Street Tool Library", summary, document: saved },
+          ),
+        ).toBe(false);
+        document = saved;
+      }
+    }
   });
 
   const LINES_WITHOUT_A_LEVEL = [
@@ -627,9 +659,9 @@ describe("a decision card saved from its dialog", () => {
     "keeps a consensus level of %i",
     (consensusLevel) => {
       const { document, card } = save({ consensusLevel });
-      expect(methodCardConsensusLevel(card)).toBe(consensusLevel);
+      expect(methodCardConsensusLevel(card)).toBe(consensusLevel || 100);
       expect(printed(document, "Consensus level")).toBe(
-        consensusLevel === 0
+        consensusLevel === 0 || consensusLevel === 100
           ? "Every active member. Saying nothing counts as consent."
           : consensusSentence(consensusLevel, true),
       );
@@ -668,7 +700,7 @@ describe("the share in the steps of a finished Rule opened again", () => {
     cardId: string,
     change: (_steps: string) => string = (steps) => steps,
   ) => {
-    const card = draftMethodCardParts(open(base, cardId));
+    const card = open(base, cardId);
     const document = finish({
       ...base,
       ...commitMethodCard(base, {
@@ -762,7 +794,7 @@ describe("the share in the steps of a finished Rule opened again", () => {
     const picked = ["majority-rule", "changing-this-rule"].reduce(
       (state, cardId): CreateFlowState => ({
         ...state,
-        ...commitMethodCard(state, draftMethodCardParts(open(state, cardId))),
+        ...commitMethodCard(state, open(state, cardId)),
       }),
       base,
     );
@@ -791,7 +823,7 @@ describe("the summary of a library card", () => {
       finish({
         ...state,
         ...commitMethodCard(state, {
-          ...draftMethodCardParts(openMethodCardWorkingCopy(state, group, id)),
+          ...openMethodCardWorkingCopy(state, group, id),
           ...change,
         }),
       });

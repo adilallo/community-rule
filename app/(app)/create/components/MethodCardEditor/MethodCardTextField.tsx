@@ -2,30 +2,28 @@
 
 import { memo, useId } from "react";
 import TextArea from "../../../../components/controls/TextArea";
+import { useTranslation } from "../../../../contexts/MessagesContext";
 import {
   CREATE_FLOW_CARD_PART_MAX_CHARS,
   clampCreateFlowField,
 } from "../../../../../lib/create/createFlowFieldLimits";
-import {
-  METHOD_CARD_NOTE_CLASS,
-  MethodCardDraftRow,
-} from "./MethodCardDraftRow";
+import { useEndLeftOut } from "../../hooks/useEndLeftOut";
+import { FieldNote, FieldStatus } from "../FieldNote";
 import { MethodCardFieldLabel } from "./MethodCardFieldLabel";
 
 const AREA_CLASS = {
   s: "[--field-area-min:68px] [--field-area-max:112px]",
   m: "[--field-area-min:112px] [--field-area-max:200px]",
-  l: "max-md:flex-1 [--field-area-min:122px] [--field-area-max:none] md:[--field-area-min:200px] md:[--field-area-max:200px]",
+  l: "grow shrink-0 [--field-area-min:122px] [--field-area-max:none] md:[--field-area-min:200px]",
 } as const;
 
-/** Figma: "Control / Text Area" with the draft line under it (26511:551202). */
+/** Figma: "Control / Text Area" (26511:551202). */
 function MethodCardTextFieldComponent({
   label,
   tip,
   value,
   onChange,
   placeholder,
-  draft,
   note,
   writerNote,
   area = "l",
@@ -36,19 +34,21 @@ function MethodCardTextFieldComponent({
   value: string;
   onChange: (_value: string) => void;
   placeholder?: string;
-  draft?: { label: string; hint: string; onDraft: () => void };
+  /** Whose words the box holds. */
   note?: string;
   /** Guidance from the library. Never saved or printed. */
   writerNote?: string;
-  /** Height of the box. On phones `l` fills the space that is left. */
+  /** Height of the box. `l` fills the space that is left and grows with its text. */
   area?: keyof typeof AREA_CLASS;
   maxLength?: number;
 }) {
   const id = useId();
   const noteId = useId();
   const writerNoteId = useId();
-  const grow = area === "l" ? "max-md:flex-1" : "";
-  const under = draft?.hint ?? note;
+  const t = useTranslation("create.draftField");
+  const { endLeftOut, lineRef, boxProps } = useEndLeftOut(value, maxLength);
+  const grow = area === "l" ? "grow shrink-0" : "";
+  const shownNote = endLeftOut ? undefined : note;
 
   return (
     <div className={`flex flex-col gap-[var(--space-300)] ${grow}`}>
@@ -66,32 +66,19 @@ function MethodCardTextFieldComponent({
           containerClassName={grow}
           className={AREA_CLASS[area]}
           aria-describedby={
-            [under && noteId, writerNote && writerNoteId]
+            [shownNote && noteId, writerNote && writerNoteId]
               .filter(Boolean)
               .join(" ") || undefined
           }
+          {...boxProps}
         />
       </div>
-      {draft ? (
-        <MethodCardDraftRow
-          label={draft.label}
-          hint={draft.hint}
-          hintId={noteId}
-          onDraft={() => {
-            draft.onDraft();
-            // The button goes away with the empty field.
-            document.getElementById(id)?.focus();
-          }}
-        />
-      ) : note ? (
-        <p id={noteId} className={METHOD_CARD_NOTE_CLASS}>
-          {note}
-        </p>
-      ) : null}
+      {shownNote ? <FieldNote id={noteId}>{shownNote}</FieldNote> : null}
+      <FieldStatus ref={lineRef}>
+        {endLeftOut ? t("endLeftOut") : null}
+      </FieldStatus>
       {writerNote ? (
-        <p id={writerNoteId} className={METHOD_CARD_NOTE_CLASS}>
-          {writerNote}
-        </p>
+        <FieldNote id={writerNoteId}>{writerNote}</FieldNote>
       ) : null}
     </div>
   );

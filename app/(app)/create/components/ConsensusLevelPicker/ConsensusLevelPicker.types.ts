@@ -22,6 +22,10 @@ export interface ConsensusArcLabel {
 export interface ConsensusLevelPickerViewProps {
   name: string;
   level: number;
+  /** Where the handle stands on the arc, also on its way to `level`. */
+  position: number;
+  /** While a pointer holds the handle nothing fades, so nothing lags. */
+  isHeld: boolean;
   title: string;
   line: string;
   /** Every line the picker can show, so the tallest one keeps its room. */

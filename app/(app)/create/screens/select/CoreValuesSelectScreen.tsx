@@ -47,6 +47,7 @@ import {
 import type { CustomMethodCardFieldBlock } from "../../../../../lib/create/customMethodCardFieldBlocks";
 import { uploadCreateFlowFile } from "../../../../../lib/create/uploadToServer";
 import { isTemplateCreatePath } from "../../../../../lib/create/templatePath";
+import { useFullPicks } from "../../hooks/useFullPicks";
 import { useRemovedNotice } from "../../hooks/useRemovedNotice";
 import {
   forgetKeptValue,
@@ -172,6 +173,7 @@ export function CoreValuesSelectScreen() {
     CustomMethodCardFieldBlock[] | null
   >(null);
   const [customizedPending, setCustomizedPending] = useState(false);
+  const [removedId, setRemovedId] = useState<string | null>(null);
   const [field, setField] = useState<CoreValuesField | null>(null);
   const [fieldText, setFieldText] = useState("");
   const shownOptions = useShownAfterDialog(
@@ -238,6 +240,7 @@ export function CoreValuesSelectScreen() {
           : null;
       const kept =
         session === "editing" ? readKeptValue(ruleId, chipId) : undefined;
+      setRemovedId(null);
       setInitialDraft({ details: initial, blocks });
       setDraftFieldBlocks(kept ? kept.blocks : blocks);
       setDraft(kept?.details ?? initial);
@@ -332,6 +335,7 @@ export function CoreValuesSelectScreen() {
       !presets.some((preset) => preset.id === activeModalChipId),
     );
     replaceState((prev) => ({ ...prev, ...patch }));
+    setRemovedId(removed.id);
     finalizeModalDismiss();
     showRemoved({
       name: modalChipLabel,
@@ -503,10 +507,16 @@ export function CoreValuesSelectScreen() {
     ],
   );
 
-  const pickedCount = shownOptions.filter(
-    (option) => option.state === "selected",
-  ).length;
-  const atSelectionLimit = pickedCount >= MAX_SELECTED_CORE_VALUES;
+  const countPicked = (options: typeof coreValueOptions) =>
+    options.filter((option) => option.state === "selected").length;
+  const pickedCount = countPicked(shownOptions);
+  // The sixth counts at once, or a quick press could open a seventh.
+  const atSelectionLimit =
+    countPicked(coreValueOptions) >= MAX_SELECTED_CORE_VALUES;
+  const { isRestDim, isCountBright, onPressWhenFull } = useFullPicks(
+    pickedCount >= MAX_SELECTED_CORE_VALUES,
+    cv.tools.limitReached,
+  );
   const visibleOptions =
     field === "search"
       ? matchCoreValues(shownOptions, fieldText)
@@ -580,11 +590,16 @@ export function CoreValuesSelectScreen() {
           countText={cv.tools.selectionCount
             .replace("{count}", String(pickedCount))
             .replace("{max}", String(MAX_SELECTED_CORE_VALUES))}
-          atLimit={atSelectionLimit}
+          isCountBright={isCountBright}
+          atLimit={isRestDim}
           field={field}
           text={fieldText}
           onTextChange={setFieldText}
           onOpen={(next) => {
+            if (next === "write" && atSelectionLimit) {
+              onPressWhenFull();
+              return;
+            }
             setHeldHeight(
               optionsRef.current?.getBoundingClientRect().height ?? 0,
             );
@@ -619,8 +634,17 @@ export function CoreValuesSelectScreen() {
                 <Chip
                   label={option.label}
                   selected={picked}
-                  disabled={!picked && atSelectionLimit}
-                  onClick={() => openValue(option)}
+                  disabled={!picked && isRestDim}
+                  pressableWhenDisabled
+                  // A value just taken out loses its fill at once.
+                  className={
+                    !picked && option.id === removedId ? "!transition-none" : ""
+                  }
+                  onClick={() =>
+                    !picked && atSelectionLimit
+                      ? onPressWhenFull()
+                      : openValue(option)
+                  }
                 />
               </li>
             );

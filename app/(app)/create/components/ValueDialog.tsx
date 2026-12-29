@@ -11,6 +11,8 @@ import {
   useCallback,
   useEffect,
   useId,
+  useLayoutEffect,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -26,6 +28,7 @@ import type { CoreValueDetailEntry } from "../types";
 import ModalTextAreaField from "./ModalTextAreaField";
 import { ValueDialogStepCard } from "./ValueDialogStepCard";
 import { useCreateFlowDialogHistory } from "../hooks/useCreateFlowDialogHistory";
+import { useListPlace } from "../hooks/useListPlace";
 
 export type ValueDialogSession = "pending" | "editing";
 export type ValueDialogStep = "meaning" | "signals";
@@ -80,6 +83,9 @@ function ValueDialogComponent({
   /** The words as they were when the step opened. Discard puts them back. */
   const [stepStart, setStepStart] = useState("");
   const rowId = useId();
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const listPlace = useListPlace(bodyRef);
+  const shownStepRef = useRef<ValueDialogStep | null>(null);
   const onStep = activeStep != null;
   const stepChanged = activeStep != null && draft[activeStep] !== stepStart;
 
@@ -87,7 +93,16 @@ function ValueDialogComponent({
     if (!isOpen) setActiveStep(null);
   }, [isOpen]);
 
+  useLayoutEffect(() => {
+    const left = shownStepRef.current;
+    shownStepRef.current = activeStep;
+    if (!isOpen || left === activeStep) return;
+    if (activeStep) listPlace.startAtTop();
+    else listPlace.goBackTo(document.getElementById(`${rowId}-${left}`));
+  }, [activeStep, isOpen, listPlace, rowId]);
+
   const openStep = (step: ValueDialogStep) => {
+    listPlace.keep(`${rowId}-${step}`);
     setStepStart(draft[step]);
     setActiveStep(step);
   };
@@ -176,8 +191,8 @@ function ValueDialogComponent({
           }
           generateDraftLabel={draftField.generateDraft}
           generateDraftHint={t.generateDraftHint}
-          filledHint={t.filledHint}
-          draftedHint={t.draftedHint}
+          filledHint={draftField.communityWords}
+          draftedHint={draftField.firstDraft}
           showCount={false}
           autoFocus={step === activeStep}
         />
@@ -224,7 +239,9 @@ function ValueDialogComponent({
         }
         ariaLabel={ariaLabel || valueLabel}
       >
-        {useCustomBody ? children : shown.children}
+        <div ref={bodyRef} className="contents">
+          {useCustomBody ? children : shown.children}
+        </div>
       </Create>
       {confirmDialog}
     </>

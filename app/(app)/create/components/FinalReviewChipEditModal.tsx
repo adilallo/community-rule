@@ -370,20 +370,13 @@ export function FinalReviewChipEditModal({
           }
         : {}),
     });
-    setSnapshot(
-      captureMethodCardCustomizeSnapshot(
-        draft,
-        draftFieldBlocks,
-        customizeHeaderDraft ?? { title: target.chipLabel, description: "" },
-      ),
-    );
-    pendingDuplicateRef.current = null;
+    finalizeModalClose();
   }, [
     changed,
-    customizeHeaderDraft,
     draft,
     draftFieldBlocks,
     facetPrefillFor,
+    finalizeModalClose,
     onInteract,
     onSave,
     ruleId,

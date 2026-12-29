@@ -17,8 +17,6 @@ interface CreateFlowTwoColumnSelectShellProps {
   lgVerticalAlign?: "baseline" | "start";
   /** The wider gap under a title with no line of text under it. */
   hasWideGap?: boolean;
-  /** Every option shows under a search box, so the title starts higher. */
-  startsAtTop?: boolean;
 }
 
 /** The title inside an element while that holds more than it can show. */
@@ -58,13 +56,11 @@ export function CreateFlowTwoColumnSelectShell({
   children,
   lgVerticalAlign = "baseline",
   hasWideGap = false,
-  startsAtTop = false,
 }: CreateFlowTwoColumnSelectShellProps) {
   const [headerRef, cutOffTitle] = useTitleWhileCutOff();
 
   return (
     <CreateFlowStepShell
-      titleStart={startsAtTop ? "high" : "standard"}
       hasOwnTopFromLg
       className="lg:pb-0 tall:lg:h-full tall:lg:max-h-full tall:lg:min-h-0 tall:lg:flex-1 tall:lg:items-stretch tall:lg:self-stretch tall:lg:overflow-y-clip"
     >
@@ -86,9 +82,7 @@ export function CreateFlowTwoColumnSelectShell({
                 tabIndex: 0,
               }
             : {})}
-          className={`flex w-full min-w-0 shrink-0 flex-col lg:flex-1 ${
-            startsAtTop ? "lg:pt-[43px]" : "lg:pt-[111px]"
-          } tall:lg:-mx-1 tall:lg:min-h-0 tall:lg:overflow-x-clip tall:lg:overflow-y-auto tall:lg:px-1 lg:pb-[var(--space-600)] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--color-gray-000)] ${CREATE_FLOW_SCROLL_REGION_CLASS}`}
+          className={`flex w-full min-w-0 shrink-0 flex-col lg:flex-1 lg:pt-[111px] tall:lg:-mx-1 tall:lg:min-h-0 tall:lg:overflow-x-clip tall:lg:overflow-y-auto tall:lg:px-1 lg:pb-[var(--space-600)] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--color-gray-000)] ${CREATE_FLOW_SCROLL_REGION_CLASS}`}
         >
           <div
             className={`title-column flex w-full flex-col items-start gap-[var(--space-200)] ${NO_SPACE_IN_LOCKUP_CLASS}`}

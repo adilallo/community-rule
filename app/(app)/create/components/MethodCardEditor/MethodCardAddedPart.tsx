@@ -90,6 +90,7 @@ function AddedPartContent({
         <IncrementerBlock
           label={words.percentLabel}
           hasHelpIcon={false}
+          blockClassName="[&_p]:text-medium-label"
           value={part.defaultPercent}
           min={1}
           max={100}
