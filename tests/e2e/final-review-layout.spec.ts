@@ -364,6 +364,10 @@ test.describe("Template detail layout", () => {
       await shapes.waitFor();
       const at = (time: number) =>
         shapes.evaluate((element, now) => {
+          // A motion that ended is gone from the list, so it starts again here.
+          element.style.animation = "none";
+          element.getAnimations();
+          element.style.animation = "";
           for (const motion of element.getAnimations()) {
             motion.pause();
             motion.currentTime = now;

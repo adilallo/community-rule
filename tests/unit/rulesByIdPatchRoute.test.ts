@@ -167,11 +167,9 @@ describe("PATCH /api/rules/[id]", () => {
       }),
       makeContext("r1"),
     );
-    expect(await res.json()).toEqual({
-      ok: true,
-      agreementChanged: false,
-      ...(file ? {} : { logoRemoved: true }),
-    });
+    expect(await res.json()).toEqual(
+      file ? { ok: true } : { ok: true, logoRemoved: true },
+    );
     const document = {
       ...patchBody.document,
       ...(file ? { communityAvatarUrl } : {}),
@@ -265,7 +263,7 @@ describe("PATCH /api/rules/[id]", () => {
         }),
         makeContext("r1"),
       );
-      expect(await res.json()).toEqual({ ok: true, agreementChanged: false });
+      expect(await res.json()).toEqual({ ok: true });
       return updateMock.mock.calls[0][0].data as Record<string, unknown>;
     }
 
@@ -367,7 +365,7 @@ describe("PATCH /api/rules/[id]", () => {
         makeContext("r1"),
       );
       const { agreementChanged } = (await res.json()) as {
-        agreementChanged: boolean;
+        agreementChanged?: true;
       };
       const { data } = updateMock.mock.calls[0][0] as {
         data: Record<string, unknown>;
@@ -382,7 +380,7 @@ describe("PATCH /api/rules/[id]", () => {
     });
 
     it("stays agreed when nothing changed", async () => {
-      expect(await save({}, {})).toEqual([false, undefined]);
+      expect(await save({}, {})).toEqual([undefined, undefined]);
     });
 
     it("stays marked when it is saved again unchanged", async () => {
@@ -391,7 +389,7 @@ describe("PATCH /api/rules/[id]", () => {
 
     it("stays not yet agreed without one", async () => {
       expect(await save({ agreementRecordedAt: null }, edited)).toEqual([
-        false,
+        undefined,
         undefined,
       ]);
     });

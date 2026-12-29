@@ -121,9 +121,7 @@ beforeEach(() => {
           ReturnType<typeof loadPublishedRuleDetail>
         >,
     );
-  vi.mocked(updatePublishedRule)
-    .mockReset()
-    .mockResolvedValue({ ok: true, agreementChanged: false });
+  vi.mocked(updatePublishedRule).mockReset().mockResolvedValue({ ok: true });
 });
 
 afterEach(() => {

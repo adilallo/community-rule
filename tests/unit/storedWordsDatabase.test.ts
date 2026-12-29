@@ -424,7 +424,10 @@ describe.skipIf(databaseUrl === "")("Saving a Rule people agreed to", () => {
           entries.filter(({ title }) => title !== "Shared records"),
         ]);
       expect(without(read[view]), view).toEqual(without(readBefore[view]));
-      expect(read[view].agreed, view).toEqual(readBefore[view].agreed);
+      expect(read[view].agreed, view).toEqual({
+        ...readBefore[view].agreed,
+        changed: true,
+      });
     }
     expect(read.markdown).toContain("Our green binder.");
     expect(read.markdown).toContain(changingSteps(older));

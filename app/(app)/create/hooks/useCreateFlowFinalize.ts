@@ -521,7 +521,7 @@ export function useCreateFlowFinalize({
           check.outcome === "loggedOut"
             ? ({ ok: false, status: 401, error: "" } as const)
             : alreadyStored
-              ? ({ ok: true, agreementChanged: false } as const)
+              ? ({ ok: true } as const)
               : await updatePublishedRule(editingId, {
                   title,
                   summary: summary ?? null,
@@ -542,7 +542,7 @@ export function useCreateFlowFinalize({
                 : {}),
               agreement: {
                 ...(sameRule?.agreement ?? emptyRuleAgreement()),
-                changed: updateResult.agreementChanged,
+                changed: updateResult.agreementChanged === true,
               },
               ...(ownerEmail ? { ownerEmail } : {}),
               ...(isGuest

@@ -227,7 +227,7 @@ export function useCreateFlowExit({
             ? {
                 agreement: {
                   ...kept.agreement,
-                  changed: updateResult.agreementChanged,
+                  changed: updateResult.agreementChanged === true,
                 },
               }
             : {}),
