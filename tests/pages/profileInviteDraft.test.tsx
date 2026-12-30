@@ -29,6 +29,7 @@ import {
   keepWordsSavedFor,
   ownersOfKeptWords,
 } from "../utils/keptWords";
+import { draftStorage } from "../../lib/create/draftAccount";
 
 const readStagedLogo = vi.hoisted(() => vi.fn());
 vi.mock("../../lib/create/pendingCommunityAvatarUpload", async (original) => ({
@@ -112,9 +113,9 @@ beforeEach(() => {
 });
 
 const browserDraft = () =>
-  JSON.parse(localStorage.getItem(CREATE_FLOW_ANONYMOUS_KEY) ?? "null");
+  JSON.parse(draftStorage.getItem(CREATE_FLOW_ANONYMOUS_KEY) ?? "null");
 const putInBrowser = (draft: CreateFlowState) =>
-  localStorage.setItem(CREATE_FLOW_ANONYMOUS_KEY, JSON.stringify(draft));
+  draftStorage.setItem(CREATE_FLOW_ANONYMOUS_KEY, JSON.stringify(draft));
 
 async function pressInvite() {
   const user = userEvent.setup();
@@ -149,7 +150,7 @@ function expectAccountUntouched() {
 describe("Profile: Invite your members with a draft in the browser", () => {
   it("asks, and Keep my draft changes nothing", async () => {
     putInBrowser(OTHER);
-    localStorage.setItem(CREATE_FLOW_TRANSFER_PENDING_KEY, "save-1");
+    draftStorage.setItem(CREATE_FLOW_TRANSFER_PENDING_KEY, "save-1");
     const user = await pressInvite();
 
     const dialog = await question();
@@ -166,7 +167,7 @@ describe("Profile: Invite your members with a draft in the browser", () => {
     );
     expect(testRouter.push).not.toHaveBeenCalled();
     expect(browserDraft()).toEqual(OTHER);
-    expect(localStorage.getItem(CREATE_FLOW_TRANSFER_PENDING_KEY)).toBe(
+    expect(draftStorage.getItem(CREATE_FLOW_TRANSFER_PENDING_KEY)).toBe(
       "save-1",
     );
     expect(readLastPublishedRule()).toBeNull();
@@ -309,7 +310,7 @@ describe("Profile: Invite your members while another tab writes", () => {
     [
       "the details of a value",
       () =>
-        localStorage.setItem(
+        draftStorage.setItem(
           CORE_VALUE_DETAILS_STORAGE_KEY,
           JSON.stringify({ care: { meaning: "New words.", signals: "" } }),
         ),

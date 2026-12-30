@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useSyncExternalStore } from "react";
+import { withEarlyDraftCopy } from "../../../../lib/create/draftAccount";
 import { useCreateFlow } from "../context/CreateFlowContext";
 import type { CreateFlowState } from "../types";
 import { readAnonymousCreateFlowStateUntracked } from "../utils/anonymousDraftStorage";
@@ -31,7 +32,10 @@ export function useDeckDraft(): { state: CreateFlowState; draftRead: boolean } {
       state:
         draftRead || !canReadStored
           ? state
-          : { ...readAnonymousCreateFlowStateUntracked(), ...state },
+          : {
+              ...withEarlyDraftCopy(readAnonymousCreateFlowStateUntracked),
+              ...state,
+            },
       draftRead,
     }),
     [draftRead, state, canReadStored],

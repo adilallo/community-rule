@@ -1,5 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  pinDraftCopy,
+  resetDraftAccount,
+  withDraftCopy,
+} from "../../lib/create/draftAccount";
+import {
   LOGO_DRAFT_KEY,
   readLogoDraft,
   startNextLogoDraft,
@@ -11,10 +16,10 @@ import {
 } from "../../lib/create/pendingCommunityAvatarUpload";
 
 /**
- * The one record these functions keep. Every request ends later, as in a
- * browser, where the test may already be on the next draft.
+ * What these functions keep. Every request ends later, as in a browser, where
+ * the test may already be on the next draft.
  */
-let record: unknown;
+let records: Map<string, unknown>;
 const later = (run: () => void) => setTimeout(run, 0);
 
 function fakeIndexedDb() {
@@ -27,9 +32,27 @@ function fakeIndexedDb() {
     return pending;
   };
   const store = {
-    get: () => request(() => record),
-    put: (value: unknown) => request(() => (record = value)),
-    delete: () => request(() => (record = undefined)),
+    get: (key: string) => request(() => records.get(key)),
+    put: (value: unknown, key: string) =>
+      request(() => records.set(key, value)),
+    openCursor: () => {
+      const keys = [...records.keys()];
+      const pending: { result?: unknown; onsuccess?: () => void } = {};
+      const step = () => {
+        const key = keys.shift();
+        pending.result =
+          key === undefined
+            ? null
+            : {
+                value: records.get(key),
+                delete: () => records.delete(key),
+                continue: () => later(step),
+              };
+        pending.onsuccess?.();
+      };
+      later(step);
+      return pending;
+    },
   };
   const db = {
     objectStoreNames: { contains: () => true },
@@ -37,7 +60,7 @@ function fakeIndexedDb() {
       const tx: { oncomplete?: () => void; objectStore: () => typeof store } = {
         objectStore: () => store,
       };
-      later(() => later(() => later(() => tx.oncomplete?.())));
+      setTimeout(() => tx.oncomplete?.(), 20);
       return tx;
     },
     close: () => {},
@@ -49,19 +72,22 @@ const file = (name: string) => new File(["x"], name, { type: "image/png" });
 const stagedName = async () => (await readPendingCommunityAvatarFile())?.name;
 
 beforeEach(() => {
-  record = undefined;
+  records = new Map();
   localStorage.clear();
   vi.stubGlobal("indexedDB", fakeIndexedDb());
 });
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  resetDraftAccount();
+  vi.unstubAllGlobals();
+});
 
 describe("the staged logo", () => {
   it("is there for the draft it was picked for", async () => {
     await storePendingCommunityAvatarFile(file("garden.png"));
     expect(await stagedName()).toBe("garden.png");
     await clearPendingCommunityAvatarFile();
-    expect(record).toBeUndefined();
+    expect(records.size).toBe(0);
   });
 
   it("is not there for the next draft, even before it is removed", async () => {
@@ -70,7 +96,7 @@ describe("the staged logo", () => {
     startNextLogoDraft();
     expect(await stagedName()).toBeUndefined();
     await removal;
-    expect(record).toBeUndefined();
+    expect(records.size).toBe(0);
   });
 
   it("of the next draft survives the removal of the one before", async () => {
@@ -87,14 +113,51 @@ describe("the staged logo", () => {
     startNextLogoDraft();
     startNextLogoDraft();
     await clearPendingCommunityAvatarFile();
-    expect(record).toBeUndefined();
+    expect(records.size).toBe(0);
   });
 
   it("picked before files were kept with a draft is still there once", async () => {
-    record = file("garden.png");
+    records.set("pending", file("garden.png"));
     expect(await stagedName()).toBe("garden.png");
     startNextLogoDraft();
     expect(await stagedName()).toBeUndefined();
+  });
+});
+
+describe("the staged logos of two drafts in one browser", () => {
+  const garden = ":garden-account";
+
+  it("stay apart, and removing one leaves the other", async () => {
+    startNextLogoDraft();
+    await storePendingCommunityAvatarFile(file("tenants.png"));
+    withDraftCopy(garden, startNextLogoDraft);
+    await withDraftCopy(garden, () =>
+      storePendingCommunityAvatarFile(file("garden.png")),
+    );
+    expect(await stagedName()).toBe("tenants.png");
+    pinDraftCopy("garden-account", "create", garden);
+    expect(await stagedName()).toBe("garden.png");
+    await clearPendingCommunityAvatarFile();
+    expect(await stagedName()).toBeUndefined();
+    resetDraftAccount();
+    expect(await stagedName()).toBe("tenants.png");
+  });
+
+  it("find a logo picked before drafts had numbers", async () => {
+    records.set("pending", file("garden.png"));
+    localStorage.setItem(LOGO_DRAFT_KEY + garden, "0");
+    startNextLogoDraft();
+    expect(await stagedName()).toBeUndefined();
+    pinDraftCopy("garden-account", "create", garden);
+    expect(await stagedName()).toBe("garden.png");
+  });
+
+  it("never get the same number", () => {
+    vi.spyOn(Date, "now").mockReturnValue(1000);
+    startNextLogoDraft();
+    withDraftCopy(garden, startNextLogoDraft);
+    vi.restoreAllMocks();
+    expect(withDraftCopy(garden, readLogoDraft)).not.toBe(readLogoDraft());
   });
 });
 

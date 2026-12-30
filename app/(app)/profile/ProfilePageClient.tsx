@@ -25,6 +25,7 @@ import {
   downloadStoredRuleAsMarkdown,
   downloadStoredRuleAsPdf,
 } from "../../../lib/create/ruleExport";
+import { leaveDraftCopy } from "../../../lib/create/draftAccount";
 import { buildPublishPayload } from "../../../lib/create/buildPublishPayload";
 import { INVITE_EMAIL_PATTERN } from "../../../lib/create/parseInviteEmails";
 import {
@@ -46,6 +47,10 @@ import {
 import type { CreateFlowState } from "../create/types";
 import { clearBrowserRuleData } from "../create/utils/clearBrowserRuleData";
 import { clearBrowserCopyOfDraft } from "../create/utils/clearCreateFlowPersistedDrafts";
+import {
+  dropSavedGuestDraft,
+  openDraftCopy,
+} from "../create/utils/openDraftCopy";
 import { clearCardWordsSavedFor } from "../create/utils/openCardStorage";
 import { mayTouchCardWordsSavedFor } from "../create/utils/savedDraftWords";
 import { createFlowStepPath } from "../create/utils/createFlowPaths";
@@ -242,6 +247,7 @@ export default function ProfilePageClient() {
       return null;
     }
     setSessionFailed(false);
+    openDraftCopy(u?.id ?? null, "profile");
     setUser(u);
     setInvitedEmail(invited);
     setSessionLoaded(true);
@@ -261,6 +267,7 @@ export default function ProfilePageClient() {
     ]);
     const d = readDraft === "otherAccount" ? null : readDraft;
     if (generation !== loadGeneration.current) return u;
+    if (d?.hasDraft) dropSavedGuestDraft(u.id, d.state);
     setListStatus(r !== null && d !== null ? "ready" : "failed");
     if (r === null) {
       setRulesLoaded(false);
@@ -301,6 +308,10 @@ export default function ProfilePageClient() {
 
   useEffect(() => {
     void load();
+    return () => {
+      loadGeneration.current += 1;
+      leaveDraftCopy();
+    };
   }, [load]);
 
   useEffect(() => {
@@ -482,7 +493,7 @@ export default function ProfilePageClient() {
         return;
       }
     }
-    clearBrowserRuleData();
+    clearBrowserRuleData(user?.id);
     setUser(null);
     setRules([]);
     setDraft(null);
@@ -491,7 +502,7 @@ export default function ProfilePageClient() {
     setLoggedOut(true);
     setFocusRequest({ id: PROFILE_TITLE_ID });
     router.refresh();
-  }, [router, t]);
+  }, [router, t, user?.id]);
 
   const handleRequestDeleteRule = useCallback(
     (id: string) => {
@@ -805,7 +816,7 @@ export default function ProfilePageClient() {
     const res = await deleteAccount(user.id);
     setAccountDeleteBusy(false);
     if (res.ok === true) {
-      clearBrowserRuleData();
+      clearBrowserRuleData(user.id);
       clearLastProfileVisit();
       clearCopiedRuleIds();
       leaveAccountDeletedMessage();

@@ -23,6 +23,7 @@ import {
   CREATE_FLOW_DRAFT_TAB_CONFLICT_EVENT,
   clearAnonymousCreateFlowStorage,
   clearLegacyCreateFlowKeysOnce,
+  followMovedDraft,
   isAnotherDraftStored,
   isStoredDraftTakenAway,
   readAnonymousCreateFlowState,
@@ -30,6 +31,10 @@ import {
   setStepOfStoredDraft,
   writeAnonymousCreateFlowState,
 } from "../utils/anonymousDraftStorage";
+import {
+  draftCopyNow,
+  isDraftAccountAwaited,
+} from "../../../../lib/create/draftAccount";
 import { createFlowStateHasProgress } from "../../../../lib/create/draftHydrationUtils";
 import {
   answersVersion,
@@ -201,7 +206,10 @@ export function CreateFlowProvider({
     const base = enableLocalDraftMirroring
       ? readAnonymousCreateFlowState()
       : {};
-    const storedDetails = readCoreValueDetailsFromLocalStorage();
+    // Not before it is known which draft this page shows.
+    const storedDetails = isDraftAccountAwaited()
+      ? {}
+      : readCoreValueDetailsFromLocalStorage();
     const baseEmpty = Object.keys(base).length === 0;
     const detailsEmpty = Object.keys(storedDetails).length === 0;
     if (baseEmpty && detailsEmpty) return;
@@ -394,13 +402,13 @@ export function CreateFlowProvider({
     };
 
     const onStorage = (event: StorageEvent) => {
-      if (
-        event.key !== CREATE_FLOW_ANONYMOUS_KEY &&
-        event.key !== CREATE_FLOW_ANONYMOUS_REV_KEY &&
-        event.key !== CORE_VALUE_DETAILS_STORAGE_KEY
-      ) {
-        return;
-      }
+      followMovedDraft();
+      const isOfThisDraft = [
+        CREATE_FLOW_ANONYMOUS_KEY,
+        CREATE_FLOW_ANONYMOUS_REV_KEY,
+        CORE_VALUE_DETAILS_STORAGE_KEY,
+      ].some((name) => event.key === name + draftCopyNow());
+      if (!isOfThisDraft) return;
       applyStoredDraft(true);
     };
     const onSeeded = () => applyStoredDraft();

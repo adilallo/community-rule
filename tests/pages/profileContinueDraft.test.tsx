@@ -18,6 +18,7 @@ import {
   keepWordsSavedFor,
   ownersOfKeptWords,
 } from "../utils/keptWords";
+import { draftStorage, nextCopy, ownCopy } from "../../lib/create/draftAccount";
 
 const fetchAuthSession = vi.hoisted(() => vi.fn());
 const fetchMyPublishedRules = vi.hoisted(() => vi.fn());
@@ -99,6 +100,32 @@ describe("Profile after Save and exit", () => {
   });
 });
 
+describe("The draft of the account on Profile", () => {
+  const guestDraft = (state: object) =>
+    localStorage.setItem(CREATE_FLOW_ANONYMOUS_KEY, JSON.stringify(state));
+
+  test("takes a guest's draft along, and forgets one that a link has saved", async () => {
+    signedInProfile();
+    fetchServerDraftForProfile.mockResolvedValue(freshDraft);
+    const own = CREATE_FLOW_ANONYMOUS_KEY + ownCopy("user-1");
+    localStorage.setItem(own, JSON.stringify(staleDraft.state));
+    guestDraft(freshDraft.state!);
+    const first = render(<ProfilePageClient />);
+    await screen.findByRole("button", { name: "Continue Fresh draft" });
+    const waiting = CREATE_FLOW_ANONYMOUS_KEY + nextCopy("user-1");
+    await waitFor(() => expect(localStorage.getItem(waiting)).toBeNull());
+    expect(localStorage.getItem(CREATE_FLOW_ANONYMOUS_KEY)).toBeNull();
+    expect(localStorage.getItem(own)).toContain("Stale draft");
+    first.unmount();
+
+    guestDraft({ title: "Garden" });
+    render(<ProfilePageClient />);
+    await screen.findByRole("button", { name: "Continue Fresh draft" });
+    expect(localStorage.getItem(waiting)).toContain("Garden");
+    expect(localStorage.getItem(own)).toContain("Stale draft");
+  });
+});
+
 describe("Profile continue draft", () => {
   test("seeds the draft fetched at click time, not the snapshot from page load", async () => {
     signedInProfile();
@@ -116,7 +143,7 @@ describe("Profile continue draft", () => {
       expect(testRouter.push).toHaveBeenCalledWith("/create/community-name");
     });
     expect(
-      JSON.parse(localStorage.getItem(CREATE_FLOW_ANONYMOUS_KEY) ?? "{}"),
+      JSON.parse(draftStorage.getItem(CREATE_FLOW_ANONYMOUS_KEY) ?? "{}"),
     ).toEqual(freshDraft.state);
     expect(fetchServerDraftForProfile).toHaveBeenCalledTimes(2);
   });
@@ -143,7 +170,7 @@ describe("Profile continue draft", () => {
       expect(testRouter.push).toHaveBeenCalledWith("/create/edit-rule");
     });
     expect(
-      JSON.parse(localStorage.getItem(CREATE_FLOW_ANONYMOUS_KEY) ?? "{}"),
+      JSON.parse(draftStorage.getItem(CREATE_FLOW_ANONYMOUS_KEY) ?? "{}"),
     ).toEqual(edit.state);
   });
 
@@ -170,7 +197,7 @@ describe("Profile continue draft", () => {
     ).toBeInTheDocument();
     expect(testRouter.push).not.toHaveBeenCalled();
     expect(
-      JSON.parse(localStorage.getItem(CREATE_FLOW_ANONYMOUS_KEY) ?? "{}"),
+      JSON.parse(draftStorage.getItem(CREATE_FLOW_ANONYMOUS_KEY) ?? "{}"),
     ).toEqual(staleDraft.state);
   });
 
@@ -204,7 +231,7 @@ describe("Profile continue draft", () => {
       expect(testRouter.push).toHaveBeenCalledWith("/create/community-size");
     });
     expect(
-      JSON.parse(localStorage.getItem(CREATE_FLOW_ANONYMOUS_KEY) ?? "{}"),
+      JSON.parse(draftStorage.getItem(CREATE_FLOW_ANONYMOUS_KEY) ?? "{}"),
     ).toEqual(newest.state);
   });
 
@@ -281,7 +308,7 @@ describe("Profile continue draft with words kept on cards", () => {
       await opened();
       expect(ownersOfKeptWords()).toEqual(owners);
       const kept = JSON.parse(
-        localStorage.getItem("create-flow-kept-values") ?? "[]",
+        draftStorage.getItem("create-flow-kept-values") ?? "[]",
       ) as { id: string; ruleId?: string }[];
       expect(kept.filter(({ ruleId }) => !ruleId).map(({ id }) => id)).toEqual([
         "care",

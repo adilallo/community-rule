@@ -17,6 +17,11 @@ import {
 } from "../utils/keptWords";
 import messages from "../../messages/en/index";
 import ProfilePageClient from "../../app/(app)/profile/ProfilePageClient";
+import {
+  draftStorage,
+  ownCopy,
+  withDraftCopy,
+} from "../../lib/create/draftAccount";
 
 const router = vi.hoisted(() => ({
   push: vi.fn(),
@@ -172,7 +177,7 @@ describe("Profile: deleting a draft", () => {
     expect(document.activeElement).toBe(
       within(dialog).getByRole("button", { name: copy.deleteDraftConfirmCta }),
     );
-    expect(localStorage.getItem("create-flow-anonymous")).toContain(
+    expect(draftStorage.getItem("create-flow-anonymous")).toContain(
       "Mill Lane",
     );
   });
@@ -180,7 +185,7 @@ describe("Profile: deleting a draft", () => {
   it("clears the browser copy only once the server has deleted it", async () => {
     let storedWhenAsked: string | null = null;
     replies[DELETE_DRAFT] = () => {
-      storedWhenAsked = localStorage.getItem("create-flow-anonymous");
+      storedWhenAsked = draftStorage.getItem("create-flow-anonymous");
       replies["GET /api/drafts/me"] = () => ({ body: { draft: null } });
       return { body: { ok: true } };
     };
@@ -200,7 +205,7 @@ describe("Profile: deleting a draft", () => {
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
     );
     expect(storedWhenAsked).toContain("Mill Lane");
-    expect(localStorage.getItem("create-flow-anonymous")).toBeNull();
+    expect(draftStorage.getItem("create-flow-anonymous")).toBeNull();
   });
 
   describe("with words kept on cards", () => {
@@ -264,7 +269,9 @@ describe("Profile: deleting a draft", () => {
         });
         return gone();
       });
-      expect(ownersOfKeptWords()).toContain(waiting);
+      expect(withDraftCopy(ownCopy(OWNER.id), ownersOfKeptWords)).toContain(
+        waiting,
+      );
     });
   });
 });
@@ -352,7 +359,7 @@ describe("Profile: Cancel while a draft is being deleted", () => {
 
     answer(new Response(JSON.stringify(failed.body), { status: 500 }));
     await waitFor(() => expect(sent(DELETE_DRAFT)).toHaveLength(1));
-    expect(localStorage.getItem("create-flow-anonymous")).toContain(
+    expect(draftStorage.getItem("create-flow-anonymous")).toContain(
       "Mill Lane",
     );
   });
@@ -994,7 +1001,9 @@ describe("Profile applies only to the account it shows", () => {
 
     await expectOtherAccountShown(copy.deleteDraftOther);
     expect(shownAccounts(DELETE_DRAFT)).toEqual([OWNER.id]);
-    expect(localStorage.getItem("create-flow-anonymous")).not.toBeNull();
+    expect(
+      localStorage.getItem("create-flow-anonymous" + ownCopy(OWNER.id)),
+    ).not.toBeNull();
   });
 
   it("shows that account instead of opening the draft", async () => {
@@ -1004,7 +1013,7 @@ describe("Profile applies only to the account it shows", () => {
 
     await expectOtherAccountShown(copy.accountOther);
     expect(router.push).not.toHaveBeenCalled();
-    expect(localStorage.getItem("create-flow-anonymous")).toBeNull();
+    expect(draftStorage.getItem("create-flow-anonymous")).toBeNull();
   });
 
   it.each([copy.guestClaimsAttach, copy.guestClaimsDecline])(

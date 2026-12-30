@@ -16,6 +16,7 @@ import {
 import type { CommunityPlace } from "./communityPlace";
 import type { CopiedNameHit } from "./copiedRuleDocument";
 import { noteCopiedRuleId } from "./copiedRuleIds";
+import { draftCopyAccount, rememberLastAccount } from "./draftAccount";
 import { dropStaleKeptShare, forgetKeptShare } from "./keptShare";
 import { migrateLegacyCreateFlowState } from "./migrateLegacyCreateFlowState";
 import { ruleLinkAnswer } from "./ruleLinkNews";
@@ -108,6 +109,7 @@ export async function fetchAuthSession(): Promise<{
       pendingGuestRules?: PendingGuestRuleForClient[];
     }>(res);
     dropStaleKeptShare(session.user?.email ?? null);
+    if (session.user) rememberLastAccount(session.user);
     return session;
   } catch {
     // The create flow keeps answers in the browser only once this settles.
@@ -217,11 +219,16 @@ export async function requestMagicLink(
   nextPath?: string,
   draft?: CreateFlowState,
 ): Promise<EmailedLinkResult> {
-  return postEmailedLinkRequest("/api/auth/magic-link/request", {
-    email,
-    ...(nextPath ? { next: nextPath } : {}),
-    ...(draft && Object.keys(draft).length > 0 ? { draft } : {}),
-  });
+  const sendsDraft = draft !== undefined && Object.keys(draft).length > 0;
+  return postEmailedLinkRequest(
+    "/api/auth/magic-link/request",
+    {
+      email,
+      ...(nextPath ? { next: nextPath } : {}),
+      ...(sendsDraft ? { draft } : {}),
+    },
+    sendsDraft ? shownAccountHeaders(draftCopyAccount()) : undefined,
+  );
 }
 
 export async function logout(): Promise<{ ok: true } | { ok: false }> {
