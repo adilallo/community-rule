@@ -36,6 +36,9 @@ async function openMessage(page: Page, email = EMAIL) {
 
 test("offers the link after half a minute and sends once", async ({ page }) => {
   const { server, toast } = await openMessage(page);
+  await expect(
+    toast.getByText(`A link is on its way to ${EMAIL}.`, { exact: true }),
+  ).toBeVisible();
   const again = toast.getByRole("button", { name: "send it again" });
   const close = toast.getByRole("button", { name: "Close" });
   const height = async () => (await toast.boundingBox())!.height;
@@ -109,7 +112,7 @@ test("says when it did not send, and offers it again when it was too soon", asyn
   };
   const again = toast.getByRole("button", { name: "send it again" });
   await again.click();
-  await expect(toast).toContainText("is on its way to");
+  await expect(toast).toContainText(`A link is on its way to ${EMAIL}.`);
   await expect(toast).not.toContainText("The email did not send");
   await page.clock.runFor(12_500);
   await expect(again).toBeVisible();

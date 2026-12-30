@@ -311,23 +311,21 @@ describe("MultiSelect – behaviour specifics", () => {
     );
   });
 
-  it("keeps a line free for the error without an empty message on it", () => {
+  it("gives the error of a question with more under it a line of its own", () => {
     const group = (errorMessage?: string) => (
       <MultiSelect
         options={defaultChipOptions}
-        errorLine="kept"
+        errorLine="row"
         errorMessage={errorMessage}
       />
     );
     const { container, rerender } = render(group());
-    const line = container.firstElementChild!.lastElementChild!;
-    expect(line).toHaveClass("min-h-[1lh]", "text-medium-label");
-    expect(line).toBeEmptyDOMElement();
-    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
-
+    const parts = container.firstElementChild!.childElementCount;
     rerender(group("Pick one to continue."));
-    expect(container.firstElementChild!.lastElementChild).toBe(line);
-    expect(line).toContainElement(screen.getByRole("alert"));
+    expect(container.firstElementChild!.childElementCount).toBe(parts + 1);
+    expect(container.firstElementChild!.lastElementChild).toBe(
+      screen.getByRole("alert"),
+    );
   });
 
   it("gives the error of a last question no height", () => {
@@ -407,6 +405,23 @@ describe("MultiSelect – behaviour specifics", () => {
       expect(container.querySelector('[role="alert"]')).toBeNull();
     },
   );
+
+  it("writes only a note on a colored card in lighter ink", () => {
+    const row = (props: { note?: string; flag?: string }) => {
+      const { unmount } = render(
+        <MultiSelect
+          options={defaultChipOptions}
+          palette="inverse"
+          {...props}
+        />,
+      );
+      const { className } = screen.getByText("No agreement yet.").closest("p")!;
+      unmount();
+      return className;
+    };
+    expect(row({ note: "No agreement yet." })).toContain("opacity-70");
+    expect(row({ flag: "No agreement yet." })).not.toContain("opacity-70");
+  });
 
   it("names add chips with a section-specific aria label", () => {
     render(

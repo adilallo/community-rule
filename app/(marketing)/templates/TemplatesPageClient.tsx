@@ -2,7 +2,6 @@
 
 import { Suspense, useEffect } from "react";
 import { useSearchParams } from "next/navigation";
-import HeaderLockup from "../../components/type/HeaderLockup";
 import { GovernanceTemplateGrid } from "../../components/sections/GovernanceTemplateGrid";
 import type { TemplateGridCardEntry } from "../../../lib/templates/templateGridPresentation";
 import { buildTemplateReviewHref } from "../../(app)/create/utils/flowSteps";
@@ -25,13 +24,14 @@ export default function TemplatesPageClient({
   return (
     <div className="w-full bg-black text-[var(--color-content-default-primary,white)]">
       <div className="page-container pt-[var(--space-200)] pb-[var(--space-200)] lg:py-0">
-        <HeaderLockup
-          title={t("title")}
-          description={t("subtitle")}
-          justification="left"
-          size="M"
-          className="[&>h1]:text-balance [&>p]:max-w-[640px] lg:lockup-l"
-        />
+        <header className="flex flex-col gap-[var(--space-200)] py-[var(--space-300)]">
+          <h1 className="page-title text-[var(--color-content-default-primary)]">
+            {t("title")}
+          </h1>
+          <p className="body-text text-[var(--color-content-default-tertiary)]">
+            {t("subtitle")}
+          </p>
+        </header>
         <div className="mt-[var(--space-300)] md:mt-[var(--space-500)] lg:mt-[36px]">
           {/* Suspense boundary required by `useSearchParams` below
               (Next.js 15+ static-generation contract). */}

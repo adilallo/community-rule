@@ -347,3 +347,19 @@ for (const view of [
     );
   });
 }
+
+test("the preview's words are as drawn", async ({ page }) => {
+  await openInvite(page, { width: 1280, height: 800 }, 0);
+  const preview = page.getByText(copy.previewCaption).locator("..");
+  for (const [words, size, line, weight, color] of [
+    [DRAFT.communityContext, "14px", "20px", "400", "rgb(70, 70, 70)"],
+    ["Values", "16px", "20px", "500", "rgb(48, 48, 48)"],
+    ["Ecology", "14px", "18px", "500", "rgb(0, 0, 0)"],
+  ] as const) {
+    const text = preview.getByText(words, { exact: true });
+    await expect(text).toHaveCSS("font-size", size);
+    await expect(text).toHaveCSS("line-height", line);
+    await expect(text).toHaveCSS("font-weight", weight);
+    await expect(text).toHaveCSS("color", color);
+  }
+});

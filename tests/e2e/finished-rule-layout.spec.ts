@@ -64,6 +64,23 @@ test.describe("Finished Rule layout", () => {
     });
   }
 
+  for (const width of [390, 768, 1280]) {
+    test(`the text under the name is 16 on 24 at ${width}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 900 });
+      for (const path of [
+        "/create/completed",
+        "/use-cases/food-not-bombs/rule",
+      ]) {
+        await page.goto(path);
+        const text = page.locator("h1:visible + p").first();
+        await expect(text).toHaveCSS("font-size", "16px");
+        await expect(text).toHaveCSS("line-height", "24px");
+      }
+    });
+  }
+
   for (const slug of EXAMPLES) {
     test(`${slug}'s Rule does not jump as it loads`, async ({ page }) => {
       await page.addInitScript(() => {

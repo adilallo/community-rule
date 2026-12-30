@@ -174,9 +174,9 @@ describe("Create flow communication-methods page", () => {
     render(<CommunicationMethodsScreen />);
 
     expect(
-      screen.getByText(
-        "How does your community talk, meet and keep its records?",
-      ),
+      screen.getByRole("heading", {
+        name: "How does your community talk, meet and keep its records?",
+      }),
     ).toBeInTheDocument();
   });
 
@@ -232,9 +232,9 @@ describe("Create flow communication-methods page", () => {
     expect(toggle).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Search" })).toBeInTheDocument();
     expect(
-      screen.getByText(
-        "How does your community talk, meet and keep its records?",
-      ),
+      screen.getByRole("heading", {
+        name: "How does your community talk, meet and keep its records?",
+      }),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: /^Write your own agreement/ }),

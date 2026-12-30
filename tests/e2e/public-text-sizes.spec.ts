@@ -1,20 +1,29 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import footer from "../../messages/en/components/footer.json";
 import about from "../../messages/en/pages/about.json";
 import home from "../../messages/en/pages/home.json";
 import howItWorks from "../../messages/en/pages/howItWorks.json";
 import learn from "../../messages/en/pages/learn.json";
 import press from "../../messages/en/pages/press.json";
+import templates from "../../messages/en/pages/templates.json";
 import workshops from "../../messages/en/pages/workshops.json";
 
 const BODY = "16/24 400";
 const SMALL = "14/20 400";
 const NAME = "16/20 500";
 const PART = "20/28 700";
+const SMALL_NAME = "14/18 500";
 
-/** Size, line height and weight of the text, per page. The page titles and section titles shrink on phones. */
-const pages = (isPhone: boolean): Record<string, [string, string][]> => {
+const FREEMAN =
+  "The rules of decision-making must be open and available to everyone, and this can happen only if they are formalized.";
+
+/** Size, line height and weight of the text, per page. */
+const pages = (width: number): Record<string, [string, string][]> => {
+  const isPhone = width < 640;
+  const isSmall = width < 1024;
   const title = isPhone ? "32/36 500" : "64/72 500";
   const section = isPhone ? "28/36 700" : "36/44 700";
+  const quote = isPhone ? PART : isSmall ? "32/36 500" : "52/56 500";
   return {
     "/": [
       [home.heroBanner.description, BODY],
@@ -25,6 +34,11 @@ const pages = (isPhone: boolean): Record<string, [string, string][]> => {
       [home.featureGrid.features.decisionMaking.description, BODY],
       [home.ruleStack.title, section],
       [home.ruleStack.subtitle, BODY],
+      [FREEMAN, quote],
+    ],
+    "/templates": [
+      [templates.title, title],
+      [templates.subtitle, BODY],
     ],
     "/learn": [
       [learn.pageHeader.title.join(" "), title],
@@ -38,8 +52,10 @@ const pages = (isPhone: boolean): Record<string, [string, string][]> => {
       [learn.contentLockup.subtitle, BODY],
       [learn.tripleTextBlock.title, section],
       [learn.tripleTextBlock.columns[0]!.title, PART],
+      [learn.tripleTextBlock.columns[0]!.description, isSmall ? BODY : SMALL],
       [learn.faq.title, section],
-      [learn.faq.items[0]!.title, NAME],
+      [learn.faq.items[0]!.title, isSmall ? SMALL_NAME : NAME],
+      [learn.faq.items[0]!.answer, isSmall ? SMALL : BODY],
     ],
     "/how-it-works": [
       [howItWorks.hero.title, title],
@@ -49,6 +65,8 @@ const pages = (isPhone: boolean): Record<string, [string, string][]> => {
       [howItWorks.sketch.lead, BODY],
       [howItWorks.sixThings.title, section],
       [howItWorks.sixThings.lead, BODY],
+      [howItWorks.sixThings.items[0]!.title, isPhone ? SMALL_NAME : NAME],
+      [howItWorks.sixThings.items[0]!.answer, isPhone ? SMALL : BODY],
     ],
     "/workshops": [
       [workshops.hero.title, title],
@@ -60,10 +78,11 @@ const pages = (isPhone: boolean): Record<string, [string, string][]> => {
       [workshops.circle.title, section],
       [workshops.circle.paragraphs[0]!, BODY],
       [workshops.whoRunsIt.title, section],
+      [workshops.quote.text, quote],
       [workshops.signup.title, section],
       [workshops.signup.sections.takeOn, NAME],
       [workshops.signup.side.questions[0]!.q, NAME],
-      [workshops.signup.side.questions[0]!.a, BODY],
+      [workshops.signup.side.questions[0]!.a, SMALL],
     ],
     "/about": [
       [about.history.heading, section],
@@ -92,8 +111,10 @@ const pages = (isPhone: boolean): Record<string, [string, string][]> => {
       [press.header.title, title],
       [press.release.title, section],
       [press.release.body, BODY],
-      [press.glance.title, section],
+      [press.glance.title, PART],
+      [press.glance.facts[0]!.label, SMALL],
       [press.stories.title, section],
+      [FREEMAN, quote],
       [press.stories.items[0]!.name, PART],
       [press.stories.items[0]!.body, BODY],
       [press.people.title, section],
@@ -102,6 +123,8 @@ const pages = (isPhone: boolean): Record<string, [string, string][]> => {
       [press.zine.title, section],
       [press.zine.body, BODY],
       [press.questions.title, section],
+      [press.questions.items[0]!.title, isSmall ? SMALL_NAME : NAME],
+      [press.questions.items[0]!.answer, isSmall ? SMALL : BODY],
       [press.closing.title, section],
     ],
   };
@@ -137,7 +160,7 @@ for (const width of [390, 640, 768, 1024, 1280, 1440]) {
   }) => {
     test.setTimeout(120_000);
     await page.setViewportSize({ width, height: 900 });
-    for (const [path, texts] of Object.entries(pages(width < 640))) {
+    for (const [path, texts] of Object.entries(pages(width))) {
       const response = await page.goto(path);
       // Press can be switched off.
       if (response?.status() === 404) continue;
@@ -162,7 +185,7 @@ for (const width of [390, 640, 768, 1024, 1280, 1440]) {
     page,
   }) => {
     await page.setViewportSize({ width, height: 900 });
-    for (const path of Object.keys(pages(false))) {
+    for (const path of Object.keys(pages(width))) {
       const response = await page.goto(path);
       if (response?.status() === 404) continue;
       const off = await page.getByRole("main").evaluate((main) =>
@@ -185,6 +208,62 @@ for (const width of [390, 640, 768, 1024, 1280, 1440]) {
       );
       expect.soft(off, path).toEqual([]);
     }
+  });
+}
+
+for (const width of [390, 768, 1024, 1280]) {
+  test(`the footer has its sizes and spaces at ${width}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/templates");
+    const foot = page.getByRole("contentinfo");
+    const line = foot.locator("p").filter({ hasText: footer.changed.question });
+    expect(await type(line)).toBe(width < 640 ? SMALL : BODY);
+    const { bluesky, gitea, mastodon } = footer.social;
+    const [first, second, third] = await Promise.all(
+      [bluesky, gitea, mastodon].map(({ label }) =>
+        baseline(foot.getByText(label, { exact: true })),
+      ),
+    );
+    const apart = width < 1024 ? 40 : 52;
+    // The three icons differ in height by a pixel.
+    expect(Math.abs(second! - first! - apart)).toBeLessThanOrEqual(1);
+    expect(Math.abs(third! - second! - apart)).toBeLessThanOrEqual(1);
+
+    const links = foot
+      .getByRole("link", { name: footer.legal.siteMap, exact: true })
+      .locator("xpath=..");
+    const { rows, between } = await links.evaluate((row) => {
+      const boxes = [...row.children].map((link) =>
+        link.getBoundingClientRect(),
+      );
+      return {
+        rows: new Set(boxes.map(({ top }) => Math.round(top))).size,
+        between: boxes[1]!.left - boxes[0]!.right,
+      };
+    });
+    const row = 24 * (2 * rows - 1);
+    const licenseAbove = width < 640 ? 20 + 32 : width < 1024 ? 20 + 12 : 0;
+    const legal = await links.locator("xpath=..").boundingBox();
+    expect(legal!.height).toBeCloseTo(licenseAbove + row, 0);
+    if (width >= 640) {
+      expect(rows).toBe(1);
+      expect(between).toBeCloseTo(width < 1024 ? 24 : 32, 0);
+    }
+  });
+
+  test(`the title of Templates starts below the header at ${width}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/templates");
+    const header = (await page.getByRole("banner").boundingBox())!;
+    const title = (await page
+      .getByRole("heading", { level: 1 })
+      .boundingBox())!;
+    expect(title.y - header.y - header.height).toBeCloseTo(
+      width < 1024 ? 20 : 12,
+      0,
+    );
   });
 }
 

@@ -67,7 +67,7 @@ export function CommunicationMethodsScreen() {
           <CreateFlowHeaderLockup
             title={comm.page.compactTitle}
             justification={mdUp ? "centered" : "left"}
-            className="pt-0 pb-0 [&_h1]:text-balance"
+            className="pt-0 pb-0"
           />
         }
       >

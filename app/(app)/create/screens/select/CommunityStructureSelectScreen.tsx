@@ -388,7 +388,7 @@ export function CommunityStructureSelectScreen() {
           hasCompactAddButton
           addButtonAriaLabel={`${cs.mainKindMultiSelect.addButtonText}: ${cs.mainKindMultiSelect.label}`}
           errorMessage={showMainError ? cs.pickOneError : undefined}
-          errorLine="kept"
+          errorLine="row"
         />
       </div>
       <MultiSelect

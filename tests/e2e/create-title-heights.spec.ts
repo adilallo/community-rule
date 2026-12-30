@@ -567,3 +567,25 @@ for (const width of [320, 390, 640]) {
     ).toBeLessThanOrEqual(0);
   });
 }
+
+test("a title fills its first line before it wraps", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await open(page, "community-structure");
+  const lines = await titleOf(page, "community-structure").evaluate(
+    (heading) => {
+      const found = new Map<number, string[]>();
+      const text = document.createTreeWalker(heading, NodeFilter.SHOW_TEXT);
+      const range = document.createRange();
+      for (let node = text.nextNode(); node; node = text.nextNode()) {
+        for (const word of (node.textContent ?? "").matchAll(/\S+/g)) {
+          range.setStart(node, word.index);
+          range.setEnd(node, word.index + word[0].length);
+          const y = Math.round(range.getBoundingClientRect().top);
+          found.set(y, [...(found.get(y) ?? []), word[0]]);
+        }
+      }
+      return [...found.values()].map((words) => words.join(" "));
+    },
+  );
+  expect(lines).toEqual(["What kind of community", "is this?"]);
+});

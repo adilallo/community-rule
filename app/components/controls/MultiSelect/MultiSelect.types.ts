@@ -117,9 +117,9 @@ export interface MultiSelectProps {
    */
   errorMessage?: string;
   /**
-   * Where `errorMessage` stands, so that nothing moves when it comes. `kept`:
-   * on a line that is always free, for a question with more under it. `below`:
-   * over what is under the chips, for the last question.
+   * Where `errorMessage` stands. `row`: on its own line, which moves what is
+   * under it, for a question with more under it. `below`: over what is under
+   * the chips, so that nothing moves, for the last question.
    * @default "below"
    */
   errorLine?: MultiSelectErrorLineValue;

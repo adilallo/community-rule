@@ -29,9 +29,11 @@ type LegalDocumentPageProps = {
 
 const INLINE_MARK = /\[([^\]]+)\]\(([^)]+)\)|\*\*([^*]+)\*\*/g;
 
+/** Drawn 576 wide in the middle of a tablet, narrower than the other pages. */
+const COLUMN_CLASS = "page-measure md:max-lg:max-w-[576px]";
+
 /** One blank line of text apart, as drawn. */
-const ARTICLE_COLUMN_CLASS =
-  "page-measure flex flex-col gap-[1lh] text-medium-paragraph wrap-anywhere";
+const ARTICLE_COLUMN_CLASS = `${COLUMN_CLASS} flex flex-col gap-[1lh] text-medium-paragraph wrap-anywhere *:measure-medium`;
 
 /** The cookie page has no art of its own in the design. */
 const BANNER_ART = {
@@ -274,7 +276,9 @@ export default async function LegalDocumentPage({
 
         {page.closing ? (
           <div className="page-container pb-[var(--space-1200)] lg:pb-[var(--space-1800)]">
-            <div className="page-measure flex flex-col items-start gap-[var(--space-400)] rounded-[var(--radius-500)] border border-[var(--color-content-invert-primary)] p-[var(--space-800)]">
+            <div
+              className={`${COLUMN_CLASS} flex flex-col items-start gap-[var(--space-400)] rounded-[var(--radius-500)] border border-[var(--color-content-invert-primary)] p-[var(--space-800)]`}
+            >
               <p className="text-medium-paragraph">
                 {page.closing.text}
               </p>

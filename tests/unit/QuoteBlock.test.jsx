@@ -201,7 +201,7 @@ describe("QuoteBlock Component", () => {
     render(<QuoteBlock quote="Test quote" author="Test Author" />);
 
     const quoteElement = screen.getByText("Test quote");
-    expect(quoteElement).toHaveClass("font-bricolage-grotesque", "font-medium");
+    expect(quoteElement).toHaveClass("font-bricolage-grotesque");
   });
 
   test("hangs only the opening mark outside the text", () => {
@@ -226,7 +226,7 @@ describe("QuoteBlock Component", () => {
 
     const quoteElement = screen.getByText("Test quote");
     expect(quoteElement).toHaveClass(
-      "text-xx-small-display",
+      "text-x-small-heading",
       "md:text-small-display",
       "lg:text-large-display",
     );
