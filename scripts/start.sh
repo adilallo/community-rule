@@ -13,7 +13,7 @@ set -e
 # `lib/server/env.ts`.
 chown -R node:node /app/data
 
-# Next.js ISR cache lives at /app/.next/cache via a symlink baked into the
+# Next.js keeps resized pictures at /app/.next/cache via a symlink baked into the
 # Dockerfile. The target on /tmp is writable on Cloudron's read-only rootfs.
 mkdir -p /tmp/next-cache
 chown -R node:node /tmp/next-cache

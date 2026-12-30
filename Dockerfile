@@ -77,6 +77,9 @@ ENV NODE_ENV=production
 # keep memory low while PDFs are made, in the app and in the scheduled jobs.
 ENV MALLOC_ARENA_MAX=2
 ENV MALLOC_MMAP_THRESHOLD_=131072
+# This is also how many pictures the app resizes at a time. More need a larger
+# server. With only one, files and pages wait for each picture.
+ENV UV_THREADPOOL_SIZE=2
 
 # Reuse the `node` user (uid/gid 1000) shipped in the base image.
 # Cloudron's localstorage addon mounts /app/data with root:root ownership at
@@ -105,9 +108,9 @@ RUN ln -s /opt/migrate/node_modules/prisma/build/index.js /usr/local/bin/prisma 
     require("node:assert/strict").equal(cli.version, Prisma.prismaVersion.client);'
 
 # Cloudron's runtime rootfs is read-only except /tmp, /run, /app/data.
-# Three marketing routes use ISR (`revalidate`) and write to .next/cache;
-# redirect that path to /tmp/next-cache via a baked-in symlink so writes land
-# on a writable mount at runtime.
+# Resized pictures are written to .next/cache; redirect that path to
+# /tmp/next-cache via a baked-in symlink so writes land on a writable mount
+# at runtime.
 RUN mkdir -p .next && ln -sfn /tmp/next-cache .next/cache
 
 COPY --chown=node:node scripts/start.sh /start.sh
