@@ -72,17 +72,18 @@ describe.skipIf(databaseUrl === "")("Room for files on Postgres", () => {
       userId: owner,
     });
   /** Runs while another connection holds a lock. */
-  const during = <T>(
+  function during<T>(
     lock: (_tx: Prisma.TransactionClient) => Promise<unknown>,
     run: () => Promise<T>,
-  ) =>
-    prisma.$transaction(
+  ) {
+    return prisma.$transaction(
       async (tx) => {
         await lock(tx);
         return run();
       },
       { timeout: 15_000 },
     );
+  }
   const lockOwnersRoom = (tx: Prisma.TransactionClient) =>
     tx.$executeRaw`SELECT pg_advisory_xact_lock(5, hashtext(${owner}))`;
   const untilOneUploadWaits = () =>
