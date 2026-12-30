@@ -3,7 +3,7 @@ import { exportPdfFilename } from "../create/ruleExport";
 import { logger } from "../logger";
 import { startDeletedRuleCopies } from "./deletedRuleCopies";
 import { finishRuleDeletions } from "./finishRuleDeletions";
-import { loadInvitedReaders } from "./invitedReaders";
+import { hasCopyAddress, loadInvitedReaders } from "./invitedReaders";
 import { markRuleDeleting } from "./ruleDeletion";
 import { RULE_LOCK_TRANSACTION } from "./ruleLock";
 import { deleteFreedFiles, letGoOfFiles } from "./uploads/deleteWithFiles";
@@ -70,7 +70,7 @@ export async function deleteAccount(
     // their address goes with the account.
     const ownRow = {
       rule: { deletingSince: { not: null } },
-      OR: [{ userId }, { email: owner.email }],
+      ...hasCopyAddress(owner.email),
     };
     const left = await tx.ruleStakeholder.findMany({
       where: ownRow,

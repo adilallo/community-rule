@@ -821,6 +821,58 @@ describe.skipIf(databaseUrl === "")("Deleting a Rule on Postgres", () => {
       ).toBe(0);
     });
 
+    it("keeps a reader who changed their address", async () => {
+      const release = holdMail();
+      const id = await rule([invited(sam), invited(ida)]);
+      const reader = { ...sam, email: await changeEmail(sam, "sam-new") };
+      owner = { ...owner, email: await changeEmail(owner, "sam") };
+      getSessionUserMock.mockResolvedValue(owner);
+
+      expect((await press(id)).status).toBe(200);
+      expect(await waitingFor(id)).toEqual([ida.email, sam.email].sort());
+      expect(await reads(reader, id)).toBe(true);
+
+      await release(reader.email);
+      await until(async () => expect(await reads(reader, id)).toBe(false));
+      expect(await waitingFor(id)).toEqual([ida.email]);
+      await release(ida.email);
+      await untilGone(id);
+      expect(mailedTo()).toEqual([ida.email, reader.email].sort());
+    });
+
+    it("keeps a waiting reader who changed their address when another account goes", async () => {
+      sendCopyMock.mockRejectedValue(isDown());
+      const id = await rule([invited(sam)]);
+      const reader = { ...sam, email: await changeEmail(sam, "sam-new") };
+      const other = { ...ida, email: await changeEmail(ida, "sam") };
+      await press(id);
+      await untilTried();
+
+      const res = await as(other, () => pressDeleteAccount(other));
+      expect(res.status).toBe(200);
+      expect(await prisma.user.count({ where: { id: ida.id } })).toBe(0);
+      expect(await waitingFor(id)).toEqual([sam.email]);
+      expect(await reads(reader, id)).toBe(true);
+
+      sendCopyMock.mockReset();
+      sendCopyMock.mockResolvedValue(undefined);
+      later(HOUR_MS);
+      await runJob();
+      expect(mailedTo()).toEqual([reader.email]);
+      expect(await stored(id)).toBeNull();
+    });
+
+    it("mails the owner nothing, by login or by address", async () => {
+      const own = `owner-new-${run}@example.org`;
+      const id = await rule([invited(sam), invited(owner), invited(own)]);
+      owner = { ...owner, email: await changeEmail(owner, "owner-new") };
+      getSessionUserMock.mockResolvedValue(owner);
+
+      await press(id);
+      await untilGone(id);
+      expect(mailedTo()).toEqual([sam.email]);
+    });
+
     describe("while somebody else changes who is invited", () => {
       const TOKEN = "first-link-token";
       let reader: string;

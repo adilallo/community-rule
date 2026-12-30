@@ -3,6 +3,7 @@ import { DELETED_RULE_COPY_TTL_MS } from "../privacyRetention";
 import {
   INVITED_ROW_SELECT,
   copyAddress,
+  hasCopyAddress,
   isInviteOnItsWay,
   rowsOwedACopy,
 } from "./invitedReaders";
@@ -36,10 +37,7 @@ export type CopyClaim = {
 
 /** An account can come to be on the list twice, and one mail settles both. */
 function sameAddress(ruleId: string, to: string) {
-  return {
-    ruleId,
-    OR: [{ user: { email: to } }, { userId: null, email: to }],
-  } satisfies Prisma.RuleStakeholderWhereInput;
+  return { ruleId, ...hasCopyAddress(to) };
 }
 
 /**

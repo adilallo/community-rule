@@ -54,8 +54,19 @@ export async function rowsOwedACopy<T extends InvitedRow>(
   return rows.filter((row) => !needsAccount(row) || known.has(row.email));
 }
 
+/**
+ * An accepted row belongs to its account, whose address can change. The address
+ * the invitation went to counts only on a row without an account.
+ */
 export function copyAddress(row: InvitedRow): string {
   return row.user?.email ?? row.email;
+}
+
+/** The rows whose {@link copyAddress} is `email`. */
+export function hasCopyAddress(email: string) {
+  return {
+    OR: [{ user: { email } }, { userId: null, email }],
+  } satisfies Prisma.RuleStakeholderWhereInput;
 }
 
 /**
@@ -75,10 +86,7 @@ export async function loadInvitedReaders(
   });
   const others = rows.filter(
     (row) =>
-      !owner ||
-      (row.userId !== owner.id &&
-        row.email !== owner.email &&
-        copyAddress(row) !== owner.email),
+      !owner || (row.userId !== owner.id && copyAddress(row) !== owner.email),
   );
   const owed = await rowsOwedACopy(db, others);
   const readers = new Map<string, InvitedReader>();

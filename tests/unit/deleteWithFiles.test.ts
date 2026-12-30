@@ -8,7 +8,8 @@ vi.mock("../../lib/server/uploads/deleteUploadedFiles", () => ({
   deleteDiskFilesForUploadIds: deleteDiskFiles,
 }));
 
-vi.mock("../../lib/server/invitedReaders", () => ({
+vi.mock("../../lib/server/invitedReaders", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../lib/server/invitedReaders")>()),
   loadInvitedReaders: async () => [],
 }));
 
