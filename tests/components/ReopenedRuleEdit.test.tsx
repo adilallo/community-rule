@@ -16,6 +16,7 @@ import {
   updatePublishedRule,
 } from "../../lib/create/api";
 import { createFlowStateForEditingPublishedRule } from "../../lib/create/beginEditingPublishedRule";
+import { draftStorage } from "../../lib/create/draftAccount";
 import { communicationPresetFor } from "../../lib/create/finalReviewChipPresets";
 import { pickedCardIdsInDeckOrder } from "../../lib/create/methodCardDisplayOrder";
 import {
@@ -84,7 +85,7 @@ const GONE: Loaded = { ok: false, reason: "notFound" };
 const FAULT: Loaded = { ok: false, reason: "failed" };
 
 const stored = (): CreateFlowState =>
-  JSON.parse(localStorage.getItem(CREATE_FLOW_ANONYMOUS_KEY) ?? "{}");
+  JSON.parse(draftStorage.getItem(CREATE_FLOW_ANONYMOUS_KEY) ?? "{}");
 const save = () => screen.getByRole("button", { name: "Save changes" });
 const openPage = () =>
   render(

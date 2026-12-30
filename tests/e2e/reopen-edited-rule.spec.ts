@@ -99,7 +99,7 @@ async function startAnEdit(page: Page): Promise<string> {
   await page.waitForURL("**/create/edit-rule");
   await rename(page, DRAFT.title, CHANGED);
   await expect.poll(() => browserDraft(page)).toMatchObject({ title: CHANGED });
-  return (await browserDraft(page)).editingPublishedRuleId;
+  return (await browserDraft(page)).editingPublishedRuleId as string;
 }
 
 async function rename(page: Page, from: string, to: string) {
