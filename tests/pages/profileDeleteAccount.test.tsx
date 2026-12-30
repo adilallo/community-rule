@@ -40,7 +40,7 @@ const downloadStoredRuleAsMarkdown = vi.hoisted(() => vi.fn());
 vi.mock("../../lib/create/api", () => ({
   deleteAccount,
   deletePublishedRule: vi.fn(),
-  deleteServerDraft: vi.fn(),
+  deleteShownDraft: vi.fn(),
   duplicatePublishedRule,
   fetchAuthSession,
   fetchMyPublishedRules,

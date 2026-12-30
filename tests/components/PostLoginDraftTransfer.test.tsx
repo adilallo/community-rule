@@ -148,6 +148,7 @@ describe("PostLoginDraftTransfer", () => {
         "/api/uploads/from-guest",
       );
     });
+    expect(flushPendingCommunityAvatar).toHaveBeenCalledWith(sessionUser.id);
     expect(draftStillPresent).toBe(true);
     expect(localStorage.getItem(CREATE_FLOW_ANONYMOUS_KEY)).toBeNull();
     expect(saveDraftToServer).toHaveBeenCalledWith(
@@ -155,6 +156,7 @@ describe("PostLoginDraftTransfer", () => {
         title: "Garden Club",
         communityAvatarUrl: "/api/uploads/from-guest",
       }),
+      sessionUser.id,
     );
     expect(clearPendingCommunityAvatarFile).toHaveBeenCalled();
   });
@@ -433,6 +435,7 @@ describe("PostLoginDraftTransfer", () => {
         renderTransfer();
 
         await waitFor(() => expect(replace).toHaveBeenCalledWith("/profile"));
+        expect(loadServerDraft).toHaveBeenCalledWith(sessionUser.id);
         expect(saveDraftToServer).not.toHaveBeenCalled();
         expect(storedDraft()).toEqual({ title: "Garden Club" });
       },
@@ -455,6 +458,7 @@ describe("PostLoginDraftTransfer", () => {
           title: "Garden Club",
           summary: "Written since",
         }),
+        sessionUser.id,
       );
       expect(screen.getByTestId("summary")).toHaveTextContent("Written since");
     });
@@ -487,6 +491,7 @@ describe("PostLoginDraftTransfer", () => {
         );
         expect(saveDraftToServer).toHaveBeenCalledWith(
           expect.objectContaining({ currentStep: "communication-methods" }),
+          sessionUser.id,
         );
       });
 
@@ -500,6 +505,7 @@ describe("PostLoginDraftTransfer", () => {
           expect(moved()).toEqual(["/create/review"]);
           expect(saveDraftToServer).toHaveBeenCalledWith(
             expect.objectContaining({ currentStep: "review" }),
+            sessionUser.id,
           );
         },
       );

@@ -1,3 +1,4 @@
+import { shownAccountHeaders } from "../shownAccountHeader";
 import type { CreateFlowUploadPurpose } from "./createFlowUploadPurpose";
 import {
   CreateFlowUploadValidationError,
@@ -45,13 +46,17 @@ function reasonFromUnknown(value: unknown): UploadRefusalReason | null {
     : null;
 }
 
-async function sendWithinLimit(formData: FormData): Promise<UploadAnswer> {
+async function sendWithinLimit(
+  formData: FormData,
+  headers: Record<string, string> | undefined,
+): Promise<UploadAnswer> {
   const limit = timeLimit(UPLOAD_TIMEOUT_MS);
   try {
     const res = await fetch("/api/uploads", {
       method: "POST",
       body: formData,
       credentials: "same-origin",
+      headers,
       signal: limit.signal,
     });
     let body: unknown;
@@ -69,6 +74,7 @@ async function sendWithinLimit(formData: FormData): Promise<UploadAnswer> {
 /** `fetch` cannot tell how much of a file has gone out. */
 function sendWatched(
   formData: FormData,
+  headers: Record<string, string> | undefined,
   { onProgress, signal }: UploadWatch,
 ): Promise<UploadAnswer> {
   return new Promise((resolve, reject) => {
@@ -103,6 +109,9 @@ function sendWatched(
     request.onabort = fail;
     signal.addEventListener("abort", stop);
     request.open("POST", "/api/uploads");
+    for (const [name, value] of Object.entries(headers ?? {})) {
+      request.setRequestHeader(name, value);
+    }
     request.send(formData);
   });
 }
@@ -111,12 +120,14 @@ function sendWatched(
  * Multipart upload to `POST /api/uploads`.
  * `communityAvatar` is accepted for a guest; other purposes need a session.
  *
+ * @param userId The account the page shows; leave it out for a guest.
  * @param watch Reports the progress and can stop the upload. It then fails only
  * once nothing has moved for half a minute, however long the whole takes.
  */
 export async function uploadCreateFlowFile(
   file: File,
   purpose: CreateFlowUploadPurpose,
+  userId?: string,
   watch?: UploadWatch,
 ): Promise<UploadToServerResult> {
   const validated = await validateCreateFlowUploadFile(file, purpose);
@@ -129,9 +140,10 @@ export async function uploadCreateFlowFile(
   formData.append("purpose", purpose);
   formData.append("file", file);
 
+  const headers = shownAccountHeaders(userId);
   const { status, ok, body } = watch
-    ? await sendWatched(formData, watch)
-    : await sendWithinLimit(formData);
+    ? await sendWatched(formData, headers, watch)
+    : await sendWithinLimit(formData, headers);
 
   const errParts = (() => {
     if (body && typeof body === "object" && "error" in body) {
@@ -214,15 +226,23 @@ export function isNoRoomError(err: unknown): boolean {
   return err instanceof UploadToServerError && err.reason === "noRoom";
 }
 
+/** Nobody is logged in, or not the account the page shows. */
+export function isLoggedOutError(err: unknown): boolean {
+  return (
+    err instanceof UploadToServerError &&
+    (err.status === 401 || err.code === "other_account")
+  );
+}
+
 export function createFlowUploadFailureMessageKey(err: unknown): string {
   if (err instanceof CreateFlowUploadValidationError) {
     return messageKeyForCreateFlowUploadReason(err.reason);
   }
+  if (isLoggedOutError(err)) return "errors.unauthorized";
   if (err instanceof UploadToServerError) {
     if (err.reason === "noRoom") return "errors.noRoom";
     if (err.reason) return messageKeyForCreateFlowUploadReason(err.reason);
     if (err.status === 413) return "errors.tooLarge";
-    if (err.status === 401) return "errors.unauthorized";
     if (err.code === "server_misconfigured") {
       return "errors.misconfigured";
     }

@@ -34,7 +34,7 @@ const named = (template: string) => template.replace("{{title}}", rule.title);
 vi.mock("../../lib/create/api", () => ({
   deleteAccount: vi.fn(),
   deletePublishedRule: vi.fn(),
-  deleteServerDraft: vi.fn(),
+  deleteShownDraft: vi.fn(),
   duplicatePublishedRule,
   fetchAuthSession: async () => ({
     user: { id: "user-1", email: "dani@example.com" },

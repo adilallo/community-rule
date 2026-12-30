@@ -29,6 +29,7 @@ import type { CustomMethodCardWizardPayload } from "../components/CustomMethodCa
 import { buildCustomRuleModalKebabMenu } from "../components/customRuleModalKebabMenu";
 import { ValueDialog } from "../components/ValueDialog";
 import { useCreateFlow } from "../context/CreateFlowContext";
+import { useShownAccountId } from "../context/ShownAccountContext";
 import type { CreateFlowState } from "../types";
 import {
   forgetKeptValue,
@@ -117,6 +118,7 @@ export function useValueEditor({
   const { meaningLabel, signalsLabel } = customRule.coreValues.detailModal;
   const { modalKebabMenu } = customRule;
   const { state, replaceState, markCreateFlowInteraction } = useCreateFlow();
+  const userId = useShownAccountId();
   const [session, setSession] = useState<Session | null>(null);
   const [isCustomizing, setIsCustomizing] = useState(false);
   const ruleId = state.editingPublishedRuleId;
@@ -334,7 +336,7 @@ export function useValueEditor({
             );
           }}
           onPersistCustomUploadFile={(file) =>
-            uploadCreateFlowFile(file, "customMethodAttachment")
+            uploadCreateFlowFile(file, "customMethodAttachment", userId)
           }
         />
       </>

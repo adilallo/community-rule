@@ -195,8 +195,9 @@ export function useCreateFlowExit({
       // The logo kept in the browser is the other tab's draft's then.
       const prepared = isAnotherDraftStored(state)
         ? ({ ok: true, state: toSave } as const)
-        : await stateWithPendingCommunityAvatar(toSave);
+        : await stateWithPendingCommunityAvatar(toSave, user?.id);
       if (prepared.ok === false) {
+        if (prepared.reason === "logged_out") return stay("loggedOut", null);
         return stay("failed", messages.create.upload.errors.generic);
       }
       if ("hasNoRoom" in prepared && !isNoRoomSaidRef.current) {
@@ -281,12 +282,12 @@ export function useCreateFlowExit({
         }
         const { serverDraftRevision } = draftState;
         if (user && !accountDraftUnread && serverDraftRevision) {
-          await deleteSavedDraft(serverDraftRevision);
+          await deleteSavedDraft(serverDraftRevision, user.id);
         }
       } else if (createFlowStateHasProgress(draftState)) {
         if (accountDraftUnread) {
           if (!accountDraft) {
-            const account = await loadServerDraft();
+            const account = await loadServerDraft(user.id);
             if (account.ok === false) {
               return account.loggedOut
                 ? stay("loggedOut", null)
@@ -299,13 +300,18 @@ export function useCreateFlowExit({
           // away since the first save would come back from that save.
           stored = mergeIntoAccountDraft(accountDraft, draftState, user?.email);
         }
-        const result = await saveDraftToServer({
-          ...stored,
-          ...(currentStep ? { currentStep } : {}),
-          ...(replaces ? { serverDraftRevision: replaces } : {}),
-        });
+        const result = await saveDraftToServer(
+          {
+            ...stored,
+            ...(currentStep ? { currentStep } : {}),
+            ...(replaces ? { serverDraftRevision: replaces } : {}),
+          },
+          user?.id,
+        );
         if (result.ok === false) {
-          if (result.status === 401) return stay("loggedOut", null);
+          if (result.status === 401 || result.isOtherAccount) {
+            return stay("loggedOut", null);
+          }
           if (!result.anotherDraft) return stay("failed", saveFailed);
           if (accountDraftUnread) {
             // Saved since it was read above. Both go together again.

@@ -54,9 +54,9 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-async function logIn(page: Page) {
+async function logIn(page: Page, name = "ana") {
   user = await prisma.user.create({
-    data: { email: `ana-${mark}@example.org` },
+    data: { email: `${name}-${mark}@example.org` },
   });
   const token = randomUUID();
   await prisma.magicLinkToken.create({
@@ -142,6 +142,46 @@ test("Save and exit asks for a login and comes back to the step with every answe
     where: { userId: user.id },
   });
   expect(saved?.payload).toMatchObject({ ...DRAFT, title: `${title()} West` });
+});
+
+test("Save and exit applies only to the account the page shows", async ({
+  page,
+}) => {
+  await logIn(page);
+  const shown = user;
+  const draftOf = (userId: string) =>
+    prisma.ruleDraft.findUnique({ where: { userId } });
+  await prisma.ruleDraft.create({
+    data: {
+      userId: shown.id,
+      payload: { ...DRAFT, title: title(), currentStep: "community-name" },
+    },
+  });
+  await page.goto("/create/community-name", { waitUntil: "networkidle" });
+  await expect(nameBox(page)).toHaveValue(title());
+  await nameBox(page).fill(`${title()} West`);
+
+  const other = await page.context().newPage();
+  await logIn(other, "bo");
+  await prisma.ruleDraft.create({
+    data: { userId: user.id, payload: { ...DRAFT, title: "Fern Court" } },
+  });
+  const before = [await draftOf(shown.id), await draftOf(user.id)];
+  await page
+    .getByRole("button", { name: "Save and exit", exact: true })
+    .click();
+
+  await expect(page.getByRole("dialog", { name: login.title })).toBeVisible();
+  await expect(page).toHaveURL(/\/create\/community-name/);
+  // The login window hides the page behind it from getByRole.
+  await expect(
+    page.getByRole("textbox", {
+      name: "Community name",
+      exact: true,
+      includeHidden: true,
+    }),
+  ).toHaveValue(`${title()} West`);
+  expect([await draftOf(shown.id), await draftOf(user.id)]).toEqual(before);
 });
 
 test("a draft that cannot load because the login ended asks for a login, then loads", async ({

@@ -189,7 +189,7 @@ export function useTemplateReviewActions({
         Boolean(page.editingPublishedRuleId) ||
         (userId !== null && isAccountDraftUnread(userId));
       const loaded =
-        userId !== null && mayHaveMore ? await readAccountDraft() : null;
+        userId !== null && mayHaveMore ? await readAccountDraft(userId) : null;
       const account: AccountDraftForTemplate = {
         draft: loaded?.ok ? loaded.draft : null,
         unread: loaded?.ok === false,

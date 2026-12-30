@@ -26,10 +26,13 @@ const fetchRuleStakeholders = vi.fn();
 const deleteRuleStakeholder = vi.fn();
 const addRuleStakeholder = vi.fn();
 const fetchAuthSession = vi.fn();
-const pendingLogo = vi.fn(async (state: CreateFlowState) => ({
-  ok: true as const,
-  state,
-}));
+const pendingLogo = vi.fn(
+  async (
+    state: CreateFlowState,
+  ): Promise<
+    { ok: true; state: CreateFlowState } | { ok: false; reason: "logged_out" }
+  > => ({ ok: true, state }),
+);
 
 vi.mock("../../../lib/create/flushPendingCommunityAvatar", () => ({
   stateWithPendingCommunityAvatar: (state: CreateFlowState) =>
@@ -248,7 +251,9 @@ describe("useCreateFlowExit", () => {
       await result.current();
     });
 
-    expect(deleteServerDraft.mock.calls).toEqual(isSaved ? [[savedAt]] : []);
+    expect(deleteServerDraft.mock.calls).toEqual(
+      isSaved ? [[savedAt, user.id]] : [],
+    );
     expect(router.push).toHaveBeenCalledTimes(isSaved ? 1 : 0);
   });
 
@@ -328,10 +333,13 @@ describe("useCreateFlowExit", () => {
       saveDraftToServer.mockResolvedValue({ ok: true as const });
       await exitWith(draft);
 
-      expect(saveDraftToServer).toHaveBeenCalledWith({
-        ...draft,
-        currentStep: "community-structure",
-      });
+      expect(saveDraftToServer).toHaveBeenCalledWith(
+        {
+          ...draft,
+          currentStep: "community-structure",
+        },
+        user.id,
+      );
       expect(clearState).toHaveBeenCalledTimes(1);
       expect(router.push).toHaveBeenCalledWith("/profile");
     });
@@ -652,6 +660,7 @@ describe("useCreateFlowExit", () => {
               expect(await press()).toBe("left");
               expect(saveDraftToServer).toHaveBeenLastCalledWith(
                 expect.objectContaining({ serverDraftRevision: "two" }),
+                user.id,
               );
               expect(requestConfirm).not.toHaveBeenCalled();
               expect(allWords().sort()).toEqual(expected);
@@ -674,6 +683,7 @@ describe("useCreateFlowExit", () => {
             expect(await press()).toBe("left");
             expect(saveDraftToServer).toHaveBeenLastCalledWith(
               expect.objectContaining({ serverDraftRevision: "two" }),
+              user.id,
             );
             expect(requestConfirm).not.toHaveBeenCalled();
             expect(allWords().sort()).toEqual([
@@ -700,11 +710,14 @@ describe("useCreateFlowExit", () => {
         saveDraftToServer.mockResolvedValue({ ok: true as const });
         await exitWith(draft);
 
-        expect(saveDraftToServer).toHaveBeenCalledWith({
-          ...draft,
-          communityLocation: "Leeds",
-          currentStep: "community-structure",
-        });
+        expect(saveDraftToServer).toHaveBeenCalledWith(
+          {
+            ...draft,
+            communityLocation: "Leeds",
+            currentStep: "community-structure",
+          },
+          user.id,
+        );
         expect(clearState).toHaveBeenCalledTimes(1);
       });
 
@@ -758,10 +771,13 @@ describe("useCreateFlowExit", () => {
 
         const expectBothSavedOnce = () => {
           expect(saveDraftToServer).toHaveBeenCalledTimes(1);
-          expect(saveDraftToServer).toHaveBeenCalledWith({
-            ...both,
-            currentStep: "community-structure",
-          });
+          expect(saveDraftToServer).toHaveBeenCalledWith(
+            {
+              ...both,
+              currentStep: "community-structure",
+            },
+            user.id,
+          );
         };
 
         it("saves both when the question was open all along", async () => {
@@ -820,12 +836,15 @@ describe("useCreateFlowExit", () => {
 
         expect(requestConfirm).not.toHaveBeenCalled();
         expect(saveDraftToServer).toHaveBeenCalledTimes(2);
-        expect(saveDraftToServer).toHaveBeenLastCalledWith({
-          ...draft,
-          communityLocation: "York",
-          serverDraftRevision: "two",
-          currentStep: "community-structure",
-        });
+        expect(saveDraftToServer).toHaveBeenLastCalledWith(
+          {
+            ...draft,
+            communityLocation: "York",
+            serverDraftRevision: "two",
+            currentStep: "community-structure",
+          },
+          user.id,
+        );
         expect(router.push).toHaveBeenCalledWith("/profile");
       });
 
@@ -865,12 +884,15 @@ describe("useCreateFlowExit", () => {
         it("saves the newest answers on top of what the account held before", async () => {
           await saveTwice({ ok: true });
           expect(loadServerDraft).toHaveBeenCalledTimes(1);
-          expect(saveDraftToServer).toHaveBeenLastCalledWith({
-            title: "Maple Court Flats",
-            communityLocation: "Leeds",
-            currentStep: "community-structure",
-            serverDraftRevision: "first",
-          });
+          expect(saveDraftToServer).toHaveBeenLastCalledWith(
+            {
+              title: "Maple Court Flats",
+              communityLocation: "Leeds",
+              currentStep: "community-structure",
+              serverDraftRevision: "first",
+            },
+            user.id,
+          );
           expect(clearState).toHaveBeenCalledTimes(1);
           expect(router.push).toHaveBeenCalledWith("/profile");
         });
@@ -1045,11 +1067,17 @@ describe("useCreateFlowExit", () => {
       },
     );
 
-    it("a draft whose save finds the login ended stays, without a message", async () => {
+    it.each([
+      ["the login ended", { status: 401 }],
+      [
+        "the save applies only to the account the page shows",
+        { status: 409, isOtherAccount: true },
+      ],
+    ])("a draft stays, without a message: %s", async (_name, answer) => {
       saveDraftToServer.mockResolvedValue({
         ok: false,
         message: "x",
-        status: 401,
+        ...answer,
       });
       const { outcome, setDraftSaveBannerMessage } = await outcomeOf(
         draft,
@@ -1057,6 +1085,13 @@ describe("useCreateFlowExit", () => {
       );
       expect(outcome).toBe("loggedOut");
       expect(setDraftSaveBannerMessage).toHaveBeenCalledExactlyOnceWith(null);
+      expect(clearState).not.toHaveBeenCalled();
+    });
+
+    it("a logo that finds the login ended keeps the draft here, unsaved", async () => {
+      pendingLogo.mockResolvedValueOnce({ ok: false, reason: "logged_out" });
+      expect((await outcomeOf(draft, user)).outcome).toBe("loggedOut");
+      expect(saveDraftToServer).not.toHaveBeenCalled();
       expect(clearState).not.toHaveBeenCalled();
     });
 

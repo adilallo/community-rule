@@ -8,6 +8,8 @@ import {
 } from "../utils/test-utils";
 import "@testing-library/jest-dom/vitest";
 import CustomMethodCardFieldBlocksSummary from "../../app/(app)/create/components/CustomMethodCardFieldBlocksSummary";
+import { ShownAccountProvider } from "../../app/(app)/create/context/ShownAccountContext";
+import { SHOWN_ACCOUNT_HEADER } from "../../lib/shownAccountHeader";
 import messages from "../../messages/en/index";
 import type { CustomMethodCardFieldBlock } from "../../lib/create/customMethodCardFieldBlocks";
 
@@ -153,6 +155,48 @@ describe("CustomMethodCardFieldBlocksSummary", () => {
       messages.create.upload.errors.empty,
     );
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ["the account the page shows", "u1", "u1"],
+    ["nobody for a guest", undefined, null],
+  ])("sends a file for %s", async (_name, userId, named) => {
+    const fetchMock = vi.fn(async (_path: string, _init?: RequestInit) =>
+      Response.json(
+        { error: { code: "other_account", message: "x" } },
+        { status: 409 },
+      ),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const onBlocksChange = vi.fn();
+    render(
+      <ShownAccountProvider userId={userId}>
+        <CustomMethodCardFieldBlocksSummary
+          blocks={[{ kind: "upload", id: "u1", blockTitle: "Attachment" }]}
+          onBlocksChange={onBlocksChange}
+        />
+      </ShownAccountProvider>,
+    );
+    fireEvent.change(
+      screen.getByLabelText(uploadCopy.uploadFileInputAriaLabel, {
+        selector: "input",
+      }),
+      {
+        target: {
+          files: [new File(["%PDF-1.4"], "a.pdf", { type: "application/pdf" })],
+        },
+      },
+    );
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      messages.create.upload.errors.unauthorized,
+    );
+    const upload = fetchMock.mock.calls.find(([path]) =>
+      path.startsWith("/api/uploads"),
+    );
+    expect(new Headers(upload?.[1]?.headers).get(SHOWN_ACCOUNT_HEADER)).toBe(
+      named,
+    );
+    expect(onBlocksChange).not.toHaveBeenCalled();
   });
 
   it("says that the account has no room, and keeps what was there", async () => {

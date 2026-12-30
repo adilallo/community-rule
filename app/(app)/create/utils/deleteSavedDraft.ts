@@ -7,8 +7,11 @@ const DRAFT_DELETE_ATTEMPTS = 3;
  * the account, the draft would open again from Profile and could be saved over
  * newer words. Only the save named by `revision` goes.
  */
-export async function deleteSavedDraft(revision: string): Promise<void> {
+export async function deleteSavedDraft(
+  revision: string,
+  userId: string | undefined,
+): Promise<void> {
   for (let attempt = 0; attempt < DRAFT_DELETE_ATTEMPTS; attempt += 1) {
-    if (await deleteServerDraft(revision)) return;
+    if (await deleteServerDraft(revision, userId)) return;
   }
 }

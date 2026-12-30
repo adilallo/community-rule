@@ -147,7 +147,7 @@ describe("a saved edit opened in a tab that does not hold its Rule", () => {
       "rule-1",
       expect.objectContaining({ title: "Fern Street Farm" }),
     );
-    expect(vi.mocked(deleteServerDraft).mock.calls).toEqual([[SAVED_AT]]);
+    expect(vi.mocked(deleteServerDraft).mock.calls).toEqual([[SAVED_AT, "u1"]]);
   });
 
   it("keeps the cards in the Rule's own order, not the library's", async () => {

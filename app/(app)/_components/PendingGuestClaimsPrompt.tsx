@@ -11,6 +11,10 @@ import {
 export type PendingGuestClaimsPromptProps = {
   rules: PendingGuestRuleForClient[];
   onResolved: () => void;
+  /** The account the page shows, whose question this is. */
+  userId?: string;
+  /** The login is another account's now, and nothing was changed. */
+  onOtherAccount?: () => void;
 };
 
 /**
@@ -20,6 +24,8 @@ export type PendingGuestClaimsPromptProps = {
 export function PendingGuestClaimsPrompt({
   rules,
   onResolved,
+  userId,
+  onOtherAccount,
 }: PendingGuestClaimsPromptProps) {
   const t = useTranslation("pages.profile");
   const [saving, setSaving] = useState<"attach" | "decline" | null>(null);
@@ -31,18 +37,22 @@ export function PendingGuestClaimsPrompt({
       if (saving) return;
       setSaving(action);
       setError(null);
-      const result = await respondToPendingGuestClaims(action).catch(() => ({
-        ok: false as const,
-      }));
+      const result = await respondToPendingGuestClaims(action, userId).catch(
+        () => ({ ok: false as const, isOtherAccount: false }),
+      );
       setSaving(null);
       if (!result.ok) {
+        if (result.isOtherAccount && onOtherAccount) {
+          onOtherAccount();
+          return;
+        }
         setError(t("guestClaimsError"));
         return;
       }
       setDismissed(true);
       onResolved();
     },
-    [onResolved, saving, t],
+    [onOtherAccount, onResolved, saving, t, userId],
   );
 
   if (rules.length === 0 || dismissed) return null;

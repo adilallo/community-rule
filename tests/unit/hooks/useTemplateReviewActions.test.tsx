@@ -410,6 +410,7 @@ describe("useTemplateReviewActions", () => {
         await result.current.handleUseWithoutChanges();
       });
 
+      expect(loadServerDraft).toHaveBeenCalledWith("u1");
       expect(requestConfirm).toHaveBeenCalledTimes(1);
       expect(applied).toMatchObject({
         title: "Juniper Street Tenants",

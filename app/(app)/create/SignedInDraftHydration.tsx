@@ -207,7 +207,7 @@ export function SignedInDraftHydration({
 
     void (async () => {
       try {
-        const loaded = await loadServerDraft();
+        const loaded = await loadServerDraft(userId);
         const mayTouchWords =
           loaded.ok && (await mayTouchCardWordsSavedFor(userId));
         if (cancelled) return;

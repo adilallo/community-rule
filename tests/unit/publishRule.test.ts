@@ -28,6 +28,27 @@ describe("publishRule", () => {
     expect(result).toEqual({ ok: true, id: "r1", title: "T" });
   });
 
+  it("names the account the page shows, and tells another one apart", async () => {
+    const fetchMock = vi.fn(async (_url: string, _init: RequestInit) =>
+      Response.json(
+        { error: { code: "other_account", message: "Another" } },
+        { status: 409 },
+      ),
+    );
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+    expect(await publishRule(input, "user-1")).toMatchObject({
+      ok: false,
+      status: 409,
+      isOtherAccount: true,
+    });
+    await publishRule(input);
+    expect(
+      fetchMock.mock.calls.map(([, init]) =>
+        new Headers(init.headers).get("X-Shown-Account"),
+      ),
+    ).toEqual(["user-1", null]);
+  });
+
   it("sends a guest's finish id and the time of the press", async () => {
     const fetchMock = vi
       .fn()

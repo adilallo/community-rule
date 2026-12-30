@@ -19,7 +19,7 @@ const respondToPendingGuestClaims = vi.hoisted(() => vi.fn());
 vi.mock("../../lib/create/api", () => ({
   deleteAccount: vi.fn(),
   deletePublishedRule: vi.fn(),
-  deleteServerDraft: vi.fn(),
+  deleteShownDraft: vi.fn(),
   duplicatePublishedRule: vi.fn(),
   fetchAuthSession,
   fetchMyPublishedRules,
@@ -62,7 +62,10 @@ describe("Profile pending guest claims", () => {
     );
 
     await waitFor(() => {
-      expect(respondToPendingGuestClaims).toHaveBeenCalledWith("attach");
+      expect(respondToPendingGuestClaims).toHaveBeenCalledWith(
+        "attach",
+        "user-1",
+      );
     });
   });
 
@@ -130,7 +133,10 @@ describe("Profile pending guest claims", () => {
     );
 
     await waitFor(() => {
-      expect(respondToPendingGuestClaims).toHaveBeenCalledWith("decline");
+      expect(respondToPendingGuestClaims).toHaveBeenCalledWith(
+        "decline",
+        "user-1",
+      );
     });
   });
 

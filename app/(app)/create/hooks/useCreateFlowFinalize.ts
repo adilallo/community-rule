@@ -266,8 +266,14 @@ export function useCreateFlowFinalize({
       const prepared =
         invitesOnly || isAnotherDraftStored(state)
           ? ({ ok: true, state } as const)
-          : await stateWithPendingCommunityAvatar(state);
+          : await stateWithPendingCommunityAvatar(state, sessionUser?.id);
       if (prepared.ok === false) {
+        if (prepared.reason === "logged_out") {
+          setIsPublishing(false);
+          if (!mountedRef.current) return;
+          openLogin({ variant: "default", nextPath: loginReturnPath });
+          return;
+        }
         showLogoFailure();
         return;
       }
@@ -354,7 +360,9 @@ export function useCreateFlowFinalize({
       }) => {
         // An edit has this only when it came from the account's draft. Another
         // draft there is left alone.
-        if (!isGuest && sourceRevision) await deleteSavedDraft(sourceRevision);
+        if (!isGuest && sourceRevision) {
+          await deleteSavedDraft(sourceRevision, sessionUser.id);
+        }
         if (!mountedRef.current) {
           if (clearFinishedAnswersFromBrowser(finishedVersions)) {
             dropCardWords();
@@ -635,19 +643,22 @@ export function useCreateFlowFinalize({
       const skippedGuestInvites = isGuest && wantedEmails.length > 0;
 
       if (!isGuest) updateState({ lastFinish: finished });
-      const publishResult = await publishRule({
-        title,
-        summary,
-        document: ruleDocument,
-        ...(communityPlace ? { communityPlace } : {}),
-        ...(stakeholderEmails.length > 0
-          ? { stakeholderEmails, inviteMessage }
-          : {}),
-        ...guestPress,
-        ...(isGuest || draftUnread
-          ? {}
-          : { draft: { revision: sourceRevision, answers: finished } }),
-      });
+      const publishResult = await publishRule(
+        {
+          title,
+          summary,
+          document: ruleDocument,
+          ...(communityPlace ? { communityPlace } : {}),
+          ...(stakeholderEmails.length > 0
+            ? { stakeholderEmails, inviteMessage }
+            : {}),
+          ...guestPress,
+          ...(isGuest || draftUnread
+            ? {}
+            : { draft: { revision: sourceRevision, answers: finished } }),
+        },
+        sessionUser?.id,
+      );
       if (publishResult.ok === true) {
         const failedEmails = publishResult.failedEmails ?? [];
         const { kept, logoRemoved } = publishResult;
@@ -710,7 +721,7 @@ export function useCreateFlowFinalize({
       }
       setIsPublishing(false);
       if (!mountedRef.current) return;
-      if (publishResult.status === 401) {
+      if (publishResult.status === 401 || publishResult.isOtherAccount) {
         openLogin({
           variant: isGuest ? "keepRule" : "default",
           nextPath: isGuest ? createFlowStepPath("completed") : loginReturnPath,

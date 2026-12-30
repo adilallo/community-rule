@@ -26,7 +26,7 @@ const fetchServerDraftForProfile = vi.hoisted(() => vi.fn());
 vi.mock("../../lib/create/api", () => ({
   deleteAccount: vi.fn(),
   deletePublishedRule: vi.fn(),
-  deleteServerDraft: vi.fn(),
+  deleteShownDraft: vi.fn(),
   duplicatePublishedRule: vi.fn(),
   fetchAuthSession,
   fetchMyPublishedRules,

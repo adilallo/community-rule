@@ -21,6 +21,7 @@ import { MAIN_CONTENT_ID } from "../../../../../lib/mainContent";
 import { CreateFlowHeaderLockup } from "../../components/CreateFlowHeaderLockup";
 import { CreateFlowStepShell } from "../../components/CreateFlowStepShell";
 import { useCreateFlow } from "../../context/CreateFlowContext";
+import { useShownAccountId } from "../../context/ShownAccountContext";
 import type { CreateFlowState } from "../../types";
 import { readAnonymousCreateFlowStateUntracked } from "../../utils/anonymousDraftStorage";
 import { replaceBrowserDraft } from "../../utils/continueSavedDraft";
@@ -73,13 +74,14 @@ export function InformationalScreen() {
     [],
   );
 
+  const userId = useShownAccountId();
   const busyRef = useRef(false);
   const startedNewRef = useRef(false);
   const startNew = useCallback(async () => {
     if (busyRef.current) return;
     busyRef.current = true;
     try {
-      let account = await readAccountDraft();
+      let account = await readAccountDraft(userId);
       await replaceBrowserDraft({
         onScreen: () => shownRef.current ?? {},
         losesDraft: () => true,
@@ -95,7 +97,7 @@ export function InformationalScreen() {
             if (!agreed) return false;
             // A login's save can end while the question is open. The draft is
             // deleted in one version only, so that one has to be the latest.
-            const latest = await readAccountDraft();
+            const latest = await readAccountDraft(userId);
             if (!latest.ok) return true;
             const known = [shownRef.current, account.ok ? account.draft : null];
             account = latest;
@@ -117,6 +119,7 @@ export function InformationalScreen() {
           if (account.ok) clearCardWordsOf(undefined);
           prepareFreshCreateFlowEntrySync({
             accountDraft: account.ok ? account.draft : null,
+            userId,
           });
           // Nobody agreed to lose a draft that could not be read, so show it.
           if (!account.ok) loadAccountDraft();
@@ -126,7 +129,7 @@ export function InformationalScreen() {
     } finally {
       busyRef.current = false;
     }
-  }, [clearState, createRule, keep, loadAccountDraft, requestConfirm]);
+  }, [clearState, createRule, keep, loadAccountDraft, requestConfirm, userId]);
 
   // The pressed link is gone with the draft, and focus with it.
   useEffect(() => {
