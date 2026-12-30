@@ -122,6 +122,8 @@ export function useReopenedRuleEdit({
   onLeave?: () => void;
 }): {
   status: ReopenedRuleEditStatus;
+  /** `failed` came from the check before a save, not from opening the Rule. */
+  isSaveStopped: boolean;
   retry: () => void;
   startNewRule: () => void;
   newerVersion: string | null;
@@ -134,6 +136,7 @@ export function useReopenedRuleEdit({
   const [settled, setSettled] = useState<{
     key: string;
     status: ReopenedRuleEditStatus;
+    isSaveStopped?: boolean;
   } | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [newerRule, setNewerRule] = useState<NewerRule | null>(null);
@@ -144,10 +147,17 @@ export function useReopenedRuleEdit({
     ? `${editingId}|${attempt}`
     : `${editingId}|${currentStep}`;
 
-  const latestRef = useRef({ state, router, isEditing, key, newerRule });
+  const status =
+    settled?.key === key ? settled.status : isEditing ? "loading" : "ready";
+  const isSaveStopped = status === "failed" && settled?.isSaveStopped === true;
+
+  const latest = { state, router, isEditing, key, newerRule, isSaveStopped };
+  const latestRef = useRef(latest);
   useLayoutEffect(() => {
-    latestRef.current = { state, router, isEditing, key, newerRule };
+    latestRef.current = latest;
   });
+  /** Try again after a stopped save that fails too is still about that save. */
+  const isRetryOfSaveRef = useRef(false);
   /** The Rule this visit has loaded, so filling the page does not ask twice. */
   const openedRef = useRef<string | null>(null);
   const closedRuleRef = useRef<{ id: string; document?: unknown } | null>(null);
@@ -171,8 +181,10 @@ export function useReopenedRuleEdit({
     }
     const hasRule = editingId !== "" && kept?.id === editingId;
     let isCurrent = true;
+    const isAboutSave = isRetryOfSaveRef.current;
+    isRetryOfSaveRef.current = false;
     const settle = (status: ReopenedRuleEditStatus) => {
-      setSettled({ key, status });
+      setSettled({ key, status, isSaveStopped: isAboutSave });
     };
     const noteVersion = (version: string) => {
       if (!editingId) return;
@@ -250,9 +262,15 @@ export function useReopenedRuleEdit({
     }: Omit<RuleSaveCheckInput, "sending"> & {
       sending?: string;
     }): Promise<RuleSaveCheck> => {
+      const isAboutSave =
+        sending !== undefined || latestRef.current.isSaveStopped;
       // The person can be on another step by the time the answer is here.
       const settle = (status: ReopenedRuleEditStatus) =>
-        setSettled({ key: latestRef.current.key, status });
+        setSettled({
+          key: latestRef.current.key,
+          status,
+          isSaveStopped: isAboutSave,
+        });
       // Takes the last message away, so the same one is noticed again.
       if (!latestRef.current.isEditing) settle("loading");
       const result = await openRuleForEdit(ruleId);
@@ -294,6 +312,7 @@ export function useReopenedRuleEdit({
     const { isEditing: isEditPage, state: now } = latestRef.current;
     const ruleId = now.editingPublishedRuleId?.trim();
     if (isEditPage || !ruleId) {
+      isRetryOfSaveRef.current = latestRef.current.isSaveStopped;
       setAttempt((n) => n + 1);
       return;
     }
@@ -329,10 +348,9 @@ export function useReopenedRuleEdit({
     if (newerRule) updateState({ editingRuleVersion: newerRule.version });
   }, [newerRule, updateState]);
 
-  const status =
-    settled?.key === key ? settled.status : isEditing ? "loading" : "ready";
   return {
     status,
+    isSaveStopped,
     retry,
     startNewRule,
     newerVersion:

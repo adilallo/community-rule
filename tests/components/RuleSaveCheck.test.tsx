@@ -52,6 +52,8 @@ vi.mock("../../lib/create/api", async (importOriginal) => ({
 }));
 
 const copy = messages.create.draftHydration;
+const { draftSaveBannerTitle: notSaved, draftSaveBannerDescription } =
+  messages.create.topNav;
 const RULE = {
   id: "rule-1",
   title: "Fern Street Garden",
@@ -99,11 +101,16 @@ function openStep(path: string, draft: CreateFlowState = EDIT) {
   nav.path = path;
   writeLastPublishedRule(RULE);
   localStorage.setItem(CREATE_FLOW_ANONYMOUS_KEY, JSON.stringify(draft));
-  render(
+  const page = () => (
     <CreateFlowLayoutClient>
       <div>step</div>
-    </CreateFlowLayoutClient>,
+    </CreateFlowLayoutClient>
   );
+  const { rerender } = render(page());
+  return (next: string) => {
+    nav.path = next;
+    rerender(page());
+  };
 }
 
 function expectNothingSentOrLost() {
@@ -218,17 +225,32 @@ describe.each([
     await openAndCheck();
     vi.mocked(loadPublishedRuleDetail).mockResolvedValueOnce(FAULT);
     await press(name);
-    expect(await screen.findByText(copy.ruleNotLoadedTitle)).toBeVisible();
+    expect(await screen.findByText(notSaved)).toBeVisible();
+    expect(screen.getByText(draftSaveBannerDescription)).toBeVisible();
+    expect(screen.queryByText(copy.ruleNotLoadedTitle)).toBeNull();
     expectNothingSentOrLost();
 
     await press(copy.loadFailedRetry);
-    await waitFor(() =>
-      expect(screen.queryByText(copy.ruleNotLoadedTitle)).toBeNull(),
-    );
+    await waitFor(() => expect(screen.queryByText(notSaved)).toBeNull());
     expectNothingSentOrLost();
     await waitFor(async () => expect(await button(name)).toBeEnabled());
     await press(name);
     await expectSaved();
+  });
+
+  it("says the same when Try again fails too", async () => {
+    await openAndCheck();
+    vi.mocked(loadPublishedRuleDetail).mockResolvedValueOnce(FAULT);
+    await press(name);
+    expect(await screen.findByText(notSaved)).toBeVisible();
+
+    const answer = holdNextAnswer();
+    await press(copy.loadFailedRetry);
+    await waitFor(() => expect(screen.queryByText(notSaved)).toBeNull());
+    await answer(FAULT);
+    expect(await screen.findByText(notSaved)).toBeVisible();
+    expect(screen.queryByText(copy.ruleNotLoadedTitle)).toBeNull();
+    expectNothingSentOrLost();
   });
 
   it("warns about a newer Rule first, and saves on the next press", async () => {
@@ -293,6 +315,23 @@ describe.each([
     await expectSaved();
     expect(screen.queryByText(copy.ruleNewerTitle)).toBeNull();
   });
+});
+
+it("says that the Rule did not load when the last step opens again after a stopped save", async () => {
+  const goTo = openStep("/create/final-review");
+  await waitFor(() => expect(loadPublishedRuleDetail).toHaveBeenCalled());
+  await act(async () => {});
+  vi.mocked(loadPublishedRuleDetail).mockResolvedValue(FAULT);
+  await press("Save and exit");
+  expect(await screen.findByText(notSaved)).toBeVisible();
+  await press(copy.loadFailedRetry);
+  expect(await screen.findByText(notSaved)).toBeVisible();
+
+  goTo("/create/membership-methods");
+  await waitFor(() => expect(screen.queryByText(notSaved)).toBeNull());
+  goTo("/create/final-review");
+  expect(await screen.findByText(copy.ruleNotLoadedTitle)).toBeVisible();
+  expect(screen.queryByText(notSaved)).toBeNull();
 });
 
 describe("Save and exit pressed on the last step before the first answer", () => {

@@ -1,5 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import hydration from "../../messages/en/create/draftHydration.json";
 import copy from "../../messages/en/create/reviewAndComplete/confirmStakeholders.json";
+import topNav from "../../messages/en/create/topNav.json";
 import questions from "../../messages/en/components/draftQuestion.json";
 import { browserDraft, putDraft } from "./helpers";
 
@@ -237,6 +239,79 @@ for (const view of [
     await expect(page.getByText(copy.canRead, { exact: true })).toHaveCount(2);
     expect(await places()).toEqual(before);
     await expect(page).toHaveURL(/confirm-stakeholders/);
+  });
+}
+
+for (const view of [
+  { width: 390, height: 844 },
+  { width: 1280, height: 800 },
+]) {
+  test(`Save and exit without a connection keeps the page and its changes at ${view.width}`, async ({
+    page,
+    context,
+  }) => {
+    await openInvite(page, view, 2);
+    const [reached, missed] = people(2);
+    let isCut = false;
+    let rule: Record<string, unknown> = {};
+    const changes: string[] = [];
+    await page.route(/\/api\/rules(\/|$)/, async (route) => {
+      if (isCut) return route.abort("internetdisconnected");
+      const request = route.request();
+      const method = request.method();
+      const { pathname } = new URL(request.url());
+      if (method !== "GET") changes.push(`${method} ${pathname}`);
+      if (pathname.includes("/stakeholders")) {
+        const reader = {
+          id: "s1",
+          email: reached,
+          invitedAt: "2026-12-20T10:00:00.000Z",
+          status: "pending",
+        };
+        return route.fulfill({ json: { stakeholders: [reader] } });
+      }
+      if (method === "POST") rule = { ...request.postDataJSON(), id: "r1" };
+      return route.fulfill({
+        json: { rule, viewerIsOwner: true, failedEmails: [missed] },
+      });
+    });
+
+    await button(page, copy.sendInvitations).click();
+    await expect(page.getByText(copy.sendFailedTitleOne)).toBeVisible();
+    await button(page, `Remove ${reached}`).click();
+    changes.length = 0;
+
+    const saveAndExit = async () => {
+      await button(page, topNav.saveAndExit).click();
+      await page
+        .getByRole("dialog")
+        .getByRole("button", { name: leave.proceed })
+        .click();
+    };
+    isCut = true;
+    await context.setOffline(true);
+    await saveAndExit();
+    const notSaved = page.getByText(topNav.draftSaveBannerTitle);
+    await expect(notSaved).toBeInViewport({ ratio: 1 });
+    await expect(
+      page.getByText(topNav.draftSaveBannerDescription),
+    ).toBeInViewport({ ratio: 1 });
+    await expect(page.getByText(hydration.ruleNotLoadedTitle)).toHaveCount(0);
+    await expect(page).toHaveURL(/confirm-stakeholders/);
+    await expect(page.getByText(missed, { exact: true })).toBeVisible();
+    await expect(page.getByText(reached)).toHaveCount(0);
+
+    isCut = false;
+    await context.setOffline(false);
+    await button(page, hydration.loadFailedRetry).click();
+    await expect(notSaved).toHaveCount(0);
+    expect(changes).toEqual([]);
+    await saveAndExit();
+    await expect(page).toHaveURL(/\/$/);
+    expect(changes).toEqual([
+      "PATCH /api/rules/r1",
+      "DELETE /api/rules/r1/stakeholders/s1",
+    ]);
   });
 }
 
