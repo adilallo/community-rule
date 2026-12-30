@@ -1,12 +1,12 @@
 import PDFDocument from "pdfkit";
 
-import exportCopy from "../../messages/en/create/export.json";
 import {
   COMMUNITY_MARK_LETTER_SIZE,
   COMMUNITY_MARK_SIZE,
 } from "./communityMark";
 import {
   RULE_TEXT,
+  agreementParagraph,
   agreementWords,
   type RuleExportCard,
   type RuleExportDocument,
@@ -36,6 +36,7 @@ const HEADER_INDENT = mm(25.4);
 const MARK_SIZE = mm(19);
 const MARK_SCALE = MARK_SIZE / COMMUNITY_MARK_SIZE;
 const LOGO_RING = px(2);
+const AGREEMENT_GAP = px(8);
 const HEADER_GAP = px(32);
 const DIVIDER_GAP = px(16);
 
@@ -188,7 +189,9 @@ export async function ruleExportDocumentToPdfBytes(
     );
 
   const markLetter: PdfSpan[] = [{ text: rule.mark.letter, style: "mark" }];
-  const agreement = rule.agreement ? agreementLines(rule.agreement) : [];
+  const agreement = rule.agreement
+    ? plain(agreementParagraph(rule.agreement))
+    : [];
   const takeaway: PdfSpan[] = [
     ...plain(`${rule.takeaway} `),
     {
@@ -203,8 +206,7 @@ export async function ruleExportDocumentToPdfBytes(
     ...heading(rule.title),
     ...(logo ? [] : markLetter),
     ...plain(`${rule.summary} ${rule.credit} 0123456789`),
-    ...heading(exportCopy.agreementHeading),
-    ...agreement.flatMap(plain),
+    ...agreement,
     ...rule.sections.flatMap((section) => [
       ...heading(section.title),
       ...section.cards.flatMap((card) => [
@@ -388,30 +390,24 @@ export async function ruleExportDocumentToPdfBytes(
   );
   if (rule.summary.length > 0) {
     await drawBlock(
-      await paragraph(plain(rule.summary), "summary", 0, headerWidth),
+      await paragraph(
+        plain(rule.summary),
+        "summary",
+        agreement.length > 0 ? AGREEMENT_GAP : 0,
+        headerWidth,
+      ),
+      headerX,
+      headerWidth,
+    );
+  }
+  if (agreement.length > 0) {
+    await drawBlock(
+      await paragraph(agreement, "agreement", 0, headerWidth),
       headerX,
       headerWidth,
     );
   }
   y = (pageNumber === 1 ? Math.max(y, markBottom) : y) + HEADER_GAP;
-
-  if (rule.agreement) {
-    const blocks = [
-      await block(
-        "H2",
-        heading(exportCopy.agreementHeading),
-        SIZE.part,
-        mm(1.5),
-      ),
-    ];
-    for (const text of agreement) {
-      blocks.push(await paragraph(plain(text), "body", mm(1.5)));
-    }
-    await keepTogether(DIVIDER_GAP + openingHeight(blocks));
-    drawDivider();
-    for (const item of blocks) await drawBlock(item);
-    y += mm(2);
-  }
 
   for (const section of rule.sections) {
     const title = await block("H2", heading(section.title), SIZE.part, mm(2));

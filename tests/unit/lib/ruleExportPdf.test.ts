@@ -127,8 +127,7 @@ describe("the PDF of a finished Rule", () => {
     expect(raw).toContain("/Lang (en)");
     expect(raw).toContain("/Marked true");
     expect(tagCount(raw, "H1")).toBe(1);
-    // Agreement and Values.
-    expect(tagCount(raw, "H2")).toBe(2);
+    expect(tagCount(raw, "H2")).toBe(1);
     expect(tagCount(raw, "H3")).toBe(1);
     expect(tagCount(raw, "Link")).toBe(1);
     expect(raw).toContain("/URI (https://communityrule.info/#ask-organizer)");
@@ -244,8 +243,8 @@ describe("the space around the PDF's lines", () => {
       const { lines, headings, texts } = await drawnOn({
         summary: sentence.repeat(sentences).trim(),
       });
-      expect(headings).toHaveLength(2);
-      expect(lines).toHaveLength(2);
+      expect(headings).toHaveLength(1);
+      expect(lines).toHaveLength(1);
       const headerFoot = Math.max(
         MARK_FOOT,
         ...texts.filter((y) => y < lines[0]),
@@ -298,6 +297,53 @@ describe("the PDF's page breaks", () => {
     }));
   const section = (cards: RuleExportDocument["sections"][number]["cards"]) => ({
     sections: [{ title: "Conflict management", cards }],
+  });
+
+  const agreed = (how: string) => ({
+    agreement: { recorded: true, date: "25 April", how, changed: false },
+  });
+
+  it("reads the agreement right after the description, clear of the mark", async () => {
+    const lines = await drawnLines(agreed("By vote.\nNobody was against."));
+    const words = lines.map((line) => line.text);
+    const from = words.indexOf("We grow food together.");
+    expect(words.slice(from, from + 4)).toEqual([
+      "We grow food together.",
+      "Agreed 25 April. By vote.",
+      "Nobody was against.",
+      "Values",
+    ]);
+    expect(new Set(lines.slice(from - 1, from + 3).map(({ x }) => x)).size).toBe(
+      1,
+    );
+    expect(lines[from].x).toBeCloseTo(((16.9 + 25.4) * 72) / 25.4, 3);
+  });
+
+  it("puts the agreement under the name when there is no description", async () => {
+    const words = (await drawnLines({ summary: "" })).map(({ text }) => text);
+    expect(words[words.indexOf("Elm Street Garden") + 1]).toBe(
+      "Not yet agreed",
+    );
+  });
+
+  it("starts every line of the agreement at the same edge, whichever way it runs", async () => {
+    const lines = await drawnLines(agreed("הצבענו.\nכולם הסכימו."));
+    const start = lines.findIndex((line) => line.text.startsWith("Agreed"));
+    // The Hebrew's full stop stands left of it.
+    expect(lines[start + 1].text).toBe(".");
+    const next = lines.find(({ y }) => y > lines[start].y);
+    expect(next?.x).toBeCloseTo(lines[start].x, 3);
+  });
+
+  it("runs a long description and agreement on to the next page beside the mark", async () => {
+    const how = Array.from({ length: 60 }, (_, index) => `Line ${index}.`);
+    const lines = (await drawnLines(agreed(how.join("\n")))).filter((line) =>
+      line.text.includes("Line "),
+    );
+    expect(lines).toHaveLength(60);
+    expect(new Set(lines.map(({ x }) => x)).size).toBe(1);
+    expect(new Set(lines.map(({ page }) => page))).toEqual(new Set([1, 2]));
+    expect(Math.max(...lines.map(({ y }) => y))).toBeLessThan(792 - 45);
   });
 
   it("stops a paragraph at 490 wide on the same page and margins", async () => {
