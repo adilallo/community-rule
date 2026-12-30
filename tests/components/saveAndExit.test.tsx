@@ -18,6 +18,11 @@ import {
   waitFor,
   within,
 } from "../utils/test-utils";
+import {
+  draftStorage,
+  ownCopy,
+  rememberLastAccount,
+} from "../../lib/create/draftAccount";
 
 const router = vi.hoisted(() => ({
   push: vi.fn(),
@@ -81,7 +86,7 @@ const calls = (path: string, method?: string) =>
 const linksAsked = () => calls("magic-link");
 
 const storedDraft = () =>
-  JSON.parse(localStorage.getItem(DRAFT_KEY) ?? "{}") as Record<
+  JSON.parse(draftStorage.getItem(DRAFT_KEY) ?? "{}") as Record<
     string,
     unknown
   >;
@@ -392,6 +397,62 @@ describe("Save and exit for a guest who gave an email", () => {
       await screen.findByRole("dialog", { name: login.saveProgressTitle }),
     ).toBeVisible();
     expect(linksAsked()).toHaveLength(0);
+  });
+});
+
+describe("Save and exit with an account's draft after its login has ended", () => {
+  const OTHER = "ben@example.org";
+  const pending = PENDING_KEY + ownCopy(ANA.id);
+  const openAnasDraft = (draft: Record<string, unknown> = DRAFT) => {
+    rememberLastAccount(ANA);
+    localStorage.setItem(DRAFT_KEY + ownCopy(ANA.id), JSON.stringify(draft));
+    return openStep(null);
+  };
+  const askFor = async (address: string) => {
+    const user = openAnasDraft();
+    await screen.findByDisplayValue(DRAFT.title);
+    await user.click(await saveButton());
+    const dialog = await screen.findByRole("dialog", {
+      name: login.saveProgressTitle,
+    });
+    await user.type(within(dialog).getByRole("textbox"), address);
+    await user.click(
+      within(dialog).getByRole("button", { name: login.sendMagicLink }),
+    );
+    await screen.findByRole("dialog", { name: login.successTitle });
+  };
+  const shownAccount = () => {
+    const [, init] = vi
+      .mocked(fetch)
+      .mock.calls.find(([url]) => String(url).includes("magic-link"))!;
+    return new Headers(init?.headers).get("X-Shown-Account");
+  };
+
+  it("sends it to the account's own address", async () => {
+    await askFor(EMAIL);
+    expect(shownAccount()).toBe(ANA.id);
+    await waitFor(() => expect(storedDraft().communitySaveEmail).toBe(EMAIL));
+    expect(localStorage.getItem(pending)).not.toBeNull();
+  });
+
+  it("stays as it is after a login link to another address", async () => {
+    await askFor(OTHER);
+    expect(shownAccount()).toBe(ANA.id);
+    expect(storedDraft()).toMatchObject(DRAFT);
+    expect(storedDraft().communitySaveEmail).toBeUndefined();
+    expect(localStorage.getItem(pending)).toBeNull();
+  });
+
+  it("asks for the address when the draft names another one", async () => {
+    localStorage.setItem(pending, "save-1");
+    const user = openAnasDraft({ ...DRAFT, communitySaveEmail: OTHER });
+    await screen.findByDisplayValue(DRAFT.title);
+    await user.click(await saveButton());
+    expect(
+      await screen.findByRole("dialog", { name: login.saveProgressTitle }),
+    ).toBeVisible();
+    expect(linksAsked()).toHaveLength(0);
+    expect(localStorage.getItem(pending)).toBe("save-1");
   });
 });
 

@@ -34,6 +34,7 @@ import {
   screen,
   waitFor,
 } from "../utils/test-utils";
+import { draftStorage } from "../../lib/create/draftAccount";
 
 const nav = vi.hoisted(() => ({
   router: {
@@ -83,7 +84,7 @@ const accountDraft: CreateFlowState = {
 
 const stored = () =>
   JSON.parse(
-    window.localStorage.getItem(CREATE_FLOW_ANONYMOUS_KEY) ?? "null",
+    draftStorage.getItem(CREATE_FLOW_ANONYMOUS_KEY) ?? "null",
   ) as CreateFlowState | null;
 const heading = (name: string) => screen.findByRole("heading", { name });
 const button = (name: string) => screen.findByRole("button", { name });

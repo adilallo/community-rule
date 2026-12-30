@@ -25,6 +25,10 @@ import {
   downloadStoredRuleAsMarkdown,
   downloadStoredRuleAsPdf,
 } from "../../../lib/create/ruleExport";
+import {
+  lastAccountId,
+  leaveDraftCopy,
+} from "../../../lib/create/draftAccount";
 import { buildPublishPayload } from "../../../lib/create/buildPublishPayload";
 import { INVITE_EMAIL_PATTERN } from "../../../lib/create/parseInviteEmails";
 import {
@@ -44,8 +48,15 @@ import {
   resumeCreateFlowStep,
 } from "../create/utils/flowSteps";
 import type { CreateFlowState } from "../create/types";
-import { clearBrowserRuleData } from "../create/utils/clearBrowserRuleData";
+import {
+  clearBrowserRuleData,
+  clearTabRuleData,
+} from "../create/utils/clearBrowserRuleData";
 import { clearBrowserCopyOfDraft } from "../create/utils/clearCreateFlowPersistedDrafts";
+import {
+  dropSavedGuestDraft,
+  openDraftCopy,
+} from "../create/utils/openDraftCopy";
 import { clearCardWordsSavedFor } from "../create/utils/openCardStorage";
 import { mayTouchCardWordsSavedFor } from "../create/utils/savedDraftWords";
 import { createFlowStepPath } from "../create/utils/createFlowPaths";
@@ -242,6 +253,7 @@ export default function ProfilePageClient() {
       return null;
     }
     setSessionFailed(false);
+    openDraftCopy(u?.id ?? null, "profile");
     setUser(u);
     setInvitedEmail(invited);
     setSessionLoaded(true);
@@ -261,6 +273,7 @@ export default function ProfilePageClient() {
     ]);
     const d = readDraft === "otherAccount" ? null : readDraft;
     if (generation !== loadGeneration.current) return u;
+    if (d?.hasDraft) dropSavedGuestDraft(u.id, d.state);
     setListStatus(r !== null && d !== null ? "ready" : "failed");
     if (r === null) {
       setRulesLoaded(false);
@@ -301,6 +314,10 @@ export default function ProfilePageClient() {
 
   useEffect(() => {
     void load();
+    return () => {
+      loadGeneration.current += 1;
+      leaveDraftCopy();
+    };
   }, [load]);
 
   useEffect(() => {
@@ -472,17 +489,31 @@ export default function ProfilePageClient() {
   ]);
 
   const handleSignOut = useCallback(async () => {
+    if (!user) return;
     setActionError(null);
-    const res = await logout();
-    if (!res.ok) {
+    const res = await logout(user.id);
+    let isOtherAccount = res.ok === false && res.isOtherAccount === true;
+    if (res.ok === false && !isOtherAccount) {
       // The answer can be lost after the session has ended.
-      const { user: stillLoggedIn, failed } = await fetchAuthSession();
-      if (stillLoggedIn || failed) {
+      const { user: loggedInNow, failed } = await fetchAuthSession();
+      if (failed || loggedInNow?.id === user.id) {
         setActionError(t("actionError"));
         return;
       }
+      isOtherAccount = loggedInNow !== null;
     }
-    clearBrowserRuleData();
+    if (isOtherAccount) {
+      await showOtherAccount(user.id, t("accountOther"));
+      return;
+    }
+    // Once another account has logged in here, both accounts' drafts wait for
+    // their next login.
+    const lastAccount = lastAccountId();
+    if (lastAccount === null || lastAccount === user.id) {
+      clearBrowserRuleData(user.id);
+    } else {
+      clearTabRuleData();
+    }
     setUser(null);
     setRules([]);
     setDraft(null);
@@ -491,7 +522,7 @@ export default function ProfilePageClient() {
     setLoggedOut(true);
     setFocusRequest({ id: PROFILE_TITLE_ID });
     router.refresh();
-  }, [router, t]);
+  }, [router, showOtherAccount, t, user]);
 
   const handleRequestDeleteRule = useCallback(
     (id: string) => {
@@ -805,7 +836,7 @@ export default function ProfilePageClient() {
     const res = await deleteAccount(user.id);
     setAccountDeleteBusy(false);
     if (res.ok === true) {
-      clearBrowserRuleData();
+      clearBrowserRuleData(user.id);
       clearLastProfileVisit();
       clearCopiedRuleIds();
       leaveAccountDeletedMessage();

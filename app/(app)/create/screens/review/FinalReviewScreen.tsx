@@ -36,7 +36,10 @@ import { useCommunityAvatarDisplayUrl } from "../../hooks/useCommunityAvatarDisp
 import { usePreviewSurfaceColor } from "../../hooks/usePreviewSurfaceColor";
 import { useCreateFlowNavigation } from "../../hooks/useCreateFlowNavigation";
 import { CREATE_ROUTES } from "../../utils/createFlowPaths";
-import { hasBrowserCreateFlowDraft } from "../../utils/createRuleEntry";
+import {
+  hasBrowserCreateFlowDraft,
+  onceDraftAccountKnown,
+} from "../../utils/createRuleEntry";
 import { findCard, useMethodCardEditor } from "../../hooks/useMethodCardEditor";
 import { useValueEditor } from "../../hooks/useValueEditor";
 import { createFlowStepForFacetGroup } from "../../utils/facetGroupToCreateFlowStep";
@@ -87,7 +90,10 @@ export function FinalReviewScreen({
   useEffect(() => {
     if (variant === "editPublished") return;
     if (openedWithDraft || hasBrowserCreateFlowDraft()) return;
-    router.replace(CREATE_ROUTES.createFirstStep);
+    return onceDraftAccountKnown(() => {
+      if (hasBrowserCreateFlowDraft()) return;
+      router.replace(CREATE_ROUTES.createFirstStep);
+    });
   }, [variant, openedWithDraft, router]);
 
   /**

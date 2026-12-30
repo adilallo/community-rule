@@ -1,10 +1,15 @@
 import type { CustomMethodCardFieldBlock } from "../../../../lib/create/customMethodCardFieldBlocks";
+import {
+  draftCopyNow,
+  draftSession,
+  draftStorage,
+  OPEN_CARD_KEY,
+  withDraftCopy,
+  type DraftCopy,
+} from "../../../../lib/create/draftAccount";
 import type { MethodCardWorkingCopy } from "../../../../lib/create/methodCardWorkingCopy";
 import type { MethodFacetGroupKey } from "../../../../lib/create/removeMethodCardFromFacetSelection";
 import type { CoreValueDetailEntry } from "../types";
-
-/** The words of the card that is open now, until they are saved or left. */
-const OPEN_CARD_KEY = "create-flow-open-card";
 
 /** Words a person closed a card on and chose to keep. They live as long as the draft, in this browser only. */
 const KEPT_CARDS_KEY = "create-flow-kept-cards";
@@ -33,9 +38,9 @@ export type KeptValueWords = {
 
 type KeptValue = Kept & { id: string; words: KeptValueWords };
 
-/** Set while the browser stores nothing, so Keep still holds on this page. */
-let keptInMemory: KeptCard[] | null = null;
-let keptValuesInMemory: KeptValue[] | null = null;
+/** Filled while the browser stores nothing, so Keep still holds on this page. */
+const keptInMemory = new Map<DraftCopy, KeptCard[]>();
+const keptValuesInMemory = new Map<DraftCopy, KeptValue[]>();
 
 export type StoredOpenCard = {
   /** The deck it was opened on, or "review". */
@@ -66,7 +71,7 @@ export function writeOpenCard(card: StoredOpenCard): boolean {
   // There is one place for an open card, and it can hold another draft's words.
   if (other && other.ruleId !== card.ruleId) keepOpenCard(other);
   try {
-    window.sessionStorage.setItem(OPEN_CARD_KEY, JSON.stringify(card));
+    draftSession.setItem(OPEN_CARD_KEY, JSON.stringify(card));
     return true;
   } catch {
     return false;
@@ -75,7 +80,7 @@ export function writeOpenCard(card: StoredOpenCard): boolean {
 
 export function clearOpenCard(): void {
   try {
-    window.sessionStorage.removeItem(OPEN_CARD_KEY);
+    draftSession.removeItem(OPEN_CARD_KEY);
   } catch {
     // Nothing was kept, so there is nothing to clear.
   }
@@ -99,7 +104,7 @@ function isWorkingCopy(value: unknown): value is MethodCardWorkingCopy {
 function readStoredCard(): Partial<StoredOpenCard> | null {
   try {
     const card: unknown = JSON.parse(
-      window.sessionStorage.getItem(OPEN_CARD_KEY) ?? "null",
+      draftSession.getItem(OPEN_CARD_KEY) ?? "null",
     );
     return typeof card === "object" ? card : null;
   } catch {
@@ -127,10 +132,11 @@ export function readOpenCard(
 }
 
 function readKeptCards(): KeptCard[] {
-  if (keptInMemory) return keptInMemory;
+  const inMemory = keptInMemory.get(draftCopyNow());
+  if (inMemory) return inMemory;
   try {
     const cards: unknown = JSON.parse(
-      window.localStorage.getItem(KEPT_CARDS_KEY) ?? "[]",
+      draftStorage.getItem(KEPT_CARDS_KEY) ?? "[]",
     );
     return Array.isArray(cards)
       ? cards.filter((card) => isWorkingCopy(card?.copy))
@@ -143,13 +149,13 @@ function readKeptCards(): KeptCard[] {
 function writeKeptCards(cards: KeptCard[]): void {
   try {
     if (cards.length > 0) {
-      window.localStorage.setItem(KEPT_CARDS_KEY, JSON.stringify(cards));
+      draftStorage.setItem(KEPT_CARDS_KEY, JSON.stringify(cards));
     } else {
-      window.localStorage.removeItem(KEPT_CARDS_KEY);
+      draftStorage.removeItem(KEPT_CARDS_KEY);
     }
-    keptInMemory = null;
+    keptInMemory.delete(draftCopyNow());
   } catch {
-    keptInMemory = cards;
+    keptInMemory.set(draftCopyNow(), cards);
   }
 }
 
@@ -198,10 +204,11 @@ function isKeptValue(value: unknown): value is KeptValue {
 }
 
 function readKeptValues(): KeptValue[] {
-  if (keptValuesInMemory) return keptValuesInMemory;
+  const inMemory = keptValuesInMemory.get(draftCopyNow());
+  if (inMemory) return inMemory;
   try {
     const values: unknown = JSON.parse(
-      window.localStorage.getItem(KEPT_VALUES_KEY) ?? "[]",
+      draftStorage.getItem(KEPT_VALUES_KEY) ?? "[]",
     );
     return Array.isArray(values) ? values.filter(isKeptValue) : [];
   } catch {
@@ -212,13 +219,13 @@ function readKeptValues(): KeptValue[] {
 function writeKeptValues(values: KeptValue[]): void {
   try {
     if (values.length > 0) {
-      window.localStorage.setItem(KEPT_VALUES_KEY, JSON.stringify(values));
+      draftStorage.setItem(KEPT_VALUES_KEY, JSON.stringify(values));
     } else {
-      window.localStorage.removeItem(KEPT_VALUES_KEY);
+      draftStorage.removeItem(KEPT_VALUES_KEY);
     }
-    keptValuesInMemory = null;
+    keptValuesInMemory.delete(draftCopyNow());
   } catch {
-    keptValuesInMemory = values;
+    keptValuesInMemory.set(draftCopyNow(), values);
   }
 }
 
@@ -271,11 +278,16 @@ export function hasCardWordsOf(ruleId: string | undefined): boolean {
   return readWordsOf(ruleId).length > 0;
 }
 
-/** Everybody's, for a browser that is left behind. `clearCardWordsOf` keeps the others. */
-export function clearCardWords(): void {
+/**
+ * For a browser that `userId` leaves behind: all but what waits for another
+ * account. Without an account everybody's. `clearCardWordsOf` keeps the others.
+ */
+export function clearCardWords(userId?: string): void {
   clearOpenCard();
-  writeKeptCards([]);
-  writeKeptValues([]);
+  const stays = (kept: Kept) =>
+    userId !== undefined && isSavedFor(kept) && !isSavedFor(kept, userId);
+  writeKeptCards(readKeptCards().filter(stays));
+  writeKeptValues(readKeptValues().filter(stays));
 }
 
 /**
@@ -341,4 +353,65 @@ export function clearCardWordsSavedFor(userId: string): void {
   writeKeptValues(
     readKeptValues().filter((value) => !isSavedFor(value, userId)),
   );
+}
+
+/** What goes along when a draft moves into this account's copy. */
+const goesTo = (userId: string) => (kept: Kept) =>
+  !isSavedFor(kept) || isSavedFor(kept, userId);
+
+function withJoined<T extends Kept>(
+  all: T[],
+  joined: T[],
+  isSame: (_one: T, _other: T) => boolean,
+): T[] {
+  const isJoined = (kept: T) =>
+    joined.some(
+      (other) =>
+        other.ruleId === kept.ruleId &&
+        other.savedFor === kept.savedFor &&
+        isSame(kept, other),
+    );
+  return [...all.filter((kept) => !isJoined(kept)), ...joined];
+}
+
+/**
+ * Adds the words of one copy to another. The first keeps them until
+ * `forgetJoinedCardWords`, so that a page closed in between loses none.
+ * Returns how to take them out again, or null when the browser stored nothing.
+ */
+export function joinCardWords(
+  from: DraftCopy,
+  to: DraftCopy,
+  userId: string,
+): (() => void) | null {
+  const [cards, values] = withDraftCopy(from, () => [
+    readKeptCards().filter(goesTo(userId)),
+    readKeptValues().filter(goesTo(userId)),
+  ]);
+  return withDraftCopy(to, () => {
+    const cardsBefore = readKeptCards();
+    const valuesBefore = readKeptValues();
+    const undo = () =>
+      withDraftCopy(to, () => {
+        writeKeptCards(cardsBefore);
+        writeKeptValues(valuesBefore);
+      });
+    if (cards.length > 0) {
+      writeKeptCards(withJoined(cardsBefore, cards, isSameCard));
+    }
+    if (values.length > 0) {
+      writeKeptValues(withJoined(valuesBefore, values, isSameValue));
+    }
+    if (!keptInMemory.has(to) && !keptValuesInMemory.has(to)) return undo;
+    undo();
+    return null;
+  });
+}
+
+export function forgetJoinedCardWords(from: DraftCopy, userId: string): void {
+  const stays = (kept: Kept) => !goesTo(userId)(kept);
+  withDraftCopy(from, () => {
+    writeKeptCards(readKeptCards().filter(stays));
+    writeKeptValues(readKeptValues().filter(stays));
+  });
 }

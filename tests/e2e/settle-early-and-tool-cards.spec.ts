@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import about from "../../messages/en/pages/about.json";
 import home from "../../messages/en/pages/home.json";
+import { browserDraft } from "./helpers";
 
 const DRAFT = {
   title: "Fern Street Garden",
@@ -192,10 +193,6 @@ test("About's advice starts at one place beside its heading", async ({
   }
 });
 
-const browserDraft = (page: Page) =>
-  page.evaluate(() =>
-    JSON.parse(localStorage.getItem("create-flow-anonymous") ?? "{}"),
-  );
 const pickedCard = (page: Page, id: string) =>
   page.locator(`[aria-pressed="true"][data-card-id="${id}"]`);
 

@@ -6,7 +6,7 @@ import topNav from "../../messages/en/create/topNav.json";
 import upload from "../../messages/en/components/logoUpload.json";
 import loginCopy from "../../messages/en/pages/login.json";
 import profileCopy from "../../messages/en/pages/profile.json";
-import { confirmLink, readLinkFor, serverLog } from "./helpers";
+import { browserDraft, confirmLink, readLinkFor, serverLog } from "./helpers";
 
 const DRAFT = {
   title: "Oak Street Garden",
@@ -58,17 +58,16 @@ async function expectUniqueIds(page: Page): Promise<void> {
 }
 
 async function browserDraftTitle(page: Page): Promise<unknown> {
-  return page.evaluate(
-    () =>
-      JSON.parse(window.localStorage.getItem("create-flow-anonymous") ?? "{}")
-        .title,
-  );
+  return (await browserDraft(page))?.title;
 }
 
 async function pendingSave(page: Page): Promise<string | null> {
-  return page.evaluate(() =>
-    window.localStorage.getItem("create-flow-transfer-pending"),
-  );
+  return page.evaluate(() => {
+    const name = Object.keys(localStorage).find((key) =>
+      key.startsWith("create-flow-transfer-pending"),
+    );
+    return name ? localStorage.getItem(name) : null;
+  });
 }
 
 async function openLoginFromHeader(page: Page) {
@@ -651,13 +650,7 @@ test.describe("Emailed links to Profile", () => {
     await sendSaveLink(page, email);
     await page.goto("/create/communication-methods");
     await expect
-      .poll(() =>
-        page.evaluate(
-          () =>
-            JSON.parse(localStorage.getItem("create-flow-anonymous") ?? "{}")
-              .currentStep,
-        ),
-      )
+      .poll(async () => (await browserDraft(page))?.currentStep)
       .toBe("communication-methods");
 
     await confirmLink(page, await readLinkFor(email));

@@ -1,4 +1,9 @@
 import { keepValue } from "../../app/(app)/create/utils/openCardStorage";
+import {
+  draftCopyNow,
+  PLAIN_COPY,
+  type DraftCopy,
+} from "../../lib/create/draftAccount";
 
 const KEPT_VALUES_KEY = "create-flow-kept-values";
 const WORDS = {
@@ -6,8 +11,10 @@ const WORDS = {
   blocks: null,
 };
 
-const storedValues = (): { ruleId?: string; savedFor?: string }[] =>
-  JSON.parse(localStorage.getItem(KEPT_VALUES_KEY) ?? "[]");
+const storedValues = (
+  copy: DraftCopy = PLAIN_COPY,
+): { ruleId?: string; savedFor?: string }[] =>
+  JSON.parse(localStorage.getItem(KEPT_VALUES_KEY + copy) ?? "[]");
 
 /** Words kept on a value of each finished Rule and, for `undefined`, of the draft in this browser. */
 export function keepWordsOf(...ruleIds: (string | undefined)[]): void {
@@ -24,6 +31,8 @@ export function keepWordsSavedFor(userId: string, id = "care"): void {
 
 /** Whose words this browser holds: a Rule's ID, "draft" or "saved for <account>". */
 export const ownersOfKeptWords = (): string[] =>
-  storedValues().map(({ ruleId, savedFor }) =>
-    savedFor ? `saved for ${savedFor}` : (ruleId ?? "draft"),
-  );
+  [...new Set([draftCopyNow(), PLAIN_COPY])]
+    .flatMap((copy) => storedValues(copy))
+    .map(({ ruleId, savedFor }) =>
+      savedFor ? `saved for ${savedFor}` : (ruleId ?? "draft"),
+    );

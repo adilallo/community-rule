@@ -223,6 +223,10 @@ describe("header and footer of Edit your Rule", () => {
     const user = userEvent.setup();
     await openTheEdit();
     for (let press = 0; press < 2; press += 1) {
+      // The page puts its entry for Back in again a frame after the question.
+      await waitFor(() =>
+        expect(window.history.state?.createFlowDialog).toBeDefined(),
+      );
       act(() => window.history.back());
       const question = await findQuestion();
       expect(opened()).toEqual([]);

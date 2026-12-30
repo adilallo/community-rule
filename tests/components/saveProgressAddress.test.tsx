@@ -4,6 +4,11 @@ import "@testing-library/jest-dom/vitest";
 import CreateFlowLayoutClient from "../../app/(app)/create/CreateFlowLayoutClient";
 import { CreateFlowTextFieldScreen } from "../../app/(app)/create/screens/text/CreateFlowTextFieldScreen";
 import { useAuthModal } from "../../app/contexts/AuthModalContext";
+import {
+  DRAFT_KEY,
+  ownCopy,
+  rememberLastAccount,
+} from "../../lib/create/draftAccount";
 import messages from "../../messages/en/index";
 import { act, renderWithProviders, screen, within } from "../utils/test-utils";
 
@@ -217,6 +222,17 @@ describe("which save a browser is waiting for", () => {
     expect(id).toMatch(/^[0-9a-f-]{36}$/);
     expect(localStorage.getItem(PENDING_KEY)).toBe(id);
     expect(id).not.toContain("ana");
+  });
+
+  it("waits for none when the draft of an account stays with that account", async () => {
+    rememberLastAccount({ id: "u1", email: "ana@example.org" });
+    const own = ownCopy("u1");
+    localStorage.setItem(DRAFT_KEY + own, JSON.stringify({ title: "Garden" }));
+    await submitAddress("ben@example.org");
+    await screen.findByText(save.message.checkTitle);
+    expect(localStorage.getItem(PENDING_KEY + own)).toBeNull();
+    expect(localStorage.getItem(PENDING_KEY)).toBeNull();
+    expect(localStorage.getItem(DRAFT_KEY + own)).toContain("Garden");
   });
 
   it("remembers nothing when the send failed", async () => {

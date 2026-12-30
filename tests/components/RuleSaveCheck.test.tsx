@@ -16,6 +16,7 @@ import {
   updatePublishedRule,
 } from "../../lib/create/api";
 import { createFlowStateForEditingPublishedRule } from "../../lib/create/beginEditingPublishedRule";
+import { draftStorage } from "../../lib/create/draftAccount";
 import { writeLastPublishedRule } from "../../lib/create/lastPublishedRule";
 import messages from "../../messages/en/index";
 import {
@@ -79,7 +80,7 @@ const GONE: Loaded = { ok: false, reason: "notFound" };
 const FAULT: Loaded = { ok: false, reason: "failed" };
 
 const stored = (): CreateFlowState =>
-  JSON.parse(localStorage.getItem(CREATE_FLOW_ANONYMOUS_KEY) ?? "{}");
+  JSON.parse(draftStorage.getItem(CREATE_FLOW_ANONYMOUS_KEY) ?? "{}");
 const button = (name: string) => screen.findByRole("button", { name });
 const press = async (name: string) => userEvent.click(await button(name));
 

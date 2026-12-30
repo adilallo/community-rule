@@ -1,4 +1,5 @@
 import type { CreateFlowState } from "../types";
+import { withEarlyDraftCopy } from "../../../../lib/create/draftAccount";
 import {
   isPreviewSurfaceColor,
   randomPreviewSurfaceColor,
@@ -17,9 +18,9 @@ function tintOrUndefined(value: string | undefined): string | undefined {
  * ask before the provider has read it, and `shown` is empty then.
  */
 function readShownDraft(shown: CreateFlowState = {}): CreateFlowState {
-  return isAnotherDraftStored(shown)
-    ? {}
-    : readAnonymousCreateFlowStateUntracked();
+  return withEarlyDraftCopy(() =>
+    isAnotherDraftStored(shown) ? {} : readAnonymousCreateFlowStateUntracked(),
+  );
 }
 
 /**

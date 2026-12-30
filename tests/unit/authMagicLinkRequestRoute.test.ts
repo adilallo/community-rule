@@ -8,6 +8,9 @@ const getSessionPepperMock = vi.fn();
 const sendMagicLinkEmailMock = vi.fn();
 const sendSaveProgressEmailMock = vi.fn();
 const uploadIdsForLoginLinkMock = vi.fn();
+const findUserMock = vi.fn();
+const countSaveLinkMock = vi.fn();
+const rateLimitKeyMock = vi.fn((..._args: unknown[]) => ({ ok: true }));
 
 vi.mock("../../lib/server/env", () => ({
   isDatabaseConfigured: () => isDatabaseConfiguredMock(),
@@ -17,6 +20,7 @@ vi.mock("../../lib/server/env", () => ({
 vi.mock("../../lib/server/db", () => ({
   prisma: {
     $executeRaw: async () => 1,
+    user: { findUnique: (...args: unknown[]) => findUserMock(...args) },
     $transaction: (writes: unknown[]) => Promise.all(writes),
     magicLinkToken: {
       deleteMany: (...args: unknown[]) => deleteManyMock(...args),
@@ -40,8 +44,12 @@ vi.mock("../../lib/server/rateLimit", () => ({
   rateLimitCoolingDown: () => false,
   rateLimitHits: () => ({ ok: true }),
   rateLimitHitsCheck: () => ({ ok: true }),
-  rateLimitKey: () => ({ ok: true }),
+  rateLimitKey: (...args: unknown[]) => rateLimitKeyMock(...args),
   rateLimitRelease: () => {},
+}));
+
+vi.mock("../../lib/server/weeklyCounts", () => ({
+  countSaveLink: (...args: unknown[]) => countSaveLinkMock(...args),
 }));
 
 vi.mock("../../lib/server/guestRuleClaim", () => ({
@@ -78,6 +86,9 @@ beforeEach(() => {
   sendMagicLinkEmailMock.mockReset();
   sendSaveProgressEmailMock.mockReset();
   uploadIdsForLoginLinkMock.mockReset();
+  findUserMock.mockReset();
+  countSaveLinkMock.mockReset();
+  rateLimitKeyMock.mockClear();
   uploadIdsForLoginLinkMock.mockResolvedValue([]);
   isDatabaseConfiguredMock.mockReturnValue(true);
   getSessionPepperMock.mockReturnValue("pepper");
@@ -248,6 +259,74 @@ describe("POST /api/auth/magic-link/request", () => {
       } finally {
         errorSpy.mockRestore();
       }
+    });
+  });
+
+  describe("a draft that belongs to an account", () => {
+    const saveRequest = {
+      email: "Member@Example.com",
+      next: "/create/review?syncDraft=1",
+      draft: { title: "Oak Street", communitySaveEmail: "member@example.com" },
+    };
+    const postFor = (account?: string) =>
+      post(saveRequest, account ? { "X-Shown-Account": account } : {});
+
+    it("goes to the address the account has now", async () => {
+      findUserMock.mockResolvedValue({ email: "member@example.com" });
+      const res = await postFor("user-1");
+      expect(res.status).toBe(200);
+      expect(findUserMock).toHaveBeenCalledWith({
+        where: { id: "user-1" },
+        select: { email: true },
+      });
+      expect(createMock.mock.calls[0][0].data.draftPayload).toEqual(
+        saveRequest.draft,
+      );
+      expect(uploadIdsForLoginLinkMock).toHaveBeenCalledWith(saveRequest.draft);
+      expect(sendSaveProgressEmailMock).toHaveBeenCalledTimes(1);
+      expect(countSaveLinkMock).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([
+      ["another address", { email: "other@example.com" }],
+      ["an account that is gone", null],
+    ])("stays out of the login mail for %s", async (_label, owner) => {
+      findUserMock.mockResolvedValue(owner);
+      const res = await postFor("user-1");
+      expect(createMock.mock.calls[0][0].data).toMatchObject({
+        email: "member@example.com",
+        nextPath: saveRequest.next,
+        draftUploadIds: [],
+      });
+      expect(createMock.mock.calls[0][0].data).not.toHaveProperty(
+        "draftPayload",
+      );
+      expect(uploadIdsForLoginLinkMock).toHaveBeenCalledWith(undefined);
+      expect(sendMagicLinkEmailMock).toHaveBeenCalledTimes(1);
+      expect(sendSaveProgressEmailMock).not.toHaveBeenCalled();
+      expect(countSaveLinkMock).not.toHaveBeenCalled();
+
+      const limits = rateLimitKeyMock.mock.calls.slice();
+      rateLimitKeyMock.mockClear();
+      const guest = await postFor();
+      expect([res.status, await res.json()]).toEqual([
+        guest.status,
+        await guest.json(),
+      ]);
+      expect(limits).toEqual(rateLimitKeyMock.mock.calls);
+    });
+
+    it("may be asked for again at once after a failed mail", async () => {
+      const errorSpy = vi.spyOn(logger, "error").mockImplementation(() => {});
+      findUserMock.mockResolvedValue(null);
+      sendMagicLinkEmailMock.mockRejectedValueOnce(new Error("smtp down"));
+      const res = await postFor("user-1");
+      errorSpy.mockRestore();
+      expect(res.status).toBe(502);
+      expect(rateLimitKeyMock).toHaveBeenLastCalledWith(
+        "magic-email-failed-save:member@example.com",
+        0,
+      );
     });
   });
 

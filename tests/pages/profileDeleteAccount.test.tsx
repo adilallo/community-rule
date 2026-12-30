@@ -28,6 +28,7 @@ import type { CreateFlowState } from "../../app/(app)/create/types";
 import { finishedRule, olderDecisionsRule } from "../fixtures/olderFinishedRule";
 import { testRouter } from "../mocks/navigation";
 import messages from "../../messages/en/index";
+import { ownCopy } from "../../lib/create/draftAccount";
 
 const fetchAuthSession = vi.hoisted(() => vi.fn());
 const fetchMyPublishedRules = vi.hoisted(() => vi.fn());
@@ -214,8 +215,8 @@ describe("Profile delete account, without a certain yes", () => {
 
   /** Everything this browser keeps for Dani, word for word. */
   const kept = () => ({
-    words: localStorage.getItem("create-flow-kept-values"),
-    draft: localStorage.getItem("create-flow-anonymous"),
+    words: localStorage.getItem("create-flow-kept-values" + ownCopy("user-1")),
+    draft: localStorage.getItem("create-flow-anonymous" + ownCopy("user-1")),
     copies: readCopiedRuleIds(),
   });
 

@@ -252,7 +252,7 @@ describe("calls that report only whether they worked", () => {
 
   it("report a 503 as a failure", async () => {
     answer(503, databaseMissing);
-    expect(await logout()).toEqual({ ok: false });
+    expect(await logout()).toEqual({ ok: false, isOtherAccount: false });
     expect(await deleteServerDraft()).toBe(false);
     expect(await loadServerDraft()).toEqual({ ok: false });
   });
@@ -265,6 +265,7 @@ describe("requests that apply only to the account the page shows", () => {
     deleteShownDraft: (id?: string) => deleteShownDraft(undefined, id),
     respondToPendingGuestClaims: (id?: string) =>
       respondToPendingGuestClaims("attach", id),
+    logout: (id?: string) => logout(id),
   };
 
   it.each(Object.entries(send))("%s names it, or none", async (_name, call) => {
@@ -299,6 +300,11 @@ describe("requests that apply only to the account the page shows", () => {
     expect(await send.deleteShownDraft("user-1")).toBe("otherAccount");
     answer(409, other);
     expect(await send.respondToPendingGuestClaims("user-1")).toEqual({
+      ok: false,
+      isOtherAccount: true,
+    });
+    answer(409, other);
+    expect(await send.logout("user-1")).toEqual({
       ok: false,
       isOtherAccount: true,
     });

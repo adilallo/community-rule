@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import copy from "../../messages/en/create/reviewAndComplete/confirmStakeholders.json";
 import questions from "../../messages/en/components/draftQuestion.json";
+import { browserDraft, putDraft } from "./helpers";
 
 const leave = questions.unsentInvites;
 const MEANING = "We tend the soil before we take from it, in every season.";
@@ -73,8 +74,8 @@ async function openForRule(
         document: { sections: [] },
       }),
     );
-    localStorage.removeItem("create-flow-anonymous");
   });
+  await putDraft(page, null);
   await page.goto(
     "/create/confirm-stakeholders?manageStakeholders=1&reviewReturn=completed",
     { waitUntil: "networkidle" },
@@ -266,11 +267,9 @@ for (const view of [
     await button(page, "Exit").click();
     await question.getByRole("button", { name: leave.proceed }).press("Enter");
     await expect(page).toHaveURL(/\/$/);
-    expect(
-      await page.evaluate(
-        () => localStorage.getItem("create-flow-anonymous") ?? "",
-      ),
-    ).not.toContain("member1@example.org");
+    expect(JSON.stringify(await browserDraft(page))).not.toContain(
+      "member1@example.org",
+    );
   });
 }
 

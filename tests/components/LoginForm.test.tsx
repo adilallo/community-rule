@@ -64,6 +64,8 @@ import {
   setTransferPendingFlag,
 } from "../../app/(app)/create/utils/anonymousDraftStorage";
 
+import { ownCopy, rememberLastAccount } from "../../lib/create/draftAccount";
+
 function renderLoginForm(props: ComponentProps<typeof LoginForm> = {}) {
   return renderWithProviders(
     <Suspense fallback={null}>
@@ -372,6 +374,32 @@ describe("LoginForm", () => {
     });
     expect(setTransferPendingFlag).toHaveBeenCalledWith(sentSaveId());
     window.localStorage.removeItem("create-flow-anonymous");
+  });
+
+  it("keeps an account's draft out of a link to another address", async () => {
+    const user = userEvent.setup();
+    const ana = { id: "account-ana", email: "ana@example.org" };
+    rememberLastAccount(ana);
+    window.localStorage.setItem(
+      CREATE_FLOW_ANONYMOUS_KEY + ownCopy(ana.id),
+      JSON.stringify({ title: "Garden" }),
+    );
+    const onSent = vi.fn();
+    vi.mocked(requestMagicLink).mockResolvedValue({ ok: true });
+    renderLoginForm({
+      variant: "invite",
+      magicLinkNextPath: "/create/confirm-stakeholders?syncDraft=1",
+      onSent,
+    });
+    await user.type(
+      screen.getByRole("textbox", { name: /email address/i }),
+      "ben@example.org",
+    );
+    await user.click(screen.getByRole("button", { name: /send login link/i }));
+    await waitFor(() =>
+      expect(onSent).toHaveBeenCalledWith("ben@example.org", undefined),
+    );
+    expect(setTransferPendingFlag).not.toHaveBeenCalled();
   });
 
   it("keepRule continue without saving calls onDismiss", async () => {

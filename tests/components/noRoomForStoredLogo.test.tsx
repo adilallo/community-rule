@@ -8,6 +8,7 @@ import {
 } from "../../lib/create/uploadToServer";
 import messages from "../../messages/en/index";
 import { act, renderWithProviders, screen, waitFor } from "../utils/test-utils";
+import { draftStorage } from "../../lib/create/draftAccount";
 
 const nav = vi.hoisted(() => ({
   path: "",
@@ -170,7 +171,7 @@ describe("a logo from an older visit that the account has no room for", () => {
     );
     await waitFor(() =>
       expect(
-        JSON.parse(localStorage.getItem(DRAFT_KEY) ?? "{}"),
+        JSON.parse(draftStorage.getItem(DRAFT_KEY) ?? "{}"),
       ).toHaveProperty("editingPublishedRuleId", "rule-1"),
     );
     expect(sent("/api/rules", "POST")[0]).toMatchObject({
