@@ -18,11 +18,16 @@ export type InviteOutcome = "sent" | "failed" | "removed" | "ruleDeleted";
 
 export type InviteStatus = "accepted" | "pending" | "sending" | "unsent";
 
+/**
+ * Someone who accepted and asked for a new link has no `acceptedAt` until they
+ * use it. Their account is still on the row.
+ */
 export function inviteStatus(row: {
+  userId: string | null;
   acceptedAt: Date | null;
   sendingAt: Date | null;
 }): InviteStatus {
-  if (row.acceptedAt) return "accepted";
+  if (row.acceptedAt || row.userId) return "accepted";
   if (!row.sendingAt) return "pending";
   return row.sendingAt < sendingStoppedBefore() ? "unsent" : "sending";
 }

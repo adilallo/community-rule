@@ -5,6 +5,7 @@ import {
   isDatabaseConfigured,
 } from "../../../../../lib/server/env";
 import { hashSessionToken } from "../../../../../lib/server/hash";
+import { copyAddress } from "../../../../../lib/server/invitedReaders";
 import {
   REQUEST_ID_HEADER,
   getOrCreateRequestId,
@@ -24,6 +25,7 @@ import { redirectWithRequestId } from "../../../../../lib/server/redirectWithReq
 import { readOneTimeLinkToken } from "../../../../../lib/server/oneTimeLinkToken";
 import {
   inviteConfirmPath,
+  inviteVerifyPath,
   stakeholderWrongAccountLoginPath,
 } from "../../../../../lib/create/confirmLinkPaths";
 import {
@@ -91,6 +93,8 @@ async function handleStakeholderInviteVerify(
       select: {
         id: true,
         email: true,
+        userId: true,
+        user: { select: { email: true } },
         ruleId: true,
         inviteExpiresAt: true,
         acceptedAt: true,
@@ -106,8 +110,12 @@ async function handleStakeholderInviteVerify(
       );
     }
 
+    const isTheirs = (user: { id: string; email: string }) =>
+      row.userId
+        ? user.id === row.userId
+        : user.email.trim().toLowerCase() === row.email;
     const login = await getSession();
-    if (login && login.user.email.trim().toLowerCase() !== row.email) {
+    if (login && !isTheirs(login.user)) {
       return redirectWithRequestId(
         request,
         stakeholderWrongAccountLoginPath({ token, copy }),
@@ -119,15 +127,24 @@ async function handleStakeholderInviteVerify(
     const dest = invitedRulePath(row.ruleId, { copy });
     const invited = login ? null : await getInviteSession();
     const openedRuleIds =
-      invited?.user.email.trim().toLowerCase() === row.email
-        ? invited.ruleIds
-        : [];
+      invited && isTheirs(invited.user) ? invited.ruleIds : [];
+    // An accepted invitation is its account's. Once that account has another
+    // address, the link alone logs nobody in.
+    const needsLogin = copyAddress(row) !== row.email;
 
-    if (row.acceptedAt) {
+    if (row.acceptedAt || needsLogin) {
       if (login || openedRuleIds.includes(row.ruleId)) {
         return redirectWithRequestId(
           request,
           dest,
+          requestId,
+          redirectStatus(mode),
+        );
+      }
+      if (needsLogin) {
+        return redirectWithRequestId(
+          request,
+          `/login?next=${encodeURIComponent(dest)}`,
           requestId,
           redirectStatus(mode),
         );
@@ -157,33 +174,41 @@ async function handleStakeholderInviteVerify(
       );
     }
 
-    const user = await prisma.user.upsert({
-      where: { email: row.email },
-      create: { email: row.email },
-      update: {},
-    });
+    const userId =
+      row.userId ??
+      login?.user.id ??
+      (
+        await prisma.user.upsert({
+          where: { email: row.email },
+          create: { email: row.email },
+          update: {},
+        })
+      ).id;
 
     // Also while the Rule is being deleted: it stays readable for everyone on
     // the list until their PDF is out, and accepting takes nobody off it.
     const accepted = await changeInvitations(
       prisma,
       row.ruleId,
-      (tx) =>
-        tx.ruleStakeholder.updateMany({
-          where: { id: row.id },
-          data: {
-            userId: user.id,
-            acceptedAt: new Date(),
-            sendingAt: null,
-          },
-        }),
-      { linkedUserId: user.id },
+      async (tx) => {
+        // The lock on the account keeps its address until this is stored.
+        const hasAddress = await tx.user.count({
+          where: { id: userId, email: row.email },
+        });
+        if (!hasAddress) return false;
+        const { count } = await tx.ruleStakeholder.updateMany({
+          where: { id: row.id, OR: [{ userId: null }, { userId }] },
+          data: { userId, acceptedAt: new Date(), sendingAt: null },
+        });
+        return count > 0;
+      },
+      { linkedUserId: userId },
     );
-    // Taken off the list since the read above.
-    if (!accepted?.count) {
+    // Something changed since the read above, so the link is looked at again.
+    if (!accepted) {
       return redirectWithRequestId(
         request,
-        inviteExpiredPath(token),
+        inviteVerifyPath(token, { copy }),
         requestId,
         303,
       );
@@ -191,7 +216,7 @@ async function handleStakeholderInviteVerify(
 
     if (!login) {
       const { token: sessionToken, expiresAt } = await createSessionForUser(
-        user.id,
+        userId,
         { inviteRuleIds: [...openedRuleIds, row.ruleId] },
       );
       await setSessionCookie(sessionToken, expiresAt);

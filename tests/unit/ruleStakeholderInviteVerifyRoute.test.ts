@@ -3,6 +3,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const findUniqueMock = vi.fn();
 const updateMock = vi.fn();
+const lockMock = vi.fn();
+const addressCountMock = vi.fn();
 const upsertMock = vi.fn();
 const getSessionMock = vi.fn();
 const getInviteSessionMock = vi.fn();
@@ -13,9 +15,8 @@ vi.mock("../../lib/server/db", () => ({
   prisma: {
     $transaction: (change: (_tx: object) => Promise<unknown>) =>
       change({
-        $queryRaw: async () => [
-          { id: "u1", userId: "owner-1", deletingSince: null },
-        ],
+        $queryRaw: async () => lockMock(),
+        user: { count: (...args: unknown[]) => addressCountMock(...args) },
         ruleStakeholder: {
           updateMany: (...args: unknown[]) => updateMock(...args),
         },
@@ -50,6 +51,10 @@ import { GET, POST } from "../../app/api/invites/rule-stakeholder/verify/route";
 beforeEach(() => {
   findUniqueMock.mockReset();
   updateMock.mockReset();
+  lockMock
+    .mockReset()
+    .mockReturnValue([{ id: "u1", userId: "owner-1", deletingSince: null }]);
+  addressCountMock.mockReset().mockResolvedValue(1);
   upsertMock.mockReset();
   getSessionMock.mockReset();
   getInviteSessionMock.mockReset().mockResolvedValue(null);
@@ -223,7 +228,7 @@ describe("GET /api/invites/rule-stakeholder/verify", () => {
     expect(updateMock).toHaveBeenCalled();
   });
 
-  it("sends someone whose invitation was just taken off the list to the expired screen", async () => {
+  it("looks at the link again when the invitation was just taken off the list", async () => {
     getSessionMock.mockResolvedValue(null);
     findUniqueMock.mockResolvedValue({
       id: "st1",
@@ -234,16 +239,13 @@ describe("GET /api/invites/rule-stakeholder/verify", () => {
     });
     upsertMock.mockResolvedValue({ id: "u1", email: "inv@example.com" });
     updateMock.mockResolvedValue({ count: 0 });
+    const url = `https://x.test/api/invites/rule-stakeholder/verify?token=${"x".repeat(12)}`;
 
-    const res = await POST(
-      new NextRequest(
-        `https://x.test/api/invites/rule-stakeholder/verify?token=${"x".repeat(12)}`,
-        { method: "POST" },
-      ),
-    );
+    const res = await POST(new NextRequest(url, { method: "POST" }));
 
     expect(res.status).toBe(303);
-    expect(res.headers.get("location")).toContain("/invite/expired");
+    expect(res.headers.get("location")).toBe(url);
+    expect(createSessionMock).not.toHaveBeenCalled();
     expect(setCookieMock).not.toHaveBeenCalled();
   });
 
@@ -301,7 +303,7 @@ describe("POST /api/invites/rule-stakeholder/verify", () => {
     });
     expect(setCookieMock).toHaveBeenCalled();
     expect(updateMock).toHaveBeenCalledWith({
-      where: { id: "st1" },
+      where: { id: "st1", OR: [{ userId: null }, { userId: "u1" }] },
       data: {
         userId: "u1",
         acceptedAt: expect.any(Date),
@@ -348,7 +350,6 @@ describe("POST /api/invites/rule-stakeholder/verify", () => {
       inviteExpiresAt: new Date(Date.now() + 60_000),
       acceptedAt: null,
     });
-    upsertMock.mockResolvedValue({ id: "u1", email: "inv@example.com" });
     updateMock.mockResolvedValue({ count: 1 });
 
     const res = await POST(
@@ -361,6 +362,7 @@ describe("POST /api/invites/rule-stakeholder/verify", () => {
     expect(res.status).toBe(303);
     expect(res.headers.get("location")).toContain("/invite/rule-1");
     expect(updateMock).toHaveBeenCalled();
+    expect(upsertMock).not.toHaveBeenCalled();
     expect(createSessionMock).not.toHaveBeenCalled();
     expect(setCookieMock).not.toHaveBeenCalled();
   });
@@ -442,4 +444,175 @@ describe("a browser that already opened another invitation", () => {
     expect(res.headers.get("location")).toContain(destination);
     expect(createSessionMock).not.toHaveBeenCalled();
   });
+});
+
+describe("an invitation that has an account", () => {
+  const token = "x".repeat(12);
+  const url = `https://x.test/api/invites/rule-stakeholder/verify?token=${token}&copy=1`;
+  const opened = "https://x.test/invite/rule-1?copy=1";
+  const confirm = `https://x.test/invite/confirm?token=${token}&copy=1`;
+  const loginFirst = `https://x.test/login?next=${encodeURIComponent("/invite/rule-1?copy=1")}`;
+  const wrongAccount = "https://x.test/login?error=stakeholder_wrong_account";
+  const expired = `https://x.test/invite/expired?token=${token}`;
+
+  const account = { id: "u1", email: "new@example.com" };
+  const other = { id: "u2", email: "inv@example.com" };
+
+  function storeInvitation(
+    accountEmail: string,
+    dates: { acceptedAt?: Date | null; inviteExpiresAt?: Date | null } = {},
+  ) {
+    findUniqueMock.mockResolvedValue({
+      id: "st1",
+      email: "inv@example.com",
+      userId: "u1",
+      user: { email: accountEmail },
+      ruleId: "rule-1",
+      inviteExpiresAt: new Date(Date.now() + 60_000),
+      acceptedAt: null,
+      ...dates,
+    });
+  }
+
+  beforeEach(() => {
+    getSessionMock.mockResolvedValue(null);
+    updateMock.mockResolvedValue({ count: 1 });
+    createSessionMock.mockResolvedValue({
+      token: "sess",
+      expiresAt: new Date(),
+    });
+  });
+
+  it("accepts for that account", async () => {
+    storeInvitation("inv@example.com");
+
+    const get = await GET(new NextRequest(url));
+    const post = await POST(new NextRequest(url, { method: "POST" }));
+
+    expect(get.headers.get("location")).toBe(confirm);
+    expect(post.headers.get("location")).toBe(opened);
+    expect(upsertMock).not.toHaveBeenCalled();
+    expect(addressCountMock).toHaveBeenCalledWith({
+      where: { id: "u1", email: "inv@example.com" },
+    });
+    expect(createSessionMock).toHaveBeenCalledWith("u1", {
+      inviteRuleIds: ["rule-1"],
+    });
+  });
+
+  const pending = {};
+  const used = { acceptedAt: new Date(), inviteExpiresAt: null };
+  const old = { inviteExpiresAt: new Date(0) };
+
+  describe.each([
+    ["pending", pending],
+    ["used", used],
+    ["expired", old],
+  ])("whose address is another one by now, %s", (_state, dates) => {
+    it.each([
+      ["opens for the account's login", { login: account }, opened],
+      ["is not another login's", { login: other }, wrongAccount],
+      ["asks for a login", {}, loginFirst],
+      [
+        "opens where the account already opened the Rule",
+        { invited: account, ruleIds: ["rule-1"] },
+        opened,
+      ],
+      [
+        "asks for a login where the account opened another Rule",
+        { invited: account, ruleIds: ["rule-2"] },
+        loginFirst,
+      ],
+      [
+        "asks for a login where another account opened the Rule",
+        { invited: other, ruleIds: ["rule-1"] },
+        loginFirst,
+      ],
+    ] as [
+      string,
+      {
+        login?: typeof account;
+        invited?: typeof account;
+        ruleIds?: string[];
+      },
+      string,
+    ][])("%s", async (_name, browser, destination) => {
+      storeInvitation("new@example.com", dates);
+      getSessionMock.mockResolvedValue(
+        browser.login ? { user: browser.login } : null,
+      );
+      getInviteSessionMock.mockResolvedValue(
+        browser.invited
+          ? { user: browser.invited, ruleIds: browser.ruleIds }
+          : null,
+      );
+
+      const get = await GET(new NextRequest(url));
+      const post = await POST(new NextRequest(url, { method: "POST" }));
+
+      expect(get.status).toBe(307);
+      expect(post.status).toBe(303);
+      for (const res of [get, post]) {
+        const location = res.headers.get("location") ?? "";
+        expect(
+          destination === wrongAccount
+            ? location.startsWith(wrongAccount)
+            : location === destination,
+          location,
+        ).toBe(true);
+      }
+      expect(upsertMock).not.toHaveBeenCalled();
+      expect(updateMock).not.toHaveBeenCalled();
+      expect(createSessionMock).not.toHaveBeenCalled();
+    });
+  });
+
+  it("keeps the Rules its account opened before", async () => {
+    storeInvitation("inv@example.com");
+    getInviteSessionMock.mockResolvedValue({
+      user: { id: "u1", email: "inv@example.com" },
+      ruleIds: ["rule-2"],
+    });
+
+    await POST(new NextRequest(url, { method: "POST" }));
+
+    expect(createSessionMock).toHaveBeenCalledWith("u1", {
+      inviteRuleIds: ["rule-2", "rule-1"],
+    });
+  });
+
+  it("is expired for its account's address when used", async () => {
+    storeInvitation("inv@example.com", used);
+
+    const res = await GET(new NextRequest(url));
+
+    expect(res.headers.get("location")).toBe(expired);
+  });
+
+  it.each([
+    [
+      "the account's address changed",
+      () => addressCountMock.mockResolvedValue(0),
+    ],
+    ["the account is gone", () => lockMock.mockReturnValue([])],
+    [
+      "the invitation has another account",
+      () => updateMock.mockResolvedValue({ count: 0 }),
+    ],
+  ])(
+    "looks at the link again when %s while it is stored",
+    async (_name, change) => {
+      storeInvitation("inv@example.com");
+      change();
+
+      const res = await POST(new NextRequest(url, { method: "POST" }));
+
+      expect(res.status).toBe(303);
+      expect(res.headers.get("location")).toBe(
+        `https://x.test/api/invites/rule-stakeholder/verify?token=${token}&copy=1`,
+      );
+      expect(createSessionMock).not.toHaveBeenCalled();
+      expect(setCookieMock).not.toHaveBeenCalled();
+    },
+  );
 });

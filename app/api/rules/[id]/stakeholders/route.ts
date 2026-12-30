@@ -72,6 +72,7 @@ export const GET = apiRoute<RouteContext>(
       select: {
         id: true,
         email: true,
+        userId: true,
         invitedAt: true,
         acceptedAt: true,
         sendingAt: true,

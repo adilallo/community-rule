@@ -26,7 +26,10 @@ vi.mock("../../lib/server/shareSlug", () => ({
   allocateShareSlug: (...args: unknown[]) => allocateShareSlugMock(...args),
 }));
 
-import { patchOwnedRuleShare } from "../../lib/server/ruleShare";
+import {
+  getOwnedRuleShareSettings,
+  patchOwnedRuleShare,
+} from "../../lib/server/ruleShare";
 
 const LAST_CHANGED = new Date("2027-04-25T12:00:00.000Z");
 const owner = { id: "user-1", email: "owner@example.org" } as never;
@@ -241,6 +244,73 @@ describe("patchOwnedRuleShare", () => {
           exportTokenVersion: { increment: 1 },
         },
       }),
+    );
+  });
+});
+
+describe("getOwnedRuleShareSettings", () => {
+  const address = "owner@example.org";
+
+  it.each([
+    ["the owner's address without an account", address, null, false],
+    ["the owner's address and account", address, "user-1", false],
+    ["the owner's address with another account", address, "user-2", true],
+    ["another address without an account", "reader@example.org", null, true],
+    ["another address with an account", "reader@example.org", "user-2", true],
+    [
+      "another address with the owner's account",
+      "reader@example.org",
+      "user-1",
+      true,
+    ],
+  ])("lists a reader with %s", async (_name, email, userId, shown) => {
+    findUniqueMock.mockResolvedValueOnce(
+      row({
+        user: { email: address },
+        stakeholders: [
+          { id: "st-1", email, userId, acceptedAt: null, sendingAt: null },
+        ],
+      }),
+    );
+
+    const settings = await getOwnedRuleShareSettings({
+      ruleId: "rule-1",
+      user: owner,
+      origin: "https://communityrule.info",
+      requestPath: "/api/rules/rule-1/share",
+    });
+
+    expect(settings).toMatchObject({
+      ownerEmail: address,
+      readers: shown ? [{ id: "st-1", email }] : [],
+    });
+  });
+
+  it("shows someone who accepted and asked for a new link as a reader", async () => {
+    findUniqueMock.mockResolvedValueOnce(
+      row({
+        user: { email: address },
+        stakeholders: [
+          {
+            id: "st-1",
+            email: "reader@example.org",
+            userId: "user-2",
+            acceptedAt: null,
+            sendingAt: new Date(0),
+          },
+        ],
+      }),
+    );
+
+    const settings = await getOwnedRuleShareSettings({
+      ruleId: "rule-1",
+      user: owner,
+      origin: "https://communityrule.info",
+      requestPath: "/api/rules/rule-1/share",
+    });
+
+    expect((settings as { readers: object[] }).readers[0]).not.toHaveProperty(
+      "invite",
     );
   });
 });

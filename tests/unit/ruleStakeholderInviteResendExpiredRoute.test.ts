@@ -156,7 +156,14 @@ describe("POST /api/invites/rule-stakeholder/resend", () => {
     );
     expect(res.status).toBe(200);
     expect(updateMock).toHaveBeenCalledWith({
-      where: { id: "st-1", inviteTokenHash: "hash-old" },
+      where: {
+        id: "st-1",
+        inviteTokenHash: "hash-old",
+        OR: [
+          { user: { email: "inv@example.com" } },
+          { userId: null, email: "inv@example.com" },
+        ],
+      },
       data: {
         inviteTokenHash: "hash-new-token",
         inviteExpiresAt: expect.any(Date),
@@ -408,4 +415,44 @@ describe("POST /api/invites/rule-stakeholder/resend", () => {
     expect(sendInviteMock).not.toHaveBeenCalled();
     expect(updateMock).not.toHaveBeenCalled();
   });
+
+  it.each([
+    ["inv@example.com", "inv@example.com", 1],
+    ["new@example.com", "inv@example.com", 0],
+    ["new@example.com", "new@example.com", 0],
+  ])(
+    "matches the account's address %s, asked for %s",
+    async (accountEmail, email, mails) => {
+      findUniqueMock.mockResolvedValueOnce({
+        id: "st-1",
+        ruleId: "rule-1",
+        email: "inv@example.com",
+        inviteTokenHash: "hash-old",
+        inviteExpiresAt: null,
+        acceptedAt: new Date(),
+        user: { email: accountEmail },
+        invitedBy: { email: "owner@example.com" },
+        rule: {
+          title: "Juniper Street Food Share",
+          summary: null,
+          document: {},
+          user: { email: "owner@example.com" },
+        },
+      });
+
+      const res = await POST(
+        new NextRequest("https://x.test/api/invites/rule-stakeholder/resend", {
+          method: "POST",
+          body: JSON.stringify({ token: "a".repeat(12), email }),
+          headers: { "content-type": "application/json" },
+        }),
+        undefined,
+      );
+
+      expect(res.status).toBe(200);
+      expect(await res.json()).toEqual({ ok: true });
+      expect(updateMock).toHaveBeenCalledTimes(mails);
+      expect(sendInviteMock).toHaveBeenCalledTimes(mails);
+    },
+  );
 });

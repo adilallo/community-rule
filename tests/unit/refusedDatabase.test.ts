@@ -35,6 +35,7 @@ function runWithRefusedDatabase(file: string) {
 
 it.each([
   "tests/unit/guestFinishDatabase.test.ts",
+  "tests/unit/invitationAccountDatabase.test.ts",
   "tests/unit/inviteSessionDatabase.test.ts",
   "tests/unit/loginLinkUploadsDatabase.test.ts",
   "tests/unit/seedPilotRulesDatabase.test.ts",

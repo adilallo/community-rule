@@ -69,6 +69,8 @@ shared database.** Use the pre-release command to give them a fresh one.
 - `inviteSessionDatabase` calls every route under `app/api` with an opened
   invitation and expects a signed-out visitor's answer everywhere except for
   the invited Rule.
+- `invitationAccountDatabase` checks that invitations match by their account,
+  also when two changes arrive at once.
 - `loginLinkUploadsDatabase` checks who can open a guest's logo once a login
   link carries their draft. It runs the daily cleanup on the whole database.
 - `guestFinishDatabase` checks that a guest's Finish sent twice leaves one
