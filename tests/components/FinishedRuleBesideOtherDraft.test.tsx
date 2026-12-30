@@ -75,7 +75,8 @@ vi.mock("../../lib/create/pendingCommunityAvatarUpload", () => ({
   clearPendingCommunityAvatarFile: vi.fn(async () => {}),
 }));
 
-vi.mock("../../lib/create/uploadToServer", () => ({
+vi.mock("../../lib/create/uploadToServer", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../lib/create/uploadToServer")>()),
   uploadCreateFlowFile: uploadLogo,
 }));
 

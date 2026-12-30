@@ -31,7 +31,12 @@ export type SettledCommunityLogo =
   | { ok: true; answers: Partial<CreateFlowState> }
   | { ok: false };
 
-interface CommunityLogoUploadContextValue extends Omit<LogoUpload, "settled"> {
+interface CommunityLogoUploadContextValue extends Omit<
+  LogoUpload,
+  "settled" | "showNoRoom"
+> {
+  /** @returns False when a logo's upload or failure is on the screen already. */
+  showNoRoom: () => boolean;
   /** Clears the draft's logo and stops one that is on its way. */
   remove: () => void;
   /** For what must not go out without a logo that is still being sent. */
@@ -48,6 +53,7 @@ const NO_UPLOAD: CommunityLogoUploadContextValue = {
   start: () => {},
   retry: () => {},
   cancel: () => {},
+  showNoRoom: () => false,
   remove: () => {},
   settled: async () => ({ ok: true, answers: {} }),
   forgetFailure: () => {},
@@ -100,10 +106,8 @@ export function CommunityLogoUploadProvider({
         : readLogoDraft(),
     [],
   );
-  const { status, busy, start, retry, cancel, settled } = useLogoUpload({
-    onUploaded: store,
-    readOwner,
-  });
+  const { status, busy, start, retry, cancel, showNoRoom, settled } =
+    useLogoUpload({ onUploaded: store, readOwner });
   useBeforeUnloadGuard(busy);
 
   const hasFailed = status.kind === "failed";
@@ -115,17 +119,31 @@ export function CommunityLogoUploadProvider({
   useEffect(() => {
     hasFailedRef.current = hasFailed;
   }, [hasFailed]);
+  const busyRef = useRef(busy);
+  useEffect(() => {
+    busyRef.current = busy;
+  }, [busy]);
+
+  const setOwner = useCallback(() => {
+    startedWithoutDraftRef.current = isStoredDraftTakenAway();
+    draftRef.current = readOwner();
+  }, [readOwner]);
 
   const startForDraft = useCallback(
     (file: File) => {
       markCreateFlowInteraction();
-      startedWithoutDraftRef.current = isStoredDraftTakenAway();
-      draftRef.current = readOwner();
+      setOwner();
       visitRef.current = readCommunityCardVisit();
       start(file);
     },
-    [markCreateFlowInteraction, readOwner, start],
+    [markCreateFlowInteraction, setOwner, start],
   );
+
+  const showNoRoomForDraft = useCallback(() => {
+    if (!busyRef.current) setOwner();
+    showNoRoom();
+    return !busyRef.current && !hasFailedRef.current;
+  }, [setOwner, showNoRoom]);
 
   const remove = useCallback(() => {
     markCreateFlowInteraction();
@@ -166,6 +184,7 @@ export function CommunityLogoUploadProvider({
       start: startForDraft,
       retry,
       cancel,
+      showNoRoom: showNoRoomForDraft,
       remove,
       settled: settledAnswers,
       forgetFailure,
@@ -177,6 +196,7 @@ export function CommunityLogoUploadProvider({
       startForDraft,
       retry,
       cancel,
+      showNoRoomForDraft,
       remove,
       settledAnswers,
       forgetFailure,
