@@ -23,7 +23,6 @@ import {
 /** Longest spelling first: the first match in a field is the one replaced. */
 const FONTS = {
   "zine-digits": { name: "Zine Digits", was: ["Libre Baskerville"] },
-  "zine-terminal": { name: "Zine Terminal", was: ["Share Tech Mono"] },
   "zine-press": {
     name: "Zine Press",
     was: [

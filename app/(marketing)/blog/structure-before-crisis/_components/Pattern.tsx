@@ -1,7 +1,33 @@
 import type { ReactNode } from "react";
 import Art from "./Art";
-import { pattern, patternId, type PatternNumber } from "./patterns";
+import {
+  pattern,
+  patternId,
+  type ChapterId,
+  type PatternNumber,
+} from "./patterns";
 import { LEAGUE, NARROW, TITLE } from "./styles";
+
+/** The contents list links here, and focus moves along with the page. */
+export function ChapterTitle({
+  id,
+  className = "text-[84px] max-[375px]:text-[66px] lg:text-[124px] lg2:text-[150px]",
+  children,
+}: {
+  id: ChapterId;
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <h2
+      id={id}
+      tabIndex={-1}
+      className={`${TITLE} scroll-mt-8 outline-none leading-[0.8] tracking-[-0.035em] ${className}`}
+    >
+      {children}
+    </h2>
+  );
+}
 
 /** The pattern's number, its sign and its piece of the tent. */
 export function PatternHead({
@@ -65,6 +91,33 @@ export function PatternText({
       {pattern(number).text.map((paragraph) => (
         <p key={paragraph}>{paragraph}</p>
       ))}
+    </div>
+  );
+}
+
+export function PatternPractice({
+  number,
+  className = "",
+  labelClassName = "text-[#c9231b]",
+}: {
+  number: PatternNumber;
+  className?: string;
+  labelClassName?: string;
+}) {
+  return (
+    <div className={`mt-6 lg:mt-[30px] ${className}`}>
+      <Art
+        name={`practice-${number}`}
+        className="mb-1.5 -ml-0.5 h-auto w-[300px] max-w-full"
+      />
+      <p>
+        <span
+          className={`${LEAGUE} mr-0.5 text-[1.42em] leading-[0.8] tracking-[0.012em] ${labelClassName}`}
+        >
+          In practice:
+        </span>{" "}
+        {pattern(number).practice}
+      </p>
     </div>
   );
 }

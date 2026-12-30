@@ -1,6 +1,8 @@
 interface Pattern {
   title: readonly [string, string];
   text: readonly string[];
+  /** What follows the words “In practice:”. */
+  practice: string;
   caption?: string;
 }
 
@@ -9,151 +11,186 @@ const PATTERNS = [
   {
     title: ["Lazy", "Consensus"],
     text: [
-      "Lazy consensus is a decision-making approach commonly used in mutual aid organizations where a proposal is considered approved unless someone explicitly objects within a specified timeframe. This method works particularly well for project-level decisions and working group coordination, as it allows groups to move forward efficiently without requiring everyone to actively participate in every discussion.",
-      "Rather than demanding unanimous vocal agreement, lazy consensus assumes that silence indicates consent, which helps prevent decision paralysis while still giving all members the opportunity to raise concerns. This approach strikes a balance between inclusive participation and practical action, making it especially valuable for mutual aid groups that need to respond quickly to community needs while maintaining democratic principles.",
+      "A proposal passes unless someone explicitly objects within a set window of time. Silence counts as consent. This keeps projects and working groups moving without forcing busy organizers to chime in on every routine detail.",
     ],
+    practice:
+      "A food rescue coordinator posts in the Signal chat on Tuesday: “Switching our Thursday bakery pickup to 8:00 AM unless anyone objects by tomorrow at noon.” Nobody objects, so the change sticks. If someone flags a scheduling conflict, the proposal pauses for a quick fix.",
     caption:
       "High speed cutter going through 190 layers of cloth. Langdon Tent and Awning Company, Wichita, Kansas, June 1941.",
   },
   {
     title: ["Full", "Consensus"],
     text: [
-      "Full consensus demands universal agreement from every member, which works only in tiny mutual aid groups before becoming a bureaucratic nightmare that scales poorly beyond 30-50 people. At project level, this process transforms urgent community response into endless procedural theater, where minor decisions get trapped in cycles of meeting-about-meetings while people's actual needs go unmet.",
-      "The relentless demand for perfect agreement becomes a joy-killing machine that burns out activists through the sheer tedium of having to consensus every trivial choice, turning radical organizing into the very administrative hell it seeks to escape. Smart groups reserve full consensus for major decisions only, understanding that the fetishization of process over action ultimately serves the status quo by rendering mutual aid groups impotent through their own procedural paralysis.",
+      "Every single member must agree before the group moves forward. It works in small, high-trust crews, then turns into a bureaucratic nightmare once a group passes 30 to 50 people. Applied to day-to-day operations, full consensus turns urgent community response into endless procedural theater. Minor choices get trapped in cycles of meetings-about-meetings while people’s actual needs go unmet.",
+      "The relentless demand for unanimous agreement is a joy-killing machine. It burns out committed organizers through sheer administrative tedium. Save full consensus for foundational calls like dissolving the group or adopting core principles. Fetishizing process over action does the state’s job for it by paralyzing mutual aid from the inside.",
     ],
+    practice:
+      "A twelve-person street medic collective uses full consensus to decide whether to partner with a local clinic for supply storage, since the decision affects everyone’s legal and security exposure.",
   },
   {
     title: ["Consensus Seeking", "with Delegates"],
     text: [
-      "Consensus seeking with delegates involves working groups that negotiate between different collectives to find workable solutions, making it particularly effective for larger mutual aid organizations or regional networks coordinating multiple groups. Rather than requiring all members to participate in complex negotiations, delegates handle the detailed work before bringing refined proposals back to their respective groups for approval.",
-      "This method scales democratic participation by channeling discussion through representatives who can engage in sustained dialogue without overwhelming large memberships with lengthy meetings. The approach enables larger mutual aid networks to make necessary organizational changes without getting stuck in unwieldy mass meetings that bog down action.",
+      "Working groups or local collectives send designated representatives to hammer out complex logistics together, then bring refined proposals back to their home crews for final approval. Delegates carry the weight of sustained negotiation so the broader membership does not drown in four-hour regional calls.",
     ],
+    practice:
+      "Five neighborhood food distros want to split the cost of a shared box truck. Each distro sends one delegate to negotiate the budget, maintenance schedule, and parking rules. Once the delegates reach a workable draft, each group ratifies it independently.",
     caption:
       "A man the record does not name, Julia O’Connor Parker of the electrical workers and Maida Stewart Springer of the ladies’ garment workers. No date, 1935 to 1945. Each ring of people sends one line to the middle.",
   },
   {
     title: ["Modified", "Consensus"],
     text: [
-      "Modified consensus seeks full agreement but falls back to supermajority voting when consensus fails, making it perfect for heavy decisions like changing operating procedures or adopting new organizational structures that reshape how the group functions. The mechanics require careful specification: who votes, what constitutes quorum, whether the threshold is 2/3 or 3/4, and how votes get counted, because vague process breeds endless meta-arguments that can render groups impotent. Try to reserve this ritual only for decisions that fundamentally alter group operations, not project or working group level decisions. This hybrid approach prevents both the tyranny of fake consensus and the paralysis of procedure fetishism that mistakes endless discussion for democratic action.",
+      "The group aims for full agreement, then falls back to a supermajority vote if consensus stalls. Nail down the mechanics ahead of time: who counts as a voting member, what makes quorum, whether the threshold is 2/3 or 3/4, and how votes are tallied. Vague rules invite endless meta-arguments that eat up entire meetings.",
+      "Reserve this for structural shifts that change how the whole group operates, including revising your own bylaws or retiring a rule that stopped working. It blocks both the tyranny of fake consensus and the paralysis of a single stubborn holdout.",
     ],
+    practice:
+      "A mutual aid hub debates signing a two-year lease on a shared warehouse. After two meetings fail to reach unanimous agreement, they trigger a 3/4 supermajority vote of active members to settle the question and move on.",
     caption: "Twelve people in each column.",
   },
   {
     title: ["Sociocracy", "Circles"],
     text: [
-      "Sociocracy circles organize mutual aid work into semi-autonomous domains where subject matter experts maintain decision-making authority within their specific areas, whether running food distros, coordinating housing support, or managing community defense. Each circle operates independently within their domain while connecting through designated representatives, creating cellular structure that prevents both micromanagement and isolation between working groups.",
-      "This pattern works well for larger organizations with multiple distros or focus areas, allowing specialized teams to respond quickly without getting bottlenecked by organization-wide approval processes. Rather than forcing every decision through central committees lacking relevant expertise, sociocracy recognizes that people doing the work often know best how to do it while maintaining enough connection to preserve collective power.",
+      "Work is split into semi-autonomous circles where the people actually doing a task hold decision-making authority over their own domain. One circle runs the weekly food distro, another handles housing support, and a third manages fleet maintenance. Each circle operates independently and stays linked to the rest of the network through elected delegates who carry updates and resource requests between groups.",
+      "This cellular model kills central-committee bottlenecks. The folks loading vans every Sunday know what the distro needs far better than a general assembly meeting once a month. Circles stay connected enough to pool power and independent enough to move fast, or even fork off cleanly if a project outgrows its parent group.",
     ],
+    practice:
+      "The kitchen circle decides to overhaul its allergen labeling system and buys new shelving out of its allocated budget without asking permission from the bail fund circle.",
     caption:
       "Adjustable pattern for drafting garments. Albert McDowell, New York, patented 1886.",
   },
   {
     title: ["Deliberative", "Polling"],
     text: [
-      "Deliberative polling involves mutual aid members engaging in structured discussion and reflection on complex issues before casting votes, ensuring decisions are informed by collective deliberation rather than snap judgments or uninformed opinions. This method works well for larger organizations with multiple distros or focus areas when major strategic questions arise that affect the entire network, such as adopting new organizational principles or allocating significant shared resources.",
-      "The process requires members to genuinely engage with different perspectives and practical constraints before voting, preventing both reactionary decisions and the false democracy of uninformed mass participation. By combining deliberation with actual voting, this approach enables larger mutual aid networks to make thoughtful decisions that respect both democratic input and the operational realities faced by specialized working groups.",
+      "Before voting on a heavy strategic question, members go through structured small-group discussions to weigh trade-offs, hear from affected working groups, and examine real constraints. Only after that deliberation does the group cast a formal vote.",
+      "Snap polls reward whoever yells loudest in the group chat. Deliberative polling forces the whole network to grapple with material reality before making a binding call, pairing broad democratic input with actual informed judgment.",
     ],
+    practice:
+      "A 120-person regional network receives an unexpected $25,000 grant. Members review three concrete proposals from different working groups, debate the trade-offs in small breakout rooms for an hour, and then cast ranked votes.",
     caption:
       "Secret booth. Union election at River Rouge, Dearborn, Michigan, June 1941.",
   },
   {
     title: ["Open", "Participation"],
     text: [
-      "Open participation allows anyone to show up and immediately engage in mutual aid work without vouching or lengthy onboarding, creating low barriers that can rapidly mobilize community response but may compromise group cohesion. This approach excels at building broad coalitions but becomes problematic for security-conscious organizations dealing with surveillance risks or groups working with vulnerable populations who need protection from bad actors.",
-      "The method can disrupt established group cultures by introducing people who don't share core values or working styles, creating friction that forces existing members to spend energy managing interpersonal conflicts rather than community work. While open participation embodies mutual aid's inclusive spirit, groups must assess whether unrestricted access strengthens their capacity or undermines the cultural foundations that make their work effective.",
+      "Anyone can walk up and start working immediately with no vouching and no onboarding hurdle. This low barrier mobilizes people fast during a crisis or a big public push, making it ideal for broad coalitions and high-volume physical tasks.",
+      "The trade-off is cohesion and security. Unrestricted access leaves groups vulnerable to bad actors, surveillance, or people who ignore basic safety norms. If your crew works with vulnerable neighbors or handles sensitive data, open participation will burn through your organizers’ energy as they spend every shift putting out interpersonal fires.",
     ],
+    practice:
+      "A Saturday park cleanup or post-storm debris clearing puts out an open call on flyers and social media so anyone with work gloves can jump in.",
     caption:
       "Listening to the speaker at the Conference to Aid Agricultural Organization, called during the cotton strike. Bakersfield, California, November 1938.",
   },
   {
     title: ["Tiered", "Membership"],
     text: [
-      "Tiered membership creates different levels of access and responsibility within the organization, allowing broader participation while restricting sensitive operations like financial management, commercial kitchen access, or data handling to vetted core members who have demonstrated sustained commitment. This approach enables groups to maintain open participation for general activities while protecting critical resources that could be damaged by inexperienced or unreliable participants, preventing one bad decision from destroying relationships or assets that took years to build. The system recognizes that not everyone needs or wants the same level of involvement, allowing casual volunteers to contribute meaningfully without requiring the intensive vetting necessary for people handling expensive equipment or sensitive community information.",
-      "While tiered membership can create hierarchical dynamics that contradict egalitarian ideals, it provides practical protection for resources that mutual aid groups cannot afford to lose.",
+      "Access and responsibility scale with demonstrated commitment. General volunteers can jump into public shifts right away, while sensitive operations like bank accounts, commercial kitchen keys, vehicle titles, or neighbor contact lists stay restricted to vetted core members.",
+      "Not everyone wants or has the bandwidth to be a core organizer. Tiered membership lets casual helpers pitch in immediately without handing critical infrastructure to someone who showed up once. One careless mistake can wreck a kitchen lease or a community relationship that took years to build. Clear tiers protect shared assets while keeping the front door open.",
     ],
+    practice:
+      "Anyone can chop vegetables at the Sunday cook, whereas holding the keycard to the commissary kitchen and managing the weekly wholesale food order requires three months of consistent shifts.",
   },
   {
     title: ["Peer", "Sponsorship"],
     text: [
-      "Peer sponsorship requires new members to be vouched for by existing participants, creating accountability mechanisms that help maintain group culture and security while potentially excluding people who lack social connections to current members. This system can inadvertently reproduce existing social hierarchies by favoring people who move in similar circles as established members, creating barriers for marginalized folks who might not have access to these networks despite being most in need of mutual aid support.",
-      "The method risks turning mutual aid groups into insular cliques where social capital becomes more important than commitment to the work, potentially screening out dedicated organizers who simply don't know the right people. While peer sponsorship can prevent bad actors and cultural disruption, groups using this approach must actively work to ensure their vouching networks extend into the communities they claim to serve rather than just reflecting the demographics of their founding members.",
+      "Newcomers need an existing member to vouch for them before joining. That personal link creates immediate accountability and keeps disruptive actors out, which is why high-security crews rely on it.",
+      "Watch the failure mode closely. Peer sponsorship easily mutates into an insular clique or a moralizing social club where knowing the right people matters more than doing the work. Left unchecked, it simply clones the demographics and blind spots of your founding crew and locks out dedicated organizers who run in different circles. If you use vouching, actively build bridges outside your existing friend group.",
     ],
+    practice:
+      "A tenant defense rapid-response team requires new members to be vouched for by two current organizers who have worked alongside them in the neighborhood.",
     caption:
       "Taking the shoulder measure. Mrs. Herbert’s scientific system of dress cutting, 1897.",
   },
   {
     title: ["Screened", "Referrals"],
     text: [
-      "Screened referral requires potential members to be recommended by trusted community partners, organizations, or individuals outside the group rather than relying solely on existing members' personal networks, helping expand recruitment beyond insular social circles. This approach works well for groups needing reliable people but wanting to avoid the exclusionary dynamics of peer sponsorship, as it leverages institutional relationships with other advocacy organizations, service providers, or community leaders who can vouch for candidates.",
-      "The method creates accountability through external validation while potentially reaching people who are deeply embedded in community work but don't have direct social connections to current group members. However, screened referral can still reproduce institutional biases and may exclude grassroots organizers who operate outside of mutual aid networks, requiring groups to cultivate diverse referral sources that reflect the communities they aim to serve.",
+      "Candidates are recommended by trusted partner organizations, allied crews, or respected community organizers outside your own group. This breaks the insularity of peer sponsorship by pulling in proven people who have zero personal ties to your founders.",
+      "External referrals widen your pool while preserving accountability. Just make sure you cultivate diverse referral partners across the community. Relying exclusively on one nonprofit or one activist scene will simply import their biases into your roster.",
     ],
+    practice:
+      "A mutual aid legal support crew takes referrals from local public defenders, immigrant rights collectives, and neighborhood union stewards.",
     caption: "Tracing wheel. Daniel W. Moody, San Francisco, patented 1880.",
   },
   {
     title: ["Consensus", "Approval"],
     text: [
-      "Consensus approval requires unanimous agreement from all members before anyone can join the group, creating a deliberate and often lengthy process that ensures complete buy-in but severely limits organizational growth and responsiveness. This method works only for small, specialist groups handling sensitive resources like finances, security operations, or vulnerable population support where one bad actor could cause catastrophic damage to the entire network.",
-      "The bureaucratic nature of consensus approval transforms recruitment into an exhausting ritual where existing members must invest significant time and energy vetting each potential addition, often deterring both applicants and current members from engaging with the process. While this approach maximizes trust and cohesion within tight-knit teams, it fundamentally contradicts mutual aid's expansive vision and should be reserved exclusively for core operational groups where unanimous agreement genuinely matters more than broad community engagement.",
+      "Every current member must sign off before a new person joins. This maximizes internal trust and cohesion, and it slows recruitment to a crawl. Vetting every applicant by unanimous vote turns onboarding into an exhausting chore that scares off good people and drains current organizers.",
+      "Reserve this strictly for tiny specialist crews handling high-risk finances, security, or deeply sensitive support work where a single compromised member could bring down the whole operation. For anything larger, it strangles growth.",
     ],
+    practice:
+      "A six-person security and de-escalation team uses unanimous approval before adding a seventh member to their encrypted dispatch channel.",
     caption:
       "Rigging and inspecting army tents. Schaeffer Tent and Awning Company, Denver, Colorado, June 1941.",
   },
   {
     title: ["Provisional", "Membership"],
     text: [
-      "Provisional membership creates a probationary period where new participants engage in most activities while being gradually integrated into full decision-making, allowing both sides to assess mutual fit before permanent commitment. This approach provides more security than open participation while avoiding peer sponsorship's exclusionary dynamics, creating a structured pathway for newcomers to demonstrate commitment and learn group culture.",
-      "The provisional period typically lasts several months with mentorship and training requirements, helping new members develop necessary skills while giving existing members time to evaluate contributions. While this can create two-tiered dynamics that make some feel like second-class participants, it offers practical compromise between security needs and inclusive growth for groups handling sensitive work or valuable resources.",
+      "Newcomers enter a defined trial period, usually two to three months, where they participate in shifts, attend trainings, and pair up with a mentor before gaining full voting rights or sensitive access. Both sides get to test the fit before making a permanent commitment.",
+      "This bridges the gap between wide-open doors and exclusionary cliques. Spell out the exact milestones needed to move from provisional to full membership so nobody feels stuck in permanent second-class status.",
     ],
+    practice:
+      "New drivers for a medical supply delivery network ride shotgun for four shifts and complete a privacy briefing before getting direct access to the dispatch spreadsheet and voting in monthly assemblies.",
     caption:
       "Untitled. Filed with pictures of the Jersey Homesteads garment factory, New Jersey, November 1936.",
   },
   {
     title: ["Membership", "Agreement"],
     text: [
-      "Membership agreements establish clear principles and behavioral expectations that all participants commit to, creating shared understanding around communication patterns, conflict resolution, and core values rather than leaving group culture to chance or individual interpretation. Every mutual aid group should implement some form of written agreement covering basics like respectful communication, meeting participation expectations, confidentiality protocols, and procedures for addressing harm within the organization.",
-      "These documents prevent the endless rehashing of fundamental questions about group norms while providing concrete reference points for addressing problematic behavior before it derails collective work or drives away committed members. Rather than bureaucratic box-ticking, effective membership agreements function as living documents that help maintain focus on community support rather than internal drama management.",
+      "A short, plain-language written document laying out core values, communication norms, confidentiality rules, and how the group handles harm. Every member reads and signs onto it so group culture is never left to guesswork or unspoken assumptions.",
+      "Good agreements stop crews from rehashing the same basic arguments every six months. Keep them lean, practical, and tied to the actual work so they do not morph into a DIY Human Resources manual used to police petty personal grievances. Schedule a yearly review so members can cut clauses that stopped making sense.",
     ],
+    practice:
+      "Everyone joining a community fridge network agrees to a one-page document covering food safety standards, zero tolerance for photographing neighbors without consent, and the group’s conflict process.",
     caption:
       "Chart for cutting dresses. Ellen K. Kinker, Corvallis, Oregon, patented 1881.",
   },
   {
     title: ["Training or", "Orientation"],
     text: [
-      "Training or orientation requirements ensure new members understand the group's operational procedures, safety protocols, and cultural norms before jumping into active work, preventing well-meaning newcomers from inadvertently creating chaos or compromising vulnerable community members. This process works particularly well for groups handling sensitive situations like housing support, legal aid, or crisis response where mistakes can have serious consequences for the people being served.",
-      "The training requirement also functions as a commitment filter, weeding out individuals who aren't serious enough about the work to invest initial time in learning how to do it effectively rather than just showing up to feel good about themselves. While orientation can create barriers to immediate participation, it ultimately protects both the organization and the community by ensuring everyone operating under the group's name actually knows what they're doing.",
+      "New members complete a structured walkthrough of operational procedures, safety protocols, and group norms before jumping into active shifts. This is essential for housing defense, street medicine, or crisis response, where a well-meaning rookie mistake can put vulnerable neighbors in real danger.",
+      "Orientation also acts as an honest commitment filter. It weeds out people who are not serious enough about the work to invest two hours learning how to do it right, rather than just showing up to feel good about themselves. That upfront bar protects both the crew and the people relying on you.",
     ],
+    practice:
+      "Before working a harm-reduction distribution table, new volunteers attend a 90-minute session covering naloxone administration, de-escalation basics, and how to handle police interactions.",
     caption:
       "Sewing class at Haines Normal and Industrial Institute, Augusta, Georgia, 1899.",
   },
   {
     title: ["Consensus", "Building"],
     text: [
-      "Consensus building approaches conflict by bringing all affected parties together to identify underlying needs and interests rather than simply adjudicating between competing positions, creating solutions that everyone can genuinely support rather than grudgingly accept. This method works well for mutual aid groups because it prioritizes maintaining relationships and group cohesion over winning arguments, recognizing that ongoing collaboration matters more than being right about any particular dispute.",
-      "The process requires significant time investment and skilled facilitation to guide participants through identifying root causes, generating creative alternatives, and finding common ground that addresses everyone's core concerns. While consensus building can transform destructive conflicts into opportunities for deeper understanding and stronger group bonds, it becomes impractical when dealing with fundamental value conflicts or when one party refuses to engage in good faith problem-solving.",
+      "All affected parties sit down to unpack underlying needs and shared goals, aiming for a resolution everyone can genuinely back. This puts ongoing working relationships ahead of scoring points in an argument.",
+      "It takes time and sharp facilitation to move past surface positions and find real common ground. When everyone shows up in good faith, it leaves the crew stronger than before. When one party refuses to budge or you are dealing with a flat contradiction in core values, stop trying to consensus-build and move to a firmer mechanism or a clean split.",
     ],
+    practice:
+      "Two distro leads clash over whether to expand to a second park or deepen deliveries at the existing site. A facilitated session maps out volunteer capacity and neighbor needs, leading to a phased plan both leads actually support.",
     caption:
       "Raising a barn panel. Southeast Missouri Farms project, May 1938.",
   },
   {
     title: ["Facilitated", "Negotiation"],
     text: [
-      "Facilitated negotiation brings conflicting parties together with a neutral third party who guides structured dialogue aimed at reaching mutually acceptable agreements rather than determining who is right or wrong. This approach works well for mutual aid groups dealing with resource disputes, role conflicts, or operational disagreements where maintaining working relationships matters more than establishing moral victories that can fracture collective capacity.",
-      "The facilitator helps participants separate personal grievances from practical problems, focusing discussion on concrete solutions that allow everyone to continue contributing effectively to community work rather than getting trapped in cycles of blame and defensiveness. While facilitated negotiation can resolve conflicts more efficiently than consensus building, it requires access to skilled facilitators and willingness from all parties to compromise, making it less effective when dealing with fundamental value differences or power imbalances that negotiation alone cannot address.",
+      "Conflicting parties meet with a neutral third party who steers a structured conversation toward concrete, workable agreements. The goal is to get the work back on track, whoever was right.",
+      "A skilled facilitator strips away personal defensiveness and keeps everyone focused on practical fixes like redrawing shift boundaries or clarifying who controls a budget line. It moves faster than full consensus building, provided both sides are willing to compromise and there is no severe power imbalance distorting the room.",
     ],
+    practice:
+      "The kitchen lead and the rescue driver keep blowing up at each other over late drop-offs. A neutral facilitator helps them hammer out a hard cutoff time and a backup text protocol in one 45-minute meeting.",
   },
   {
     title: ["Conflict", "Council"],
     text: [
-      "Conflict councils involve a small group of trusted members who investigate disputes, hear from all parties, and make suggestions about how to resolve conflicts that threaten group functioning or community safety. This approach works well for mutual aid organizations dealing with serious interpersonal conflicts, policy violations, or situations where informal resolution has failed and the group needs clear authority to make difficult decisions about membership or consequences.",
-      "The council structure prevents conflicts from consuming entire meetings or paralyzing organizational work by delegating resolution to a focused body that can dedicate time to thoroughly understanding complex situations and crafting appropriate responses. While conflict councils can provide necessary decisiveness and protect groups from being hijacked by endless drama, they risk creating hierarchical dynamics and require careful selection of council members who have genuine commitment to the organization's values.",
+      "A small, rotating body of trusted members investigates serious disputes, hears from everyone involved, and recommends concrete action. Delegating heavy conflicts to a dedicated crew keeps whole-group meetings from getting hijacked by weeks of draining drama.",
+      "To keep a conflict council from mutating into an unaccountable tribunal or a moralizing HR department, bind it to clear rules and graduated sanctions. Minor breaches get a direct conversation or a temporary pause from a specific role. Repeated violations bring formal mediation or probation. Removal from the group is reserved for severe harm or refusal to respect boundaries. Rotate council seats regularly, allow members to challenge biased panelists, and remember that when a dispute is simply an irreconcilable split in strategy, letting one faction fork off cleanly beats putting them on trial.",
     ],
+    practice:
+      "After multiple complaints about a member hoarding donated gear and yelling at volunteers, the three-person conflict council interviews everyone involved and recommends a 60-day pause from inventory duties alongside a mediated check-in.",
   },
   {
     title: ["Circle", "Processes"],
     text: [
-      "Circle processes gather all affected parties in a structured format where participants sit in a circle and share their perspectives using a talking piece, creating space for deep listening and collective understanding of conflicts before moving toward resolution. This approach works particularly well for mutual aid groups dealing with harm or interpersonal conflicts that have damaged trust, as it prioritizes healing relationships and community accountability over punishment or exclusion.",
-      "The circle format ensures everyone has equal opportunity to speak and be heard while fostering empathy through storytelling and shared vulnerability, often revealing underlying issues that formal resolution processes miss. While circle processes can create profound healing and stronger community bonds, they require significant time commitment, skilled facilitation, and genuine willingness from all parties to engage in emotional labor that may feel uncomfortable to people accustomed to adversarial conflict resolution.",
+      "Everyone affected sits in a circle and speaks in turn using a talking piece, creating deliberate space for deep listening before anyone jumps to solutions. Every voice gets equal floor time without interruption.",
+      "Circle processes shine when trust has been broken and the group wants real accountability and repair over quick punishment. They demand patience, a skilled keeper, and genuine willingness to sit through uncomfortable emotional work. Use them when the goal is healing a fractured crew, not when you need a fast operational ruling.",
     ],
+    practice:
+      "After a tense confrontation at a public event leaves volunteers shaken and blaming each other, a trained keeper runs a two-hour circle so everyone can share what happened from their vantage point before planning next steps.",
   },
 ] as const satisfies readonly Pattern[];
 
@@ -177,6 +214,30 @@ export type PatternNumber =
   | 16
   | 17
   | 18;
+
+export type ChapterId = "decision-making" | "membership" | "managing-conflict";
+
+export const CHAPTERS: {
+  id: ChapterId;
+  name: string;
+  numbers: PatternNumber[];
+}[] = [
+  {
+    id: "decision-making",
+    name: "Decision-Making",
+    numbers: [1, 2, 3, 4, 5, 6],
+  },
+  {
+    id: "membership",
+    name: "Membership",
+    numbers: [7, 8, 9, 10, 11, 12, 13, 14],
+  },
+  {
+    id: "managing-conflict",
+    name: "Managing Conflict",
+    numbers: [15, 16, 17, 18],
+  },
+];
 
 export function pattern(number: PatternNumber): Pattern {
   return PATTERNS[number - 1];

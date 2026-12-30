@@ -33,7 +33,6 @@ Caslon Condensed was cut down before that and is not in the list.
 | `zine-press`           | IM FELL DW Pica, v16 / 3.00         |
 | `zine-press-heading`   | IM FELL Double Pica, v14 / 3.00     |
 | `zine-press-title`     | IM FELL French Canon, v21 / 3.00    |
-| `zine-terminal`        | Share Tech Mono, v16 / 1.003        |
 
 ## How a page gets one
 

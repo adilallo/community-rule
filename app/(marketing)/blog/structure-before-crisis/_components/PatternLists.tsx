@@ -1,30 +1,31 @@
 import Art from "./Art";
-import { patternId, patternName, type PatternNumber } from "./patterns";
+import {
+  CHAPTERS,
+  patternId,
+  patternName,
+  type PatternNumber,
+} from "./patterns";
 import { LEAGUE, TITLE } from "./styles";
 
 const FOCUS =
   "focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-[#f0372e]";
 
-const COLUMNS: { heading: string; numbers: PatternNumber[] }[] = [
-  { heading: "Decision-making", numbers: [1, 2, 3, 4, 5, 6] },
-  { heading: "Membership", numbers: [7, 8, 9, 10, 11, 12, 13, 14] },
-  { heading: "Conflict management", numbers: [15, 16, 17, 18] },
-];
-
-const ALL = COLUMNS.flatMap(({ numbers }) => numbers);
+const ALL = CHAPTERS.flatMap(({ numbers }) => numbers);
 
 export function Contents() {
   return (
     <nav
       aria-label="Patterns"
-      className="mx-auto max-w-[640px] px-5 lg:max-w-[1160px] lg:max-lg2:grid lg:max-lg2:grid-cols-3 lg:max-lg2:gap-10 lg:max-lg2:px-10 lg2:absolute lg2:top-6 lg2:left-[776px] lg2:w-[460px] lg2:px-0"
+      className="mx-auto max-w-[640px] px-5 pb-10 lg:max-w-[1160px] lg:max-lg2:grid lg:max-lg2:grid-cols-3 lg:max-lg2:gap-10 lg:max-lg2:px-10 lg2:absolute lg2:top-6 lg2:left-[776px] lg2:w-[460px] lg2:p-0"
     >
-      {COLUMNS.map(({ heading, numbers }) => (
-        <div key={heading}>
+      {CHAPTERS.map(({ id, name, numbers }) => (
+        <div key={id}>
           <h2
             className={`${LEAGUE} pt-5 pb-1.5 text-[30px] leading-none text-[#f0372e] lg2:h-[42px] lg2:pt-0 lg2:pb-1 lg2:text-[36px] lg2:leading-[36px]`}
           >
-            {heading}
+            <a href={`#${id}`} className={FOCUS}>
+              {name}
+            </a>
           </h2>
           <ol className="lg2:mb-3.5">
             {numbers.map((number) => (
@@ -35,7 +36,7 @@ export function Contents() {
                 >
                   <Art
                     name={`stitch-${number}`}
-                    className="h-auto w-[70px] lg2:hidden"
+                    className="h-auto w-[70px] lg:hidden"
                   />
                   <span
                     className={`${LEAGUE} w-6 text-right text-[21px] leading-none lg2:w-7 lg2:text-[25px] lg2:text-[#f0372e]`}

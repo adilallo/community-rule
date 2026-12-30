@@ -2,13 +2,14 @@ import { archivoNarrow } from "../../../fonts/archivo-narrow/archivoNarrow";
 import { leagueGothic } from "../../../fonts/league-gothic/leagueGothic";
 import { oldStandardBold } from "../../../fonts/old-standard/oldStandardBold";
 import { stixTwoText } from "../../../fonts/stix-two-text/stixTwoText";
-import { zineTerminal } from "../../../fonts/zine-terminal/zineTerminal";
 import ZinePage, { zineMetadata } from "../_components/ZinePage";
 import Art from "./_components/Art";
 import {
   Caption,
+  ChapterTitle,
   PatternCaption,
   PatternHead,
+  PatternPractice,
   PatternText,
   PatternTitle,
 } from "./_components/Pattern";
@@ -27,18 +28,16 @@ export const metadata = zineMetadata("structure-before-crisis");
 
 const SECTION = "relative overflow-hidden";
 const STATEMENT = `${TITLE} text-[29px] leading-[1.02] tracking-[-0.03em] lg:text-[42px]`;
-const CHAPTER = `${TITLE} text-[84px] leading-[0.8] tracking-[-0.035em] max-[375px]:text-[66px] lg:text-[124px] lg2:text-[150px]`;
-const PATHS = `${TITLE} text-[48px] leading-[0.88] tracking-[-0.035em] max-[375px]:text-[42px]`;
 const BIG = `${TITLE} text-[29px] leading-none tracking-[-0.03em] lg:text-[38px]`;
 
 const CHAPTER_GRID =
-  "pt-11 pb-14 lg:grid lg:grid-cols-[480px_1fr] lg:items-start lg:gap-10 lg:pb-[76px] lg2:grid-cols-[560px_1fr]";
+  "pt-11 pb-14 lg:grid lg:items-start lg:gap-10 lg:pb-[76px]";
 const PAIRS =
   "lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-12 lg:gap-y-[18px]";
 
 /** Sewn boxes: wide enough at every size to keep the words off the stitches. */
 const SEWN =
-  "relative mx-1.5 mb-3.5 max-w-[620px] px-11 pt-[46px] pb-[50px] max-[375px]:px-9 max-[375px]:pt-11 max-[375px]:pb-[46px] md:mx-auto md:w-[min(660px,100%)] md:max-w-none md:px-14 lg:m-0 lg:w-auto lg:px-[74px] lg:pt-16 lg:pb-[66px]";
+  "relative mx-1.5 mb-3.5 max-w-[620px] px-11 pt-[46px] pb-[50px] max-[375px]:px-9 max-[375px]:pt-11 max-[375px]:pb-[46px] min-[560px]:px-[66px] min-[560px]:pt-[52px] min-[560px]:pb-[54px] md:mx-auto lg:m-0 lg:max-w-none lg:px-[74px] lg:pt-16 lg:pb-[66px]";
 const CLOTH = "absolute inset-0 size-full max-w-none";
 
 /** 9 and 10 stand side by side, with pictures at one height. */
@@ -55,38 +54,46 @@ const SCENE = "relative lg2:mx-auto lg2:w-[1280px]";
 const WAYS_IN = [
   {
     name: "Open Participation",
-    what: "maximizes accessibility but can overwhelm capacity.",
+    what: "maximizes access and can overwhelm capacity.",
+  },
+  {
+    name: "Tiered Membership",
+    what: "protects shared assets and can leave casual helpers feeling second-class.",
   },
   {
     name: "Peer Sponsorship",
-    what: "builds on existing networks while potentially replicating their limitations.",
+    what: "leverages trust and can calcify into a clique.",
+  },
+  {
+    name: "Screened Referrals",
+    what: "bring in proven people from outside your circle and can import a partner’s biases.",
   },
   {
     name: "Consensus Approval",
-    what: "allows selection but creates administrative burden.",
+    what: "guards security and eats up administrative hours.",
   },
   {
     name: "Training or Orientation",
-    what: "ensures shared knowledge but demands resources.",
+    what: "builds shared skill and demands upfront effort.",
   },
-  { name: "Provisional Membership", what: "lets people test fit." },
-  { name: "Membership Agreements", what: "clarify expectations." },
+  { name: "Provisional Membership", what: "lets both sides test fit." },
+  { name: "Membership Agreements", what: "spell out expectations." },
   {
-    name: "Hybrid processes",
-    what: "combine approaches for complex realities.",
+    name: "Many groups",
+    what: "combine two or three of these to match their reality.",
   },
 ];
 
 const PICTURES = [
   "Banner and Consensus Approval. Schaeffer Tent and Awning Company, Denver. Office for Emergency Management, 1941.",
-  "Two paths. Cutter’s hands. Russell Lee, 1936.",
   "Commissary. Chicago, 1911. Photographer not recorded.",
-  "Group Decision making. Patent 213,436, Albert McDowell.",
+  "Cutter’s hands. Russell Lee, 1936.",
+  "Decision-Making. Patent 213,436, Albert McDowell.",
   "Lazy Consensus. Langdon Tent and Awning Company, Wichita. Office for Emergency Management, 1941.",
   "Consensus Seeking with Delegates. Office of War Information files.",
   "Sociocracy Circles. Patent 342,216, Albert McDowell.",
   "Deliberative Polling. River Rouge. Arthur S. Siegel, 1941.",
-  "New Member Process. Strike pickets. Bain News Service, 1910.",
+  "Membership. Strike pickets. Bain News Service, 1910.",
   "Open Participation. Bakersfield. Dorothea Lange, 1938.",
   "Peer Sponsorship. Mrs. Herbert’s system, 1897.",
   "Screened Referrals. Patent 226,622, Daniel W. Moody.",
@@ -105,7 +112,7 @@ export default function StructureBeforeCrisisPage() {
   return (
     <ZinePage
       number="structure-before-crisis"
-      className={`${oldStandardBold.variable} ${stixTwoText.variable} ${leagueGothic.variable} ${archivoNarrow.variable} ${zineTerminal.variable} bg-[#efece2] font-[family-name:var(--font-stix)] text-[16.5px] leading-[1.5] font-[450] text-[#1f2f5c] lg:text-[18px]`}
+      className={`${oldStandardBold.variable} ${stixTwoText.variable} ${leagueGothic.variable} ${archivoNarrow.variable} bg-[#efece2] font-[family-name:var(--font-stix)] text-[16.5px] leading-[1.5] font-[450] text-[#1f2f5c] lg:text-[18px]`}
     >
       <section
         className={`${SECTION} ${PINK} h-[700px] md:h-[720px] lg2:h-[760px]`}
@@ -148,96 +155,8 @@ export default function StructureBeforeCrisisPage() {
           <p
             className={`${LEAGUE} ${PINK} absolute top-[338px] left-3.5 w-[290px] px-3 pt-2.5 pb-3 text-[23px] leading-[1.02] max-[375px]:top-[290px] max-[375px]:w-[260px] lg2:top-[60px] lg2:left-[838px] lg2:w-[330px] lg2:px-5 lg2:pt-4 lg2:pb-[18px] lg2:text-[35px]`}
           >
-            A collection of organizing patterns that help mutual aid groups lay
-            the groundwork to build new worlds
-          </p>
-        </div>
-      </section>
-
-      <section className={`${SECTION} ${NAVY}`}>
-        <div className={`${SCENE} lg2:h-[860px]`}>
-          <div
-            className={`${NEWSPRINT} relative h-[330px] overflow-hidden md:h-[430px] lg:h-[620px] lg2:h-[860px]`}
-          >
-            <Art
-              name="shears"
-              alt="A cutter leans over a table and cuts dark cloth with long shears."
-              className="absolute top-[-60px] left-[-250px] h-[620px] w-auto max-w-none md:top-[-40px] md:left-[-5%] md:h-auto md:w-[110%] lg2:left-0 lg2:w-[1280px]"
-            />
-          </div>
-          <div className="mx-auto max-w-[640px] px-5 pb-11 lg:max-w-none lg:px-10 lg2:static lg2:max-w-none lg2:p-0">
-            <p className="pt-9 text-[22px] leading-[1.28] max-[375px]:text-[20px] lg:pr-[260px] lg2:absolute lg2:top-[300px] lg2:left-12 lg2:w-[200px] lg2:p-0 lg2:text-[21px]">
-              “The rules of decision-making must be open and available to
-              everyone, and this can happen only if they are formalized.”
-            </p>
-            <p
-              className={`${LEAGUE} pt-3.5 text-[24px] leading-none lg2:absolute lg2:top-[552px] lg2:left-12 lg2:pt-0 lg2:text-[28px]`}
-            >
-              Jo Freeman
-            </p>
-            <p className="pt-2.5 font-[family-name:var(--font-zine-terminal)] text-[14px] font-normal lg2:absolute lg2:top-[600px] lg2:left-12 lg2:pt-0">
-              Φ 2025
-            </p>
-            <h2
-              className={`${PATHS} pt-11 lg2:absolute lg2:top-[690px] lg2:left-[376px] lg2:w-[320px] lg2:pt-0 lg2:text-[66px]`}
-            >
-              There are <br />
-              two paths:
-            </h2>
-            <p
-              className={`${PATHS} pt-[18px] lg2:absolute lg2:top-[712px] lg2:left-[696px] lg2:w-[420px] lg2:pt-0 lg2:text-[66px]`}
-            >
-              The end of <br />
-              this world
-            </p>
-            <p
-              className={`${PATHS} pt-[18px] lg2:absolute lg2:top-11 lg2:left-[950px] lg2:w-[310px] lg2:pt-0 lg2:text-[70px] lg2:text-[#1f2f5c]`}
-            >
-              or the <br />
-              beginning <br />
-              of the <br />
-              next
-            </p>
-            <Caption className="pt-[26px] lg2:absolute lg2:top-[800px] lg2:left-[1090px] lg2:w-[180px] lg2:pt-0">
-              Cutter’s hands. Jersey Homesteads, Hightstown, New Jersey,
-              November 1936.
-            </Caption>
-          </div>
-        </div>
-      </section>
-
-      <section className={`${SECTION} ${NEWSPRINT}`}>
-        <div className={`${SCENE} lg2:h-[1080px]`}>
-          <Art
-            name="key"
-            className="mb-[-8%] h-auto w-[165%] max-w-none md:w-[900px] lg2:absolute lg2:top-0 lg2:left-0 lg2:mb-0 lg2:w-[1280px]"
-          />
-          <div className="relative mx-auto grid max-w-[640px] gap-[0.8em] px-5 pt-[30px] pb-5 lg:max-lg2:max-w-[1160px] lg:max-lg2:px-10 lg:max-lg2:*:max-w-[640px] lg2:absolute lg2:top-[584px] lg2:left-11 lg2:w-[366px] lg2:p-0 lg2:text-[17px] lg2:leading-[1.42]">
-            <p>
-              This zine presents a selection of findings relevant to mutual aid
-              groups from a study conducted in collaboration with MEDLab and
-              Nathan Schneider from CU. The study examined horizontalist groups
-              across the world, with special emphasis on mutual aid groups and
-              worker cooperatives.
-            </p>
-            <p>
-              The research found that for these groups to have deep and lasting
-              impact, they must address formal patterns for decision-making,
-              membership, communication, and conflict management early in their
-              organizational lifespan.
-            </p>
-            <p
-              className={`${TITLE} mt-2 text-[26px] leading-[1.08] tracking-[-0.02em] lg2:text-[27px]`}
-            >
-              This zine describes patterns relevant to mutual aid groups in
-              three of these categories:
-            </p>
-          </div>
-          <Contents />
-          <p className="mx-auto max-w-[640px] px-5 pt-[22px] pb-[50px] lg:max-lg2:max-w-[1160px] lg:max-lg2:px-10 lg2:absolute lg2:top-[880px] lg2:left-[776px] lg2:w-[460px] lg2:p-0 lg2:text-[17px] lg2:leading-[1.4]">
-            These patterns help create durable, strong, and engaging mutual aid
-            groups. They are not one-size-fits-all solutions, but rather a
-            collection of ideas to consider when building your organization.
+            A field guide to organizing patterns for mutual aid groups building
+            new worlds
           </p>
         </div>
       </section>
@@ -254,45 +173,40 @@ export default function StructureBeforeCrisisPage() {
           <div className={SEWN}>
             <Art name="box-1" className={CLOTH} />
             <p className={`${BIG} relative mb-3`}>
-              Here's the liberating truth:
-            </p>
-            <p className="relative">
-              most organizational chaos is completely avoidable. The mutual aid
-              groups that flourish understand that clear decision-making
-              structures aren't bureaucratic constraints but tools for
-              collective freedom.
+              The tyranny of structurelessness disguises itself as egalitarian
+              virtue while reproducing the exact power dynamics it claims to
+              oppose.
             </p>
           </div>
           <div className={SEWN}>
             <Art name="box-2" className={CLOTH} />
             <p className="relative">
-              Define your processes early and watch everything get easier.
-              Different decisions need different approaches. Horizontalism
-              doesn't mean consensus on everything is required. Smart
-              collectives protect their members' energy by being intentional
-              about when they gather everyone. Full group meetings are precious
-              resources. Use them wisely.
+              When a group refuses to name its informal hierarchies, power flows
+              to whoever has the most free time, the loudest voice, or the
+              tightest friend group. Shadow structures form with zero
+              accountability. That kind of chaos makes neighborhood coordination
+              exhausting and regional solidarity impossible.
             </p>
           </div>
           <div className={SEWN}>
             <Art name="box-3" className={CLOTH} />
             <p className="relative">
-              The following pages map out specific decision-making patterns and
-              where each shines in mutual aid work. These proven approaches help
-              collectives navigate resource distribution, growth decisions, and
-              conflicts without burning out their most committed members.
+              Without explicit frameworks, mutual aid stays trapped in reactive
+              localism. Groups burn through volunteers putting out fires and
+              never build the durable infrastructure needed to keep people fed,
+              housed, and safe. As liberal institutions hollow out and abandon
+              communities to the market, winging it stops being a quirk and
+              becomes a liability.
             </p>
           </div>
           <div className={SEWN}>
             <Art name="box-4" className={CLOTH} />
             <p className="relative">
-              When you build structure from day one, beautiful things happen.
-              Decisions flow smoothly. Energy goes toward helping people instead
-              of managing chaos. Your collective becomes genuinely sustainable
-              because everyone knows how power moves through the group.
-            </p>
-            <p className={`${BIG} relative mt-4`}>
-              Start with good process. Everything else follows.
+              The answer is making power visible, portable, and accountable.
+              Clear roles, transparent decisions, and low-overhead coordination
+              free up our time and energy for the actual work. Conscious
+              structure is how mutual aid grows beyond temporary relief into
+              real collective power and a world worth living in.
             </p>
           </div>
         </div>
@@ -303,12 +217,94 @@ export default function StructureBeforeCrisisPage() {
       </section>
 
       <section className={`${SECTION} ${NAVY}`}>
-        <div className={`${COLUMN} ${CHAPTER_GRID}`}>
-          <h2 className={CHAPTER}>
-            Group <br />
-            Decision <br />
-            making
-          </h2>
+        <div className={`${SCENE} lg2:h-[860px]`}>
+          {/* Grows with the width, or the crop takes away the point of the shears. */}
+          <div
+            className={`${NEWSPRINT} relative h-[330px] overflow-hidden md:h-[max(430px,calc(84cqw-215px))] lg2:h-[860px]`}
+          >
+            <Art
+              name="shears"
+              alt="A cutter leans over a table and cuts dark cloth with long shears."
+              className="absolute top-[-60px] left-[-250px] h-[620px] w-auto max-w-none md:top-[-40px] md:left-[-5%] md:h-auto md:w-[110%] lg2:left-0 lg2:w-[1280px]"
+            />
+          </div>
+          <div className="mx-auto max-w-[640px] px-5 pt-9 pb-11 lg:max-w-[1160px] lg:px-10 lg2:static lg2:max-w-none lg2:p-0">
+            <blockquote className={`${TITLE} tracking-[-0.035em]`}>
+              <p className="text-[34px] leading-[1.06] lg:text-[48px] lg2:absolute lg2:top-[262px] lg2:left-12 lg2:w-[230px] lg2:text-[37px] lg2:leading-[42px]">
+                “The rules of decision-making must be open and available to
+                everyone,
+              </p>
+              <p className="mt-4 text-[46px] leading-[0.95] lg:text-[76px] lg2:absolute lg2:top-[690px] lg2:left-[268px] lg2:mt-0 lg2:w-[830px] lg2:text-[70px] lg2:leading-[66px]">
+                and this can happen only if they are formalized.”
+              </p>
+            </blockquote>
+            <p
+              className={`${LEAGUE} pt-5 text-[24px] leading-none lg2:absolute lg2:top-[694px] lg2:left-12 lg2:pt-0 lg2:text-[40px]`}
+            >
+              Jo Freeman
+            </p>
+            <Caption className="pt-[22px] lg2:absolute lg2:top-[790px] lg2:left-[1080px] lg2:w-[170px] lg2:pt-0">
+              Cutter’s hands. Jersey Homesteads, Hightstown, New Jersey,
+              November 1936.
+            </Caption>
+          </div>
+        </div>
+      </section>
+
+      <section className={`${SECTION} ${NEWSPRINT}`}>
+        <div className={`${SCENE} lg2:h-[1010px]`}>
+          <Art
+            name="key-small"
+            className="h-auto w-full px-3.5 pt-3.5 lg2:hidden"
+          />
+          <Art
+            name="key"
+            className="absolute top-0 left-0 h-[989px] w-[1280px] max-w-none max-lg2:hidden"
+          />
+          <div className="relative mx-auto max-w-[640px] px-5 pt-[30px] pb-5 lg:max-lg2:max-w-[1160px] lg:max-lg2:px-10 lg2:absolute lg2:top-[398px] lg2:left-11 lg2:w-[392px] lg2:p-0 lg2:text-[17px] lg2:leading-[1.42]">
+            <h2
+              className={`${LEAGUE} pb-2 text-[30px] leading-none text-[#f0372e]`}
+            >
+              About This Zine
+            </h2>
+            <div className="grid max-w-[640px] gap-[0.8em]">
+              <p>
+                This zine draws from research conducted with the Media Economies
+                Design Lab (MEDLab) and Nathan Schneider at the University of
+                Colorado Boulder. The study examined horizontalist organizations
+                around the world, with a focus on mutual aid networks and worker
+                cooperatives.
+              </p>
+              <p>
+                The findings were blunt. For horizontal groups to last, they
+                have to settle four core questions early: decision-making,
+                membership, communication, and conflict management. This volume
+                covers three of those categories across 18 practical patterns.
+                We left communication infrastructure for a separate guide
+                because your tools and channels only work once you know who is
+                in the room and how you make calls together.
+              </p>
+              <p>
+                Treat these patterns as a kit of parts, not a rigid manual. Take
+                what fits your crew, adapt it when it stops serving you, and set
+                a clear process for rewriting your own rules as the group
+                evolves.
+              </p>
+            </div>
+          </div>
+          <Contents />
+        </div>
+      </section>
+
+      <section className={`${SECTION} ${NAVY}`}>
+        <div
+          className={`${COLUMN} ${CHAPTER_GRID} lg:grid-cols-[480px_1fr] lg2:grid-cols-[560px_1fr]`}
+        >
+          <ChapterTitle id="decision-making">
+            Decision-
+            <br />
+            Making
+          </ChapterTitle>
           <div className="mt-7 lg:mt-0">
             <Art
               name="plates"
@@ -322,11 +318,40 @@ export default function StructureBeforeCrisisPage() {
       </section>
 
       <section className={`${SECTION} ${NEWSPRINT}`}>
+        <div className={`${COLUMN} ${SPACE}`}>
+          <p className={STATEMENT}>
+            Most organizational chaos is completely avoidable. Thriving mutual
+            aid groups treat clear decision-making structures as tools for
+            collective freedom and low overhead. Define your processes early and
+            everything gets lighter.
+          </p>
+          <div className={`${PAIRS} mt-[22px]`}>
+            <p>
+              Different calls require different tools. Horizontalism does not
+              mean dragging every member into a consensus vote over the brand of
+              takeout containers. Full group meetings are a scarce resource, so
+              spend them carefully. When a process creates more friction than
+              the work itself, scrap it or rewrite it. And remember that in a
+              truly horizontal network, forkability is a feature. If two crews
+              have genuinely different visions for a project, spinning off a
+              separate working group beats spending six months trapped in a
+              deadlocked meeting.
+            </p>
+            <p className={`${STATEMENT} max-lg:mt-6`}>
+              Start with good process. Protect your people’s energy. Let the
+              work flow.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section className={`${SECTION} ${NEWSPRINT}`}>
         <div className="lg:grid lg:grid-cols-[44fr_56fr]">
           <div className="mx-auto max-w-[640px] px-5 pt-[52px] pb-10 lg:mx-0 lg:max-w-none lg:px-14 lg:pt-[76px] lg:pb-14 lg:pl-10 lg2:pl-[100px]">
             <PatternHead number={1} />
             <PatternTitle number={1} />
             <PatternText number={1} />
+            <PatternPractice number={1} />
             <PatternCaption number={1} className="mt-[18px] font-medium" />
           </div>
           <div className="relative lg:self-start">
@@ -358,11 +383,16 @@ export default function StructureBeforeCrisisPage() {
             <PatternText
               number={2}
               columns
-              className="lg2:absolute lg2:top-[384px] lg2:left-[318px] lg2:w-[644px] lg2:gap-x-10 lg2:text-[17px] lg2:leading-[1.42]"
+              className="lg2:absolute lg2:top-[370px] lg2:left-[318px] lg2:w-[644px] lg2:gap-x-10 lg2:text-[17px] lg2:leading-[1.42]"
+            />
+            <PatternPractice
+              number={2}
+              labelClassName=""
+              className="lg2:absolute lg2:top-[650px] lg2:left-[430px] lg2:mt-0 lg2:w-[420px] lg2:text-[17px] lg2:leading-[1.42] lg2:[&>img]:mb-0 lg2:[&>img]:h-[22px] lg2:[&>img]:w-full"
             />
             <span
               aria-hidden="true"
-              className={`${LEAGUE} absolute inset-x-0 top-[760px] text-center text-[140px] leading-[0.9] text-[#f0372e] max-lg2:hidden`}
+              className={`${LEAGUE} absolute inset-x-0 top-[776px] text-center text-[118px] leading-[0.9] text-[#f0372e] max-lg2:hidden`}
             >
               2
             </span>
@@ -375,6 +405,7 @@ export default function StructureBeforeCrisisPage() {
           <PatternHead number={3} />
           <PatternTitle number={3} />
           <PatternText number={3} columns />
+          <PatternPractice number={3} className="lg:max-w-[720px]" />
         </div>
         <Art
           name="delegates"
@@ -393,6 +424,7 @@ export default function StructureBeforeCrisisPage() {
             <PatternHead number={4} />
             <PatternTitle number={4} />
             <PatternText number={4} />
+            <PatternPractice number={4} labelClassName="" />
           </div>
           <div className="mt-[30px] max-w-[360px] lg:mt-0 lg:max-w-[440px]">
             <div
@@ -422,6 +454,7 @@ export default function StructureBeforeCrisisPage() {
             <PatternHead number={5} />
             <PatternTitle number={5} />
             <PatternText number={5} />
+            <PatternPractice number={5} labelClassName="" />
             <PatternCaption number={5} />
           </div>
           <Art
@@ -438,6 +471,7 @@ export default function StructureBeforeCrisisPage() {
             <PatternHead number={6} />
             <PatternTitle number={6} />
             <PatternText number={6} />
+            <PatternPractice number={6} />
             <PatternCaption number={6} className="mt-[18px] font-medium" />
           </div>
           <Art
@@ -449,12 +483,13 @@ export default function StructureBeforeCrisisPage() {
       </section>
 
       <section className={`${SECTION} ${NAVY}`}>
-        <div className={`${COLUMN} ${CHAPTER_GRID}`}>
-          <h2 className={CHAPTER}>
-            New <br />
-            Member <br />
-            Process
-          </h2>
+        <div className={`${COLUMN} ${CHAPTER_GRID} lg:grid-cols-[1fr_320px]`}>
+          <ChapterTitle
+            id="membership"
+            className="text-[min(84px,17cqw)] lg:text-[112px] lg2:text-[136px]"
+          >
+            Membership
+          </ChapterTitle>
           <div className="mt-7 lg:mt-0">
             <Art
               name="pickets"
@@ -473,23 +508,22 @@ export default function StructureBeforeCrisisPage() {
           <div className={PAIRS}>
             <p className={STATEMENT}>
               The membership question hits every group within weeks of
-              formation.
+              launching.
             </p>
             <p className="max-lg:mt-3.5">
-              Who can join? How do they join? What do we expect from members?
-              Groups that dodge these decisions early pay for it later when
-              informal hierarchies calcify into invisible barriers.
+              Who can join? How do they get in? What do we expect from each
+              other? Groups that dodge these questions pay for it later when
+              informal cliques harden into invisible walls.
             </p>
             <p className="max-lg:mt-3.5">
-              This isn't about being exclusionary. It's about being intentional.
-              Without explicit processes, membership gets determined by whoever
-              shows up consistently, whoever speaks loudest, whoever already
-              knows the founders. The most well-meaning groups end up with the
-              most arbitrary gatekeeping because no one admits gatekeeping is
-              happening.
+              Being intentional about boundaries is how you prevent arbitrary
+              gatekeeping. Without explicit criteria, membership gets decided by
+              whoever shows up the most, whoever talks the loudest, or whoever
+              already hangs out with the founders. Informal systems are always
+              the hardest to challenge because nobody admits they exist.
             </p>
             <p className={`${STATEMENT} max-lg:mt-6`}>
-              Different approaches serve different needs.
+              Every pattern comes with a trade-off.
             </p>
           </div>
           <ul className="mt-3.5 mb-[26px] lg:grid lg:grid-cols-2 lg:gap-x-12 lg:gap-y-2.5">
@@ -506,20 +540,10 @@ export default function StructureBeforeCrisisPage() {
               </li>
             ))}
           </ul>
-          <div className={PAIRS}>
-            <p>
-              The key is choosing deliberately rather than letting criteria
-              emerge by accident. Groups that establish clear processes early
-              can modify them as they grow. Groups that wait find themselves
-              stuck with whatever informal systems developed organically, which
-              are always harder to change because they feel natural rather than
-              constructed.
-            </p>
-            <p className={`${STATEMENT} max-lg:mt-6`}>
-              Early clarity about who belongs isn't bureaucratic excess. It's
-              the foundation for sustainable solidarity.
-            </p>
-          </div>
+          <p className={`${STATEMENT} mt-2.5`}>
+            Choose deliberately early on, and leave yourself a clear path to
+            revise your criteria as the group grows.
+          </p>
         </div>
       </section>
 
@@ -534,6 +558,7 @@ export default function StructureBeforeCrisisPage() {
               className="mb-[22px] lg:mb-[30px] lg:text-[74px] lg2:text-[86px]"
             />
             <PatternText number={7} />
+            <PatternPractice number={7} />
           </div>
           <div className="mt-[30px] lg:mt-0 lg2:mr-[-60px]">
             <Art
@@ -553,6 +578,7 @@ export default function StructureBeforeCrisisPage() {
             <PatternHead number={8} className="" />
             <PatternTitle number={8} />
             <PatternText number={8} />
+            <PatternPractice number={8} />
           </div>
           <Art
             name="nest"
@@ -575,6 +601,7 @@ export default function StructureBeforeCrisisPage() {
           <div className={HALF_TEXT}>
             <PatternCaption number={9} className="mt-[18px] font-medium" />
             <PatternText number={9} className="mt-[22px]" />
+            <PatternPractice number={9} />
           </div>
         </section>
         <section className={`${SECTION} ${NEWSPRINT}`}>
@@ -589,6 +616,7 @@ export default function StructureBeforeCrisisPage() {
           <div className={HALF_TEXT}>
             <PatternCaption number={10} className="mt-[18px] font-medium" />
             <PatternText number={10} className="mt-[22px]" />
+            <PatternPractice number={10} />
           </div>
         </section>
       </div>
@@ -603,6 +631,7 @@ export default function StructureBeforeCrisisPage() {
             <PatternHead number={11} />
             <PatternTitle number={11} />
             <PatternText number={11} />
+            <PatternPractice number={11} labelClassName="" />
             <PatternCaption number={11} className="mt-[18px]" />
           </div>
         </div>
@@ -624,6 +653,7 @@ export default function StructureBeforeCrisisPage() {
         <div className={`${COLUMN} pt-[22px] pb-14 lg:pt-11 lg:pb-[76px]`}>
           <PatternHead number={12} />
           <PatternText number={12} columns />
+          <PatternPractice number={12} className="lg:max-w-[720px]" />
           <PatternCaption number={12} className="mt-[22px] font-medium" />
         </div>
       </section>
@@ -642,6 +672,7 @@ export default function StructureBeforeCrisisPage() {
             <PatternHead number={13} className="" />
             <PatternTitle number={13} />
             <PatternText number={13} columns />
+            <PatternPractice number={13} className="lg:max-w-[720px]" />
             <Art
               name="signatures"
               alt="Signatures of the witnesses, the attorneys and the inventor from the patent sheet."
@@ -657,6 +688,7 @@ export default function StructureBeforeCrisisPage() {
           <PatternHead number={14} />
           <PatternTitle number={14} />
           <PatternText number={14} columns />
+          <PatternPractice number={14} className="lg:max-w-[720px]" />
           <PatternCaption number={14} className="mt-3 font-medium" />
         </div>
         <Art
@@ -668,14 +700,14 @@ export default function StructureBeforeCrisisPage() {
 
       <section className={`${SECTION} ${NAVY}`}>
         <div className={`${COLUMN} pt-11 pb-14 lg:pb-[76px]`}>
-          <h2 className={CHAPTER}>
+          <ChapterTitle id="managing-conflict">
             Managing <br />
             Conflict
-          </h2>
+          </ChapterTitle>
           <p className={`${STATEMENT} mt-[26px]`}>
-            Conflict is inevitable in mutual aid work. Organizations that wait
-            until crisis hits to develop resolution processes find themselves
-            paralyzed when they need to act.
+            Conflict is guaranteed in mutual aid work. Groups that wait until a
+            blowup to invent a resolution process end up paralyzed right when
+            people need them most.
           </p>
         </div>
       </section>
@@ -690,31 +722,28 @@ export default function StructureBeforeCrisisPage() {
         >
           <div className="grid gap-[0.8em]">
             <p>
-              The impulse to escalate immediately to group processes reflects
-              the neoliberal fantasy that all problems require institutional
-              solutions. Most conflicts begin as simple misalignments between
-              individuals. The first step should always be direct conversation.
-              Two members who disagree about resource allocation or meeting
-              procedures can often resolve differences through honest dialogue
-              without involving the broader collective.
+              The impulse to escalate every friction immediately to a group
+              tribunal reflects the neoliberal fantasy that all human problems
+              require institutional management. Most conflicts start as basic
+              misalignments between two people. Always start with direct
+              conversation. Two organizers clashing over shift handoffs or
+              supply budgets can usually clear it up through honest talk without
+              dragging in the entire collective.
             </p>
             <p>
-              When direct conversation fails, the next step involves peers, not
-              procedures. Each person should engage a trusted friend from the
-              group to help mediate. This approach acknowledges that most
-              conflicts stem from miscommunication rather than fundamental
-              incompatibilities.
+              When direct talk stalls, bring in a neutral peer, not a best
+              friend. Pulling in your closest allies turns a simple disagreement
+              into faction warfare and reinforces the exact shadow cliques we
+              are trying to dismantle. Ask a mutually respected member outside
+              both people’s immediate social circle to sit in and help
+              translate.
             </p>
             <p>
-              Only when informal approaches fail and conflict begins affecting
-              group function should organizations turn to formal processes.
-              Whether through consensus mechanisms, consent-based approaches, or
-              modified decision-making structures, the goal is creating clear
-              pathways for resolution that everyone understands in advance.
-            </p>
-            <p>
-              The key is building these systems before they're needed. Groups in
-              crisis cannot design fair processes.
+              Only when informal steps fail, or when a conflict threatens safety
+              or group function, should you trigger formal processes. Build
+              those pathways while everyone is calm, and pair them with
+              graduated consequences so a minor boundary slip does not trigger
+              the same response as serious harm.
             </p>
           </div>
           <div className="mt-[30px] lg:mt-0">
@@ -727,8 +756,7 @@ export default function StructureBeforeCrisisPage() {
               California, February 1942.
             </Caption>
             <p className={`${STATEMENT} mt-[26px]`}>
-              Establishing conflict resolution frameworks early prevents small
-              tensions from becoming organizational disasters.
+              Groups in crisis cannot design fair systems.
             </p>
           </div>
         </div>
@@ -744,6 +772,7 @@ export default function StructureBeforeCrisisPage() {
             <PatternHead number={15} />
             <PatternTitle number={15} />
             <PatternText number={15} />
+            <PatternPractice number={15} />
             <PatternCaption number={15} className="mt-[18px] font-medium" />
           </div>
         </div>
@@ -765,6 +794,7 @@ export default function StructureBeforeCrisisPage() {
               className="mb-[22px] lg:mb-[30px] lg:text-[74px] lg2:text-[86px]"
             />
             <PatternText number={16} />
+            <PatternPractice number={16} />
           </div>
         </div>
       </section>
@@ -790,11 +820,13 @@ export default function StructureBeforeCrisisPage() {
             <PatternHead number={17} />
             <PatternTitle number={17} />
             <PatternText number={17} />
+            <PatternPractice number={17} />
           </div>
           <div>
             <PatternHead number={18} />
             <PatternTitle number={18} />
             <PatternText number={18} />
+            <PatternPractice number={18} />
           </div>
         </div>
       </section>
@@ -804,26 +836,22 @@ export default function StructureBeforeCrisisPage() {
           <TentNet />
           <div className="mx-auto mt-[30px] grid max-w-[640px] gap-[1em] px-5 pb-[50px] lg:max-lg2:grid-cols-2 lg:max-lg2:gap-x-12 lg:max-lg2:gap-y-[22px] lg2:static lg2:m-0 lg2:block lg2:max-w-none lg2:p-0 lg2:text-[17px] lg2:leading-[1.4]">
             <p className="lg2:absolute lg2:top-10 lg2:left-11 lg2:w-[262px]">
-              The processes outlined in this zine aren't academic exercises but
-              survival tools for building the organizational capacity we need to
-              weather capitalism's ongoing collapse.
+              The patterns in this zine are practical tools for building durable
+              collective power.
             </p>
             <p className="lg2:absolute lg2:top-10 lg2:left-[976px] lg2:w-[262px]">
-              Strong mutual aid groups that connect meaningfully with their
-              neighbors become the foundation for regional networks that can
-              coordinate resources, share strategies, and build collective power
-              beyond what isolated collectives can achieve alone.
+              Without conscious structure, our crews either fracture under
+              pressure or calcify into unaccountable cliques that burn out
+              everyone who cares.
             </p>
             <p className="lg2:absolute lg2:top-[712px] lg2:left-11 lg2:w-[262px]">
-              The alternative to conscious organizing is watching our
-              communities fragment under the weight of crisis while existing
-              institutions continue their spectacular failure.
+              Strong, well-structured mutual aid groups do more than patch holes
+              left by failing institutions.
             </p>
             <p className="lg2:absolute lg2:top-[712px] lg2:left-[976px] lg2:w-[262px]">
-              We cannot afford the luxury of informal structures that reproduce
-              hierarchy while pretending to be egalitarian, nor can we indulge
-              in procedural paralysis that prevents effective action when
-              people's lives depend on rapid response.
+              They free up our time, protect our joy, and link neighborhoods
+              into regional networks that can pool resources, share skills, and
+              build a world we actually want to inhabit.
             </p>
           </div>
         </div>
@@ -838,9 +866,9 @@ export default function StructureBeforeCrisisPage() {
           <p
             className={`${TITLE} mx-auto max-w-[390px] px-5 text-[26px] leading-[28px] tracking-[-0.025em] max-[375px]:text-[23px] max-[375px]:leading-[25px] lg2:absolute lg2:top-[218px] lg2:left-[280px] lg2:w-[330px] lg2:max-w-none lg2:p-0 lg2:text-[19.5px] lg2:leading-[23px] lg2:text-[#efece2]`}
           >
-            The future we need won't emerge spontaneously. It requires
-            deliberate construction, disciplined organization, and the courage
-            to move beyond the ambiguity toward genuine collective power.
+            The future we need will not assemble itself by accident. It takes
+            deliberate design, steady organization, and the discipline to turn
+            good intentions into lasting infrastructure.
           </p>
           <Art
             name="tent-small"
@@ -849,8 +877,8 @@ export default function StructureBeforeCrisisPage() {
           <p
             className={`${TITLE} relative mx-auto mt-[-440px] h-[116px] w-[300px] text-center text-[38px] leading-[37px] tracking-[-0.035em] text-[#efece2] max-[375px]:w-[250px] max-[375px]:text-[32px] max-[375px]:leading-[34px] lg2:absolute lg2:top-[212px] lg2:left-[630px] lg2:mt-0 lg2:h-auto lg2:w-[480px] lg2:text-left lg2:text-[67px] lg2:leading-[66px]`}
           >
-            The time for <br />
-            building is now.
+            The time to <br />
+            build is now.
           </p>
           <div className="relative mx-auto h-[324px] w-[314px] max-[375px]:w-[252px] lg2:absolute lg2:top-[426px] lg2:left-[112px] lg2:h-auto lg2:w-[486px]">
             <Art
@@ -869,15 +897,12 @@ export default function StructureBeforeCrisisPage() {
               className="mb-[26px] h-auto w-[236px] lg2:mb-5 lg2:w-[180px]"
             />
             <p>
-              This is an invitation to get serious about building infrastructure
-              that can survive and thrive beyond the current moment. If you're
-              organizing in Colorado or nearby regions, connect with Mutual Aid
-              Colorado. We run workshops to help groups define minimal structure
-              that prevents issues later, we're building deeper supply chains
-              between distro groups, collaborating on organizing patterns like
-              mutual aid newspapers, sharing resources like design and risograph
-              printing services, and creating ateliers and communities of
-              practice that seed new institutions.
+              If you are organizing in Colorado or nearby regions, connect with
+              Mutual Aid Colorado. We run workshops to help crews build minimal,
+              durable structure before crisis hits. We are linking supply chains
+              between distro groups, collaborating on mutual aid newspapers,
+              sharing design and risograph printing capacity, and growing
+              communities of practice that seed new institutions.
             </p>
           </div>
         </div>
@@ -885,37 +910,6 @@ export default function StructureBeforeCrisisPage() {
 
       <section className={`${SECTION} ${NAVY}`}>
         <div className={`${COLUMN} ${SPACE}`}>
-          <p className={`${STATEMENT} mb-5 max-w-[900px]`}>
-            The tyranny of structurelessness masquerades as egalitarian virtue
-            while reproducing the power dynamics it claims to oppose.
-          </p>
-          <div className="grid gap-[0.9em] lg:grid-cols-3 lg:gap-10">
-            <p>
-              Groups that refuse to acknowledge informal hierarchies inevitably
-              get dominated by whoever has the most time, loudest voice, or
-              strongest friendship networks, creating shadow power structures
-              without accountability. This pseudo-democratic chaos makes
-              coordinating across neighborhoods impossible, let alone building
-              regional networks to challenge state power.
-            </p>
-            <p>
-              Without explicit frameworks, mutual aid groups remain trapped in
-              perpetual localism, unable to scale solidarity or pool resources
-              strategically. They stay reactive rather than building
-              institutional capacity to prevent crises. As liberal democracy
-              collapses and abandons communities to market forces, the absence
-              of clear structure becomes a death sentence for creating genuine
-              alternatives.
-            </p>
-            <p>
-              The solution isn't abandoning horizontal organizing but making
-              power visible and accountable. Clearly defined roles, transparent
-              decision-making, and explicit coordination mechanisms build the
-              disciplined capacity required to fill the institutional void. Only
-              through conscious structure can mutual aid transcend charity and
-              become the foundation for new collective power.
-            </p>
-          </div>
           <div className="mt-[34px] flex flex-wrap items-center gap-[26px]">
             <Art
               name="communityrule-pink"
