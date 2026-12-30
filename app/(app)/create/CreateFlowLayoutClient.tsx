@@ -543,6 +543,7 @@ function CreateFlowLayoutContent({
       (state.editingPublishedRuleId?.trim() ?? "").length > 0);
   const {
     status: reopenedStatus,
+    isSaveStopped,
     retry: retryReopening,
     startNewRule: startNewRuleFromEdit,
     newerVersion,
@@ -1514,10 +1515,14 @@ function CreateFlowLayoutContent({
   }> = [
     reopenedStatus === "failed" || reopenedStatus === "loggedOut"
       ? {
-          key: `reopenRule-${reopenedStatus}`,
+          key: `reopenRule-${isSaveStopped ? "save" : reopenedStatus}`,
           status: "danger" as const,
-          title: create.draftHydration.ruleNotLoadedTitle,
-          description: create.draftHydration.ruleNotLoadedDescription,
+          title: isSaveStopped
+            ? create.topNav.draftSaveBannerTitle
+            : create.draftHydration.ruleNotLoadedTitle,
+          description: isSaveStopped
+            ? create.topNav.draftSaveBannerDescription
+            : create.draftHydration.ruleNotLoadedDescription,
           ...(reopenedStatus === "failed"
             ? {
                 actionLabel: create.draftHydration.loadFailedRetry,
