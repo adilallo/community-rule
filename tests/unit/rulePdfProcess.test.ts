@@ -120,6 +120,7 @@ afterEach(() => {
   stand.args = null;
   PDF_LIMITS.pdfMs = pdfMs;
   vi.unstubAllEnvs();
+  vi.restoreAllMocks();
   for (const child of started) child.kill("SIGKILL");
 });
 
@@ -141,14 +142,25 @@ describe("a PDF from its own process", () => {
     ]);
     // Without its own database client: it has no address to use it with.
     expect(await readFile(outfile, "utf8")).not.toContain("@prisma/client");
-    await symlink(
-      path.resolve("node_modules"),
-      path.join(folder, "node_modules"),
-    );
-    stand.args = [outfile];
+    for (const name of ["node_modules", "public"])
+      await symlink(path.resolve(name), path.join(folder, name));
+    vi.spyOn(process, "cwd").mockReturnValue(folder);
     const fromBundle = withoutTime(await makeRulePdfInOwnProcess(input));
+    expect(started[1]!.spawnargs.slice(1)).toEqual([BUNDLE]);
     expect(fromBundle === fromScript).toBe(true);
   }, 60_000);
+
+  it.each(["", ".next/standalone"])(
+    "comes from the script in a production build without the bundle: ./%s",
+    async (place) => {
+      vi.stubEnv("NODE_ENV", "production");
+      vi.spyOn(process, "cwd").mockReturnValue(path.resolve(place));
+      const pdf = Buffer.from(await makeRulePdfInOwnProcess(input));
+      expect(pdf.subarray(0, 5).toString()).toBe("%PDF-");
+      expect(started[0]!.spawnargs).toContain("scripts/make-rule-pdf.ts");
+    },
+    20_000,
+  );
 
   it("gets none of the app's settings but those for memory", async () => {
     vi.stubEnv("SESSION_SECRET", "not for a PDF");
@@ -222,6 +234,15 @@ describe("a PDF process that fails", () => {
   it("fails when it cannot start", async () => {
     stand.command = path.join(folder, "missing");
     await expect(makeRulePdfInOwnProcess(input)).rejects.toThrow("ENOENT");
+  });
+
+  it("fails when there is neither the bundle nor the script", async () => {
+    const empty = await mkdtemp(path.join(folder, "empty-"));
+    vi.stubEnv("NODE_ENV", "production");
+    vi.spyOn(process, "cwd").mockReturnValue(empty);
+    await expect(makeRulePdfInOwnProcess(input)).rejects.toThrow(
+      /^The PDF process ended with 1 Error/,
+    );
   });
 
   it("is ended at the limit, and has ended when that is known", async () => {

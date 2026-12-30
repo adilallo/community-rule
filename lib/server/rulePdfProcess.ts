@@ -1,13 +1,25 @@
 import { spawn } from "node:child_process";
+import { existsSync } from "node:fs";
 import os from "node:os";
+import path from "node:path";
 import { PDF_LIMITS } from "./onePdfAtATime";
 import type { RulePdfInput } from "./rulePdf";
 
-/** The image has the bundle and no TypeScript. Both start from the app's folder. */
-const script = () =>
-  process.env.NODE_ENV === "production"
-    ? ["make-rule-pdf.bundle.cjs"]
-    : ["--import", "tsx", "scripts/make-rule-pdf.ts"];
+const BUNDLE = "make-rule-pdf.bundle.cjs";
+const STANDALONE = path.join(path.sep, ".next", "standalone");
+
+/**
+ * Only the image has the bundle, and it has no TypeScript. Everywhere else the
+ * app runs in a checkout, or in the standalone build inside one.
+ */
+function script(): { cwd: string; args: string[] } {
+  const cwd = process.cwd();
+  if (existsSync(path.join(cwd, BUNDLE))) return { cwd, args: [BUNDLE] };
+  return {
+    cwd: cwd.endsWith(STANDALONE) ? cwd.slice(0, -STANDALONE.length) : cwd,
+    args: ["--import", "tsx", "scripts/make-rule-pdf.ts"],
+  };
+}
 
 /** An error's own words can quote the Rule, so only its kind and place are kept. */
 function crash(stderr: string): string {
@@ -33,7 +45,9 @@ export function makeRulePdfInOwnProcess(
   signal?: AbortSignal,
 ): Promise<Uint8Array<ArrayBuffer>> {
   return new Promise((resolve, reject) => {
-    const child = spawn(process.execPath, script(), {
+    const { cwd, args } = script();
+    const child = spawn(process.execPath, args, {
+      cwd,
       // Nothing else of the app's: this process needs no secrets.
       env: {
         NODE_ENV: process.env.NODE_ENV,
