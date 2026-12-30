@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render as renderBare, waitFor, within } from "@testing-library/react";
+import { useSearchParams, type ReadonlyURLSearchParams } from "next/navigation";
 import { renderToString } from "react-dom/server";
 import { useEffect, type ReactElement } from "react";
 import userEvent from "@testing-library/user-event";
@@ -12,6 +13,7 @@ import {
   useCreateFlow,
 } from "../../app/(app)/create/context/CreateFlowContext";
 import { MessagesProvider } from "../../app/contexts/MessagesContext";
+import { fetchRuleStakeholders } from "../../lib/create/api";
 import messages from "../../messages/en/index";
 import type { CreateFlowState } from "../../app/(app)/create/types";
 
@@ -19,6 +21,7 @@ vi.mock("../../lib/create/api", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../../lib/create/api")>();
   return {
     ...actual,
+    fetchRuleStakeholders: vi.fn(async () => []),
     fetchAuthSession: vi.fn(async () => ({
       user: { id: "u1", email: "maya@example.org" },
     })),
@@ -40,6 +43,7 @@ function SeedCreateFlow({ patch }: { patch: Partial<CreateFlowState> }) {
 }
 
 const SEED_ONE_PERSON = { stakeholderEmails: ["rosa@example.org"] };
+const SEED_RULE_ON_LIST = { editingPublishedRuleId: "rule-1" };
 const LONG_MESSAGE = { inviteMessage: "a".repeat(499) };
 const SEED_RULE: Partial<CreateFlowState> = {
   title: "Riverside Food Shelf",
@@ -494,6 +498,40 @@ describe("ConfirmStakeholdersScreen", () => {
       30,
     );
     expect(screen.queryByRole("button", { name: /show/i })).toBeNull();
+  });
+
+  it("lists You and an invitation to the same address apart", async () => {
+    vi.mocked(fetchRuleStakeholders).mockResolvedValueOnce([
+      {
+        id: "s1",
+        email: "maya@example.org",
+        invitedAt: "2026-12-01T10:00:00.000Z",
+        acceptedAt: "2026-12-01T11:00:00.000Z",
+        status: "accepted",
+      },
+    ]);
+    vi.mocked(useSearchParams).mockReturnValue(
+      new URLSearchParams("manageStakeholders=1") as ReadonlyURLSearchParams,
+    );
+    const errors = vi.spyOn(console, "error");
+    render(
+      <>
+        <SeedCreateFlow patch={SEED_RULE_ON_LIST} />
+        <ConfirmStakeholdersScreen />
+      </>,
+    );
+
+    await waitFor(() =>
+      expect(screen.getAllByText("maya@example.org")).toHaveLength(2),
+    );
+    expect(
+      screen.getAllByRole("button", { name: /Remove maya@example.org/i }),
+    ).toHaveLength(1);
+    expect(errors).not.toHaveBeenCalled();
+    errors.mockRestore();
+    vi.mocked(useSearchParams).mockImplementation(
+      () => new URLSearchParams() as ReadonlyURLSearchParams,
+    );
   });
 
   it("says a message is too long before it stops taking more", async () => {

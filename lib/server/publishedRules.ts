@@ -365,6 +365,8 @@ export async function listStakeholderRulesForUser(
   try {
     const rows = await prisma.ruleStakeholder.findMany({
       where: { userId },
+      // Invited again at a new address, an account has two rows on one Rule.
+      distinct: ["ruleId"],
       take: clamped,
       orderBy: [{ rule: { updatedAt: "desc" } }, { id: "asc" }],
       select: {

@@ -64,6 +64,7 @@ export const POST = apiRoute<RouteContext>(
       select: {
         id: true,
         email: true,
+        userId: true,
         inviteTokenHash: true,
         inviteExpiresAt: true,
         invitedAt: true,
@@ -86,7 +87,8 @@ export const POST = apiRoute<RouteContext>(
     if (row.rule.userId !== user.id) {
       return refuseRuleRequest(row.rule, user);
     }
-    if (row.acceptedAt) {
+    const status = inviteStatus(row);
+    if (status === "accepted") {
       return errorJson(
         "validation_error",
         "This person already accepted the invitation",
@@ -94,7 +96,7 @@ export const POST = apiRoute<RouteContext>(
       );
     }
 
-    if (inviteStatus(row) === "sending") {
+    if (status === "sending") {
       return conflict(STILL_SENDING_MESSAGE);
     }
 
@@ -126,6 +128,7 @@ export const POST = apiRoute<RouteContext>(
         tx.ruleStakeholder.updateMany({
           where: {
             id: row.id,
+            userId: null,
             acceptedAt: null,
             OR: [
               { sendingAt: null },

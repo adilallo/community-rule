@@ -255,6 +255,29 @@ describe("getReadablePublishedRule", () => {
     expect(resolved?.viewerIsInvited).toBe(false);
   });
 
+  it.each([
+    ["the account", { id: "reader-1", email: "new@example.org" }, true],
+    ["another account", { id: "reader-2", email: "reader@example.org" }, false],
+  ])(
+    "matches an accepted invitation by its account: %s",
+    async (_name, user, opens) => {
+      isDatabaseConfiguredMock.mockReturnValue(true);
+      findUniqueMock.mockResolvedValueOnce(
+        row({
+          stakeholders: [{ email: "reader@example.org", userId: "reader-1" }],
+        }),
+      );
+      const resolved = await getReadablePublishedRule({
+        idOrSlug: "owned-1",
+        user: user as never,
+        viaShareSlug: false,
+        requestPath: "/rules/owned-1",
+      });
+      expect(resolved !== null).toBe(opens);
+      expect(resolved?.viewerIsInvited ?? false).toBe(opens);
+    },
+  );
+
   it("lets the owner read a private Rule by id", async () => {
     isDatabaseConfiguredMock.mockReturnValue(true);
     findUniqueMock.mockResolvedValueOnce(row());
@@ -493,6 +516,7 @@ describe("listProfileRulesForUser", () => {
     expect(stakeholderFindManyMock).toHaveBeenCalledWith(
       expect.objectContaining({
         where: { userId: "user-1" },
+        distinct: ["ruleId"],
       }),
     );
     expect(listed).toEqual([

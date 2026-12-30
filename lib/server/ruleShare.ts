@@ -130,13 +130,21 @@ export async function getOwnedRuleShareSettings(opts: {
   )
     .trim()
     .toLowerCase();
+  const ownerId = row.userId ?? opts.user.id;
   const readers: SharePerson[] = row.stakeholders
     .map((s) => ({
       id: s.id,
       email: s.email.trim().toLowerCase(),
+      userId: s.userId,
       status: inviteStatus(s),
     }))
-    .filter((s) => s.email.length > 0 && s.email !== ownerEmail)
+    // Only the owner's own row stays out. Any other one takes up its address,
+    // so the owner has to see it to take it off.
+    .filter(
+      (s) =>
+        s.email.length > 0 &&
+        (s.email !== ownerEmail || (s.userId !== null && s.userId !== ownerId)),
+    )
     .map((s) => ({
       id: s.id,
       email: s.email,

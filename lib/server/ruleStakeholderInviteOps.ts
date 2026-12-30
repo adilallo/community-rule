@@ -47,6 +47,7 @@ export async function createRuleStakeholderInviteAndSendMail(opts: {
           const cleared = await tx.ruleStakeholder.deleteMany({
             where: {
               id: opts.replacesUnsentId,
+              userId: null,
               acceptedAt: null,
               sendingAt: { lt: sendingStoppedBefore() },
             },

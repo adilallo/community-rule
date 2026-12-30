@@ -44,11 +44,8 @@ export async function ruleReadAccess(
   user: SessionUser | null,
   viaShareSlug = false,
 ): Promise<PublishedRuleReadAccess> {
-  // A Rule being deleted is open to whoever still gets its PDF, and an
-  // accepted invitation is its account's alone. See `copyAddress`.
-  const openByAddress = row.stakeholders.filter(
-    (s) => row.deletingSince == null || s.userId === null,
-  );
+  // An accepted invitation is its account's alone. See `copyAddress`.
+  const openByAddress = row.stakeholders.filter((s) => s.userId === null);
   return {
     visibility: row.visibility,
     viaShareSlug,
