@@ -231,14 +231,26 @@ export async function requestMagicLink(
   );
 }
 
-export async function logout(): Promise<{ ok: true } | { ok: false }> {
-  forgetKeptShare();
+/**
+ * `userId` is the account the page shows. Without it, whoever is logged in is
+ * logged out. With it, what Share kept stays until the caller knows that the
+ * login has ended.
+ */
+export async function logout(
+  userId?: string,
+): Promise<{ ok: true } | { ok: false; isOtherAccount?: boolean }> {
+  if (!userId) forgetKeptShare();
   try {
     const res = await fetch("/api/auth/logout", {
       method: "POST",
       credentials: "include",
+      headers: shownAccountHeaders(userId),
     });
-    return res.ok ? { ok: true } : { ok: false };
+    if (res.ok) return { ok: true };
+    return {
+      ok: false,
+      isOtherAccount: namesOtherAccount(await safeParseJsonResponse(res)),
+    };
   } catch {
     return { ok: false };
   }

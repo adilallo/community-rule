@@ -159,6 +159,12 @@ describe("what Share keeps for a login", () => {
     expect(localStorage).toHaveLength(0);
   });
 
+  it("stays while Log out names an account, until the caller forgets it", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("offline")));
+    await logout("u1");
+    expect(localStorage.getItem(KEY)).not.toBeNull();
+  });
+
   it("is deleted with the account", () => {
     clearBrowserRuleData();
     expect(localStorage.getItem(KEY)).toBeNull();

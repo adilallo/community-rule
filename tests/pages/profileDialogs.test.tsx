@@ -19,9 +19,14 @@ import messages from "../../messages/en/index";
 import ProfilePageClient from "../../app/(app)/profile/ProfilePageClient";
 import {
   draftStorage,
+  lastAccountId,
+  nextCopy,
   ownCopy,
+  rememberLastAccount,
   withDraftCopy,
 } from "../../lib/create/draftAccount";
+import { keepShare, takeKeptShare } from "../../lib/create/keptShare";
+import { CREATE_FLOW_LAST_PUBLISHED_KEY } from "../../lib/create/lastPublishedRule";
 
 const router = vi.hoisted(() => ({
   push: vi.fn(),
@@ -1034,6 +1039,117 @@ describe("Profile applies only to the account it shows", () => {
       expect(shownAccounts(CLAIMS)).toEqual([OWNER.id]);
     },
   );
+
+  describe("on Log out", () => {
+    const LOG_OUT = "POST /api/auth/logout";
+    const DRAFT_KEY = "create-flow-anonymous";
+    const nobody = () => ({ body: { user: null } });
+    const lost = () => Promise.reject<Response>(new TypeError("offline"));
+
+    const every = {
+      [DRAFT_KEY]: "Fern Street",
+      [DRAFT_KEY + ownCopy(OWNER.id)]: "Mill Lane",
+      [DRAFT_KEY + ownCopy(other.user.id)]: "Pine Row",
+    };
+
+    /** Both accounts have a draft here, and one was made with nobody logged in. */
+    async function openWithBothDrafts(shareOwner = OWNER.email) {
+      const user = await openProfile();
+      for (const [key, title] of Object.entries(every)) {
+        localStorage.setItem(key, JSON.stringify({ title }));
+      }
+      keepShare(RULE.id, shareOwner, {
+        invite: "sam@example.org",
+        question: null,
+        communityAgreed: true,
+        removing: null,
+      });
+      sessionStorage.setItem(CREATE_FLOW_LAST_PUBLISHED_KEY, "{}");
+      return user;
+    }
+
+    const draftsLeft = () =>
+      Object.fromEntries(
+        Object.keys(localStorage)
+          .filter((key) => key.startsWith(DRAFT_KEY))
+          .map((key) => [key, JSON.parse(localStorage.getItem(key)!).title]),
+      );
+    const logOut = (user: Awaited<ReturnType<typeof openProfile>>) =>
+      user.click(screen.getByRole("button", { name: copy.optionLogout }));
+
+    it("clears its own drafts and leaves the other account's", async () => {
+      replies[LOG_OUT] = () => ({ body: { ok: true } });
+      const user = await openWithBothDrafts();
+      await logOut(user);
+
+      await screen.findByText(copy.signInPrompt);
+      expect(shownAccounts(LOG_OUT)).toEqual([OWNER.id]);
+      expect(draftsLeft()).toEqual({
+        [DRAFT_KEY + ownCopy(other.user.id)]: "Pine Row",
+      });
+      expect(lastAccountId()).toBeNull();
+      expect(takeKeptShare(RULE.id, OWNER.email)).toBeNull();
+      expect(sessionStorage.getItem(CREATE_FLOW_LAST_PUBLISHED_KEY)).toBeNull();
+    });
+
+    it.each([
+      ["is refused", () => refused],
+      ["has no answer", lost],
+    ])("shows the other account when it %s", async (_how, answer) => {
+      const user = await openWithBothDrafts(other.user.email);
+      otherLogsIn();
+      replies[LOG_OUT] = answer;
+      await logOut(user);
+
+      await expectOtherAccountShown(copy.accountOther);
+      expect(shownAccounts(LOG_OUT)).toEqual([OWNER.id]);
+      // The one made with nobody logged in goes on in the account that logs in.
+      expect(draftsLeft()).toEqual({
+        [DRAFT_KEY + ownCopy(OWNER.id)]: "Mill Lane",
+        [DRAFT_KEY + ownCopy(other.user.id)]: "Pine Row",
+        [DRAFT_KEY + nextCopy(other.user.id)]: "Fern Street",
+      });
+      expect(lastAccountId()).toBe(other.user.id);
+      expect(takeKeptShare(RULE.id, other.user.email)).not.toBeNull();
+    });
+
+    it.each([
+      ["has no answer", lost],
+      ["is answered", () => ({ body: { ok: true } })],
+    ])(
+      "keeps every draft when it %s and another account was here last",
+      async (_how, answer) => {
+        const user = await openWithBothDrafts(other.user.email);
+        rememberLastAccount(other.user);
+        replies["GET /api/auth/session"] = nobody;
+        replies[LOG_OUT] = answer;
+        await logOut(user);
+
+        await screen.findByText(copy.signInPrompt);
+        expect(draftsLeft()).toEqual(every);
+        expect(lastAccountId()).toBe(other.user.id);
+        expect(takeKeptShare(RULE.id, other.user.email)).not.toBeNull();
+        expect(
+          sessionStorage.getItem(CREATE_FLOW_LAST_PUBLISHED_KEY),
+        ).toBeNull();
+      },
+    );
+
+    it.each([
+      ["the same account is still logged in", { body: { user: OWNER } }],
+      ["the login cannot be read", failed],
+    ])("says it failed when %s", async (_who, session) => {
+      const user = await openWithBothDrafts();
+      replies["GET /api/auth/session"] = () => session;
+      replies[LOG_OUT] = lost;
+      await logOut(user);
+
+      expect(await screen.findByText(copy.actionError)).toBeInTheDocument();
+      expect(screen.getAllByText(RULE.title)).not.toHaveLength(0);
+      expect(draftsLeft()).toEqual(every);
+      expect(takeKeptShare(RULE.id, OWNER.email)).not.toBeNull();
+    });
+  });
 
   it("deletes a draft without an answer by the version on its card", async () => {
     replies[READ_DRAFT] = () => ({

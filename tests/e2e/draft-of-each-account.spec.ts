@@ -177,3 +177,34 @@ test("a tab that comes back to Create shows the draft of the account logged in n
   await page.goto(NAME_STEP, { waitUntil: "networkidle" });
   await expect(nameBox(page)).toHaveValue(GARDEN);
 });
+
+test("Log out applies only to the account the page shows", async ({
+  page,
+  context,
+}) => {
+  await logIn(page, emailOf("maya"));
+  await putDraft(page, { title: GARDEN });
+  await page.goto("/profile", { waitUntil: "networkidle" });
+  await settle(page);
+  const maya = await context.cookies();
+
+  const ben = await context.newPage();
+  await logIn(ben, emailOf("ben"));
+  await putDraft(ben, { title: TENANTS });
+
+  await page.getByRole("button", { name: profile.optionLogout }).click();
+  await expect(page.getByText(profile.accountOther)).toBeVisible();
+  await settle(page);
+
+  await ben.goto(NAME_STEP, { waitUntil: "networkidle" });
+  await expect(nameBox(ben)).toHaveValue(TENANTS);
+  await ben.goto("/profile", { waitUntil: "networkidle" });
+  await expect(
+    ben.getByRole("button", { name: profile.optionLogout }),
+  ).toBeVisible();
+  await ben.close();
+
+  await context.addCookies(maya);
+  await page.goto(NAME_STEP, { waitUntil: "networkidle" });
+  await expect(nameBox(page)).toHaveValue(GARDEN);
+});

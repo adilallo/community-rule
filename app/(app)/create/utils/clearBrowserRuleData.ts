@@ -36,13 +36,23 @@ export function clearBrowserRuleData(
   }
   own.forEach(forgetLogoDraft);
   forgetLastAccount();
-  clearLastPublishedRule();
-  clearPendingKeepRuleLogin();
   forgetKeptShare();
+  clearTabRuleData();
   if (typeof window === "undefined") return;
   try {
     window.localStorage.removeItem(LEGACY_LIVE_KEY);
     window.localStorage.removeItem(LEGACY_DRAFT_KEY);
+  } catch {
+    // ignore
+  }
+}
+
+/** Only what this tab holds. Drafts and what Share kept are the whole browser's. */
+export function clearTabRuleData(): void {
+  clearLastPublishedRule();
+  clearPendingKeepRuleLogin();
+  if (typeof window === "undefined") return;
+  try {
     window.sessionStorage.removeItem(LAST_LOGIN_EMAIL_KEY);
   } catch {
     // ignore
