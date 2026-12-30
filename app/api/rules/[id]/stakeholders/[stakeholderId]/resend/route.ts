@@ -8,9 +8,9 @@ import { hashSessionToken, newSessionToken } from "../../../../../../../lib/serv
 import {
   inviteStatus,
   sendMarkedInvite,
-  sendingStoppedBefore,
   whileMarkedSending,
 } from "../../../../../../../lib/server/inviteSending";
+import { sendingStoppedBefore } from "../../../../../../../lib/server/inviteSendingTime";
 import { apiRoute } from "../../../../../../../lib/server/apiRoute";
 import { logRouteError } from "../../../../../../../lib/server/requestId";
 import { stakeholderInviteVerifyUrl } from "../../../../../../../lib/server/ruleStakeholderInviteOps";

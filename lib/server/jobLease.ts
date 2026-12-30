@@ -46,7 +46,8 @@ export async function endLease(
   name: string,
   holder: string,
 ): Promise<void> {
+  // Cut, because the column would round it, up to a moment that is yet to come.
   await db.$executeRaw`
-    UPDATE "JobLease" SET "endsAt" = now()
+    UPDATE "JobLease" SET "endsAt" = date_trunc('milliseconds', now())
     WHERE "name" = ${name} AND "holder" = ${holder}`;
 }

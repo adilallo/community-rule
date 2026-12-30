@@ -1,5 +1,5 @@
 import type { Prisma } from "@prisma/client";
-import { sendingStoppedBefore } from "./inviteSending";
+import { sendingStoppedBefore } from "./inviteSendingTime";
 
 export const INVITED_ROW_SELECT = {
   id: true,

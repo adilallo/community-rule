@@ -52,6 +52,7 @@ const tx = {
     return sql.includes('FROM "User"') ? [owner] : [];
   },
   ruleStakeholder: { findMany: async () => [], deleteMany: async () => {} },
+  deletedRuleInvite: { createMany: async () => {} },
   upload: {
     deleteMany: async ({ where }: { where: { id: { in: string[] } } }) =>
       void steps.push(`rows ${where.id.in}`),

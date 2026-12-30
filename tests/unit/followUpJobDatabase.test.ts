@@ -1,11 +1,10 @@
-import { type ChildProcess, execFile, spawn } from "node:child_process";
+import { type ChildProcess, spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { once } from "node:events";
-import { mkdtemp, readFile, rm, symlink } from "node:fs/promises";
+import { mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import net, { type AddressInfo, type Socket } from "node:net";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { promisify } from "node:util";
 import { PrismaClient } from "@prisma/client";
 import {
   afterAll,
@@ -17,33 +16,40 @@ import {
   it,
   vi,
 } from "vitest";
+import { buildAsInTheImage } from "../utils/imageBundle";
 import { holdPdfLock, untilPdfLockIsWaitedFor } from "../utils/pdfLock";
 import { onThrowawayDatabase } from "../utils/throwawayDatabase";
 
 const databaseUrl = process.env.TEST_DATABASE_URL?.trim() ?? "";
 const DAY_MS = 24 * 60 * 60 * 1000;
 const BUNDLE = "follow-up-mail.bundle.cjs";
+const PDF_BUNDLE = "make-rule-pdf.bundle.cjs";
+const WORDS = "Maya keeps the shed key";
 const PRINT_MAIL_ON = { RULE_FOLLOW_UP_ENABLED: "true" };
 
-/** The command of the Dockerfile, so a test sees what the image runs. */
-async function buildAsInTheImage(folder: string): Promise<void> {
-  const dockerfile = await readFile("Dockerfile", "utf8");
-  const [, command] =
-    /^RUN (\S*esbuild scripts\/send-rule-follow-up\.ts(?:.*\\\n)*.*)$/m.exec(
-      dockerfile,
-    )!;
-  expect(command).toContain(`--outfile=${BUNDLE}`);
-  await promisify(execFile)("sh", [
-    "-c",
-    command!.replace(
-      `--outfile=${BUNDLE}`,
-      `--outfile="${path.join(folder, BUNDLE)}"`,
-    ),
-  ]);
-}
+/** Takes seconds to make a PDF of. */
+const LONG_DOCUMENT = {
+  sections: [
+    {
+      categoryName: "Values",
+      entries: [
+        { title: "Tools", body: "We share our tools. ".repeat(20_000) },
+      ],
+    },
+  ],
+};
+
+const isGone = (pid: number) => {
+  try {
+    process.kill(pid, 0);
+    return false;
+  } catch {
+    return true;
+  }
+};
 
 /**
- * The hourly job as the server runs it: the bundle, a mail server and Postgres.
+ * The hourly job as the server runs it: the bundles, a mail server and Postgres.
  * Empties the Rules that are being deleted, their PDFs and the leases, and
  * mails every print follow-up that is due to a server inside this test.
  * Skipped unless TEST_DATABASE_URL is set (docs/testing-guide.md).
@@ -51,6 +57,7 @@ async function buildAsInTheImage(folder: string): Promise<void> {
 describe.skipIf(databaseUrl === "")("The hourly job on Postgres", () => {
   let prisma: PrismaClient;
   let folder: string;
+  let pdfBundle: string;
   let run: string;
   let owner: string;
   let mailServer: net.Server;
@@ -112,7 +119,7 @@ describe.skipIf(databaseUrl === "")("The hourly job on Postgres", () => {
   }
 
   /** A deleted Rule somebody waits for, and one whose print mail is due. */
-  async function twoRules({ document }: { document?: { sections: [] } }) {
+  async function twoRules({ document }: { document?: { sections: object[] } }) {
     const since = new Date(Date.now() - 60_000);
     const waiting = await prisma.publishedRule.create({
       data: {
@@ -187,7 +194,11 @@ describe.skipIf(databaseUrl === "")("The hourly job on Postgres", () => {
   beforeAll(async () => {
     prisma = new PrismaClient({ datasourceUrl: databaseUrl, log: [] });
     folder = await mkdtemp(path.join(tmpdir(), "hourly-job-"));
-    await buildAsInTheImage(folder);
+    await buildAsInTheImage("scripts/send-rule-follow-up.ts", BUNDLE, folder);
+    pdfBundle = await readFile(
+      await buildAsInTheImage("scripts/make-rule-pdf.ts", PDF_BUNDLE, folder),
+      "utf8",
+    );
     for (const name of ["node_modules", "public"]) {
       await symlink(path.resolve(name), path.join(folder, name));
     }
@@ -238,6 +249,70 @@ describe.skipIf(databaseUrl === "")("The hourly job on Postgres", () => {
     expect(reportIn(said.text)).toBeNull();
     expect((await printRule()).followUpEmailSentAt).toBeInstanceOf(Date);
   }, 40_000);
+
+  describe("makes the PDF in a process of its own", () => {
+    const useBundle = (code: string) =>
+      writeFile(path.join(folder, PDF_BUNDLE), code);
+
+    afterEach(() => useBundle(pdfBundle));
+
+    it("and counts a try when that one breaks off", async () => {
+      await useBundle(`process.once("message", ({ rule }) => {
+        throw new TypeError("Cannot read " + JSON.stringify(rule));
+      })`);
+      const entries = [{ title: "Keys", body: WORDS }];
+      const id = await twoRules({
+        document: { sections: [{ categoryName: "Values", entries }] },
+      });
+      const { said, ended } = startJob();
+      const [code] = await ended;
+
+      // One failure is none to look at yet.
+      expect(code, said.text).toBe(0);
+      expect(reportIn(said.text)).toMatchObject({
+        pdfsMade: 0,
+        pdfsFailed: 1,
+        kinds: { pdfFailing: { ruleIds: [id] } },
+      });
+      expect(said.text).toContain("The PDF process ended with 1 TypeError");
+      expect(said.text).not.toContain(WORDS);
+      expect(mails.map(({ to }) => to)).toEqual([owner]);
+      const copy = await prisma.deletedRuleCopy.findUniqueOrThrow({
+        where: { ruleId: id },
+      });
+      expect(copy).toMatchObject({ pdf: null, pdfTries: 1 });
+      expect(copy.pdfTryAt!.getTime()).toBeGreaterThan(Date.now());
+    }, 40_000);
+
+    it("and leaves nothing running when it is stopped meanwhile", async () => {
+      const pidFile = path.join(folder, `pid-${run}`);
+      await useBundle(
+        `require("node:fs").writeFileSync(${JSON.stringify(pidFile)}, String(process.pid));
+        ${pdfBundle}`,
+      );
+      const id = await twoRules({ document: LONG_DOCUMENT });
+      const { job, ended } = startJob();
+      const pid = await vi.waitFor(
+        async () => {
+          const written = Number(await readFile(pidFile, "utf8"));
+          expect(written).toBeGreaterThan(0);
+          return written;
+        },
+        { timeout: 20_000, interval: 20 },
+      );
+      expect(isGone(pid)).toBe(false);
+      job.kill("SIGKILL");
+      await ended;
+
+      await vi.waitFor(() => expect(isGone(pid)).toBe(true), 10_000);
+      // Nobody has the line for PDFs any more.
+      await (await holdPdfLock(prisma)).release();
+      expect(
+        await prisma.deletedRuleCopy.findUnique({ where: { ruleId: id } }),
+      ).toMatchObject({ pdf: null, pdfTries: 1 });
+      expect(mails).toEqual([]);
+    }, 60_000);
+  });
 
   it("waits for a PDF the app is making", async () => {
     const id = await twoRules({ document: { sections: [] } });
