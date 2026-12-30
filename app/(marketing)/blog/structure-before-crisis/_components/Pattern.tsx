@@ -11,7 +11,7 @@ import { LEAGUE, NARROW, TITLE } from "./styles";
 /** The contents list links here, and focus moves along with the page. */
 export function ChapterTitle({
   id,
-  className = "text-[84px] max-[375px]:text-[66px] lg:text-[124px] lg2:text-[150px]",
+  className = "text-[84px] max-[375px]:text-[66px] lg:@min-[55em]:text-[124px] lg2:@min-[55em]:text-[150px]",
   children,
 }: {
   id: ChapterId;
@@ -86,7 +86,7 @@ export function PatternText({
 }) {
   return (
     <div
-      className={`grid gap-[0.8em] ${columns ? "lg:grid-cols-2 lg:gap-x-12" : ""} ${className}`}
+      className={`grid gap-[0.8em] ${columns ? "lg:@min-[55em]:grid-cols-2 lg:gap-x-12" : ""} ${className}`}
     >
       {pattern(number).text.map((paragraph) => (
         <p key={paragraph}>{paragraph}</p>

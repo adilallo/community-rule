@@ -16,35 +16,35 @@ export function Contents() {
   return (
     <nav
       aria-label="Patterns"
-      className="mx-auto max-w-[640px] px-5 pb-10 lg:max-w-[1160px] lg:max-lg2:grid lg:max-lg2:grid-cols-3 lg:max-lg2:gap-10 lg:max-lg2:px-10 lg2:absolute lg2:top-6 lg2:left-[776px] lg2:w-[460px] lg2:p-0"
+      className="mx-auto max-w-[640px] px-5 pb-10 lg:max-w-[1160px] lg:@max-[71.1em]:grid lg:@max-[71.1em]:grid-cols-3 lg:@max-[71.1em]:gap-10 lg:@max-[71.1em]:px-10 @min-[71.1em]:absolute @min-[71.1em]:top-6 @min-[71.1em]:left-[776px] @min-[71.1em]:w-[460px] @min-[71.1em]:p-0"
     >
       {CHAPTERS.map(({ id, name, numbers }) => (
         <div key={id}>
           <h2
-            className={`${LEAGUE} pt-5 pb-1.5 text-[30px] leading-none text-[#f0372e] lg2:h-[42px] lg2:pt-0 lg2:pb-1 lg2:text-[36px] lg2:leading-[36px]`}
+            className={`${LEAGUE} pt-5 pb-1.5 text-[30px] leading-none text-[#f0372e] @min-[71.1em]:h-[42px] @min-[71.1em]:pt-0 @min-[71.1em]:pb-1 @min-[71.1em]:text-[36px] @min-[71.1em]:leading-[36px]`}
           >
             <a href={`#${id}`} className={FOCUS}>
               {name}
             </a>
           </h2>
-          <ol className="lg2:mb-3.5">
+          <ol className="@min-[71.1em]:mb-3.5">
             {numbers.map((number) => (
               <li key={number}>
                 <a
                   href={`#${patternId(number)}`}
-                  className={`flex min-h-11 items-center gap-3 lg2:h-[38.5px] lg2:min-h-0 lg2:gap-3.5 ${FOCUS}`}
+                  className={`flex min-h-11 items-center gap-3 @min-[71.1em]:h-[38.5px] @min-[71.1em]:min-h-0 @min-[71.1em]:gap-3.5 ${FOCUS}`}
                 >
                   <Art
                     name={`stitch-${number}`}
-                    className="h-auto w-[70px] lg:hidden"
+                    className="h-auto w-[70px] @max-[18em]:hidden lg:hidden"
                   />
                   <span
-                    className={`${LEAGUE} w-6 text-right text-[21px] leading-none lg2:w-7 lg2:text-[25px] lg2:text-[#f0372e]`}
+                    className={`${LEAGUE} min-w-6 shrink-0 text-right text-[21px] leading-none @min-[71.1em]:min-w-7 @min-[71.1em]:text-[25px] @min-[71.1em]:text-[#f0372e]`}
                   >
                     {number}
                   </span>
                   <span
-                    className={`${TITLE} text-[22px] leading-none tracking-[-0.02em] max-[375px]:text-[19px] lg2:text-[25.5px]`}
+                    className={`${TITLE} text-[22px] leading-none tracking-[-0.02em] max-[375px]:text-[19px] @min-[71.1em]:text-[25.5px]`}
                   >
                     {patternName(number)}
                   </span>
@@ -129,7 +129,7 @@ function netType(
 export function TentNet() {
   return (
     <>
-      <div className="absolute inset-0 max-lg2:hidden">
+      <div className="absolute inset-0 @max-[71.1em]:hidden">
         <Art
           name="net"
           alt="Eighteen pattern pieces laid edge to edge as the net of one tent, each drawn in its own line."
@@ -159,7 +159,7 @@ export function TentNet() {
         </ol>
       </div>
 
-      <div className="mx-auto max-w-[760px] pt-[22px] lg2:hidden">
+      <div className="mx-auto max-w-[760px] pt-[22px] @min-[71.1em]:hidden">
         <div className="relative">
           <Art
             name="net-small"
@@ -180,7 +180,7 @@ export function TentNet() {
             })}
           </div>
         </div>
-        <ol className="mx-auto mt-6 grid max-w-[640px] grid-cols-2 gap-x-3.5 px-5">
+        <ol className="mx-auto mt-6 grid max-w-[640px] grid-cols-2 gap-x-3.5 px-5 @max-[18em]:grid-cols-1">
           {ALL.map((number) => (
             <li key={number}>
               <a
@@ -188,7 +188,7 @@ export function TentNet() {
                 className={`flex min-h-[46px] items-center gap-[9px] ${FOCUS}`}
               >
                 <span
-                  className={`${LEAGUE} w-5 shrink-0 text-right text-[22px] leading-none`}
+                  className={`${LEAGUE} min-w-5 shrink-0 text-right text-[22px] leading-none`}
                 >
                   {number}
                 </span>

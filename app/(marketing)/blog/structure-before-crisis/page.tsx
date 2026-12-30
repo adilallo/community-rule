@@ -31,25 +31,32 @@ const STATEMENT = `${TITLE} text-[29px] leading-[1.02] tracking-[-0.03em] lg:tex
 const BIG = `${TITLE} text-[29px] leading-none tracking-[-0.03em] lg:text-[38px]`;
 
 const CHAPTER_GRID =
-  "pt-11 pb-14 lg:grid lg:items-start lg:gap-10 lg:pb-[76px]";
+  "pt-11 pb-14 lg:@min-[55em]:grid lg:items-start lg:gap-10 lg:pb-[76px]";
 const PAIRS =
-  "lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-12 lg:gap-y-[18px]";
+  "lg:@min-[55em]:grid lg:grid-cols-2 lg:items-start lg:gap-x-12 lg:gap-y-[18px]";
 
-/** Sewn boxes: wide enough at every size to keep the words off the stitches. */
+/**
+ * Sewn boxes: wide enough at every size to keep the words off the stitches.
+ * The cloth stretches with its words, so the room above and below is in em.
+ */
 const SEWN =
-  "relative mx-1.5 mb-3.5 max-w-[620px] px-11 pt-[46px] pb-[50px] max-[375px]:px-9 max-[375px]:pt-11 max-[375px]:pb-[46px] min-[560px]:px-[66px] min-[560px]:pt-[52px] min-[560px]:pb-[54px] md:mx-auto lg:m-0 lg:max-w-none lg:px-[74px] lg:pt-16 lg:pb-[66px]";
+  "relative mx-1.5 mb-3.5 max-w-[620px] px-11 pt-[2.788em] pb-[3.03em] max-[375px]:px-9 max-[375px]:pt-[2.667em] max-[375px]:pb-[2.788em] min-[560px]:px-[66px] min-[560px]:pt-[3.152em] min-[560px]:pb-[3.273em] md:mx-auto lg:@min-[55em]:m-0 lg:max-w-none lg:px-[74px] lg:pt-[3.556em] lg:pb-[3.667em]";
 const CLOTH = "absolute inset-0 size-full max-w-none";
 
 /** 9 and 10 stand side by side, with pictures at one height. */
 const HALF_HEAD =
-  "max-w-[640px] px-5 pt-[52px] pb-2.5 lg:h-[330px] lg:max-w-none lg:pt-16 lg:pr-10 lg:pb-0 lg:pl-[60px]";
+  "max-w-[640px] px-5 pt-[52px] pb-2.5 lg:min-h-[330px] lg:max-w-none lg:pt-16 lg:pr-10 lg:pb-0 lg:pl-[60px]";
 const HALF_TEXT =
   "max-w-[640px] px-5 pt-3.5 pb-11 lg:max-w-none lg:px-[60px] lg:pt-5 lg:pb-[70px]";
 const BESIDE_PICTURE =
   "mx-auto max-w-[640px] px-5 pt-[52px] pb-10 lg:mx-0 lg:max-w-none lg:px-14 lg:pt-[76px] lg:pr-10 lg:pb-14 lg2:pr-[100px]";
 
-/** Lays a section out on the 1280 frame, centered in a wider window. */
-const SCENE = "relative lg2:mx-auto lg2:w-[1280px]";
+/**
+ * Lays a section out on the 1280 frame, centered in a wider window. Its parts
+ * ask for 71.1em, which is 1280 at 18px: a reader who enlarges only the text
+ * gets the flowing layout, because words at fixed places would cover each other.
+ */
+const SCENE = "@container relative lg2:mx-auto lg2:w-[1280px]";
 
 const WAYS_IN = [
   {
@@ -112,11 +119,9 @@ export default function StructureBeforeCrisisPage() {
   return (
     <ZinePage
       number="structure-before-crisis"
-      className={`${oldStandardBold.variable} ${stixTwoText.variable} ${leagueGothic.variable} ${archivoNarrow.variable} bg-[#efece2] font-[family-name:var(--font-stix)] text-[16.5px] leading-[1.5] font-[450] text-[#1f2f5c] lg:text-[18px]`}
+      className={`${oldStandardBold.variable} ${stixTwoText.variable} ${leagueGothic.variable} ${archivoNarrow.variable} bg-[#efece2] font-[family-name:var(--font-stix)] text-[16.5px] leading-[1.5] font-[450] text-[#1f2f5c] wrap-anywhere lg:text-[18px]`}
     >
-      <section
-        className={`${SECTION} ${PINK} h-[700px] md:h-[720px] lg2:h-[760px]`}
-      >
+      <section className={`${SECTION} ${PINK}`}>
         <picture>
           <source
             media="(min-width: 1024px)"
@@ -130,30 +135,34 @@ export default function StructureBeforeCrisisPage() {
             width={2112}
             height={1839}
             fetchPriority="high"
-            className="absolute top-0 left-0 h-[700px] w-auto max-w-none md:top-[-60px] md:h-[900px] lg2:top-0 lg2:left-1/2 lg2:h-auto lg2:w-[max(1920px,100cqw)] lg2:-translate-x-1/2"
+            className="absolute top-0 left-0 h-[700px] min-h-full w-auto max-w-none md:top-[-60px] md:h-[900px] lg2:top-0 lg2:left-1/2 lg2:h-auto lg2:w-[max(1920px,100cqw)] lg2:-translate-x-1/2"
           />
         </picture>
-        <div className="lg2:relative lg2:mx-auto lg2:h-[760px] lg2:w-[1280px]">
-          <Art
-            name="title-piece"
-            first
-            className="absolute top-[18px] left-3.5 h-[306px] w-[372px] max-w-none max-[375px]:h-[250px] max-[375px]:w-[300px] lg2:top-[34px] lg2:left-10 lg2:h-[628px] lg2:w-[760px]"
-          />
+        <div
+          className={`${SCENE} min-h-[700px] pt-[18px] pb-[200px] md:min-h-[720px] lg2:min-h-[760px]`}
+        >
+          <div className="relative ml-3.5 min-h-[306px] w-fit max-w-[calc(100%-28px)] min-w-[372px] pt-11 pb-8 pl-5 max-[375px]:min-h-[250px] max-[375px]:min-w-[300px] @min-[71.1em]:static @min-[71.1em]:min-h-0">
+            <Art
+              name="title-piece"
+              first
+              className="absolute inset-0 size-full max-w-none @min-[71.1em]:inset-auto @min-[71.1em]:top-[34px] @min-[71.1em]:left-10 @min-[71.1em]:h-[628px] @min-[71.1em]:w-[760px]"
+            />
+            <h1
+              className={`${TITLE} relative z-1 text-[69px] leading-[0.86] tracking-[-0.035em] max-[375px]:text-[56px] @min-[71.1em]:absolute @min-[71.1em]:top-[112px] @min-[71.1em]:left-[82px] @min-[71.1em]:text-[146px] @min-[71.1em]:leading-[0.84]`}
+            >
+              Structure <br />
+              Before <br />
+              Crisis
+            </h1>
+          </div>
           <Art
             name="sewing"
             first
             alt="Three women sit on the floor in a heap of canvas and sew by hand."
-            className="absolute right-[-30px] bottom-0 h-auto w-[390px] max-w-none max-[375px]:w-[340px] md:right-0 md:w-[560px] lg2:right-[-10px] lg2:w-[760px]"
+            className="absolute right-[-30px] bottom-0 h-auto w-[390px] max-w-none max-[375px]:w-[340px] md:right-0 md:w-[560px] @min-[71.1em]:right-[-10px] @min-[71.1em]:w-[760px]"
           />
-          <h1
-            className={`${TITLE} absolute top-[62px] left-[34px] text-[69px] leading-[0.86] tracking-[-0.035em] max-[375px]:text-[56px] lg2:top-[112px] lg2:left-[82px] lg2:text-[146px] lg2:leading-[0.84]`}
-          >
-            Structure <br />
-            Before <br />
-            Crisis
-          </h1>
           <p
-            className={`${LEAGUE} ${PINK} absolute top-[338px] left-3.5 w-[290px] px-3 pt-2.5 pb-3 text-[23px] leading-[1.02] max-[375px]:top-[290px] max-[375px]:w-[260px] lg2:top-[60px] lg2:left-[838px] lg2:w-[330px] lg2:px-5 lg2:pt-4 lg2:pb-[18px] lg2:text-[35px]`}
+            className={`${LEAGUE} ${PINK} relative mt-3.5 ml-3.5 w-[290px] px-3 pt-2.5 pb-3 text-[23px] leading-[1.02] max-[375px]:mt-[22px] max-[375px]:w-[260px] @min-[71.1em]:absolute @min-[71.1em]:top-[60px] @min-[71.1em]:left-[838px] @min-[71.1em]:m-0 @min-[71.1em]:w-[330px] @min-[71.1em]:px-5 @min-[71.1em]:pt-4 @min-[71.1em]:pb-[18px] @min-[71.1em]:text-[35px]`}
           >
             A field guide to organizing patterns for mutual aid groups building
             new worlds
@@ -169,7 +178,7 @@ export default function StructureBeforeCrisisPage() {
             className="absolute top-[-70px] left-[-190px] h-[520px] w-auto max-w-none md:top-[-30px] md:left-0 md:h-auto md:w-full"
           />
         </div>
-        <div className="relative mx-auto mt-[-70px] pb-[30px] max-md:max-w-[640px] md:mt-[-110px] lg:mt-[-60px] lg:grid lg:max-w-[1160px] lg:grid-cols-2 lg:items-start lg:gap-x-6 lg:gap-y-4 lg:px-10 lg:pb-[60px]">
+        <div className="relative mx-auto mt-[-70px] pb-[30px] max-md:max-w-[640px] md:mt-[-110px] lg:mt-[-60px] lg:@min-[55em]:grid lg:max-w-[1160px] lg:grid-cols-2 lg:items-start lg:gap-x-6 lg:gap-y-4 lg:px-10 lg:pb-[60px]">
           <div className={SEWN}>
             <Art name="box-1" className={CLOTH} />
             <p className={`${BIG} relative mb-3`}>
@@ -217,33 +226,33 @@ export default function StructureBeforeCrisisPage() {
       </section>
 
       <section className={`${SECTION} ${NAVY}`}>
-        <div className={`${SCENE} lg2:h-[860px]`}>
+        <div className={`${SCENE} lg2:min-h-[860px]`}>
           {/* Grows with the width, or the crop takes away the point of the shears. */}
           <div
-            className={`${NEWSPRINT} relative h-[330px] overflow-hidden md:h-[max(430px,calc(84cqw-215px))] lg2:h-[860px]`}
+            className={`${NEWSPRINT} relative h-[330px] overflow-hidden md:h-[max(430px,calc(84cqw-215px))] @min-[71.1em]:h-[860px]`}
           >
             <Art
               name="shears"
               alt="A cutter leans over a table and cuts dark cloth with long shears."
-              className="absolute top-[-60px] left-[-250px] h-[620px] w-auto max-w-none md:top-[-40px] md:left-[-5%] md:h-auto md:w-[110%] lg2:left-0 lg2:w-[1280px]"
+              className="absolute top-[-60px] left-[-250px] h-[620px] w-auto max-w-none md:top-[-40px] md:left-[-5%] md:h-auto md:w-[110%] @min-[71.1em]:left-0 @min-[71.1em]:w-[1280px]"
             />
           </div>
-          <div className="mx-auto max-w-[640px] px-5 pt-9 pb-11 lg:max-w-[1160px] lg:px-10 lg2:static lg2:max-w-none lg2:p-0">
+          <div className="mx-auto max-w-[640px] px-5 pt-9 pb-11 lg:max-w-[1160px] lg:px-10 @min-[71.1em]:static @min-[71.1em]:max-w-none @min-[71.1em]:p-0">
             <blockquote className={`${TITLE} tracking-[-0.035em]`}>
-              <p className="text-[34px] leading-[1.06] lg:text-[48px] lg2:absolute lg2:top-[262px] lg2:left-12 lg2:w-[230px] lg2:text-[37px] lg2:leading-[42px]">
+              <p className="text-[34px] leading-[1.06] lg:text-[48px] @min-[71.1em]:absolute @min-[71.1em]:top-[262px] @min-[71.1em]:left-12 @min-[71.1em]:w-[230px] @min-[71.1em]:text-[37px] @min-[71.1em]:leading-[42px]">
                 “The rules of decision-making must be open and available to
                 everyone,
               </p>
-              <p className="mt-4 text-[46px] leading-[0.95] lg:text-[76px] lg2:absolute lg2:top-[690px] lg2:left-[268px] lg2:mt-0 lg2:w-[830px] lg2:text-[70px] lg2:leading-[66px]">
+              <p className="mt-4 text-[46px] leading-[0.95] lg:text-[76px] @min-[71.1em]:absolute @min-[71.1em]:top-[690px] @min-[71.1em]:left-[268px] @min-[71.1em]:mt-0 @min-[71.1em]:w-[830px] @min-[71.1em]:text-[70px] @min-[71.1em]:leading-[66px]">
                 and this can happen only if they are formalized.”
               </p>
             </blockquote>
             <p
-              className={`${LEAGUE} pt-5 text-[24px] leading-none lg2:absolute lg2:top-[694px] lg2:left-12 lg2:pt-0 lg2:text-[40px]`}
+              className={`${LEAGUE} pt-5 text-[24px] leading-none @min-[71.1em]:absolute @min-[71.1em]:top-[714px] @min-[71.1em]:left-12 @min-[71.1em]:pt-0 @min-[71.1em]:text-[40px]`}
             >
               Jo Freeman
             </p>
-            <Caption className="pt-[22px] lg2:absolute lg2:top-[790px] lg2:left-[1080px] lg2:w-[170px] lg2:pt-0">
+            <Caption className="pt-[22px] @min-[71.1em]:absolute @min-[71.1em]:top-[790px] @min-[71.1em]:left-[1080px] @min-[71.1em]:w-[170px] @min-[71.1em]:pt-0">
               Cutter’s hands. Jersey Homesteads, Hightstown, New Jersey,
               November 1936.
             </Caption>
@@ -252,16 +261,16 @@ export default function StructureBeforeCrisisPage() {
       </section>
 
       <section className={`${SECTION} ${NEWSPRINT}`}>
-        <div className={`${SCENE} lg2:h-[1010px]`}>
+        <div className={`${SCENE} lg2:min-h-[1010px]`}>
           <Art
             name="key-small"
-            className="h-auto w-full px-3.5 pt-3.5 lg2:hidden"
+            className="h-auto w-full px-3.5 pt-3.5 @min-[71.1em]:hidden"
           />
           <Art
             name="key"
-            className="absolute top-0 left-0 h-[989px] w-[1280px] max-w-none max-lg2:hidden"
+            className="absolute top-0 left-0 h-[989px] w-[1280px] max-w-none @max-[71.1em]:hidden"
           />
-          <div className="relative mx-auto max-w-[640px] px-5 pt-[30px] pb-5 lg:max-lg2:max-w-[1160px] lg:max-lg2:px-10 lg2:absolute lg2:top-[398px] lg2:left-11 lg2:w-[392px] lg2:p-0 lg2:text-[17px] lg2:leading-[1.42]">
+          <div className="relative mx-auto max-w-[640px] px-5 pt-[30px] pb-5 lg:@max-[71.1em]:max-w-[1160px] lg:@max-[71.1em]:px-10 @min-[71.1em]:absolute @min-[71.1em]:top-[398px] @min-[71.1em]:left-11 @min-[71.1em]:w-[392px] @min-[71.1em]:p-0 @min-[71.1em]:text-[17px] @min-[71.1em]:leading-[1.42]">
             <h2
               className={`${LEAGUE} pb-2 text-[30px] leading-none text-[#f0372e]`}
             >
@@ -305,7 +314,7 @@ export default function StructureBeforeCrisisPage() {
             <br />
             Making
           </ChapterTitle>
-          <div className="mt-7 lg:mt-0">
+          <div className="mt-7 lg:@min-[55em]:mt-0">
             <Art
               name="plates"
               alt="Drawing of slotted metal plates bolted into the shape of a dress front."
@@ -337,7 +346,7 @@ export default function StructureBeforeCrisisPage() {
               separate working group beats spending six months trapped in a
               deadlocked meeting.
             </p>
-            <p className={`${STATEMENT} max-lg:mt-6`}>
+            <p className={`${STATEMENT} mt-6 lg:@min-[55em]:mt-0`}>
               Start with good process. Protect your people’s energy. Let the
               work flow.
             </p>
@@ -346,7 +355,7 @@ export default function StructureBeforeCrisisPage() {
       </section>
 
       <section className={`${SECTION} ${NEWSPRINT}`}>
-        <div className="lg:grid lg:grid-cols-[44fr_56fr]">
+        <div className="lg:@min-[55em]:grid lg:grid-cols-[44fr_56fr]">
           <div className="mx-auto max-w-[640px] px-5 pt-[52px] pb-10 lg:mx-0 lg:max-w-none lg:px-14 lg:pt-[76px] lg:pb-14 lg:pl-10 lg2:pl-[100px]">
             <PatternHead number={1} />
             <PatternTitle number={1} />
@@ -359,40 +368,40 @@ export default function StructureBeforeCrisisPage() {
               name="cutter"
               alt="Two people guide a cutting machine through a thick stack of cloth."
             />
-            <div className="absolute top-[99.5%] left-[31.15%] hidden h-[1500px] w-[7px] bg-[#f0372e] lg:block" />
+            <div className="absolute top-[98.8%] left-[31.15%] hidden h-[1500px] w-[7px] bg-[#f0372e] lg:@min-[55em]:block" />
           </div>
         </div>
       </section>
 
       <section className={`${SECTION} ${NAVY} lg2:bg-[#efece2]`}>
-        <div className={`${SCENE} lg2:h-[989px]`}>
+        <div className={`${SCENE} lg2:min-h-[989px]`}>
           <Art
             name="circle"
-            className="absolute top-0 left-0 h-[989px] w-[1280px] max-w-none max-lg2:hidden"
+            className="absolute top-0 left-0 h-[989px] w-[1280px] max-w-none @max-[71.1em]:hidden"
           />
           <div
-            className={`${COLUMN} ${SPACE} lg2:static lg2:max-w-none lg2:p-0`}
+            className={`${COLUMN} ${SPACE} @max-[71.1em]:bg-[#1f2f5c] @min-[71.1em]:static @min-[71.1em]:max-w-none @min-[71.1em]:p-0`}
           >
-            <div className="lg2:hidden">
+            <div className="@min-[71.1em]:hidden">
               <PatternHead number={2} />
             </div>
             <PatternTitle
               number={2}
-              className="mb-[22px] lg:mb-[30px] lg:text-[86px] lg2:absolute lg2:top-[190px] lg2:left-[340px] lg2:mb-0 lg2:w-[600px] lg2:text-center lg2:text-[96px]"
+              className="mb-[22px] lg:mb-[30px] lg:text-[86px] @min-[71.1em]:absolute @min-[71.1em]:top-[190px] @min-[71.1em]:left-[340px] @min-[71.1em]:mb-0 @min-[71.1em]:w-[600px] @min-[71.1em]:text-center @min-[71.1em]:text-[96px]"
             />
             <PatternText
               number={2}
               columns
-              className="lg2:absolute lg2:top-[370px] lg2:left-[318px] lg2:w-[644px] lg2:gap-x-10 lg2:text-[17px] lg2:leading-[1.42]"
+              className="@min-[71.1em]:absolute @min-[71.1em]:top-[370px] @min-[71.1em]:left-[318px] @min-[71.1em]:w-[644px] @min-[71.1em]:gap-x-10 @min-[71.1em]:text-[17px] @min-[71.1em]:leading-[1.42]"
             />
             <PatternPractice
               number={2}
               labelClassName=""
-              className="lg2:absolute lg2:top-[650px] lg2:left-[430px] lg2:mt-0 lg2:w-[420px] lg2:text-[17px] lg2:leading-[1.42] lg2:[&>img]:mb-0 lg2:[&>img]:h-[22px] lg2:[&>img]:w-full"
+              className="@min-[71.1em]:absolute @min-[71.1em]:top-[650px] @min-[71.1em]:left-[430px] @min-[71.1em]:mt-0 @min-[71.1em]:w-[420px] @min-[71.1em]:text-[17px] @min-[71.1em]:leading-[1.42] @min-[71.1em]:[&>img]:mb-0 @min-[71.1em]:[&>img]:h-[22px] @min-[71.1em]:[&>img]:w-full"
             />
             <span
               aria-hidden="true"
-              className={`${LEAGUE} absolute inset-x-0 top-[776px] text-center text-[118px] leading-[0.9] text-[#f0372e] max-lg2:hidden`}
+              className={`${LEAGUE} absolute inset-x-0 top-[776px] text-center text-[118px] leading-[0.9] text-[#f0372e] @max-[71.1em]:hidden`}
             >
               2
             </span>
@@ -418,7 +427,7 @@ export default function StructureBeforeCrisisPage() {
 
       <section className={`${SECTION} ${NAVY}`}>
         <div
-          className={`${COLUMN} ${SPACE} lg:grid lg:grid-cols-[1fr_440px] lg:items-start lg:gap-10 lg2:gap-16`}
+          className={`${COLUMN} ${SPACE} lg:@min-[55em]:grid lg:grid-cols-[1fr_440px] lg:items-start lg:gap-10 lg2:gap-16`}
         >
           <div>
             <PatternHead number={4} />
@@ -426,16 +435,16 @@ export default function StructureBeforeCrisisPage() {
             <PatternText number={4} />
             <PatternPractice number={4} labelClassName="" />
           </div>
-          <div className="mt-[30px] max-w-[360px] lg:mt-0 lg:max-w-[440px]">
+          <div className="mt-[30px] max-w-[max(360px,20em)] lg:@min-[55em]:mt-0 lg:@min-[55em]:max-w-[440px]">
             <div
-              className={`${LEAGUE} mb-2.5 grid grid-cols-3 items-end text-center text-[46px] leading-none lg:text-[76px]`}
+              className={`${LEAGUE} mb-2.5 grid grid-cols-3 items-end text-center text-[46px] leading-none lg:@min-[55em]:text-[76px]`}
             >
-              <p className="text-[25px] leading-none lg:text-[37px]">
+              <p className="text-[25px] leading-none lg:@min-[55em]:text-[37px]">
                 full <br />
                 agreement
               </p>
-              <p>3/4</p>
-              <p>2/3</p>
+              <p className="whitespace-nowrap">3/4</p>
+              <p className="whitespace-nowrap">2/3</p>
             </div>
             <Art
               name="dots"
@@ -448,7 +457,7 @@ export default function StructureBeforeCrisisPage() {
 
       <section className={`${SECTION} ${NAVY}`}>
         <div
-          className={`${COLUMN} ${SPACE} lg:grid lg:grid-cols-[400px_1fr] lg:items-start lg:gap-10 lg2:grid-cols-[480px_1fr] lg2:gap-16`}
+          className={`${COLUMN} ${SPACE} lg:@min-[55em]:grid lg:grid-cols-[400px_1fr] lg:items-start lg:gap-10 lg2:grid-cols-[480px_1fr] lg2:gap-16`}
         >
           <div>
             <PatternHead number={5} />
@@ -460,13 +469,13 @@ export default function StructureBeforeCrisisPage() {
           <Art
             name="arms"
             alt="Drawing of an adjustable garment pattern. Many short slotted arms are joined at pivots."
-            className="mt-[26px] h-auto w-full lg:mt-0"
+            className="mt-[26px] h-auto w-full lg:@min-[55em]:mt-0"
           />
         </div>
       </section>
 
       <section className={`${SECTION} ${NEWSPRINT}`}>
-        <div className="lg:grid lg:grid-cols-[1fr_480px] lg2:grid-cols-[1fr_576px]">
+        <div className="lg:@min-[55em]:grid lg:grid-cols-[1fr_480px] lg2:grid-cols-[1fr_576px]">
           <div className="mx-auto max-w-[640px] px-5 pt-[52px] pb-10 lg:mx-0 lg:max-w-none lg:px-14 lg:pt-[76px] lg:pb-14 lg:pl-10 lg2:pl-[100px]">
             <PatternHead number={6} />
             <PatternTitle number={6} />
@@ -477,7 +486,7 @@ export default function StructureBeforeCrisisPage() {
           <Art
             name="booth"
             alt="A voter’s legs below the curtain of a booth."
-            className="mx-auto mt-2.5 h-auto w-full max-w-[576px] lg:mt-0"
+            className="mx-auto mt-2.5 h-auto w-full max-w-[576px] lg:@min-[55em]:mt-0"
           />
         </div>
       </section>
@@ -486,11 +495,11 @@ export default function StructureBeforeCrisisPage() {
         <div className={`${COLUMN} ${CHAPTER_GRID} lg:grid-cols-[1fr_320px]`}>
           <ChapterTitle
             id="membership"
-            className="text-[min(84px,17cqw)] lg:text-[112px] lg2:text-[136px]"
+            className="text-[min(84px,17cqw)] lg:@min-[55em]:text-[112px] lg2:@min-[55em]:text-[136px]"
           >
             Membership
           </ChapterTitle>
-          <div className="mt-7 lg:mt-0">
+          <div className="mt-7 lg:@min-[55em]:mt-0">
             <Art
               name="pickets"
               alt="Two women in wide hats and long coats wear paper signs that say picket, ladies tailors, strikers."
@@ -510,23 +519,23 @@ export default function StructureBeforeCrisisPage() {
               The membership question hits every group within weeks of
               launching.
             </p>
-            <p className="max-lg:mt-3.5">
+            <p className="mt-3.5 lg:@min-[55em]:mt-0">
               Who can join? How do they get in? What do we expect from each
               other? Groups that dodge these questions pay for it later when
               informal cliques harden into invisible walls.
             </p>
-            <p className="max-lg:mt-3.5">
+            <p className="mt-3.5 lg:@min-[55em]:mt-0">
               Being intentional about boundaries is how you prevent arbitrary
               gatekeeping. Without explicit criteria, membership gets decided by
               whoever shows up the most, whoever talks the loudest, or whoever
               already hangs out with the founders. Informal systems are always
               the hardest to challenge because nobody admits they exist.
             </p>
-            <p className={`${STATEMENT} max-lg:mt-6`}>
+            <p className={`${STATEMENT} mt-6 lg:@min-[55em]:mt-0`}>
               Every pattern comes with a trade-off.
             </p>
           </div>
-          <ul className="mt-3.5 mb-[26px] lg:grid lg:grid-cols-2 lg:gap-x-12 lg:gap-y-2.5">
+          <ul className="mt-3.5 mb-[26px] lg:@min-[55em]:grid lg:grid-cols-2 lg:gap-x-12 lg:gap-y-2.5">
             {WAYS_IN.map(({ name, what }, index) => (
               <li key={name} className="mb-3.5">
                 <Art
@@ -549,7 +558,7 @@ export default function StructureBeforeCrisisPage() {
 
       <section className={`${SECTION} ${PINK}`}>
         <div
-          className={`${COLUMN} ${SPACE} lg:grid lg:grid-cols-[420px_1fr] lg:items-start lg:gap-16`}
+          className={`${COLUMN} ${SPACE} lg:@min-[55em]:grid lg:grid-cols-[420px_1fr] lg:items-start lg:gap-16`}
         >
           <div>
             <PatternHead number={7} className="" />
@@ -560,7 +569,7 @@ export default function StructureBeforeCrisisPage() {
             <PatternText number={7} />
             <PatternPractice number={7} />
           </div>
-          <div className="mt-[30px] lg:mt-0 lg2:mr-[-60px]">
+          <div className="mt-[30px] lg:@min-[55em]:mt-0 lg2:mr-[-60px]">
             <Art
               name="stairs"
               alt="A crowd fills a hall and the staircase above it. Some stand on the steps."
@@ -572,7 +581,7 @@ export default function StructureBeforeCrisisPage() {
 
       <section className={`${SECTION} ${PINK}`}>
         <div
-          className={`${COLUMN} ${SPACE} lg:grid lg:grid-cols-[1fr_400px] lg:items-start lg:gap-10 lg2:grid-cols-[1fr_520px] lg2:gap-16`}
+          className={`${COLUMN} ${SPACE} lg:@min-[55em]:grid lg:grid-cols-[1fr_400px] lg:items-start lg:gap-10 lg2:grid-cols-[1fr_520px] lg2:gap-16`}
         >
           <div>
             <PatternHead number={8} className="" />
@@ -583,12 +592,12 @@ export default function StructureBeforeCrisisPage() {
           <Art
             name="nest"
             alt="Eleven outlines of one shape, each inside the next. The smallest is red."
-            className="mt-[26px] h-auto w-full max-w-[420px] lg:mt-0 lg:max-w-none"
+            className="mt-[26px] h-auto w-full max-w-[420px] lg:@min-[55em]:mt-0 lg:@min-[55em]:max-w-none"
           />
         </div>
       </section>
 
-      <div className="lg:grid lg:grid-cols-2">
+      <div className="lg:@min-[55em]:grid lg:grid-cols-2">
         <section className={`${SECTION} ${PINK}`}>
           <div className={HALF_HEAD}>
             <PatternHead number={9} className="" />
@@ -622,7 +631,7 @@ export default function StructureBeforeCrisisPage() {
       </div>
 
       <section className={`${SECTION} ${NAVY}`}>
-        <div className="lg:grid lg:grid-cols-2">
+        <div className="lg:@min-[55em]:grid lg:grid-cols-2">
           <Art
             name="inspectors"
             alt="Two men and a woman stand in a row in front of a tent wall and look down at their work."
@@ -643,7 +652,7 @@ export default function StructureBeforeCrisisPage() {
             name="hands"
             alt="Two hands hold and stitch a piece of heavy cloth."
           />
-          <div className="max-w-[640px] px-5 pt-9 lg:absolute lg:bottom-[22px] lg:left-[38%] lg:max-w-none lg:p-0 lg:text-[#efece2]">
+          <div className="max-w-[640px] px-5 pt-9 lg:@min-[55em]:absolute lg:@min-[55em]:bottom-[22px] lg:@min-[55em]:left-[38%] lg:@min-[55em]:max-w-none lg:@min-[55em]:p-0 lg:@min-[55em]:text-[#efece2]">
             <PatternTitle
               number={12}
               className="lg:text-[78px] lg2:text-[96px]"
@@ -660,9 +669,9 @@ export default function StructureBeforeCrisisPage() {
 
       <section className={`${SECTION} ${PINK}`}>
         <div
-          className={`${COLUMN} py-14 lg:grid lg:grid-cols-[290px_1fr] lg:gap-16 lg:py-0`}
+          className={`${COLUMN} py-14 lg:@min-[55em]:grid lg:grid-cols-[290px_1fr] lg:gap-16 lg:py-0`}
         >
-          <div className="mb-[30px] h-[300px] overflow-hidden lg:mb-0 lg:h-full lg:min-h-[1120px]">
+          <div className="mb-[30px] h-[300px] overflow-hidden lg:@min-[55em]:mb-0 lg:@min-[55em]:h-full lg:@min-[55em]:min-h-[1120px]">
             <Art
               name="rule"
               alt="Printed measuring chart with inches on both edges and the words Over Skirt Rule, Strait Edge."
@@ -718,7 +727,7 @@ export default function StructureBeforeCrisisPage() {
           className="h-auto w-[960px] max-w-none lg:w-[max(1920px,100cqw)]"
         />
         <div
-          className={`${COLUMN} ${SPACE} lg:grid lg:grid-cols-[440px_1fr] lg:items-start lg:gap-10 lg2:gap-16`}
+          className={`${COLUMN} ${SPACE} lg:@min-[55em]:grid lg:grid-cols-[440px_1fr] lg:items-start lg:gap-10 lg2:gap-16`}
         >
           <div className="grid gap-[0.8em]">
             <p>
@@ -746,7 +755,7 @@ export default function StructureBeforeCrisisPage() {
               the same response as serious harm.
             </p>
           </div>
-          <div className="mt-[30px] lg:mt-0">
+          <div className="mt-[30px] lg:@min-[55em]:mt-0">
             <Art
               name="listening"
               alt="Two women sit at a table. One listens to the other."
@@ -763,7 +772,7 @@ export default function StructureBeforeCrisisPage() {
       </section>
 
       <section className={`${SECTION} ${NEWSPRINT}`}>
-        <div className="lg:grid lg:grid-cols-2">
+        <div className="lg:@min-[55em]:grid lg:grid-cols-2">
           <Art
             name="barn"
             alt="Three men push up one slatted wall of a barn with their arms over their heads."
@@ -780,12 +789,12 @@ export default function StructureBeforeCrisisPage() {
 
       <section className={`${SECTION} ${NEWSPRINT}`}>
         <div
-          className={`${COLUMN} ${SPACE} lg:grid lg:grid-cols-[380px_1fr] lg:items-start lg:gap-10 lg2:grid-cols-[540px_1fr] lg2:gap-16`}
+          className={`${COLUMN} ${SPACE} lg:@min-[55em]:grid lg:grid-cols-[380px_1fr] lg:items-start lg:gap-10 lg2:grid-cols-[540px_1fr] lg2:gap-16`}
         >
           <Art
             name="apart"
             alt="Two pieces of a pattern lie apart with a straight line between them."
-            className="mx-auto mb-[30px] h-auto w-full max-w-[360px] lg:mb-0 lg:max-w-none"
+            className="mx-auto mb-[30px] h-auto w-full max-w-[360px] lg:@min-[55em]:mb-0 lg:@min-[55em]:max-w-none"
           />
           <div>
             <PatternHead number={16} />
@@ -814,7 +823,7 @@ export default function StructureBeforeCrisisPage() {
 
       <section className={`${SECTION} ${NEWSPRINT}`}>
         <div
-          className={`${COLUMN} ${SPACE} grid gap-[52px] lg:grid-cols-2 lg:gap-20`}
+          className={`${COLUMN} ${SPACE} grid gap-[52px] lg:@min-[55em]:grid-cols-2 lg:gap-20`}
         >
           <div>
             <PatternHead number={17} />
@@ -832,23 +841,23 @@ export default function StructureBeforeCrisisPage() {
       </section>
 
       <section className={`${SECTION} ${NAVY}`}>
-        <div className={`${SCENE} lg2:h-[989px]`}>
+        <div className={`${SCENE} lg2:min-h-[989px]`}>
           <TentNet />
-          <div className="mx-auto mt-[30px] grid max-w-[640px] gap-[1em] px-5 pb-[50px] lg:max-lg2:grid-cols-2 lg:max-lg2:gap-x-12 lg:max-lg2:gap-y-[22px] lg2:static lg2:m-0 lg2:block lg2:max-w-none lg2:p-0 lg2:text-[17px] lg2:leading-[1.4]">
-            <p className="lg2:absolute lg2:top-10 lg2:left-11 lg2:w-[262px]">
+          <div className="mx-auto mt-[30px] grid max-w-[640px] gap-[1em] px-5 pb-[50px] lg:@max-[71.1em]:grid-cols-2 lg:@max-[71.1em]:gap-x-12 lg:@max-[71.1em]:gap-y-[22px] @min-[71.1em]:static @min-[71.1em]:m-0 @min-[71.1em]:block @min-[71.1em]:max-w-none @min-[71.1em]:p-0 @min-[71.1em]:text-[17px] @min-[71.1em]:leading-[1.4]">
+            <p className="@min-[71.1em]:absolute @min-[71.1em]:top-10 @min-[71.1em]:left-11 @min-[71.1em]:w-[262px]">
               The patterns in this zine are practical tools for building durable
               collective power.
             </p>
-            <p className="lg2:absolute lg2:top-10 lg2:left-[976px] lg2:w-[262px]">
+            <p className="@min-[71.1em]:absolute @min-[71.1em]:top-10 @min-[71.1em]:left-[976px] @min-[71.1em]:w-[262px]">
               Without conscious structure, our crews either fracture under
               pressure or calcify into unaccountable cliques that burn out
               everyone who cares.
             </p>
-            <p className="lg2:absolute lg2:top-[712px] lg2:left-11 lg2:w-[262px]">
+            <p className="@min-[71.1em]:absolute @min-[71.1em]:top-[712px] @min-[71.1em]:left-11 @min-[71.1em]:w-[262px]">
               Strong, well-structured mutual aid groups do more than patch holes
               left by failing institutions.
             </p>
-            <p className="lg2:absolute lg2:top-[712px] lg2:left-[976px] lg2:w-[262px]">
+            <p className="@min-[71.1em]:absolute @min-[71.1em]:top-[712px] @min-[71.1em]:left-[976px] @min-[71.1em]:w-[262px]">
               They free up our time, protect our joy, and link neighborhoods
               into regional networks that can pool resources, share skills, and
               build a world we actually want to inhabit.
@@ -858,43 +867,46 @@ export default function StructureBeforeCrisisPage() {
       </section>
 
       <section className={`${SECTION} ${PINK}`}>
-        <div className="relative mx-auto max-w-[640px] pt-12 pb-11 lg2:h-[990px] lg2:w-[1216px] lg2:max-w-none lg2:p-0">
+        {/* The small tent is drawn for one size of words. With larger ones it goes, and they follow each other. */}
+        <div className="@container/tent relative mx-auto max-w-[640px] pt-12 pb-11 lg2:min-h-[990px] lg2:w-[1216px] lg2:max-w-none">
           <Art
             name="tent"
-            className="absolute top-8 left-0 h-[928px] w-[1216px] max-w-none max-lg2:hidden"
+            className="absolute top-8 left-0 h-[928px] w-[1216px] max-w-none @max-[67.5em]/tent:hidden"
           />
           <p
-            className={`${TITLE} mx-auto max-w-[390px] px-5 text-[26px] leading-[28px] tracking-[-0.025em] max-[375px]:text-[23px] max-[375px]:leading-[25px] lg2:absolute lg2:top-[218px] lg2:left-[280px] lg2:w-[330px] lg2:max-w-none lg2:p-0 lg2:text-[19.5px] lg2:leading-[23px] lg2:text-[#efece2]`}
+            className={`${TITLE} mx-auto max-w-[390px] px-5 text-[26px] leading-[28px] tracking-[-0.025em] max-[375px]:text-[23px] max-[375px]:leading-[25px] @min-[67.5em]/tent:absolute @min-[67.5em]/tent:top-[218px] @min-[67.5em]/tent:left-[280px] @min-[67.5em]/tent:w-[330px] @min-[67.5em]/tent:max-w-none @min-[67.5em]/tent:p-0 @min-[67.5em]/tent:text-[19.5px] @min-[67.5em]/tent:leading-[23px] @min-[67.5em]/tent:text-[#efece2]`}
           >
             The future we need will not assemble itself by accident. It takes
             deliberate design, steady organization, and the discipline to turn
             good intentions into lasting infrastructure.
           </p>
-          <Art
-            name="tent-small"
-            className="mx-auto mt-5 h-[540px] w-[390px] max-w-none max-[375px]:w-[320px] lg2:hidden"
-          />
-          <p
-            className={`${TITLE} relative mx-auto mt-[-440px] h-[116px] w-[300px] text-center text-[38px] leading-[37px] tracking-[-0.035em] text-[#efece2] max-[375px]:w-[250px] max-[375px]:text-[32px] max-[375px]:leading-[34px] lg2:absolute lg2:top-[212px] lg2:left-[630px] lg2:mt-0 lg2:h-auto lg2:w-[480px] lg2:text-left lg2:text-[67px] lg2:leading-[66px]`}
-          >
-            The time to <br />
-            build is now.
-          </p>
-          <div className="relative mx-auto h-[324px] w-[314px] max-[375px]:w-[252px] lg2:absolute lg2:top-[426px] lg2:left-[112px] lg2:h-auto lg2:w-[486px]">
+          <div className="@container/drawing mx-auto w-[390px] max-[375px]:w-[320px] @min-[67.5em]/tent:contents">
             <Art
-              name="camp"
-              alt="Eight people, women and men, sit around a table. One of them takes notes."
+              name="tent-small"
+              className="mx-auto mt-5 h-[540px] w-[390px] max-w-none max-[375px]:w-[320px] @max-[19em]/drawing:hidden @min-[67.5em]/tent:hidden"
             />
-            <Caption className="mt-2.5 font-medium">
-              Camp council meeting. Farm workers’ community, Yuma, Arizona,
-              March 1942.
-            </Caption>
+            <p
+              className={`${TITLE} relative mx-auto mt-[-440px] h-[116px] w-[300px] text-center text-[38px] leading-[37px] tracking-[-0.035em] text-[#efece2] max-[375px]:w-[250px] max-[375px]:text-[32px] max-[375px]:leading-[34px] @max-[19em]/drawing:mt-8 @max-[19em]/drawing:mb-4 @max-[19em]/drawing:h-auto @max-[19em]/drawing:text-[#1f2f5c] @min-[67.5em]/tent:absolute @min-[67.5em]/tent:top-[212px] @min-[67.5em]/tent:left-[630px] @min-[67.5em]/tent:mt-0 @min-[67.5em]/tent:h-auto @min-[67.5em]/tent:w-[480px] @min-[67.5em]/tent:text-left @min-[67.5em]/tent:text-[67px] @min-[67.5em]/tent:leading-[66px]`}
+            >
+              The time to <br />
+              build is now.
+            </p>
+            <div className="relative mx-auto min-h-[324px] w-[314px] max-[375px]:w-[252px] @min-[67.5em]/tent:absolute @min-[67.5em]/tent:top-[426px] @min-[67.5em]/tent:left-[112px] @min-[67.5em]/tent:min-h-0 @min-[67.5em]/tent:w-[486px]">
+              <Art
+                name="camp"
+                alt="Eight people, women and men, sit around a table. One of them takes notes."
+              />
+              <Caption className="mt-2.5 font-medium">
+                Camp council meeting. Farm workers’ community, Yuma, Arizona,
+                March 1942.
+              </Caption>
+            </div>
           </div>
-          <div className="mx-auto max-w-[430px] px-5 pt-[26px] lg2:absolute lg2:top-[426px] lg2:left-[630px] lg2:w-[440px] lg2:max-w-none lg2:p-0">
+          <div className="mx-auto max-w-[430px] px-5 pt-[26px] @min-[67.5em]/tent:absolute @min-[67.5em]/tent:top-[426px] @min-[67.5em]/tent:left-[630px] @min-[67.5em]/tent:w-[440px] @min-[67.5em]/tent:max-w-none @min-[67.5em]/tent:p-0">
             <Art
               name="mutual-aid-colorado"
               alt="Mutual Aid Colorado"
-              className="mb-[26px] h-auto w-[236px] lg2:mb-5 lg2:w-[180px]"
+              className="mb-[26px] h-auto w-[236px] @min-[67.5em]/tent:mb-5 @min-[67.5em]/tent:w-[180px]"
             />
             <p>
               If you are organizing in Colorado or nearby regions, connect with
