@@ -2,7 +2,8 @@
  * Prune expired sessions, unused login/save-progress/email-change tokens
  * (and any draft they carry), old workshop inquiries, and uploaded files and
  * guest Rules nobody can reach any more. Invitation token hashes are left in
- * place so an expired link can still request a new one.
+ * place so an expired link can still request a new one, until 30 days after
+ * the Rule was deleted.
  *
  * Usage (from repo root):
  *   node --env-file=.env --import tsx scripts/prune-sessions.ts            # global sweep

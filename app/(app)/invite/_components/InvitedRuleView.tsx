@@ -6,6 +6,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   type CSSProperties,
 } from "react";
 import { useRouter } from "next/navigation";
@@ -47,6 +48,8 @@ import {
   RULE_VISIBILITY,
   type RuleVisibility,
 } from "../../../../lib/ruleVisibility";
+
+const subscribeToNothing = () => () => {};
 
 export type InvitedRuleViewProps = {
   ruleId: string;
@@ -105,7 +108,12 @@ export function InvitedRuleView({
     [document],
   );
   const possessive = communityPossessive(title);
-  const lastChanged = formatInviteLastChanged(updatedAt);
+  // The server does not know the reader's time zone, and the first render has to match it.
+  const lastChanged = useSyncExternalStore(
+    subscribeToNothing,
+    () => formatInviteLastChanged(updatedAt),
+    () => formatInviteLastChanged(updatedAt, "UTC"),
+  );
   const makerEmail = isBeingDeleted ? null : (ownerEmail ?? inviterEmail);
   const invitedTitle = inviterEmail
     ? t("bannerTitle").replace("{email}", inviterEmail)

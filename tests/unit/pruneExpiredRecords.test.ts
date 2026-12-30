@@ -15,6 +15,7 @@ function store(counts: {
   emailChangeTokens?: number;
   workshopInquiries?: number;
   deletedRuleCopies?: number;
+  deletedRuleInviteCodes?: number;
 }) {
   const sessionDeleteMany = vi.fn().mockResolvedValue({
     count: counts.sessions ?? 0,
@@ -29,6 +30,9 @@ function store(counts: {
   const workshopDeleteMany = vi.fn().mockResolvedValue({
     count: counts.workshopInquiries ?? 0,
   });
+  const deletedInviteDeleteMany = vi.fn().mockResolvedValue({
+    count: counts.deletedRuleInviteCodes ?? 0,
+  });
   const executeRaw = vi.fn().mockResolvedValue(counts.deletedRuleCopies ?? 0);
   const queryRaw = vi.fn().mockResolvedValue([]);
   const transaction = vi.fn();
@@ -42,6 +46,8 @@ function store(counts: {
       emailChangeToken: { deleteMany: emailChangeDeleteMany },
       ruleStakeholder: { updateMany: inviteUpdateMany },
       workshopInquiry: { deleteMany: workshopDeleteMany },
+      deletedRuleInvite: { deleteMany: deletedInviteDeleteMany },
+      publishedRule: { findMany: vi.fn().mockResolvedValue([]) },
     } as unknown as PruneStore,
     executeRaw,
     queryRaw,
@@ -51,6 +57,7 @@ function store(counts: {
     emailChangeDeleteMany,
     inviteUpdateMany,
     workshopDeleteMany,
+    deletedInviteDeleteMany,
   };
 }
 
@@ -73,6 +80,7 @@ describe("pruneExpiredRecords", () => {
       emailChangeTokens: 1,
       workshopInquiries: 5,
       deletedRuleCopies: 4,
+      deletedRuleInviteCodes: 3,
     });
 
     const result = await pruneExpiredRecords(mocks.db, now, {
@@ -85,6 +93,7 @@ describe("pruneExpiredRecords", () => {
       emailChangeTokens: 1,
       workshopInquiries: 5,
       deletedRuleCopies: 4,
+      deletedRuleInviteCodes: 3,
       unlinkedUploads: 0,
       ownerlessRules: 0,
     });
@@ -139,6 +148,16 @@ describe("pruneExpiredRecords", () => {
       expect(deleteUploadFiles).not.toHaveBeenCalled();
     },
   );
+
+  it("deletes the link code of an invitation to a deleted Rule after 30 days", async () => {
+    const mocks = store({});
+    await pruneExpiredRecords(mocks.db, new Date("2026-11-30T12:00:00.000Z"), {
+      deleteUploadFiles,
+    });
+    expect(mocks.deletedInviteDeleteMany).toHaveBeenCalledWith({
+      where: { deletedAt: { lt: new Date("2026-10-31T12:00:00.000Z") } },
+    });
+  });
 
   it("does not look up tokens by hash or email", async () => {
     const mocks = store({});
