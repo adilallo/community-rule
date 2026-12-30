@@ -1,5 +1,5 @@
 import { useLayoutEffect } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import userEvent from "@testing-library/user-event";
 import "@testing-library/jest-dom/vitest";
 import CreateFlowLayoutClient from "../../app/(app)/create/CreateFlowLayoutClient";
@@ -23,6 +23,7 @@ import {
   uploadCreateFlowFile,
   type UploadWatch,
 } from "../../lib/create/uploadToServer";
+import { DRAFT_KEY, ownCopy } from "../../lib/create/draftAccount";
 import messages from "../../messages/en/index";
 import { act, renderWithProviders, screen, waitFor } from "../utils/test-utils";
 
@@ -225,6 +226,46 @@ describe("a logo that is still being sent on the next step", () => {
     await waitFor(() => expect(draftsMailed()).toHaveLength(1));
     expect(draftsMailed()[0]).not.toContain("api/uploads");
   });
+});
+
+describe("a logo picked before the session has answered", () => {
+  const ana = { id: "account-ana", email: "ana@example.org" };
+  let answerSession: () => Promise<void>;
+
+  beforeEach(() => {
+    window.history.replaceState(null, "", "/create/community-save");
+    vi.mocked(fetch).mockImplementation(async (input) => {
+      if (!String(input).includes("session")) return Response.json({});
+      return new Promise((resolve) => {
+        answerSession = () =>
+          act(async () => resolve(Response.json({ user: ana })));
+      });
+    });
+    renderWithProviders(
+      <CreateFlowLayoutClient>
+        <Probe />
+      </CreateFlowLayoutClient>,
+    );
+  });
+
+  afterEach(() => window.history.replaceState(null, "", "/"));
+
+  it.each(["before", "after"])(
+    "is in the draft of the account when it is stored %s the answer",
+    async (when) => {
+      await pick();
+      if (when === "before") await finish();
+      await answerSession();
+      if (when === "after") await finish();
+      expect(state.communityAvatarUrl).toBe(NEW);
+      await waitFor(() =>
+        expect(localStorage.getItem(DRAFT_KEY + ownCopy(ana.id))).toContain(
+          NEW,
+        ),
+      );
+      expect(localStorage.getItem(DRAFT_KEY)).toBeNull();
+    },
+  );
 });
 
 describe("the logo in Customize", () => {

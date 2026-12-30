@@ -23,6 +23,7 @@ import {
   type PublishedRuleDetailForClient,
 } from "../../lib/create/api";
 import { createFlowStateForEditingPublishedRule } from "../../lib/create/beginEditingPublishedRule";
+import { draftStorage } from "../../lib/create/draftAccount";
 import {
   readLastPublishedRule,
   writeLastPublishedRule,
@@ -159,7 +160,7 @@ async function openPage(change: Partial<CreateFlowState> = {}) {
 const onScreen = (): CreateFlowState =>
   JSON.parse(document.querySelector("output")?.textContent ?? "{}");
 const stored = (): CreateFlowState =>
-  JSON.parse(localStorage.getItem(CREATE_FLOW_ANONYMOUS_KEY) ?? "{}");
+  JSON.parse(draftStorage.getItem(CREATE_FLOW_ANONYMOUS_KEY) ?? "{}");
 /** Newer than any draft this tab has seen, as each write on the site is. */
 let rev = Date.now();
 function store(draft: CreateFlowState) {

@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import completed from "../../messages/en/create/reviewAndComplete/completed.json";
 import topNav from "../../messages/en/create/topNav.json";
+import { browserDraft } from "./helpers";
 
 // Finish copies the empty fields of a card into the Rule too.
 const CARD_WORDS = {
@@ -40,10 +41,6 @@ async function openFinishedRule(page: Page) {
 
 const nameBox = (page: Page) =>
   page.getByRole("textbox", { name: "Community name", exact: true });
-const browserDraft = (page: Page): Promise<Record<string, unknown> | null> =>
-  page.evaluate(() =>
-    JSON.parse(localStorage.getItem("create-flow-anonymous") ?? "null"),
-  );
 
 async function writeDraft(page: Page) {
   await page.goto("/create/community-name", { waitUntil: "networkidle" });

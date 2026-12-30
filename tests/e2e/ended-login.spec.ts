@@ -8,6 +8,7 @@ import confirmStakeholders from "../../messages/en/create/reviewAndComplete/conf
 import login from "../../messages/en/pages/login.json";
 import profile from "../../messages/en/pages/profile.json";
 import { onThrowawayDatabase } from "../utils/throwawayDatabase";
+import { putDraft } from "./helpers";
 
 /**
  * A login that ends while a page is open, one made in another tab, and a Finish
@@ -32,7 +33,6 @@ const prisma = new PrismaClient({
 test.beforeAll(() => onThrowawayDatabase(prisma, databaseUrl, async () => {}));
 test.afterAll(() => prisma.$disconnect());
 
-const DRAFT_KEY = "create-flow-anonymous";
 const DRAFT = {
   communityContext: "We share meals on Sundays.",
   selectedCoreValueIds: ["ecology"],
@@ -105,12 +105,6 @@ async function logInFromDialog(page: Page) {
     .click();
 }
 
-const storeDraft = (page: Page, draft: Record<string, unknown>) =>
-  page.evaluate(([key, value]) => localStorage.setItem(key, value), [
-    DRAFT_KEY,
-    JSON.stringify(draft),
-  ] as const);
-
 const nameBox = (page: Page) =>
   page.getByRole("textbox", { name: "Community name", exact: true });
 
@@ -118,7 +112,7 @@ test("Save and exit asks for a login and comes back to the step with every answe
   page,
 }) => {
   await logIn(page);
-  await storeDraft(page, { ...DRAFT, title: title() });
+  await putDraft(page, { ...DRAFT, title: title() });
   await page.goto("/create/community-name", { waitUntil: "networkidle" });
   await expect(nameBox(page)).toHaveValue(title());
   await nameBox(page).fill(`${title()} West`);
@@ -212,7 +206,7 @@ test("a guest whose Finish got no answer finds the same Rule on the next press",
   page,
 }) => {
   await page.goto("/create/informational", { waitUntil: "networkidle" });
-  await storeDraft(page, { ...DRAFT, title: title() });
+  await putDraft(page, { ...DRAFT, title: title() });
   await page.goto("/create/confirm-stakeholders", { waitUntil: "networkidle" });
   await page.route(
     "**/api/rules",
@@ -240,7 +234,7 @@ test("the finished page knows its owner after a login in another tab", async ({
 }) => {
   user = { id: "", email: `ana-${mark}@example.org` };
   await page.goto("/create/informational", { waitUntil: "networkidle" });
-  await storeDraft(page, { ...DRAFT, title: title() });
+  await putDraft(page, { ...DRAFT, title: title() });
   await page.goto("/create/confirm-stakeholders", { waitUntil: "networkidle" });
   await page
     .getByRole("button", { name: confirmStakeholders.finishWithoutInviting })

@@ -140,19 +140,29 @@ describe("what Share keeps for a login", () => {
   });
 
   it.each([
-    ["nobody is logged in", null, 1],
-    ["its owner is logged in", { id: "u1", email: OWNER }, 1],
-    ["another account is logged in", { id: "u2", email: "kim@example.org" }, 0],
-  ])("on a page where %s", async (_who, user, left) => {
+    ["nobody is logged in", null, true],
+    ["its owner is logged in", { id: "u1", email: OWNER }, true],
+    [
+      "another account is logged in",
+      { id: "u2", email: "kim@example.org" },
+      false,
+    ],
+  ])("on a page where %s", async (_who, user, isKept) => {
     answerSession(user);
     await fetchAuthSession();
-    expect(localStorage).toHaveLength(left);
+    expect(localStorage.getItem(KEY) !== null).toBe(isKept);
   });
 
   it("is deleted by Log out, also when the answer is lost", async () => {
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("offline")));
     await logout();
     expect(localStorage).toHaveLength(0);
+  });
+
+  it("stays while Log out names an account, until the caller forgets it", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("offline")));
+    await logout("u1");
+    expect(localStorage.getItem(KEY)).not.toBeNull();
   });
 
   it("is deleted with the account", () => {

@@ -14,6 +14,7 @@ import {
   makeCopyPublishedRule,
 } from "../../lib/create/api";
 import ProfilePageClient from "../../app/(app)/profile/ProfilePageClient";
+import { draftStorage } from "../../lib/create/draftAccount";
 
 const router = vi.hoisted(() => ({
   push: vi.fn(),
@@ -129,7 +130,7 @@ describe("Profile: logging out", () => {
     await user.click(screen.getByRole("button", { name: copy.optionLogout }));
     expect(await screen.findByText(copy.actionError)).toBeInTheDocument();
     expect(screen.queryByText(copy.signInPrompt)).not.toBeInTheDocument();
-    expect(localStorage.getItem("create-flow-anonymous")).toContain("Mill Lane");
+    expect(draftStorage.getItem("create-flow-anonymous")).toContain("Mill Lane");
   });
 
   it("finishes when only the answer was lost and the session has ended", async () => {

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
+import { browserDraft } from "./helpers";
 
-const DRAFT_KEY = "create-flow-anonymous";
 const account = {
   title: "Fern Street Garden",
   communityContext: "We grow food together.",
@@ -56,11 +56,7 @@ const nameBox = (page: Page) =>
   page.getByRole("textbox", { name: "Community name", exact: true });
 const saveAndExit = (page: Page) =>
   page.getByRole("button", { name: "Save and exit", exact: true }).click();
-const stored = (page: Page) =>
-  page.evaluate(
-    (key) => JSON.parse(localStorage.getItem(key) ?? "{}"),
-    DRAFT_KEY,
-  );
+const stored = async (page: Page) => (await browserDraft(page)) ?? {};
 
 test("a name typed before the account's draft arrives stays on top of it", async ({
   page,

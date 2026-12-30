@@ -48,7 +48,7 @@ export function forgetRemovedCommunityAvatar(): void {
 
 /** Call when another draft takes the place of this one. */
 export function forgetFlushedCommunityAvatarUrl(): void {
-  lastUploaded = null;
+  if (lastUploaded?.draft === readLogoDraft()) lastUploaded = null;
   startNextLogoDraft();
 }
 
