@@ -12,7 +12,7 @@
     "checkTitle": "Check your email",
     "sentAgainTitle": "Sent again",
     "failedTitle": "The email did not send",
-    "sent": "A link back to your Rule is on its way to {email}.",
+    "sent": "A link is on its way to {email}.",
     "offer": "Nothing at {email} yet? Check spam or {link}.",
     "offerLink": "send it again",
     "sending": "Sending it again to {email}.",

@@ -34,7 +34,7 @@ function OwnCardTile({
       onClick={onClick}
       className={`flex w-full min-w-0 cursor-pointer flex-col gap-[var(--space-150)] rounded-[var(--radius-200)] p-[var(--space-400)] text-left outline-1 -outline-offset-1 outline-[var(--color-border-default-control)] outline-solid card-edge card-fill [--card-edge:var(--color-border-default-brand-primary)] [--card-fill:var(--color-surface-default-secondary)] focus-visible:shadow-[var(--shadow-focus-default)] ${className}`}
     >
-      <span className="flex w-full min-w-0 items-start gap-[var(--space-300)] text-medium-label text-[color:var(--color-content-default-primary)]">
+      <span className="flex min-h-[var(--card-name-row,0px)] w-full min-w-0 items-start gap-[var(--space-300)] text-medium-label text-[color:var(--color-content-default-primary)]">
         <span className="min-w-0 flex-1 break-words">{label}</span>
         <Icon
           name="add"
@@ -42,7 +42,7 @@ function OwnCardTile({
           className="mt-[var(--space-050)] shrink-0 text-[color:var(--color-content-default-brand-primary)]"
         />
       </span>
-      <span className="break-words text-small-paragraph text-[color:var(--color-content-default-tertiary)]">
+      <span className="max-w-[var(--card-measure,none)] break-words text-small-paragraph text-[color:var(--color-content-default-tertiary)]">
         {hint}
       </span>
     </button>
@@ -162,9 +162,9 @@ export function CardStackView({
   };
 
   const columnsClass = isRows
-    ? ""
+    ? "lg:[--card-measure:490px] lg:[--card-name-row:24px]"
     : expanded
-      ? "md:grid-cols-2"
+      ? "md:auto-rows-[minmax(138px,1fr)] md:grid-cols-2"
       : "md:grid-cols-4 lg:grid-cols-6";
 
   return (

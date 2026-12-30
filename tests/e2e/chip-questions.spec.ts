@@ -93,3 +93,40 @@ for (const [step, width, look] of [
     expect(await type(page.getByRole("radio").first())).toBe(look);
   });
 }
+
+for (const width of [390, 1280]) {
+  test(`leaves 24 above the next question at ${width}, and a line for the error`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.addInitScript(() =>
+      localStorage.setItem(
+        "create-flow-anonymous",
+        JSON.stringify({ title: "Fern Street Garden" }),
+      ),
+    );
+    await page.goto("/create/community-structure", {
+      waitUntil: "networkidle",
+    });
+    const group = page.getByRole("radiogroup", { name: QUESTIONS[0] });
+    const spaces = () =>
+      group.evaluate((el) => {
+        const chips = el.querySelector('[role="radio"]')!.parentElement!;
+        const next = [...document.querySelectorAll("main p")].find(
+          (p) => p.textContent === "Anything else that fits?",
+        )!;
+        const { bottom } = chips.getBoundingClientRect();
+        const topOf = (item: Element | null) =>
+          item && Math.round(item.getBoundingClientRect().top - bottom);
+        return {
+          error: topOf(el.querySelector('[role="alert"]')),
+          next: topOf(next),
+        };
+      });
+    expect(await spaces()).toEqual({ error: null, next: 24 });
+
+    await page.locator("footer").last().getByRole("button").last().click();
+    await expect(group.getByRole("alert")).toBeVisible();
+    expect(await spaces()).toEqual({ error: 8, next: 46 });
+  });
+}
