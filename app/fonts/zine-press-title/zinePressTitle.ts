@@ -1,5 +1,5 @@
-import localFont from "next/font/local";
 import "./zinePressTitle.css";
+import localFont from "next/font/local";
 
 export const zinePressTitle = localFont({
   src: "./zine-press-title-latin.woff2",

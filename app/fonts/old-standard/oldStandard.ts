@@ -1,5 +1,5 @@
-import localFont from "next/font/local";
 import "./oldStandard.css";
+import localFont from "next/font/local";
 
 export const oldStandard = localFont({
   src: [

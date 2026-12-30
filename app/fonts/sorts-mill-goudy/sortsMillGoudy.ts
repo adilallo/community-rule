@@ -1,5 +1,5 @@
-import localFont from "next/font/local";
 import "./sortsMillGoudy.css";
+import localFont from "next/font/local";
 
 export const sortsMillGoudy = localFont({
   src: [

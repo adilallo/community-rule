@@ -1,5 +1,5 @@
-import localFont from "next/font/local";
 import "./zineDigits.css";
+import localFont from "next/font/local";
 
 export const zineDigits = localFont({
   src: [

@@ -1,5 +1,5 @@
-import localFont from "next/font/local";
 import "./darkerGrotesque.css";
+import localFont from "next/font/local";
 
 export const darkerGrotesque = localFont({
   src: "./darker-grotesque-latin.woff2",

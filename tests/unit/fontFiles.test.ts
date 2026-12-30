@@ -27,6 +27,20 @@ describe("the site's fonts", () => {
     expect(names).toEqual([...new Set(names)]);
   });
 
+  // The other way round, the build packs a font into the styles of pages that
+  // do not use it, and they fetch it.
+  it("import their other ranges before the font itself", () => {
+    const paired = globSync("app/fonts/*/*.ts")
+      .map((path) => ({ path, text: readFileSync(path, "utf8") }))
+      .filter(({ text }) => text.includes("next/font/local"));
+    expect(paired.length).toBeGreaterThan(20);
+    for (const { path, text } of paired) {
+      expect(text.trimStart(), path).toMatch(
+        /^import "\.\/\w+\.css";\nimport localFont from "next\/font\/local";/,
+      );
+    }
+  });
+
   it("have their source on record and a license next to them", () => {
     const files = globSync("*/*.woff2", { cwd: "app/fonts" }).sort();
     expect(Object.keys(sources).sort()).toEqual(files);

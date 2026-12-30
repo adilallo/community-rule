@@ -1,5 +1,5 @@
-import localFont from "next/font/local";
 import "./bricolageGrotesque.css";
+import localFont from "next/font/local";
 
 // No size axis: every heading style fixes it at 14, which is how this file is
 // drawn. A style with another size would need the file with that axis.

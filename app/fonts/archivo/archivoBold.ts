@@ -1,5 +1,5 @@
-import localFont from "next/font/local";
 import "./archivoBold.css";
+import localFont from "next/font/local";
 
 export const archivoBold = localFont({
   src: "./archivo-bold-latin.woff2",

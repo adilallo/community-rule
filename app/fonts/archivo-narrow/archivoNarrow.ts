@@ -1,5 +1,5 @@
-import localFont from "next/font/local";
 import "./archivoNarrow.css";
+import localFont from "next/font/local";
 
 export const archivoNarrow = localFont({
   src: "./archivo-narrow-latin.woff2",

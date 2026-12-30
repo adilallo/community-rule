@@ -1,5 +1,5 @@
-import localFont from "next/font/local";
 import "./zineTerminal.css";
+import localFont from "next/font/local";
 
 export const zineTerminal = localFont({
   src: "./zine-terminal-latin.woff2",

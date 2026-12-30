@@ -1,5 +1,5 @@
-import localFont from "next/font/local";
 import "./ebGaramond.css";
+import localFont from "next/font/local";
 
 export const ebGaramond = localFont({
   src: "./eb-garamond-latin.woff2",

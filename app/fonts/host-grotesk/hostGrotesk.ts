@@ -1,5 +1,5 @@
-import localFont from "next/font/local";
 import "./hostGrotesk.css";
+import localFont from "next/font/local";
 
 export const hostGrotesk = localFont({
   src: "./host-grotesk-latin.woff2",

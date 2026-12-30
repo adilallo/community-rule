@@ -1,5 +1,5 @@
-import localFont from "next/font/local";
 import "./hedvigLettersSans.css";
+import localFont from "next/font/local";
 
 export const hedvigLettersSans = localFont({
   src: "./hedvig-letters-sans-latin.woff2",

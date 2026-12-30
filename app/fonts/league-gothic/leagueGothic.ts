@@ -1,5 +1,5 @@
-import localFont from "next/font/local";
 import "./leagueGothic.css";
+import localFont from "next/font/local";
 
 export const leagueGothic = localFont({
   src: "./league-gothic-latin.woff2",

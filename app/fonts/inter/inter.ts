@@ -1,5 +1,5 @@
-import localFont from "next/font/local";
 import "./inter.css";
+import localFont from "next/font/local";
 
 export const inter = localFont({
   src: "./inter-latin.woff2",

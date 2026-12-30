@@ -1,5 +1,5 @@
-import localFont from "next/font/local";
 import "./archivoItalic.css";
+import localFont from "next/font/local";
 
 export const archivoItalic = localFont({
   src: "./archivo-italic-latin.woff2",

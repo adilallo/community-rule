@@ -1,5 +1,5 @@
-import localFont from "next/font/local";
 import "./golosText.css";
+import localFont from "next/font/local";
 
 export const golosText = localFont({
   src: "./golos-text-latin.woff2",

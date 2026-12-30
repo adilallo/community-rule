@@ -1,5 +1,5 @@
-import localFont from "next/font/local";
 import "./hankenGrotesk.css";
+import localFont from "next/font/local";
 
 export const hankenGrotesk = localFont({
   src: "./hanken-grotesk-latin.woff2",

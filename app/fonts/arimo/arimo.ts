@@ -1,5 +1,5 @@
-import localFont from "next/font/local";
 import "./arimo.css";
+import localFont from "next/font/local";
 
 export const arimo = localFont({
   src: "./arimo-latin.woff2",

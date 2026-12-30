@@ -1,5 +1,5 @@
-import localFont from "next/font/local";
 import "./courierPrimeUpright.css";
+import localFont from "next/font/local";
 
 export const courierPrimeUpright = localFont({
   src: [

@@ -1,5 +1,5 @@
-import localFont from "next/font/local";
 import "./instrumentSans.css";
+import localFont from "next/font/local";
 
 export const instrumentSans = localFont({
   src: "./instrument-sans-latin.woff2",

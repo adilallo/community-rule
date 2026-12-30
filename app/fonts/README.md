@@ -46,6 +46,9 @@ Import the constant and put its `.variable` on the element around the text.
 - `<constant> Fallback` is the system font shown until then, stretched to take
   the same room. Its numbers are the ones `next/font/google` used, so
   `adjustFontFallback` stays off.
+- In the `.ts` file the `.css` import stands above `next/font/local`. The other
+  way round, the build can pack a font with another page's, and that page
+  fetches a font it does not use.
 
 The build names a family after its constant. Give every new one a name no
 other font has.

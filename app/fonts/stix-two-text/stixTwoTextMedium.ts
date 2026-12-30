@@ -1,5 +1,5 @@
-import localFont from "next/font/local";
 import "./stixTwoTextMedium.css";
+import localFont from "next/font/local";
 
 export const stixTwoTextMedium = localFont({
   src: "./stix-two-text-latin.woff2",

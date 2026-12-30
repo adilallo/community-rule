@@ -1,5 +1,5 @@
-import localFont from "next/font/local";
 import "./baskervville.css";
+import localFont from "next/font/local";
 
 export const baskervville = localFont({
   src: [
