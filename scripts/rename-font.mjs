@@ -3,14 +3,22 @@
  * their names for unchanged files (SIL OFL 1.1, condition 3).
  *
  *   node scripts/rename-font.mjs zine-digits from-google.woff2 app/fonts/…/x.woff2
+ *   node scripts/rename-font.mjs hangul Script.woff public/fonts/pdf/Hangul.woff
  *
- * Only the `name` table changes. Copyright, trademark, maker, designer, version
- * and license stay in it, as the license asks.
+ * Only the `name` table changes, and with it the checksum in a WOFF. Copyright,
+ * trademark, maker, designer, version and license stay in it, as the license
+ * asks.
  */
 import { Buffer } from "node:buffer";
 import { readFileSync, writeFileSync } from "node:fs";
 import process from "node:process";
-import { brotliCompressSync, brotliDecompressSync, constants } from "node:zlib";
+import {
+  brotliCompressSync,
+  brotliDecompressSync,
+  constants,
+  deflateSync,
+  inflateSync,
+} from "node:zlib";
 
 /** Longest spelling first: the first match in a field is the one replaced. */
 const FONTS = {
@@ -41,6 +49,7 @@ const FONTS = {
       "FELL French Canon Roman",
     ],
   },
+  hangul: { name: "Rule Hangul", was: ["Nanum Gothic"] },
 };
 
 /** Copyright, version, trademark, maker, designer, description, addresses, license. */
@@ -68,7 +77,6 @@ function writeLength(value) {
 }
 
 function readFont(file) {
-  if (file.toString("latin1", 0, 4) !== "wOF2") throw new Error("Not a WOFF2");
   if (file.readUInt32BE(28) || file.readUInt32BE(40)) {
     throw new Error("Holds a metadata or private block, which would be lost");
   }
@@ -129,6 +137,111 @@ function writeFont(file, tables) {
   return padded;
 }
 
+/** The first version of the format packs each table alone. */
+function renameWoff(file, font) {
+  if (file.readUInt32BE(28) || file.readUInt32BE(40)) {
+    throw new Error("Holds a metadata or private block, which would be lost");
+  }
+  const tables = [];
+  for (let at = 44; tables.length < file.readUInt16BE(12); at += 20) {
+    const from = file.readUInt32BE(at + 4);
+    const stored = file.subarray(from, from + file.readUInt32BE(at + 8));
+    const size = file.readUInt32BE(at + 12);
+    tables.push({
+      tag: file.toString("latin1", at, at + 4),
+      from,
+      stored,
+      data: stored.length < size ? inflateSync(stored) : stored,
+    });
+  }
+  const table = (tag) => tables.find((one) => one.tag === tag);
+  const head = table("head");
+  head.data = Buffer.from(head.data);
+  if (head.data.readUInt32BE(8) !== fileChecksum(file, tables)) {
+    throw new Error("The checksum was wrong before");
+  }
+  const names = table("name");
+  names.data = renameTable(names.data, font);
+  head.data.writeUInt32BE(fileChecksum(file, tables), 8);
+  for (const changed of [names, head]) {
+    const packed = deflateSync(changed.data, { level: 9 });
+    changed.stored =
+      packed.length < changed.data.length ? packed : changed.data;
+  }
+
+  const header = Buffer.from(file.subarray(0, 44));
+  const list = Buffer.alloc(tables.length * 20);
+  const body = [];
+  let end = header.length + list.length;
+  for (const one of [...tables].sort((a, b) => a.from - b.from)) {
+    const at = tables.indexOf(one) * 20;
+    list.write(one.tag, at, "latin1");
+    list.writeUInt32BE(end, at + 4);
+    list.writeUInt32BE(one.stored.length, at + 8);
+    list.writeUInt32BE(one.data.length, at + 12);
+    list.writeUInt32BE(tableChecksum(one), at + 16);
+    body.push(padded(one.stored));
+    end += body.at(-1).length;
+  }
+  header.writeUInt32BE(end, 8);
+  header.writeUInt32BE(
+    tables.reduce((sum, { data }) => sum + 16 + padded(data).length, 12),
+    16,
+  );
+  return Buffer.concat([header, list, ...body]);
+}
+
+const padded = (bytes) =>
+  Buffer.concat([bytes, Buffer.alloc(-bytes.length & 3)]);
+
+function checksum(bytes) {
+  let sum = 0;
+  for (let at = 0; at < bytes.length; at += 4) {
+    sum = (sum + bytes.readUInt32BE(at)) >>> 0;
+  }
+  return sum;
+}
+
+/** The one in `head` counts as 0, or it would hold itself. */
+function tableChecksum({ tag, data }) {
+  const bytes = padded(data);
+  if (tag === "head") bytes.writeUInt32BE(0, 8);
+  return checksum(bytes);
+}
+
+/** What `head` has to say for the font once it is unpacked. */
+function fileChecksum(file, tables) {
+  const count = tables.length;
+  const power = Math.floor(Math.log2(count));
+  const start = Buffer.alloc(12 + count * 16);
+  file.copy(start, 0, 4, 8);
+  start.writeUInt16BE(count, 4);
+  start.writeUInt16BE(16 << power, 6);
+  start.writeUInt16BE(power, 8);
+  start.writeUInt16BE((count - (1 << power)) * 16, 10);
+  let from = start.length;
+  let sum = 0;
+  for (const one of [...tables].sort((a, b) => a.from - b.from)) {
+    const at = 12 + tables.indexOf(one) * 16;
+    start.write(one.tag, at, "latin1");
+    start.writeUInt32BE(tableChecksum(one), at + 4);
+    start.writeUInt32BE(from, at + 8);
+    start.writeUInt32BE(one.data.length, at + 12);
+    from += padded(one.data).length;
+    sum += tableChecksum(one);
+  }
+  return (0xb1b0afba - ((sum + checksum(start)) % 2 ** 32)) >>> 0;
+}
+
+function renameWoff2(file, font) {
+  const tables = readFont(file);
+  const names = tables.find(({ kind }) => kind === KNOWN.name);
+  names.data = renameTable(names.data, font);
+  names.size = names.data.length;
+  names.lengths = writeLength(names.size);
+  return writeFont(file, tables);
+}
+
 function rename(text, { name, was }) {
   for (const old of was) {
     for (const gap of [" ", "", "_"]) {
@@ -180,10 +293,9 @@ if (!font || !from || !to) {
   );
 }
 
+const FORMATS = { wOFF: renameWoff, wOF2: renameWoff2 };
+
 const file = readFileSync(from);
-const tables = readFont(file);
-const names = tables.find(({ kind }) => kind === KNOWN.name);
-names.data = renameTable(names.data, font);
-names.size = names.data.length;
-names.lengths = writeLength(names.size);
-writeFileSync(to, writeFont(file, tables));
+const renamed = FORMATS[file.toString("latin1", 0, 4)];
+if (!renamed) throw new Error("Not a WOFF or WOFF2");
+writeFileSync(to, renamed(file, font));
