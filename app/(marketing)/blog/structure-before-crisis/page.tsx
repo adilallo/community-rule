@@ -38,10 +38,12 @@ const PAIRS =
 /**
  * Sewn boxes: wide enough at every size to keep the words off the stitches.
  * The cloth stretches with its words, so the room above and below is in em.
+ * Large words on a phone make a box so tall that the cloth's bent edge would
+ * cross the first and last line, so it has a straight dashed one there.
  */
 const SEWN =
-  "relative mx-1.5 mb-3.5 max-w-[620px] px-11 pt-[2.788em] pb-[3.03em] max-[375px]:px-9 max-[375px]:pt-[2.667em] max-[375px]:pb-[2.788em] min-[560px]:px-[66px] min-[560px]:pt-[3.152em] min-[560px]:pb-[3.273em] md:mx-auto lg:@min-[55em]:m-0 lg:max-w-none lg:px-[74px] lg:pt-[3.556em] lg:pb-[3.667em]";
-const CLOTH = "absolute inset-0 size-full max-w-none";
+  "relative mx-1.5 mb-3.5 max-w-[620px] px-11 pt-[2.788em] pb-[3.031em] max-[375px]:px-9 max-[375px]:pt-[2.667em] max-[375px]:pb-[2.788em] min-[560px]:px-[66px] min-[560px]:pt-[3.152em] min-[560px]:pb-[3.273em] md:mx-auto lg:max-w-[800px] lg:px-[84px] lg:pt-[3.556em] lg:pb-[3.667em] lg:@min-[55em]:m-0 lg:@min-[55em]:max-w-none lg:@min-[55em]:px-[74px] @max-[18em]:border-3 @max-[18em]:border-dashed @max-[18em]:bg-[#efece2] @max-[18em]:p-5";
+const CLOTH = "absolute inset-0 size-full max-w-none @max-[18em]:hidden";
 
 /** 9 and 10 stand side by side, with pictures at one height. */
 const HALF_HEAD =
@@ -57,6 +59,12 @@ const BESIDE_PICTURE =
  * gets the flowing layout, because words at fixed places would cover each other.
  */
 const SCENE = "@container relative lg2:mx-auto lg2:w-[1280px]";
+
+/** The cut cloth fits the title at one size only. Larger, it is on plain pink. */
+const TITLE_GROUND =
+  "@max-[18em]:bg-[#f6c9c4] md:@max-[37em]:bg-[#f6c9c4] lg:@max-[55em]:bg-[#f6c9c4]";
+const TITLE_CLOTH =
+  "@max-[18em]:hidden md:@max-[37em]:hidden lg:@max-[55em]:hidden";
 
 const WAYS_IN = [
   {
@@ -119,7 +127,7 @@ export default function StructureBeforeCrisisPage() {
   return (
     <ZinePage
       number="structure-before-crisis"
-      className={`${oldStandardBold.variable} ${stixTwoText.variable} ${leagueGothic.variable} ${archivoNarrow.variable} bg-[#efece2] font-[family-name:var(--font-stix)] text-[16.5px] leading-[1.5] font-[450] text-[#1f2f5c] wrap-anywhere lg:text-[18px]`}
+      className={`${oldStandardBold.variable} ${stixTwoText.variable} ${leagueGothic.variable} ${archivoNarrow.variable} bg-[#efece2] font-[family-name:var(--font-stix)] text-[16.5px] leading-[1.5] font-[450] text-[#1f2f5c] lg:text-[18px] *:@max-[18em]:wrap-anywhere md:*:@max-[37em]:wrap-anywhere lg:*:@max-[55em]:wrap-anywhere`}
     >
       <section className={`${SECTION} ${PINK}`}>
         <picture>
@@ -141,11 +149,13 @@ export default function StructureBeforeCrisisPage() {
         <div
           className={`${SCENE} min-h-[700px] pt-[18px] pb-[200px] md:min-h-[720px] lg2:min-h-[760px]`}
         >
-          <div className="relative ml-3.5 min-h-[306px] w-fit max-w-[calc(100%-28px)] min-w-[372px] pt-11 pb-8 pl-5 max-[375px]:min-h-[250px] max-[375px]:min-w-[300px] @min-[71.1em]:static @min-[71.1em]:min-h-0">
+          <div
+            className={`${TITLE_GROUND} relative ml-3.5 min-h-[306px] w-fit max-w-[calc(100%-28px)] min-w-[372px] pt-11 pr-3 pb-8 pl-5 max-[375px]:min-h-[250px] max-[375px]:min-w-[300px] @min-[71.1em]:static @min-[71.1em]:min-h-0`}
+          >
             <Art
               name="title-piece"
               first
-              className="absolute inset-0 size-full max-w-none @min-[71.1em]:inset-auto @min-[71.1em]:top-[34px] @min-[71.1em]:left-10 @min-[71.1em]:h-[628px] @min-[71.1em]:w-[760px]"
+              className={`${TITLE_CLOTH} absolute inset-0 size-full max-w-none @min-[71.1em]:inset-auto @min-[71.1em]:top-[34px] @min-[71.1em]:left-10 @min-[71.1em]:h-[628px] @min-[71.1em]:w-[760px]`}
             />
             <h1
               className={`${TITLE} relative z-1 text-[69px] leading-[0.86] tracking-[-0.035em] max-[375px]:text-[56px] @min-[71.1em]:absolute @min-[71.1em]:top-[112px] @min-[71.1em]:left-[82px] @min-[71.1em]:text-[146px] @min-[71.1em]:leading-[0.84]`}
@@ -437,7 +447,7 @@ export default function StructureBeforeCrisisPage() {
           </div>
           <div className="mt-[30px] max-w-[max(360px,20em)] lg:@min-[55em]:mt-0 lg:@min-[55em]:max-w-[440px]">
             <div
-              className={`${LEAGUE} mb-2.5 grid grid-cols-3 items-end text-center text-[46px] leading-none lg:@min-[55em]:text-[76px]`}
+              className={`${LEAGUE} mb-2.5 grid grid-cols-3 items-end text-center text-[46px] leading-none @max-[18em]:text-[32px] lg:@min-[55em]:text-[76px]`}
             >
               <p className="text-[25px] leading-none lg:@min-[55em]:text-[37px]">
                 full <br />

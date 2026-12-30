@@ -39,7 +39,7 @@ export function Contents() {
                     className="h-auto w-[70px] @max-[18em]:hidden lg:hidden"
                   />
                   <span
-                    className={`${LEAGUE} min-w-6 shrink-0 text-right text-[21px] leading-none @min-[71.1em]:min-w-7 @min-[71.1em]:text-[25px] @min-[71.1em]:text-[#f0372e]`}
+                    className={`${LEAGUE} w-6 min-w-min text-right text-[21px] leading-none whitespace-nowrap @min-[71.1em]:w-7 @min-[71.1em]:text-[25px] @min-[71.1em]:text-[#f0372e]`}
                   >
                     {number}
                   </span>
@@ -160,7 +160,8 @@ export function TentNet() {
       </div>
 
       <div className="mx-auto max-w-[760px] pt-[22px] @min-[71.1em]:hidden">
-        <div className="relative">
+        {/* Its smallest pieces hold no larger number. The list below names all of them. */}
+        <div className="relative @max-[18em]:hidden">
           <Art
             name="net-small"
             alt="Eighteen pattern pieces laid edge to edge as the net of one tent, each drawn in its own line. Each has its number."
@@ -188,7 +189,7 @@ export function TentNet() {
                 className={`flex min-h-[46px] items-center gap-[9px] ${FOCUS}`}
               >
                 <span
-                  className={`${LEAGUE} min-w-5 shrink-0 text-right text-[22px] leading-none`}
+                  className={`${LEAGUE} w-5 min-w-min shrink-0 text-right text-[22px] leading-none whitespace-nowrap`}
                 >
                   {number}
                 </span>

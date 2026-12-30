@@ -8,6 +8,10 @@ import {
 } from "./patterns";
 import { LEAGUE, NARROW, TITLE } from "./styles";
 
+/** Large type breaks these titles in new places, and a g would lie on the next line. */
+const LOOSER =
+  "@max-[18em]:leading-none md:@max-[37em]:leading-none lg:@max-[55em]:leading-none";
+
 /** The contents list links here, and focus moves along with the page. */
 export function ChapterTitle({
   id,
@@ -22,7 +26,7 @@ export function ChapterTitle({
     <h2
       id={id}
       tabIndex={-1}
-      className={`${TITLE} scroll-mt-8 outline-none leading-[0.8] tracking-[-0.035em] ${className}`}
+      className={`${TITLE} scroll-mt-8 outline-none leading-[0.8] ${LOOSER} tracking-[-0.035em] ${className}`}
     >
       {children}
     </h2>
@@ -67,7 +71,7 @@ export function PatternTitle({
     <h3
       id={patternId(number)}
       tabIndex={-1}
-      className={`${TITLE} scroll-mt-8 outline-none text-[50px] leading-[0.84] tracking-[-0.035em] max-[375px]:text-[41px] ${className}`}
+      className={`${TITLE} scroll-mt-8 outline-none text-[50px] leading-[0.84] ${LOOSER} tracking-[-0.035em] max-[375px]:text-[41px] ${className}`}
     >
       {first} <br />
       {second}
