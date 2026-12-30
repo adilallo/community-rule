@@ -38,8 +38,9 @@ const isWhole = (pdf: Buffer) =>
 
 /**
  * Makes the PDF in a process that ends with it: the app or the hourly job would
- * keep the memory, and the app's pages would wait. Call it inside `onePdfAtATime`. It settles only
- * once the process has ended, also when `signal` or the time limit stops it.
+ * keep the memory, and the app's pages would wait. Call it inside
+ * `onePdfAtATime`. It settles only once the process has ended, also when
+ * `signal` or the time limit stops it.
  */
 export function makeRulePdfInOwnProcess(
   input: RulePdfInput,
