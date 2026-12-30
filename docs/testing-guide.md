@@ -193,7 +193,8 @@ Do not regenerate all images to clear a failure.
 
 **Save your progress to Profile** (`tests/e2e/save-progress-to-profile.spec.ts`),
 **Send invitations with a login** (`tests/e2e/invite-login.spec.ts`),
-**Coming back to a changed Rule** (`tests/e2e/reopen-edited-rule.spec.ts`) and
+**Coming back to a changed Rule** (`tests/e2e/reopen-edited-rule.spec.ts`),
+**A draft for each account** (`tests/e2e/draft-of-each-account.spec.ts`) and
 **Words of a saved draft** (`tests/e2e/words-of-a-saved-draft.spec.ts`): the
 login-link cases need a separate local server with a throwaway database
 and no `CLOUDRON_MAIL_SMTP_SERVER`. Without `E2E_SERVER_LOG` those cases
@@ -232,7 +233,7 @@ E2E_SERVER_LOG="${fixture:?Set the private directory}/server.log" \
   BASE_URL=http://127.0.0.1:3140 \
   npm run e2e -- tests/e2e/save-progress-to-profile.spec.ts \
   tests/e2e/invite-login.spec.ts tests/e2e/reopen-edited-rule.spec.ts \
-  tests/e2e/save-link-logo.spec.ts \
+  tests/e2e/save-link-logo.spec.ts tests/e2e/draft-of-each-account.spec.ts \
   tests/e2e/words-of-a-saved-draft.spec.ts --project=chromium --workers=2
 ```
 
