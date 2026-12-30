@@ -31,6 +31,7 @@ class FakeRequest {
   status = 0;
   responseText = "";
   open = vi.fn();
+  setRequestHeader = vi.fn();
   send = vi.fn();
   abort = vi.fn(() => this.onabort());
   constructor() {
@@ -55,12 +56,13 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-async function send() {
+async function send(userId?: string) {
   const onProgress = vi.fn();
   const controller = new AbortController();
   const outcome = uploadCreateFlowFile(
     new File(["oak"], "oak.png", { type: "image/png" }),
     "communityAvatar",
+    userId,
     { onProgress, signal: controller.signal },
   ).then(
     (result) => result,
@@ -93,6 +95,27 @@ describe("a watched upload", () => {
     await expect(outcome).resolves.toBeInstanceOf(Error);
   });
 
+  it("names the account the page shows, or none", async () => {
+    const named = await send("user-1");
+    expect(named.request.setRequestHeader.mock.calls).toEqual([
+      ["X-Shown-Account", "user-1"],
+    ]);
+    named.request.answer(200, ANSWER);
+    await named.outcome;
+    const guest = await send();
+    expect(guest.request.setRequestHeader).not.toHaveBeenCalled();
+    guest.request.answer(200, ANSWER);
+    await guest.outcome;
+  });
+
+  it("asks for a login when another account is logged in", async () => {
+    const { outcome, request } = await send("user-1");
+    request.answer(409, { error: { code: "other_account", message: "No." } });
+    expect(createFlowUploadFailureMessageKey(await outcome)).toBe(
+      "errors.unauthorized",
+    );
+  });
+
   it("stops when it is told to", async () => {
     const { outcome, controller, request } = await send();
     controller.abort();
@@ -119,5 +142,22 @@ describe("a watched upload", () => {
     expect(await refusal({ reason: "noRoom" })).toBe("errors.noRoom");
     expect(await refusal({ reason: "somethingElse" })).toBe("errors.generic");
     expect(await refusal()).toBe("errors.generic");
+  });
+});
+
+describe("an upload nobody watches", () => {
+  it("names the account the page shows, or none", async () => {
+    const fetchMock = vi.fn(async (_url: string, _init: RequestInit) =>
+      Response.json(ANSWER),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const file = new File(["oak"], "oak.png", { type: "image/png" });
+    await uploadCreateFlowFile(file, "communityAvatar", "user-1");
+    await uploadCreateFlowFile(file, "communityAvatar");
+    expect(
+      fetchMock.mock.calls.map(([, init]) =>
+        new Headers(init.headers).get("X-Shown-Account"),
+      ),
+    ).toEqual(["user-1", null]);
   });
 });

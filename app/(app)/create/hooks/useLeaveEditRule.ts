@@ -15,6 +15,7 @@ import { isPlainClick } from "../../../../lib/isPlainClick";
 import type { AsyncConfirmOptions } from "../../../hooks/useAsyncConfirm";
 import { useBeforeUnloadGuard } from "../../../hooks/useBeforeUnloadGuard";
 import { useCreateFlow } from "../context/CreateFlowContext";
+import { useShownAccountId } from "../context/ShownAccountContext";
 import type { CreateFlowState } from "../types";
 import { createFlowStepPath } from "../utils/createFlowPaths";
 import { deleteSavedDraft } from "../utils/deleteSavedDraft";
@@ -74,6 +75,7 @@ export function useLeaveEditRule({
   onLogoClick: (_event: MouseEvent<HTMLAnchorElement>) => void;
 } {
   const { state, clearState } = useCreateFlow();
+  const userId = useShownAccountId();
   const editingId = ruleIdOf(state);
   // Saving and leaving make the edit equal to the Rule, or empty, before the
   // next page opens. The answer has to stand until then: dropping the entry for
@@ -108,7 +110,9 @@ export function useLeaveEditRule({
     const now = stateRef.current;
     if (ruleIdOf(now) !== ruleId) return;
     // Left on the account, Profile would offer the changes again.
-    if (now.serverDraftRevision) void deleteSavedDraft(now.serverDraftRevision);
+    if (now.serverDraftRevision) {
+      void deleteSavedDraft(now.serverDraftRevision, userId);
+    }
     clearState();
   };
 

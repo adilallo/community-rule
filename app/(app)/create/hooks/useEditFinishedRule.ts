@@ -8,6 +8,7 @@ import { fetchAuthSession } from "../../../../lib/create/api";
 import { createFlowStateForEditingPublishedRule } from "../../../../lib/create/beginEditingPublishedRule";
 import { readLastPublishedRule } from "../../../../lib/create/lastPublishedRule";
 import { useCreateFlow } from "../context/CreateFlowContext";
+import { useShownAccountId } from "../context/ShownAccountContext";
 import {
   accountHoldsThisVersion,
   finishedRuleWouldReplaceDraft,
@@ -31,6 +32,7 @@ export function useEditFinishedRule(
   requestConfirm: (_options: AsyncConfirmOptions) => Promise<boolean>,
 ) {
   const { state, replaceState } = useCreateFlow();
+  const userId = useShownAccountId();
   const { draftQuestion } = useMessages();
   const { openLogin } = useAuthModal();
   // The question can stay open for hours while another tab changes the draft.
@@ -71,7 +73,7 @@ export function useEditFinishedRule(
           onScreen: () => stateRef.current,
           losesDraft: async (found) =>
             finishedRuleWouldReplaceDraft(asked, found) &&
-            !(await accountHoldsThisVersion(found)),
+            !(await accountHoldsThisVersion(found, userId)),
           ask: () =>
             requestConfirm({
               title: draftQuestion[purpose].title,
@@ -94,6 +96,6 @@ export function useEditFinishedRule(
         if (currentPress === press) currentPress = null;
       }
     },
-    [replaceState, requestConfirm, draftQuestion, openLogin],
+    [replaceState, requestConfirm, draftQuestion, openLogin, userId],
   );
 }

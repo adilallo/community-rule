@@ -161,7 +161,9 @@ describe("useCreateFlowFinalize", () => {
     expect(
       sessionStorage.getItem(CREATE_FLOW_PENDING_KEEP_RULE_LOGIN_KEY),
     ).toBeNull();
-    expect(vi.mocked(deleteServerDraft).mock.calls).toEqual([[savedAt]]);
+    expect(vi.mocked(deleteServerDraft).mock.calls).toEqual([
+      [savedAt, signedIn.id],
+    ]);
     expect(updateState).toHaveBeenCalledWith({
       editingPublishedRuleId: undefined,
     });
@@ -295,7 +297,9 @@ describe("useCreateFlowFinalize", () => {
       await result.current.finalize();
     });
 
-    expect(vi.mocked(deleteServerDraft).mock.calls).toEqual([[savedAt]]);
+    expect(vi.mocked(deleteServerDraft).mock.calls).toEqual([
+      [savedAt, signedIn.id],
+    ]);
     expect(onPublished).toHaveBeenCalledTimes(1);
   });
 
@@ -470,13 +474,16 @@ describe("useCreateFlowFinalize", () => {
       await result.current.finalize();
     });
 
-    expect(publishRule).toHaveBeenCalledWith({
-      title: "Published title",
-      summary: "Published summary",
-      document: {},
-      finishId: expect.any(String),
-      finishPressedAt: expect.any(Number),
-    });
+    expect(publishRule).toHaveBeenCalledWith(
+      {
+        title: "Published title",
+        summary: "Published summary",
+        document: {},
+        finishId: expect.any(String),
+        finishPressedAt: expect.any(Number),
+      },
+      undefined,
+    );
     expect(onGuestPublished).toHaveBeenCalledWith({ skippedInvites: true });
     expect(writeLastPublishedRule).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -532,13 +539,16 @@ describe("useCreateFlowFinalize", () => {
       await result.current.finalize();
     });
 
-    expect(publishRule).toHaveBeenCalledWith({
-      title: "Published title",
-      summary: "Published summary",
-      document: { communityAvatarUrl: "/api/uploads/guest-logo" },
-      finishId: expect.any(String),
-      finishPressedAt: expect.any(Number),
-    });
+    expect(publishRule).toHaveBeenCalledWith(
+      {
+        title: "Published title",
+        summary: "Published summary",
+        document: { communityAvatarUrl: "/api/uploads/guest-logo" },
+        finishId: expect.any(String),
+        finishPressedAt: expect.any(Number),
+      },
+      undefined,
+    );
     expect(updateState).toHaveBeenCalledWith({
       communityAvatarUrl: "/api/uploads/guest-logo",
     });
@@ -666,13 +676,16 @@ describe("useCreateFlowFinalize", () => {
       await result.current.finalize();
     });
 
-    expect(publishRule).toHaveBeenCalledWith({
-      title: "Published title",
-      summary: "Published summary",
-      document: {},
-      finishId: expect.any(String),
-      finishPressedAt: expect.any(Number),
-    });
+    expect(publishRule).toHaveBeenCalledWith(
+      {
+        title: "Published title",
+        summary: "Published summary",
+        document: {},
+        finishId: expect.any(String),
+        finishPressedAt: expect.any(Number),
+      },
+      undefined,
+    );
     expect(onGuestPublished).toHaveBeenCalledWith({ skippedInvites: false });
     expect(writeLastPublishedRule).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -719,6 +732,7 @@ describe("useCreateFlowFinalize", () => {
       expect.objectContaining({
         stakeholderEmails: ["invitee@example.com"],
       }),
+      signedIn.id,
     );
   });
 
@@ -789,15 +803,20 @@ describe("useCreateFlowFinalize", () => {
       await result.current.finalize({ skipInvites: true });
     });
 
-    expect(publishRule).toHaveBeenCalledWith({
-      title: "Published title",
-      summary: "Published summary",
-      document: {},
-      draft: {
-        revision: savedAt,
-        answers: answersVersion({ stakeholderEmails: ["invitee@example.com"] }),
+    expect(publishRule).toHaveBeenCalledWith(
+      {
+        title: "Published title",
+        summary: "Published summary",
+        document: {},
+        draft: {
+          revision: savedAt,
+          answers: answersVersion({
+            stakeholderEmails: ["invitee@example.com"],
+          }),
+        },
       },
-    });
+      signedIn.id,
+    );
   });
 
   it("does not blame the invitations when the Rule itself did not save", async () => {
@@ -1713,6 +1732,50 @@ describe("useCreateFlowFinalize", () => {
     expect(router.push).not.toHaveBeenCalled();
   });
 
+  describe("a Finish that applies only to the account the page shows", () => {
+    async function finishSignedIn() {
+      const { result } = renderHook(() =>
+        useCreateFlowFinalize({
+          checkBeforeSave: ruleIsUnchanged,
+          state: emptyState,
+          router,
+          openLogin,
+          updateState,
+          loginReturnPath: "/create/final-review?syncDraft=1",
+          sessionUser: signedIn,
+          onGuestPublished,
+        }),
+      );
+      await act(async () => {
+        await result.current.finalize();
+      });
+      expect(openLogin).toHaveBeenCalledExactlyOnceWith({
+        variant: "default",
+        nextPath: "/create/final-review?syncDraft=1",
+      });
+      expect(router.push).not.toHaveBeenCalled();
+    }
+
+    it("asks for a login when the Rule is refused", async () => {
+      vi.mocked(publishRule).mockResolvedValue({
+        ok: false,
+        error: "x",
+        status: 409,
+        isOtherAccount: true,
+      });
+      await finishSignedIn();
+    });
+
+    it("asks for a login when the logo is refused, and sends no Rule", async () => {
+      vi.mocked(stateWithPendingCommunityAvatar).mockResolvedValue({
+        ok: false,
+        reason: "logged_out",
+      });
+      await finishSignedIn();
+      expect(publishRule).not.toHaveBeenCalled();
+    });
+  });
+
   it("sends the same id and a later time with every Finish of a guest's draft", async () => {
     vi.mocked(publishRule).mockResolvedValue({ ok: false, error: "No answer" });
     const { result, rerender } = renderHook(
@@ -2583,7 +2646,9 @@ describe("useCreateFlowFinalize", () => {
       await answerWith(saved);
 
       expect(ownersOfKeptWords()).toEqual(["draft"]);
-      expect(vi.mocked(deleteServerDraft).mock.calls).toEqual([[savedAt]]);
+      expect(vi.mocked(deleteServerDraft).mock.calls).toEqual([
+        [savedAt, signedIn.id],
+      ]);
       expect(onPublished).not.toHaveBeenCalled();
       expect(router.push).not.toHaveBeenCalled();
       expect(result.current.isPublishing).toBe(false);

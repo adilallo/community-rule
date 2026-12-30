@@ -25,6 +25,7 @@ import {
   type CommunityCardVisit,
 } from "../utils/communityCardVisit";
 import { useCreateFlow } from "./CreateFlowContext";
+import { useShownAccountId } from "./ShownAccountContext";
 
 /** `answers` holds the logo that has just been stored, if there is one. */
 export type SettledCommunityLogo =
@@ -97,6 +98,7 @@ export function CommunityLogoUploadProvider({
     },
     [updateState],
   );
+  const userId = useShownAccountId();
   const startedWithoutDraftRef = useRef(false);
   /** Changes when another tab ends the draft, but not for a logo picked since. */
   const readOwner = useCallback(
@@ -107,7 +109,7 @@ export function CommunityLogoUploadProvider({
     [],
   );
   const { status, busy, start, retry, cancel, showNoRoom, settled } =
-    useLogoUpload({ onUploaded: store, readOwner });
+    useLogoUpload({ onUploaded: store, readOwner, userId });
   useBeforeUnloadGuard(busy);
 
   const hasFailed = status.kind === "failed";

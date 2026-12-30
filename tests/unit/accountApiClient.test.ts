@@ -3,7 +3,9 @@ import {
   deleteAccount,
   deletePublishedRule,
   deleteServerDraft,
+  deleteShownDraft,
   fetchAuthSession,
+  fetchServerDraftForProfile,
   loadServerDraft,
   logout,
   requestEmailChange,
@@ -253,6 +255,61 @@ describe("calls that report only whether they worked", () => {
     expect(await logout()).toEqual({ ok: false });
     expect(await deleteServerDraft()).toBe(false);
     expect(await loadServerDraft()).toEqual({ ok: false });
+  });
+});
+
+describe("requests that apply only to the account the page shows", () => {
+  const send = {
+    loadServerDraft: (id?: string) => loadServerDraft(id),
+    fetchServerDraftForProfile: (id?: string) => fetchServerDraftForProfile(id),
+    deleteShownDraft: (id?: string) => deleteShownDraft(undefined, id),
+    respondToPendingGuestClaims: (id?: string) =>
+      respondToPendingGuestClaims("attach", id),
+  };
+
+  it.each(Object.entries(send))("%s names it, or none", async (_name, call) => {
+    const fetchMock = vi.fn(
+      async (_url: string, _init: RequestInit) =>
+        new Response(JSON.stringify({ draft: null }), { status: 200 }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    await call("user-1");
+    await call();
+    expect(
+      fetchMock.mock.calls.map(([, init]) =>
+        new Headers(init.headers).get("X-Shown-Account"),
+      ),
+    ).toEqual(["user-1", null]);
+  });
+
+  it("tell another account apart from other refusals", async () => {
+    const other = JSON.stringify({
+      error: { code: "other_account", message: "Another" },
+    });
+    answer(409, other);
+    expect(await send.loadServerDraft("user-1")).toEqual({
+      ok: false,
+      loggedOut: true,
+    });
+    answer(409, other);
+    expect(await send.fetchServerDraftForProfile("user-1")).toBe(
+      "otherAccount",
+    );
+    answer(409, other);
+    expect(await send.deleteShownDraft("user-1")).toBe("otherAccount");
+    answer(409, other);
+    expect(await send.respondToPendingGuestClaims("user-1")).toEqual({
+      ok: false,
+      isOtherAccount: true,
+    });
+
+    const conflict = JSON.stringify({ error: { code: "conflict" } });
+    answer(409, conflict);
+    expect(await send.loadServerDraft("user-1")).toEqual({ ok: false });
+    answer(409, conflict);
+    expect(await send.fetchServerDraftForProfile("user-1")).toBeNull();
+    answer(409, conflict);
+    expect(await send.deleteShownDraft("user-1")).toBe("failed");
   });
 });
 

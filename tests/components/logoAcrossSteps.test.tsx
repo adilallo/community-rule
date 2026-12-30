@@ -91,7 +91,7 @@ beforeEach(() => {
   vi.mocked(uploadCreateFlowFile)
     .mockReset()
     .mockImplementation(
-      (_file, _purpose, watch) =>
+      (_file, _purpose, _userId, watch) =>
         new Promise((resolve, reject) => {
           sent = watch!;
           finish = () => act(async () => resolve({ url: NEW } as never));

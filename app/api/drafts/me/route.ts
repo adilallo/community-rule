@@ -11,6 +11,7 @@ import {
   readerCapReached,
 } from "../../../../lib/server/accountCaps";
 import { getSessionUser } from "../../../../lib/server/session";
+import { refuseUnlessShownAccount } from "../../../../lib/server/shownAccount";
 import { apiRoute } from "../../../../lib/server/apiRoute";
 import {
   draftRevisionSchema,
@@ -25,7 +26,7 @@ import {
 } from "../../../../lib/server/ruleDrafts";
 import { linkUploadsToDraft } from "../../../../lib/server/uploads/linkUploads";
 
-export const GET = apiRoute("drafts.me.get", async () => {
+export const GET = apiRoute("drafts.me.get", async (request: NextRequest) => {
   if (!isDatabaseConfigured()) {
     return dbUnavailable();
   }
@@ -34,6 +35,8 @@ export const GET = apiRoute("drafts.me.get", async () => {
   if (!user) {
     return unauthorized();
   }
+  const refused = refuseUnlessShownAccount(request, user.id);
+  if (refused) return refused;
 
   const draft = await prisma.ruleDraft.findUnique({
     where: { userId: user.id },
@@ -55,6 +58,8 @@ export const PUT = apiRoute("drafts.me.put", async (request: NextRequest) => {
   if (!user) {
     return unauthorized();
   }
+  const refused = refuseUnlessShownAccount(request, user.id);
+  if (refused) return refused;
 
   const parsedBody = await readLimitedJson(request);
   if (parsedBody.ok === false) {
@@ -113,6 +118,8 @@ export const DELETE = apiRoute(
     if (!user) {
       return unauthorized();
     }
+    const refused = refuseUnlessShownAccount(request, user.id);
+    if (refused) return refused;
 
     const revision = draftRevisionSchema
       .optional()

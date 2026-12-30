@@ -45,6 +45,7 @@ function multipartRequest(opts: {
   fileName?: string;
   fileContent?: string;
   contentType?: string;
+  shownAccount?: string;
 }): NextRequest {
   const boundary = "----VitestBoundary";
   const parts: string[] = [];
@@ -67,6 +68,7 @@ function multipartRequest(opts: {
     headers: {
       "content-type": `multipart/form-data; boundary=${boundary}`,
       "content-length": String(Buffer.byteLength(body)),
+      ...(opts.shownAccount ? { "X-Shown-Account": opts.shownAccount } : {}),
     },
   });
 }
@@ -130,6 +132,43 @@ describe("POST /api/uploads", () => {
       expect(await upload()).toBe(429);
     },
   );
+
+  it.each([
+    ["another account is logged in", { id: "u1", email: "a@b.c" }, 409],
+    ["nobody is logged in", null, 401],
+  ])(
+    "applies only to the account the page shows: %s",
+    async (_name, user, status) => {
+      getSessionUserMock.mockResolvedValue(user);
+      saveMock.mockClear();
+      const res = await POST(
+        multipartRequest({
+          purpose: "communityAvatar",
+          fileName: "photo.png",
+          fileContent: "not an image",
+          shownAccount: "u2",
+        }),
+        undefined,
+      );
+      expect(res.status).toBe(status);
+      expect(rateLimitHitsMock).not.toHaveBeenCalled();
+      expect(saveMock).not.toHaveBeenCalled();
+    },
+  );
+
+  it("reads the file for the account the page shows", async () => {
+    const res = await POST(
+      multipartRequest({
+        purpose: "communityAvatar",
+        fileName: "photo.png",
+        fileContent: "not an image",
+        shownAccount: "u1",
+      }),
+      undefined,
+    );
+    expect(res.status).toBe(400);
+    expect(rateLimitHitsMock).toHaveBeenCalled();
+  });
 
   it("returns 401 when a guest uploads an attachment", async () => {
     getSessionUserMock.mockResolvedValueOnce(null);

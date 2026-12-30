@@ -218,6 +218,7 @@ describe("CommunityUploadScreen", () => {
     expect(uploadCreateFlowFile).toHaveBeenCalledWith(
       expect.any(File),
       "communityAvatar",
+      undefined,
       expect.anything(),
     );
     expect(storePendingCommunityAvatarFile).not.toHaveBeenCalled();

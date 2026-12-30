@@ -315,6 +315,7 @@ describe("Invite your members footer", () => {
     await waitFor(() =>
       expect(saveDraftToServer).toHaveBeenCalledWith(
         expect.objectContaining({ stakeholderEmails: ["rosa@example.org"] }),
+        "u1",
       ),
     );
     expect(screen.getByText("rosa@example.org")).toBeInTheDocument();
@@ -613,6 +614,7 @@ describe("Invite your members footer", () => {
         await isReadyToPress();
         expect(saveDraftToServer).toHaveBeenCalledWith(
           expect.objectContaining(change),
+          "u1",
         );
         expect(screen.getByText("rosa@example.org")).toBeInTheDocument();
       },

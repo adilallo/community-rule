@@ -17,6 +17,7 @@ import {
   CommunityLogoUploadProvider,
   useCommunityLogoUpload,
 } from "./context/CommunityLogoUploadContext";
+import { ShownAccountProvider } from "./context/ShownAccountContext";
 import {
   TemplateShownProvider,
   useTemplateShown,
@@ -249,6 +250,7 @@ function CreateFlowSessionShell({ children }: { children: ReactNode }) {
       <CreateFlowDraftSaveBannerProvider>
         <CreateFlowContinueAttemptProvider>
         <CreateFlowInviteBoxProvider>
+        <ShownAccountProvider userId={sessionUser?.id}>
         <CommunityLogoUploadProvider>
         <TemplateShownProvider>
         <CreateFlowToastProvider>
@@ -261,6 +263,7 @@ function CreateFlowSessionShell({ children }: { children: ReactNode }) {
           guestClaims={
             <PendingGuestClaimsPrompt
               rules={pendingGuestRules}
+              userId={sessionUser?.id}
               onResolved={() => {
                 setPendingGuestRules([]);
               }}
@@ -272,6 +275,7 @@ function CreateFlowSessionShell({ children }: { children: ReactNode }) {
         </CreateFlowToastProvider>
         </TemplateShownProvider>
         </CommunityLogoUploadProvider>
+        </ShownAccountProvider>
         </CreateFlowInviteBoxProvider>
         </CreateFlowContinueAttemptProvider>
       </CreateFlowDraftSaveBannerProvider>

@@ -206,9 +206,12 @@ export async function continueSavedDraftFromProfile(
  * True when nothing in the browser's draft is missing from the account, so
  * replacing it loses nothing. False when the account cannot be read.
  */
-async function accountHoldsBrowserDraft(found: BrowserDraft): Promise<boolean> {
+async function accountHoldsBrowserDraft(
+  found: BrowserDraft,
+  userId: string | undefined,
+): Promise<boolean> {
   if (found.cardWords || found.stagedLogo) return false;
-  const account = await readAccountDraft();
+  const account = await readAccountDraft(userId);
   return (
     account.ok &&
     account.draft !== null &&
@@ -222,9 +225,10 @@ async function accountHoldsBrowserDraft(found: BrowserDraft): Promise<boolean> {
  */
 export async function accountHoldsThisVersion(
   found: BrowserDraft,
+  userId: string | undefined,
 ): Promise<boolean> {
   if (found.cardWords || found.stagedLogo) return false;
-  const account = await readAccountDraft();
+  const account = await readAccountDraft(userId);
   const saved = account.ok ? account.draft : null;
   if (!saved?.serverDraftRevision) return false;
   return (
@@ -267,11 +271,12 @@ export function finishedRuleWouldReplaceDraft(
 export async function openRuleForInvitesFromProfile(
   rule: StoredLastPublishedRule,
   requestConfirm: (_opts: AsyncConfirmOptions) => Promise<boolean>,
+  userId?: string,
 ): Promise<boolean> {
   return replaceBrowserDraft({
     losesDraft: async (found) =>
       finishedRuleWouldReplaceDraft(rule, found) &&
-      !(await accountHoldsBrowserDraft(found)),
+      !(await accountHoldsBrowserDraft(found, userId)),
     ask: () => {
       const { invite, keep } = messages.draftQuestion;
       return requestConfirm({

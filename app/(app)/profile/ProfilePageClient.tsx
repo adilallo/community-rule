@@ -8,7 +8,7 @@ import { useTranslation } from "../../contexts/MessagesContext";
 import {
   deleteAccount,
   deletePublishedRule,
-  deleteServerDraft,
+  deleteShownDraft,
   duplicatePublishedRule,
   fetchAuthSession,
   fetchMyPublishedRules,
@@ -19,6 +19,7 @@ import {
   type MyPublishedRule,
   type PendingGuestRuleForClient,
   type PublishedRuleDetailForClient,
+  type ServerDraftForProfile,
 } from "../../../lib/create/api";
 import {
   downloadStoredRuleAsMarkdown,
@@ -114,8 +115,7 @@ export default function ProfilePageClient() {
   const [rules, setRules] = useState<MyPublishedRule[]>([]);
   const [rulesLoaded, setRulesLoaded] = useState(false);
   const [rulesError, setRulesError] = useState(false);
-  const [draft, setDraft] =
-    useState<Awaited<ReturnType<typeof fetchServerDraftForProfile>>>(null);
+  const [draft, setDraft] = useState<ServerDraftForProfile | null>(null);
   const [draftError, setDraftError] = useState(false);
   /**
    * Delete your account offers its exports from `rules` and `draft`. Those keep
@@ -255,10 +255,11 @@ export default function ProfilePageClient() {
       if (invited) openLogin({ nextPath: "/profile", email: invited });
       return null;
     }
-    const [r, d] = await Promise.all([
+    const [r, readDraft] = await Promise.all([
       fetchMyPublishedRules(),
-      fetchServerDraftForProfile(),
+      fetchServerDraftForProfile(u.id),
     ]);
+    const d = readDraft === "otherAccount" ? null : readDraft;
     if (generation !== loadGeneration.current) return u;
     setListStatus(r !== null && d !== null ? "ready" : "failed");
     if (r === null) {
@@ -584,6 +585,7 @@ export default function ProfilePageClient() {
       const opened = await openRuleForInvitesFromProfile(
         stored,
         requestConfirm,
+        user?.id,
       );
       if (!opened) return;
       router.push(
@@ -594,7 +596,7 @@ export default function ProfilePageClient() {
         }),
       );
     },
-    [requestConfirm, router, t, toStoredRule],
+    [requestConfirm, router, t, toStoredRule, user?.id],
   );
 
   const handleDuplicateRule = useCallback(
@@ -631,14 +633,18 @@ export default function ProfilePageClient() {
 
   const readSavedDraft =
     useCallback(async (): Promise<CreateFlowState | null> => {
-      const fresh = await fetchServerDraftForProfile();
-      if (fresh == null) {
+      const fresh = await fetchServerDraftForProfile(user?.id);
+      if (user && fresh === "otherAccount") {
+        await showOtherAccount(user.id, t("accountOther"));
+        return null;
+      }
+      if (fresh === null || fresh === "otherAccount") {
         setActionError(t("actionError"));
         return null;
       }
       setDraft(fresh);
       return fresh.hasDraft ? fresh.state : null;
-    }, [t]);
+    }, [showOtherAccount, t, user]);
 
   const handleContinueDraft = useCallback(() => {
     if (continueDraftBusyRef.current) return;
@@ -674,20 +680,29 @@ export default function ProfilePageClient() {
   }, []);
 
   const handleConfirmDeleteDraft = useCallback(async () => {
-    if (draftDeleteBusy || !draft?.hasDraft) return;
+    if (draftDeleteBusy || !user || !draft?.hasDraft) return;
     const shown = draft.state;
     const generation = draftDeleteGeneration.current + 1;
     draftDeleteGeneration.current = generation;
     setActionError(null);
     setDraftDeleteError(null);
     setDraftDeleteBusy(true);
-    const accepted = await deleteServerDraft(shown.serverDraftRevision);
+    const answer = await deleteShownDraft(draft.updatedAt, user.id);
+    const accepted = answer === "deleted";
     // The server keeps a draft saved since this one was read, and says so to
     // nobody. It is on the card for the next try.
-    const left = accepted ? await fetchServerDraftForProfile() : null;
+    const left = accepted ? await fetchServerDraftForProfile(user.id) : null;
+    if (answer === "otherAccount" || left === "otherAccount") {
+      if (accepted) clearBrowserCopyOfDraft(shown);
+      handleCloseDeleteDraftDialog();
+      await showOtherAccount(
+        user.id,
+        t(accepted ? "accountOther" : "deleteDraftOther"),
+      );
+      return;
+    }
     if (left?.hasDraft) setDraft(left);
     if (
-      user &&
       left?.hasDraft === false &&
       (await mayTouchCardWordsSavedFor(user.id))
     ) {
@@ -704,7 +719,15 @@ export default function ProfilePageClient() {
     setDraft({ hasDraft: false });
     setFocusRequest({ id: PROFILE_TITLE_ID, onlyIfLost: true });
     void load();
-  }, [draft, draftDeleteBusy, load, t, user]);
+  }, [
+    draft,
+    draftDeleteBusy,
+    handleCloseDeleteDraftDialog,
+    load,
+    showOtherAccount,
+    t,
+    user,
+  ]);
 
   const storedRuleForExport = useCallback(
     async (id: string): Promise<StoredLastPublishedRule | null> => {
@@ -864,8 +887,12 @@ export default function ProfilePageClient() {
         guestClaims={
           <PendingGuestClaimsPrompt
             rules={pendingGuestRules}
+            userId={user?.id}
             onResolved={() => {
               void load();
+            }}
+            onOtherAccount={() => {
+              if (user) void showOtherAccount(user.id, t("accountOther"));
             }}
           />
         }

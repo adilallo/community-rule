@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AsyncConfirmOptions } from "../../app/hooks/useAsyncConfirm";
 import {
   CREATE_FLOW_ANONYMOUS_KEY,
@@ -8,8 +8,10 @@ import { CORE_VALUE_DETAILS_STORAGE_KEY } from "../../app/(app)/create/utils/cor
 import {
   continueSavedDraftFromProfile,
   continueSavedDraftWouldReplaceBrowserDraft,
+  openRuleForInvitesFromProfile,
 } from "../../app/(app)/create/utils/continueSavedDraft";
 import type { CreateFlowState } from "../../app/(app)/create/types";
+import { SHOWN_ACCOUNT_HEADER } from "../../lib/shownAccountHeader";
 import messages from "../../messages/en/index";
 
 const clearPendingCommunityAvatarFile = vi.fn();
@@ -233,5 +235,38 @@ describe("continueSavedDraftFromProfile", () => {
     expect(
       JSON.parse(localStorage.getItem(CREATE_FLOW_ANONYMOUS_KEY) ?? "{}"),
     ).toEqual(newer);
+  });
+});
+
+describe("openRuleForInvitesFromProfile", () => {
+  beforeEach(() => localStorage.clear());
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("compares with the draft of the account the page shows", async () => {
+    localStorage.setItem(
+      CREATE_FLOW_ANONYMOUS_KEY,
+      JSON.stringify(browserDraft),
+    );
+    const fetchMock = vi.fn(async (_path: string, _init?: RequestInit) =>
+      Response.json(
+        { error: { code: "other_account", message: "x" } },
+        { status: 409 },
+      ),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const requestConfirm = vi.fn(async () => false);
+
+    expect(
+      await openRuleForInvitesFromProfile(
+        { id: "r1", title: "Oak Court", summary: null, document: {} },
+        requestConfirm,
+        "u1",
+      ),
+    ).toBe(false);
+
+    const [path, init] = fetchMock.mock.calls[0];
+    expect(path).toContain("/api/drafts/me");
+    expect(new Headers(init?.headers).get(SHOWN_ACCOUNT_HEADER)).toBe("u1");
+    expect(requestConfirm).toHaveBeenCalledTimes(1);
   });
 });

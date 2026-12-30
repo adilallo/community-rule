@@ -871,6 +871,55 @@ describe("POST /api/rules", () => {
     ).toEqual(refused.map((email) => `row-${email}`).sort());
   });
 
+  describe("a request that names the account its page shows", () => {
+    const finish = (shownAccount: string, body: string) =>
+      POST(
+        new NextRequest("https://x.test/api/rules", {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            "X-Shown-Account": shownAccount,
+          },
+          body,
+        }),
+        undefined,
+      );
+
+    it.each([
+      ["another account is logged in", { id: "user-1", email: "a@b.c" }, 409],
+      ["nobody is logged in", null, 401],
+    ])(
+      "applies only to the account the page shows: %s",
+      async (_name, user, status) => {
+        getSessionUserMock.mockResolvedValue(user);
+        // Refused before the body is read, so an unreadable one gives no 400.
+        const res = await finish("user-2", "{");
+        expect(res.status).toBe(status);
+        expect(rateLimitKeyMock).not.toHaveBeenCalled();
+        expect(rateLimitHitsMock).not.toHaveBeenCalled();
+        expect(rateLimitHitsConsumeMock).not.toHaveBeenCalled();
+        expect(anonymousPublishBrowserIdMock).not.toHaveBeenCalled();
+        expect(publishedRuleCreateMock).not.toHaveBeenCalled();
+        expect(issueGuestRuleClaimCookieMock).not.toHaveBeenCalled();
+      },
+    );
+
+    it("saves the Rule for the account that is logged in", async () => {
+      publishedRuleCreateMock.mockResolvedValueOnce({
+        id: "rule-1",
+        title: "T",
+        summary: null,
+        createdAt: new Date("2026-01-01T00:00:00.000Z"),
+      });
+      const res = await finish(
+        "user-1",
+        JSON.stringify({ title: "T", summary: null, document: {} }),
+      );
+      expect(res.status).toBe(200);
+      expect(publishedRuleCreateMock).toHaveBeenCalledTimes(1);
+    });
+  });
+
   it("creates an unlisted rule when there is no session", async () => {
     getSessionUserMock.mockResolvedValueOnce(null);
     publishedRuleCreateMock.mockResolvedValueOnce({

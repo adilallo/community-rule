@@ -52,7 +52,9 @@ describe("CreateFlowPendingAvatarFlush", () => {
     await act(async () => {
       await Promise.resolve();
     });
-    expect(flushPendingCommunityAvatar).toHaveBeenCalledTimes(1);
+    expect(flushPendingCommunityAvatar).toHaveBeenCalledExactlyOnceWith(
+      "user-1",
+    );
     expect(screen.getByTestId("avatar")).toHaveTextContent("");
 
     await act(async () => {

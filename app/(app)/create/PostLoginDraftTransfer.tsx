@@ -217,7 +217,7 @@ export function PostLoginDraftTransfer({
       if (!local || !isOwnLink || isAccountDraftUnread(userId)) {
         setIsLoadingAccount(true);
         if (!local) markAccountDraftUnread(userId);
-        const loaded = await loadServerDraft();
+        const loaded = await loadServerDraft(userId);
         mayTouchWords = loaded.ok && (await mayTouchCardWordsSavedFor(userId));
         if (!mountedRef.current) return;
         // Saved, or started over, while this was on its way: it is out of date.
@@ -265,7 +265,7 @@ export function PostLoginDraftTransfer({
       if (local) {
         // The step already shows this draft, so it need not wait for the save.
         stopWaiting();
-        const flushed = await flushPendingCommunityAvatar();
+        const flushed = await flushPendingCommunityAvatar(userId);
         if (!mountedRef.current || hasMovedOn()) return;
         hasStagedAvatar = flushed.status === "failed";
         if (flushed.status === "uploaded") {
@@ -278,10 +278,10 @@ export function PostLoginDraftTransfer({
             account?.serverDraftRevision ??
             (isOwnLink ? linkRevision : null) ??
             local.serverDraftRevision;
-          const saveResult = await saveDraftToServer({
-            ...transferred,
-            serverDraftRevision: replaces,
-          });
+          const saveResult = await saveDraftToServer(
+            { ...transferred, serverDraftRevision: replaces },
+            userId,
+          );
           mayTouchWords =
             saveResult.ok && (await mayTouchCardWordsSavedFor(userId));
           if (!mountedRef.current || hasMovedOn()) return;

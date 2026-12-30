@@ -123,6 +123,38 @@ describe("flushPendingCommunityAvatar", () => {
     expect(clearPendingCommunityAvatarFile).not.toHaveBeenCalled();
   });
 
+  it("sends the logo for the account the page shows, and keeps it when that needs a login", async () => {
+    readPendingCommunityAvatarFile.mockResolvedValue(pending);
+    for (const error of [
+      new UploadToServerError(409, "other_account"),
+      new UploadToServerError(401, "unauthorized"),
+    ]) {
+      uploadCreateFlowFile.mockRejectedValueOnce(error);
+      await expect(
+        stateWithPendingCommunityAvatar({ title: "Garden" }, "user-1"),
+      ).resolves.toEqual({ ok: false, reason: "logged_out" });
+      expect(uploadCreateFlowFile).toHaveBeenLastCalledWith(
+        pending,
+        "communityAvatar",
+        "user-1",
+      );
+    }
+    expect(clearPendingCommunityAvatarFile).not.toHaveBeenCalled();
+  });
+
+  it("sends each upload for the account its page shows", async () => {
+    readPendingCommunityAvatarFile.mockResolvedValue(pending);
+    uploadCreateFlowFile.mockResolvedValue({ url: "/api/uploads/logo" });
+    await Promise.all([
+      flushPendingCommunityAvatar("user-1"),
+      flushPendingCommunityAvatar("user-2"),
+    ]);
+    expect(uploadCreateFlowFile.mock.calls.map((call) => call[2])).toEqual([
+      "user-1",
+      "user-2",
+    ]);
+  });
+
   it("does not bring a removed logo back, whether it was sent or is on its way", async () => {
     readPendingCommunityAvatarFile.mockResolvedValueOnce(pending);
     uploadCreateFlowFile.mockResolvedValueOnce({ url: "/api/uploads/logo" });
@@ -254,6 +286,7 @@ describe("flushPendingCommunityAvatar", () => {
         expect(uploadCreateFlowFile).toHaveBeenLastCalledWith(
           newLogo,
           "communityAvatar",
+          undefined,
         );
 
         const endOld = () => uploads[0].resolve({ url: "/api/uploads/old" });

@@ -224,7 +224,7 @@ describe("the first step with a draft", () => {
     expect(deleteServerDraft).not.toHaveBeenCalled();
     await agree();
     await waitFor(() =>
-      expect(deleteServerDraft).toHaveBeenCalledWith(revision),
+      expect(deleteServerDraft).toHaveBeenCalledWith(revision, "u1"),
     );
     expect(await heading(copy.title)).toBeInTheDocument();
   });
@@ -290,7 +290,7 @@ describe("the first step with a draft", () => {
     await agree();
 
     expect(await heading(copy.title)).toBeInTheDocument();
-    expect(deleteServerDraft).toHaveBeenCalledWith(revision);
+    expect(deleteServerDraft).toHaveBeenCalledWith(revision, "u1");
     expect(stored()).toBeNull();
   });
 
@@ -336,7 +336,7 @@ describe("the first step with a draft", () => {
         draft: accountDraft,
       });
       await startNew();
-      expect(deleteServerDraft).toHaveBeenCalledWith(revision);
+      expect(deleteServerDraft).toHaveBeenCalledWith(revision, "u1");
       expect(ownersOfKeptWords()).toEqual(["r1", "r2", "saved for u2"]);
     });
 
@@ -466,7 +466,7 @@ describe("the first step with a draft", () => {
       await agree();
       expect(await heading(copy.title)).toBeInTheDocument();
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-      expect(deleteServerDraft).toHaveBeenCalledWith(revision);
+      expect(deleteServerDraft).toHaveBeenCalledWith(revision, "u1");
     });
 
     it("asks again when the account got another draft meanwhile", async () => {
@@ -486,7 +486,7 @@ describe("the first step with a draft", () => {
 
       await agree();
       expect(await heading(copy.title)).toBeInTheDocument();
-      expect(deleteServerDraft).toHaveBeenCalledWith(revision);
+      expect(deleteServerDraft).toHaveBeenCalledWith(revision, "u1");
     });
   });
 });

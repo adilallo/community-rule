@@ -52,10 +52,14 @@ describe("prepareFreshCreateFlowEntrySync", () => {
   it("deletes the account's draft in the version the person was asked about", async () => {
     prepareFreshCreateFlowEntrySync({
       accountDraft: { serverDraftRevision: "2026-12-01T00:00:00.000Z" },
+      userId: "user-1",
     });
 
     expect(deleteServerDraft).toHaveBeenCalledTimes(1);
-    expect(deleteServerDraft).toHaveBeenCalledWith("2026-12-01T00:00:00.000Z");
+    expect(deleteServerDraft).toHaveBeenCalledWith(
+      "2026-12-01T00:00:00.000Z",
+      "user-1",
+    );
     expect(window.sessionStorage.getItem(FRESH_ENTRY_PENDING_KEY)).toBe("1");
 
     await vi.waitFor(() => {

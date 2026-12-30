@@ -38,6 +38,7 @@ import { logRouteError } from "../../../lib/server/requestId";
 import { stakeholderInviteVerifyUrl } from "../../../lib/server/ruleStakeholderInviteOps";
 import { STAKEHOLDER_INVITE_TTL_MS } from "../../../lib/server/ruleStakeholders";
 import { getSessionUser } from "../../../lib/server/session";
+import { refuseUnlessShownAccount } from "../../../lib/server/shownAccount";
 import { issueGuestRuleClaimCookie } from "../../../lib/server/guestRuleClaim";
 import { linkUploadsToRule } from "../../../lib/server/uploads/linkUploads";
 import { holdUploads } from "../../../lib/server/uploads/uploadsLock";
@@ -285,6 +286,8 @@ export const POST = apiRoute(
     }
 
     const user = await getSessionUser();
+    const refused = refuseUnlessShownAccount(request, user?.id ?? null);
+    if (refused) return refused;
 
     const parsedBody = await readLimitedJson(request);
     if (parsedBody.ok === false) {

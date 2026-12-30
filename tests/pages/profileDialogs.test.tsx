@@ -944,6 +944,103 @@ describe("Profile: exports before the account is deleted", () => {
   });
 });
 
+describe("Profile applies only to the account it shows", () => {
+  const CLAIMS = "POST /api/auth/guest-claims";
+  const READ_DRAFT = "GET /api/drafts/me";
+  const refused = {
+    status: 409,
+    body: { error: { code: "other_account", message: "The server's words." } },
+  };
+  const other = {
+    user: { id: "u2", email: "ro@example.org" },
+    rule: { ...RULE, id: "r2", title: "Tool Shed" },
+    draft: { payload: { title: "Pine Row" }, updatedAt: DRAFT.updatedAt },
+  };
+
+  /** From now on the login is the other account's. */
+  function otherLogsIn() {
+    replies["GET /api/auth/session"] = () => ({ body: { user: other.user } });
+    replies["GET /api/rules/me"] = () => ({ body: { rules: [other.rule] } });
+    replies[READ_DRAFT] = () =>
+      shownAccounts(READ_DRAFT).at(-1) === other.user.id
+        ? { body: { draft: other.draft } }
+        : refused;
+    replies[DELETE_DRAFT] = () => refused;
+    replies[CLAIMS] = () => refused;
+  }
+
+  async function expectOtherAccountShown(words: string) {
+    expect(await screen.findByText(words)).toBeInTheDocument();
+    expect(screen.getAllByText("Tool Shed")).not.toHaveLength(0);
+    expect(screen.getAllByText("Pine Row")).not.toHaveLength(0);
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.queryByText(RULE.title)).not.toBeInTheDocument();
+    expect(screen.queryByText("Mill Lane Tenants")).not.toBeInTheDocument();
+  }
+
+  it("shows that account and says its draft was not deleted", async () => {
+    localStorage.setItem(
+      "create-flow-anonymous",
+      '{"title":"Mill Lane Tenants"}',
+    );
+    const user = await openProfile();
+    await user.click(cardButton("Mill Lane Tenants", /^Delete\b/));
+    otherLogsIn();
+    await user.click(
+      within(screen.getByRole("dialog")).getByRole("button", {
+        name: copy.deleteDraftConfirmCta,
+      }),
+    );
+
+    await expectOtherAccountShown(copy.deleteDraftOther);
+    expect(shownAccounts(DELETE_DRAFT)).toEqual([OWNER.id]);
+    expect(localStorage.getItem("create-flow-anonymous")).not.toBeNull();
+  });
+
+  it("shows that account instead of opening the draft", async () => {
+    const user = await openProfile();
+    otherLogsIn();
+    await user.click(cardButton("Mill Lane Tenants", /^Continue\b/));
+
+    await expectOtherAccountShown(copy.accountOther);
+    expect(router.push).not.toHaveBeenCalled();
+    expect(localStorage.getItem("create-flow-anonymous")).toBeNull();
+  });
+
+  it.each([copy.guestClaimsAttach, copy.guestClaimsDecline])(
+    "shows that account after %s",
+    async (name) => {
+      replies["GET /api/auth/session"] = () => ({
+        body: {
+          user: OWNER,
+          pendingGuestRules: [{ id: "r9", title: "Garden norms" }],
+        },
+      });
+      const user = await openProfile();
+      const button = await screen.findByRole("button", { name });
+      otherLogsIn();
+      await user.click(button);
+
+      await expectOtherAccountShown(copy.accountOther);
+      expect(shownAccounts(CLAIMS)).toEqual([OWNER.id]);
+    },
+  );
+
+  it("deletes a draft without an answer by the version on its card", async () => {
+    replies[READ_DRAFT] = () => ({
+      body: { draft: { payload: {}, updatedAt: DRAFT.updatedAt } },
+    });
+    const user = await openProfile();
+    await user.click(cardButton(copy.draftHeading, /^Delete\b/));
+    await user.click(
+      within(screen.getByRole("dialog")).getByRole("button", {
+        name: copy.deleteDraftConfirmCta,
+      }),
+    );
+    await waitFor(() => expect(sent(DELETE_DRAFT)).toHaveLength(1));
+  });
+});
+
 describe("Profile: nobody logged in", () => {
   const LOGIN = messages.pages.login.title;
 

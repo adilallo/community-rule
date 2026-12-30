@@ -82,6 +82,7 @@ function failureReason(error: unknown): LogoUploadFailureReason {
  * @param options.onUploaded Store the logo. Not called for a dropped one.
  * @param options.readOwner What the logo is for. When the answer has changed by
  * the end of an upload, that logo is dropped.
+ * @param options.userId The account the page shows; leave it out for a guest.
  * @returns The status for `LogoUpload`, and what its buttons do.
  *
  * @example
@@ -91,14 +92,16 @@ function failureReason(error: unknown): LogoUploadFailureReason {
 export function useLogoUpload({
   onUploaded,
   readOwner,
+  userId,
 }: {
   onUploaded: (_logo: UploadedLogo) => void;
   readOwner?: () => string;
+  userId?: string;
 }): LogoUpload {
   const [status, setStatus] = useState<LogoUploadStatus>(IDLE);
-  const optionsRef = useRef({ onUploaded, readOwner });
+  const optionsRef = useRef({ onUploaded, readOwner, userId });
   useEffect(() => {
-    optionsRef.current = { onUploaded, readOwner };
+    optionsRef.current = { onUploaded, readOwner, userId };
   });
 
   const runRef = useRef<{
@@ -164,10 +167,15 @@ export function useLogoUpload({
             setTimeout(() => patchSending({ hasRing: true }), RING_AFTER_MS),
             setTimeout(() => patchSending({ isSlow: true }), SLOW_AFTER_MS),
           );
-          const { url } = await uploadCreateFlowFile(file, "communityAvatar", {
-            onProgress: (progress) => patchSending({ progress }),
-            signal,
-          });
+          const { url } = await uploadCreateFlowFile(
+            file,
+            "communityAvatar",
+            optionsRef.current.userId,
+            {
+              onProgress: (progress) => patchSending({ progress }),
+              signal,
+            },
+          );
           if (isDropped()) return DROPPED;
           optionsRef.current.onUploaded({ url, fileName: file.name });
           setStatus({ kind: "added", previewUrl, url });

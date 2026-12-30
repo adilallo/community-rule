@@ -18,7 +18,8 @@ describe("readAccountDraft", () => {
   it("gives the account's draft", async () => {
     const loaded = { ok: true as const, draft: { title: "Oak Court" } };
     vi.mocked(loadServerDraft).mockResolvedValue(loaded);
-    await expect(readAccountDraft()).resolves.toEqual(loaded);
+    await expect(readAccountDraft("user-1")).resolves.toEqual(loaded);
+    expect(loadServerDraft).toHaveBeenCalledWith("user-1");
   });
 
   it("gives none for a draft without answers", async () => {

@@ -134,6 +134,7 @@ describe("SignedInDraftHydration", () => {
 
   it("loads the draft and opens its step when nothing was answered here", async () => {
     openStep();
+    expect(loadServerDraft).toHaveBeenCalledWith(sessionUser.id);
     await answers[0](saved);
     expect(shown()).toEqual(saved);
     expect(testRouter.replace).toHaveBeenCalledWith("/create/core-values");

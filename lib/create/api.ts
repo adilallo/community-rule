@@ -9,7 +9,10 @@ import {
   type RuleAgreement,
 } from "../ruleAgreement";
 import { isRuleVisibility } from "../ruleVisibility";
-import { SHOWN_ACCOUNT_HEADER } from "../shownAccountHeader";
+import {
+  SHOWN_ACCOUNT_HEADER,
+  shownAccountHeaders,
+} from "../shownAccountHeader";
 import type { CommunityPlace } from "./communityPlace";
 import type { CopiedNameHit } from "./copiedRuleDocument";
 import { noteCopiedRuleId } from "./copiedRuleIds";
@@ -114,15 +117,28 @@ export async function fetchAuthSession(): Promise<{
 
 export async function respondToPendingGuestClaims(
   action: "attach" | "decline",
-): Promise<{ ok: true; claimed: number } | { ok: false }> {
+  userId?: string,
+): Promise<
+  | { ok: true; claimed: number }
+  | {
+      ok: false;
+      /** The account named in the request is not the one logged in. */
+      isOtherAccount?: boolean;
+    }
+> {
   try {
     const res = await fetch("/api/auth/guest-claims", {
       method: "POST",
       credentials: "include",
-      headers: jsonHeaders,
+      headers: { ...jsonHeaders, ...shownAccountHeaders(userId) },
       body: JSON.stringify({ action }),
     });
-    if (!res.ok) return { ok: false };
+    if (!res.ok) {
+      return {
+        ok: false,
+        isOtherAccount: namesOtherAccount(await safeParseJsonResponse(res)),
+      };
+    }
     const data = await parseJson<{ ok?: boolean; claimed?: number }>(res);
     return { ok: true, claimed: data.claimed ?? 0 };
   } catch {
@@ -235,7 +251,11 @@ export async function requestEmailChange(
 
 export type LoadServerDraftResult =
   | { ok: true; draft: CreateFlowState | null }
-  | { ok: false; loggedOut?: true };
+  | {
+      ok: false;
+      /** Nobody is logged in, or not the account the page shows. */
+      loggedOut?: true;
+    };
 
 /** Review stays blank until the draft is in, so a silent server needs a limit. */
 const DRAFT_LOAD_TIMEOUT_MS = 20_000;
@@ -260,14 +280,22 @@ function validRevision(revision: string | undefined): string | undefined {
 }
 
 /** Tells "this account has no draft" apart from "the draft could not be read". */
-export async function loadServerDraft(): Promise<LoadServerDraftResult> {
+export async function loadServerDraft(
+  userId?: string,
+): Promise<LoadServerDraftResult> {
   const limit = timeLimit(DRAFT_LOAD_TIMEOUT_MS);
   try {
     const res = await fetch("/api/drafts/me", {
       credentials: "include",
+      headers: shownAccountHeaders(userId),
       signal: limit.signal,
     });
-    if (res.status === 401) return { ok: false, loggedOut: true };
+    if (
+      res.status === 401 ||
+      (!res.ok && namesOtherAccount(await safeParseJsonResponse(res)))
+    ) {
+      return { ok: false, loggedOut: true };
+    }
     if (!res.ok) return { ok: false };
     const data = await parseJson<{
       draft: { payload: unknown; updatedAt?: unknown } | null;
@@ -319,6 +347,8 @@ export type SaveDraftResult =
        * Sent back as `serverDraftRevision` it allows exactly that.
        */
       anotherDraft?: string;
+      /** The account named in the request is not the one logged in. */
+      isOtherAccount?: true;
     };
 
 function anotherDraftFromBody(data: unknown): string | undefined {
@@ -331,25 +361,42 @@ function anotherDraftFromBody(data: unknown): string | undefined {
 /**
  * Wipe the signed-in user's saved draft. With `revision`, only that save: a
  * newer one stays, and that also counts as done.
- * Returns true when the server confirms the draft is gone.
- * Callers that only need a best-effort wipe can ignore a false result
- * (`503` when sync is off, `401` when signed out, or a network error).
  */
-export async function deleteServerDraft(revision?: string): Promise<boolean> {
+export async function deleteShownDraft(
+  revision?: string,
+  userId?: string,
+): Promise<"deleted" | "failed" | "otherAccount"> {
   const query = revision ? `?revision=${encodeURIComponent(revision)}` : "";
   const limit = timeLimit(DRAFT_DELETE_TIMEOUT_MS);
   try {
     const res = await fetch(`/api/drafts/me${query}`, {
       method: "DELETE",
       credentials: "include",
+      headers: shownAccountHeaders(userId),
       signal: limit.signal,
     });
-    return res.ok;
+    if (res.ok) return "deleted";
+    return namesOtherAccount(await safeParseJsonResponse(res))
+      ? "otherAccount"
+      : "failed";
   } catch {
-    return false;
+    return "failed";
   } finally {
     limit.clear();
   }
+}
+
+/**
+ * {@link deleteShownDraft} for callers that only need to know whether the
+ * server confirms the draft is gone.
+ * Callers that only need a best-effort wipe can ignore a false result
+ * (`503` when sync is off, `401` when signed out, or a network error).
+ */
+export async function deleteServerDraft(
+  revision?: string,
+  userId?: string,
+): Promise<boolean> {
+  return (await deleteShownDraft(revision, userId)) === "deleted";
 }
 
 /**
@@ -359,12 +406,13 @@ export async function deleteServerDraft(revision?: string): Promise<boolean> {
  */
 export async function saveDraftToServer(
   state: CreateFlowState,
+  userId?: string,
 ): Promise<SaveDraftResult> {
   try {
     const res = await fetch("/api/drafts/me", {
       method: "PUT",
       credentials: "include",
-      headers: jsonHeaders,
+      headers: { ...jsonHeaders, ...shownAccountHeaders(userId) },
       body: JSON.stringify({ payload: state }),
     });
     if (res.ok) {
@@ -385,6 +433,7 @@ export async function saveDraftToServer(
           : message,
       status: res.status,
       ...(anotherDraft ? { anotherDraft } : {}),
+      ...(namesOtherAccount(data) ? { isOtherAccount: true as const } : {}),
     };
   } catch {
     return {
@@ -394,21 +443,24 @@ export async function saveDraftToServer(
   }
 }
 
-export async function publishRule(input: {
-  title: string;
-  summary?: string;
-  document: Record<string, unknown>;
-  communityPlace?: CommunityPlace;
-  stakeholderEmails?: string[];
-  /** For this send only. It never becomes part of the Rule. */
-  inviteMessage?: string;
-  /** The saved draft and the answers this Rule was made from. */
-  draft?: { revision?: string; answers: string };
-  /** A guest's id for this draft, so a second press finds the first one's Rule. */
-  finishId?: string;
-  /** When it was pressed. An older press never replaces a newer one's answers. */
-  finishPressedAt?: number;
-}): Promise<
+export async function publishRule(
+  input: {
+    title: string;
+    summary?: string;
+    document: Record<string, unknown>;
+    communityPlace?: CommunityPlace;
+    stakeholderEmails?: string[];
+    /** For this send only. It never becomes part of the Rule. */
+    inviteMessage?: string;
+    /** The saved draft and the answers this Rule was made from. */
+    draft?: { revision?: string; answers: string };
+    /** A guest's id for this draft, so a second press finds the first one's Rule. */
+    finishId?: string;
+    /** When it was pressed. An older press never replaces a newer one's answers. */
+    finishPressedAt?: number;
+  },
+  userId?: string,
+): Promise<
   | {
       ok: true;
       id: string;
@@ -435,6 +487,8 @@ export async function publishRule(input: {
       /** Missing when no readable answer came, so the Rule may be saved. */
       status?: number;
       retryAfterMs?: number;
+      /** The account named in the request is not the one logged in. */
+      isOtherAccount?: true;
     }
 > {
   const limit = timeLimit(
@@ -444,7 +498,7 @@ export async function publishRule(input: {
     const res = await fetch("/api/rules", {
       method: "POST",
       credentials: "include",
-      headers: jsonHeaders,
+      headers: { ...jsonHeaders, ...shownAccountHeaders(userId) },
       signal: limit.signal,
       body: JSON.stringify({
         title: input.title,
@@ -500,6 +554,7 @@ export async function publishRule(input: {
         error: msg,
         ...(res.ok ? {} : { status: res.status }),
         retryAfterMs: retryAfterFromResponse(res, data),
+        ...(namesOtherAccount(data) ? { isOtherAccount: true as const } : {}),
       };
     }
     const failedEmails = Array.isArray(data?.failedEmails)
@@ -1358,13 +1413,19 @@ export type ServerDraftForProfile =
  * Fetches the signed-in user’s server draft for the profile page. Returns
  * `null` on auth/transport failure.
  */
-export async function fetchServerDraftForProfile(): Promise<
-  ServerDraftForProfile | null
-> {
+export async function fetchServerDraftForProfile(
+  userId?: string,
+): Promise<ServerDraftForProfile | "otherAccount" | null> {
   try {
-    const res = await fetch("/api/drafts/me", { credentials: "include" });
-    if (res.status === 401) return null;
-    if (!res.ok) return null;
+    const res = await fetch("/api/drafts/me", {
+      credentials: "include",
+      headers: shownAccountHeaders(userId),
+    });
+    if (!res.ok) {
+      return namesOtherAccount(await safeParseJsonResponse(res))
+        ? "otherAccount"
+        : null;
+    }
     const data = (await parseJson(res)) as {
       draft: { payload: unknown; updatedAt: string } | null;
     };

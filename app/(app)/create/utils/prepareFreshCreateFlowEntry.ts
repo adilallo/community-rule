@@ -21,6 +21,8 @@ export type PrepareFreshCreateFlowEntryOptions = {
    * and when the draft could not be read: nobody agreed to lose that one.
    */
   accountDraft?: { serverDraftRevision?: string } | null;
+  /** The account the draft was read for. */
+  userId?: string;
 };
 
 export function hasFreshEntryPending(): boolean {
@@ -77,13 +79,14 @@ function clearFreshEntryPending(): void {
   }
 }
 
-async function deleteAccountDraft(
-  accountDraft: PrepareFreshCreateFlowEntryOptions["accountDraft"],
-): Promise<void> {
+async function deleteAccountDraft({
+  accountDraft,
+  userId,
+}: PrepareFreshCreateFlowEntryOptions): Promise<void> {
   if (!accountDraft || !isBackendSyncEnabled()) return;
   setFreshEntryPending();
   try {
-    await deleteServerDraft(accountDraft.serverDraftRevision);
+    await deleteServerDraft(accountDraft.serverDraftRevision, userId);
   } finally {
     clearFreshEntryPending();
   }
@@ -106,7 +109,7 @@ export function prepareFreshCreateFlowEntrySync(
 ): void {
   clearAnonymousCreateFlowStorage();
   clearCoreValueDetailsLocalStorage();
-  void deleteAccountDraft(options.accountDraft);
+  void deleteAccountDraft(options);
 }
 
 /**
@@ -119,5 +122,5 @@ export async function prepareFreshCreateFlowEntry(
 ): Promise<void> {
   clearAnonymousCreateFlowStorage();
   clearCoreValueDetailsLocalStorage();
-  await deleteAccountDraft(options.accountDraft);
+  await deleteAccountDraft(options);
 }

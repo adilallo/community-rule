@@ -41,7 +41,7 @@ beforeEach(() => {
   URL.createObjectURL = vi.fn(() => `blob:${(previews += 1)}`);
   URL.revokeObjectURL = vi.fn();
   vi.mocked(uploadCreateFlowFile).mockImplementation(
-    (_file, _purpose, watch) =>
+    (_file, _purpose, _userId, watch) =>
       new Promise((resolve, reject) => {
         uploads.push({
           watch: watch!,
@@ -55,9 +55,11 @@ beforeEach(() => {
 
 afterEach(() => vi.useRealTimers());
 
-function open(readOwner?: () => string) {
+function open(readOwner?: () => string, userId?: string) {
   const onUploaded = vi.fn();
-  const { result } = renderHook(() => useLogoUpload({ onUploaded, readOwner }));
+  const { result } = renderHook(() =>
+    useLogoUpload({ onUploaded, readOwner, userId }),
+  );
   return {
     onUploaded,
     hook: () => result.current,
@@ -88,6 +90,17 @@ describe("useLogoUpload", () => {
     });
     await wait(9_500);
     expect(status()).toMatchObject({ isSlow: true });
+  });
+
+  it("names the account the page shows, and nobody for a guest", async () => {
+    await open(undefined, "u1").pick(oak);
+    await open().pick(elm);
+    expect(
+      vi
+        .mocked(uploadCreateFlowFile)
+        .mock.calls.slice(-2)
+        .map((call) => call[2]),
+    ).toEqual(["u1", undefined]);
   });
 
   it("hands a finished logo over once and keeps its picture", async () => {

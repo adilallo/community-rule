@@ -14,7 +14,7 @@ import messages from "../../messages/en/index";
 const api = vi.hoisted(() => ({
   deleteAccount: vi.fn(),
   deletePublishedRule: vi.fn(),
-  deleteServerDraft: vi.fn(),
+  deleteShownDraft: vi.fn(),
   duplicatePublishedRule: vi.fn(),
   fetchAuthSession: vi.fn(),
   fetchMyPublishedRules: vi.fn(),
@@ -125,7 +125,7 @@ describe("Profile dialogs when the server refuses", () => {
   test("a draft that was not deleted stays, here and in the browser", async () => {
     const user = userEvent.setup();
     signedInProfile();
-    api.deleteServerDraft.mockResolvedValue(false);
+    api.deleteShownDraft.mockResolvedValue("failed");
     localStorage.setItem("create-flow-anonymous", '{"title":"Fern Street"}');
     render(<ProfilePageClient />);
 
@@ -156,7 +156,7 @@ describe("Profile dialogs when the server refuses", () => {
       updatedAt: serverDraftRevision,
       state: { title: "Fern Street", serverDraftRevision },
     });
-    api.deleteServerDraft.mockResolvedValue(true);
+    api.deleteShownDraft.mockResolvedValue("deleted");
     api.fetchServerDraftForProfile
       .mockReset()
       .mockResolvedValueOnce(saved("2026-12-01T00:00:00.000Z"))
@@ -181,9 +181,9 @@ describe("Profile dialogs when the server refuses", () => {
 
     await user.click(confirm);
     await waitFor(() => expect(dialog).not.toBeInTheDocument());
-    expect(api.deleteServerDraft.mock.calls).toEqual([
-      ["2026-12-01T00:00:00.000Z"],
-      ["2026-12-02T00:00:00.000Z"],
+    expect(api.deleteShownDraft.mock.calls).toEqual([
+      ["2026-12-01T00:00:00.000Z", "user-1"],
+      ["2026-12-02T00:00:00.000Z", "user-1"],
     ]);
     // Another community, written in this browser only.
     expect(localStorage.getItem("create-flow-anonymous")).toContain(

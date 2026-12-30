@@ -2,6 +2,7 @@
 
 import { memo, useCallback, useRef, useState } from "react";
 import { useTranslation } from "../../../../contexts/MessagesContext";
+import { useShownAccountId } from "../../context/ShownAccountContext";
 import { useFileGone } from "../../hooks/useFileGone";
 import type { CustomMethodCardFieldBlock } from "../../../../../lib/create/customMethodCardFieldBlocks";
 import {
@@ -33,6 +34,7 @@ function CustomMethodCardUploadBlockRowContainerComponent({
 }: CustomMethodCardUploadBlockRowProps) {
   const uploadInputRef = useRef<HTMLInputElement | null>(null);
   const tUpload = useTranslation("create.upload");
+  const userId = useShownAccountId();
   const [isSending, setIsSending] = useState(false);
   const busy = isSending || isUploading;
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -55,7 +57,7 @@ function CustomMethodCardUploadBlockRowContainerComponent({
       void (async () => {
         try {
           const { url } = await (uploadFile?.(file) ??
-            uploadCreateFlowFile(file, "customMethodAttachment"));
+            uploadCreateFlowFile(file, "customMethodAttachment", userId));
           const name = file.name?.trim();
           onPatch(
             mapBlockById(blocks, block.id, (b) =>
@@ -75,7 +77,7 @@ function CustomMethodCardUploadBlockRowContainerComponent({
         }
       })();
     },
-    [block.id, blocks, onPatch, tUpload, uploadFile],
+    [block.id, blocks, onPatch, tUpload, uploadFile, userId],
   );
 
   const handleFileInputChange = useCallback<

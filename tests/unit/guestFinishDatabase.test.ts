@@ -50,6 +50,7 @@ import { claimGuestRulesForUser } from "../../lib/server/guestRuleClaim";
 import { POST } from "../../app/api/rules/route";
 import { DELETE, PATCH } from "../../app/api/rules/[id]/route";
 import { PATCH as PATCH_AGREEMENT } from "../../app/api/rules/[id]/agreement/route";
+import { shownAccountHeaders } from "../../lib/shownAccountHeader";
 import { onThrowawayDatabase } from "../utils/throwawayDatabase";
 
 /**
@@ -63,13 +64,18 @@ describe.skipIf(databaseUrl === "")("A guest's Finish on Postgres", () => {
   const newFinishId = () => randomBytes(32).toString("hex");
 
   /** `sent` is what the browser adds: the id and the time of the press. */
-  function send(document: Record<string, unknown>, sent: object) {
+  function send(
+    document: Record<string, unknown>,
+    sent: object,
+    shownUserId?: string,
+  ) {
     return POST(
       new NextRequest("https://x.test/api/rules", {
         method: "POST",
         headers: {
           "content-type": "application/json",
           "x-forwarded-for": `finish-${randomUUID()}`,
+          ...shownAccountHeaders(shownUserId),
         },
         body: JSON.stringify({ title, summary: null, document, ...sent }),
       }),
@@ -417,6 +423,27 @@ describe.skipIf(databaseUrl === "")("A guest's Finish on Postgres", () => {
     cookieJar.clear();
     expect(await finish(newFinishId())).not.toBe(first);
     expect(await savedRules()).toHaveLength(2);
+  });
+
+  it("applies only to the account the page shows, and counts no limit otherwise", async () => {
+    const user = await prisma.user.create({
+      data: { email: `finish-${suffix}@example.org` },
+    });
+    // The browser is known, so its limit of one Rule a minute applies.
+    cookieJar.set("cr_anon_pub", randomUUID());
+    const cookies = [...cookieJar];
+    const sent = { finishId: newFinishId(), finishPressedAt: 1 };
+    const finishFor = (shownUserId?: string) => send({}, sent, shownUserId);
+
+    expect((await finishFor(user.id)).status).toBe(401);
+    getSessionUserMock.mockResolvedValue(user);
+    expect((await finishFor(`shown-${user.id}`)).status).toBe(409);
+    expect(await savedRules()).toEqual([]);
+    expect([...cookieJar]).toEqual(cookies);
+
+    getSessionUserMock.mockResolvedValue(null);
+    expect((await finishFor()).status).toBe(200);
+    expect(await savedRules()).toMatchObject([{ userId: null }]);
   });
 
   it("leaves a Rule alone that an account has claimed", async () => {

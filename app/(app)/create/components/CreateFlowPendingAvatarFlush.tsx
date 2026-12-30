@@ -40,7 +40,7 @@ export function CreateFlowPendingAvatarFlush({
     let timer: ReturnType<typeof setTimeout> | undefined;
 
     void (async () => {
-      const result = await flushPendingCommunityAvatar();
+      const result = await flushPendingCommunityAvatar(sessionUser.id);
       if (cancelled) return;
       // The logo would count as a new answer and bring back a draft that
       // another tab ended.
