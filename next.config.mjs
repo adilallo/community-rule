@@ -79,8 +79,15 @@ const nextConfig = {
       },
     },
   },
+  // `next dev` would otherwise write its own section into AGENTS.md.
+  agentRules: false,
   // Performance optimizations
   experimental: {
+    agentUpgrade: false,
+    // Without these two, resized pictures are kept after they were sent, and
+    // each takes more threads the more processors the server has.
+    imgOptOperationCache: false,
+    imgOptConcurrency: 1,
     optimizeCss: true,
     optimizePackageImports: ["react", "react-dom"],
     // cacheComponents (PPR) kept the create wizard in the document after
@@ -92,7 +99,7 @@ const nextConfig = {
   compress: true,
   // Image optimization
   images: {
-    formats: ["image/webp", "image/avif"],
+    formats: ["image/webp"],
     minimumCacheTTL: 31536000,
     dangerouslyAllowSVG: true,
     contentSecurityPolicy: "default-src 'self'; script-src 'none'; sandbox;",
