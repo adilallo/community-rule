@@ -14,7 +14,7 @@
   "added": "Your logo is added.",
   "tooLarge": "That file is over 5 MB. Try a smaller one.",
   "invalidType": "We cannot use that file. Try a JPG or PNG.",
-  "noRoom": "You have no room left for more files. A file you removed can still take up room for a while.",
+  "noRoom": "This puts you over 100 MB. Try a smaller file. Removed files can count for 30 days.",
   "failed": "Upload failed. Check your connection.",
   "failedOldKept": "Upload failed. Your old logo is still here.",
   "gone": "This logo is no longer here. Add it again.",

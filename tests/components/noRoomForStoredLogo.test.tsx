@@ -39,7 +39,7 @@ vi.mock("../../lib/create/uploadToServer", async (importOriginal) => ({
 
 const DRAFT_KEY = "create-flow-anonymous";
 const DRAFT = { title: "Oak Street Garden" };
-const NO_ROOM = messages.create.upload.errors.noRoom;
+const NO_ROOM = messages.logoUpload.noRoom;
 const { saveAndExit } = messages.create.topNav;
 
 const sent = (path: string, method: string) =>

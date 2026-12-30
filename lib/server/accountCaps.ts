@@ -44,7 +44,7 @@ export const WORKSHOP_SIGNUP_CAP_MESSAGE =
 export const GUEST_UPLOAD_CAP_MESSAGE =
   "You can upload only so many files a day while logged out. Ask an organizer if your community needs more.";
 export const ACCOUNT_UPLOAD_CAP_MESSAGE =
-  "You have no room left for more files. A file you removed can still take up room for a while.";
+  "This file would put you over the 100 MB limit. A smaller file may fit. Files removed from a saved draft can still count for 30 days after its last save.";
 
 export function capReached(
   message: string,

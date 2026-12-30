@@ -99,13 +99,29 @@ describe("saveCreateFlowUpload", () => {
     it.each([
       ["one byte too many", (size: number) => ACCOUNT_UPLOAD_BYTES - size + 1],
       ["an account that is over already", () => 3 * ACCOUNT_UPLOAD_BYTES],
-    ])("refuses %s, and keeps only the files from before", async (_what, held) => {
-      const first = await save();
-      if ("error" in first) throw new Error(first.error);
-      holds(held(first.byteLength));
-      expect(await save()).toEqual({ error: "noRoom" });
-      expect(db.create).toHaveBeenCalledTimes(1);
-      expect(await readdir(uploadRoot!)).toEqual([`${first.id}.png`]);
+    ])(
+      "refuses %s, and keeps only the files from before",
+      async (_what, held) => {
+        const first = await save();
+        if ("error" in first) throw new Error(first.error);
+        holds(held(first.byteLength));
+        expect(await save()).toEqual({ error: "noRoom" });
+        expect(db.create).toHaveBeenCalledTimes(1);
+        expect(await readdir(uploadRoot!)).toEqual([`${first.id}.png`]);
+      },
+    );
+
+    it("still takes a small file after a large one was refused", async () => {
+      const pdf = (megabytes: number) =>
+        saveCreateFlowUpload({
+          purpose: "customMethodAttachment",
+          buffer: Buffer.alloc(megabytes * 1024 * 1024, "%PDF-1.4 "),
+          userId: "u1",
+        });
+      holds(95 * 1024 * 1024);
+      expect(await pdf(10)).toEqual({ error: "noRoom" });
+      expect(await pdf(1)).toHaveProperty("id");
+      expect(await readdir(uploadRoot!)).toHaveLength(1);
     });
 
     it("waits for its turn before it adds up", async () => {

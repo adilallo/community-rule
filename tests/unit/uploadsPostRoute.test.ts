@@ -37,6 +37,7 @@ vi.mock("../../lib/server/uploads/saveCreateFlowUpload", async (original) => {
 });
 
 import { POST } from "../../app/api/uploads/route";
+import { ACCOUNT_UPLOAD_BYTES } from "../../lib/server/accountCaps";
 import messages from "../../messages/en/index";
 
 function multipartRequest(opts: {
@@ -254,8 +255,11 @@ describe("POST /api/uploads", () => {
       },
       details: { reason: "noRoom" },
     });
-    expect(messages.logoUpload.noRoom).toBe(
-      messages.create.upload.errors.noRoom,
-    );
+  });
+
+  it("names the limit it keeps to in both messages", () => {
+    const limit = `${ACCOUNT_UPLOAD_BYTES / 1024 / 1024} MB`;
+    expect(messages.create.upload.errors.noRoom).toContain(limit);
+    expect(messages.logoUpload.noRoom).toContain(limit);
   });
 });
