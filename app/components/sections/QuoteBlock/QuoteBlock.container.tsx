@@ -20,7 +20,7 @@ const PORTRAIT: VariantConfig = {
   avatarGap: "gap-[var(--space-500)] lg:gap-[18px]",
   avatar: "size-[64px] md:size-[120px] lg:size-[150px]",
   quote:
-    "text-xx-small-display md:text-small-display lg:text-large-display",
+    "text-x-small-heading md:text-small-display lg:text-large-display",
   shapes: "portrait",
   hasAvatar: true,
 };

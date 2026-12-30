@@ -31,7 +31,7 @@ const INLINE_MARK = /\[([^\]]+)\]\(([^)]+)\)|\*\*([^*]+)\*\*/g;
 
 /** One blank line of text apart, as drawn. */
 const ARTICLE_COLUMN_CLASS =
-  "page-measure flex flex-col gap-[1lh] text-medium-paragraph wrap-anywhere";
+  "page-measure flex flex-col gap-[1lh] text-medium-paragraph wrap-anywhere *:measure-medium";
 
 /** The cookie page has no art of its own in the design. */
 const BANNER_ART = {

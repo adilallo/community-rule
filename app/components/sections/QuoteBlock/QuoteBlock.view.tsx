@@ -128,7 +128,7 @@ function QuoteBlockView({
               <p
                 data-qopen="&ldquo;"
                 data-qclose="&rdquo;"
-                className={`relative font-bricolage-grotesque font-medium ${config.quote} text-[var(--color-content-invert-primary)] before:absolute before:top-0 before:right-full before:content-[attr(data-qopen)] after:content-[attr(data-qclose)]`}
+                className={`relative font-bricolage-grotesque ${config.quote} text-[var(--color-content-invert-primary)] before:absolute before:top-0 before:right-full before:content-[attr(data-qopen)] after:content-[attr(data-qclose)]`}
               >
                 {quote}
               </p>

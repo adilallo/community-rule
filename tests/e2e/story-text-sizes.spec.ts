@@ -146,6 +146,12 @@ for (const width of [390, 768, 1024, 1280, 1440]) {
       expect
         .soft(await type(main.locator("article p, li a").first()), path)
         .toBe("16/24 400");
+      if (path !== "/site-map") {
+        const text = await main.locator("article p").first().boundingBox();
+        expect
+          .soft(text!.width, path)
+          .toBeCloseTo(width < 640 ? width - 40 : 560, 0);
+      }
     }
   });
 }

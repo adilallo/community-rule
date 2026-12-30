@@ -108,7 +108,9 @@ const Footer = memo(({
 
                 <div
                   className="flex flex-col
-                  gap-[var(--space-400)]"
+                  gap-[var(--space-400)]
+                  lg:gap-[var(--space-800)]
+                  lg:py-[var(--space-200)]"
                 >
                   <a
                     href={t("social.bluesky.url")}
@@ -158,7 +160,7 @@ const Footer = memo(({
                 </div>
               </div>
 
-              <p className="body-text text-[var(--color-content-default-primary)] md:col-span-4">
+              <p className="body-text text-[var(--color-content-default-primary)] max-md:small-text md:col-span-4">
                 {t("changed.question")}{" "}
                 <Link
                   href={t("changed.href")}

@@ -393,7 +393,7 @@ function WorkshopSignupView({
                 <p className="text-medium-label text-[var(--color-content-default-primary)]">
                   {item.q}
                 </p>
-                <p className="body-text text-[var(--color-content-default-tertiary)]">
+                <p className="small-text text-[var(--color-content-default-tertiary)]">
                   {(!hasKit && item.aWithoutKit) || item.a}
                 </p>
               </div>
@@ -403,7 +403,7 @@ function WorkshopSignupView({
                 <p className="text-medium-label text-[var(--color-content-default-primary)]">
                   {copy.side.volunteerTitle}
                 </p>
-                <p className="body-text text-[var(--color-content-default-tertiary)]">
+                <p className="small-text text-[var(--color-content-default-tertiary)]">
                   {copy.side.volunteerBodyBefore}
                   {copy.side.volunteerLink ? (
                     <a href={copy.side.kitHref} className="underline focus-visible:rounded-[var(--radius-100)] focus-visible:outline-none focus-visible:shadow-[var(--shadow-focus-default)]">

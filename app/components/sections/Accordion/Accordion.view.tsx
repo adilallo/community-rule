@@ -10,7 +10,8 @@ const LAYOUT_CLASSES = {
     inner: "heading-gap flex flex-col max-md:gap-[var(--space-400)]",
     heading: "text-center text-[var(--color-content-default-brand-primary)]",
     rows: "page-measure",
-    row: "lg:accordion-m",
+    row: "max-lg:[--accordion-title:14px] max-lg:[--accordion-title-line:18px] lg:accordion-m",
+    answer: "body-text max-lg:small-text",
   },
   split: {
     section: "",
@@ -18,7 +19,8 @@ const LAYOUT_CLASSES = {
       "page-cols gap-y-[var(--space-600)] md:gap-y-[var(--space-800)] lg:items-baseline",
     heading: "text-[var(--color-content-default-primary)]",
     rows: "col-span-full border-t border-[var(--color-border-default-tertiary)] lg:col-span-8",
-    row: "md:accordion-m",
+    row: "max-md:[--accordion-title:14px] max-md:[--accordion-title-line:18px] md:accordion-m",
+    answer: "body-text max-md:small-text",
   },
 };
 
@@ -63,7 +65,7 @@ function FaqAccordionView({
               className={`-mx-[var(--space-400)] ${classes.row}`}
               defaultOpen={firstOpen && index === 0}
             >
-              <div className="body-text">{item.answer}</div>
+              <div className={classes.answer}>{item.answer}</div>
             </LayoutAccordion>
           ))}
         </div>
