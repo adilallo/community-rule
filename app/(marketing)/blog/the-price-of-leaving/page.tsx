@@ -1,5 +1,7 @@
-import { Courier_Prime, Hanken_Grotesk, STIX_Two_Text } from "next/font/google";
 import type { ReactNode } from "react";
+import { courierPrime } from "../../../fonts/courier-prime/courierPrime";
+import { hankenGrotesk } from "../../../fonts/hanken-grotesk/hankenGrotesk";
+import { stixTwoTextRegular } from "../../../fonts/stix-two-text/stixTwoTextRegular";
 import AlsoInAnthology from "../_components/AlsoInAnthology";
 import KeptBox from "../_components/KeptBox";
 import PrintPart from "../_components/PrintPart";
@@ -15,23 +17,6 @@ import LowerOrRaise from "./_components/LowerOrRaise";
 import { LoweredReceipt } from "./_components/LoweredReceipt";
 import { GroupsTable, PactLines } from "./_components/Pact";
 import { Printed } from "./_components/Printed";
-
-const serif = STIX_Two_Text({
-  subsets: ["latin"],
-  weight: "400",
-  variable: "--font-stix",
-});
-const sans = Hanken_Grotesk({
-  subsets: ["latin"],
-  weight: ["400", "500"],
-  variable: "--font-hanken",
-});
-const mono = Courier_Prime({
-  subsets: ["latin"],
-  weight: ["400", "700"],
-  style: ["normal", "italic"],
-  variable: "--font-courier",
-});
 
 export const metadata = zineMetadata("009");
 
@@ -310,7 +295,7 @@ export default function ThePriceOfLeaving() {
   return (
     <ZinePage
       number="009"
-      className={`text-[18px] leading-[25px] font-[family-name:var(--font-stix)] text-[#141414] max-lg:text-pretty md:text-[19px] md:leading-[27px] ${serif.variable} ${sans.variable} ${mono.variable}`}
+      className={`text-[18px] leading-[25px] font-[family-name:var(--font-stix)] text-[#141414] max-lg:text-pretty md:text-[19px] md:leading-[27px] ${stixTwoTextRegular.variable} ${hankenGrotesk.variable} ${courierPrime.variable}`}
     >
       <div className="isolate mx-auto max-w-[1280px] lg:grid lg:grid-cols-[minmax(0,758fr)_minmax(0,522fr)]">
         <div className="relative bg-[#4f92c7] px-2.5 pt-6 pb-6 before:absolute before:inset-y-0 before:right-0 before:-z-10 before:w-screen before:bg-[#4f92c7] md:px-8 md:pt-12 md:pb-8 lg:py-12 lg:pr-8 lg:pl-[calc(64*var(--px))]">

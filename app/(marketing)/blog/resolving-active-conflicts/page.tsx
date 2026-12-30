@@ -1,5 +1,6 @@
-import { Baskervville, Libre_Baskerville } from "next/font/google";
 import type { ReactNode } from "react";
+import { baskervville } from "../../../fonts/baskervville/baskervville";
+import { zineDigits } from "../../../fonts/zine-digits/zineDigits";
 import AlsoInAnthology from "../_components/AlsoInAnthology";
 import ZineArt from "../_components/ZineArt";
 import { ZineGrid } from "../_components/ZineLayout";
@@ -7,22 +8,11 @@ import ZineLink from "../_components/ZineLink";
 import ZinePage, { zineMetadata } from "../_components/ZinePage";
 import { CardAnswer, CardQuestions } from "./_components/WallCard";
 
-const words = Baskervville({
-  subsets: ["latin"],
-  style: ["normal", "italic"],
-  variable: "--font-baskervville",
-});
-const digits = Libre_Baskerville({
-  subsets: ["latin"],
-  style: ["normal", "italic"],
-  variable: "--font-libre-baskerville",
-});
-
 export const metadata = zineMetadata("005");
 
 const DARK = "bg-[#435060] text-[#e2efff]";
 const PAPER = "bg-[#e2efff] text-[#435060]";
-const DIGITS = "font-[family-name:var(--font-libre-baskerville)]";
+const DIGITS = "font-[family-name:var(--font-zine-digits)]";
 const HEAD = "text-[19px] leading-[1.4] font-semibold md:text-[20px]";
 const TEXT = "flex flex-col gap-[1.1em] [&_h3+*]:mt-0.5";
 const CAPTION = "text-[17px] leading-[1.4]";
@@ -206,7 +196,7 @@ export default function TheSmallestRoom() {
   return (
     <ZinePage
       number="005"
-      className={`${words.variable} ${digits.variable} font-[family-name:var(--font-baskervville)] text-[18px] leading-[27px] text-[#435060] max-lg:text-pretty md:text-[19.5px] md:leading-[30.4px] max-lg:[&_:is(li,h3)]:text-wrap`}
+      className={`${baskervville.variable} ${zineDigits.variable} font-[family-name:var(--font-baskervville)] text-[18px] leading-[27px] text-[#435060] max-lg:text-pretty md:text-[19.5px] md:leading-[30.4px] max-lg:[&_:is(li,h3)]:text-wrap`}
     >
       <div
         className={`relative flex flex-col pt-9 md:block md:pt-0 md:max-lg:h-[700px] lg:[--u:calc(100cqw/1280)] ${DARK}`}

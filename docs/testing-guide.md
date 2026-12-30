@@ -109,11 +109,10 @@ npm run e2e -- --workers=2
 
 Playwright builds once, copies `public` and `.next/static` into the standalone
 build and waits for `/site-map` over HTTPS on loopback port 3619. Set
-`E2E_PORT` to a free local port if needed. The build needs access to the
-Google fonts used by the app. Chromium, Firefox, WebKit and mobile share
-one server. Only the managed run accepts its temporary certificate. The
-production security headers stay in place, including the instruction to
-upgrade HTTP requests to HTTPS.
+`E2E_PORT` to a free local port if needed. Chromium, Firefox, WebKit and
+mobile share one server. Only the managed run accepts its temporary
+certificate. The production security headers stay in place, including the
+instruction to upgrade HTTP requests to HTTPS.
 
 `npm run e2e:serve` runs the same tests. You can leave the preview server
 stopped. Keep `start:e2e` for the separate Lighthouse performance checks.

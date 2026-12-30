@@ -1,5 +1,6 @@
-import { Hedvig_Letters_Sans, Hedvig_Letters_Serif } from "next/font/google";
 import type { ReactNode } from "react";
+import { hedvigLettersSans } from "../../../fonts/hedvig-letters-sans/hedvigLettersSans";
+import { hedvigLettersSerif } from "../../../fonts/hedvig-letters-serif/hedvigLettersSerif";
 import AlsoInAnthology from "../_components/AlsoInAnthology";
 import { TypedBox } from "../_components/TypedField";
 import ZineArt from "../_components/ZineArt";
@@ -8,17 +9,6 @@ import ZineLink from "../_components/ZineLink";
 import ZinePage, { zineMetadata } from "../_components/ZinePage";
 import ListenFor from "./_components/ListenFor";
 import Ring from "./_components/Ring";
-
-const serif = Hedvig_Letters_Serif({
-  subsets: ["latin"],
-  weight: "400",
-  variable: "--font-hedvig-serif",
-});
-const sans = Hedvig_Letters_Sans({
-  subsets: ["latin"],
-  weight: "400",
-  variable: "--font-hedvig-sans",
-});
 
 export const metadata = zineMetadata("003");
 
@@ -83,7 +73,7 @@ export default function IntegratingNewMembersWithoutDilution() {
   return (
     <ZinePage
       number="003"
-      className={`${serif.variable} ${sans.variable} font-[family-name:var(--font-hedvig-sans)] text-[17px] leading-[26px] text-[#5b3f9e] max-lg:text-pretty lg:text-[18px] lg:leading-[28px]`}
+      className={`${hedvigLettersSerif.variable} ${hedvigLettersSans.variable} font-[family-name:var(--font-hedvig-sans)] text-[17px] leading-[26px] text-[#5b3f9e] max-lg:text-pretty lg:text-[18px] lg:leading-[28px]`}
     >
       <div className="relative flex flex-col [--u:calc(100cqw/1280)]">
         <div className="z-10 px-5 pt-7 md:px-8 lg:absolute lg:top-[calc(43.5*var(--u))] lg:left-[calc(64*var(--u))] lg:p-0">
