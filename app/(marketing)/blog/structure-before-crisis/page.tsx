@@ -1,10 +1,8 @@
-import {
-  Archivo_Narrow,
-  League_Gothic,
-  Old_Standard_TT,
-  Share_Tech_Mono,
-  STIX_Two_Text,
-} from "next/font/google";
+import { archivoNarrow } from "../../../fonts/archivo-narrow/archivoNarrow";
+import { leagueGothic } from "../../../fonts/league-gothic/leagueGothic";
+import { oldStandardBold } from "../../../fonts/old-standard/oldStandardBold";
+import { stixTwoText } from "../../../fonts/stix-two-text/stixTwoText";
+import { zineTerminal } from "../../../fonts/zine-terminal/zineTerminal";
 import ZinePage, { zineMetadata } from "../_components/ZinePage";
 import Art from "./_components/Art";
 import {
@@ -24,39 +22,6 @@ import {
   SPACE,
   TITLE,
 } from "./_components/styles";
-
-const oldStandard = Old_Standard_TT({
-  subsets: ["latin"],
-  weight: "700",
-  variable: "--font-old-standard",
-  display: "swap",
-});
-
-const stix = STIX_Two_Text({
-  subsets: ["latin"],
-  variable: "--font-stix",
-  display: "swap",
-});
-
-const leagueGothic = League_Gothic({
-  subsets: ["latin"],
-  weight: "400",
-  variable: "--font-league-gothic",
-  display: "swap",
-});
-
-const archivoNarrow = Archivo_Narrow({
-  subsets: ["latin"],
-  variable: "--font-archivo-narrow",
-  display: "swap",
-});
-
-const shareTechMono = Share_Tech_Mono({
-  subsets: ["latin"],
-  weight: "400",
-  variable: "--font-share-tech-mono",
-  display: "swap",
-});
 
 export const metadata = zineMetadata("structure-before-crisis");
 
@@ -140,7 +105,7 @@ export default function StructureBeforeCrisisPage() {
   return (
     <ZinePage
       number="structure-before-crisis"
-      className={`${oldStandard.variable} ${stix.variable} ${leagueGothic.variable} ${archivoNarrow.variable} ${shareTechMono.variable} bg-[#efece2] font-[family-name:var(--font-stix)] text-[16.5px] leading-[1.5] font-[450] text-[#1f2f5c] lg:text-[18px]`}
+      className={`${oldStandardBold.variable} ${stixTwoText.variable} ${leagueGothic.variable} ${archivoNarrow.variable} ${zineTerminal.variable} bg-[#efece2] font-[family-name:var(--font-stix)] text-[16.5px] leading-[1.5] font-[450] text-[#1f2f5c] lg:text-[18px]`}
     >
       <section
         className={`${SECTION} ${PINK} h-[700px] md:h-[720px] lg2:h-[760px]`}
@@ -210,7 +175,7 @@ export default function StructureBeforeCrisisPage() {
             >
               Jo Freeman
             </p>
-            <p className="pt-2.5 font-[family-name:var(--font-share-tech-mono)] text-[14px] font-normal lg2:absolute lg2:top-[600px] lg2:left-12 lg2:pt-0">
+            <p className="pt-2.5 font-[family-name:var(--font-zine-terminal)] text-[14px] font-normal lg2:absolute lg2:top-[600px] lg2:left-12 lg2:pt-0">
               Φ 2025
             </p>
             <h2

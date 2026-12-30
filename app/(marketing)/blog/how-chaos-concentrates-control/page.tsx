@@ -1,4 +1,5 @@
-import { Archivo, STIX_Two_Text } from "next/font/google";
+import { archivo } from "../../../fonts/archivo/archivo";
+import { stixTwoText } from "../../../fonts/stix-two-text/stixTwoText";
 import AlsoInAnthology from "../_components/AlsoInAnthology";
 import PrintPart from "../_components/PrintPart";
 import { TypedBox } from "../_components/TypedField";
@@ -8,12 +9,6 @@ import { ZineGrid } from "../_components/ZineLayout";
 import ZineLink from "../_components/ZineLink";
 import ZinePage, { zineMetadata } from "../_components/ZinePage";
 import PeopleMap from "./_components/PeopleMap";
-
-const sans = Archivo({ subsets: ["latin"], variable: "--font-archivo" });
-const serif = STIX_Two_Text({
-  subsets: ["latin"],
-  variable: "--font-stix",
-});
 
 export const metadata = zineMetadata("007");
 
@@ -157,7 +152,7 @@ export default function HowChaosConcentratesControl() {
   return (
     <ZinePage
       number="007"
-      className={`${sans.variable} ${serif.variable} font-[family-name:var(--font-stix)] text-[17px] leading-[27px] text-[#121212] max-lg:text-pretty md:text-[19px] md:leading-[30px] [&_p+p]:mt-[15px]`}
+      className={`${archivo.variable} ${stixTwoText.variable} font-[family-name:var(--font-stix)] text-[17px] leading-[27px] text-[#121212] max-lg:text-pretty md:text-[19px] md:leading-[30px] [&_p+p]:mt-[15px]`}
     >
       <div className={SCALED}>
         <ZineArt

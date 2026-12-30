@@ -1,12 +1,10 @@
-import {
-  Archivo,
-  Arimo,
-  Courier_Prime,
-  IM_Fell_Double_Pica,
-  IM_Fell_DW_Pica,
-  IM_Fell_French_Canon,
-} from "next/font/google";
 import type { CSSProperties, ReactNode } from "react";
+import { archivoItalic } from "../../../fonts/archivo/archivoItalic";
+import { arimo } from "../../../fonts/arimo/arimo";
+import { courierPrimeUpright } from "../../../fonts/courier-prime/courierPrimeUpright";
+import { zinePress } from "../../../fonts/zine-press/zinePress";
+import { zinePressHeading } from "../../../fonts/zine-press-heading/zinePressHeading";
+import { zinePressTitle } from "../../../fonts/zine-press-title/zinePressTitle";
 import AlsoInAnthology from "../_components/AlsoInAnthology";
 import messages from "../../../../messages/en/index";
 import PrintPart from "../_components/PrintPart";
@@ -18,46 +16,12 @@ import { Line, Tick } from "./_components/Fields";
 import RuledField from "./_components/RuledField";
 import { MONO } from "./_components/styles";
 
-const body = IM_Fell_DW_Pica({
-  subsets: ["latin"],
-  weight: "400",
-  style: ["normal", "italic"],
-  variable: "--font-fell",
-});
-const double = IM_Fell_Double_Pica({
-  subsets: ["latin"],
-  weight: "400",
-  variable: "--font-double",
-});
-const canon = IM_Fell_French_Canon({
-  subsets: ["latin"],
-  weight: "400",
-  variable: "--font-canon",
-});
-const black = Archivo({
-  subsets: ["latin"],
-  weight: "variable",
-  axes: ["wdth"],
-  style: "italic",
-  variable: "--font-archivo",
-});
-const sans = Arimo({
-  subsets: ["latin"],
-  weight: ["400", "700"],
-  variable: "--font-arimo",
-});
-const mono = Courier_Prime({
-  subsets: ["latin"],
-  weight: ["400", "700"],
-  variable: "--font-courier",
-});
-
 export const metadata = zineMetadata("008");
 
 const DOUBLE =
-  "font-[family-name:var(--font-double)] text-balance tracking-[-0.035em]";
+  "font-[family-name:var(--font-zine-press-heading)] text-balance tracking-[-0.035em]";
 const CANON =
-  "font-[family-name:var(--font-canon)] text-balance tracking-[-0.045em]";
+  "font-[family-name:var(--font-zine-press-title)] text-balance tracking-[-0.045em]";
 const BLACK =
   "font-[family-name:var(--font-archivo)] font-black italic [font-stretch:125%] tracking-[-0.045em]";
 const SANS = "font-[family-name:var(--font-arimo)]";
@@ -69,9 +33,9 @@ const PLEDGE =
   "border-b-[3px] px-0.5 py-1 align-[calc(0.3775em+7px)] text-[length:max(18px,0.5em)] leading-[1.2] lg:px-1.5 lg:py-0 lg:align-[calc(0.3775em+3px)]";
 const CAPTION = `text-[14px] leading-[19px] lg:text-[length:max(12px,calc(14*var(--px)))] lg:leading-[max(16px,calc(19*var(--px)))] ${SANS}`;
 const HEAD =
-  "font-[family-name:var(--font-double)] text-balance text-[27px] leading-[27.5px] tracking-[-0.02em] lg:text-[length:calc(36*var(--px))] lg:leading-[1.02]";
+  "font-[family-name:var(--font-zine-press-heading)] text-balance text-[27px] leading-[27.5px] tracking-[-0.02em] lg:text-[length:calc(36*var(--px))] lg:leading-[1.02]";
 const DISPLAY =
-  "font-[family-name:var(--font-double)] text-balance text-[31px] leading-none tracking-[-0.025em] lg:text-[length:calc(56*var(--px))] lg:leading-[0.96]";
+  "font-[family-name:var(--font-zine-press-heading)] text-balance text-[31px] leading-none tracking-[-0.025em] lg:text-[length:calc(56*var(--px))] lg:leading-[0.96]";
 const STEP = `text-[42px] leading-[0.9] lg:text-[length:calc(62*var(--px))] ${BLACK}`;
 const TOOL = `text-[14px] leading-5 font-bold lg:text-[length:max(12px,calc(14*var(--px)))] lg:leading-[calc(27*var(--px))] ${SANS}`;
 /** From one edge of a phone to the other, out of a `ZineGrid`. */
@@ -603,7 +567,7 @@ function Slip({ number }: { number: number }) {
       aria-label={forms.slip.replace("{number}", String(number))}
       className={`relative rounded-t-[14px] border border-current bg-white px-4 pt-[23px] pb-[26px] print:break-inside-avoid print:px-[10pt] print:pt-[8pt] print:pb-[14pt] text-[15px] leading-[19px] lg:px-[calc(26*var(--px))] lg:pt-[calc(27*var(--px))] lg:pb-[calc(34*var(--px))] lg:text-[length:max(12px,calc(16*var(--px)))] lg:leading-5 ${SANS}`}
     >
-      <label className="flex items-end gap-3 font-[family-name:var(--font-double)] text-[26px] leading-7 tracking-[-0.02em]">
+      <label className="flex items-end gap-3 font-[family-name:var(--font-zine-press-heading)] text-[26px] leading-7 tracking-[-0.02em]">
         Caller
         <Line className={`w-0 grow ${WRITING}`} />
       </label>
@@ -696,7 +660,7 @@ export default function CouldWeLeaveTomorrow() {
   return (
     <ZinePage
       number="008"
-      className={`${body.variable} ${double.variable} ${canon.variable} ${black.variable} ${sans.variable} ${mono.variable} font-[family-name:var(--font-fell)] text-[18px] leading-[25px] text-pretty text-[#111111] lg:text-[length:calc(20*var(--px))] lg:leading-[calc(27*var(--px))] max-lg:[--m:max(20px,calc((100cqw-620px)/2))] max-lg:[--px:calc(100cqw/390)] max-lg:[--r:max(-2px,calc(var(--m)-34px))]`}
+      className={`${zinePress.variable} ${zinePressHeading.variable} ${zinePressTitle.variable} ${archivoItalic.variable} ${arimo.variable} ${courierPrimeUpright.variable} font-[family-name:var(--font-zine-press)] text-[18px] leading-[25px] text-pretty text-[#111111] lg:text-[length:calc(20*var(--px))] lg:leading-[calc(27*var(--px))] max-lg:[--m:max(20px,calc((100cqw-620px)/2))] max-lg:[--px:calc(100cqw/390)] max-lg:[--r:max(-2px,calc(var(--m)-34px))]`}
     >
       <Section
         from={164}
@@ -747,7 +711,7 @@ export default function CouldWeLeaveTomorrow() {
             Tomorrow?
           </span>
         </h1>
-        <p className="mr-9 ml-[var(--m)] font-[family-name:var(--font-double)] text-[31px] leading-none tracking-[-0.026em] text-balance lg:absolute lg:m-0 lg:leading-[1.07] lg:tracking-[-0.02em] lg:whitespace-nowrap lg:top-[calc(944*var(--px))] lg:left-[calc(64*var(--px))] lg:text-[length:calc(27*var(--px))]">
+        <p className="mr-9 ml-[var(--m)] font-[family-name:var(--font-zine-press-heading)] text-[31px] leading-none tracking-[-0.026em] text-balance lg:absolute lg:m-0 lg:leading-[1.07] lg:tracking-[-0.02em] lg:whitespace-nowrap lg:top-[calc(944*var(--px))] lg:left-[calc(64*var(--px))] lg:text-[length:calc(27*var(--px))]">
           If a company has the only{" "}
           <br className="max-lg:hidden min-[375px]:max-md:inline" />
           list of your members, the{" "}
@@ -1004,7 +968,7 @@ export default function CouldWeLeaveTomorrow() {
               ))}
             </dl>
             <ol
-              className={`max-lg:absolute max-lg:inset-x-0 max-lg:top-0 max-lg:text-[#fdeb8f] lg:sr-only font-[family-name:var(--font-double)]`}
+              className={`max-lg:absolute max-lg:inset-x-0 max-lg:top-0 max-lg:text-[#fdeb8f] lg:sr-only font-[family-name:var(--font-zine-press-heading)]`}
             >
               {PLATFORM.map(([step, className], index) => (
                 <li
@@ -1042,7 +1006,7 @@ export default function CouldWeLeaveTomorrow() {
             time of Sunday’s ride but you cannot make Facebook put it first.
           </p>
           <p
-            className={`max-lg:mt-[22px] max-lg:bg-[#111111] max-lg:px-5 max-lg:pt-3.5 max-lg:pb-[18px] max-lg:text-[24px] max-lg:leading-7 max-lg:text-[#fdeb8f] lg:sr-only font-[family-name:var(--font-double)] ${BLEED}`}
+            className={`max-lg:mt-[22px] max-lg:bg-[#111111] max-lg:px-5 max-lg:pt-3.5 max-lg:pb-[18px] max-lg:text-[24px] max-lg:leading-7 max-lg:text-[#fdeb8f] lg:sr-only font-[family-name:var(--font-zine-press-heading)] ${BLEED}`}
           >
             Cory Doctorow calls this{" "}
             <span
@@ -1100,7 +1064,7 @@ export default function CouldWeLeaveTomorrow() {
             phone={[390, 460.2]}
           />
         </div>
-        <h2 className="absolute top-[calc(178*100cqw/390)] left-1/2 -translate-x-1/2 text-center font-[family-name:var(--font-double)] text-[length:calc(31*100cqw/390)] leading-[0.96] tracking-[-0.035em] whitespace-nowrap lg:top-[calc(310*100cqw/1280)] lg:text-[length:calc(56*100cqw/1280)] lg:leading-[0.94]">
+        <h2 className="absolute top-[calc(178*100cqw/390)] left-1/2 -translate-x-1/2 text-center font-[family-name:var(--font-zine-press-heading)] text-[length:calc(31*100cqw/390)] leading-[0.96] tracking-[-0.035em] whitespace-nowrap lg:top-[calc(310*100cqw/1280)] lg:text-[length:calc(56*100cqw/1280)] lg:leading-[0.94]">
           Police ask
           <br />
           whoever has
@@ -1110,7 +1074,7 @@ export default function CouldWeLeaveTomorrow() {
         <Columns className="pt-[22px] lg:pt-[calc(30*var(--px))]">
           <div className="lg:col-span-6 lg:max-w-[calc(540*var(--px))]">
             <h3
-              className={`text-[35px] leading-[1.02] font-[family-name:var(--font-double)] tracking-[-0.02em] text-balance lg:text-[length:calc(58*var(--px))]`}
+              className={`text-[35px] leading-[1.02] font-[family-name:var(--font-zine-press-heading)] tracking-[-0.02em] text-balance lg:text-[length:calc(58*var(--px))]`}
             >
               The police ask <br className="md:max-lg:hidden" />
               the company
@@ -1133,7 +1097,7 @@ export default function CouldWeLeaveTomorrow() {
           </div>
           <div className="mt-[21px] lg:col-span-6 lg:mt-0 lg:max-w-[calc(564*var(--px))] lg:pl-6">
             <h3
-              className={`text-[35px] leading-[1.02] font-[family-name:var(--font-double)] tracking-[-0.02em] text-balance lg:text-[length:calc(58*var(--px))]`}
+              className={`text-[35px] leading-[1.02] font-[family-name:var(--font-zine-press-heading)] tracking-[-0.02em] text-balance lg:text-[length:calc(58*var(--px))]`}
             >
               The list Alabama <br className="md:max-lg:hidden" />
               could not get
@@ -1386,7 +1350,7 @@ export default function CouldWeLeaveTomorrow() {
               phone={[390, 863.1]}
             />
           </div>
-          <p className="font-[family-name:var(--font-double)] absolute text-[length:calc(24.5*var(--u))] leading-[1.55] tracking-[-0.03em] max-lg:top-[calc(120*var(--u))] max-lg:left-[calc(113*var(--u))] max-lg:w-min max-lg:-translate-x-1/2 max-lg:text-center lg:left-[calc(50%-14*var(--u))] lg:mt-[calc(-448*var(--u))] lg:-translate-x-1/2 lg:text-[length:calc(63*var(--u))] lg:leading-none lg:whitespace-nowrap">
+          <p className="font-[family-name:var(--font-zine-press-heading)] absolute text-[length:calc(24.5*var(--u))] leading-[1.55] tracking-[-0.03em] max-lg:top-[calc(120*var(--u))] max-lg:left-[calc(113*var(--u))] max-lg:w-min max-lg:-translate-x-1/2 max-lg:text-center lg:left-[calc(50%-14*var(--u))] lg:mt-[calc(-448*var(--u))] lg:-translate-x-1/2 lg:text-[length:calc(63*var(--u))] lg:leading-none lg:whitespace-nowrap">
             On Monday the buses ran nearly empty.
           </p>
         </div>
@@ -1442,7 +1406,7 @@ export default function CouldWeLeaveTomorrow() {
               </div>
             </div>
           </div>
-          <p className="mt-[22px] font-[family-name:var(--font-double)] text-[31px] leading-[31px] text-balance tracking-[-0.025em] lg:col-span-full lg:mt-[calc(107*var(--px))] lg:text-[length:calc(50*var(--px))] lg:leading-[calc(48*var(--px))]">
+          <p className="mt-[22px] font-[family-name:var(--font-zine-press-heading)] text-[31px] leading-[31px] text-balance tracking-[-0.025em] lg:col-span-full lg:mt-[calc(107*var(--px))] lg:text-[length:calc(50*var(--px))] lg:leading-[calc(48*var(--px))]">
             The council could start it overnight because it knew who{" "}
             <br className="max-lg:hidden" />
             its members were and who would pick up the phone.
@@ -2246,7 +2210,7 @@ export default function CouldWeLeaveTomorrow() {
               phone={[390, 310]}
             />
           </div>
-          <p className="absolute left-1/2 -mt-[calc(212*var(--u))] -translate-x-1/2 text-center font-[family-name:var(--font-double)] text-[length:calc(27*var(--u))] leading-none tracking-[-0.03em] whitespace-nowrap lg:left-[calc(50%-41*var(--u))] lg:-mt-[calc(420*var(--u))] lg:text-[length:calc(58*var(--u))] lg:leading-[0.966]">
+          <p className="absolute left-1/2 -mt-[calc(212*var(--u))] -translate-x-1/2 text-center font-[family-name:var(--font-zine-press-heading)] text-[length:calc(27*var(--u))] leading-none tracking-[-0.03em] whitespace-nowrap lg:left-[calc(50%-41*var(--u))] lg:-mt-[calc(420*var(--u))] lg:text-[length:calc(58*var(--u))] lg:leading-[0.966]">
             Do it while the
             <br />
             tool still works
@@ -2297,7 +2261,7 @@ export default function CouldWeLeaveTomorrow() {
               answering people in the old group for six weeks after.
             </p>
           </div>
-          <div className="absolute inset-x-0 top-0 max-[375px]:top-11 font-[family-name:var(--font-double)] text-[19px] leading-[22px] tracking-[-0.02em] whitespace-nowrap lg:text-[length:calc(32*var(--u))] lg:leading-[1.125] [&>p]:absolute [&>p]:bg-[#fdeb8f] [&>p]:px-[9px] [&>p]:pt-[3px] [&>p]:pb-[5px] lg:[&>p]:px-[calc(14*var(--u))] lg:[&>p]:pt-[calc(3*var(--u))] lg:[&>p]:pb-[calc(8*var(--u))]">
+          <div className="absolute inset-x-0 top-0 max-[375px]:top-11 font-[family-name:var(--font-zine-press-heading)] text-[19px] leading-[22px] tracking-[-0.02em] whitespace-nowrap lg:text-[length:calc(32*var(--u))] lg:leading-[1.125] [&>p]:absolute [&>p]:bg-[#fdeb8f] [&>p]:px-[9px] [&>p]:pt-[3px] [&>p]:pb-[5px] lg:[&>p]:px-[calc(14*var(--u))] lg:[&>p]:pt-[calc(3*var(--u))] lg:[&>p]:pb-[calc(8*var(--u))]">
             <p className="top-[calc(676*var(--u))] left-[calc(12*var(--u))] lg:top-[calc(660*var(--u))] lg:left-[calc(80*var(--u))]">
               The old room
             </p>
@@ -2438,7 +2402,7 @@ export default function CouldWeLeaveTomorrow() {
                   </span>
                   <label
                     htmlFor={`question-${index + 1}`}
-                    className="font-[family-name:var(--font-double)] tracking-[-0.016em] text-balance"
+                    className="font-[family-name:var(--font-zine-press-heading)] tracking-[-0.016em] text-balance"
                   >
                     {question}
                   </label>
@@ -2757,7 +2721,7 @@ export default function CouldWeLeaveTomorrow() {
             <div
               role="group"
               aria-labelledby="could-we-leave"
-              className="mt-2 flex gap-[calc(34px+0.21em)] font-[family-name:var(--font-double)] text-[34px] leading-10 lg:mt-2.5 lg:text-[length:calc(48*var(--px))] lg:leading-[calc(54*var(--px))]"
+              className="mt-2 flex gap-[calc(34px+0.21em)] font-[family-name:var(--font-zine-press-heading)] text-[34px] leading-10 lg:mt-2.5 lg:text-[length:calc(48*var(--px))] lg:leading-[calc(54*var(--px))]"
             >
               {["Yes", "No"].map((answer) => (
                 <label key={answer} className="flex items-center gap-2">

@@ -6,6 +6,7 @@
     "scripts/load-places.ts",
     "scripts/match-places.ts",
     "scripts/prune-sessions.ts",
+    "scripts/rename-font.mjs",
     "scripts/seed-team-rule.ts",
     "scripts/send-rule-follow-up.ts",
     "scripts/snapshot-runner.mjs"
