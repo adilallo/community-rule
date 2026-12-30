@@ -19,6 +19,7 @@ const SIZES = {
   hands: [2560, 1428],
   inspectors: [1520, 1263],
   key: [2560, 1978],
+  "key-small": [1314, 916],
   line: [200, 36],
   listening: [1240, 751],
   measure: [1440, 1244],
@@ -30,6 +31,7 @@ const SIZES = {
   pickets: [1280, 1382],
   piece: [208, 166],
   plates: [1120, 1164],
+  practice: [600, 32],
   rule: [556, 2183],
   sewing: [1520, 960],
   shears: [2560, 1978],
@@ -45,7 +47,7 @@ const SIZES = {
   wheel: [1440, 1244],
 } as const satisfies Record<string, readonly [number, number]>;
 
-type Series = "box" | "line" | "piece" | "sign" | "stitch";
+type Series = "box" | "line" | "piece" | "practice" | "sign" | "stitch";
 export type ArtName =
   | Exclude<keyof typeof SIZES, Series>
   | `${Series}-${number}`;
