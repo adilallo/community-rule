@@ -1,7 +1,14 @@
-import type { Prisma } from "@prisma/client";
+import type { Prisma, PrismaClient } from "@prisma/client";
 import { isWholeLinkToken } from "../create/confirmLinkPaths";
+import { DELETED_RULE_INVITE_RETENTION_MS } from "../privacyRetention";
 import { getSessionPepper } from "./env";
 import { hashSessionToken } from "./hash";
+import { changeInvitations } from "./ruleLock";
+
+/** For a Rule deleted before this, its link codes say nothing any more. */
+function oldestKept(now: Date): Date {
+  return new Date(now.getTime() - DELETED_RULE_INVITE_RETENTION_MS);
+}
 
 /**
  * Keeps the link codes of invitations that are about to go because their Rule
@@ -13,14 +20,27 @@ export async function rememberDeletedInvites(
   tx: Prisma.TransactionClient,
   where: Prisma.RuleStakeholderWhereInput,
 ): Promise<void> {
+  const now = new Date();
   const rows = await tx.ruleStakeholder.findMany({
-    where: { AND: [where, { inviteTokenHash: { not: null } }] },
+    where: {
+      AND: [
+        where,
+        {
+          inviteTokenHash: { not: null },
+          rule: {
+            OR: [
+              { deletingSince: null },
+              { deletingSince: { gte: oldestKept(now) } },
+            ],
+          },
+        },
+      ],
+    },
     select: {
       inviteTokenHash: true,
       rule: { select: { deletingSince: true } },
     },
   });
-  const now = new Date();
   await tx.deletedRuleInvite.createMany({
     data: rows.map((row) => ({
       tokenHash: row.inviteTokenHash!,
@@ -41,9 +61,47 @@ export async function deleteInvitesOfDeletedRule(
 }
 
 /**
- * Whether no new link can come because the Rule was deleted, also while people
- * still wait for their PDF. Depends on the link alone, never on an address, so
- * only someone who was sent the invitation can learn it.
+ * For the daily job. Whoever still waits for their PDF stays on the list and
+ * loses only the code. Gives how many codes went.
+ */
+export async function forgetOldInviteCodes(
+  db: Pick<
+    PrismaClient,
+    "$transaction" | "deletedRuleInvite" | "publishedRule"
+  >,
+  now: Date,
+): Promise<number> {
+  const before = oldestKept(now);
+  let { count } = await db.deletedRuleInvite.deleteMany({
+    where: { deletedAt: { lt: before } },
+  });
+  const rules = await db.publishedRule.findMany({
+    where: {
+      deletingSince: { lt: before },
+      stakeholders: { some: { inviteTokenHash: { not: null } } },
+    },
+    select: { id: true },
+  });
+  for (const { id } of rules) {
+    const cleared = await changeInvitations(db, id, (tx) =>
+      tx.ruleStakeholder.updateMany({
+        where: {
+          ruleId: id,
+          rule: { deletingSince: { lt: before } },
+          inviteTokenHash: { not: null },
+        },
+        data: { inviteTokenHash: null },
+      }),
+    );
+    count += cleared?.count ?? 0;
+  }
+  return count;
+}
+
+/**
+ * Whether no new link can come because the Rule was deleted in the last 30
+ * days, also while people still wait for their PDF. Depends on the link alone,
+ * never on an address, so only someone who was sent the invitation can learn it.
  */
 export async function isInviteToDeletedRule(
   db: Pick<Prisma.TransactionClient, "deletedRuleInvite" | "ruleStakeholder">,
@@ -51,15 +109,19 @@ export async function isInviteToDeletedRule(
 ): Promise<boolean> {
   if (!isWholeLinkToken(token)) return false;
   const tokenHash = hashSessionToken(token, getSessionPepper());
+  // The daily job can be a day behind.
+  const since = oldestKept(new Date());
   const waiting = await db.ruleStakeholder.count({
     where: {
       inviteTokenHash: tokenHash,
-      rule: { deletingSince: { not: null } },
+      rule: { deletingSince: { gte: since } },
     },
   });
   // Second, or a row that goes between the two reads would be in neither.
   return (
     waiting > 0 ||
-    (await db.deletedRuleInvite.count({ where: { tokenHash } })) > 0
+    (await db.deletedRuleInvite.count({
+      where: { tokenHash, deletedAt: { gte: since } },
+    })) > 0
   );
 }

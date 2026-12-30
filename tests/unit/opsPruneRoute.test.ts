@@ -30,6 +30,7 @@ vi.mock("../../lib/server/db", () => {
       emailChangeToken: expired,
       workshopInquiry: expired,
       deletedRuleInvite: expired,
+      publishedRule: { findMany: async () => [] },
     },
   };
 });

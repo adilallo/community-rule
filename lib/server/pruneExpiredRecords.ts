@@ -1,9 +1,7 @@
 import { Prisma, type PrismaClient } from "@prisma/client";
-import {
-  DELETED_RULE_INVITE_RETENTION_MS,
-  WORKSHOP_INQUIRY_RETENTION_MS,
-} from "../privacyRetention";
+import { WORKSHOP_INQUIRY_RETENTION_MS } from "../privacyRetention";
 import { RULE_VISIBILITY } from "../ruleVisibility";
+import { forgetOldInviteCodes } from "./deletedRuleInvites";
 import { GUEST_RULE_CLAIM_MAX_AGE_MS } from "./guestRuleClaim";
 import { isNamedNowhere } from "./uploads/namedNowhere";
 import { uploadRootProblem } from "./uploads/uploadRoot";
@@ -23,12 +21,18 @@ type ExpiredRows<Where> = {
 };
 
 export interface PruneStore
-  extends Pick<PrismaClient, "$executeRaw" | "$queryRaw" | "$transaction"> {
+  extends Pick<
+    PrismaClient,
+    | "$executeRaw"
+    | "$queryRaw"
+    | "$transaction"
+    | "deletedRuleInvite"
+    | "publishedRule"
+  > {
   session: ExpiredRows<{ expiresAt: { lt: Date } }>;
   magicLinkToken: ExpiredRows<{ expiresAt: { lt: Date } }>;
   emailChangeToken: ExpiredRows<{ expiresAt: { lt: Date } }>;
   workshopInquiry: ExpiredRows<{ createdAt: { lt: Date } }>;
-  deletedRuleInvite: ExpiredRows<{ deletedAt: { lt: Date } }>;
 }
 
 export interface PruneExpiredResult {
@@ -37,7 +41,8 @@ export interface PruneExpiredResult {
   emailChangeTokens: number;
   workshopInquiries: number;
   deletedRuleCopies: number;
-  deletedRuleInvites: number;
+  /** Also those of people who still wait for their PDF. */
+  deletedRuleInviteCodes: number;
   /** With the files of the guest Rules deleted in the same run. */
   unlinkedUploads: number;
   ownerlessRules: number;
@@ -66,11 +71,11 @@ export interface PruneExpiredOpts {
  * working login link uses, and ownerless guest Rules whose claim can no longer
  * reach them.
  *
- * Does not delete stakeholder rows, accounts, or invitation token hashes.
- * Verify already rejects an invite once `inviteExpiresAt` has passed. The
- * hash is how `/invite/expired` finds that row to send a new link, including
- * after the original link was used. Resend clears `acceptedAt` so the new
- * token is unused.
+ * Does not delete stakeholder rows or accounts. Invitation token hashes stay
+ * too, until the Rule has been deleted for 30 days. Verify already rejects an
+ * invite once `inviteExpiresAt` has passed. The hash is how `/invite/expired`
+ * finds that row to send a new link, including after the original link was used.
+ * Resend clears `acceptedAt` so the new token is unused.
  *
  * Throws without a working UPLOAD_ROOT, after everything that has no file: a
  * wrong setting must not keep people's data longer than promised. Rules and
@@ -92,13 +97,7 @@ export async function pruneExpiredRecords(
   });
   const workshopInquiries = await deleteExpiredWorkshopInquiries(db, now);
   const deletedRuleCopies = await deleteOldRuleCopies(db, now);
-  const deletedRuleInvites = await db.deletedRuleInvite.deleteMany({
-    where: {
-      deletedAt: {
-        lt: new Date(now.getTime() - DELETED_RULE_INVITE_RETENTION_MS),
-      },
-    },
-  });
+  const deletedRuleInviteCodes = await forgetOldInviteCodes(db, now);
 
   const problem = await uploadRootProblem();
   if (problem) {
@@ -112,7 +111,7 @@ export async function pruneExpiredRecords(
     emailChangeTokens: emailChangeTokens.count,
     workshopInquiries,
     deletedRuleCopies,
-    deletedRuleInvites: deletedRuleInvites.count,
+    deletedRuleInviteCodes,
     unlinkedUploads: unreachable.uploads,
     ownerlessRules: unreachable.rules,
   };

@@ -15,7 +15,7 @@ function store(counts: {
   emailChangeTokens?: number;
   workshopInquiries?: number;
   deletedRuleCopies?: number;
-  deletedRuleInvites?: number;
+  deletedRuleInviteCodes?: number;
 }) {
   const sessionDeleteMany = vi.fn().mockResolvedValue({
     count: counts.sessions ?? 0,
@@ -31,7 +31,7 @@ function store(counts: {
     count: counts.workshopInquiries ?? 0,
   });
   const deletedInviteDeleteMany = vi.fn().mockResolvedValue({
-    count: counts.deletedRuleInvites ?? 0,
+    count: counts.deletedRuleInviteCodes ?? 0,
   });
   const executeRaw = vi.fn().mockResolvedValue(counts.deletedRuleCopies ?? 0);
   const queryRaw = vi.fn().mockResolvedValue([]);
@@ -47,6 +47,7 @@ function store(counts: {
       ruleStakeholder: { updateMany: inviteUpdateMany },
       workshopInquiry: { deleteMany: workshopDeleteMany },
       deletedRuleInvite: { deleteMany: deletedInviteDeleteMany },
+      publishedRule: { findMany: vi.fn().mockResolvedValue([]) },
     } as unknown as PruneStore,
     executeRaw,
     queryRaw,
@@ -79,7 +80,7 @@ describe("pruneExpiredRecords", () => {
       emailChangeTokens: 1,
       workshopInquiries: 5,
       deletedRuleCopies: 4,
-      deletedRuleInvites: 3,
+      deletedRuleInviteCodes: 3,
     });
 
     const result = await pruneExpiredRecords(mocks.db, now, {
@@ -92,7 +93,7 @@ describe("pruneExpiredRecords", () => {
       emailChangeTokens: 1,
       workshopInquiries: 5,
       deletedRuleCopies: 4,
-      deletedRuleInvites: 3,
+      deletedRuleInviteCodes: 3,
       unlinkedUploads: 0,
       ownerlessRules: 0,
     });

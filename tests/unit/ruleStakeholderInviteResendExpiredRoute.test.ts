@@ -118,7 +118,10 @@ describe("POST /api/invites/rule-stakeholder/resend", () => {
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ ok: true, ruleDeleted: true });
     expect(deletedCountMock).toHaveBeenCalledWith({
-      where: { tokenHash: `hash-${"a".repeat(12)}` },
+      where: {
+        tokenHash: `hash-${"a".repeat(12)}`,
+        deletedAt: { gte: expect.any(Date) },
+      },
     });
     expect(sendInviteMock).not.toHaveBeenCalled();
   });

@@ -136,7 +136,8 @@ export async function settleFailed(
     if (failure === "refused") {
       const since = row.copyRefusedSince ?? now;
       if (now.getTime() - since.getTime() >= REFUSED_FOR_GOOD_MS) {
-        // Without its link code: the 30 days that one is kept are over.
+        // No link code to keep: the Rule was deleted before the first refusal,
+        // so that code's 30 days are over too.
         await tx.ruleStakeholder.deleteMany({ where: sameAddress(ruleId, to) });
         return true;
       }

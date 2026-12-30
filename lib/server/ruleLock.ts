@@ -20,7 +20,7 @@ export type LockedRule = { userId: string | null; deletingSince: Date | null };
  * `linkedUserId` or the two can block each other. Send no mail in `change`.
  */
 export async function changeInvitations<T>(
-  db: PrismaClient,
+  db: Pick<PrismaClient, "$transaction">,
   ruleId: string,
   change: (_tx: Prisma.TransactionClient, _rule: LockedRule) => Promise<T>,
   { linkedUserId }: { linkedUserId?: string } = {},
