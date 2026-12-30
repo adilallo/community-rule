@@ -64,6 +64,7 @@ export function agreementWords(agreement: RuleAgreement): string {
 /** Text sizes on paper and the width a paragraph stops at, in CSS pixels. */
 export const RULE_TEXT = {
   summary: { size: 16, measure: 560 },
+  agreement: { size: 14, measure: 560 },
   body: { size: 14, measure: 490 },
   small: { size: 12, measure: 440 },
 } as const;
@@ -72,6 +73,22 @@ function leadIn(label: string): string {
   const trimmed = label.trim();
   if (trimmed.length === 0) return "";
   return /[.!?]$/.test(trimmed) ? trimmed : `${trimmed}.`;
+}
+
+/** The parts of Unicode kept for scripts written from right to left. */
+const RIGHT_TO_LEFT =
+  /[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufefc\u{10800}-\u{10fff}\u{1e800}-\u{1efff}]/u;
+
+/** Without these marks the English before it puts its words in the wrong order. */
+const inItsOwnDirection = (line: string): string =>
+  RIGHT_TO_LEFT.test(line) ? `\u2068${line}\u2069` : line;
+
+/** When and how the community agreed, with the writer's own line breaks. */
+export function agreementParagraph(agreement: RuleAgreement): string {
+  const words = agreementWords(agreement);
+  if (!agreement.recorded || !agreement.how) return words;
+  const how = agreement.how.split(/\s*\n\s*/).map(inItsOwnDirection);
+  return `${leadIn(words)} ${how.join("\n")}`;
 }
 
 function splitParagraphs(text: string): string[] {

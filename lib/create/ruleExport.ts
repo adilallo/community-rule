@@ -1,4 +1,3 @@
-import exportCopy from "../../messages/en/create/export.json";
 import {
   COMMUNITY_MARK_LETTER_SIZE,
   COMMUNITY_MARK_SIZE,
@@ -8,6 +7,7 @@ import { ruleSurfaceRgb } from "./previewSurfaceColor";
 import {
   RULE_MD_FILENAME,
   RULE_TEXT,
+  agreementParagraph,
   agreementWords,
   buildRuleExportDocument,
   exportPdfFilename,
@@ -58,11 +58,7 @@ export function ruleExportDocumentToMarkdown(doc: RuleExportDocument): string {
     front.push(doc.summary, "");
   }
   if (doc.agreement) {
-    front.push(`## ${exportCopy.agreementHeading}`, "");
-    front.push(agreementWords(doc.agreement), "");
-    if (doc.agreement.recorded && doc.agreement.how) {
-      front.push(doc.agreement.how, "");
-    }
+    front.push(lineMarkdown({ body: agreementParagraph(doc.agreement) }), "");
   }
   for (const section of doc.sections) {
     front.push(`## ${section.title}`, "");
@@ -92,6 +88,9 @@ function lineHtml(line: RuleExportLine): string {
   return `<p dir="auto">${escapeHtml(line.body)}</p>`;
 }
 
+/** A picture centered on a taller header would sink away from the name, or be cut by the page's end. */
+const PICTURE_REACH = 176;
+
 /**
  * @param origin Address the page's fonts and logo are read from.
  * @param marginBoxes Whether the browser prints text in the page margins. One
@@ -111,14 +110,9 @@ export function ruleExportDocumentToPrintHtml(
     doc.summary.length > 0
       ? `<p class="summary" dir="auto">${escapeHtml(doc.summary)}</p>`
       : "";
-  let agreementHtml = "";
-  if (doc.agreement) {
-    const how =
-      doc.agreement.recorded && doc.agreement.how
-        ? `<p dir="auto">${escapeHtml(doc.agreement.how)}</p>`
-        : "";
-    agreementHtml = `<section class="agreement"><h2>${escapeHtml(exportCopy.agreementHeading)}</h2><p>${escapeHtml(agreementWords(doc.agreement))}</p>${how}</section>`;
-  }
+  const agreement = doc.agreement
+    ? `<p class="agreement">${escapeHtml(agreementParagraph(doc.agreement))}</p>`
+    : "";
   const sections = doc.sections
     .map((section) => {
       const cards = section.cards
@@ -147,15 +141,18 @@ ${fontFace("Bricolage Grotesque", 700, "Bricolage-700")}
 html, body { margin: 0; padding: 0; background: #fff; color: #141414; }
 body { font-family: Inter, system-ui, sans-serif; font-size: 12pt; line-height: 1.35; }
 h1, h2, h3 { font-family: "Bricolage Grotesque", Inter, system-ui, sans-serif; font-weight: 700; margin: 0; }
-.header { display: flex; gap: 24px; align-items: center; padding-bottom: 12px; }
+.header { display: flex; gap: 24px; padding-bottom: 12px; }
+.picture { display: flex; align-items: center; max-height: ${PICTURE_REACH}px; }
 .photo, .mark { width: 72px; height: 72px; flex-shrink: 0; }
 .photo { box-sizing: border-box; border: 2px solid #141414; border-radius: 9999px; object-fit: cover; }
 .photo + .mark { display: none; }
 .mark { fill: #000; print-color-adjust: exact; }
 .mark text { fill: #fff; font: 700 ${COMMUNITY_MARK_LETTER_SIZE}px Inter, system-ui, sans-serif; text-anchor: middle; }
-.group { min-width: 0; flex: 1; }
+.group { min-width: 0; flex: 1; align-self: center; }
 h1 { font-size: 32px; line-height: 40px; }
-.summary { font-size: ${RULE_TEXT.summary.size}px; line-height: 24px; max-width: ${RULE_TEXT.summary.measure}px; margin: 8px 0 0; font-weight: 400; }
+.summary, .agreement { line-height: 24px; margin: 8px 0 0; }
+.summary { font-size: ${RULE_TEXT.summary.size}px; max-width: ${RULE_TEXT.summary.measure}px; }
+.agreement { font-size: ${RULE_TEXT.agreement.size}px; max-width: ${RULE_TEXT.agreement.measure}px; }
 section { border-top: 1px solid #141414; padding-top: 16px; margin-top: 20px; }
 h2 { font-size: 24px; line-height: 32px; margin-bottom: 12px; }
 h2, h3, h2 + p:not(:last-child), h3 + p:not(:last-child) { break-after: avoid; }
@@ -173,7 +170,7 @@ h1, h2, h3 { overflow-wrap: anywhere; }
   const footer = marginBoxes
     ? ""
     : `<div class="footer">${escapeHtml(doc.credit)}</div>`;
-  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/><base href="${escapeHtml(origin)}/"/><title>${escapeHtml(doc.title)}</title><style>${styles}</style></head><body><header class="header">${photo}<div class="group"><h1 dir="auto">${escapeHtml(doc.title)}</h1>${summary}</div></header>${agreementHtml}${sections}<p class="takeaway">${escapeHtml(doc.takeaway)} <a href="${escapeHtml(doc.takeawayUrl)}">${escapeHtml(doc.takeawayLink)}</a></p>${footer}</body></html>`;
+  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/><base href="${escapeHtml(origin)}/"/><title>${escapeHtml(doc.title)}</title><style>${styles}</style></head><body><header class="header"><div class="picture">${photo}</div><div class="group"><h1 dir="auto">${escapeHtml(doc.title)}</h1>${summary}${agreement}</div></header>${sections}<p class="takeaway">${escapeHtml(doc.takeaway)} <a href="${escapeHtml(doc.takeawayUrl)}">${escapeHtml(doc.takeawayLink)}</a></p>${footer}</body></html>`;
 }
 
 export function exportStoredRuleAsMarkdown(

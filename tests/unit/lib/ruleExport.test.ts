@@ -401,13 +401,66 @@ describe("ruleExport", () => {
       agreementHow: "Show of hands at the April meeting.",
     };
     const md = exportStoredRuleAsMarkdown(agreed, origin);
-    expect(md).toContain("Agreed 25 April 2027");
-    expect(md).toContain("agreedHow:");
-    expect(md).toContain("Show of hands at the April meeting.");
-    expect(md).toContain("## Agreement");
+    const line = "Agreed 25 April 2027. Show of hands at the April meeting.";
+    expect(md).toContain('agreement: "Agreed 25 April 2027"');
+    expect(md).toContain('agreedHow: "Show of hands at the April meeting."');
+    expect(md).toContain(`\n\n${source.summary}\n\n${line}\n\n## `);
+    expect(md).not.toContain("## Agreement");
     const html = buildPrintableRuleHtmlDocument(agreed, origin);
-    expect(html).toContain("Agreed 25 April 2027");
-    expect(html).toContain("Show of hands at the April meeting.");
+    expect(html).toContain(
+      `${source.summary}</p><p class="agreement">${line}</p></div></header><section>`,
+    );
+    expect(html).not.toContain("<h2>Agreement</h2>");
+  });
+
+  it("puts the agreement under the name of a Rule with no description", () => {
+    const bare = { ...source, summary: null, agreementRecorded: false };
+    expect(exportStoredRuleAsMarkdown(bare, origin)).toContain(
+      `# ${source.title}\n\nNot yet agreed\n\n## `,
+    );
+    expect(buildPrintableRuleHtmlDocument(bare, origin)).toContain(
+      `${source.title}</h1><p class="agreement">Not yet agreed</p></div></header>`,
+    );
+  });
+
+  it.each([
+    ["one that ends itself", "By vote.", "Agreed 25 April. By vote."],
+    ["one that does not", "By vote", "Agreed 25 April. By vote"],
+    [
+      "lines of their own",
+      "By vote.\r\n\r\n  Nobody was against.",
+      "Agreed 25 April. By vote.\nNobody was against.",
+    ],
+    [
+      "words from right to left",
+      "הצבענו ב-Signal.\nBy vote",
+      "Agreed 25 April. \u2068הצבענו ב-Signal.\u2069\nBy vote",
+    ],
+  ])("runs the date and how into one paragraph: %s", (_, how, paragraph) => {
+    const agreed = {
+      ...source,
+      agreementRecorded: true,
+      agreementDate: "25 April",
+      agreementHow: how,
+    };
+    expect(buildPrintableRuleHtmlDocument(agreed, origin)).toContain(
+      `<p class="agreement">${paragraph}</p>`,
+    );
+    expect(exportStoredRuleAsMarkdown(agreed, origin)).toContain(
+      `\n\n${paragraph.replace("\n", "  \n")}\n\n`,
+    );
+  });
+
+  it("writes one full stop after a date that has its own", () => {
+    const agreed = {
+      ...source,
+      agreementRecorded: true,
+      agreementDate: "In spring.",
+      agreementHow: "By vote",
+    };
+    expect(buildPrintableRuleHtmlDocument(agreed, origin)).toContain(
+      ">Agreed In spring. By vote</p>",
+    );
   });
 
   it.each([
@@ -423,9 +476,9 @@ describe("ruleExport", () => {
     };
     const md = exportStoredRuleAsMarkdown(changed, origin);
     expect(md).toContain(`agreement: "${words}"`);
-    expect(md).toContain(`## Agreement\n\n${words}\n\nBy vote\n`);
+    expect(md).toContain(`\n\n${words} By vote\n\n`);
     expect(buildPrintableRuleHtmlDocument(changed, origin)).toContain(
-      `<p>${words}</p>`,
+      `<p class="agreement">${words} By vote</p>`,
     );
   });
 
