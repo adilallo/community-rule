@@ -7,8 +7,6 @@ import {
   isDatabaseConfigured,
 } from "../../../../../../lib/server/env";
 import { onePdfAtATime } from "../../../../../../lib/server/onePdfAtATime";
-import { readPdfFont } from "../../../../../../lib/server/pdfFonts";
-import { readPdfLogo } from "../../../../../../lib/server/pdfLogo";
 import { getPublicOrigin } from "../../../../../../lib/server/publicOrigin";
 import {
   dbUnavailable,
@@ -22,10 +20,11 @@ import {
   ruleReadAccess,
 } from "../../../../../../lib/server/ruleAccess";
 import { ruleExportTokenMatches } from "../../../../../../lib/server/ruleExportToken";
+import { pdfLogoPath } from "../../../../../../lib/server/ruleLogoPath";
+import { makeRulePdfInOwnProcess } from "../../../../../../lib/server/rulePdfProcess";
 import { getSessionUser } from "../../../../../../lib/server/session";
 import {
   RULE_MD_FILENAME,
-  buildStoredRulePdfBytes,
   exportPdfFilename,
   exportStoredRuleAsMarkdown,
 } from "../../../../../../lib/create/ruleExport";
@@ -130,13 +129,12 @@ async function exportRule(
   };
 
   if (format === "pdf") {
-    const bytes = await buildStoredRulePdfBytes(
-      source,
-      origin,
-      readPdfFont,
-      (url) => readPdfLogo(row.id, url),
+    const logoPath = await pdfLogoPath(source);
+    const pdf = await makeRulePdfInOwnProcess(
+      { rule: source, origin, logoPath },
+      request.signal,
     );
-    return new NextResponse(Buffer.from(bytes), {
+    return new NextResponse(pdf, {
       headers: {
         "Content-Type": "application/pdf",
         "Content-Disposition": attachmentDisposition(
@@ -169,13 +167,19 @@ export const GET = apiRoute<RouteContext>(
     const refused = await refuseExport(request, id);
     if (refused) return refused;
     const browserHasGone = () => request.signal.aborted;
+    // Nobody reads this answer.
+    const noAnswer = () => new NextResponse(null, { status: 499 });
     return onePdfAtATime(
       prisma,
-      async () =>
-        // Nobody reads this answer.
-        browserHasGone()
-          ? new NextResponse(null, { status: 499 })
-          : exportRule(request, id, format),
+      async () => {
+        if (browserHasGone()) return noAnswer();
+        try {
+          return await exportRule(request, id, format);
+        } catch (err) {
+          if (browserHasGone()) return noAnswer();
+          throw err;
+        }
+      },
       browserHasGone,
     );
   },

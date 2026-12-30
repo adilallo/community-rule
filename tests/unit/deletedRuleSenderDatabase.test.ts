@@ -41,6 +41,11 @@ vi.mock("../../lib/create/ruleExport", async (importOriginal) => ({
   buildStoredRulePdfBytes: makePdfMock,
 }));
 
+vi.mock("../../lib/server/rulePdfProcess", async () => {
+  const { makeRulePdf } = await import("../../lib/server/rulePdf");
+  return { makeRulePdfInOwnProcess: makeRulePdf };
+});
+
 import { logger } from "../../lib/logger";
 import { prisma } from "../../lib/server/db";
 import {

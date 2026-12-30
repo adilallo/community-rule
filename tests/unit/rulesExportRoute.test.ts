@@ -8,7 +8,7 @@ const findUniqueMock = vi.fn();
 const getSessionUserMock = vi.fn();
 const isRuleAdminMock = vi.fn();
 const logAdminRuleReadMock = vi.fn();
-const buildPdfMock = vi.hoisted(() => vi.fn());
+const makePdfMock = vi.hoisted(() => vi.fn());
 const takeLockMock = vi.hoisted(() => vi.fn());
 
 vi.mock("../../lib/server/env", () => ({
@@ -38,12 +38,9 @@ vi.mock("../../lib/server/adminRuleReadLog", () => ({
   logAdminRuleRead: (...args: unknown[]) => logAdminRuleReadMock(...args),
 }));
 
-vi.mock("../../lib/create/ruleExport", async (importOriginal) => {
-  const actual =
-    await importOriginal<typeof import("../../lib/create/ruleExport")>();
-  buildPdfMock.mockImplementation(actual.buildStoredRulePdfBytes);
-  return { ...actual, buildStoredRulePdfBytes: buildPdfMock };
-});
+vi.mock("../../lib/server/rulePdfProcess", () => ({
+  makeRulePdfInOwnProcess: makePdfMock,
+}));
 
 import { makeRuleCopy } from "../../lib/server/ruleCopyPdf";
 import { onePdfAtATime } from "../../lib/server/onePdfAtATime";
@@ -85,7 +82,7 @@ beforeEach(() => {
   getSessionUserMock.mockReset();
   isRuleAdminMock.mockReset();
   logAdminRuleReadMock.mockReset();
-  buildPdfMock.mockClear();
+  makePdfMock.mockReset().mockResolvedValue(new Uint8Array([1]));
   takeLockMock.mockReset().mockResolvedValue(1);
   isDatabaseConfiguredMock.mockReturnValue(true);
   getSessionPepperMock.mockReturnValue(PEPPER);
@@ -122,8 +119,9 @@ describe("GET /api/rules/[id]/export/[format]", () => {
     expect(res.headers.get("content-disposition")).toContain(
       "Garden Norms Rule.pdf",
     );
-    const buf = Buffer.from(await res.arrayBuffer());
-    expect(buf.subarray(0, 5).toString()).toBe("%PDF-");
+    expect(new Uint8Array(await res.arrayBuffer())).toEqual(
+      new Uint8Array([1]),
+    );
   });
 
   it("returns RULE.md for the owner without a token", async () => {
@@ -211,7 +209,7 @@ describe("a PDF download that waits for another PDF", () => {
   async function waits() {
     await vi.waitFor(() => expect(findUniqueMock).toHaveBeenCalledTimes(1));
     await new Promise((resolve) => setTimeout(resolve, 20));
-    expect(buildPdfMock).not.toHaveBeenCalled();
+    expect(makePdfMock).not.toHaveBeenCalled();
   }
 
   beforeEach(() => {
@@ -230,8 +228,8 @@ describe("a PDF download that waits for another PDF", () => {
     expect(res.headers.get("content-disposition")).toContain(
       "Orchard Norms Rule.pdf",
     );
-    expect(buildPdfMock).toHaveBeenCalledTimes(1);
-    expect(buildPdfMock.mock.calls[0][0].title).toBe("Orchard Norms");
+    expect(makePdfMock).toHaveBeenCalledTimes(1);
+    expect(makePdfMock.mock.calls[0][0].rule.title).toBe("Orchard Norms");
   });
 
   it("holds up the PDF for invited people, and the other way round", async () => {
@@ -239,26 +237,26 @@ describe("a PDF download that waits for another PDF", () => {
     const pdf = new Promise<Uint8Array>((resolve) => {
       finish = () => resolve(new Uint8Array([1]));
     });
-    buildPdfMock.mockReturnValueOnce(pdf).mockReturnValueOnce(pdf);
+    makePdfMock.mockReturnValueOnce(pdf).mockReturnValueOnce(pdf);
     const findRule = vi.fn(async () => row());
     const db = Object.assign(freePdfLock(), {
       publishedRule: { findUnique: findRule },
     });
 
     const first = download();
-    await vi.waitFor(() => expect(buildPdfMock).toHaveBeenCalledTimes(1));
-    const copy = makeRuleCopy(db, "rule-1", "https://x.test");
+    await vi.waitFor(() => expect(makePdfMock).toHaveBeenCalledTimes(1));
+    const copy = makeRuleCopy(db, "rule-1", "https://x.test", makePdfMock);
     const last = download();
     await vi.waitFor(() => expect(findUniqueMock).toHaveBeenCalledTimes(3));
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect(findRule).not.toHaveBeenCalled();
-    expect(buildPdfMock).toHaveBeenCalledTimes(1);
+    expect(makePdfMock).toHaveBeenCalledTimes(1);
 
     finish();
     expect((await first).status).toBe(200);
     expect((await copy)?.pdf).toHaveLength(1);
     expect((await last).status).toBe(200);
-    expect(buildPdfMock).toHaveBeenCalledTimes(3);
+    expect(makePdfMock).toHaveBeenCalledTimes(3);
   });
 
   it.each([
@@ -297,7 +295,7 @@ describe("a PDF download that waits for another PDF", () => {
     change();
     await other.finish();
     expect((await answer).status).toBe(status);
-    expect(buildPdfMock).not.toHaveBeenCalled();
+    expect(makePdfMock).not.toHaveBeenCalled();
   });
 
   it("is refused without waiting when it is not allowed", async () => {
@@ -320,7 +318,23 @@ describe("a PDF download that waits for another PDF", () => {
     expect(res.status).toBe(499);
     expect(await res.text()).toBe("");
     expect((await next).status).toBe(200);
-    expect(buildPdfMock).toHaveBeenCalledTimes(1);
+    expect(makePdfMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("stops the PDF when the browser leaves, and reports no failure", async () => {
+    makePdfMock.mockImplementationOnce(
+      (_input, signal: AbortSignal) =>
+        new Promise((_resolve, reject) => {
+          signal.addEventListener("abort", () => reject(new Error("stopped")));
+        }),
+    );
+    const browser = new AbortController();
+    const gone = download("pdf", "", browser.signal);
+    await vi.waitFor(() => expect(makePdfMock).toHaveBeenCalled());
+
+    browser.abort();
+    expect((await gone).status).toBe(499);
+    expect((await download()).status).toBe(200);
   });
 
   it("is checked again when it had to wait for another process", async () => {
@@ -336,7 +350,7 @@ describe("a PDF download that waits for another PDF", () => {
     getSessionUserMock.mockResolvedValue(null);
     free();
     expect((await answer).status).toBe(401);
-    expect(buildPdfMock).not.toHaveBeenCalled();
+    expect(makePdfMock).not.toHaveBeenCalled();
   });
 
   it("makes no PDF for a browser that left while another process made one", async () => {
@@ -357,7 +371,7 @@ describe("a PDF download that waits for another PDF", () => {
     expect((await gone).status).toBe(499);
     expect((await alsoGone).status).toBe(499);
     expect((await next).status).toBe(200);
-    expect(buildPdfMock).toHaveBeenCalledTimes(1);
+    expect(makePdfMock).toHaveBeenCalledTimes(1);
     expect(takeLockMock).toHaveBeenCalledTimes(2);
   });
 
@@ -366,11 +380,11 @@ describe("a PDF download that waits for another PDF", () => {
     const [failed, next] = await Promise.all([download(), download()]);
     expect(failed.status).toBe(500);
     expect(next.status).toBe(200);
-    expect(buildPdfMock).toHaveBeenCalledTimes(1);
+    expect(makePdfMock).toHaveBeenCalledTimes(1);
   });
 
   it("gets its turn after a PDF that failed", async () => {
-    buildPdfMock.mockRejectedValueOnce(new Error("no PDF"));
+    makePdfMock.mockRejectedValueOnce(new Error("no PDF"));
     const [failed, next] = await Promise.all([download(), download()]);
     expect(failed.status).toBe(500);
     expect(next.status).toBe(200);

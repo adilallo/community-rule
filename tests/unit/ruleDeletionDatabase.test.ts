@@ -81,6 +81,11 @@ vi.mock("../../lib/create/ruleExport", async (importOriginal) => {
   };
 });
 
+vi.mock("../../lib/server/rulePdfProcess", async () => {
+  const { makeRulePdf } = await import("../../lib/server/rulePdf");
+  return { makeRulePdfInOwnProcess: makeRulePdf };
+});
+
 import { prisma } from "../../lib/server/db";
 import { deleteAccount } from "../../lib/server/accountDeletion";
 import { sendDueDeletedRuleCopies } from "../../lib/server/deletedRuleCopies";

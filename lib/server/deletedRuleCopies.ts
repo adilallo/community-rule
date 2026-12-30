@@ -7,7 +7,7 @@ import {
 } from "./deletedRuleSender";
 import { finishRuleDeletions } from "./finishRuleDeletions";
 
-/** Pages are slower while the app makes a PDF, so the hourly job makes the rest. */
+/** Downloads wait while the app makes a PDF, so the hourly job makes the rest. */
 const APP_PDFS = 3;
 
 /** On the process, because each route can be built with its own copy of this file. */
@@ -57,7 +57,10 @@ export function startDeletedRuleCopies(
 export async function sendDueDeletedRuleCopies(
   db: PrismaClient,
 ): Promise<DeletedRuleCopiesResult & { needsAttention: boolean }> {
-  const result = await sendDeletedRuleCopies(db);
+  // Not at the top: the app has this file too and makes no PDF itself.
+  const { makeRulePdf } = await import("./rulePdf");
+  // The job ends soon after, and its memory with it.
+  const result = await sendDeletedRuleCopies(db, { makePdf: makeRulePdf });
   await finishRuleDeletions(db);
   return { ...result, needsAttention: await reportWaiting(db, result) };
 }

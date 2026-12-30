@@ -42,9 +42,14 @@ RUN ./node_modules/.bin/esbuild scripts/list-files-without-record.ts \
   --bundle --platform=node --format=cjs \
   --outfile=list-files-without-record.bundle.cjs \
   --external:@prisma/client
-# This one makes PDFs. It reads the fonts in public/ from where it runs, takes
-# sharp from the standalone server, and pdfkit's Node build looks for files a
-# bundle does not have.
+# These two make PDFs: one for the app, and the hourly job its own. They read
+# the fonts in public/ from where they run and take sharp from the standalone
+# server. The aliases stand in for data.trie, a file a bundle does not have.
+RUN ./node_modules/.bin/esbuild scripts/make-rule-pdf.ts \
+  --bundle --platform=node --format=cjs \
+  --outfile=make-rule-pdf.bundle.cjs \
+  --alias:#binary-trie=./node_modules/unicode-properties/binaryTrie.browser.js \
+  --external:sharp
 RUN ./node_modules/.bin/esbuild scripts/send-rule-follow-up.ts \
   --bundle --platform=node --format=cjs \
   --outfile=follow-up-mail.bundle.cjs \
@@ -84,6 +89,7 @@ COPY --from=builder --chown=node:node /app/.next/static ./.next/static
 COPY --from=builder --chown=node:node /app/prisma ./prisma
 COPY --from=builder --chown=node:node /app/prune-expired.bundle.cjs ./prune-expired.bundle.cjs
 COPY --from=builder --chown=node:node /app/list-files-without-record.bundle.cjs ./list-files-without-record.bundle.cjs
+COPY --from=builder --chown=node:node /app/make-rule-pdf.bundle.cjs ./make-rule-pdf.bundle.cjs
 COPY --from=builder --chown=node:node /app/follow-up-mail.bundle.cjs ./follow-up-mail.bundle.cjs
 COPY --from=builder --chown=node:node /app/team-rule.bundle.cjs ./team-rule.bundle.cjs
 COPY --from=builder --chown=node:node /app/load-places.bundle.cjs ./load-places.bundle.cjs

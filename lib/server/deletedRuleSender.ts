@@ -18,6 +18,8 @@ import { checkDeletedRuleMailServer, sendDeletedRuleEmail } from "./mail";
 import { mailFailure, type MailStep } from "./mailFailure";
 import { PdfWaitError } from "./onePdfAtATime";
 import { makeRuleCopy } from "./ruleCopyPdf";
+import type { MakeRulePdf } from "./rulePdf";
+import { makeRulePdfInOwnProcess } from "./rulePdfProcess";
 import { utcTime } from "./utcTime";
 
 const SCOPE = "deletedRuleCopies";
@@ -73,6 +75,7 @@ type Run = {
   origin: string;
   limits: SendLimits;
   ruleIds?: string[];
+  makePdf: MakeRulePdf;
   /** Who holds the lease. */
   holder: string;
   startedAt: number;
@@ -262,7 +265,7 @@ async function copyToMail(
   };
   let pdf: Uint8Array<ArrayBuffer>;
   try {
-    const made = await makeRuleCopy(db, ruleId, origin, mayStart);
+    const made = await makeRuleCopy(db, ruleId, origin, run.makePdf, mayStart);
     if (!made) return null;
     pdf = made.pdf;
   } catch (err) {
@@ -403,6 +406,7 @@ export async function sendDeletedRuleCopies(
     ruleIds?: string[];
     origin?: string;
     limits?: Partial<SendLimits>;
+    makePdf?: MakeRulePdf;
   } = {},
 ): Promise<DeletedRuleCopiesResult> {
   const run: Run = {
@@ -410,6 +414,7 @@ export async function sendDeletedRuleCopies(
     origin: opts.origin ?? originFromHost(null),
     limits: { ...LIMITS, ...opts.limits },
     ruleIds: opts.ruleIds,
+    makePdf: opts.makePdf ?? makeRulePdfInOwnProcess,
     holder: randomUUID(),
     startedAt: performance.now(),
     pepper: getSessionPepper(),

@@ -6,7 +6,10 @@ const MINUTE_MS = 60 * 1000;
 
 export const PDF_LIMITS = {
   waitMs: 5 * MINUTE_MS,
-  /** Far more than the slowest PDF: past this another process may start one. */
+  /**
+   * Far more than the slowest PDF. The app stops one that takes longer. The job
+   * cannot, and past this another process may start one.
+   */
   pdfMs: 10 * MINUTE_MS,
 };
 
@@ -41,7 +44,8 @@ async function whileLocked<T>(
         });
         done = { result: await work() };
       },
-      { timeout: waitMs + pdfMs, maxWait: 10_000 },
+      // The last minute is for a PDF process to end once it is stopped.
+      { timeout: waitMs + pdfMs + MINUTE_MS, maxWait: 10_000 },
     );
   } catch (err) {
     if (!done) throw err;

@@ -1,11 +1,8 @@
 import type { PrismaClient } from "@prisma/client";
-import {
-  buildStoredRulePdfBytes,
-  exportPdfFilename,
-} from "../create/ruleExport";
+import { exportPdfFilename } from "../create/ruleExport";
 import { onePdfAtATime } from "./onePdfAtATime";
-import { readPdfFont } from "./pdfFonts";
-import { readPdfLogo } from "./pdfLogo";
+import { pdfLogoPath } from "./ruleLogoPath";
+import type { MakeRulePdf } from "./rulePdf";
 
 const RULE_TO_DELETE_SELECT = {
   id: true,
@@ -38,6 +35,7 @@ export function makeRuleCopy(
   db: PrismaClient,
   ruleId: string,
   origin: string,
+  makePdf: MakeRulePdf,
   mayStart?: () => Promise<boolean>,
 ): Promise<(RuleCopy & { pdf: Uint8Array<ArrayBuffer> }) | null> {
   return onePdfAtATime(db, async () => {
@@ -51,28 +49,24 @@ export function makeRuleCopy(
     if (!document || typeof document !== "object" || Array.isArray(document)) {
       throw new Error("The Rule has no content to export");
     }
-    const bytes = await buildStoredRulePdfBytes(
-      {
-        id: rule.id,
-        title: rule.title,
-        summary: rule.summary,
-        document: document as Record<string, unknown>,
-        finishedAt: rule.createdAt,
-        agreementRecorded: rule.agreementRecordedAt != null,
-        agreementDate: rule.agreementDate,
-        agreementHow: rule.agreementHow,
-        agreementChanged: rule.agreementChanged,
-      },
-      origin,
-      readPdfFont,
-      (url) => readPdfLogo(rule.id, url),
-    );
+    const source = {
+      id: rule.id,
+      title: rule.title,
+      summary: rule.summary,
+      document: document as Record<string, unknown>,
+      finishedAt: rule.createdAt,
+      agreementRecorded: rule.agreementRecordedAt != null,
+      agreementDate: rule.agreementDate,
+      agreementHow: rule.agreementHow,
+      agreementChanged: rule.agreementChanged,
+    };
+    const logoPath = await pdfLogoPath(source);
     return {
       ruleId,
       updatedAt: rule.updatedAt,
       title: rule.title,
       filename: exportPdfFilename(rule.title),
-      pdf: new Uint8Array(bytes),
+      pdf: await makePdf({ rule: source, origin, logoPath }),
     };
   });
 }

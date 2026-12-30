@@ -4,6 +4,7 @@
     "scripts/check-pre-release.mjs",
     "scripts/list-files-without-record.ts",
     "scripts/load-places.ts",
+    "scripts/make-rule-pdf.ts",
     "scripts/match-places.ts",
     "scripts/prune-sessions.ts",
     "scripts/seed-team-rule.ts",
