@@ -831,6 +831,7 @@ describe.skipIf(databaseUrl === "")("Deleting a Rule on Postgres", () => {
       expect((await press(id)).status).toBe(200);
       expect(await waitingFor(id)).toEqual([ida.email, sam.email].sort());
       expect(await reads(reader, id)).toBe(true);
+      expect(await reads(owner, id)).toBe(false);
 
       await release(reader.email);
       await until(async () => expect(await reads(reader, id)).toBe(false));
