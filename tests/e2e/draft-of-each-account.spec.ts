@@ -187,6 +187,7 @@ test("Log out applies only to the account the page shows", async ({
   await page.goto("/profile", { waitUntil: "networkidle" });
   await settle(page);
   const maya = await context.cookies();
+  await context.clearCookies();
 
   const ben = await context.newPage();
   await logIn(ben, emailOf("ben"));
@@ -204,6 +205,7 @@ test("Log out applies only to the account the page shows", async ({
   ).toBeVisible();
   await ben.close();
 
+  await context.clearCookies();
   await context.addCookies(maya);
   await page.goto(NAME_STEP, { waitUntil: "networkidle" });
   await expect(nameBox(page)).toHaveValue(GARDEN);
