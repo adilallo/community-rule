@@ -33,6 +33,7 @@ import {
   readStoredWords,
 } from "../../../../lib/create/readStoredWords";
 import messages from "../../../../messages/en/index";
+import { useCommunityLogoUpload } from "../context/CommunityLogoUploadContext";
 import { isAnotherDraftStored } from "../utils/anonymousDraftStorage";
 import { forgetCommunityCardVisit } from "../utils/communityCardVisit";
 import { CREATE_ROUTES } from "../utils/createFlowPaths";
@@ -124,6 +125,9 @@ export function useCreateFlowExit({
    * account, so the words waiting for that draft are still there.
    */
   const uncheckedSaveRef = useRef<string | undefined>(undefined);
+  const { showNoRoom } = useCommunityLogoUpload();
+  /** Said once, or a full account could never leave this way. */
+  const isNoRoomSaidRef = useRef(false);
 
   return useCallback(async () => {
     const saveFailed = messages.create.topNav.draftSaveBannerDescription;
@@ -139,6 +143,8 @@ export function useCreateFlowExit({
     let isOtherDraftGone = false;
     /** The session said so after the last save. Only asked when words depend on it. */
     let isAccountConfirmed = false;
+    /** Known here before the page has drawn it, which can be after the save. */
+    let isNoRoomNew = false;
 
     const stay = (outcome: CreateFlowExitOutcome, message: string | null) => {
       // Without it the next login would take this browser's copy for an older one.
@@ -192,6 +198,10 @@ export function useCreateFlowExit({
         : await stateWithPendingCommunityAvatar(toSave);
       if (prepared.ok === false) {
         return stay("failed", messages.create.upload.errors.generic);
+      }
+      if ("hasNoRoom" in prepared && !isNoRoomSaidRef.current) {
+        isNoRoomSaidRef.current = true;
+        isNoRoomNew = showNoRoom();
       }
       const draftState = prepared.state;
       let stored = draftState;
@@ -346,7 +356,7 @@ export function useCreateFlowExit({
           sameCreateFlowDraftSnapshot(latest.state, stored));
       if (!isStored) continue;
       if (latest.isUploading) return stay("uploading", null);
-      if (hasUploadFailed?.()) return stay("uploadFailed", null);
+      if (isNoRoomNew || hasUploadFailed?.()) return stay("uploadFailed", null);
       if (isCreateDialogOpen()) return stay("writing", null);
 
       if (
@@ -378,5 +388,6 @@ export function useCreateFlowExit({
     requestConfirm,
     checkBeforeSave,
     setDraftSaveBannerMessage,
+    showNoRoom,
   ]);
 }

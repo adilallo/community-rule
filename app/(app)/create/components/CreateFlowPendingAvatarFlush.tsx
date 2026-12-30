@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useCommunityLogoUpload } from "../context/CommunityLogoUploadContext";
 import { useCreateFlow } from "../context/CreateFlowContext";
 import { isStoredDraftTakenAway } from "../utils/anonymousDraftStorage";
 import { flushPendingCommunityAvatar } from "../../../../lib/create/flushPendingCommunityAvatar";
@@ -21,8 +22,9 @@ export function CreateFlowPendingAvatarFlush({
   sessionResolved: boolean;
 }) {
   const { state, updateState, isBesideOtherDraft } = useCreateFlow();
+  const { showNoRoom } = useCommunityLogoUpload();
   const [attempt, setAttempt] = useState(0);
-  /** One successful flush per signed-in user id (survives the effect re-running). */
+  /** One successful or refused flush per signed-in user id (survives the effect re-running). */
   const lastFlushedUserIdRef = useRef<string | null>(null);
   const hasServerAvatar =
     typeof state.communityAvatarUrl === "string" &&
@@ -49,6 +51,11 @@ export function CreateFlowPendingAvatarFlush({
         return;
       }
       if (result.status !== "failed") return;
+      if (result.hasNoRoom) {
+        lastFlushedUserIdRef.current = sessionUser.id;
+        showNoRoom();
+        return;
+      }
       if (attempt + 1 >= MAX_FLUSH_ATTEMPTS) return;
       const delay = Math.min(20_000, 5_000 * 2 ** attempt);
       timer = setTimeout(() => {
@@ -66,6 +73,7 @@ export function CreateFlowPendingAvatarFlush({
     isBesideOtherDraft,
     sessionResolved,
     sessionUser,
+    showNoRoom,
     updateState,
   ]);
 

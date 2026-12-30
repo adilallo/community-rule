@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isDatabaseConfigured } from "../../../lib/server/env";
 import {
+  conflict,
   dbUnavailable,
   errorJson,
   serverMisconfigured,
@@ -10,6 +11,7 @@ import {
 import { getSessionUser } from "../../../lib/server/session";
 import { apiRoute } from "../../../lib/server/apiRoute";
 import {
+  ACCOUNT_UPLOAD_CAP_MESSAGE,
   GUEST_UPLOAD_CAP_MESSAGE,
   GUEST_UPLOAD_DAILY_BYTES,
   GUEST_UPLOAD_DAILY_COUNT,
@@ -199,6 +201,9 @@ export const POST = apiRoute("uploads.post", async (request: NextRequest) => {
       return serverMisconfigured(
         "File uploads are not configured (UPLOAD_ROOT is unset).",
       );
+    }
+    if (saved.error === "noRoom") {
+      return conflict(ACCOUNT_UPLOAD_CAP_MESSAGE, { reason: "noRoom" });
     }
     const reason = saved.reason ?? "invalidType";
     if (reason === "tooLarge") {

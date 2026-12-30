@@ -162,6 +162,20 @@ describe("useLogoUpload", () => {
     expect(uploads).toHaveLength(1);
   });
 
+  it("says when the account has no room, also for a logo sent elsewhere", async () => {
+    const full = { kind: "failed", reason: "noRoom" };
+    const { pick, status, hook } = open();
+    await pick(oak);
+    await uploads[0].fail(new UploadToServerError(409, "conflict", "noRoom"));
+    expect(status()).toEqual(full);
+    act(() => hook().cancel());
+    act(() => hook().showNoRoom());
+    expect(status()).toEqual(full);
+    await pick(elm);
+    act(() => hook().showNoRoom());
+    expect(status()).toMatchObject({ kind: "sending" });
+  });
+
   it.each(["finish", "fail"] as const)(
     "drops an upload whose owner has changed by the time it would %s",
     async (how) => {

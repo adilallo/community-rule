@@ -25,7 +25,19 @@ vi.mock("../../lib/server/rateLimit", () => ({
   recordGuestUpload: vi.fn(),
 }));
 
+const saveMock = vi.hoisted(() => vi.fn());
+
+vi.mock("../../lib/server/uploads/saveCreateFlowUpload", async (original) => {
+  const actual =
+    await original<
+      typeof import("../../lib/server/uploads/saveCreateFlowUpload")
+    >();
+  saveMock.mockImplementation(actual.saveCreateFlowUpload);
+  return { ...actual, saveCreateFlowUpload: saveMock };
+});
+
 import { POST } from "../../app/api/uploads/route";
+import messages from "../../messages/en/index";
 
 function multipartRequest(opts: {
   purpose?: string;
@@ -222,5 +234,28 @@ describe("POST /api/uploads", () => {
       details?: { reason?: string };
     };
     expect(body.details?.reason).toBe("invalidType");
+  });
+
+  it("tells a full account apart by a reason, in the words the page shows", async () => {
+    saveMock.mockResolvedValueOnce({ error: "noRoom" });
+    const res = await POST(
+      multipartRequest({
+        purpose: "customMethodAttachment",
+        fileName: "photo.png",
+        fileContent: "picture",
+      }),
+      undefined,
+    );
+    expect(res.status).toBe(409);
+    expect(await res.json()).toEqual({
+      error: {
+        code: "conflict",
+        message: messages.create.upload.errors.noRoom,
+      },
+      details: { reason: "noRoom" },
+    });
+    expect(messages.logoUpload.noRoom).toBe(
+      messages.create.upload.errors.noRoom,
+    );
   });
 });
