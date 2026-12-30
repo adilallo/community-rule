@@ -28,6 +28,8 @@ export const VISITS_SITE_PER_HOUR = 20_000;
 export const OUTSIDE_SITES_IP_PER_HOUR = 30;
 export const GUEST_UPLOAD_DAILY_COUNT = 20;
 export const GUEST_UPLOAD_DAILY_BYTES = 25 * 1024 * 1024;
+/** For the files of one account that are not on a finished Rule. */
+export const ACCOUNT_UPLOAD_BYTES = 100 * 1024 * 1024;
 export const WORKSHOP_UNLOCK_MAX_FAILURES = 5;
 export const WORKSHOP_UNLOCK_WINDOW_MS = 15 * 60 * 1000;
 
@@ -41,6 +43,8 @@ export const WORKSHOP_SIGNUP_CAP_MESSAGE =
   "Too many workshop signups from this network. Ask an organizer if you need help.";
 export const GUEST_UPLOAD_CAP_MESSAGE =
   "You can upload only so many files a day while logged out. Ask an organizer if your community needs more.";
+export const ACCOUNT_UPLOAD_CAP_MESSAGE =
+  "This file would put you over the 100 MB limit. A smaller file may fit. Files removed from a saved draft can still count for 30 days after its last save.";
 
 export function capReached(
   message: string,

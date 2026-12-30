@@ -154,4 +154,41 @@ describe("CustomMethodCardFieldBlocksSummary", () => {
     );
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
   });
+
+  it("says that the account has no room, and keeps what was there", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        Response.json(
+          {
+            error: { code: "conflict", message: "No room." },
+            details: { reason: "noRoom" },
+          },
+          { status: 409 },
+        ),
+      ),
+    );
+    const onBlocksChange = vi.fn();
+    render(
+      <CustomMethodCardFieldBlocksSummary
+        blocks={[{ kind: "upload", id: "u1", blockTitle: "Attachment" }]}
+        onBlocksChange={onBlocksChange}
+      />,
+    );
+    fireEvent.change(
+      screen.getByLabelText(uploadCopy.uploadFileInputAriaLabel, {
+        selector: "input",
+      }),
+      {
+        target: {
+          files: [new File(["%PDF-1.4"], "a.pdf", { type: "application/pdf" })],
+        },
+      },
+    );
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      messages.create.upload.errors.noRoom,
+    );
+    expect(onBlocksChange).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
+  });
 });

@@ -5,13 +5,13 @@ import {
   clearPendingCommunityAvatarFile,
   readPendingCommunityAvatarFile,
 } from "./pendingCommunityAvatarUpload";
-import { uploadCreateFlowFile } from "./uploadToServer";
+import { isNoRoomError, uploadCreateFlowFile } from "./uploadToServer";
 
 export type FlushPendingCommunityAvatarResult =
   | { status: "none" }
   | { status: "uploaded"; url: string }
   | { status: "invalid" }
-  | { status: "failed" };
+  | { status: "failed"; hasNoRoom?: true };
 
 /**
  * URL from the last successful flush. The IndexedDB file is removed on
@@ -71,7 +71,9 @@ async function runFlush(
       await clearPendingCommunityAvatarFile(draft);
       return { status: "invalid" };
     }
-    return { status: "failed" };
+    return isNoRoomError(err)
+      ? { status: "failed", hasNoRoom: true }
+      : { status: "failed" };
   }
 }
 
@@ -102,11 +104,13 @@ export function flushPendingCommunityAvatar(): Promise<FlushPendingCommunityAvat
 /**
  * Copy a staged logo onto `state` as `communityAvatarUrl` when upload works.
  * `upload_failed` means the file is still staged and must not be published over.
+ * With `hasNoRoom` the state goes on without the logo, so a full account can
+ * still finish and save. Say so: leaving the draft takes the staged file away.
  */
 export async function stateWithPendingCommunityAvatar(
   state: CreateFlowState,
 ): Promise<
-  | { ok: true; state: CreateFlowState }
+  | { ok: true; state: CreateFlowState; hasNoRoom?: true }
   | { ok: false; reason: "upload_failed" }
 > {
   const existing =
@@ -123,6 +127,7 @@ export async function stateWithPendingCommunityAvatar(
     };
   }
   if (flushed.status === "failed") {
+    if (flushed.hasNoRoom) return { ok: true, state, hasNoRoom: true };
     return { ok: false, reason: "upload_failed" };
   }
   return { ok: true, state };

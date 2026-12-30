@@ -12,7 +12,11 @@ import {
 const RING_AFTER_MS = 500;
 const SLOW_AFTER_MS = 10_000;
 
-export type LogoUploadFailureReason = "tooLarge" | "invalidType" | "failed";
+export type LogoUploadFailureReason =
+  | "tooLarge"
+  | "invalidType"
+  | "noRoom"
+  | "failed";
 
 /** What the last picked file is doing. `idle` once it is of no more interest. */
 export type LogoUploadStatus =
@@ -46,6 +50,8 @@ export interface LogoUpload {
   retry: () => void;
   /** Stops an upload or puts a failure away. What was there before stays. */
   cancel: () => void;
+  /** For a logo sent without a press here. An upload of this one goes first. */
+  showNoRoom: () => void;
   /** Resolves once no upload is running, with how the last of them ended. */
   settled: () => Promise<LogoUploadOutcome>;
 }
@@ -57,6 +63,8 @@ function failureReason(error: unknown): LogoUploadFailureReason {
   switch (createFlowUploadFailureMessageKey(error)) {
     case "errors.tooLarge":
       return "tooLarge";
+    case "errors.noRoom":
+      return "noRoom";
     case "errors.empty":
     case "errors.svg":
     case "errors.invalidType":
@@ -194,6 +202,12 @@ export function useLogoUpload({
     if (failedFileRef.current) start(failedFileRef.current);
   }, [start]);
 
+  const showNoRoom = useCallback(() => {
+    setStatus((prev) =>
+      prev.kind === "idle" ? { kind: "failed", reason: "noRoom" } : prev,
+    );
+  }, []);
+
   const settled = useCallback(async () => {
     let outcome = DROPPED;
     while (runRef.current) outcome = await runRef.current.outcome;
@@ -202,7 +216,7 @@ export function useLogoUpload({
 
   const busy = status.kind === "checking" || status.kind === "sending";
   return useMemo(
-    () => ({ status, busy, start, retry, cancel, settled }),
-    [status, busy, start, retry, cancel, settled],
+    () => ({ status, busy, start, retry, cancel, showNoRoom, settled }),
+    [status, busy, start, retry, cancel, showNoRoom, settled],
   );
 }
