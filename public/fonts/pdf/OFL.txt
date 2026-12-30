@@ -1,4 +1,42 @@
-Copyright 2020 The Inter Project Authors (https://github.com/rsms/inter)
+Copyright 2016 The Inter Project Authors (https://github.com/rsms/inter)
+Copyright 2022 The Bricolage Grotesque Project Authors (https://github.com/ateliertriay/bricolage)
+Copyright 2013 Google LLC
+Copyright 2022 The Noto Project Authors (https://github.com/notofonts/adlam)
+Copyright 2022 The Noto Project Authors (https://github.com/notofonts/arabic)
+Copyright 2022 The Noto Project Authors (https://github.com/notofonts/armenian)
+Copyright 2025 The Noto Project Authors (https://github.com/notofonts/bengali)
+Copyright 2022 The Noto Project Authors (https://github.com/notofonts/canadian-aboriginal)
+Copyright 2022 The Noto Project Authors (https://github.com/notofonts/cherokee)
+Copyright 2022 The Noto Project Authors (https://github.com/notofonts/devanagari)
+Copyright 2022 The Noto Project Authors (https://github.com/notofonts/ethiopic)
+Copyright 2022 The Noto Project Authors (https://github.com/notofonts/georgian)
+Copyright 2022 The Noto Project Authors (https://github.com/notofonts/gujarati)
+Copyright 2022 The Noto Project Authors (https://github.com/notofonts/gurmukhi)
+Copyright 2024 The Noto Project Authors (https://github.com/notofonts/hebrew)
+Copyright 2022 The Noto Project Authors (https://github.com/notofonts/kannada)
+Copyright 2022 The Noto Project Authors (https://github.com/notofonts/khmer)
+Copyright 2022 The Noto Project Authors (https://github.com/notofonts/lao)
+Copyright 2022 The Noto Project Authors (https://github.com/notofonts/malayalam)
+Copyright 2022 The Noto Project Authors (https://github.com/notofonts/meetei-mayek)
+Copyright 2022 The Noto Project Authors (https://github.com/notofonts/myanmar)
+Copyright 2022 The Noto Project Authors (https://github.com/notofonts/nko)
+Copyright 2022 The Noto Project Authors (https://github.com/notofonts/ol-chiki)
+Copyright 2022 The Noto Project Authors (https://github.com/notofonts/oriya)
+Copyright 2022 The Noto Project Authors (https://github.com/notofonts/sinhala)
+Copyright 2022 The Noto Project Authors (https://github.com/notofonts/symbols)
+Copyright 2022 The Noto Project Authors (https://github.com/notofonts/syriac)
+Copyright 2022 The Noto Project Authors (https://github.com/notofonts/tamil)
+Copyright 2022 The Noto Project Authors (https://github.com/notofonts/telugu)
+Copyright 2022 The Noto Project Authors (https://github.com/notofonts/thaana)
+Copyright 2022 The Noto Project Authors (https://github.com/notofonts/thai)
+Copyright 2022 The Noto Project Authors (https://github.com/notofonts/tibetan)
+Copyright 2022 The Noto Project Authors (https://github.com/notofonts/tifinagh)
+
+Copyright (c) 2010, NHN Corporation (http://www.nhncorp.com),
+with Reserved Font Name Nanum, Naver Nanum, NanumGothic, Naver
+NanumGothic, NanumMyeongjo, Naver NanumMyeongjo, NanumBrush, Naver
+NanumBrush, NanumPen, Naver NanumPen.
+Copyright © 2011 NHN Corporation. All rights reserved. Font designed by Sandoll Communications Inc.
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:
