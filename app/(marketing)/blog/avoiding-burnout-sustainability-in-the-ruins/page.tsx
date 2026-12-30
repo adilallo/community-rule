@@ -1,17 +1,11 @@
-import { Darker_Grotesque, Golos_Text } from "next/font/google";
 import type { ReactNode } from "react";
+import { darkerGrotesque } from "../../../fonts/darker-grotesque/darkerGrotesque";
+import { golosText } from "../../../fonts/golos-text/golosText";
 import AlsoInAnthology from "../_components/AlsoInAnthology";
 import ZineArt from "../_components/ZineArt";
 import { ZineGrid } from "../_components/ZineLayout";
 import ZineLink from "../_components/ZineLink";
 import ZinePage, { zineMetadata } from "../_components/ZinePage";
-
-const display = Darker_Grotesque({
-  subsets: ["latin"],
-  weight: "900",
-  variable: "--font-darker",
-});
-const words = Golos_Text({ subsets: ["latin"], variable: "--font-golos" });
 
 export const metadata = zineMetadata("006");
 
@@ -214,7 +208,7 @@ export default function NobodyIsTheGroup() {
   return (
     <ZinePage
       number="006"
-      className={`${display.variable} ${words.variable} font-[family-name:var(--font-golos)] text-[16px] leading-[24.8px] text-[#121212] lg:text-[17px] lg:leading-[26.4px] [&_p>strong]:font-semibold`}
+      className={`${darkerGrotesque.variable} ${golosText.variable} font-[family-name:var(--font-golos)] text-[16px] leading-[24.8px] text-[#121212] lg:text-[17px] lg:leading-[26.4px] [&_p>strong]:font-semibold`}
     >
       <div className="relative [--u:calc(100cqw/390)] lg:h-[calc(1010*var(--u))] lg:[--u:calc(100cqw/1280)]">
         <div

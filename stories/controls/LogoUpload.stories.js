@@ -67,6 +67,10 @@ export const TooLarge = {
   args: { status: { kind: "failed", reason: "tooLarge" } },
 };
 
+export const NoRoom = {
+  args: { status: { kind: "failed", reason: "noRoom" } },
+};
+
 export const Gone = { args: { logoUrl: LOGO, isGone: true } };
 
 export const InDialog = {

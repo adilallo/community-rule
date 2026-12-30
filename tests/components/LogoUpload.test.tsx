@@ -158,6 +158,15 @@ describe("LogoUpload", () => {
       },
     ],
     [
+      "a file the account has no room for",
+      { status: { kind: "failed", reason: "noRoom" } },
+      {
+        buttons: [words.upload],
+        line: words.noRoom,
+        says: words.noRoom,
+      },
+    ],
+    [
       "a file it cannot use",
       { logoUrl: OLD, status: { kind: "failed", reason: "invalidType" } },
       {

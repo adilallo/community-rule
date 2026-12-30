@@ -1,6 +1,6 @@
-import { Old_Standard_TT } from "next/font/google";
 import localFont from "next/font/local";
 import type { ReactNode } from "react";
+import { oldStandard } from "../../../fonts/old-standard/oldStandard";
 import AlsoInAnthology from "../_components/AlsoInAnthology";
 import ClearPart from "../_components/ClearPart";
 import PrintPart from "../_components/PrintPart";
@@ -20,12 +20,6 @@ const caslon = localFont({
   weight: "400 700",
   variable: "--font-libre-caslon-condensed",
 });
-const oldStandard = Old_Standard_TT({
-  subsets: ["latin"],
-  weight: ["400", "700"],
-  variable: "--font-old-standard",
-});
-
 export const metadata = zineMetadata("001");
 
 const H2 = `${CASLON} text-[length:max(68px,11.4cqw)] leading-[0.86] max-lg:text-balance lg:text-[length:calc(145.9*var(--px))]`;

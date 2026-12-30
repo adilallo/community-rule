@@ -16,10 +16,7 @@ vi.mock("next/navigation", async (importOriginal) => ({
   useRouter: () => ({ push, replace: vi.fn(), prefetch: vi.fn() }),
 }));
 
-vi.mock("next/font/google", () => {
-  const font = () => ({ variable: "" });
-  return { Archivo: font, Courier_Prime: font, STIX_Two_Text: font };
-});
+vi.mock("next/font/local", () => ({ default: () => ({ variable: "" }) }));
 
 vi.mock("../../lib/requestSiteOrigin", () => ({
   getRequestSiteOrigin: async () => "https://communityrule.info",
