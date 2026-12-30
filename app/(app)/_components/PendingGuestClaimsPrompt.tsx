@@ -41,7 +41,7 @@ export function PendingGuestClaimsPrompt({
         () => ({ ok: false as const, isOtherAccount: false }),
       );
       setSaving(null);
-      if (!result.ok) {
+      if (result.ok === false) {
         if (result.isOtherAccount && onOtherAccount) {
           onOtherAccount();
           return;
