@@ -41,6 +41,8 @@
   "confirmMissingDescription": "Ask the person who invited you to send the invitation again.",
   "expiredTitle": "This link has expired",
   "expiredDescription": "Each invitation link works once, which keeps the Rule private. Enter the email address we invited and we will send a new link there.",
+  "deletedTitle": "This Rule was deleted",
+  "deletedDescription": "Ask the person who invited you.",
   "emailLabel": "Email address",
   "emailPlaceholder": "name@example.org",
   "sendNewLink": "Send a new link",
@@ -52,6 +54,5 @@
   "emailMissingAt": "That address has no @ in it. Enter one like name@example.org.",
   "genericError": "Something went wrong. Try again.",
   "rateLimited": "Too many requests. Try again in {seconds} seconds.",
-  "missingToken": "This page needs the original invitation link. Ask the person who invited you to send it again.",
-  "loadingFallback": "Loading…"
+  "missingToken": "This page needs the original invitation link. Ask the person who invited you to send it again."
 }

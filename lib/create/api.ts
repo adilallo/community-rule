@@ -1054,7 +1054,10 @@ async function requestCopy(
 export async function resendExpiredStakeholderInvite(
   token: string,
   email: string,
-): Promise<{ ok: true } | { ok: false; error: string; retryAfterMs?: number }> {
+): Promise<
+  | { ok: true; ruleDeleted: boolean }
+  | { ok: false; error: string; retryAfterMs?: number }
+> {
   try {
     const res = await fetch("/api/invites/rule-stakeholder/resend", {
       method: "POST",
@@ -1074,7 +1077,11 @@ export async function resendExpiredStakeholderInvite(
         retryAfterMs: retryAfterFromResponse(res, data),
       };
     }
-    return { ok: true };
+    return {
+      ok: true,
+      ruleDeleted:
+        (data as { ruleDeleted?: unknown } | null)?.ruleDeleted === true,
+    };
   } catch {
     return { ok: false as const, error: DRAFT_SAVE_NETWORK_ERROR };
   }

@@ -12,8 +12,15 @@ import { EMAIL_MAX_LEN } from "../../../../lib/create/isValidCreateFlowSaveEmail
 import { INVITE_EMAIL_PATTERN } from "../../../../lib/create/parseInviteEmails";
 import { resendExpiredStakeholderInvite } from "../../../../lib/create/api";
 
-/** Figma: "Invite - Link expired" (25218:115205), phone (24397:24398) */
-export function ExpiredInviteScreen() {
+/**
+ * Figma: "Invite - Link expired" (25218:115205), phone (24397:24398).
+ * No frame shows it for a deleted Rule.
+ */
+export function ExpiredInviteScreen({
+  ruleDeleted = false,
+}: {
+  ruleDeleted?: boolean;
+}) {
   const t = useTranslation("pages.invite");
   const searchParams = useSearchParams();
   const token = searchParams.get("token") ?? "";
@@ -23,16 +30,19 @@ export function ExpiredInviteScreen() {
   const [emailError, setEmailError] = useState("");
   const [formError, setFormError] = useState("");
   const [submitting, setSubmitting] = useState(false);
-  const [sent, setSent] = useState(false);
+  const [answer, setAnswer] = useState<"sent" | "deleted" | null>(null);
 
-  const heading = sent
-    ? { title: t("sentTitle"), description: t("sentBody") }
-    : { title: t("expiredTitle"), description: t("expiredDescription") };
+  const shown = ruleDeleted ? "deleted" : (answer ?? "expired");
+  const heading = {
+    expired: { title: t("expiredTitle"), description: t("expiredDescription") },
+    sent: { title: t("sentTitle"), description: t("sentBody") },
+    deleted: { title: t("deletedTitle"), description: t("deletedDescription") },
+  }[shown];
 
-  // The button that had focus is gone once the link is sent.
+  // The button that had focus is gone once there is an answer.
   useEffect(() => {
-    if (sent) headingRef.current?.focus();
-  }, [sent]);
+    if (answer) headingRef.current?.focus();
+  }, [answer]);
 
   async function sendLink() {
     const trimmed = email.trim().toLowerCase();
@@ -60,7 +70,7 @@ export function ExpiredInviteScreen() {
       setFormError(result.error || t("genericError"));
       return;
     }
-    setSent(true);
+    setAnswer(result.ruleDeleted ? "deleted" : "sent");
   }
 
   return (
@@ -85,7 +95,7 @@ export function ExpiredInviteScreen() {
               {heading.description}
             </p>
           </div>
-          {sent ? null : (
+          {shown === "expired" ? (
             <form
               className="flex flex-col gap-[var(--space-400)]"
               onSubmit={(event) => {
@@ -139,7 +149,7 @@ export function ExpiredInviteScreen() {
                 {t("notInvitedAddress")}
               </p>
             </form>
-          )}
+          ) : null}
           <Link
             href="/"
             className="mt-auto self-center text-small-paragraph text-[var(--color-content-default-secondary)] underline underline-offset-[3px] md:mt-0 md:self-start"

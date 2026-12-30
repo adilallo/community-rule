@@ -2,6 +2,7 @@ import { Prisma, type PrismaClient } from "@prisma/client";
 import { exportPdfFilename } from "../create/ruleExport";
 import { logger } from "../logger";
 import { startDeletedRuleCopies } from "./deletedRuleCopies";
+import { rememberDeletedInvites } from "./deletedRuleInvites";
 import { finishRuleDeletions } from "./finishRuleDeletions";
 import { hasCopyAddress, loadInvitedReaders } from "./invitedReaders";
 import { markRuleDeleting } from "./ruleDeletion";
@@ -88,6 +89,7 @@ export async function deleteAccount(
         OR "draftId" = ANY(${drafts.map((row) => row.id)})
         OR "ruleId" = ANY(${goneIds})`,
     );
+    await rememberDeletedInvites(tx, { ruleId: { in: goneIds } });
     await tx.user.delete({ where: { id: userId } });
     return { uploads, waitingIds, leftIds: left.map((row) => row.ruleId) };
   }, RULE_LOCK_TRANSACTION);

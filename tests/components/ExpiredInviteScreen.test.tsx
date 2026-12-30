@@ -68,6 +68,31 @@ describe("ExpiredInviteScreen", () => {
     expect(screen.queryByLabelText("Email address")).not.toBeInTheDocument();
   });
 
+  it("says that the Rule was deleted instead of asking for an address", () => {
+    render(<ExpiredInviteScreen ruleDeleted />);
+    expect(
+      screen.getByRole("heading", { level: 1, name: "This Rule was deleted" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Ask the person who invited you."),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Back to home" })).toBeVisible();
+  });
+
+  it("says so too when the Rule was deleted while the page was open", async () => {
+    const user = userEvent.setup();
+    resendMock.mockResolvedValue({ ok: true, ruleDeleted: true });
+    render(<ExpiredInviteScreen />);
+    await user.type(screen.getByRole("textbox"), "inv@example.com");
+    await user.click(screen.getByRole("button", { name: "Send a new link" }));
+    expect(
+      await screen.findByRole("heading", { name: "This Rule was deleted" }),
+    ).toHaveFocus();
+    expect(screen.queryByText(/on its way/)).not.toBeInTheDocument();
+  });
+
   it("says above the button when the link could not be sent", async () => {
     const user = userEvent.setup();
     resendMock.mockResolvedValue({ ok: false });
