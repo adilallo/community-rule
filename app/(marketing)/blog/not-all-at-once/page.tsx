@@ -1,5 +1,7 @@
-import { Archivo, Courier_Prime, STIX_Two_Text } from "next/font/google";
 import type { ReactNode } from "react";
+import { archivoBold } from "../../../fonts/archivo/archivoBold";
+import { courierPrime } from "../../../fonts/courier-prime/courierPrime";
+import { stixTwoTextMedium } from "../../../fonts/stix-two-text/stixTwoTextMedium";
 import AlsoInAnthology from "../_components/AlsoInAnthology";
 import ClearPart from "../_components/ClearPart";
 import PrintPart from "../_components/PrintPart";
@@ -11,23 +13,6 @@ import ZinePage, { zineMetadata } from "../_components/ZinePage";
 import LooseCards from "./_components/LooseCards";
 import SixSteps from "./_components/SixSteps";
 import { CAPTION, MONO, SANS, SOLID } from "./_components/styles";
-
-const serif = STIX_Two_Text({
-  subsets: ["latin"],
-  weight: ["400", "500"],
-  variable: "--font-stix",
-});
-const sans = Archivo({
-  subsets: ["latin"],
-  weight: "700",
-  variable: "--font-archivo",
-});
-const mono = Courier_Prime({
-  subsets: ["latin"],
-  weight: ["400", "700"],
-  style: ["normal", "italic"],
-  variable: "--font-courier",
-});
 
 export const metadata = zineMetadata("010");
 
@@ -141,7 +126,7 @@ export default function NotAllAtOnce() {
   return (
     <ZinePage
       number="010"
-      className={`${serif.variable} ${sans.variable} ${mono.variable} font-[family-name:var(--font-stix)] text-[18px] leading-[26px] text-[#12110e] max-lg:text-pretty md:text-[20px] md:leading-[29px] [&_strong]:font-[family-name:var(--font-archivo)] [&_strong]:text-[16.5px] [&_strong]:font-bold md:[&_strong]:text-[18px]`}
+      className={`${stixTwoTextMedium.variable} ${archivoBold.variable} ${courierPrime.variable} font-[family-name:var(--font-stix)] text-[18px] leading-[26px] text-[#12110e] max-lg:text-pretty md:text-[20px] md:leading-[29px] [&_strong]:font-[family-name:var(--font-archivo)] [&_strong]:text-[16.5px] [&_strong]:font-bold md:[&_strong]:text-[18px]`}
     >
       <div className="relative [--u:calc(100cqw/1280)] max-lg:overflow-hidden max-md:h-[calc(159cqw+390px)] md:max-lg:pt-[52px] md:max-lg:pb-10">
         <ZineArt

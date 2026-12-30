@@ -13,6 +13,6 @@ export const SMALL_SOLID = `min-h-10 px-2.5 py-2 text-[13px] leading-[18px] max-
 
 /** What people write, in the page's own type. */
 export const WRITING =
-  "font-[family-name:var(--font-sorts)] text-[19px] leading-[27px] lg:text-[21px] lg:leading-[30px]";
+  "font-[family-name:var(--font-sorts-mill-goudy)] text-[19px] leading-[27px] lg:text-[21px] lg:leading-[30px]";
 /** The line under a box to write in. */
 export const LINE = "border-b-[1.5px] border-black";

@@ -185,7 +185,7 @@ for attempt in {1..30}; do
   sleep 1
 done
 run_phase prepare
-# The production build may need Google Fonts. The browsers only need loopback.
+# Only the preparation may need the network. The browsers need loopback alone.
 local_docker network disconnect bridge "$db"
 networks=$(local_docker inspect --format '{{len .NetworkSettings.Networks}}' "$db")
 [[ $networks == 0 ]] || exit 1

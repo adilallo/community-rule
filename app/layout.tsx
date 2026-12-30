@@ -1,4 +1,3 @@
-import { Inter, Bricolage_Grotesque } from "next/font/google";
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { headers } from "next/headers";
@@ -14,6 +13,8 @@ import LiveRegions from "./_components/LiveRegions";
 import PageFocus from "./_components/PageFocus";
 import VisitCounter from "./_components/VisitCounter";
 import { EnabledPagesProvider } from "./contexts/EnabledPagesContext";
+import { bricolageGrotesque } from "./fonts/bricolage-grotesque/bricolageGrotesque";
+import { inter } from "./fonts/inter/inter";
 import "./globals.css";
 
 // Session chrome (`ConditionalNavigation`) lives in `(marketing)`, `(app)`, and
@@ -23,28 +24,6 @@ import "./globals.css";
 // `(marketing)` gets a trimmed slice without `create.*` (~41 KB gzipped saved
 // per static page); `(app)`/`(admin)`/`(dev)` get the full tree. See
 // `messages/en/marketing.ts` and `docs/perf/next16-eval.md`.
-
-// The italic is in globals.css. Asked for here, it would load first on every
-// page, and a second call for it alone makes some builds fail.
-const inter = Inter({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-inter",
-  display: "swap",
-  preload: true,
-  fallback: ["system-ui", "arial"],
-});
-
-// No size axis: every heading style fixes it at 14, which is how the plain file
-// is drawn. A style with another size would need `axes: ["opsz"]` back.
-const bricolageGrotesque = Bricolage_Grotesque({
-  subsets: ["latin"],
-  weight: "variable",
-  variable: "--font-bricolage-grotesque",
-  display: "swap",
-  preload: true,
-  fallback: ["system-ui", "arial"],
-});
 
 const homeMeta = messages.metadata.home;
 

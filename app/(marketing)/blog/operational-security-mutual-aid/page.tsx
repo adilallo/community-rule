@@ -1,5 +1,6 @@
-import { Host_Grotesk, Sorts_Mill_Goudy } from "next/font/google";
 import type { ReactNode } from "react";
+import { hostGrotesk } from "../../../fonts/host-grotesk/hostGrotesk";
+import { sortsMillGoudy } from "../../../fonts/sorts-mill-goudy/sortsMillGoudy";
 import AlsoInAnthology from "../_components/AlsoInAnthology";
 import KeptBox from "../_components/KeptBox";
 import { Blank } from "../_components/WriteIn";
@@ -7,17 +8,6 @@ import ZineArt from "../_components/ZineArt";
 import { ZineGrid } from "../_components/ZineLayout";
 import ZineLink from "../_components/ZineLink";
 import ZinePage, { zineMetadata } from "../_components/ZinePage";
-
-const goudy = Sorts_Mill_Goudy({
-  subsets: ["latin"],
-  weight: "400",
-  style: ["normal", "italic"],
-  variable: "--font-sorts-mill-goudy",
-});
-const host = Host_Grotesk({
-  subsets: ["latin"],
-  variable: "--font-host-grotesk",
-});
 
 export const metadata = zineMetadata("002");
 
@@ -160,7 +150,7 @@ export default function WhoHoldsTheKeys() {
   return (
     <ZinePage
       number="002"
-      className={`${goudy.variable} ${host.variable} font-[family-name:var(--font-host-grotesk)] text-[18px] leading-[26.6px] text-[#3f4544] max-lg:text-pretty lg:text-[20px] lg:leading-[29.6px]`}
+      className={`${sortsMillGoudy.variable} ${hostGrotesk.variable} font-[family-name:var(--font-host-grotesk)] text-[18px] leading-[26.6px] text-[#3f4544] max-lg:text-pretty lg:text-[20px] lg:leading-[29.6px]`}
     >
       {/* The words stand on the drawing, so they grow with it. */}
       <div className="relative [--u:calc(100cqw/390)] max-[375px]:[--u:calc(100cqw/320)] md:[--u:calc(100cqw/768)] lg:[--u:calc(100cqw/1280)]">
