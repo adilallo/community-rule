@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  createFlowUploadFailureMessageKey,
   uploadCreateFlowFile,
   UploadToServerError,
 } from "../../lib/create/uploadToServer";
@@ -106,5 +107,17 @@ describe("a watched upload", () => {
       status: 413,
       code: "FILE_TOO_LARGE",
     } satisfies Partial<UploadToServerError>);
+  });
+
+  it("tells a full account by the reason, not by the status", async () => {
+    const refusal = async (details?: { reason: string }) => {
+      const { outcome, request } = await send();
+      const error = { code: "conflict", message: "No." };
+      request.answer(409, { error, ...(details ? { details } : {}) });
+      return createFlowUploadFailureMessageKey(await outcome);
+    };
+    expect(await refusal({ reason: "noRoom" })).toBe("errors.noRoom");
+    expect(await refusal({ reason: "somethingElse" })).toBe("errors.generic");
+    expect(await refusal()).toBe("errors.generic");
   });
 });

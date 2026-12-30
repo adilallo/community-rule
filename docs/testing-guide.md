@@ -74,6 +74,10 @@ shared database.** Use the pre-release command to give them a fresh one.
 - `guestFinishDatabase` checks that a guest's Finish sent twice leaves one
   Rule with the newest answers, also when an older press arrives last. Presses
   at the same time wait for each other on a database lock.
+- `accountRoomDatabase` checks that uploads arriving at once cannot take an
+  account past its limit, that an account over it keeps its files, and that
+  neither another account nor the daily cleanup holds an upload up.
+  It needs a loopback host, an explicit port and a matching database name.
 - `uploadCleanupDatabase` checks that the daily cleanup keeps a logo or a
   guest Rule that is saved or claimed while it runs. It also bundles
   `scripts/prune-sessions.ts` and runs it with a temporary upload folder,
@@ -239,6 +243,18 @@ TEST_DATABASE_URL="${FIXTURE_DB:?Set the same disposable database}" \
   SESSION_SECRET="$(cat "${fixture:?Set the private directory}/session-secret")" \
   E2E_SERVER_LOG="$fixture/server.log" BASE_URL=http://127.0.0.1:3140 \
   npm run e2e -- tests/e2e/ended-login.spec.ts --project=chromium --workers=2
+```
+
+**No room for files** (`tests/e2e/no-room-for-files.spec.ts`): the two
+messages need no database. **A full account** makes accounts and a Rule and
+leaves them. It skips without the server’s disposable database and log. Use the
+same running server and private directory.
+
+```bash
+TEST_DATABASE_URL="${FIXTURE_DB:?Set the same disposable database}" \
+  E2E_SERVER_LOG="${fixture:?Set the private directory}/server.log" \
+  BASE_URL=http://127.0.0.1:3140 \
+  npm run e2e -- tests/e2e/no-room-for-files.spec.ts --project=chromium --workers=2
 ```
 
 **A place from the list** (`tests/e2e/community-place.spec.ts`): one test
