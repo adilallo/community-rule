@@ -62,9 +62,9 @@ const SCENE = "@container relative lg2:mx-auto lg2:w-[1280px]";
 
 /** The cut cloth fits the title at one size only. Larger, it is on plain pink. */
 const TITLE_GROUND =
-  "@max-[18em]:bg-[#f6c9c4] md:@max-[37em]:bg-[#f6c9c4] lg:@max-[55em]:bg-[#f6c9c4]";
+  "@max-[18em]:bg-[#f6c9c4] sm:@max-[20em]:bg-[#f6c9c4] md:@max-[37em]:bg-[#f6c9c4] lg:@max-[55em]:bg-[#f6c9c4]";
 const TITLE_CLOTH =
-  "@max-[18em]:hidden md:@max-[37em]:hidden lg:@max-[55em]:hidden";
+  "@max-[18em]:hidden sm:@max-[20em]:hidden md:@max-[37em]:hidden lg:@max-[55em]:hidden";
 
 const WAYS_IN = [
   {
@@ -127,7 +127,7 @@ export default function StructureBeforeCrisisPage() {
   return (
     <ZinePage
       number="structure-before-crisis"
-      className={`${oldStandardBold.variable} ${stixTwoText.variable} ${leagueGothic.variable} ${archivoNarrow.variable} bg-[#efece2] font-[family-name:var(--font-stix)] text-[16.5px] leading-[1.5] font-[450] text-[#1f2f5c] lg:text-[18px] *:@max-[18em]:wrap-anywhere md:*:@max-[37em]:wrap-anywhere lg:*:@max-[55em]:wrap-anywhere`}
+      className={`${oldStandardBold.variable} ${stixTwoText.variable} ${leagueGothic.variable} ${archivoNarrow.variable} bg-[#efece2] font-[family-name:var(--font-stix)] text-[16.5px] leading-[1.5] font-[450] text-[#1f2f5c] lg:text-[18px] *:@max-[18em]:wrap-anywhere sm:*:@max-[20em]:wrap-anywhere md:*:@max-[37em]:wrap-anywhere lg:*:@max-[55em]:wrap-anywhere`}
     >
       <section className={`${SECTION} ${PINK}`}>
         <picture>

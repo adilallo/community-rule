@@ -10,7 +10,7 @@ import { LEAGUE, NARROW, TITLE } from "./styles";
 
 /** Large type breaks these titles in new places, and a g would lie on the next line. */
 const LOOSER =
-  "@max-[18em]:leading-none md:@max-[37em]:leading-none lg:@max-[55em]:leading-none";
+  "@max-[18em]:leading-none sm:@max-[20em]:leading-none md:@max-[37em]:leading-none lg:@max-[55em]:leading-none";
 
 /** The contents list links here, and focus moves along with the page. */
 export function ChapterTitle({
