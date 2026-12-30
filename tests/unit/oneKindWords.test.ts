@@ -29,6 +29,10 @@ const APPROVED: Record<string, string[]> = {
     "Core members are volunteers who have taken on more.",
     "A volunteer who has taken part for one season of three months can ask to join the core.",
     "Having two kinds of members can turn into a ranking, so the core is open to every volunteer on the same terms.",
+    "Volunteers do the work, and core members who take part every month also hold keys and make the big decisions.",
+  ],
+  "requirements-for-some-roles": [
+    "Until we list our own, the only such roles are medical care beyond basic first aid and any role the law limits to adults, and members under eighteen do not take them.",
   ],
   "ending-a-membership": ["Nobody there is locked out or has utilities cut."],
   "paid-staff": [
@@ -69,24 +73,12 @@ const APPROVED: Record<string, string[]> = {
   ],
   "legal-support-for-members": [
     "Members who do our work in public, such as sharing food, giving first aid or protesting, carry risks the rest of us share.",
+    "Nobody loses their place, roles, shifts, pay or aid over a citation, arrest or charge from our work.",
   ],
   "non-binding-arbitration": [
     "Nobody loses their place, shifts, pay or aid for asking for a hearing, taking part, saying no or being a witness.",
     "It does not cover anyone’s home, rent, deposit, repairs or right to stay in our housing.",
     "A pause, a removal, anyone’s aid and what this Rule means never go to an arbitrator.",
-  ],
-};
-
-/** Older wording nobody has approved, let through as it stood when this test began. */
-const NOT_YET_APPROVED: Record<string, string[]> = {
-  "volunteers-and-core-members": [
-    "Volunteers do the work, and core members who take part every month also hold keys and make the big decisions.",
-  ],
-  "requirements-for-some-roles": [
-    "Until we list our own, the only such roles are medical care beyond basic first aid and any role the law limits to adults, and members under eighteen do not take them.",
-  ],
-  "legal-support-for-members": [
-    "Nobody loses their place, roles, shifts, pay or aid over a citation, arrest or charge from our work.",
   ],
 };
 
@@ -125,8 +117,6 @@ describe("agreements for more than one kind of group", () => {
   // A new sentence fails here: give it a condition ("If we have housing, …") or
   // list it. A sentence that left the library must leave its list too.
   it("name what only one kind has with a condition, or are listed", () => {
-    expect(sentencesForOneKind().sort()).toEqual(
-      [...lines(APPROVED), ...lines(NOT_YET_APPROVED)].sort(),
-    );
+    expect(sentencesForOneKind().sort()).toEqual(lines(APPROVED).sort());
   });
 });
