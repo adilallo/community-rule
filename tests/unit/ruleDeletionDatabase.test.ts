@@ -89,6 +89,7 @@ vi.mock("../../lib/server/rulePdfProcess", async () => {
 import { prisma } from "../../lib/server/db";
 import { deleteAccount } from "../../lib/server/accountDeletion";
 import { sendDueDeletedRuleCopies } from "../../lib/server/deletedRuleCopies";
+import { isInviteToDeletedRule } from "../../lib/server/deletedRuleInvites";
 import {
   listListedPublishedRules,
   listProfileRulesForUser,
@@ -357,6 +358,26 @@ describe.skipIf(databaseUrl === "")("Deleting a Rule on Postgres", () => {
     return newEmail;
   }
 
+  /** What an invited person's email holds, and the row it belongs to. */
+  const linkToken = (name: string) => `link-${name}-${run}`;
+  const withLink = (name: string, over: Invited = {}): Invited => ({
+    inviteTokenHash: hashSessionToken(linkToken(name), PEPPER),
+    inviteExpiresAt: new Date(Date.now() - DAY_MS),
+    ...over,
+  });
+  const saysDeleted = (name: string) =>
+    isInviteToDeletedRule(prisma, linkToken(name));
+  const askForNewLink = async (name: string, email: string) => {
+    const res = await ASK_FOR_NEW_LINK(
+      ask("/api/invites/rule-stakeholder/resend", "POST", {
+        token: linkToken(name),
+        email,
+      }),
+      undefined,
+    );
+    return res.json();
+  };
+
   const openCopy = (url: string) =>
     COPY(ask(url), params(new URL(url).pathname.split("/").at(-1)!));
 
@@ -422,8 +443,8 @@ describe.skipIf(databaseUrl === "")("Deleting a Rule on Postgres", () => {
   }
 
   /** The daily job. No file goes, because its row comes back. */
-  const prune = (db: PrismaClient) =>
-    pruneExpiredRecords(db, new Date(), { deleteUploadFiles: async () => [] });
+  const prune = (db: PrismaClient, now = new Date()) =>
+    pruneExpiredRecords(db, now, { deleteUploadFiles: async () => [] });
 
   /** The database, with `run` called just before the deleting transaction. */
   function beforeLock(run: (_attempt: number) => Promise<void>): PrismaClient {
@@ -484,6 +505,15 @@ describe.skipIf(databaseUrl === "")("Deleting a Rule on Postgres", () => {
     vi.unstubAllEnvs();
     await prisma.deletedRuleCopy.deleteMany({
       where: { ruleId: { in: ruleIds } },
+    });
+    await prisma.deletedRuleInvite.deleteMany({
+      where: {
+        tokenHash: {
+          in: ["sam", "late", "unsent", "removed"].map((name) =>
+            hashSessionToken(linkToken(name), PEPPER),
+          ),
+        },
+      },
     });
     await prisma.adminRuleReadLog.deleteMany({
       where: { ruleId: { in: ruleIds } },
@@ -807,6 +837,75 @@ describe.skipIf(databaseUrl === "")("Deleting a Rule on Postgres", () => {
       );
     });
 
+    it("tells whoever has an invitation that the Rule was deleted, before and after their PDF", async () => {
+      const release = holdMail();
+      const late = `late-${run}@example.org`;
+      const id = await rule([
+        invited(sam, withLink("sam")),
+        invited(late, withLink("late")),
+        invited(owner, withLink("unsent")),
+      ]);
+      expect(await saysDeleted("late")).toBe(false);
+
+      await press(id);
+
+      const answers = async () => ({
+        late: await askForNewLink("late", late),
+        // The link decides, so the address asked for gives nothing away.
+        guessed: await askForNewLink("late", `guess-${run}@example.org`),
+        sam: await saysDeleted("sam"),
+        unsent: await saysDeleted("unsent"),
+        otherLink: await askForNewLink("nobody", `other-${run}@example.org`),
+      });
+      const deleted = {
+        late: { ok: true, ruleDeleted: true },
+        guessed: { ok: true, ruleDeleted: true },
+        sam: true,
+        unsent: true,
+        otherLink: { ok: true },
+      };
+      expect(await answers()).toEqual(deleted);
+      const { deletingSince } = (await stored(id))!;
+
+      later(HOUR_MS / 2);
+      await release(sam.email);
+      await release(late);
+      await untilGone(id);
+      // Counted from the deletion, not from the end of the wait.
+      expect(
+        await prisma.deletedRuleInvite.findUnique({
+          where: { tokenHash: hashSessionToken(linkToken("late"), PEPPER) },
+          select: { deletedAt: true },
+        }),
+      ).toEqual({ deletedAt: deletingSince });
+      later(HOUR_MS);
+      expect(await answers()).toEqual(deleted);
+      expect(sendInviteMock).not.toHaveBeenCalled();
+    });
+
+    it("keeps the link codes of a Rule nobody waits for, and of those nothing but the date", async () => {
+      const old = new Date(Date.now() - DAY_MS);
+      const id = await rule([
+        invited(
+          `unsent-${run}@example.org`,
+          withLink("unsent", { sendingAt: old }),
+        ),
+        invited(`none-${run}@example.org`, { sendingAt: old }),
+      ]);
+      await press(id);
+      expect(await stored(id)).toBeNull();
+      expect(
+        await prisma.deletedRuleInvite.findMany({
+          where: { tokenHash: hashSessionToken(linkToken("unsent"), PEPPER) },
+        }),
+      ).toEqual([
+        {
+          tokenHash: hashSessionToken(linkToken("unsent"), PEPPER),
+          deletedAt: expect.any(Date),
+        },
+      ]);
+    });
+
     it("lets a waiting person delete their account, and finishes without them", async () => {
       sendCopyMock.mockRejectedValue(isDown());
       const id = await rule([invited(sam)]);
@@ -925,7 +1024,7 @@ describe.skipIf(databaseUrl === "")("Deleting a Rule on Postgres", () => {
         { change: "Remove", request: "remove", status: 404 },
         { change: "a new invitation", request: "add", status: 404 },
         { change: "a resend", request: "resend", status: 404 },
-        // This page never says whether an invitation exists.
+        // This page never says whether an address was invited.
         { change: "a new link", request: "newLink", status: 200 },
       ] as const)(
         "$change that read the Rule before changes nothing after",
@@ -1181,6 +1280,20 @@ describe.skipIf(databaseUrl === "")("Deleting a Rule on Postgres", () => {
         expect(mailedTo()).toEqual([first]);
       });
 
+      it("mails nothing to someone who is owed no PDF, and their link still says why", async () => {
+        const { id, first, release } = await mailTheFirst([
+          invited(
+            sam.email,
+            withLink("sam", { sendingAt: new Date(Date.now() - DAY_MS) }),
+          ),
+        ]);
+        await changeEmail(sam, "sam-new");
+        await release();
+        await untilGone(id);
+        expect(mailedTo()).toEqual([first]);
+        expect(await saysDeleted("sam")).toBe(true);
+      });
+
       it("mails once when two people on the list become the same one", async () => {
         const both = `both-${run}@example.org`;
         const { id, first, release } = await mailTheFirst([
@@ -1414,6 +1527,48 @@ describe.skipIf(databaseUrl === "")("Deleting a Rule on Postgres", () => {
     const linked = await openCopy(mail.pdfUrl);
     expect(linked.status).toBe(200);
     expect(Buffer.from(await linked.arrayBuffer())).toEqual(pdf);
+  });
+
+  it("tells nothing to someone the owner took off the list, or whose Rule is still there", async () => {
+    const id = await rule([
+      invited(`removed-${run}@example.org`, withLink("removed")),
+      invited(sam, withLink("sam")),
+    ]);
+    const { stakeholders } = (await stored(id))!;
+    const removed = stakeholders.find((row) => row.email !== sam.email)!;
+    await REMOVE_PERSON(
+      ask(`/api/rules/${id}/stakeholders/${removed.id}`, "DELETE"),
+      { params: Promise.resolve({ id, stakeholderId: removed.id }) },
+    );
+    expect(await saysDeleted("sam")).toBe(false);
+
+    await pressDelete(id);
+    await untilGone(id);
+
+    expect(await saysDeleted("removed")).toBe(false);
+    expect(await saysDeleted("sam")).toBe(true);
+  });
+
+  it("forgets a link code 30 days after the Rule was deleted", async () => {
+    const id = await rule([invited(sam, withLink("sam"))]);
+    await pressDelete(id);
+    await untilGone(id);
+    const where = {
+      tokenHash: hashSessionToken(linkToken("sam"), PEPPER),
+    };
+    const { deletedAt } = await prisma.deletedRuleInvite.findUniqueOrThrow({
+      where,
+    });
+    const last = deletedAt.getTime() + 30 * DAY_MS;
+    for (const [at, left] of [
+      [last, 1],
+      [last + 1, 0],
+    ] as const) {
+      await rolledBack(prisma, async (db) => {
+        await prune(db, new Date(at));
+        expect(await db.deletedRuleInvite.count({ where })).toBe(left);
+      });
+    }
   });
 
   it("gives access up to an hour longer when the row outlives its mail", async () => {

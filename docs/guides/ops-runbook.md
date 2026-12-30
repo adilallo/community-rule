@@ -545,7 +545,9 @@ deletes expired sessions, unused login / save-progress / email-change
 tokens and the drafts they carry, workshop inquiries older than 12
 months, and PDFs of deleted Rules once the link in their last email has
 ended. It leaves invitation token hashes in place: an expired link cannot be used
-to join, and that hash is how the person requests a new link.
+to join, and that hash is how the person requests a new link. When a Rule
+is deleted, only the hash and the date stay, for 30 days, so that an old
+invitation can say the Rule was deleted.
 
 It also deletes guest Rules nobody claimed within 30 days, uploads that
 nothing uses after one day, and replaced logos after 30 days, each with

@@ -4,6 +4,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const findUniqueMock = vi.fn();
 const updateMock = vi.fn();
 const lockedRuleMock = vi.fn();
+const waitingCountMock = vi.fn();
+const deletedCountMock = vi.fn();
 const sendInviteMock = vi.fn();
 const getSessionPepperMock = vi.fn(() => "pepper");
 const rateLimitKeyMock = vi.fn(
@@ -29,6 +31,10 @@ vi.mock("../../lib/server/db", () => ({
       }),
     ruleStakeholder: {
       findUnique: (...args: unknown[]) => findUniqueMock(...args),
+      count: (...args: unknown[]) => waitingCountMock(...args),
+    },
+    deletedRuleInvite: {
+      count: (...args: unknown[]) => deletedCountMock(...args),
     },
   },
 }));
@@ -67,6 +73,10 @@ beforeEach(() => {
   getSessionPepperMock.mockReturnValue("pepper");
   rateLimitKeyMock.mockReturnValue({ ok: true as const });
   updateMock.mockResolvedValue({ count: 1 });
+  waitingCountMock.mockReset();
+  waitingCountMock.mockResolvedValue(0);
+  deletedCountMock.mockReset();
+  deletedCountMock.mockResolvedValue(0);
   lockedRuleMock.mockReset();
   lockedRuleMock.mockReturnValue({ userId: "owner-1", deletingSince: null });
   sendInviteMock.mockResolvedValue(undefined);
@@ -87,6 +97,29 @@ describe("POST /api/invites/rule-stakeholder/resend", () => {
       undefined,
     );
     expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ ok: true });
+    expect(sendInviteMock).not.toHaveBeenCalled();
+  });
+
+  it("says that the Rule was deleted when the token is one of its invitations", async () => {
+    findUniqueMock.mockResolvedValueOnce(null);
+    deletedCountMock.mockResolvedValue(1);
+    const res = await POST(
+      new NextRequest("https://x.test/api/invites/rule-stakeholder/resend", {
+        method: "POST",
+        body: JSON.stringify({
+          token: "a".repeat(12),
+          email: "anyone@example.com",
+        }),
+        headers: { "content-type": "application/json" },
+      }),
+      undefined,
+    );
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ ok: true, ruleDeleted: true });
+    expect(deletedCountMock).toHaveBeenCalledWith({
+      where: { tokenHash: `hash-${"a".repeat(12)}` },
+    });
     expect(sendInviteMock).not.toHaveBeenCalled();
   });
 
@@ -297,41 +330,48 @@ describe("POST /api/invites/rule-stakeholder/resend", () => {
     });
   });
 
-  it("answers the same and sends nothing once the Rule is being deleted", async () => {
-    findUniqueMock.mockResolvedValueOnce({
-      id: "st-1",
-      ruleId: "rule-1",
-      email: "inv@example.com",
-      inviteTokenHash: "hash-old",
-      inviteExpiresAt: null,
-      acceptedAt: null,
-      invitedBy: { email: "owner@example.com" },
-      rule: {
-        title: "Juniper Street Food Share",
-        summary: null,
-        document: {},
-        user: { email: "owner@example.com" },
-      },
-    });
-    lockedRuleMock.mockReturnValue({ userId: null, deletingSince: new Date() });
+  it.each(["inv@example.com", "anyone@example.com"])(
+    "says so and sends nothing once the Rule is being deleted, asked for %s",
+    async (email) => {
+      findUniqueMock.mockResolvedValueOnce({
+        id: "st-1",
+        ruleId: "rule-1",
+        email: "inv@example.com",
+        inviteTokenHash: "hash-old",
+        inviteExpiresAt: null,
+        acceptedAt: null,
+        invitedBy: { email: "owner@example.com" },
+        rule: {
+          title: "Juniper Street Food Share",
+          summary: null,
+          document: {},
+          user: { email: "owner@example.com" },
+        },
+      });
+      lockedRuleMock.mockReturnValue({
+        userId: null,
+        deletingSince: new Date(),
+      });
+      waitingCountMock.mockResolvedValue(1);
 
-    const res = await POST(
-      new NextRequest("https://x.test/api/invites/rule-stakeholder/resend", {
-        method: "POST",
-        body: JSON.stringify({
-          token: "a".repeat(12),
-          email: "inv@example.com",
+      const res = await POST(
+        new NextRequest("https://x.test/api/invites/rule-stakeholder/resend", {
+          method: "POST",
+          body: JSON.stringify({
+            token: "a".repeat(12),
+            email,
+          }),
+          headers: { "content-type": "application/json" },
         }),
-        headers: { "content-type": "application/json" },
-      }),
-      undefined,
-    );
+        undefined,
+      );
 
-    expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ ok: true });
-    expect(updateMock).not.toHaveBeenCalled();
-    expect(sendInviteMock).not.toHaveBeenCalled();
-  });
+      expect(res.status).toBe(200);
+      expect(await res.json()).toEqual({ ok: true, ruleDeleted: true });
+      expect(updateMock).not.toHaveBeenCalled();
+      expect(sendInviteMock).not.toHaveBeenCalled();
+    },
+  );
 
   it("sends nothing and keeps the old link when nobody is left to name as the inviter", async () => {
     findUniqueMock.mockResolvedValueOnce({

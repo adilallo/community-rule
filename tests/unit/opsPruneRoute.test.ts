@@ -29,6 +29,7 @@ vi.mock("../../lib/server/db", () => {
       magicLinkToken: expired,
       emailChangeToken: expired,
       workshopInquiry: expired,
+      deletedRuleInvite: expired,
     },
   };
 });
@@ -113,7 +114,7 @@ describe("POST /api/ops/prune", () => {
 
       expect(res.status).toBe(500);
       expect(retryPendingWorkshopInquiryMailMock).toHaveBeenCalledTimes(1);
-      expect(deleteManyMock).toHaveBeenCalledTimes(4);
+      expect(deleteManyMock).toHaveBeenCalledTimes(5);
       expect(executeRawMock).toHaveBeenCalledTimes(1);
       expect(queryRawMock).not.toHaveBeenCalled();
       expect(logged).toHaveBeenCalledWith(

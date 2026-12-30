@@ -18,3 +18,9 @@ export const WORKSHOP_INQUIRY_RETENTION_MS = 365 * DAY_MS;
 /** The link to the PDF of a deleted Rule, counted from the email it is in. */
 export const DELETED_RULE_COPY_TTL_DAYS = 30;
 export const DELETED_RULE_COPY_TTL_MS = DELETED_RULE_COPY_TTL_DAYS * DAY_MS;
+
+/**
+ * The link code of an invitation to a deleted Rule, so that the old email can
+ * still say the Rule was deleted. The link itself ends after an hour.
+ */
+export const DELETED_RULE_INVITE_RETENTION_MS = 30 * DAY_MS;

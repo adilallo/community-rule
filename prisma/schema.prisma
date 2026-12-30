@@ -192,6 +192,15 @@ model JobLease {
   done   Int       @default(0)
 }
 
+/// Link code of an invitation that went away with its Rule, so an old email can
+/// still say so. Holds nothing about the person or the Rule.
+model DeletedRuleInvite {
+  tokenHash String   @id
+  deletedAt DateTime
+
+  @@index([deletedAt])
+}
+
 /// File written under UPLOAD_ROOT. Readers follow the linked Rule or draft.
 model Upload {
   id         String   @id

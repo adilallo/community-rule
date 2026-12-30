@@ -1,5 +1,6 @@
 import type { Prisma, PrismaClient } from "@prisma/client";
 import { DELETED_RULE_COPY_TTL_MS } from "../privacyRetention";
+import { deleteInvitesOfDeletedRule } from "./deletedRuleInvites";
 import {
   INVITED_ROW_SELECT,
   copyAddress,
@@ -58,7 +59,7 @@ export async function claimCopy(
     if (!row || isInviteOnItsWay(row)) return null;
     const owed = await rowsOwedACopy(tx, [row]);
     if (owed.length === 0) {
-      await tx.ruleStakeholder.deleteMany({ where: { id } });
+      await deleteInvitesOfDeletedRule(tx, { id });
       return null;
     }
     const to = copyAddress(row);
@@ -100,7 +101,7 @@ export async function settleSent(
     try {
       await changeInvitations(db, ruleId, async (tx) => {
         await keepUntilLinkEnds(tx, ruleId, linkEndsAt);
-        await tx.ruleStakeholder.deleteMany({ where: sameAddress(ruleId, to) });
+        await deleteInvitesOfDeletedRule(tx, sameAddress(ruleId, to));
       });
       return;
     } catch (err) {
@@ -135,6 +136,7 @@ export async function settleFailed(
     if (failure === "refused") {
       const since = row.copyRefusedSince ?? now;
       if (now.getTime() - since.getTime() >= REFUSED_FOR_GOOD_MS) {
+        // Without its link code: the 30 days that one is kept are over.
         await tx.ruleStakeholder.deleteMany({ where: sameAddress(ruleId, to) });
         return true;
       }

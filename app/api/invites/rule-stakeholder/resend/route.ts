@@ -4,6 +4,7 @@ import {
   getSessionPepper,
   isDatabaseConfigured,
 } from "../../../../../lib/server/env";
+import { isInviteToDeletedRule } from "../../../../../lib/server/deletedRuleInvites";
 import { hashSessionToken, newSessionToken } from "../../../../../lib/server/hash";
 import { sendRuleStakeholderInviteEmail } from "../../../../../lib/server/mail";
 import {
@@ -66,6 +67,14 @@ export const POST = apiRoute(
       return serverMisconfigured();
     }
 
+    /** For when no mail goes out. Must not differ by the address asked for. */
+    const nothingSent = async () =>
+      NextResponse.json(
+        (await isInviteToDeletedRule(prisma, token))
+          ? { ok: true, ruleDeleted: true }
+          : { ok: true },
+      );
+
     const tokenHash = hashSessionToken(token, pepper);
     const row = await prisma.ruleStakeholder.findUnique({
       where: { inviteTokenHash: tokenHash },
@@ -92,7 +101,7 @@ export const POST = apiRoute(
     const inviterEmail = row?.invitedBy?.email ?? row?.rule.user?.email;
     // The invitation names who sent it, so without an address it cannot go out.
     if (!row || row.email !== email || !inviterEmail || row.rule.deletingSince) {
-      return NextResponse.json({ ok: true });
+      return nothingSent();
     }
 
     const prevHash = row.inviteTokenHash;
@@ -121,7 +130,7 @@ export const POST = apiRoute(
       },
     );
     if (!marked) {
-      return NextResponse.json({ ok: true });
+      return nothingSent();
     }
 
     const origin = getPublicOrigin(request);

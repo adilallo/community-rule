@@ -1,5 +1,8 @@
 import { Prisma, type PrismaClient } from "@prisma/client";
-import { WORKSHOP_INQUIRY_RETENTION_MS } from "../privacyRetention";
+import {
+  DELETED_RULE_INVITE_RETENTION_MS,
+  WORKSHOP_INQUIRY_RETENTION_MS,
+} from "../privacyRetention";
 import { RULE_VISIBILITY } from "../ruleVisibility";
 import { GUEST_RULE_CLAIM_MAX_AGE_MS } from "./guestRuleClaim";
 import { isNamedNowhere } from "./uploads/namedNowhere";
@@ -25,6 +28,7 @@ export interface PruneStore
   magicLinkToken: ExpiredRows<{ expiresAt: { lt: Date } }>;
   emailChangeToken: ExpiredRows<{ expiresAt: { lt: Date } }>;
   workshopInquiry: ExpiredRows<{ createdAt: { lt: Date } }>;
+  deletedRuleInvite: ExpiredRows<{ deletedAt: { lt: Date } }>;
 }
 
 export interface PruneExpiredResult {
@@ -33,6 +37,7 @@ export interface PruneExpiredResult {
   emailChangeTokens: number;
   workshopInquiries: number;
   deletedRuleCopies: number;
+  deletedRuleInvites: number;
   /** With the files of the guest Rules deleted in the same run. */
   unlinkedUploads: number;
   ownerlessRules: number;
@@ -57,8 +62,9 @@ export interface PruneExpiredOpts {
 /**
  * Delete expired sessions, login/save-progress tokens (and the draft they
  * carry), email-change tokens, old workshop inquiries, the PDFs of deleted
- * Rules, uploads that no Rule, draft or working login link uses, and ownerless
- * guest Rules whose claim can no longer reach them.
+ * Rules and the link codes of their invitations, uploads that no Rule, draft or
+ * working login link uses, and ownerless guest Rules whose claim can no longer
+ * reach them.
  *
  * Does not delete stakeholder rows, accounts, or invitation token hashes.
  * Verify already rejects an invite once `inviteExpiresAt` has passed. The
@@ -86,6 +92,13 @@ export async function pruneExpiredRecords(
   });
   const workshopInquiries = await deleteExpiredWorkshopInquiries(db, now);
   const deletedRuleCopies = await deleteOldRuleCopies(db, now);
+  const deletedRuleInvites = await db.deletedRuleInvite.deleteMany({
+    where: {
+      deletedAt: {
+        lt: new Date(now.getTime() - DELETED_RULE_INVITE_RETENTION_MS),
+      },
+    },
+  });
 
   const problem = await uploadRootProblem();
   if (problem) {
@@ -99,6 +112,7 @@ export async function pruneExpiredRecords(
     emailChangeTokens: emailChangeTokens.count,
     workshopInquiries,
     deletedRuleCopies,
+    deletedRuleInvites: deletedRuleInvites.count,
     unlinkedUploads: unreachable.uploads,
     ownerlessRules: unreachable.rules,
   };
