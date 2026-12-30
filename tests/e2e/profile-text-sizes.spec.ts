@@ -119,7 +119,11 @@ test.describe("Profile text sizes", () => {
       await openProfile(page, width, TITLES);
       await option(page).click();
       const dialog = page.getByRole("dialog");
-      await expectType(dialog.getByText(modal.yourRules), 16, 20);
+      await expectType(
+        dialog.getByText(modal.yourRules, { exact: true }),
+        16,
+        20,
+      );
       const rows = dialog.getByRole("listitem");
       await expect(rows).toHaveCount(TITLES.length);
 
