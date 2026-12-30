@@ -57,10 +57,7 @@ export function startDeletedRuleCopies(
 export async function sendDueDeletedRuleCopies(
   db: PrismaClient,
 ): Promise<DeletedRuleCopiesResult & { needsAttention: boolean }> {
-  // Not at the top: the app has this file too and makes no PDF itself.
-  const { makeRulePdf } = await import("./rulePdf");
-  // The job ends soon after, and its memory with it.
-  const result = await sendDeletedRuleCopies(db, { makePdf: makeRulePdf });
+  const result = await sendDeletedRuleCopies(db);
   await finishRuleDeletions(db);
   return { ...result, needsAttention: await reportWaiting(db, result) };
 }

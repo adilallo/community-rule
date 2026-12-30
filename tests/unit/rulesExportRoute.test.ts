@@ -245,7 +245,7 @@ describe("a PDF download that waits for another PDF", () => {
 
     const first = download();
     await vi.waitFor(() => expect(makePdfMock).toHaveBeenCalledTimes(1));
-    const copy = makeRuleCopy(db, "rule-1", "https://x.test", makePdfMock);
+    const copy = makeRuleCopy(db, "rule-1", "https://x.test");
     const last = download();
     await vi.waitFor(() => expect(findUniqueMock).toHaveBeenCalledTimes(3));
     await new Promise((resolve) => setTimeout(resolve, 20));

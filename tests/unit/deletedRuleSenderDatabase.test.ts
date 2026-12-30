@@ -247,6 +247,20 @@ describe.skipIf(databaseUrl === "")("Mailing PDFs on Postgres", () => {
       expect(await hold("app")).toBeNull();
     });
 
+    it("is free from the moment it ends", async () => {
+      for (let round = 0; round < 40; round += 1) {
+        // One transaction is one moment on the database's clock.
+        const held = await prisma.$transaction(async (tx) => {
+          await holdLease(tx, { name: LEASE, holder: "app", ms: 60_000 });
+          await endLease(tx, LEASE, "app");
+          return holdLease(tx, { name: LEASE, holder: "job", ms: 60_000 });
+        });
+        expect(held).toEqual({ doneThisHour: 0 });
+        await endLease(prisma, LEASE, "job");
+        await isOver();
+      }
+    });
+
     it("counts for whoever comes next, and only in this hour", async () => {
       await hold("app");
       await countInLease(prisma, LEASE, "app");

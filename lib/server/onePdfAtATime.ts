@@ -6,10 +6,7 @@ const MINUTE_MS = 60 * 1000;
 
 export const PDF_LIMITS = {
   waitMs: 5 * MINUTE_MS,
-  /**
-   * Far more than the slowest PDF. The app stops one that takes longer. The job
-   * cannot, and past this another process may start one.
-   */
+  /** Far more than the slowest PDF. One that takes longer is stopped. */
   pdfMs: 10 * MINUTE_MS,
 };
 

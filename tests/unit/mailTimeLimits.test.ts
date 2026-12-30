@@ -217,6 +217,26 @@ describe("the mail with the PDF of a deleted Rule", { timeout: 5_000 }, () => {
     );
   });
 
+  it("carries a large PDF as one unbroken file", async () => {
+    const { port, received } = await mailServer(null);
+    useMailServer(port);
+    const content = new Uint8Array(200_001).map((_, at) => (at * 31) % 251);
+
+    await sendDeletedRuleEmail({
+      to: MAIL.to,
+      origin: "http://127.0.0.1",
+      communityName: "Fern Hall",
+      pdfUrl: "http://127.0.0.1/pdf",
+      pdf: { filename: "fern-hall.pdf", content },
+    });
+
+    const lines = Buffer.from(content)
+      .toString("base64")
+      .match(/.{1,76}/g)!
+      .join("\r\n");
+    expect(received[0]!.includes(`\r\n\r\n${lines}\r\n--`)).toBe(true);
+  });
+
   it("has its check fail without settings, except in development", async () => {
     useMailServer(0);
     vi.stubEnv("CLOUDRON_MAIL_SMTP_SERVER", "");
