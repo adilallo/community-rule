@@ -114,6 +114,7 @@ test("each account has its own draft, also after another logs out", async ({
   const logOut = ben.getByRole("button", { name: profile.optionLogout });
   await logOut.click();
   await expect(logOut).toHaveCount(0);
+  await settle(ben);
   await ben.goto(NAME_STEP, { waitUntil: "networkidle" });
   await settle(ben);
   await expect(nameBox(ben)).toHaveValue("");

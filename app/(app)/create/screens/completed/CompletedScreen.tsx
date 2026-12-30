@@ -48,7 +48,10 @@ import { CreateFlowToast } from "../../context/CreateFlowToastContext";
 import { CreateFlowHeaderLockup } from "../../components/CreateFlowHeaderLockup";
 import { CREATE_FLOW_SCROLL_REGION_CLASS } from "../../components/createFlowLayoutTokens";
 import { CREATE_ROUTES, createFlowStepPath } from "../../utils/createFlowPaths";
-import { hasBrowserCreateFlowDraft } from "../../utils/createRuleEntry";
+import {
+  hasBrowserCreateFlowDraft,
+  onceDraftAccountKnown,
+} from "../../utils/createRuleEntry";
 import {
   CREATE_FLOW_COMPLETED_CELEBRATE_QUERY,
   CREATE_FLOW_COMPLETED_CELEBRATE_VALUE,
@@ -143,8 +146,11 @@ export function CompletedScreen() {
   const [recordNothing, setRecordNothing] = useState(false);
 
   useEffect(() => {
-    if (!showNoRule || !hasBrowserCreateFlowDraft()) return;
-    router.replace(CREATE_ROUTES.createFirstStep);
+    if (!showNoRule) return;
+    return onceDraftAccountKnown(() => {
+      if (!hasBrowserCreateFlowDraft()) return;
+      router.replace(CREATE_ROUTES.createFirstStep);
+    });
   }, [router, showNoRule]);
 
   useEffect(() => {

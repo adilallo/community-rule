@@ -25,6 +25,13 @@ import {
 } from "../../app/(app)/create/utils/flowSteps";
 import { CREATE_ROUTES } from "../../app/(app)/create/utils/createFlowPaths";
 import { CREATE_FLOW_ANONYMOUS_KEY } from "../../app/(app)/create/utils/anonymousDraftStorage";
+import {
+  DRAFT_KEY,
+  ownCopy,
+  pinDraftCopy,
+  rememberLastAccount,
+  resetDraftAccount,
+} from "../../lib/create/draftAccount";
 import { formatInviteLastChanged } from "../../lib/create/inviteLastChanged";
 import { ruleSurfaceColor } from "../../lib/create/previewSurfaceColor";
 import useCasesCompletedRules from "../../messages/en/pages/useCasesCompletedRules.json";
@@ -144,6 +151,25 @@ describe("CompletedScreen", () => {
         CREATE_ROUTES.createFirstStep,
       );
     });
+  });
+
+  it("goes back to an account's draft once the session has answered", async () => {
+    const maker = { id: "u1", email: "maker@example.org" };
+    resetDraftAccount();
+    window.history.replaceState(null, "", CREATE_ROUTES.completed);
+    rememberLastAccount(maker);
+    localStorage.setItem(
+      DRAFT_KEY + ownCopy(maker.id),
+      JSON.stringify({ title: "Juniper Street Food Share" }),
+    );
+    render(<CompletedScreen />);
+    expect(testRouter.replace).not.toHaveBeenCalled();
+    await act(async () => pinDraftCopy(maker.id, "create"));
+    expect(testRouter.replace).toHaveBeenCalledExactlyOnceWith(
+      CREATE_ROUTES.createFirstStep,
+    );
+    resetDraftAccount();
+    window.history.replaceState(null, "", "/");
   });
 
   it("draws gray shapes while another Rule is loading, and none after", async () => {
