@@ -256,6 +256,13 @@ for (const { size, ...viewport } of [
   });
 }
 
+/** Without answers no agreement is recommended, and none has the tag. */
+const ANSWERS = {
+  selectedOrganizationTypeIds: ["mutualAid"],
+  selectedMaturityIds: ["growthStage"],
+  selectedCommunitySizeIds: ["thirteenToOneHundred"],
+};
+
 for (const viewport of [
   { width: 390, height: 844 },
   { width: 1280, height: 800 },
@@ -286,7 +293,7 @@ for (const viewport of [
               };
             }),
           );
-        await openDeck(page, deck, null);
+        await openDeck(page, deck, ANSWERS);
         const isRow = deck === DECKS[2] && viewport.width === 1280;
         const closed = await readCards();
         expect(closed.map(({ tag }) => tag)).toContain(4);
