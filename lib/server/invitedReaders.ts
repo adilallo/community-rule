@@ -58,7 +58,7 @@ export async function rowsOwedACopy<T extends InvitedRow>(
  * An accepted row belongs to its account, whose address can change. The address
  * the invitation went to counts only on a row without an account.
  */
-export function copyAddress(row: InvitedRow): string {
+export function copyAddress(row: Pick<InvitedRow, "email" | "user">): string {
   return row.user?.email ?? row.email;
 }
 

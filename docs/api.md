@@ -50,7 +50,7 @@ without the header is answered as the row says.
 | GET, POST | `/api/rules/[id]/stakeholders` | Owner. List readers or invite a reader by email. | JSON reader list or invitation result. |
 | DELETE | `/api/rules/[id]/stakeholders/[stakeholderId]` | Owner. Remove a reader. | JSON acknowledgement. |
 | POST | `/api/rules/[id]/stakeholders/[stakeholderId]/resend` | Owner. Resend an invitation. | JSON acknowledgement. |
-| GET, POST | `/api/invites/rule-stakeholder/verify` | Invitation token. GET opens `/invite/confirm` for a pending invitation. POST accepts it. A different signed-in address blocks acceptance. | Redirect. Keeps a matching login or creates an invitation session on acceptance. |
+| GET, POST | `/api/invites/rule-stakeholder/verify` | Invitation token. GET opens `/invite/confirm` for a pending invitation. POST accepts it. A different signed-in account blocks acceptance. | Redirect. Keeps a matching login or creates an invitation session on acceptance. |
 | POST | `/api/invites/rule-stakeholder/resend` | Request renewal with the expired invitation token and matching email. | JSON acknowledgement, with `ruleDeleted` when the invitation's Rule was deleted. |
 | POST | `/api/organizer-inquiry` | Public organizer contact form. | JSON acknowledgement. |
 | GET, POST | `/api/workshop-signup` | Public. GET returns to the workshop form. POST accepts JSON or form data. | GET redirects. POST returns JSON for JSON requests, a redirect on form success or HTML for form problems. |

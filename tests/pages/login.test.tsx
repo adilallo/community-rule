@@ -159,6 +159,10 @@ describe("/login after someone else's invitation was opened", () => {
     ["has expired", { inviteExpiresAt: new Date(Date.now() - HOUR) }],
     ["has no end date", { inviteExpiresAt: null }],
     ["was already used", { acceptedAt: new Date(Date.now() - HOUR) }],
+    [
+      "has an account with another address",
+      { user: { email: "ana.new@example.com" } },
+    ],
   ])("names nobody once the invitation %s", async (_name, state) => {
     findStakeholder.mockResolvedValue({ ...openInvitation, ...state });
     await expectNobodyNamed(wrongAccount);

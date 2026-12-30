@@ -6,6 +6,10 @@ import {
 } from "../../../../../lib/server/env";
 import { isInviteToDeletedRule } from "../../../../../lib/server/deletedRuleInvites";
 import { hashSessionToken, newSessionToken } from "../../../../../lib/server/hash";
+import {
+  copyAddress,
+  hasCopyAddress,
+} from "../../../../../lib/server/invitedReaders";
 import { sendRuleStakeholderInviteEmail } from "../../../../../lib/server/mail";
 import {
   agreementForInvite,
@@ -85,6 +89,7 @@ export const POST = apiRoute(
         inviteTokenHash: true,
         inviteExpiresAt: true,
         acceptedAt: true,
+        user: { select: { email: true } },
         invitedBy: { select: { email: true } },
         rule: {
           select: {
@@ -100,7 +105,13 @@ export const POST = apiRoute(
 
     const inviterEmail = row?.invitedBy?.email ?? row?.rule.user?.email;
     // The invitation names who sent it, so without an address it cannot go out.
-    if (!row || row.email !== email || !inviterEmail || row.rule.deletingSince) {
+    if (
+      !row ||
+      row.email !== email ||
+      copyAddress(row) !== email ||
+      !inviterEmail ||
+      row.rule.deletingSince
+    ) {
       return nothingSent();
     }
 
@@ -117,7 +128,11 @@ export const POST = apiRoute(
       async (tx, rule) => {
         if (rule.deletingSince) return false;
         const { count } = await tx.ruleStakeholder.updateMany({
-          where: { id: row.id, inviteTokenHash: prevHash },
+          where: {
+            id: row.id,
+            inviteTokenHash: prevHash,
+            ...hasCopyAddress(email),
+          },
           data: {
             inviteTokenHash: newHash,
             inviteExpiresAt: newExp,

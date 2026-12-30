@@ -292,13 +292,22 @@ describe("adding someone who already has a row", () => {
       }),
       routeCtx,
     );
-  const row = { id: "st-1", email: "inv@example.com", acceptedAt: null };
+  const row = {
+    id: "st-1",
+    email: "inv@example.com",
+    userId: null,
+    acceptedAt: null,
+  };
 
   it.each([
-    ["was mailed", null],
-    ["is being mailed", new Date()],
-  ])("refuses when the person %s", async (_state, sendingAt) => {
-    findFirstStakeholderMock.mockResolvedValueOnce({ ...row, sendingAt });
+    ["was mailed", { sendingAt: null }],
+    ["is being mailed", { sendingAt: new Date() }],
+    [
+      "has an account on the row",
+      { userId: "u1", sendingAt: new Date(Date.now() - 10 * 60_000) },
+    ],
+  ])("refuses when the person %s", async (_state, state) => {
+    findFirstStakeholderMock.mockResolvedValueOnce({ ...row, ...state });
 
     expect((await add()).status).toBe(409);
     expect(createInviteMock).not.toHaveBeenCalled();
@@ -422,13 +431,17 @@ describe.each([
 });
 
 describe("POST /api/rules/[id]/stakeholders/[stakeholderId]/resend", () => {
-  it("returns 400 when the invite was already accepted", async () => {
+  it.each([
+    ["was already accepted", new Date("2026-01-03T00:00:00Z")],
+    ["has an account and a new link", null],
+  ])("returns 400 when the invite %s", async (_state, acceptedAt) => {
     findFirstStakeholderMock.mockResolvedValueOnce({
       id: "st-1",
       email: "inv@example.com",
+      userId: "u1",
       inviteTokenHash: "kept-after-accept",
       inviteExpiresAt: null,
-      acceptedAt: new Date("2026-01-03T00:00:00Z"),
+      acceptedAt,
       rule: { userId: owner.id, title: "My rule" },
     });
     const res = await POST_RESEND(
@@ -441,6 +454,8 @@ describe("POST /api/rules/[id]/stakeholders/[stakeholderId]/resend", () => {
     expect(res.status).toBe(400);
     const body = (await res.json()) as { error: { code: string } };
     expect(body.error.code).toBe("validation_error");
+    expect(updateManyMock).not.toHaveBeenCalled();
+    expect(sendInviteEmailMock).not.toHaveBeenCalled();
   });
 
   it("rotates the token and sends a new invite email", async () => {
@@ -462,7 +477,11 @@ describe("POST /api/rules/[id]/stakeholders/[stakeholderId]/resend", () => {
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ ok: true });
     expect(updateManyMock).toHaveBeenNthCalledWith(1, {
-      where: expect.objectContaining({ id: "st-1", acceptedAt: null }),
+      where: expect.objectContaining({
+        id: "st-1",
+        userId: null,
+        acceptedAt: null,
+      }),
       data: expect.objectContaining({
         inviteTokenHash: "hash-invite-token",
         invitedAt: expect.any(Date),

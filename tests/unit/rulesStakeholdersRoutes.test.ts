@@ -55,6 +55,7 @@ describe("GET /api/rules/[id]/stakeholders", () => {
         invitedAt: new Date("2026-01-01T00:00:00Z"),
         acceptedAt: null,
         inviteTokenHash: "hash",
+        userId: null,
       },
       {
         id: "s2",
@@ -62,6 +63,15 @@ describe("GET /api/rules/[id]/stakeholders", () => {
         invitedAt: new Date("2026-01-02T00:00:00Z"),
         acceptedAt: new Date("2026-01-03T00:00:00Z"),
         inviteTokenHash: "kept-after-accept",
+        userId: "u2",
+      },
+      {
+        id: "s3",
+        email: "new@link.org",
+        invitedAt: new Date("2026-01-02T00:00:00Z"),
+        acceptedAt: null,
+        inviteTokenHash: "new-link",
+        userId: "u3",
       },
     ]);
     const res = await GET(
@@ -72,8 +82,13 @@ describe("GET /api/rules/[id]/stakeholders", () => {
     const body = (await res.json()) as {
       stakeholders: Array<{ status: string; email: string }>;
     };
-    expect(body.stakeholders).toHaveLength(2);
+    expect(body.stakeholders).toHaveLength(3);
     expect(body.stakeholders[0].status).toBe("pending");
     expect(body.stakeholders[1].status).toBe("accepted");
+    // Asked for a new link after accepting.
+    expect(body.stakeholders[2].status).toBe("accepted");
+    expect(findManyStakeholdersMock.mock.lastCall?.[0].select.userId).toBe(
+      true,
+    );
   });
 });

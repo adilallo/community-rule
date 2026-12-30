@@ -756,7 +756,8 @@ export function ConfirmStakeholdersScreen() {
           >
             {people.map((person) => (
               <InvitePersonRow
-                key={person.email}
+                // An invitation can be to the address the owner has now.
+                key={person.status === "you" ? "you" : person.email}
                 person={person}
                 isNew={justAdded.includes(person.email)}
                 isWaiting={removing === person.email}
