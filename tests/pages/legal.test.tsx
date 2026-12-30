@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { liveIn } from "../utils/liveIn";
 import { renderWithProviders as render } from "../utils/test-utils";
 import PrivacyPage from "../../app/(marketing)/privacy/page";
 import LegalDocumentPage from "../../app/(marketing)/_components/LegalDocumentPage";
@@ -36,7 +37,10 @@ async function renderLegalPage(
 }
 
 describe("legal document pages", () => {
-  afterEach(() => vi.unstubAllEnvs());
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+  });
 
   test("privacy copy says visits are counted as totals, without cookies", () => {
     const collect = messages.pages.privacy.sections.find(
@@ -224,7 +228,7 @@ describe("legal document pages", () => {
   ])(
     "terms page shows the day it went live, on a server in %s",
     async (zone) => {
-      vi.stubEnv("TZ", zone);
+      liveIn(zone);
       vi.stubEnv("TERMS_LIVE_DATE", "2027-02-18");
       const { container } = await renderLegalPage(
         "terms",

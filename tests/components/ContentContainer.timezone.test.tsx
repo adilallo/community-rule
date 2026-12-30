@@ -1,7 +1,8 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { renderToString } from "react-dom/server";
 import ContentContainer from "../../app/components/content/ContentContainer";
 import type { BlogPost } from "../../lib/content";
+import { liveIn } from "../utils/liveIn";
 
 const post: BlogPost = {
   slug: "making-decisions-without-hierarchy",
@@ -18,17 +19,12 @@ const post: BlogPost = {
 };
 
 describe("ContentContainer date", () => {
-  const original = process.env.TZ;
-
-  afterEach(() => {
-    if (original === undefined) delete process.env.TZ;
-    else process.env.TZ = original;
-  });
+  afterEach(() => vi.unstubAllGlobals());
 
   it.each(["America/Denver", "UTC", "Pacific/Kiritimati"])(
     "prints the month in the content file for a reader in %s",
     (zone) => {
-      process.env.TZ = zone;
+      liveIn(zone);
       expect(renderToString(<ContentContainer post={post} />)).toContain(
         "August 2025",
       );
@@ -38,7 +34,7 @@ describe("ContentContainer date", () => {
   it.each(["America/Denver", "UTC", "Pacific/Kiritimati"])(
     "prints a story's day for a reader in %s",
     (zone) => {
-      process.env.TZ = zone;
+      liveIn(zone);
       expect(
         renderToString(<ContentContainer post={post} size="useCase" />),
       ).toContain("1 August 2025");
