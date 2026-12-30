@@ -40,6 +40,7 @@ import {
   screen,
   waitFor,
 } from "../utils/test-utils";
+import { draftStorage } from "../../lib/create/draftAccount";
 
 const nav = vi.hoisted(() => ({
   pathname: "/create/confirm-stakeholders",
@@ -112,7 +113,7 @@ const finished = {
 
 const storedDraft = () =>
   JSON.parse(
-    window.localStorage.getItem(CREATE_FLOW_ANONYMOUS_KEY) ?? "{}",
+    draftStorage.getItem(CREATE_FLOW_ANONYMOUS_KEY) ?? "{}",
   ) as CreateFlowState;
 
 const agreeToSend = (answers: CreateFlowState) =>
@@ -670,7 +671,7 @@ describe("Invite your members footer", () => {
 
     it("waits for a press when another tab changed the draft during the save", async () => {
       vi.mocked(saveDraftToServer).mockImplementationOnce(async () => {
-        window.localStorage.setItem(
+        draftStorage.setItem(
           CREATE_FLOW_ANONYMOUS_KEY,
           JSON.stringify({ ...draft, stakeholderEmails: [] }),
         );

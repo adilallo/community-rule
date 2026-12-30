@@ -33,6 +33,7 @@ import {
 } from "../../../lib/create/draftHydrationUtils";
 import { mergeIntoAccountDraft } from "../../../lib/create/mergeIntoAccountDraft";
 import { clearCardWordsSavedFor } from "./utils/openCardStorage";
+import { dropSavedGuestDraft } from "./utils/openDraftCopy";
 import {
   mayTouchCardWordsSavedFor,
   takeBackCardWordsOf,
@@ -218,6 +219,7 @@ export function PostLoginDraftTransfer({
         setIsLoadingAccount(true);
         if (!local) markAccountDraftUnread(userId);
         const loaded = await loadServerDraft(userId);
+        if (loaded.ok) dropSavedGuestDraft(userId, loaded.draft);
         mayTouchWords = loaded.ok && (await mayTouchCardWordsSavedFor(userId));
         if (!mountedRef.current) return;
         // Saved, or started over, while this was on its way: it is out of date.

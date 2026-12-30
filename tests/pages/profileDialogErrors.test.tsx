@@ -10,6 +10,7 @@ import {
 } from "../utils/test-utils";
 import ProfilePageClient from "../../app/(app)/profile/ProfilePageClient";
 import messages from "../../messages/en/index";
+import { draftStorage } from "../../lib/create/draftAccount";
 
 const api = vi.hoisted(() => ({
   deleteAccount: vi.fn(),
@@ -145,7 +146,7 @@ describe("Profile dialogs when the server refuses", () => {
     expect(
       await within(dialog).findByText(copy.deleteDraftFailed),
     ).toBeInTheDocument();
-    expect(localStorage.getItem("create-flow-anonymous")).not.toBeNull();
+    expect(draftStorage.getItem("create-flow-anonymous")).not.toBeNull();
   });
 
   test("a draft saved again since it was shown stays, and the next try deletes that one", async () => {
@@ -186,7 +187,7 @@ describe("Profile dialogs when the server refuses", () => {
       ["2026-12-02T00:00:00.000Z", "user-1"],
     ]);
     // Another community, written in this browser only.
-    expect(localStorage.getItem("create-flow-anonymous")).toContain(
+    expect(draftStorage.getItem("create-flow-anonymous")).toContain(
       "Oak Court",
     );
   });

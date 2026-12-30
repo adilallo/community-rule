@@ -41,6 +41,7 @@ function TripleTextBlockView({
                   .filter(Boolean)
                   .join("\n\n")}
                 size="S"
+                className="max-lg:[--lockup-measure:560px] max-lg:[--lockup-text-line:24px] max-lg:[--lockup-text:16px]"
               />
             </article>
           ))}

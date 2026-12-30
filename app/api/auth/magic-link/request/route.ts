@@ -36,6 +36,7 @@ import {
 } from "../../../../../lib/server/loginLinkLimits";
 import { logRouteError } from "../../../../../lib/server/requestId";
 import { apiRoute } from "../../../../../lib/server/apiRoute";
+import { SHOWN_ACCOUNT_HEADER } from "../../../../../lib/shownAccountHeader";
 import { safeInternalPath } from "../../../../../lib/safeInternalPath";
 import { getPublicOrigin } from "../../../../../lib/server/publicOrigin";
 import { magicLinkRequestBodySchema } from "../../../../../lib/server/validation/createFlowSchemas";
@@ -79,6 +80,23 @@ function isSaveProgressRequest(
     isDraftReturnPath(nextPath) &&
     normalizeEmail(draft?.communitySaveEmail) === email
   );
+}
+
+/**
+ * A draft that belongs to an account goes only to the address that account has
+ * now. The request names the account; one made with nobody logged in names none.
+ */
+async function goesToOwnAddress(
+  request: NextRequest,
+  email: string,
+): Promise<boolean> {
+  const account = request.headers.get(SHOWN_ACCOUNT_HEADER);
+  if (!account) return true;
+  const owner = await prisma.user.findUnique({
+    where: { id: account },
+    select: { email: true },
+  });
+  return normalizeEmail(owner?.email) === email;
 }
 
 /** Each has its own key, because a window forgets every hit older than itself. */
@@ -137,8 +155,6 @@ export const POST = apiRoute(SCOPE, async (request: NextRequest, _ctx, { request
   const nextPath = parsed.data.next
     ? safeInternalPath(parsed.data.next)
     : null;
-  const draftPayload = parsed.data.draft as Prisma.InputJsonValue | undefined;
-
   const ip =
     request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
     request.headers.get("x-real-ip") ??
@@ -183,6 +199,13 @@ export const POST = apiRoute(SCOPE, async (request: NextRequest, _ctx, { request
 
   const guestClaimHashes = await snapshotGuestClaimHashesFromCookie();
 
+  const draft =
+    parsed.data.draft && (await goesToOwnAddress(request, email))
+      ? parsed.data.draft
+      : undefined;
+  const draftPayload = draft as Prisma.InputJsonValue | undefined;
+  const isSavedDraft = isSave && draft !== undefined;
+
   const draftUploadIds = await uploadIdsForLoginLink(draftPayload);
 
   const [, created] = await prisma.$transaction([
@@ -204,12 +227,12 @@ export const POST = apiRoute(SCOPE, async (request: NextRequest, _ctx, { request
   const verifyUrl = `${origin}/api/auth/magic-link/verify?token=${encodeURIComponent(token)}`;
 
   try {
-    if (isSave) {
+    if (isSavedDraft) {
       await sendSaveProgressEmail({
         to: email,
         verifyUrl,
         origin,
-        communityName: parsed.data.draft?.title,
+        communityName: draft?.title,
       });
     } else {
       await sendMagicLinkEmail(email, verifyUrl, origin);
@@ -222,7 +245,7 @@ export const POST = apiRoute(SCOPE, async (request: NextRequest, _ctx, { request
     return errorJson("mail_failed", "Could not send email", 502);
   }
 
-  if (isSave) {
+  if (isSavedDraft) {
     await countSaveLink(async () => {
       const earlier = await prisma.magicLinkToken.findMany({
         where: { email, id: { not: created.id } },

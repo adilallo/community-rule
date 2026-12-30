@@ -32,6 +32,7 @@ import {
   clearTemplateApplyLatch,
 } from "./utils/prepareFreshCreateFlowEntry";
 import { clearCardWordsSavedFor } from "./utils/openCardStorage";
+import { dropSavedGuestDraft } from "./utils/openDraftCopy";
 import {
   mayTouchCardWordsSavedFor,
   takeBackCardWordsOf,
@@ -208,6 +209,7 @@ export function SignedInDraftHydration({
     void (async () => {
       try {
         const loaded = await loadServerDraft(userId);
+        if (loaded.ok) dropSavedGuestDraft(userId, loaded.draft);
         const mayTouchWords =
           loaded.ok && (await mayTouchCardWordsSavedFor(userId));
         if (cancelled) return;

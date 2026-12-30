@@ -23,6 +23,7 @@ import {
   updatePublishedRule,
 } from "../../lib/create/api";
 import { createFlowStateForEditingPublishedRule } from "../../lib/create/beginEditingPublishedRule";
+import { draftCopyNow, draftStorage } from "../../lib/create/draftAccount";
 import { writeLastPublishedRule } from "../../lib/create/lastPublishedRule";
 import { dominantColorFromImageUrl } from "../../lib/create/previewSurfaceColor";
 import {
@@ -504,8 +505,8 @@ describe("one draft open in two tabs", () => {
 
   describe("when the other tab ends the draft", () => {
     async function otherTabEnds(...keys: string[]) {
-      keys.forEach((key) => localStorage.removeItem(key));
-      await hearOf(...keys);
+      keys.forEach((key) => draftStorage.removeItem(key));
+      await hearOf(...keys.map((key) => key + draftCopyNow()));
     }
 
     it("a small change stores nothing, also before the last key is gone", async () => {
@@ -568,12 +569,13 @@ describe("one draft open in two tabs", () => {
         readStagedLogo.mockResolvedValue(LOGO_FILE);
         await openPage();
         await waitFor(() => expect(uploadLogo).toHaveBeenCalled());
+        expect(draftStorage.getItem(CREATE_FLOW_ANONYMOUS_KEY)).not.toBeNull();
         await otherTabEnds(
           CREATE_FLOW_ANONYMOUS_KEY,
           CREATE_FLOW_ANONYMOUS_REV_KEY,
         );
         await uploadEnds();
-        expect(localStorage.getItem(CREATE_FLOW_ANONYMOUS_KEY)).toBeNull();
+        expect(draftStorage.getItem(CREATE_FLOW_ANONYMOUS_KEY)).toBeNull();
       });
     });
   });

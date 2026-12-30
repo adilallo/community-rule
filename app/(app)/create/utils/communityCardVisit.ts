@@ -1,3 +1,9 @@
+import {
+  CARD_VISIT_KEY,
+  draftCopyNow,
+  draftSession,
+  type DraftCopy,
+} from "../../../../lib/create/draftAccount";
 import type { CommunityCardPart } from "../screens/review/CommunityCard";
 import type { CreateFlowState, CreateFlowStep } from "../types";
 
@@ -71,10 +77,9 @@ export interface CommunityCardVisit {
   before: Partial<CreateFlowState>;
 }
 
-const STORAGE_KEY = "create-flow-community-card-visit";
-
 /** `undefined` until this page load has read what an earlier one stored. */
 let current: CommunityCardVisit | null | undefined;
+let currentCopy: DraftCopy = "";
 let returnedPart: CommunityCardPart | null = null;
 
 /** Call as a pencil or chip is pressed, before any answer can change. */
@@ -83,6 +88,7 @@ export function startCommunityCardVisit(
   state: CreateFlowState,
   part: CommunityCardPart = FIRST_PART_BY_STEP[step],
 ): void {
+  currentCopy = draftCopyNow();
   current = {
     step,
     part,
@@ -95,7 +101,7 @@ export function startCommunityCardVisit(
 
 function storeCurrentVisit(): void {
   try {
-    window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify(current));
+    draftSession.setItem(CARD_VISIT_KEY, JSON.stringify(current));
   } catch {
     // Storage blocked or full: Back still works until the page reloads.
   }
@@ -113,11 +119,12 @@ export function addToCommunityCardVisitBefore(
 }
 
 export function readCommunityCardVisit(): CommunityCardVisit | null {
-  if (current !== undefined) return current;
+  if (current !== undefined && currentCopy === draftCopyNow()) return current;
+  currentCopy = draftCopyNow();
   current = null;
   try {
     const stored = JSON.parse(
-      window.sessionStorage.getItem(STORAGE_KEY) ?? "null",
+      draftSession.getItem(CARD_VISIT_KEY) ?? "null",
     ) as CommunityCardVisit | null;
     if (stored?.before && isCommunityCardStep(stored.step)) current = stored;
   } catch {
@@ -128,8 +135,9 @@ export function readCommunityCardVisit(): CommunityCardVisit | null {
 
 export function forgetCommunityCardVisit(): void {
   current = null;
+  currentCopy = draftCopyNow();
   try {
-    window.sessionStorage.removeItem(STORAGE_KEY);
+    draftSession.removeItem(CARD_VISIT_KEY);
   } catch {
     // Storage blocked: nothing was written either.
   }

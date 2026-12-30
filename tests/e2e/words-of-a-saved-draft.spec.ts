@@ -4,7 +4,7 @@ import communication from "../../messages/en/create/customRule/communication.jso
 import topNav from "../../messages/en/create/topNav.json";
 import loginCopy from "../../messages/en/pages/login.json";
 import profile from "../../messages/en/pages/profile.json";
-import { confirmLink, readLinkFor, serverLog } from "./helpers";
+import { confirmLink, putDraft, readLinkFor, serverLog } from "./helpers";
 
 /**
  * Words kept on a card stay in this browser while their draft goes on in an
@@ -58,10 +58,7 @@ async function logIn(page: Page, email: string) {
 
 /** On Profile, which writes no draft of its own over this one. */
 async function reviewNewDraft(page: Page, title: string) {
-  await page.evaluate(
-    (draft) => localStorage.setItem("create-flow-anonymous", draft),
-    JSON.stringify(draftNamed(title)),
-  );
+  await putDraft(page, draftNamed(title));
   await page.goto("/create/final-review", { waitUntil: "networkidle" });
   await settle(page);
   await expect(button(page, `Edit ${title}`)).toBeVisible();

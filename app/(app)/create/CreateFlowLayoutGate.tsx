@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { getNavAuthAccountId } from "../../../lib/server/navAuth";
 import CreateFlowLayoutClient from "./CreateFlowLayoutClient";
 
 /**
@@ -6,11 +7,18 @@ import CreateFlowLayoutClient from "./CreateFlowLayoutClient";
  * of a black `aria-busy` div while the client bundle hydrates. The provider
  * inside `CreateFlowLayoutClient` defers `localStorage` reads to a mount-once
  * effect so SSR + first client render align.
+ *
+ * Who is logged in goes along, so the stored draft of that account shows
+ * without waiting for the session check.
  */
-export default function CreateFlowLayoutGate({
+export default async function CreateFlowLayoutGate({
   children,
 }: {
   children: ReactNode;
 }) {
-  return <CreateFlowLayoutClient>{children}</CreateFlowLayoutClient>;
+  return (
+    <CreateFlowLayoutClient serverAccount={await getNavAuthAccountId()}>
+      {children}
+    </CreateFlowLayoutClient>
+  );
 }

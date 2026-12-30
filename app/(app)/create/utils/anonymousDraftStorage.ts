@@ -1,4 +1,13 @@
 import type { CreateFlowState } from "../types";
+import {
+  DRAFT_KEY,
+  draftCopyNow,
+  draftStorage,
+  followDraftCopy,
+  keepLastAccount,
+  withDraftCopy,
+  type DraftCopy,
+} from "../../../../lib/create/draftAccount";
 import { forgetFlushedCommunityAvatarUrl } from "../../../../lib/create/flushPendingCommunityAvatar";
 import { migrateLegacyCreateFlowState } from "../../../../lib/create/migrateLegacyCreateFlowState";
 import { clearPendingCommunityAvatarFile } from "../../../../lib/create/pendingCommunityAvatarUpload";
@@ -13,8 +22,11 @@ import {
 } from "../../../../lib/create/finishedAnswers";
 import { clearAccountDraftUnread } from "./unreadAccountDraft";
 
-/** Anonymous in-progress create flow (local only until magic-link transfer). */
-export const CREATE_FLOW_ANONYMOUS_KEY = "create-flow-anonymous" as const;
+/**
+ * The draft in this browser (local only until magic-link transfer). Every name
+ * here gets the ending of the copy it is in, see `draftAccount.ts`.
+ */
+export const CREATE_FLOW_ANONYMOUS_KEY = DRAFT_KEY;
 
 /**
  * Monotonic clock for `create-flow-anonymous` writes in this browser.
@@ -53,26 +65,39 @@ export const CREATE_FLOW_DRAFT_TAB_CONFLICT_EVENT =
 const LEGACY_LIVE_KEY = "create-flow-state";
 const LEGACY_DRAFT_KEY = "create-flow-draft";
 
-let lastSeenRev = 0;
+/** What this tab has seen, and in which copy. */
+let seen: {
+  copy: DraftCopy;
+  rev: number;
+  /**
+   * The step this tab stored last, or its own when it took in a draft. A step
+   * alone is stored only when the person moves here: two tabs on different
+   * steps would otherwise answer each other's writes forever.
+   */
+  step: CreateFlowState["currentStep"];
+} = { copy: "", rev: 0, step: undefined };
 
-/**
- * The step this tab stored last, or its own when it took in a draft. A step
- * alone is stored only when the person moves here: two tabs on different steps
- * would otherwise answer each other's writes forever.
- */
-let lastStoredStep: CreateFlowState["currentStep"];
+/** In another copy the same write means the draft was moved there. */
+function seenNow(): typeof seen {
+  const copy = draftCopyNow();
+  if (seen.copy !== copy) {
+    const isMoved = seen.rev > 0 && readStoredRev() === seen.rev;
+    seen = isMoved ? { ...seen, copy } : { copy, rev: 0, step: undefined };
+  }
+  return seen;
+}
 
 /** For a draft from the storage, before the page shows it on `step`. */
 export function setStepOfStoredDraft(
   step: CreateFlowState["currentStep"],
 ): void {
-  lastStoredStep = step;
+  seenNow().step = step;
 }
 
 function readStoredRev(): number {
   if (typeof window === "undefined") return 0;
   try {
-    const raw = window.localStorage.getItem(CREATE_FLOW_ANONYMOUS_REV_KEY);
+    const raw = draftStorage.getItem(CREATE_FLOW_ANONYMOUS_REV_KEY);
     if (!raw) return 0;
     const parsed = Number.parseInt(raw, 10);
     return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
@@ -97,9 +122,7 @@ function parseStoredState(raw: string | null): CreateFlowState {
 export function readAnonymousCreateFlowStateUntracked(): CreateFlowState {
   if (typeof window === "undefined") return {};
   try {
-    return parseStoredState(
-      window.localStorage.getItem(CREATE_FLOW_ANONYMOUS_KEY),
-    );
+    return parseStoredState(draftStorage.getItem(CREATE_FLOW_ANONYMOUS_KEY));
   } catch {
     return {};
   }
@@ -107,20 +130,21 @@ export function readAnonymousCreateFlowStateUntracked(): CreateFlowState {
 
 export function readAnonymousCreateFlowState(): CreateFlowState {
   const state = readAnonymousCreateFlowStateUntracked();
-  lastSeenRev = Math.max(lastSeenRev, readStoredRev());
+  const known = seenNow();
+  known.rev = Math.max(known.rev, readStoredRev());
   return state;
 }
 
 /** True when another tab has written a rev this tab has not adopted yet. */
 export function isStoredAnonymousDraftNewer(): boolean {
-  return readStoredRev() > lastSeenRev;
+  return readStoredRev() > seenNow().rev;
 }
 
 /** True when something is stored that no page can show. It may be a draft. */
 export function isStoredDraftUnreadable(): boolean {
   if (typeof window === "undefined") return false;
   try {
-    const raw = window.localStorage.getItem(CREATE_FLOW_ANONYMOUS_KEY);
+    const raw = draftStorage.getItem(CREATE_FLOW_ANONYMOUS_KEY);
     if (!raw) return false;
     try {
       migrateLegacyCreateFlowState(JSON.parse(raw));
@@ -138,9 +162,10 @@ export function isStoredDraftUnreadable(): boolean {
  * It takes out the draft before its rev, and this tab may look in between.
  */
 export function isStoredDraftTakenAway(): boolean {
+  const { rev } = seenNow();
   return (
-    lastSeenRev > 0 &&
-    readStoredRev() <= lastSeenRev &&
+    rev > 0 &&
+    readStoredRev() <= rev &&
     !createFlowStateHasProgress(readAnonymousCreateFlowStateUntracked())
   );
 }
@@ -160,6 +185,16 @@ export function isAnotherDraftStored(edit: CreateFlowState): boolean {
   );
 }
 
+/**
+ * Goes on with this tab's draft where a login in another tab has moved it.
+ * Call before the storage is compared with what this tab has seen.
+ */
+export function followMovedDraft(): void {
+  const { rev } = seenNow();
+  if (rev === 0) return;
+  followDraftCopy((copy) => withDraftCopy(copy, readStoredRev) === rev);
+}
+
 export type AnonymousDraftWriteResult =
   | { ok: true }
   | { ok: false; reason: "stale" | "emptier" };
@@ -169,6 +204,8 @@ export function writeAnonymousCreateFlowState(
   options?: { force?: boolean },
 ): AnonymousDraftWriteResult {
   if (typeof window === "undefined") return { ok: true };
+  followMovedDraft();
+  const known = seenNow();
   try {
     const current = readAnonymousCreateFlowStateUntracked();
     const storedRev = readStoredRev();
@@ -176,7 +213,7 @@ export function writeAnonymousCreateFlowState(
       createFlowStateHasProgress(current) &&
       sameCreateFlowDraftSnapshot(value, current)
     ) {
-      lastSeenRev = Math.max(lastSeenRev, storedRev);
+      known.rev = Math.max(known.rev, storedRev);
       const {
         previewSurfaceColor,
         serverDraftRevision,
@@ -187,13 +224,13 @@ export function writeAnonymousCreateFlowState(
         previewSurfaceColor,
         serverDraftRevision,
         lastFinish,
-        ...(currentStep !== lastStoredStep ? { currentStep } : {}),
+        ...(currentStep !== known.step ? { currentStep } : {}),
       }).filter(
         ([key, next]) => typeof next === "string" && next !== current[key],
       );
-      lastStoredStep = currentStep;
+      known.step = currentStep;
       if (changed.length > 0) {
-        window.localStorage.setItem(
+        draftStorage.setItem(
           CREATE_FLOW_ANONYMOUS_KEY,
           JSON.stringify({ ...current, ...Object.fromEntries(changed) }),
         );
@@ -208,7 +245,7 @@ export function writeAnonymousCreateFlowState(
         return { ok: false, reason: "emptier" };
       }
       if (
-        storedRev > lastSeenRev &&
+        storedRev > known.rev &&
         createFlowStateHasProgress(current) &&
         !sameCreateFlowDraftSnapshot(value, current)
       ) {
@@ -216,13 +253,11 @@ export function writeAnonymousCreateFlowState(
       }
     }
     const rev = Math.max(Date.now(), storedRev + 1);
-    window.localStorage.setItem(
-      CREATE_FLOW_ANONYMOUS_KEY,
-      JSON.stringify(value),
-    );
-    window.localStorage.setItem(CREATE_FLOW_ANONYMOUS_REV_KEY, String(rev));
-    lastSeenRev = rev;
-    lastStoredStep = value.currentStep;
+    draftStorage.setItem(CREATE_FLOW_ANONYMOUS_KEY, JSON.stringify(value));
+    draftStorage.setItem(CREATE_FLOW_ANONYMOUS_REV_KEY, String(rev));
+    known.rev = rev;
+    known.step = value.currentStep;
+    keepLastAccount();
     return { ok: true };
   } catch {
     return { ok: true };
@@ -235,17 +270,22 @@ export function clearAnonymousCreateFlowStorage(options?: {
   preservePendingAvatar?: boolean;
 }): void {
   if (typeof window === "undefined") return;
+  // Once the draft is out, a page that opened none would name another copy.
+  withDraftCopy(draftCopyNow(), () => clearCopy(options));
+}
+
+function clearCopy(options?: { preservePendingAvatar?: boolean }): void {
   clearAccountDraftUnread();
   try {
-    window.localStorage.removeItem(CREATE_FLOW_ANONYMOUS_KEY);
-    window.localStorage.removeItem(CREATE_FLOW_ANONYMOUS_REV_KEY);
-    window.localStorage.removeItem(CREATE_FLOW_TRANSFER_PENDING_KEY);
-    window.localStorage.removeItem(CREATE_FLOW_INVITES_PENDING_KEY);
+    draftStorage.removeItem(CREATE_FLOW_ANONYMOUS_KEY);
+    draftStorage.removeItem(CREATE_FLOW_ANONYMOUS_REV_KEY);
+    draftStorage.removeItem(CREATE_FLOW_TRANSFER_PENDING_KEY);
+    draftStorage.removeItem(CREATE_FLOW_INVITES_PENDING_KEY);
   } catch {
     // ignore
   }
-  lastSeenRev = 0;
-  lastStoredStep = undefined;
+  // Clearing a copy this tab does not show must not make it forget its own.
+  if (seen.copy === draftCopyNow()) seen = { ...seen, rev: 0, step: undefined };
   if (options?.preservePendingAvatar) return;
   // In this order, so a logo picked for the next draft is not taken out.
   void clearPendingCommunityAvatarFile();
@@ -255,7 +295,7 @@ export function clearAnonymousCreateFlowStorage(options?: {
 export function setTransferPendingFlag(saveId: string): void {
   if (typeof window === "undefined") return;
   try {
-    window.localStorage.setItem(CREATE_FLOW_TRANSFER_PENDING_KEY, saveId);
+    draftStorage.setItem(CREATE_FLOW_TRANSFER_PENDING_KEY, saveId);
   } catch {
     // ignore
   }
@@ -264,9 +304,7 @@ export function setTransferPendingFlag(saveId: string): void {
 export function hasTransferPendingFlag(): boolean {
   if (typeof window === "undefined") return false;
   try {
-    return Boolean(
-      window.localStorage.getItem(CREATE_FLOW_TRANSFER_PENDING_KEY),
-    );
+    return Boolean(draftStorage.getItem(CREATE_FLOW_TRANSFER_PENDING_KEY));
   } catch {
     return false;
   }
@@ -277,9 +315,7 @@ export function isPendingTransfer(saveId: string | null): boolean {
   // "1" is what browsers from before the id hold, and it names no request.
   if (typeof window === "undefined" || !saveId || saveId === "1") return false;
   try {
-    return (
-      window.localStorage.getItem(CREATE_FLOW_TRANSFER_PENDING_KEY) === saveId
-    );
+    return draftStorage.getItem(CREATE_FLOW_TRANSFER_PENDING_KEY) === saveId;
   } catch {
     return false;
   }
@@ -306,11 +342,9 @@ export function setInvitesPending(
   if (typeof window === "undefined") return;
   if (answersToInviteWith(pressed) !== answersToInviteWith(sent)) return;
   try {
-    const saveId = window.localStorage.getItem(
-      CREATE_FLOW_TRANSFER_PENDING_KEY,
-    );
+    const saveId = draftStorage.getItem(CREATE_FLOW_TRANSFER_PENDING_KEY);
     if (!saveId) return;
-    window.localStorage.setItem(
+    draftStorage.setItem(
       CREATE_FLOW_INVITES_PENDING_KEY,
       invitesMark(saveId, sent),
     );
@@ -331,7 +365,7 @@ export function areInvitesPending(
   if (!saveId || !isPendingTransfer(saveId)) return false;
   try {
     return (
-      window.localStorage.getItem(CREATE_FLOW_INVITES_PENDING_KEY) ===
+      draftStorage.getItem(CREATE_FLOW_INVITES_PENDING_KEY) ===
       invitesMark(saveId, answers)
     );
   } catch {
@@ -343,8 +377,8 @@ export function areInvitesPending(
 export function clearTransferPendingFlag(): void {
   if (typeof window === "undefined") return;
   try {
-    window.localStorage.removeItem(CREATE_FLOW_TRANSFER_PENDING_KEY);
-    window.localStorage.removeItem(CREATE_FLOW_INVITES_PENDING_KEY);
+    draftStorage.removeItem(CREATE_FLOW_TRANSFER_PENDING_KEY);
+    draftStorage.removeItem(CREATE_FLOW_INVITES_PENDING_KEY);
   } catch {
     // ignore
   }
@@ -352,8 +386,7 @@ export function clearTransferPendingFlag(): void {
 
 /** Test helper: this tab has not observed another tab’s write yet. */
 export function resetAnonymousDraftWriteTracking(): void {
-  lastSeenRev = 0;
-  lastStoredStep = undefined;
+  seen = { copy: "", rev: 0, step: undefined };
 }
 
 /** One-time cleanup of pre–anonymous-draft keys. */

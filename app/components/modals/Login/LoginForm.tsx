@@ -21,6 +21,7 @@ import {
   logout,
   requestMagicLink,
 } from "../../../../lib/create/api";
+import { draftGoesTo } from "../../../../lib/create/draftAccount";
 import { EMAIL_MAX_LEN } from "../../../../lib/create/isValidCreateFlowSaveEmail";
 import { loginLinkWaitMessage } from "../../../../lib/create/loginLinkWait";
 import { buildCreateFlowDraftPayload } from "../../../../lib/create/buildCreateFlowDraftPayload";
@@ -252,6 +253,7 @@ export default function LoginForm({
                 : {}),
             }
           : undefined;
+      const takesDraft = draftGoesTo(trimmed);
       const result = await requestMagicLink(trimmed, nextPath, draft);
       if (result.ok === false) {
         setSent(false);
@@ -274,14 +276,14 @@ export default function LoginForm({
         }
         return;
       }
-      if (shouldAttachDraft) {
+      if (shouldAttachDraft && takesDraft) {
         setTransferPendingFlag(saveId);
       }
       setEmail(trimmed);
       writeLastLoginEmail(trimmed);
       setLinkExpired(false);
       setSent(true);
-      onSent?.(trimmed, draft);
+      onSent?.(trimmed, takesDraft ? draft : undefined);
       startResendWait();
     } catch {
       setSent(false);

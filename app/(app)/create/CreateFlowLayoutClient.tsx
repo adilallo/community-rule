@@ -30,6 +30,10 @@ import {
   type ShowCompletedNotice,
 } from "./context/CompletedNoticeContext";
 import { useCreateFlowNavigation } from "./hooks/useCreateFlowNavigation";
+import {
+  ServerAccount,
+  useCreateFlowSession,
+} from "./hooks/useCreateFlowSession";
 import { useKeepPlaceOnLayoutSwitch } from "./hooks/useKeepPlaceOnLayoutSwitch";
 import { useCommunityCardStep } from "./hooks/useCommunityCardStep";
 import { useCommunityPlaceStep } from "./hooks/useCommunityPlaceStep";
@@ -82,11 +86,8 @@ import Button from "../../components/buttons/Button";
 import type { CreateFlowStep } from "./types";
 import { isValidCreateFlowSaveEmail } from "../../../lib/create/isValidCreateFlowSaveEmail";
 import { buildCreateFlowDraftPayload } from "../../../lib/create/buildCreateFlowDraftPayload";
-import {
-  fetchAuthSession,
-  requestMagicLink,
-  type PendingGuestRuleForClient,
-} from "../../../lib/create/api";
+import { requestMagicLink } from "../../../lib/create/api";
+import { draftGoesTo } from "../../../lib/create/draftAccount";
 import { safeInternalPath } from "../../../lib/safeInternalPath";
 import {
   CREATE_FLOW_DRAFT_TAB_CONFLICT_EVENT,
@@ -218,25 +219,20 @@ const NOT_FROM_ACCOUNT_DRAFT = {
 };
 const DRAFT_TOO_LONG = /must contain at most|too_big|String must contain/i;
 
-function CreateFlowSessionShell({ children }: { children: ReactNode }) {
-  const [sessionUser, setSessionUser] = useState<
-    { id: string; email: string } | null | undefined
-  >(undefined);
-  const [pendingGuestRules, setPendingGuestRules] = useState<
-    PendingGuestRuleForClient[]
-  >([]);
-
-  useEffect(() => {
-    let cancelled = false;
-    void fetchAuthSession().then(({ user, pendingGuestRules: pending }) => {
-      if (cancelled) return;
-      setSessionUser(user);
-      setPendingGuestRules(user ? (pending ?? []) : []);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+/** `serverAccount`: see `ServerAccount`. */
+export default function CreateFlowLayoutClient({
+  children,
+  serverAccount,
+}: {
+  children: ReactNode;
+  serverAccount?: string | null;
+}) {
+  const {
+    sessionUser,
+    pendingGuestRules,
+    clearPendingGuestRules,
+    isAskingAgain,
+  } = useCreateFlowSession();
 
   useFinishedRuleOwner(sessionUser?.id, pendingGuestRules.length > 0);
 
@@ -246,6 +242,8 @@ function CreateFlowSessionShell({ children }: { children: ReactNode }) {
   const enableLocalDraftMirroring = sessionResolved;
 
   return (
+    <>
+    <ServerAccount id={serverAccount} />
     <CreateFlowProvider enableLocalDraftMirroring={enableLocalDraftMirroring}>
       <CreateFlowDraftSaveBannerProvider>
         <CreateFlowContinueAttemptProvider>
@@ -260,13 +258,12 @@ function CreateFlowSessionShell({ children }: { children: ReactNode }) {
         <CreateFlowLayoutContent
           sessionUser={sessionUser}
           sessionResolved={sessionResolved}
+          isSessionLate={isAskingAgain}
           guestClaims={
             <PendingGuestClaimsPrompt
               rules={pendingGuestRules}
               userId={sessionUser?.id}
-              onResolved={() => {
-                setPendingGuestRules([]);
-              }}
+              onResolved={clearPendingGuestRules}
             />
           }
         >
@@ -280,6 +277,7 @@ function CreateFlowSessionShell({ children }: { children: ReactNode }) {
         </CreateFlowContinueAttemptProvider>
       </CreateFlowDraftSaveBannerProvider>
     </CreateFlowProvider>
+    </>
   );
 }
 
@@ -287,11 +285,13 @@ function CreateFlowLayoutContent({
   children,
   sessionUser,
   sessionResolved,
+  isSessionLate,
   guestClaims,
 }: {
   children: ReactNode;
   sessionUser: { id: string; email: string } | null | undefined;
   sessionResolved: boolean;
+  isSessionLate: boolean;
   guestClaims: ReactNode;
 }) {
   const { create } = useMessages();
@@ -846,6 +846,7 @@ function CreateFlowLayoutContent({
     rememberLoginEmail(email);
     const saveId = crypto.randomUUID();
     const logoAnswers = await settledLogoAnswers();
+    const takesDraft = draftGoesTo(email);
     const result = await requestMagicLink(
       email,
       safeInternalPath(withDraftSaveId(returnPath, saveId)),
@@ -859,7 +860,7 @@ function CreateFlowLayoutContent({
     );
     // The new link replaces the first one, which no longer works. Its return
     // would take the other tab's draft for the one that was sent.
-    if (result.ok && !latestRef.current.isBesideOtherDraft) {
+    if (result.ok && takesDraft && !latestRef.current.isBesideOtherDraft) {
       setTransferPendingFlag(saveId);
     }
     return result;
@@ -925,12 +926,18 @@ function CreateFlowLayoutContent({
     if (isKeptByPicture()) return false;
     const email = state.communitySaveEmail?.trim().toLowerCase() ?? "";
 
-    if (!hasTransferPendingFlag() || !isValidCreateFlowSaveEmail(email)) {
+    if (
+      !hasTransferPendingFlag() ||
+      !isValidCreateFlowSaveEmail(email) ||
+      !draftGoesTo(email)
+    ) {
       openLogin({
         variant: "saveProgress",
         nextPath: returnPath,
         onDismiss: leaveToHome,
-        onSent: (sentTo) => updateState({ communitySaveEmail: sentTo }),
+        onSent: (sentTo) => {
+          if (draftGoesTo(sentTo)) updateState({ communitySaveEmail: sentTo });
+        },
       });
       return false;
     }
@@ -1362,6 +1369,7 @@ function CreateFlowLayoutContent({
           communitySaveEmail: trimmed,
         });
       }
+      const takesDraft = draftGoesTo(trimmed);
       const result = await requestMagicLink(trimmed, nextPath, {
         ...draftPayload,
         communitySaveEmail: trimmed,
@@ -1370,7 +1378,9 @@ function CreateFlowLayoutContent({
         setCommunitySaveMagicLinkError(saveLinkErrorCopy(result));
         return;
       }
-      if (!latestRef.current.isBesideOtherDraft) setTransferPendingFlag(saveId);
+      if (takesDraft && !latestRef.current.isBesideOtherDraft) {
+        setTransferPendingFlag(saveId);
+      }
       updateState({ communitySaveEmail: trimmed });
       startSaveLinkMessage(trimmed);
       open("main", goToNextStep);
@@ -1823,6 +1833,15 @@ function CreateFlowLayoutContent({
           }`}
         >
           {guestClaims}
+          {isSessionLate && (
+            <CreateFlowToast
+              status="default"
+              title={create.draftHydration.loadingSavedProgress}
+              hasBodyText={false}
+              hasLeadingIcon={false}
+              hasTrailingIcon={false}
+            />
+          )}
           <Suspense fallback={null}>
             <PostLoginDraftTransfer
               sessionUser={sessionUser}
@@ -2249,12 +2268,4 @@ function CreateFlowLayoutContent({
       )}
     </div>
   );
-}
-
-export default function CreateFlowLayoutClient({
-  children,
-}: {
-  children: ReactNode;
-}) {
-  return <CreateFlowSessionShell>{children}</CreateFlowSessionShell>;
 }

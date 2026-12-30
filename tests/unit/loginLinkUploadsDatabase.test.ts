@@ -76,13 +76,19 @@ describe.skipIf(databaseUrl === "")("Logos on a login link on Postgres", () => {
   let phone: Browser;
   let stranger: Browser;
 
-  function request(method: string, url: string, body?: unknown) {
+  function request(
+    method: string,
+    url: string,
+    body?: unknown,
+    headers: Record<string, string> = {},
+  ) {
     requests += 1;
     return new NextRequest(`https://x.test${url}`, {
       method,
       headers: {
         "content-type": "application/json",
         "x-forwarded-for": `10.8.${requests >> 8}.${requests & 255}`,
+        ...headers,
       },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     });
@@ -135,14 +141,16 @@ describe.skipIf(databaseUrl === "")("Logos on a login link on Postgres", () => {
     browser: Browser,
     draft: Record<string, unknown>,
     address = email,
+    headers: Record<string, string> = {},
   ) {
     jar = browser;
     const response = await ASK_FOR_LINK(
-      request("POST", "/api/auth/magic-link/request", {
-        email: address,
-        next: "/create/review?syncDraft=1",
-        draft,
-      }),
+      request(
+        "POST",
+        "/api/auth/magic-link/request",
+        { email: address, next: "/create/review?syncDraft=1", draft },
+        headers,
+      ),
       undefined,
     );
     expect(response.status).toBe(200);
@@ -232,6 +240,27 @@ describe.skipIf(databaseUrl === "")("Logos on a login link on Postgres", () => {
     expect(await opens(phone, logo)).toBe(200);
     expect(await opens(stranger, logo)).toBe(404);
     expect(await opens(laptop, logo)).toBe(404);
+  });
+
+  it("goes with an account's draft to that account's address only", async () => {
+    const owner = await prisma.user.create({ data: { email } });
+    const shown = { "X-Shown-Account": owner.id };
+    const other = `other-${mark}@example.org`;
+    const logo = await guestLogo(laptop);
+    const linkFor = (address: string) =>
+      prisma.magicLinkToken.findFirstOrThrow({ where: { email: address } });
+
+    await askForLink(laptop, draftWith(logo), other, shown);
+    expect(await linkFor(other)).toMatchObject({
+      draftPayload: null,
+      draftUploadIds: [],
+    });
+
+    await askForLink(laptop, draftWith(logo), email, shown);
+    expect(await linkFor(email)).toMatchObject({
+      draftPayload: draftWith(logo),
+      draftUploadIds: [logo],
+    });
   });
 
   it("follows the finished Rule and closes to everyone who cannot read it", async () => {
