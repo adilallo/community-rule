@@ -1,4 +1,5 @@
 import { expect, test, type Locator } from "@playwright/test";
+import kit from "../../messages/en/pages/kit.json";
 import terms from "../../messages/en/pages/terms.json";
 
 const STORIES = [
@@ -152,6 +153,37 @@ for (const width of [390, 768, 1024, 1280, 1440]) {
           .soft(text!.width, path)
           .toBeCloseTo(width < 640 ? width - 40 : 560, 0);
       }
+    }
+  });
+}
+
+/** Where the column of a document page starts, and how wide it is. */
+const COLUMNS: Record<number, [number, number]> = {
+  390: [20, 350],
+  640: [32, 576],
+  768: [96, 576],
+  900: [162, 576],
+  1023: [223.5, 576],
+  1024: [132, 760],
+  1280: [260, 760],
+  1440: [286.7, 866.7],
+};
+for (const [width, [x, wide]] of Object.entries(COLUMNS)) {
+  test(`the document pages keep their column at ${width}`, async ({ page }) => {
+    await page.setViewportSize({ width: Number(width), height: 900 });
+    for (const path of DOCUMENTS.filter((path) => path !== "/site-map")) {
+      const response = await page.goto(path);
+      if (response?.status() === 404) continue;
+      const main = page.getByRole("main");
+      const text = await main.locator("article p").first().boundingBox();
+      expect.soft(text!.x, path).toBeCloseTo(x, 0);
+      if (path !== "/kit") continue;
+      const card = await main
+        .getByText(kit.closing.text, { exact: true })
+        .locator("xpath=..")
+        .boundingBox();
+      expect.soft(card!.x, "the closing card").toBeCloseTo(x, 0);
+      expect.soft(card!.width, "the closing card").toBeCloseTo(wide, 0);
     }
   });
 }

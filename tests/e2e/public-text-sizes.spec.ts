@@ -224,10 +224,46 @@ for (const width of [390, 768, 1024, 1280]) {
         baseline(foot.getByText(label, { exact: true })),
       ),
     );
-    const apart = width < 1024 ? 36 : 52;
+    const apart = width < 1024 ? 40 : 52;
     // The three icons differ in height by a pixel.
     expect(Math.abs(second! - first! - apart)).toBeLessThanOrEqual(1);
     expect(Math.abs(third! - second! - apart)).toBeLessThanOrEqual(1);
+
+    const links = foot
+      .getByRole("link", { name: footer.legal.siteMap, exact: true })
+      .locator("xpath=..");
+    const { rows, between } = await links.evaluate((row) => {
+      const boxes = [...row.children].map((link) =>
+        link.getBoundingClientRect(),
+      );
+      return {
+        rows: new Set(boxes.map(({ top }) => Math.round(top))).size,
+        between: boxes[1]!.left - boxes[0]!.right,
+      };
+    });
+    const row = 24 * (2 * rows - 1);
+    const licenseAbove = width < 640 ? 20 + 32 : width < 1024 ? 20 + 12 : 0;
+    const legal = await links.locator("xpath=..").boundingBox();
+    expect(legal!.height).toBeCloseTo(licenseAbove + row, 0);
+    if (width >= 640) {
+      expect(rows).toBe(1);
+      expect(between).toBeCloseTo(width < 1024 ? 24 : 32, 0);
+    }
+  });
+
+  test(`the title of Templates starts below the header at ${width}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/templates");
+    const header = (await page.getByRole("banner").boundingBox())!;
+    const title = (await page
+      .getByRole("heading", { level: 1 })
+      .boundingBox())!;
+    expect(title.y - header.y - header.height).toBeCloseTo(
+      width < 1024 ? 20 : 12,
+      0,
+    );
   });
 }
 

@@ -42,7 +42,9 @@ const Footer = memo(({
 
   const primaryLinkClass = `inline-flex w-fit max-w-full shrink-0 whitespace-nowrap self-start md:ml-auto md:self-end text-left md:text-right md:justify-end text-[var(--color-content-default-primary)] text-medium-label ${linkFocusClass} p-3 -m-3 cursor-pointer md:p-2 md:-m-2`;
 
-  const legalLinkClass = `inline-flex w-fit max-w-full whitespace-nowrap text-[var(--color-content-default-primary)] text-small-paragraph ${linkFocusClass} p-2 -m-2 cursor-pointer md:px-0 md:py-1 md:mx-0`;
+  const legalLinkClass = `inline-flex w-fit max-w-full whitespace-nowrap text-[var(--color-content-default-primary)] text-small-paragraph ${linkFocusClass} p-2 -mx-2 -my-1.5 cursor-pointer md:px-0 md:py-1 md:mx-0 md:-my-0.5`;
+
+  const socialLinkClass = `group inline-flex w-fit max-w-full items-center gap-[var(--space-150)] ${linkFocusClass} p-2 -mx-2 -my-1.5 lg:-my-2 cursor-pointer`;
 
   // Schema markup for organization information
   const schemaData = {
@@ -114,7 +116,7 @@ const Footer = memo(({
                 >
                   <a
                     href={t("social.bluesky.url")}
-                    className={`group inline-flex w-fit max-w-full items-center gap-[var(--space-150)] ${linkFocusClass} p-2 -m-2 cursor-pointer`}
+                    className={socialLinkClass}
                     aria-label={t("social.bluesky.ariaLabel")}
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element -- social logo */}
@@ -129,7 +131,7 @@ const Footer = memo(({
                   </a>
                   <a
                     href={t("social.gitea.url")}
-                    className={`group inline-flex w-fit max-w-full items-center gap-[var(--space-150)] ${linkFocusClass} p-2 -m-2 cursor-pointer`}
+                    className={socialLinkClass}
                     aria-label={t("social.gitea.ariaLabel")}
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element -- social icon */}
@@ -144,7 +146,7 @@ const Footer = memo(({
                   </a>
                   <a
                     href={t("social.mastodon.url")}
-                    className={`group inline-flex w-fit max-w-full items-center gap-[var(--space-150)] ${linkFocusClass} p-2 -m-2 cursor-pointer`}
+                    className={socialLinkClass}
                     aria-label={t("social.mastodon.ariaLabel")}
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element -- social icon */}
@@ -217,11 +219,10 @@ const Footer = memo(({
             </p>
             <div
               className="flex w-full min-w-0 flex-wrap items-baseline
-              gap-x-[var(--space-600)] gap-y-[28px]
+              gap-[var(--space-600)]
               text-small-paragraph
               text-[var(--color-content-default-primary)]
-              md:gap-x-[var(--space-800)] md:gap-y-0
-              lg:w-auto lg:justify-end"
+              lg:w-auto lg:justify-end lg:gap-x-[var(--space-800)]"
             >
               {enabledPages.privacy ? (
                 <Link href={t("legal.privacyPolicyHref")} className={legalLinkClass}>
