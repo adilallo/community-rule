@@ -66,13 +66,15 @@ export function InviteRulePreview({ className = "" }: { className?: string }) {
           </p>
         </div>
         {description ? (
-          <p className="line-clamp-2 max-w-[490px] break-words text-small-paragraph">
+          <p className="line-clamp-2 max-w-[490px] break-words text-small-paragraph text-[color:var(--color-content-invert-tertiary)]">
             {description}
           </p>
         ) : null}
         {section ? (
           <div className="flex w-full flex-col gap-[var(--space-300)] border-l border-[var(--color-content-invert-primary)] pl-[var(--space-300)] [mask-image:linear-gradient(to_top,rgb(0_0_0/28%),#000_52px)]">
-            <p className="text-small-label">{section.categoryName}</p>
+            <p className="text-medium-label text-[color:var(--color-content-invert-secondary)]">
+              {section.categoryName}
+            </p>
             {section.entries.slice(0, MAX_ENTRIES).map((entry, index) => {
               const text =
                 entry.body.trim() ||
@@ -86,7 +88,7 @@ export function InviteRulePreview({ className = "" }: { className?: string }) {
                     index > 0 ? "max-md:hidden" : ""
                   }`}
                 >
-                  <p className="break-words text-medium-label">{entry.title}</p>
+                  <p className="break-words text-small-label">{entry.title}</p>
                   {text ? (
                     <p className="line-clamp-2 break-words text-small-paragraph">
                       {text}

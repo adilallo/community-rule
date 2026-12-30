@@ -32,7 +32,7 @@ describe("Create flow setup-questions page", () => {
     render(<SetupQuestionsScreen />);
 
     expect(
-      screen.getByRole("heading", { name: copy.title }),
+      screen.getByRole("heading", { name: copy.title.replace("\u00a0", " ") }),
     ).toBeInTheDocument();
     expect(screen.getByText(copy.description)).toBeInTheDocument();
 

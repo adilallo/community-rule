@@ -3,15 +3,25 @@ import hero from "../../messages/en/components/heroBanner.json";
 import home from "../../messages/en/pages/home.json";
 
 for (const width of [390, 640, 1024, 1280]) {
-  test(`the team's Rule on Home has its parts' names at one size at ${width}`, async ({
+  test(`the team's Rule on Home has its parts as drawn at ${width}`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/");
     const name = page.getByRole("article").getByText("Values", { exact: true });
-    await expect(name).toHaveCSS("font-size", "20px");
-    await expect(name).toHaveCSS("line-height", "28px");
-    await expect(name).toHaveCSS("font-weight", "700");
+    const [size, line, weight] =
+      width < 640 ? ["16px", "20px", "500"] : ["20px", "28px", "700"];
+    await expect(name).toHaveCSS("font-size", size);
+    await expect(name).toHaveCSS("line-height", line);
+    await expect(name).toHaveCSS("font-weight", weight);
+    const toNext = await name.evaluate((el) => {
+      const part = el.parentElement!;
+      return (
+        part.nextElementSibling!.getBoundingClientRect().top -
+        part.getBoundingClientRect().bottom
+      );
+    });
+    expect(toNext).toBeCloseTo(32, 0);
   });
 }
 

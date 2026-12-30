@@ -227,7 +227,7 @@ function MultiSelectView({
         <p
           className={`-mt-[2px] flex w-full gap-[var(--space-100)] text-x-small-label ${
             isInverse
-              ? "text-[color:var(--color-content-invert-primary)]"
+              ? `text-[color:var(--color-content-invert-primary)] ${flag ? "" : "opacity-70"}`
               : flag
                 ? "text-[color:var(--color-content-default-primary)]"
                 : "text-[color:var(--color-content-default-tertiary)]"
@@ -239,8 +239,8 @@ function MultiSelectView({
           <span className="min-w-0 wrap-break-word">{rowUnderChips}</span>
         </p>
       ) : null}
-      {errorLine === "kept" ? (
-        <div className={`min-h-[1lh] w-full ${chipLabelClass}`}>{error}</div>
+      {errorLine === "row" ? (
+        error
       ) : error ? (
         // No height, and no gap above it: what is under the options would move.
         <div

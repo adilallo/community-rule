@@ -73,7 +73,7 @@ export function SelectionView({
           disabled ? "cursor-not-allowed" : "cursor-pointer"
         }`}
       >
-        <div className="flex w-full min-w-0 items-start gap-[var(--space-300)]">
+        <div className="flex min-h-[var(--card-name-row,0px)] w-full min-w-0 items-start gap-[var(--space-300)]">
           <span
             key={label}
             className={`min-w-0 flex-1 break-words text-medium-label text-[color:var(--color-content-invert-secondary)] ${fadeOf("label")}`}
@@ -82,7 +82,7 @@ export function SelectionView({
           </span>
           {/* As wide as the Recommended tag with or without one, so a pick
               never wraps the title again. */}
-          <span className="flex min-w-[90px] shrink-0 justify-end">
+          <span className="flex min-w-[90px] shrink-0 justify-end pt-[var(--space-100)]">
             {selected ? (
               <Tag variant="selected" className={fadeOf("selected")} />
             ) : isRecommended ? (
@@ -95,7 +95,7 @@ export function SelectionView({
         {supportText ? (
           <span
             key={supportText}
-            className={`break-words text-small-paragraph text-[color:var(--color-content-invert-tertiary)] ${fadeOf("supportText")}`}
+            className={`max-w-[var(--card-measure,none)] break-words text-small-paragraph text-[color:var(--color-content-invert-tertiary)] ${fadeOf("supportText")}`}
           >
             {supportText}
           </span>

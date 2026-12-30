@@ -38,9 +38,8 @@ export default {
     },
     errorLine: {
       control: "select",
-      options: ["kept", "below"],
-      description:
-        "A line that is always free, or over what is under the chips",
+      options: ["row", "below"],
+      description: "On a line of its own, or over what is under the chips",
     },
     hasAddButton: {
       control: "boolean",
