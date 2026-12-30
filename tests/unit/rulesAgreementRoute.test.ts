@@ -81,7 +81,7 @@ describe("PATCH /api/rules/[id]/agreement", () => {
     expect(res.status).toBe(200);
     expect(updateMock).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { id: "r1" },
+        where: { id: "r1", deletingSince: null },
         data: expect.objectContaining({
           agreementRecordedAt: null,
           agreementDate: null,

@@ -88,10 +88,23 @@ shared database.** Use the pre-release command to give them a fresh one.
 - `tests/unit/seedPilotRulesDatabase.test.ts` and
   `tests/unit/seedTeamRuleDatabase.test.ts` rewrite and delete Rules with
   a pilot’s name or the team Rule’s name. Each uses two connections to
-  verify that the seed leaves a Rule alone if someone claims it between
-  the read and the write.
+  verify that the seed leaves a Rule alone if someone claims or deletes it
+  between the read and the write.
 - `storedWordsDatabase` saves, copies and exports a Rule people agreed to.
   It checks that an older Rule keeps its printed words and its date.
+- `ruleDeletionDatabase` checks that nobody who was invited loses access
+  before their PDF is mailed, also when mail is down or the server stops
+  halfway.
+- `onePdfAtATimeDatabase` runs processes that make a PDF at the same time and
+  stops one of them. It ends one database connection of its own and changes no
+  rows. It requires a loopback host, an explicit port and a matching database
+  name, and refuses port 5432.
+- `deletedRuleSenderDatabase` checks which of those PDFs go out first, how many
+  an hour, and that two runs never mail at the same time. `followUpJobDatabase`
+  builds the hourly job with the command in the Dockerfile and runs it against
+  a mail server inside the test. Both empty the `DeletedRuleCopy` and `JobLease`
+  tables and delete every Rule that is being deleted. Both require a loopback
+  host, an explicit port and a matching database name, and refuse port 5432.
 - `placesDatabase` checks that a load that fails leaves the old place list
   in use. It empties the `Place` table and matches the typed place of every
   Rule. It requires a loopback host, an explicit port and a matching

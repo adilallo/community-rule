@@ -87,17 +87,19 @@ describe.skipIf(databaseUrl === "")("Places on Postgres", () => {
   it("matches a finished Rule's typed place once and touches nothing else", async () => {
     await savePlaceList(prisma, LIST);
     const before = new Date("2026-01-02T03:04:05.000Z");
-    const add = (communityLocation: string) =>
+    const add = (communityLocation: string, deletingSince?: Date) =>
       prisma.publishedRule.create({
         data: {
           title: "Fern Street Pantry",
           document: { communityLocation },
           communityLocation,
+          deletingSince,
           updatedAt: before,
         },
       });
     const one = await add("fernhill, CO");
     const several = await add("Fernhill");
+    const beingDeleted = await add("Fernhill, CO", before);
     const read = (id: string) =>
       prisma.publishedRule.findUniqueOrThrow({ where: { id } });
     try {
@@ -121,6 +123,7 @@ describe.skipIf(databaseUrl === "")("Places on Postgres", () => {
       });
       expect(savedRulePlace(matched)?.id).toBe(FERNHILL.id);
       expect(await read(several.id)).toEqual(several);
+      expect(await read(beingDeleted.id)).toEqual(beingDeleted);
 
       const again = await matchAndWrite();
       expect(again.written).toBe(0);
@@ -128,7 +131,7 @@ describe.skipIf(databaseUrl === "")("Places on Postgres", () => {
     } finally {
       await onThrowawayDatabase(prisma, databaseUrl, (tx) =>
         tx.publishedRule.deleteMany({
-          where: { id: { in: [one.id, several.id] } },
+          where: { id: { in: [one.id, several.id, beingDeleted.id] } },
         }),
       );
     }

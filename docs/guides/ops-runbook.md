@@ -152,7 +152,8 @@ runs the team and [pilot Rule writers](../../prisma/seed/pilotRules.ts).
 The pilot writer matches title aliases on Rules without an account owner.
 It skips a guest Rule that a browser can still claim, but those matches can
 include an older guest Rule stored without a claim. It can replace content, feature a
-Rule or make other featured matches private.
+Rule or make other featured matches private. It never writes a Rule that is
+being deleted.
 
 **Hold the first seed and every rerun** until the operator explicitly
 authorizes that run, verifies a current backup and completes the
@@ -163,7 +164,8 @@ before proceeding. Missing recommendations alone do not justify a rerun.
 After the backup and before the seed, have the operator look for Rules the
 pilot writer could mistake for a pilot's. These have no owner (`userId` is
 empty), no claim (`claimTokenHash` is empty), are not marked as seeded
-(`seeded` is false) and carry one of the pilots' present or former names:
+(`seeded` is false), are not being deleted (`deletingSince` is empty) and
+carry one of the pilots' present or former names:
 
 - Mutual Aid Colorado
 - Boulder Food Not Bombs, Food Not Bombs Boulder
@@ -176,10 +178,15 @@ Also record every Rule under these five names, whoever owns it. This query
 only reads. It shows yes or no for the owner and the claim, never an email
 address or a token hash. Keep the result in private operator records.
 
+The query needs the migration `20261225120000_deleted_rule_copies`, which comes
+with this version. Run it after the deploy and before the seed. On an older
+version it fails because `deletingSince` does not exist yet.
+
 ```sql
 SELECT id, title,
        "userId" IS NOT NULL AS has_owner,
        "claimTokenHash" IS NOT NULL AS has_claim,
+       "deletingSince" IS NOT NULL AS is_deleting,
        seeded, visibility, "createdAt", "updatedAt"
 FROM "PublishedRule"
 WHERE title IN (
@@ -189,6 +196,11 @@ WHERE title IN (
 )
 ORDER BY title, "createdAt";
 ```
+
+A Rule with `is_deleting` true was deleted by its owner and stays only until
+the people they invited have their PDF ([§9.1](#91-unused-links-and-sessions)).
+It has no owner and no claim either, and can be `seeded`, but it is not one of
+the Rules to look for above and the seed may not write it.
 
 After approval, the staging seed command reads bundled data from `/app/seed-data/`.
 
@@ -204,14 +216,26 @@ a group has only one.
 The check that counts is the database. Run the query above again and compare
 it with the first result. The seed prints titles and no ids, so go by these fields:
 
-- Each pilot group has exactly one Rule that is `seeded` and
-  `public_and_featured`. It carries the group's present name and has no owner
-  and no claim. If the first result had Rules for this group that the seed may
-  write (no owner, and either seeded or without a claim), its id is one of
-  theirs. Otherwise it is new.
+- Leaving out every Rule with `is_deleting` true, each pilot group has exactly
+  one Rule that is `seeded` and `public_and_featured`. It carries the group's
+  present name and has no owner and no claim. If the first result had Rules for
+  this group that the seed may write (no owner, not being deleted, and either
+  seeded or without a claim), its id is one of theirs. Otherwise it is new.
 - No other Rule under the group's names is `public_and_featured`.
 - Every Rule that had an owner, or had a claim and was not seeded, is
   unchanged, `updatedAt` included.
+- Every Rule that had `is_deleting` true still has it, is still `private` and
+  has the same `updatedAt`.
+
+People can delete Rules between the two queries. The seed never deletes a Rule
+or starts a deletion, so these two differences do not count as a failed check:
+
+- A Rule that was being deleted is gone. Nobody was waiting for its PDF any
+  more, so the app or the hourly job removed it.
+- A Rule that had an owner is gone, or now has `is_deleting` true. Its owner
+  deleted it or their account. It is gone if nobody was waiting for a PDF.
+  Otherwise it is `private` without an owner or a claim, and deleting it did
+  not change `updatedAt`.
 
 If a group is listed twice or any of these checks fails, stop and ask. Someone
 may have claimed the old Rule before the seed ran, so the seed left it alone and
@@ -319,6 +343,10 @@ at last good deploy).
 - If the bad release broke because of a **destructive or incompatible**
   migration, do **not** reset production. Restore from a Cloudron backup
   (§5) or fix forward with a corrective migration.
+- Do not roll back past `20261225120000_deleted_rule_copies` while deleted
+  Rules are waiting (§9.1). An older image does not know they are waiting, and
+  its daily cleanup deletes them as old guest Rules, before everyone has their
+  PDF. Count them first, and roll back only at 0.
 
 **Never** `prisma migrate reset` on staging or production.
 
@@ -474,6 +502,7 @@ cloudron env set --app <app> ENABLE_TERMS=true TERMS_LIVE_DATE=2027-02-18
 | Image pull error on update | Private repo, wrong tag, or amd64 manifest missing | Confirm repo is public; verify pull with `--platform linux/amd64` (§3.1) |
 | Health returns `not_configured` or `error` | Missing configuration or failed query | Stop and use the [health check](#health-check). |
 | Container crash on start | Migration failure | App logs around `prisma migrate deploy`; fix forward with new migration |
+| Log line “People wait for the PDF of a deleted Rule” | Mail is down or refused, or a PDF cannot be made | Look up its `kinds` in §9.1. Most end by themselves. |
 | Magic link not sent | Mail addon, `SMTP_FROM`, or SES DNS | Cloudron mail logs (`CLOUDRON_MAIL_SMTP_*`); inbox/spam; SPF/DKIM for SES (§8.1) |
 | Upload `server_misconfigured` | `UPLOAD_ROOT` unset | `cloudron env set --app <app> UPLOAD_ROOT=/app/data/uploads` |
 | `/api/ops/rule-counts` is 404 | Neither `RULE_ADMIN_EMAILS` nor `OPS_PRUNE_TOKEN` is set | Set at least one. Strangers then get 401; a named admin or the bearer token gets 200. |
@@ -513,9 +542,10 @@ Periods the privacy policy states. Source of truth:
 `node /app/prune-expired.bundle.cjs` (the production bundle of
 [`scripts/prune-sessions.ts`](../../scripts/prune-sessions.ts)) and
 deletes expired sessions, unused login / save-progress / email-change
-tokens and the drafts they carry, and workshop inquiries older than 12
-months. It leaves invitation token hashes in place: an expired link cannot
-be used to join, and that hash is how the person requests a new link.
+tokens and the drafts they carry, workshop inquiries older than 12
+months, and PDFs of deleted Rules once the link in their last email has
+ended. It leaves invitation token hashes in place: an expired link cannot be used
+to join, and that hash is how the person requests a new link.
 
 It also deletes guest Rules nobody claimed within 30 days, uploads that
 nothing uses after one day, and replaced logos after 30 days, each with
@@ -643,6 +673,69 @@ gets PDF and RULE.md links. The job marks the Rule before sending and tries
 to clear the mark on failure. A mark alone does not prove delivery. A Rule
 saved during the run waits for the next one. The mail leads with inviting
 members when nobody was invited, and with the PDF otherwise.
+
+Before that mail, the same run finishes deleted Rules, whatever
+`RULE_FOLLOW_UP_ENABLED` says. When someone deletes a
+finished Rule, or their account, everyone they invited first gets an email with
+a PDF of it. Each person can read the Rule until the mail server has accepted
+their email, and the Rule itself is deleted after the last one. Its owner
+already sees it as deleted. This normally takes seconds and does not wait for
+the job. After an account is deleted the app makes up to 3 of its PDFs, and the
+job makes the rest.
+
+The list is read again right before each email, so someone who changed their
+account's address gets it at the new one, at the next run at the latest, and
+someone who deleted their account gets none. If the address changes while that
+very email is being sent, the old mailbox gets the PDF and the new one does too.
+
+The link in each email ends 30 days after that email. The stored PDF stays
+until the last of these links has ended and nobody waits any more, and goes
+with the next daily run.
+
+Only one run goes on at a time, in the app or in the job. A run that is killed
+blocks the next one for up to 15 minutes. The app and the job together send at
+most **200 of these emails an hour**, because login emails use the same mail
+server. One run of the job makes at most 50 PDFs and starts nothing new after
+12 minutes. What is left waits for the next run. If your mail server allows
+fewer emails, lower `DELETED_RULE_MAILS_PER_HOUR` in
+[`lib/server/deletedRuleSender.ts`](../../lib/server/deletedRuleSender.ts).
+Before its first email a run connects to the mail server and logs in. If that
+fails, it mails nobody and counts no try, but still makes the PDFs. A run with
+nobody to mail does not connect. If the connection drops before the mail server
+accepts an email, the run tries to reconnect once and resend that email. If it
+cannot reconnect or loses the connection again during the same run, it sends no
+more PDF emails until the next run.
+
+While anyone waits, each run logs one line, “People wait for the PDF of a
+deleted Rule”. It says how many Rules and people wait, since when the oldest
+one does, and the same for each kind, with Rule ids and never an address or a
+name. The line is an error, and the job ends with exit code 1, when a run found
+mail down, three Rules in a row failed, a PDF failed twice, or somebody has
+waited longer than a day for another reason than a refused address. The line and
+the exit code are set before the print follow-up starts.
+
+| Kind | What it means | What to do |
+| ---- | ------------- | ---------- |
+| `notTriedYet` | Their turn has not come, or mail is down | If `stopped` is `mailDown`, fix mail (§8). The next run goes on by itself, with no last date. |
+| `refused` | The mail server says the address does not exist | Nothing. It is tried less and less often, down to once a day. After 30 days of refusals of the same address that person loses access without a copy, and the line lists the Rule in `gaveUpRuleIds`. |
+| `mailFailing` | The mail server does not take this one email | Look for the Rule id in the log, where the server's answer code is. 552 means the email is larger than the server allows: raise its limit. Tried again once a day, with no last date. |
+| `unanswered` | The connection broke after the email was handed over, so it may have arrived | If it keeps coming back, look at the connection to the mail server. Tried again after 1, 2, 4 and then every 7 days, so somebody may get the email twice. |
+| `pdfFailing` | The PDF cannot be made | Needs a developer: the log has the error next to the Rule id. The invited people can still read the Rule. Tried again once a day, with no last date. |
+
+Do not go back to an older version of the app while Rules wait. It does not know
+that they are deleted.
+
+To count them without sending anything:
+
+```bash
+cloudron exec --app staging.communityrule.info -- node -e '
+  const { PrismaClient } = require("@prisma/client");
+  const db = new PrismaClient();
+  db.publishedRule
+    .count({ where: { deletingSince: { not: null } } })
+    .then((n) => console.log("Rules waiting:", n))
+    .finally(() => db.$disconnect());'
+```
 
 Manual run:
 

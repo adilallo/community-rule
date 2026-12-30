@@ -110,7 +110,7 @@ async function currentLabels(ids: number[]): Promise<Map<number, string>> {
 export async function loadRuleLaunchCounts(): Promise<RuleLaunchCounts> {
   const [rules, blankRules] = await Promise.all([
     prisma.publishedRule.findMany({
-      where: { seeded: false, uneditedCopy: false },
+      where: { seeded: false, uneditedCopy: false, deletingSince: null },
       select: {
         id: true,
         userId: true,
@@ -123,6 +123,7 @@ export async function loadRuleLaunchCounts(): Promise<RuleLaunchCounts> {
       where: {
         seeded: false,
         uneditedCopy: false,
+        deletingSince: null,
         orgType: null,
         communityLocation: null,
       },

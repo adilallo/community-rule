@@ -14,8 +14,11 @@ const databaseUrl = process.env.TEST_DATABASE_URL?.trim() ?? "";
 const getSessionUserMock = vi.fn();
 const sendInviteMock = vi.fn();
 const sendSaveLinkMock = vi.fn();
+const sendCopyMock = vi.fn();
 /** Counts nobody waits for, so a test can. */
 const pending = vi.hoisted(() => [] as Promise<void>[]);
+/** Holds a first invitation's count back, as a slow database would. */
+const beforeCountMock = vi.hoisted(() => vi.fn());
 
 vi.mock("../../lib/server/db", async () => {
   const { PrismaClient } = await import("@prisma/client");
@@ -43,7 +46,9 @@ vi.mock("../../lib/server/weeklyCounts", async (original) => {
   return {
     ...real,
     countFirstInvite: (id: string) => {
-      const counted = real.countFirstInvite(id);
+      const counted = Promise.resolve(beforeCountMock(id)).then(() =>
+        real.countFirstInvite(id),
+      );
       pending.push(counted);
       return counted;
     },
@@ -59,6 +64,8 @@ vi.mock("../../lib/server/mail", () => ({
     sendInviteMock(...args),
   sendMagicLinkEmail: async () => {},
   sendSaveProgressEmail: (...args: unknown[]) => sendSaveLinkMock(...args),
+  checkDeletedRuleMailServer: async () => {},
+  sendDeletedRuleEmail: (...args: unknown[]) => sendCopyMock(...args),
 }));
 
 vi.mock("next/headers", () => {
@@ -80,6 +87,7 @@ import { DELETE as REMOVE } from "../../app/api/rules/[id]/stakeholders/[stakeho
 import { POST as INVITE } from "../../app/api/rules/[id]/stakeholders/route";
 import { logger } from "../../lib/logger";
 import { prisma } from "../../lib/server/db";
+import { deleteFinishedRule } from "../../lib/server/ruleDeletion";
 import {
   countFinishedRule,
   countStartedRule,
@@ -126,8 +134,11 @@ describe.skipIf(databaseUrl === "")("Weekly counts on Postgres", () => {
     );
   }
 
-  async function finishedRuleId(stakeholderEmails: string[] = []) {
-    const res = await publish(stakeholderEmails);
+  async function finishedRuleId(
+    stakeholderEmails: string[] = [],
+    title?: string,
+  ) {
+    const res = await publish(stakeholderEmails, title);
     expect(res.status).toBe(200);
     return (await res.json()).rule.id as string;
   }
@@ -185,6 +196,7 @@ describe.skipIf(databaseUrl === "")("Weekly counts on Postgres", () => {
       await tx.publishedRule.deleteMany({
         where: { OR: [{ userId: owner.id }, { title: network }] },
       });
+      await tx.deletedRuleCopy.deleteMany({ where: { title: network } });
       await tx.magicLinkToken.deleteMany({
         where: { email: { endsWith: owner.email } },
       });
@@ -205,6 +217,8 @@ describe.skipIf(databaseUrl === "")("Weekly counts on Postgres", () => {
     getSessionUserMock.mockResolvedValue(owner);
     sendInviteMock.mockReset().mockResolvedValue(undefined);
     sendSaveLinkMock.mockReset().mockResolvedValue(undefined);
+    sendCopyMock.mockReset().mockResolvedValue(undefined);
+    beforeCountMock.mockReset();
     pending.length = 0;
   });
 
@@ -579,6 +593,46 @@ describe.skipIf(databaseUrl === "")("Weekly counts on Postgres", () => {
       expect(await totals()).toMatchObject({ firstInvited: 0 });
       await invite(ruleId, "dev@example.org");
       expect(await totals()).toMatchObject({ firstInvited: 1 });
+    });
+
+    describe("when the owner deletes the Rule between the mail and the count", () => {
+      // A Rule being deleted has no owner any more, so its title says whose it is.
+      const finishedRuleToDelete = () => finishedRuleId([], network);
+
+      it("counts it while the person waits for the PDF", async () => {
+        const ruleId = await finishedRuleToDelete();
+        sendCopyMock.mockReturnValue(new Promise(() => {}));
+        sendInviteMock.mockImplementation(() =>
+          deleteFinishedRule(prisma, { ruleId, origin: "https://x.test" }),
+        );
+        expect((await invite(ruleId)).status).toBe(201);
+        expect(await totals()).toMatchObject({ finished: 1, firstInvited: 1 });
+      });
+
+      it("leaves the totals alone once the Rule is gone for good", async () => {
+        const logged = vi.spyOn(logger, "error").mockImplementation(() => {});
+        const ruleId = await finishedRuleToDelete();
+        beforeCountMock.mockImplementation(async (id: string) => {
+          // Until then the invitation is on its way, and the Rule stays.
+          await vi.waitFor(async () =>
+            expect(
+              await prisma.ruleStakeholder.findUnique({ where: { id } }),
+            ).toMatchObject({ sendingAt: null }),
+          );
+          await deleteFinishedRule(prisma, {
+            ruleId,
+            origin: "https://x.test",
+          });
+          await vi.waitFor(async () =>
+            expect(
+              await prisma.publishedRule.findUnique({ where: { id: ruleId } }),
+            ).toBeNull(),
+          );
+        });
+        expect((await invite(ruleId)).status).toBe(201);
+        expect(await totals()).toMatchObject({ finished: 1, firstInvited: 0 });
+        expect(logged).not.toHaveBeenCalled();
+      });
     });
   });
 });

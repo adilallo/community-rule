@@ -230,6 +230,28 @@ describe("PATCH /api/rules/[id]", () => {
     expect(order).toEqual([...order].sort((a, b) => a - b));
   });
 
+  it("saves nothing once the Rule is being deleted", async () => {
+    isDatabaseConfiguredMock.mockReturnValue(true);
+    const rule = { id: "r1", userId: "user-1", document: {} };
+    findUniqueMock.mockResolvedValueOnce(rule);
+    lockedFindUniqueMock.mockResolvedValueOnce({
+      ...rule,
+      userId: null,
+      deletingSince: new Date(),
+    });
+    const res = await PATCH(
+      new NextRequest("https://x.test/api/rules/r1", {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(patchBody),
+      }),
+      makeContext("r1"),
+    );
+    expect(res.status).toBe(404);
+    expect(updateMock).not.toHaveBeenCalled();
+    expect(linkUploadsToRule).not.toHaveBeenCalled();
+  });
+
   it("updates an unclaimed rule when this browser holds the claim", async () => {
     isDatabaseConfiguredMock.mockReturnValue(true);
     getSessionUserMock.mockResolvedValueOnce(null);

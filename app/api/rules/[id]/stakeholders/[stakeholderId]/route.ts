@@ -11,6 +11,7 @@ import {
   RULE_READER_SELECT,
   refuseRuleRequest,
 } from "../../../../../../lib/server/ruleAccess";
+import { changeOwnInvitations } from "../../../../../../lib/server/ruleLock";
 import { getSessionUser } from "../../../../../../lib/server/session";
 
 type RouteContext = { params: Promise<{ id: string; stakeholderId: string }> };
@@ -46,13 +47,24 @@ export const DELETE = apiRoute<RouteContext>(
 
     // Apart, a failure in between would leave mailed export links working with
     // no reader row left to retry the removal on.
-    await prisma.$transaction([
-      prisma.ruleStakeholder.delete({ where: { id: row.id } }),
-      prisma.publishedRule.update({
-        where: { id: ruleId },
-        data: { exportTokenVersion: { increment: 1 } },
-      }),
-    ]);
+    const removed = await changeOwnInvitations(
+      prisma,
+      { ruleId, ownerId: user.id },
+      async (tx) => {
+        const { count } = await tx.ruleStakeholder.deleteMany({
+          where: { id: row.id },
+        });
+        if (count === 0) return false;
+        await tx.publishedRule.update({
+          where: { id: ruleId },
+          data: { exportTokenVersion: { increment: 1 } },
+        });
+        return true;
+      },
+    );
+    if (!removed) {
+      return notFound();
+    }
 
     return NextResponse.json({ ok: true });
   },

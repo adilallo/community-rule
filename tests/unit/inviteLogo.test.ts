@@ -21,12 +21,15 @@ const { findStakeholder, claim, findUpload, sendMail, logError } = vi.hoisted(
     logError: vi.fn(),
   }),
 );
-vi.mock("../../lib/server/db", () => ({
-  prisma: {
+vi.mock("../../lib/server/db", () => {
+  const db = {
+    $queryRaw: async () => [{ userId: "owner-1", deletingSince: null }],
+    $transaction: (run: (_tx: unknown) => unknown) => run(db),
     ruleStakeholder: { findUnique: findStakeholder, updateMany: claim },
     upload: { findFirst: findUpload },
-  },
-}));
+  };
+  return { prisma: db };
+});
 vi.mock("nodemailer", () => ({
   default: { createTransport: () => ({ sendMail }) },
 }));
@@ -112,6 +115,7 @@ async function send(avatar: unknown, ruleId = "rule-1") {
   });
   const outcome = await sendMarkedInvite({
     id: "st-1",
+    ruleId,
     scope: "test",
     requestId: "req-1",
     mail: {

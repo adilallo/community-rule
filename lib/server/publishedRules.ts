@@ -135,6 +135,7 @@ async function resolveAccessForRow(opts: {
     claimTokenHash: string | null;
     visibility: RuleVisibility;
     shareSlug: string | null;
+    deletingSince?: Date | null;
     agreementRecordedAt: Date | null;
     agreementDate: string | null;
     agreementHow: string | null;
@@ -264,8 +265,6 @@ type OwnedOrInvitedRuleListItem = OwnerPublishedRuleListItem & {
   logoUrl: string | null;
   /** `null` for a Rule finished before colors were saved. */
   surfaceColor: string | null;
-  /** On owned Rules only: a reader is not told who else was invited. */
-  hasInvitedPeople?: boolean;
 };
 
 const PROFILE_RULE_SELECT = {
@@ -339,15 +338,9 @@ export async function listPublishedRulesForUser(
       where: { userId },
       orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
       take: clamped,
-      select: {
-        ...PROFILE_RULE_SELECT,
-        _count: { select: { stakeholders: true } },
-      },
+      select: PROFILE_RULE_SELECT,
     });
-    return rows.map(({ _count, ...row }) => ({
-      ...withLogoAndColor(row),
-      hasInvitedPeople: _count.stakeholders > 0,
-    }));
+    return rows.map(withLogoAndColor);
   } catch {
     return null;
   }
@@ -429,6 +422,8 @@ export type StakeholderInviteView = {
   inviterEmail: string | null;
   ownerEmail: string | null;
   visibility: RuleVisibility;
+  /** The owner deleted it, and this person's PDF is on its way. */
+  isBeingDeleted: boolean;
   agreement: RuleAgreement;
 };
 
@@ -457,6 +452,7 @@ export async function getAcceptedStakeholderInviteView(opts: {
             document: true,
             updatedAt: true,
             visibility: true,
+            deletingSince: true,
             agreementRecordedAt: true,
             agreementDate: true,
             agreementHow: true,
@@ -482,6 +478,7 @@ export async function getAcceptedStakeholderInviteView(opts: {
       inviterEmail: row.invitedBy?.email ?? null,
       ownerEmail: row.rule.user?.email.trim().toLowerCase() ?? null,
       visibility: row.rule.visibility,
+      isBeingDeleted: row.rule.deletingSince != null,
       agreement: toAgreement(row.rule),
     };
   } catch {

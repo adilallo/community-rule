@@ -135,6 +135,7 @@ export default function ProfilePageClient() {
   const [ruleDeleteTarget, setRuleDeleteTarget] = useState<{
     id: string;
     title: string;
+    hasInvitedPeople: boolean;
   } | null>(null);
   const [ruleDeleteBusy, setRuleDeleteBusy] = useState(false);
   const [ruleDeleteError, setRuleDeleteError] = useState<string | null>(null);
@@ -149,8 +150,11 @@ export default function ProfilePageClient() {
   /** Each goes up when its dialog closes, so a late answer knows it was dismissed. */
   const ruleDeleteGeneration = useRef(0);
   const draftDeleteGeneration = useRef(0);
-  const accountDeleteGeneration = useRef(0);
   const emailChangeGeneration = useRef(0);
+  /** Where a late answer can still be read. */
+  const accountDeleteDialog = useRef<"open" | "closed" | "left">("closed");
+  /** An earlier press may have deleted the account, so no later refusal says it is there. */
+  const accountDeleteUnconfirmed = useRef(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [emailChangeOpen, setEmailChangeOpen] = useState(false);
   const [emailChangeInput, setEmailChangeInput] = useState("");
@@ -207,8 +211,9 @@ export default function ProfilePageClient() {
   }, [emailChangeModalError]);
 
   useEffect(() => {
+    accountDeleteDialog.current = "closed";
     return () => {
-      accountDeleteGeneration.current += 1;
+      accountDeleteDialog.current = "left";
       emailChangeGeneration.current += 1;
     };
   }, []);
@@ -489,10 +494,14 @@ export default function ProfilePageClient() {
 
   const handleRequestDeleteRule = useCallback(
     (id: string) => {
-      const title = rules.find((rule) => rule.id === id)?.title ?? "";
+      const rule = rules.find((candidate) => candidate.id === id);
       setActionError(null);
       setRuleDeleteError(null);
-      setRuleDeleteTarget({ id, title });
+      setRuleDeleteTarget({
+        id,
+        title: rule?.title ?? "",
+        hasInvitedPeople: rule?.hasInvitedPeople === true,
+      });
     },
     [rules],
   );
@@ -752,16 +761,27 @@ export default function ProfilePageClient() {
     [storedRuleForExport, t],
   );
 
+  const handleOpenDeleteAccount = useCallback(() => {
+    accountDeleteDialog.current = "open";
+    setAccountDeleteError(null);
+    setAccountDeleteOpen(true);
+  }, []);
+
+  // A deletion on its way stays busy, so opening the dialog again cannot send
+  // a second one.
+  const handleCloseDeleteAccount = useCallback(() => {
+    accountDeleteDialog.current = "closed";
+    setAccountDeleteError(null);
+    setAccountDeleteOpen(false);
+  }, []);
+
   const handleConfirmDeleteAccount = useCallback(async () => {
-    if (listStatus !== "ready") return;
-    const generation = accountDeleteGeneration.current + 1;
-    accountDeleteGeneration.current = generation;
+    if (listStatus !== "ready" || !user || accountDeleteBusy) return;
     setAccountDeleteError(null);
     setAccountDeleteBusy(true);
-    const res = await deleteAccount();
-    const dismissed = generation !== accountDeleteGeneration.current;
-    if (!dismissed) setAccountDeleteBusy(false);
-    if (res.ok) {
+    const res = await deleteAccount(user.id);
+    setAccountDeleteBusy(false);
+    if (res.ok === true) {
       clearBrowserRuleData();
       clearLastProfileVisit();
       clearCopiedRuleIds();
@@ -775,16 +795,32 @@ export default function ProfilePageClient() {
       router.refresh();
       return;
     }
-    if (dismissed) return;
-    setAccountDeleteError(t("deleteAccountFailed"));
-  }, [listStatus, router, t]);
-
-  const handleCloseDeleteAccount = useCallback(() => {
-    accountDeleteGeneration.current += 1;
-    setAccountDeleteBusy(false);
-    setAccountDeleteError(null);
-    setAccountDeleteOpen(false);
-  }, []);
+    if (accountDeleteDialog.current === "left") return;
+    if (res.reason === "anotherAccount") {
+      accountDeleteUnconfirmed.current = false;
+      handleCloseDeleteAccount();
+      await showOtherAccount(user.id, t("deleteAccountOther"));
+      return;
+    }
+    if (res.reason === "unconfirmed") accountDeleteUnconfirmed.current = true;
+    if (accountDeleteDialog.current === "open") {
+      setAccountDeleteError(
+        accountDeleteUnconfirmed.current
+          ? t("deleteAccountUnconfirmed")
+          : t("deleteAccountFailed"),
+      );
+    } else if (accountDeleteUnconfirmed.current) {
+      setActionError(t("deleteAccountUnconfirmed"));
+    }
+  }, [
+    accountDeleteBusy,
+    handleCloseDeleteAccount,
+    listStatus,
+    router,
+    showOtherAccount,
+    t,
+    user,
+  ]);
 
   if (sessionFailed && !user) {
     return <ProfilePageFailedView onRetry={handleRetryLoad} />;
@@ -845,6 +881,7 @@ export default function ProfilePageClient() {
         draftRowId={DRAFT_ROW_ID}
         ruleDeleteOpen={ruleDeleteTarget !== null}
         ruleDeleteTitle={ruleDeleteTarget?.title ?? ""}
+        ruleDeleteHasInvitedPeople={ruleDeleteTarget?.hasInvitedPeople ?? false}
         ruleDeleteBusy={ruleDeleteBusy}
         ruleDeleteError={ruleDeleteError}
         draftDeleteOpen={draftDeleteOpen}
@@ -886,10 +923,7 @@ export default function ProfilePageClient() {
         onDeleteDraft={handleRequestDeleteDraft}
         onCloseDeleteDraft={handleCloseDeleteDraftDialog}
         onConfirmDeleteDraft={handleConfirmDeleteDraft}
-        onOpenDeleteAccount={() => {
-          setAccountDeleteError(null);
-          setAccountDeleteOpen(true);
-        }}
+        onOpenDeleteAccount={handleOpenDeleteAccount}
         onCloseDeleteAccount={handleCloseDeleteAccount}
         onConfirmDeleteAccount={handleConfirmDeleteAccount}
         onExportRulePdf={(id) =>

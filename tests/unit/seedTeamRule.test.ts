@@ -13,6 +13,7 @@ const updateManyMock = vi.fn();
 const createMock = vi.fn();
 const mayWrite = {
   userId: null,
+  deletingSince: null,
   OR: [{ seeded: true }, { claimTokenHash: null }],
 };
 const homeFindFirst = vi.hoisted(() => vi.fn());
@@ -227,6 +228,44 @@ describe("seedTeamRule", () => {
     expect(updateManyMock).not.toHaveBeenCalled();
   });
 
+  it("does not count an extra row it lost as a change", async () => {
+    const adopted = buildAdoptedTeamRule();
+    const current = {
+      ...staleRow(
+        "adopted-1",
+        TEAM_RULE_TITLE,
+        RULE_VISIBILITY.public_and_featured,
+      ),
+      summary: adopted.summary,
+      document: adopted.document,
+      seeded: true,
+      claimTokenHash: null,
+    };
+    findManyMock.mockResolvedValueOnce([
+      current,
+      { ...current, id: "adopted-2" },
+    ]);
+    updateManyMock.mockResolvedValueOnce({ count: 0 });
+
+    const result = await seedTeamRule(prismaStub() as never);
+
+    expect(result).toMatchObject({ action: "unchanged", id: "adopted-1" });
+    expect(updateManyMock).toHaveBeenCalledOnce();
+  });
+
+  it("stops after three lost rows and names none of them", async () => {
+    findManyMock.mockResolvedValue([
+      staleRow("draft-1", TEAM_RULE_DRAFT_TITLE),
+    ]);
+    updateManyMock.mockResolvedValue({ count: 0 });
+
+    await expect(seedTeamRule(prismaStub() as never)).rejects.toThrow(
+      "changed hands 3 times",
+    );
+    expect(findManyMock).toHaveBeenCalledTimes(3);
+    expect(createMock).not.toHaveBeenCalled();
+  });
+
   describe("against stored rows", () => {
     type Row = {
       id: string;
@@ -239,6 +278,7 @@ describe("seedTeamRule", () => {
       orgType: string | null;
       seeded: boolean;
       claimTokenHash: string | null;
+      deletingSince: Date | null;
       createdAt: number;
     };
 
@@ -255,6 +295,7 @@ describe("seedTeamRule", () => {
         orgType: null,
         seeded: false,
         claimTokenHash: null,
+        deletingSince: null,
         createdAt: 1,
         ...over,
       };
@@ -291,7 +332,12 @@ describe("seedTeamRule", () => {
         return { count: hit.length };
       });
       createMock.mockImplementation(async ({ data }) => {
-        const made = { id: "made-by-seed", createdAt: 99, ...data };
+        const made = {
+          id: "made-by-seed",
+          deletingSince: null,
+          createdAt: 99,
+          ...data,
+        };
         stored.push(made);
         return made;
       });
@@ -354,6 +400,15 @@ describe("seedTeamRule", () => {
         "a guest's claimable Rule",
         TEAM_RULE_DRAFT_TITLE,
         { claimTokenHash: "a-guest-browser" },
+      ],
+      [
+        "a Rule being deleted",
+        TEAM_RULE_TITLE,
+        {
+          deletingSince: new Date(),
+          seeded: true,
+          visibility: RULE_VISIBILITY.private,
+        },
       ],
     ])(
       "leaves %s named %s alone and makes its own row",

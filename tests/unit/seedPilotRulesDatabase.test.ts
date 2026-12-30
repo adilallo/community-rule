@@ -70,6 +70,13 @@ describe.skipIf(databaseUrl === "")("Pilot Rule seed on Postgres", () => {
     seeded: true,
     visibility: RULE_VISIBILITY.public_and_featured,
   };
+  /** A Rule whose owner deleted it while people still wait for its PDF. */
+  const deleting = {
+    deletingSince: new Date(),
+    userId: null,
+    claimTokenHash: null,
+    visibility: RULE_VISIBILITY.private,
+  };
   const stored = (id: string) =>
     visitor.publishedRule.findUniqueOrThrow({ where: { id } });
   const featured = () =>
@@ -78,7 +85,18 @@ describe.skipIf(databaseUrl === "")("Pilot Rule seed on Postgres", () => {
     });
 
   /** The visitor logs in just before the seed's write with this number. */
-  function seedWhileClaimed(id: string, writeNumber: number) {
+  const seedWhileClaimed = (id: string, writeNumber: number) =>
+    seedWhile(writeNumber, (tx) =>
+      tx.publishedRule.update({
+        where: { id },
+        data: { userId: member, claimTokenHash: null },
+      }),
+    );
+
+  function seedWhile(
+    writeNumber: number,
+    change: (_tx: Prisma.TransactionClient) => Promise<unknown>,
+  ) {
     let writes = 0;
     return seedPilotRules(
       seeder.$extends({
@@ -86,14 +104,8 @@ describe.skipIf(databaseUrl === "")("Pilot Rule seed on Postgres", () => {
           publishedRule: {
             async updateMany({ args, query }) {
               writes += 1;
-              if (writes === writeNumber) {
-                await onThrowawayDatabase(visitor, databaseUrl, (tx) =>
-                  tx.publishedRule.update({
-                    where: { id },
-                    data: { userId: member, claimTokenHash: null },
-                  }),
-                );
-              }
+              if (writes === writeNumber)
+                await onThrowawayDatabase(visitor, databaseUrl, change);
               return query(args);
             },
           },
@@ -150,4 +162,46 @@ describe.skipIf(databaseUrl === "")("Pilot Rule seed on Postgres", () => {
       visibility: RULE_VISIBILITY.public_and_featured,
     });
   });
+
+  it.each([
+    [oldMedics, true],
+    [oldMedics, false],
+    [medics, true],
+    [medics, false],
+  ])(
+    "leaves a Rule named %s alone while it is being deleted (seeded: %s)",
+    async (title, seeded) => {
+      await start();
+      const rule = await add({ title, seeded, ...deleting });
+
+      const result = await seedPilotRules(seeder);
+
+      expect(result.ids[2]).not.toBe(rule.id);
+      expect(await stored(rule.id)).toEqual(rule);
+      expect((await seedPilotRules(seeder)).action).toBe("unchanged");
+      expect(await stored(rule.id)).toEqual(rule);
+    },
+  );
+
+  it.each([1, 2])(
+    "leaves a Rule alone when its deletion starts just before write %i",
+    async (writeNumber) => {
+      await start();
+      const first = await add(pilot);
+      const extra = await add(pilot);
+      const id = writeNumber === 1 ? first.id : extra.id;
+      let left: unknown;
+
+      const result = await seedWhile(writeNumber, async (tx) => {
+        left = await tx.publishedRule.update({
+          where: { id },
+          data: deleting,
+        });
+      });
+
+      expect(result.ids[2]).not.toBe(id);
+      expect(left).toBeDefined();
+      expect(await stored(id)).toEqual(left);
+    },
+  );
 });

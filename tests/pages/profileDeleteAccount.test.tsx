@@ -8,6 +8,11 @@ import {
   waitFor,
   within,
 } from "../utils/test-utils";
+import {
+  keepWordsOf,
+  keepWordsSavedFor,
+  ownersOfKeptWords,
+} from "../utils/keptWords";
 import ProfilePageClient from "../../app/(app)/profile/ProfilePageClient";
 import { readLastProfileVisit } from "../../app/(app)/profile/utils/profileGreeting";
 import {
@@ -96,9 +101,19 @@ async function confirmDeleteAccount() {
   return { user, dialog };
 }
 
+const refused = { ok: false, error: "nope", reason: "refused" };
+
+function keepWordsOnCards() {
+  keepWordsOf("r1", undefined);
+  keepWordsSavedFor("user-1");
+}
+
 describe("Profile delete account", () => {
+  afterEach(() => localStorage.clear());
+
   test("still signs out when delete succeeds after the dialog is closed", async () => {
     signedInProfile();
+    keepWordsOnCards();
     let resolveDelete: (value: { ok: true }) => void = () => {};
     deleteAccount.mockImplementationOnce(
       () =>
@@ -122,11 +137,13 @@ describe("Profile delete account", () => {
     expect(
       await screen.findByText(messages.pages.profile.signInPrompt),
     ).toBeInTheDocument();
+    expect(ownersOfKeptWords()).toEqual([]);
   });
 
-  test("leaves the message for Home and forgets the last visit and copies", async () => {
+  test("leaves the message for Home and forgets the last visit, copies and kept words", async () => {
     signedInProfile();
     noteCopiedRuleId("r1");
+    keepWordsOnCards();
     deleteAccount.mockResolvedValueOnce({ ok: true });
     render(<ProfilePageClient />);
 
@@ -136,15 +153,17 @@ describe("Profile delete account", () => {
     });
     expect(readLastProfileVisit("user-1")).toBeNull();
     expect(readCopiedRuleIds()).toEqual([]);
+    expect(ownersOfKeptWords()).toEqual([]);
     expect(takeAccountDeletedMessage()).toBe(true);
   });
 
   test("does not show a failed-delete message after the dialog was dismissed", async () => {
     signedInProfile();
-    let resolveDelete: (value: { ok: false; error: string }) => void = () => {};
+    keepWordsOnCards();
+    let resolveDelete: (value: typeof refused) => void = () => {};
     deleteAccount.mockImplementationOnce(
       () =>
-        new Promise<{ ok: false; error: string }>((resolve) => {
+        new Promise<typeof refused>((resolve) => {
           resolveDelete = resolve;
         }),
     );
@@ -154,7 +173,7 @@ describe("Profile delete account", () => {
     await user.click(
       screen.getByRole("button", { name: messages.modals.deleteAccount.cancel }),
     );
-    resolveDelete({ ok: false, error: "nope" });
+    resolveDelete(refused);
 
     await waitFor(() => {
       expect(deleteAccount).toHaveBeenCalledTimes(1);
@@ -164,6 +183,179 @@ describe("Profile delete account", () => {
     expect(
       screen.queryByText(messages.pages.profile.deleteAccountFailed),
     ).not.toBeInTheDocument();
+    expect(ownersOfKeptWords()).toHaveLength(3);
+  });
+});
+
+describe("Profile delete account, without a certain yes", () => {
+  const copy = messages.modals.deleteAccount;
+  const {
+    deleteAccount: openName,
+    deleteAccountFailed: failedText,
+    deleteAccountOther: otherText,
+    deleteAccountUnconfirmed: unconfirmedText,
+  } = messages.pages.profile;
+  const unconfirmed = { ok: false, error: "offline", reason: "unconfirmed" };
+  const another = { ok: false, error: "conflict", reason: "anotherAccount" };
+  const danisRule = {
+    id: "rule-1",
+    title: "Seed Library",
+    role: "owner",
+    summary: null,
+    createdAt: "2026-10-01T00:00:00.000Z",
+    updatedAt: "2026-11-01T00:00:00.000Z",
+  };
+  const mayasRule = { ...danisRule, id: "rule-9", title: "Tool Shed" };
+
+  afterEach(() => {
+    localStorage.clear();
+    takeAccountDeletedMessage();
+  });
+
+  /** Everything this browser keeps for Dani, word for word. */
+  const kept = () => ({
+    words: localStorage.getItem("create-flow-kept-values"),
+    draft: localStorage.getItem("create-flow-anonymous"),
+    copies: readCopiedRuleIds(),
+  });
+
+  /** The answer comes when the test gives it. */
+  async function pressDelete() {
+    signedInProfile();
+    fetchMyPublishedRules.mockResolvedValue([danisRule]);
+    noteCopiedRuleId("r1");
+    keepWordsOnCards();
+    localStorage.setItem("create-flow-anonymous", '{"title":"Mill Lane"}');
+    let give: (_value: unknown) => void = () => {};
+    deleteAccount.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          give = resolve;
+        }),
+    );
+    render(<ProfilePageClient />);
+    await screen.findByText("Seed Library");
+    const before = kept();
+    expect(before.words).toContain("We show up.");
+    const pressed = await confirmDeleteAccount();
+    expect(deleteAccount).toHaveBeenCalledWith("user-1");
+    return {
+      ...pressed,
+      button: within(pressed.dialog).getByRole("button", {
+        name: copy.confirm,
+      }),
+      answer: (value: unknown) => act(async () => give(value)),
+      expectNothingCleared() {
+        expect(kept()).toEqual(before);
+        expect(testRouter.push).not.toHaveBeenCalled();
+        expect(takeAccountDeletedMessage()).toBe(false);
+      },
+    };
+  }
+
+  test.each([
+    ["is refused", refused, failedText],
+    ["has no certain answer", unconfirmed, unconfirmedText],
+  ])(
+    "clears nothing when the deletion %s, and the button works again",
+    async (_what, res, words) => {
+      const { user, dialog, button, answer, expectNothingCleared } =
+        await pressDelete();
+      await answer(res);
+      expect(dialog).toHaveTextContent(words);
+      expectNothingCleared();
+      expect(readLastProfileVisit("user-1")).not.toBeNull();
+      expect(fetchAuthSession).toHaveBeenCalledTimes(1);
+
+      await user.click(button);
+      expect(deleteAccount).toHaveBeenCalledTimes(2);
+      await answer({ ok: true });
+      expect(testRouter.push).toHaveBeenCalledWith("/");
+    },
+  );
+
+  test("does not say the account is there when an earlier press may have deleted it", async () => {
+    const { user, dialog, button, answer, expectNothingCleared } =
+      await pressDelete();
+    await answer(unconfirmed);
+    await user.click(button);
+    await answer(refused);
+    expect(dialog).toHaveTextContent(unconfirmedText);
+    expect(dialog).not.toHaveTextContent(failedText);
+    expectNothingCleared();
+  });
+
+  test("shows the account that is logged in when it is another one", async () => {
+    const { user, dialog, answer, expectNothingCleared } = await pressDelete();
+    fetchAuthSession.mockResolvedValue({
+      user: { id: "user-2", email: "maya@example.com" },
+    });
+    fetchMyPublishedRules.mockResolvedValue([mayasRule]);
+    await answer(another);
+
+    expect(await screen.findByText("Tool Shed")).toBeInTheDocument();
+    expect(await screen.findByText(otherText)).toBeInTheDocument();
+    expect(screen.queryByText("Seed Library")).not.toBeInTheDocument();
+    expect(dialog).not.toBeInTheDocument();
+    expectNothingCleared();
+
+    // Deleting this one takes a new tick, and names it.
+    await user.click(screen.getByRole("button", { name: openName }));
+    const next = within(screen.getByRole("dialog", { name: copy.title }));
+    const confirm = next.getByRole("button", { name: copy.confirm });
+    expect(confirm).toBeDisabled();
+    await user.click(next.getByRole("checkbox"));
+    await user.click(confirm);
+    expect(deleteAccount).toHaveBeenLastCalledWith("user-2");
+  });
+
+  test("says to try again when the same account is back", async () => {
+    const { answer, expectNothingCleared } = await pressDelete();
+    await answer(another);
+    expect(
+      await screen.findByText(messages.pages.profile.actionError),
+    ).toBeInTheDocument();
+    expect(await screen.findByText("Seed Library")).toBeInTheDocument();
+    expect(screen.queryByText(otherText)).not.toBeInTheDocument();
+    expectNothingCleared();
+  });
+
+  test("shows neither account while it cannot be read which one is logged in", async () => {
+    const { answer, expectNothingCleared } = await pressDelete();
+    fetchAuthSession.mockResolvedValue({ user: null, failed: true });
+    await answer(another);
+    expect(
+      await screen.findByText(messages.pages.profile.profileLoadFailedTitle),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(otherText)).not.toBeInTheDocument();
+    expect(screen.queryByText("Seed Library")).not.toBeInTheDocument();
+    expectNothingCleared();
+  });
+
+  test("says on the page that it is not sure when the dialog was closed", async () => {
+    const { user, answer, expectNothingCleared } = await pressDelete();
+    await user.click(screen.getByRole("button", { name: copy.cancel }));
+    await answer(unconfirmed);
+    expect(screen.getByRole("alert")).toHaveTextContent(unconfirmedText);
+    expectNothingCleared();
+  });
+
+  test("sends one deletion, however often it is pressed and the dialog reopened", async () => {
+    const { user, button, answer } = await pressDelete();
+    expect(button).toHaveAttribute("aria-busy", "true");
+    await user.dblClick(button);
+    await user.click(screen.getByRole("button", { name: copy.cancel }));
+
+    await user.click(screen.getByRole("button", { name: openName }));
+    const again = screen.getByRole("dialog", { name: copy.title });
+    const running = await within(again).findByRole("button", {
+      name: messages.common.buttons.deleting,
+    });
+    await user.click(running);
+    expect(deleteAccount).toHaveBeenCalledTimes(1);
+
+    await answer(unconfirmed);
+    expect(again).toHaveTextContent(unconfirmedText);
   });
 });
 

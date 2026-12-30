@@ -292,7 +292,7 @@ describe("Profile: the button while something is being deleted", () => {
       key: "DELETE /api/user/me",
       open: () => screen.getByRole("button", { name: copy.deleteAccount }),
       confirm: account.confirm,
-      failure: copy.deleteAccountFailed,
+      failure: copy.deleteAccountUnconfirmed,
     },
   ])(
     "says Deleting and keeps focus while $what is deleted, once",
@@ -366,6 +366,21 @@ describe("Profile: deleting a Rule", () => {
     expect(
       screen.getByRole("dialog", { name: `Delete ${RULE.title}?` }),
     ).toHaveTextContent(copy.deleteRuleModalBody);
+    expect(
+      screen.queryByText(copy.deleteRuleModalBodyInvited),
+    ).not.toBeInTheDocument();
+  });
+
+  it("says that invited people get a PDF first", async () => {
+    replies["GET /api/rules/me"] = () => ({
+      body: { rules: [{ ...RULE, hasInvitedPeople: true }] },
+    });
+    const user = await openProfile();
+    await user.click(cardButton(RULE.title, /^Delete\b/));
+
+    expect(
+      screen.getByText(copy.deleteRuleModalBodyInvited),
+    ).toBeInTheDocument();
   });
 
   it("says inside the dialog that it failed and leaves focus on the pressed button", async () => {
@@ -812,23 +827,29 @@ describe("Profile: New email, once the link is sent", () => {
 });
 
 describe("Profile: deleting the account", () => {
-  it("ties a failure to the pressed button and keeps the dialog open", async () => {
-    replies["DELETE /api/user/me"] = () => failed;
-    const user = await openProfile();
-    await user.click(screen.getByRole("button", { name: copy.deleteAccount }));
-    const dialog = screen.getByRole("dialog");
-    await user.click(within(dialog).getByRole("checkbox"));
-    const confirm = within(dialog).getByRole("button", {
-      name: messages.modals.deleteAccount.confirm,
-    });
-    await user.click(confirm);
+  it.each([
+    [401, copy.deleteAccountFailed],
+    [500, copy.deleteAccountUnconfirmed],
+  ])(
+    "ties a %i to the pressed button and keeps the dialog open",
+    async (status, words) => {
+      replies["DELETE /api/user/me"] = () => ({ ...failed, status });
+      const user = await openProfile();
+      await user.click(
+        screen.getByRole("button", { name: copy.deleteAccount }),
+      );
+      const dialog = screen.getByRole("dialog");
+      await user.click(within(dialog).getByRole("checkbox"));
+      const confirm = within(dialog).getByRole("button", {
+        name: messages.modals.deleteAccount.confirm,
+      });
+      await user.click(confirm);
 
-    await waitFor(() =>
-      expect(dialog).toHaveTextContent(copy.deleteAccountFailed),
-    );
-    expectTiedTo(confirm, copy.deleteAccountFailed);
-    expect(document.activeElement).toBe(confirm);
-  });
+      await waitFor(() => expect(dialog).toHaveTextContent(words));
+      expectTiedTo(confirm, words);
+      expect(document.activeElement).toBe(confirm);
+    },
+  );
 });
 
 describe("Profile: names", () => {

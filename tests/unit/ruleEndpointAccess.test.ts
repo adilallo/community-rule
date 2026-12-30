@@ -22,6 +22,8 @@ vi.mock("../../lib/server/db", () => ({
       typeof work === "function"
         ? work((await import("../../lib/server/db")).prisma)
         : Promise.all(work as Promise<unknown>[]),
+    // The lock a PDF takes.
+    $executeRaw: async () => 1,
     publishedRule: {
       findUnique: (...args: unknown[]) => findUniqueMock(...args),
       create: (...args: unknown[]) => writeMock(...args),
