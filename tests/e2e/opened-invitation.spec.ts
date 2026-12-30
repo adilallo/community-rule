@@ -180,6 +180,7 @@ test("the Rule, Print, Download PDF and Make a copy work without a login", async
     page.getByRole("heading", { name: new RegExp(invitedTitle()) }).first(),
   ).toBeVisible();
   await expect(page.getByText("We look after the garden.")).toBeVisible();
+  await expect(page.locator("h1 + p").first()).toHaveCSS("font-size", "16px");
 
   const pdf = await downloaded(page, () =>
     page.getByRole("button", { name: "Download PDF" }).click(),

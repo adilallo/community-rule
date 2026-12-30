@@ -16,6 +16,20 @@ describe("SentenceWithList", () => {
     }
   });
 
+  it("keeps words before the last ones together", () => {
+    const { container } = render(
+      <SentenceWithList
+        text={"What happens when\u00a0your community\u00a0disagrees?"}
+      />,
+    );
+    expect(container.firstChild!.textContent).toBe(
+      "What happens when\u00a0your ",
+    );
+    expect(container.querySelector(".inline-block")!.textContent).toBe(
+      "community disagrees?",
+    );
+  });
+
   it("leaves other text as it is", () => {
     const { container } = render(
       <SentenceWithList text="Pick one of these." />,

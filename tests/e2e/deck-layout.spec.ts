@@ -256,6 +256,58 @@ for (const { size, ...viewport } of [
   });
 }
 
+for (const viewport of [
+  { width: 390, height: 844 },
+  { width: 1280, height: 800 },
+]) {
+  test.describe(`inside an agreement at ${viewport.width}`, () => {
+    test.use({ viewport });
+
+    for (const deck of DECKS) {
+      test(`${deck.step} has its tag and sentence where they are drawn`, async ({
+        page,
+      }) => {
+        const readCards = () =>
+          page.locator("[data-card-id]").evaluateAll((cards) =>
+            cards.map((card) => {
+              const [name, sentence] = [...card.children].map((part) =>
+                part.getBoundingClientRect(),
+              );
+              const tag = [...card.querySelectorAll("span")]
+                .filter((part) => part.textContent === "RECOMMENDED")
+                .at(-1);
+              return {
+                tag: tag
+                  ? Math.round(tag.getBoundingClientRect().top - name!.top)
+                  : null,
+                sentence: Math.round(sentence!.top - name!.top),
+                width: sentence!.width,
+                tile: card.parentElement!.getBoundingClientRect().height,
+              };
+            }),
+          );
+        await openDeck(page, deck, null);
+        const isRow = deck === DECKS[2] && viewport.width === 1280;
+        for (const card of await readCards()) {
+          expect(card.tag).toBe(4);
+          if (isRow) {
+            expect(card.sentence).toBe(30);
+            expect(card.width).toBeCloseTo(490, 0);
+          }
+        }
+
+        await seeAll(page);
+        for (const card of await readCards()) {
+          expect([null, 4]).toContain(card.tag);
+          if (viewport.width === 1280) {
+            expect(card.tile).toBeGreaterThanOrEqual(138);
+          }
+        }
+      });
+    }
+  });
+}
+
 /** Where the title starts on the screen, and the spaces under it. */
 const readPlace = (page: Page) =>
   page.evaluate(() => {

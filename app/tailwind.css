@@ -2084,7 +2084,7 @@
  */
 @utility title-column {
   & :is(h1, h2) {
-    text-wrap: balance;
+    text-wrap: wrap;
   }
   @variant lg {
     padding-inline-end: var(--space-800);

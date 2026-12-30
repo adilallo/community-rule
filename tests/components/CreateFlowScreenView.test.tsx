@@ -1,10 +1,7 @@
 import { describe, expect, it } from "vitest";
 import "@testing-library/jest-dom/vitest";
 import { CreateFlowScreenView } from "../../app/(app)/create/screens/CreateFlowScreenView";
-import {
-  renderWithProviders as render,
-  screen,
-} from "../utils/test-utils";
+import { renderWithProviders as render, screen } from "../utils/test-utils";
 
 describe("CreateFlowScreenView", () => {
   it("keeps only the current step in the DOM", () => {
@@ -14,7 +11,7 @@ describe("CreateFlowScreenView", () => {
       screen.getByText("What kind of community are you, mainly?"),
     ).toBeInTheDocument();
     expect(
-      screen.queryByText("Choose up to six core values"),
+      screen.queryByRole("heading", { name: /^Choose up to six/ }),
     ).not.toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "Select Accessibility" }),

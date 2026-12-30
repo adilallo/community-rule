@@ -59,7 +59,7 @@ export function RuleColumns({
           description={description}
           size="M"
           palette="inverse"
-          className="md:lockup-l gap-[var(--space-300)]! [&>h1]:text-balance [&>p]:measure-large [&>p]:text-medium-paragraph!"
+          className="md:lockup-l gap-[var(--space-300)]! [&>p]:measure-large [&>p]:text-medium-paragraph!"
         />
         {agreement}
       </div>
