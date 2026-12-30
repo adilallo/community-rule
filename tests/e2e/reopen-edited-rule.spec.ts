@@ -3,7 +3,13 @@ import questions from "../../messages/en/components/draftQuestion.json";
 import copy from "../../messages/en/create/draftHydration.json";
 import topNav from "../../messages/en/create/topNav.json";
 import loginCopy from "../../messages/en/pages/login.json";
-import { confirmLink, readLinkFor, serverLog } from "./helpers";
+import {
+  browserDraft,
+  confirmLink,
+  putDraft,
+  readLinkFor,
+  serverLog,
+} from "./helpers";
 
 /**
  * Coming back to a finished Rule with unsaved changes. Every test logs an
@@ -53,11 +59,6 @@ const api = (page: Page, path: string, method = "GET", body?: unknown) =>
     [path, method, body ? JSON.stringify(body) : ""],
   );
 
-const browserDraft = (page: Page) =>
-  page.evaluate(() =>
-    JSON.parse(localStorage.getItem("create-flow-anonymous") ?? "null"),
-  );
-
 const accountDraft = async (page: Page) =>
   (await api(page, "/api/drafts/me")).body.draft?.payload ?? null;
 
@@ -88,10 +89,7 @@ async function logIn(page: Page, email: string) {
 /** Finishes a Rule and changes its name without saving. Returns the Rule's id. */
 async function startAnEdit(page: Page): Promise<string> {
   await page.goto("/learn", { waitUntil: "networkidle" });
-  await page.evaluate(
-    (draft) => localStorage.setItem("create-flow-anonymous", draft),
-    JSON.stringify(DRAFT),
-  );
+  await putDraft(page, DRAFT);
   await page.goto("/create/confirm-stakeholders", { waitUntil: "networkidle" });
   await settle(page);
   await button(page, "Finish without inviting").click();
@@ -377,7 +375,7 @@ test.describe("coming back to changes to a finished Rule", () => {
     expect(draft).not.toHaveProperty("editingRuleVersion");
   });
 
-  test("with the wrong one of two addresses nothing is lost, and the right one still saves", async ({
+  test("changes wait while another address is logged in, and their own address saves them", async ({
     page,
     context,
   }) => {
@@ -392,16 +390,13 @@ test.describe("coming back to changes to a finished Rule", () => {
     await logIn(other, `work-${email}`);
     await other.close();
     await page.reload({ waitUntil: "networkidle" });
-    await expect(message(page, copy.ruleClosedTitle)).toBeVisible();
-    await expect(save(page)).toBeDisabled();
-    expect(await browserDraft(page)).toMatchObject({
-      title: CHANGED,
-      editingPublishedRuleId: ruleId,
-    });
+    await settle(page);
+    await expect(nameOnPage(page)).toHaveCount(0);
 
     await context.clearCookies();
     await context.addCookies(cookies);
-    await page.reload({ waitUntil: "networkidle" });
+    await page.goto("/create/edit-rule", { waitUntil: "networkidle" });
+    await expect(nameOnPage(page)).toBeVisible();
     await expect(save(page)).toBeEnabled();
     await save(page).click();
     await page.waitForURL(/\/create\/completed/);

@@ -4,13 +4,17 @@ import completed from "../../messages/en/create/reviewAndComplete/completed.json
 import invite from "../../messages/en/create/reviewAndComplete/confirmStakeholders.json";
 import firstStep from "../../messages/en/create/community/informational.json";
 import question from "../../messages/en/components/draftQuestion.json";
-import { stageLogo, testWithStoredFiles as test } from "./helpers";
+import {
+  browserDraft,
+  putDraft,
+  stageLogo,
+  testWithStoredFiles as test,
+} from "./helpers";
 
 /**
  * Opening a finished Rule while this browser holds another draft, with what
  * unit tests replace: two tabs on one storage, and a file in IndexedDB.
  */
-const DRAFT_KEY = "create-flow-anonymous";
 const OLD_LOGO = "/api/uploads/11111111-1111-4111-8111-111111111111";
 
 const RULE = {
@@ -27,18 +31,6 @@ const RULE = {
 // Only a copy has the button to invite members, and it needs a login.
 const COPY = { ...RULE, copiedFromTitle: "Oak Street Garden" };
 
-type Draft = Record<string, unknown>;
-
-const browserDraft = (page: Page): Promise<Draft | null> =>
-  page.evaluate(
-    (key) => JSON.parse(localStorage.getItem(key) ?? "null"),
-    DRAFT_KEY,
-  );
-const putInBrowser = (page: Page, draft: Draft) =>
-  page.evaluate(
-    ([key, value]) => localStorage.setItem(key, value),
-    [DRAFT_KEY, JSON.stringify(draft)],
-  );
 const press = (page: Page, name: string) =>
   page.getByRole("button", { name, exact: true }).first().click();
 const nameBox = (page: Page) =>
@@ -121,7 +113,7 @@ async function finishRule(page: Page) {
     "x-forwarded-for": `198.51.100.${visitor}`,
   });
   await page.goto("/create/informational", { waitUntil: "networkidle" });
-  await putInBrowser(page, {
+  await putDraft(page, {
     title: RULE.title,
     communityContext: RULE.summary,
     selectedCoreValueIds: ["ecology"],
@@ -215,7 +207,6 @@ test("a logo still on its way up in another tab stays off the Rule", async ({
   await finishRule(page);
 
   const other = await context.newPage();
-  await logIn(other);
   let end = () => {};
   await other.route("**/api/uploads", async (route) => {
     await new Promise<void>((resolve) => (end = resolve));
@@ -229,10 +220,12 @@ test("a logo still on its way up in another tab stays off the Rule", async ({
     });
   });
   await other.goto("/learn", { waitUntil: "networkidle" });
-  await putInBrowser(other, { title: "Mill Lane Tenants" });
-  await stageLogo(other);
+  await putDraft(other, { title: "Mill Lane Tenants" });
+  await other.goto("/create/community-upload", { waitUntil: "networkidle" });
   const started = other.waitForRequest("**/api/uploads");
-  await other.goto("/create/community-name");
+  await other
+    .locator('input[type="file"]')
+    .setInputFiles("public/assets/marketing/avatar-1.png");
   await started;
 
   await page.bringToFront();

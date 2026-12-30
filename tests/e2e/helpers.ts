@@ -130,6 +130,31 @@ export async function confirmLink(page: Page, link: string): Promise<void> {
   await page.getByRole("button", { name: "Continue", exact: true }).click();
 }
 
+type StoredDraft = Record<string, unknown>;
+
+/**
+ * The browser keeps a draft for each account: this is the one of the account
+ * last logged in here, or a guest's while it has none.
+ */
+function draftInBrowser(page: Page, draft?: StoredDraft | null) {
+  return page.evaluate((next): StoredDraft | null => {
+    const plain = "create-flow-anonymous";
+    const last = localStorage.getItem("create-flow-last-account");
+    const own = last && `${plain}:${JSON.parse(last).id}`;
+    const names = own ? [own, `${own}:next`, plain] : [plain];
+    const name = names.find((key) => localStorage.getItem(key)) ?? names[0]!;
+    if (next === null) localStorage.removeItem(name);
+    else if (next) localStorage.setItem(name, JSON.stringify(next));
+    return JSON.parse(localStorage.getItem(name) ?? "null");
+  }, draft);
+}
+
+export const browserDraft = (page: Page) => draftInBrowser(page);
+
+/** Null removes it. */
+export const putDraft = (page: Page, draft: StoredDraft | null) =>
+  draftInBrowser(page, draft);
+
 export const testWithStoredFiles = test.extend({
   // A private WebKit window cannot keep a file in IndexedDB, and that is the
   // only kind the usual `context` opens.

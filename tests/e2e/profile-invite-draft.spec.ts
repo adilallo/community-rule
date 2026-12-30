@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import copy from "../../messages/en/components/draftQuestion.json";
+import { browserDraft, putDraft } from "./helpers";
 
 const at = "2026-12-01T10:00:00.000Z";
 const RULE = {
@@ -47,15 +48,6 @@ async function openProfile(page: Page, accountDraft: object | null) {
   return calls;
 }
 
-const browserDraft = (page: Page): Promise<Record<string, unknown> | null> =>
-  page.evaluate(() =>
-    JSON.parse(localStorage.getItem("create-flow-anonymous") ?? "null"),
-  );
-const putInBrowser = (page: Page) =>
-  page.evaluate(
-    (draft) => localStorage.setItem("create-flow-anonymous", draft),
-    JSON.stringify(DRAFT),
-  );
 const pressInvite = (page: Page) =>
   page
     .getByRole("button", { name: `Invite your members to ${RULE.title}` })
@@ -76,7 +68,7 @@ async function expectOnlyTheRule(page: Page) {
 
 test("Invite your members asks before it deletes a draft", async ({ page }) => {
   const calls = await openProfile(page, null);
-  await putInBrowser(page);
+  await putDraft(page, DRAFT);
   await pressInvite(page);
 
   const dialog = page.getByRole("dialog", { name: copy.invite.title });
@@ -97,7 +89,7 @@ for (const where of ["only in the account", "the same in both"] as const) {
     page,
   }) => {
     const calls = await openProfile(page, DRAFT);
-    if (where === "the same in both") await putInBrowser(page);
+    if (where === "the same in both") await putDraft(page, DRAFT);
     await pressInvite(page);
     await expectOnlyTheRule(page);
     expect(calls.filter((method) => method !== "GET")).toEqual([]);
@@ -109,7 +101,7 @@ test("Invite your members asks again about a draft another tab wrote", async ({
   context,
 }) => {
   await openProfile(page, null);
-  await putInBrowser(page);
+  await putDraft(page, DRAFT);
   await pressInvite(page);
   const dialog = page.getByRole("dialog", { name: copy.invite.title });
   await expect(dialog).toBeVisible();
