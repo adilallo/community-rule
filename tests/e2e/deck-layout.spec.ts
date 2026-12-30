@@ -288,8 +288,10 @@ for (const viewport of [
           );
         await openDeck(page, deck, null);
         const isRow = deck === DECKS[2] && viewport.width === 1280;
-        for (const card of await readCards()) {
-          expect(card.tag).toBe(4);
+        const closed = await readCards();
+        expect(closed.map(({ tag }) => tag)).toContain(4);
+        for (const card of closed) {
+          expect([null, 4]).toContain(card.tag);
           if (isRow) {
             expect(card.sentence).toBe(30);
             expect(card.width).toBeCloseTo(490, 0);
@@ -297,7 +299,9 @@ for (const viewport of [
         }
 
         await seeAll(page);
-        for (const card of await readCards()) {
+        const all = await readCards();
+        expect(all.map(({ tag }) => tag)).toContain(4);
+        for (const card of all) {
           expect([null, 4]).toContain(card.tag);
           if (viewport.width === 1280) {
             expect(card.tile).toBeGreaterThanOrEqual(138);

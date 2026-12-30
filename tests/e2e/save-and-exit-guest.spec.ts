@@ -202,7 +202,7 @@ test.describe("a guest who gave an email on Save your progress", () => {
       page.getByRole("heading", { name: "Here is your community" }),
     ).toBeVisible();
   }
-  const sentence = words.sent.replace("{email}", EMAIL);
+  const sentence = `A link is on its way to ${EMAIL}.`;
 
   for (const { name, answer } of [
     {
@@ -230,7 +230,7 @@ test.describe("a guest who gave an email on Save your progress", () => {
       await giveEmail(page);
       await saveAndExit(page).click();
       await expect(page).toHaveURL(/\/$/);
-      await expect(page.getByText(sentence)).toBeVisible();
+      await expect(page.getByText(sentence, { exact: true })).toBeVisible();
       await expect(page.getByRole("dialog")).toHaveCount(0);
       expect(asked).toHaveLength(2);
       expect(asked[1]).toMatchObject({

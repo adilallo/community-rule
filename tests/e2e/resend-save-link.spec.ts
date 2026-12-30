@@ -36,6 +36,9 @@ async function openMessage(page: Page, email = EMAIL) {
 
 test("offers the link after half a minute and sends once", async ({ page }) => {
   const { server, toast } = await openMessage(page);
+  await expect(
+    toast.getByText(`A link is on its way to ${EMAIL}.`, { exact: true }),
+  ).toBeVisible();
   const again = toast.getByRole("button", { name: "send it again" });
   const close = toast.getByRole("button", { name: "Close" });
   const height = async () => (await toast.boundingBox())!.height;

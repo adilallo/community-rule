@@ -24,6 +24,7 @@ test.beforeAll(() => onThrowawayDatabase(prisma, databaseUrl, async () => {}));
 test.afterAll(() => prisma.$disconnect());
 
 const LOGIN = "Log in to CommunityRule";
+const summary = "Neighbors who share one garden.";
 const document = {
   sections: [
     {
@@ -55,8 +56,11 @@ test.beforeEach(async ({ page }) => {
   const user = (name: string) =>
     prisma.user.create({ data: { email: `${name}-${mark}@example.org` } });
   const rule = async (userId: string, title: string) =>
-    (await prisma.publishedRule.create({ data: { userId, title, document } }))
-      .id;
+    (
+      await prisma.publishedRule.create({
+        data: { userId, title, summary, document },
+      })
+    ).id;
   const owner = await user("owner");
   reader = await user("reader");
   invitedId = await rule(owner.id, invitedTitle());
@@ -180,7 +184,7 @@ test("the Rule, Print, Download PDF and Make a copy work without a login", async
     page.getByRole("heading", { name: new RegExp(invitedTitle()) }).first(),
   ).toBeVisible();
   await expect(page.getByText("We look after the garden.")).toBeVisible();
-  await expect(page.locator("h1 + p").first()).toHaveCSS("font-size", "16px");
+  await expect(page.getByText(summary)).toHaveCSS("font-size", "16px");
 
   const pdf = await downloaded(page, () =>
     page.getByRole("button", { name: "Download PDF" }).click(),
