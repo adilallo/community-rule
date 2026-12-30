@@ -28,8 +28,10 @@ vi.mock("../../lib/server/db", async () => {
 });
 
 import { ACCOUNT_UPLOAD_BYTES } from "../../lib/server/accountCaps";
+import { deleteAccount } from "../../lib/server/accountDeletion";
 import { prisma } from "../../lib/server/db";
-import { deleteAccountWithFiles } from "../../lib/server/uploads/deleteWithFiles";
+import { finishRuleDeletions } from "../../lib/server/finishRuleDeletions";
+import { markRuleDeleting } from "../../lib/server/ruleDeletion";
 import { saveCreateFlowUpload } from "../../lib/server/uploads/saveCreateFlowUpload";
 import { lockUploads } from "../../lib/server/uploads/uploadsLock";
 
@@ -94,6 +96,8 @@ describe.skipIf(databaseUrl === "")("Room for files on Postgres", () => {
           AND database = (SELECT oid FROM pg_database WHERE datname = current_database())`;
       expect(waiting).toHaveLength(1);
     }, 5000);
+  const deleteOwner = () =>
+    deleteAccount(prisma, { userId: owner, origin: "https://example.org" });
   const rowsOf = (userId: string) => prisma.upload.count({ where: { userId } });
 
   beforeAll(() => onThrowawayDatabase(prisma, databaseUrl, async () => {}));
@@ -123,6 +127,7 @@ describe.skipIf(databaseUrl === "")("Room for files on Postgres", () => {
     await onThrowawayDatabase(prisma, databaseUrl, async (tx) => {
       await tx.upload.deleteMany({ where: { userId: { in: [owner, other] } } });
       await tx.publishedRule.deleteMany({ where: { title } });
+      await tx.deletedRuleCopy.deleteMany({ where: { title } });
       await tx.user.deleteMany({ where: { id: { in: [owner, other] } } });
     });
   });
@@ -167,6 +172,29 @@ describe.skipIf(databaseUrl === "")("Room for files on Postgres", () => {
     expect(await upload()).toEqual({ error: "noRoom" });
   });
 
+  it("leaves out files on a Rule that waits to be deleted", async () => {
+    const rule = await prisma.publishedRule.create({
+      data: { userId: owner, title, document: {} },
+    });
+    await store(owner, ACCOUNT_UPLOAD_BYTES, rule.id);
+    await prisma.$transaction((tx) =>
+      markRuleDeleting(
+        tx,
+        {
+          ruleId: rule.id,
+          updatedAt: rule.updatedAt,
+          title,
+          filename: "alder-lane.pdf",
+          pdf: null,
+        },
+        [],
+      ),
+    );
+    expect(await upload()).toHaveProperty("id");
+    await finishRuleDeletions(prisma, [rule.id]);
+    expect(await rowsOf(owner)).toBe(1);
+  });
+
   it("still takes a small file after a large one was refused", async () => {
     await store(owner, 95 * 1024 * 1024);
     expect(await uploadPdf(10)).toEqual({ error: "noRoom" });
@@ -200,7 +228,7 @@ describe.skipIf(databaseUrl === "")("Room for files on Postgres", () => {
       );
       await untilOneUploadWaits();
       expect(await readdir(uploads)).toHaveLength(before.length + 1);
-      await deleteAccountWithFiles(owner);
+      await deleteOwner();
       return { saved };
     });
     expect(await waiting.saved).toBe("refused");
@@ -210,12 +238,7 @@ describe.skipIf(databaseUrl === "")("Room for files on Postgres", () => {
   it("keeps no file when an account is deleted during its uploads", async () => {
     const before = await readdir(uploads);
     const rows = await prisma.upload.count();
-    await Promise.allSettled([
-      upload(),
-      upload(),
-      deleteAccountWithFiles(owner),
-      upload(),
-    ]);
+    await Promise.allSettled([upload(), upload(), deleteOwner(), upload()]);
     expect(await prisma.user.count({ where: { id: owner } })).toBe(0);
     expect(await readdir(uploads)).toEqual(before);
     expect(await prisma.upload.count()).toBe(rows);

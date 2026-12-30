@@ -57,6 +57,7 @@ export type InvitedRuleViewProps = {
   inviterEmail: string | null;
   ownerEmail: string | null;
   visibility: RuleVisibility;
+  isBeingDeleted?: boolean;
   agreement: RuleAgreement;
   viewerEmail: string;
   countsSpoken: string;
@@ -72,6 +73,7 @@ export function InvitedRuleView({
   inviterEmail,
   ownerEmail,
   visibility,
+  isBeingDeleted = false,
   agreement,
   viewerEmail,
   countsSpoken,
@@ -104,14 +106,23 @@ export function InvitedRuleView({
   );
   const possessive = communityPossessive(title);
   const lastChanged = formatInviteLastChanged(updatedAt);
-  const makerEmail = ownerEmail ?? inviterEmail;
-  const bannerTitle = inviterEmail
+  const makerEmail = isBeingDeleted ? null : (ownerEmail ?? inviterEmail);
+  const invitedTitle = inviterEmail
     ? t("bannerTitle").replace("{email}", inviterEmail)
     : t("bannerTitleNoEmail");
-  const bannerDescription = makerEmail
+  const bannerTitle = isBeingDeleted ? t("deletingTitle") : invitedTitle;
+  const invitedDescription = makerEmail
     ? t("bannerDescription").replace("{email}", makerEmail)
     : t("bannerDescriptionNoEmail");
-  const whoCanEdit = makerEmail ?? t("whoCanEditUnknown");
+  const bannerDescription = isBeingDeleted
+    ? t("deletingDescription")
+    : invitedDescription;
+  const whoCanEdit = isBeingDeleted
+    ? t("whoCanEditDeleting")
+    : (makerEmail ?? t("whoCanEditUnknown"));
+  const onlyMakerCanEdit = makerEmail
+    ? t("onlyMakerCanEdit").replace("{email}", makerEmail)
+    : t("onlyMakerCanEditUnknown");
   const linkOn =
     visibility === RULE_VISIBILITY.shared_by_link ||
     visibility === RULE_VISIBILITY.public_and_featured;
@@ -286,9 +297,7 @@ export function InvitedRuleView({
               title={title}
               agreement={agreement}
               whoCanEdit={
-                makerEmail
-                  ? t("onlyMakerCanEdit").replace("{email}", makerEmail)
-                  : t("onlyMakerCanEditUnknown")
+                isBeingDeleted ? t("nobodyCanEdit") : onlyMakerCanEdit
               }
             />
             <div className="flex flex-wrap gap-[var(--space-300)] print:hidden">
@@ -350,26 +359,28 @@ export function InvitedRuleView({
                     {t("copyCardHelper")}
                   </p>
                 </div>
-                <div className="flex w-full min-w-0 flex-col gap-[var(--space-400)] border-t border-[var(--color-border-default-primary)] pt-[var(--space-1000)] print:hidden">
-                  <h2 className="font-bricolage-grotesque text-medium-heading text-[var(--color-content-invert-primary)]">
-                    {t("startCardTitle")}
-                  </h2>
-                  <p className="measure-large text-large-paragraph text-[var(--color-content-invert-secondary)]">
-                    {t("startCardBody").replace("{possessive}", possessive)}
-                  </p>
-                  <Button
-                    palette="inverse"
-                    size="large"
-                    leadingIcon={<Icon name="content_copy" size={20} />}
-                    className="self-start"
-                    onClick={openCopy}
-                  >
-                    {t("makeACopy")}
-                  </Button>
-                  <p className="measure-small text-small-paragraph text-[var(--color-content-invert-tertiary)]">
-                    {privacy}
-                  </p>
-                </div>
+                {isBeingDeleted ? null : (
+                  <div className="flex w-full min-w-0 flex-col gap-[var(--space-400)] border-t border-[var(--color-border-default-primary)] pt-[var(--space-1000)] print:hidden">
+                    <h2 className="font-bricolage-grotesque text-medium-heading text-[var(--color-content-invert-primary)]">
+                      {t("startCardTitle")}
+                    </h2>
+                    <p className="measure-large text-large-paragraph text-[var(--color-content-invert-secondary)]">
+                      {t("startCardBody").replace("{possessive}", possessive)}
+                    </p>
+                    <Button
+                      palette="inverse"
+                      size="large"
+                      leadingIcon={<Icon name="content_copy" size={20} />}
+                      className="self-start"
+                      onClick={openCopy}
+                    >
+                      {t("makeACopy")}
+                    </Button>
+                    <p className="measure-small text-small-paragraph text-[var(--color-content-invert-tertiary)]">
+                      {privacy}
+                    </p>
+                  </div>
+                )}
               </div>
             </RuleDocumentScrollRegion>
           </div>

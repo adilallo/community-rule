@@ -34,6 +34,7 @@ function viewProps(
     showDraftCard: false,
     ruleDeleteOpen: false,
     ruleDeleteTitle: "",
+    ruleDeleteHasInvitedPeople: false,
     ruleDeleteBusy: false,
     draftDeleteOpen: false,
     draftDeleteBusy: false,

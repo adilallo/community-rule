@@ -12,6 +12,7 @@ const createMock = vi.fn();
 
 const mayWrite = {
   userId: null,
+  deletingSince: null,
   OR: [{ seeded: true }, { claimTokenHash: null }],
 };
 
@@ -254,6 +255,7 @@ describe("seedPilotRules", () => {
       orgType: string | null;
       seeded: boolean;
       claimTokenHash: string | null;
+      deletingSince: Date | null;
       createdAt: number;
     };
     let rows: Row[];
@@ -269,6 +271,7 @@ describe("seedPilotRules", () => {
       orgType: null,
       seeded: false,
       claimTokenHash: "a-guest-browser",
+      deletingSince: null,
       createdAt: 1,
       ...over,
     });
@@ -323,7 +326,12 @@ describe("seedPilotRules", () => {
         return { count: found.length };
       });
       createMock.mockImplementation(async ({ data }) => {
-        const made = { ...data, id: `new-${rows.length}`, createdAt: 9 };
+        const made = {
+          deletingSince: null,
+          ...data,
+          id: `new-${rows.length}`,
+          createdAt: 9,
+        };
         rows.push(made);
         return { id: made.id };
       });
@@ -378,6 +386,23 @@ describe("seedPilotRules", () => {
       expect(row("guest")).toEqual(guest);
       expect(featuredMedics()).toHaveLength(1);
     });
+
+    it.each([oldMedics, medics])(
+      "neither renames nor rewrites a Rule named %s that is being deleted",
+      async (title) => {
+        const deleting = pilotRow({
+          title,
+          visibility: RULE_VISIBILITY.private,
+          deletingSince: new Date(),
+        });
+        rows.push({ ...deleting });
+
+        expect((await seed()).action).toBe("created");
+
+        expect(row("pilot")).toEqual(deleting);
+        expect(featuredMedics()).toHaveLength(1);
+      },
+    );
 
     it("picks the seeded row before an older one without a claim", async () => {
       rows.push(guestRule({ id: "older", claimTokenHash: null }), pilotRow());

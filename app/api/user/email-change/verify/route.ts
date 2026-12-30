@@ -19,6 +19,7 @@ import {
   withRequestId,
 } from "../../../../../lib/server/requestId";
 import { refuseCrossSiteWrite } from "../../../../../lib/server/crossSiteRequest";
+import { restartCopies } from "../../../../../lib/server/ruleLock";
 import { redirectWithRequestId } from "../../../../../lib/server/redirectWithRequestId";
 import { readOneTimeLinkToken } from "../../../../../lib/server/oneTimeLinkToken";
 import {
@@ -111,6 +112,7 @@ async function handleEmailChangeVerify(
           where: { id: row.userId },
           data: { email: row.newEmail },
         });
+        await restartCopies(tx, row.userId);
         await tx.session.deleteMany({
           where: {
             userId: row.userId,

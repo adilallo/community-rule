@@ -37,7 +37,7 @@ describe("calls whose error text reaches a person", () => {
     requestMagicLink: () => requestMagicLink("maya@example.org"),
     requestEmailChange: () => requestEmailChange("maya@example.org", "user-1"),
     deletePublishedRule: () => deletePublishedRule("rule-1"),
-    deleteAccount: () => deleteAccount(),
+    deleteAccount: () => deleteAccount("user-1"),
   };
 
   it.each(Object.entries(calls))(
@@ -68,6 +68,59 @@ describe("calls whose error text reaches a person", () => {
       });
     },
   );
+
+  it("names the account it deletes", async () => {
+    answer(200, '{"ok":true}');
+    expect(await deleteAccount("user-1")).toEqual({ ok: true });
+    const [url, init] = vi.mocked(fetch).mock.calls[0];
+    expect(url).toBe("/api/user/me");
+    expect(init).toMatchObject({
+      method: "DELETE",
+      headers: { "X-Shown-Account": "user-1" },
+    });
+  });
+
+  it.each([
+    [400, "refused"],
+    [401, "refused"],
+    [403, "refused"],
+    [429, "refused"],
+    [404, "unconfirmed"],
+    [409, "unconfirmed"],
+    [500, "unconfirmed"],
+    [502, "unconfirmed"],
+    [503, "unconfirmed"],
+    [504, "unconfirmed"],
+  ])("a deletion answered with %i is %s", async (status, reason) => {
+    answer(status, "");
+    expect(await deleteAccount("user-1")).toMatchObject({ ok: false, reason });
+  });
+
+  it("tells another account apart from other answers to a deletion", async () => {
+    answer(409, JSON.stringify({ error: { code: "other_account" } }));
+    expect(await deleteAccount("user-1")).toMatchObject({
+      ok: false,
+      reason: "anotherAccount",
+    });
+  });
+
+  it("does not take a lost, cut off or foreign answer for a deletion", async () => {
+    const cutOff = new ReadableStream({
+      start: (body) => body.error(new TypeError("cut off")),
+    });
+    for (const reply of [
+      () => Promise.reject(new TypeError("offline")),
+      () => Promise.resolve(new Response(cutOff, { status: 200 })),
+      () => Promise.resolve(new Response("<html>Hello</html>")),
+    ]) {
+      vi.stubGlobal("fetch", vi.fn(reply));
+      expect(await deleteAccount("user-1")).toEqual({
+        ok: false,
+        error: PRODUCT_WORDS,
+        reason: "unconfirmed",
+      });
+    }
+  });
 
   it("still passes on a message written for the person", async () => {
     answer(

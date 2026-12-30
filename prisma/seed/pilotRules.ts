@@ -15,6 +15,7 @@ export const PILOT_RULE_TITLES = [
  */
 const SEED_MAY_WRITE = {
   userId: null,
+  deletingSince: null,
   OR: [{ seeded: true }, { claimTokenHash: null }],
 } satisfies Prisma.PublishedRuleWhereInput;
 

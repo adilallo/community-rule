@@ -2,7 +2,7 @@ import { stat } from "node:fs/promises";
 import { communityLogoUrl } from "../create/communityLogoUrl";
 import { convertLogo } from "./convertLogo";
 import { prisma } from "./db";
-import { ownRuleLogoPath } from "./pdfLogo";
+import { ownRuleLogoPath } from "./ruleLogoPath";
 import { maxBytesForPurpose } from "./uploads/uploadConstants";
 
 /** Twice the 56 it is shown at. */

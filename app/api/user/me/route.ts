@@ -1,5 +1,9 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
+import { deleteAccount } from "../../../../lib/server/accountDeletion";
+import { prisma } from "../../../../lib/server/db";
 import { isDatabaseConfigured } from "../../../../lib/server/env";
+import { getPublicOrigin } from "../../../../lib/server/publicOrigin";
+import { logRouteError } from "../../../../lib/server/requestId";
 import {
   dbUnavailable,
   internalError,
@@ -7,11 +11,13 @@ import {
 } from "../../../../lib/server/responses";
 import { clearGuestRuleClaimCookie } from "../../../../lib/server/guestRuleClaim";
 import { clearSessionCookie, getSession } from "../../../../lib/server/session";
+import { refuseOtherAccount } from "../../../../lib/server/shownAccount";
 import { apiRoute } from "../../../../lib/server/apiRoute";
-import { deleteAccountWithFiles } from "../../../../lib/server/uploads/deleteWithFiles";
 
-/** Delete the signed-in user with their sessions, draft, Rules and files. */
-export const DELETE = apiRoute("user.me.delete", async () => {
+const SCOPE = "user.me.delete";
+
+/** Delete the signed-in user and associated data. See {@link deleteAccount}. */
+export const DELETE = apiRoute(SCOPE, async (request: NextRequest, _ctx, { requestId }) => {
   if (!isDatabaseConfigured()) {
     return dbUnavailable();
   }
@@ -22,9 +28,16 @@ export const DELETE = apiRoute("user.me.delete", async () => {
   }
   const user = session.user;
 
+  const otherAccount = refuseOtherAccount(request, user.id);
+  if (otherAccount) return otherAccount;
+
   try {
-    await deleteAccountWithFiles(user.id);
-  } catch {
+    await deleteAccount(prisma, {
+      userId: user.id,
+      origin: getPublicOrigin(request),
+    });
+  } catch (err) {
+    logRouteError(SCOPE, requestId, err);
     return internalError("Failed to delete account");
   }
 

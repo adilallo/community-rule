@@ -106,8 +106,6 @@ vi.mock("../../lib/server/db", () => ({
           agreementChanged: false,
         },
       }),
-      updateMany: (...args: unknown[]) => stakeholderUpdateManyMock(...args),
-      deleteMany: (...args: unknown[]) => stakeholderDeleteManyMock(...args),
     },
     upload: {
       findUnique: (...args: unknown[]) => uploadFindUniqueMock(...args),
@@ -121,6 +119,7 @@ const lockMock = vi.fn();
 /** What the route sees inside its transaction. */
 const tx = {
   $executeRaw: lockMock,
+  $queryRaw: async () => [{ userId: "user-1", deletingSince: null }],
   publishedRule: {
     create: publishedRuleCreateMock,
     findMany: publishedRuleFindManyMock,
@@ -128,7 +127,11 @@ const tx = {
     findUnique: publishedRuleFindUniqueMock,
     findUniqueOrThrow: publishedRuleFindUniqueOrThrowMock,
   },
-  ruleStakeholder: { create: stakeholderCreateMock },
+  ruleStakeholder: {
+    create: stakeholderCreateMock,
+    updateMany: stakeholderUpdateManyMock,
+    deleteMany: stakeholderDeleteManyMock,
+  },
   upload: { findUnique: uploadFindUniqueMock },
 };
 
@@ -434,7 +437,8 @@ describe("POST /api/rules", () => {
     );
 
     expect(res.status).toBe(200);
-    expect(transactionMock).toHaveBeenCalledTimes(1);
+    // The Rule with its people, then this person's mail starting and ending.
+    expect(transactionMock).toHaveBeenCalledTimes(3);
     expect(sendInviteMock).toHaveBeenCalledTimes(1);
     expect(sendInviteMock).toHaveBeenCalledWith(
       expect.objectContaining({

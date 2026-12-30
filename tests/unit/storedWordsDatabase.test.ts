@@ -39,6 +39,12 @@ vi.mock("next/headers", () => ({
   cookies: async () => ({ get: () => undefined }),
 }));
 
+// A process of its own would not see the clock these tests stop.
+vi.mock("../../lib/server/rulePdfProcess", async () => ({
+  makeRulePdfInOwnProcess: (await import("../../lib/server/rulePdf"))
+    .makeRulePdf,
+}));
+
 import type { CreateFlowState } from "../../app/(app)/create/types";
 import { GET as EXPORT } from "../../app/api/rules/[id]/export/[format]/route";
 import { POST as MAKE_COPY } from "../../app/api/rules/[id]/make-copy/route";

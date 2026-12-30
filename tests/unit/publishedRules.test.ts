@@ -485,9 +485,7 @@ describe("listProfileRulesForUser", () => {
       createdAt: new Date("2026-09-01T00:00:00.000Z"),
       updatedAt: new Date("2026-11-02T00:00:00.000Z"),
     };
-    findManyMock.mockResolvedValueOnce([
-      { ...owned, _count: { stakeholders: 2 } },
-    ]);
+    findManyMock.mockResolvedValueOnce([owned]);
     stakeholderFindManyMock.mockResolvedValueOnce([{ rule: invited }]);
 
     const listed = await listProfileRulesForUser("user-1", 50);
@@ -502,7 +500,6 @@ describe("listProfileRulesForUser", () => {
       {
         ...owned,
         role: "owner",
-        hasInvitedPeople: true,
         logoUrl: null,
         surfaceColor: null,
       },
@@ -519,9 +516,7 @@ describe("listProfileRulesForUser", () => {
         createdAt: new Date("2026-10-01T00:00:00.000Z"),
         updatedAt: new Date("2026-11-01T00:00:00.000Z"),
       }));
-    findManyMock.mockResolvedValueOnce(
-      many("owned").map((rule) => ({ ...rule, _count: { stakeholders: 0 } })),
-    );
+    findManyMock.mockResolvedValueOnce(many("owned"));
     stakeholderFindManyMock.mockResolvedValueOnce(
       many("invited").map((rule) => ({ rule })),
     );
@@ -542,9 +537,7 @@ describe("listProfileRulesForUser", () => {
       createdAt: new Date("2026-10-01T00:00:00.000Z"),
       updatedAt: new Date("2026-11-01T00:00:00.000Z"),
     };
-    findManyMock.mockResolvedValueOnce([
-      { ...owned, _count: { stakeholders: 0 } },
-    ]);
+    findManyMock.mockResolvedValueOnce([owned]);
     stakeholderFindManyMock.mockResolvedValueOnce([{ rule: owned }]);
 
     const listed = await listProfileRulesForUser("user-1", 50);
@@ -552,7 +545,6 @@ describe("listProfileRulesForUser", () => {
       {
         ...owned,
         role: "owner",
-        hasInvitedPeople: false,
         logoUrl: null,
         surfaceColor: null,
       },
@@ -569,22 +561,18 @@ describe("listProfileRulesForUser", () => {
       updatedAt: new Date("2026-11-01T00:00:00.000Z"),
       document,
     });
-    const owned = (id: string, document: unknown) => ({
-      ...rule(id, document),
-      _count: { stakeholders: 0 },
-    });
     findManyMock.mockResolvedValueOnce([
-      owned("owned-logo", {
+      rule("owned-logo", {
         communityAvatarUrl: " /api/uploads/owned ",
         surfaceColor: "hsl(72, 92%, 89%)",
         sections: [{ categoryName: "Private wording" }],
       }),
-      owned("owned-blank", {
+      rule("owned-blank", {
         communityAvatarUrl: "  ",
         surfaceColor: "url(https://example.org/x)",
       }),
-      owned("owned-not-text", { communityAvatarUrl: 7 }),
-      owned("owned-no-document", null),
+      rule("owned-not-text", { communityAvatarUrl: 7 }),
+      rule("owned-no-document", null),
     ]);
     stakeholderFindManyMock.mockResolvedValueOnce([
       {
@@ -612,7 +600,6 @@ describe("listProfileRulesForUser", () => {
     for (const item of listed ?? []) {
       expect(Object.keys(item).sort()).toEqual([
         "createdAt",
-        ...(item.role === "owner" ? ["hasInvitedPeople"] : []),
         "id",
         "logoUrl",
         "role",

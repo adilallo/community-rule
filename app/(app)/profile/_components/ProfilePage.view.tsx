@@ -86,6 +86,7 @@ export type ProfilePageViewProps = {
   ruleDeleteOpen: boolean;
   /** Title of the Rule the dialog asks about. */
   ruleDeleteTitle: string;
+  ruleDeleteHasInvitedPeople: boolean;
   ruleDeleteBusy: boolean;
   ruleDeleteError: string | null;
   draftDeleteOpen: boolean;
@@ -229,6 +230,7 @@ export function ProfilePageView({
   draftRowId,
   ruleDeleteOpen,
   ruleDeleteTitle,
+  ruleDeleteHasInvitedPeople,
   ruleDeleteBusy,
   ruleDeleteError,
   draftDeleteOpen,
@@ -326,6 +328,7 @@ export function ProfilePageView({
       id: rule.id,
       title: rule.title,
       status: t("finishedBadge"),
+      hasInvitedPeople: rule.hasInvitedPeople,
     })),
   ];
 
@@ -659,7 +662,11 @@ export function ProfilePageView({
         isOpen={ruleDeleteOpen}
         onClose={onCloseDeleteRule}
         title={fillTitle(t("deleteRuleModalTitle"), ruleDeleteTitle)}
-        description={t("deleteRuleModalBody")}
+        description={t(
+          ruleDeleteHasInvitedPeople
+            ? "deleteRuleModalBodyInvited"
+            : "deleteRuleModalBody",
+        )}
         showCancelButton
         showNextButton
         cancelButtonText={t("deleteRuleCancel")}

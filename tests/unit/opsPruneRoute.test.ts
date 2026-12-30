@@ -15,6 +15,7 @@ vi.mock("../../lib/server/env", () => ({
 
 const deleteManyMock = vi.fn();
 const queryRawMock = vi.fn();
+const executeRawMock = vi.fn();
 vi.mock("../../lib/server/db", () => {
   const expired = {
     deleteMany: (...args: unknown[]) => deleteManyMock(...args),
@@ -23,6 +24,7 @@ vi.mock("../../lib/server/db", () => {
     prisma: {
       tag: "prisma",
       $queryRaw: (...args: unknown[]) => queryRawMock(...args),
+      $executeRaw: (...args: unknown[]) => executeRawMock(...args),
       session: expired,
       magicLinkToken: expired,
       emailChangeToken: expired,
@@ -100,6 +102,7 @@ describe("POST /api/ops/prune", () => {
       getOpsPruneTokenMock.mockReturnValue("secret");
       vi.stubEnv("UPLOAD_ROOT", root);
       deleteManyMock.mockReset().mockResolvedValue({ count: 0 });
+      executeRawMock.mockReset().mockResolvedValue(0);
       const { pruneExpiredRecords } = await vi.importActual<
         typeof import("../../lib/server/pruneExpiredRecords")
       >("../../lib/server/pruneExpiredRecords");
@@ -111,6 +114,7 @@ describe("POST /api/ops/prune", () => {
       expect(res.status).toBe(500);
       expect(retryPendingWorkshopInquiryMailMock).toHaveBeenCalledTimes(1);
       expect(deleteManyMock).toHaveBeenCalledTimes(4);
+      expect(executeRawMock).toHaveBeenCalledTimes(1);
       expect(queryRawMock).not.toHaveBeenCalled();
       expect(logged).toHaveBeenCalledWith(
         expect.objectContaining({

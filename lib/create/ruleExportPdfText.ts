@@ -50,6 +50,8 @@ type Glyphs = {
   layout(_text: string): { direction: "ltr" | "rtl" };
 };
 
+type SetWord = { glyphs: unknown; positions: unknown; advanceWidth: number };
+
 /** pdfkit keeps the parsed font here and publishes no other way to ask it. */
 type CurrentFont = {
   font: Glyphs;
@@ -57,6 +59,7 @@ type CurrentFont = {
   descender: number;
   /** Every word it has set, letter by letter. */
   layoutCache?: Record<string, unknown>;
+  layoutRun(_text: string, _features?: unknown): SetWord;
 };
 
 type Cluster = {
@@ -292,7 +295,16 @@ export function createPdfTypesetter(
   async function load(file: string): Promise<void> {
     if (loaded.has(file)) return;
     doc.registerFont(file, await loadFont(file));
-    loaded.set(file, selectFont(file).font);
+    const current = selectFont(file);
+    const layoutRun = current.layoutRun.bind(current);
+    // pdfkit keeps every word it has set. fontkit's notes on how it shaped the
+    // word would stay with it and take far more room. With any of these three
+    // missing, words are drawn wrong or not at all.
+    current.layoutRun = (text, features) => {
+      const { glyphs, positions, advanceWidth } = layoutRun(text, features);
+      return { glyphs, positions, advanceWidth };
+    };
+    loaded.set(file, current.font);
   }
 
   function covers(file: string, cluster: string): boolean {

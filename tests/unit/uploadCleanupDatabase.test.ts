@@ -252,6 +252,7 @@ describe.skipIf(databaseUrl === "")("The upload cleanup on Postgres", () => {
       userId?: string;
       createdAt?: Date;
       claimTokenHash?: string;
+      deletingSince?: Date;
       seeded?: boolean;
       visibility?: "private" | "shared_by_link" | "public_and_featured";
     } = {},
@@ -506,6 +507,7 @@ describe.skipIf(databaseUrl === "")("The upload cleanup on Postgres", () => {
       await ruleWith({}, { createdAt, seeded: true }),
       await ruleWith({}, { createdAt, visibility: "public_and_featured" }),
       await ruleWith({}, { createdAt, userId: await accountId() }),
+      await ruleWith({}, { createdAt, deletingSince: ago(DAY) }),
     ].map((rule) => rule.id);
 
     expect(await cleanUp()).toMatchObject({ ownerlessRules: 2 });
@@ -674,7 +676,13 @@ describe.skipIf(databaseUrl === "")("The upload cleanup on Postgres", () => {
     };
     const deleteAccount = () => {
       jar = account;
-      return DELETE_ACCOUNT(request("DELETE", "/api/user/me"), undefined);
+      return DELETE_ACCOUNT(
+        new NextRequest("https://x.test/api/user/me", {
+          method: "DELETE",
+          headers: { "X-Shown-Account": userId },
+        }),
+        undefined,
+      );
     };
 
     it("keeps the row of a Rule's file that fails, for the daily job", async () => {

@@ -14,6 +14,7 @@ function store(counts: {
   magicLinkTokens?: number;
   emailChangeTokens?: number;
   workshopInquiries?: number;
+  deletedRuleCopies?: number;
 }) {
   const sessionDeleteMany = vi.fn().mockResolvedValue({
     count: counts.sessions ?? 0,
@@ -28,10 +29,12 @@ function store(counts: {
   const workshopDeleteMany = vi.fn().mockResolvedValue({
     count: counts.workshopInquiries ?? 0,
   });
+  const executeRaw = vi.fn().mockResolvedValue(counts.deletedRuleCopies ?? 0);
   const queryRaw = vi.fn().mockResolvedValue([]);
   const transaction = vi.fn();
   return {
     db: {
+      $executeRaw: executeRaw,
       $queryRaw: queryRaw,
       $transaction: transaction,
       session: { deleteMany: sessionDeleteMany },
@@ -40,6 +43,7 @@ function store(counts: {
       ruleStakeholder: { updateMany: inviteUpdateMany },
       workshopInquiry: { deleteMany: workshopDeleteMany },
     } as unknown as PruneStore,
+    executeRaw,
     queryRaw,
     transaction,
     sessionDeleteMany,
@@ -68,6 +72,7 @@ describe("pruneExpiredRecords", () => {
       magicLinkTokens: 3,
       emailChangeTokens: 1,
       workshopInquiries: 5,
+      deletedRuleCopies: 4,
     });
 
     const result = await pruneExpiredRecords(mocks.db, now, {
@@ -79,6 +84,7 @@ describe("pruneExpiredRecords", () => {
       magicLinkTokens: 3,
       emailChangeTokens: 1,
       workshopInquiries: 5,
+      deletedRuleCopies: 4,
       unlinkedUploads: 0,
       ownerlessRules: 0,
     });
@@ -128,6 +134,7 @@ describe("pruneExpiredRecords", () => {
       expect(mocks.magicLinkDeleteMany).toHaveBeenCalledTimes(1);
       expect(mocks.emailChangeDeleteMany).toHaveBeenCalledTimes(1);
       expect(mocks.workshopDeleteMany).toHaveBeenCalledTimes(1);
+      expect(mocks.executeRaw).toHaveBeenCalledTimes(1);
       expect(mocks.queryRaw).not.toHaveBeenCalled();
       expect(deleteUploadFiles).not.toHaveBeenCalled();
     },

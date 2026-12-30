@@ -29,6 +29,8 @@ vi.mock("../../lib/server/db", () => ({
       typeof work === "function"
         ? work((await import("../../lib/server/db")).prisma)
         : Promise.all(work as Promise<unknown>[]),
+    // The lock a PDF takes.
+    $executeRaw: async () => 1,
     session: {
       findUnique: (...args: unknown[]) => findSessionMock(...args),
     },
@@ -230,7 +232,14 @@ const refusedActions: Array<[string, () => Promise<Response>]> = [
 const accountActions: Array<[string, () => Promise<Response>]> = [
   [
     "deleting the account",
-    () => DELETE_ACCOUNT(request("DELETE", "/api/user/me"), undefined),
+    () =>
+      DELETE_ACCOUNT(
+        new NextRequest("https://x.test/api/user/me", {
+          method: "DELETE",
+          headers: { "X-Shown-Account": admin.id },
+        }),
+        undefined,
+      ),
   ],
   [
     "changing the email",

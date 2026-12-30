@@ -30,6 +30,13 @@ const DeleteAccountContainer = memo<DeleteAccountProps>((props) => {
   const titleId = useId();
   const rulesHeadingId = useId();
   const messages = useMessages();
+  const copy = messages.modals.deleteAccount;
+  const description =
+    listStatus === "ready" && rules.length === 0
+      ? copy.descriptionNoRules
+      : rules.some((rule) => rule.hasInvitedPeople)
+        ? copy.descriptionInvited
+        : copy.description;
   const [understood, setUnderstood] = useState(false);
 
   useCreateModalA11y(isOpen, onClose, dialogRef);
@@ -62,7 +69,8 @@ const DeleteAccountContainer = memo<DeleteAccountProps>((props) => {
       overlayRef={overlayRef}
       titleId={titleId}
       rulesHeadingId={rulesHeadingId}
-      copy={messages.modals.deleteAccount}
+      copy={copy}
+      description={description}
       workingText={messages.common.buttons.deleting}
       understood={understood}
       onUnderstoodChange={setUnderstood}

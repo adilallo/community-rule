@@ -5,7 +5,7 @@ const findFirstRuleMock = vi.fn();
 const publishedRuleUpdateMock = vi.fn();
 const findFirstStakeholderMock = vi.fn();
 const countMock = vi.fn();
-const deleteMock = vi.fn();
+const lockedRuleMock = vi.fn();
 const updateManyMock = vi.fn();
 const deleteManyMock = vi.fn();
 const createInviteMock = vi.fn();
@@ -21,10 +21,19 @@ vi.mock("../../lib/server/env", () => ({
 
 vi.mock("../../lib/server/db", () => ({
   prisma: {
-    $transaction: (writes: Promise<unknown>[]) => Promise.all(writes),
+    $transaction: (change: (_tx: object) => Promise<unknown>) =>
+      change({
+        $queryRaw: async () => [lockedRuleMock()],
+        publishedRule: {
+          update: (...args: unknown[]) => publishedRuleUpdateMock(...args),
+        },
+        ruleStakeholder: {
+          updateMany: (...args: unknown[]) => updateManyMock(...args),
+          deleteMany: (...args: unknown[]) => deleteManyMock(...args),
+        },
+      }),
     publishedRule: {
       findFirst: (...args: unknown[]) => findFirstRuleMock(...args),
-      update: (...args: unknown[]) => publishedRuleUpdateMock(...args),
     },
     ruleStakeholder: {
       findFirst: (...args: unknown[]) => findFirstStakeholderMock(...args),
@@ -36,9 +45,6 @@ vi.mock("../../lib/server/db", () => ({
         },
       }),
       count: (...args: unknown[]) => countMock(...args),
-      delete: (...args: unknown[]) => deleteMock(...args),
-      updateMany: (...args: unknown[]) => updateManyMock(...args),
-      deleteMany: (...args: unknown[]) => deleteManyMock(...args),
     },
   },
 }));
@@ -106,7 +112,8 @@ beforeEach(() => {
   publishedRuleUpdateMock.mockReset();
   findFirstStakeholderMock.mockReset();
   countMock.mockReset();
-  deleteMock.mockReset();
+  lockedRuleMock.mockReset();
+  lockedRuleMock.mockReturnValue({ userId: owner.id, deletingSince: null });
   updateManyMock.mockReset();
   deleteManyMock.mockReset();
   createInviteMock.mockReset();
@@ -120,7 +127,6 @@ beforeEach(() => {
   sendInviteEmailMock.mockResolvedValue(undefined);
   updateManyMock.mockResolvedValue({ count: 1 });
   deleteManyMock.mockResolvedValue({ count: 1 });
-  deleteMock.mockResolvedValue(undefined);
   countMock.mockResolvedValue(0);
   rateLimitKeyMock.mockReset();
   rateLimitKeyMock.mockReturnValue({ ok: true });
@@ -295,7 +301,6 @@ describe("adding someone who already has a row", () => {
     findFirstStakeholderMock.mockResolvedValueOnce({ ...row, sendingAt });
 
     expect((await add()).status).toBe(409);
-    expect(deleteManyMock).not.toHaveBeenCalled();
     expect(createInviteMock).not.toHaveBeenCalled();
   });
 
@@ -309,8 +314,10 @@ describe("adding someone who already has a row", () => {
     expect(countMock).toHaveBeenCalledWith({
       where: { ruleId: "rule-1", id: { not: "st-1" } },
     });
-    expect(deleteManyMock).toHaveBeenCalledTimes(1);
     expect(createInviteMock).toHaveBeenCalledTimes(1);
+    expect(createInviteMock).toHaveBeenCalledWith(
+      expect.objectContaining({ replacesUnsentId: "st-1" }),
+    );
   });
 
   it("refuses when another request added the person first", async () => {
@@ -318,6 +325,13 @@ describe("adding someone who already has a row", () => {
     createInviteMock.mockResolvedValueOnce({ ok: false, reason: "taken" });
 
     expect((await add()).status).toBe(409);
+  });
+
+  it("says the Rule is gone when it was deleted in between", async () => {
+    findFirstStakeholderMock.mockResolvedValueOnce(null);
+    createInviteMock.mockResolvedValueOnce({ ok: false, reason: "ruleGone" });
+
+    expect((await add()).status).toBe(404);
   });
 });
 
@@ -340,7 +354,7 @@ describe("DELETE /api/rules/[id]/stakeholders/[stakeholderId]", () => {
       memberCtx,
     );
     expect(res.status).toBe(403);
-    expect(deleteMock).not.toHaveBeenCalled();
+    expect(deleteManyMock).not.toHaveBeenCalled();
   });
 
   it("deletes the stakeholder for the rule owner", async () => {
@@ -357,11 +371,53 @@ describe("DELETE /api/rules/[id]/stakeholders/[stakeholderId]", () => {
     );
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ ok: true });
-    expect(deleteMock).toHaveBeenCalledWith({ where: { id: "st-1" } });
+    expect(deleteManyMock).toHaveBeenCalledWith({ where: { id: "st-1" } });
     expect(publishedRuleUpdateMock).toHaveBeenCalledWith({
       where: { id: "rule-1" },
       data: { exportTokenVersion: { increment: 1 } },
     });
+  });
+});
+
+describe.each([
+  ["being deleted", { userId: null, deletingSince: new Date() }],
+  ["somebody else's", { userId: "other-user", deletingSince: null }],
+])("a Rule that is %s by the time of the change", (_state, lockedRule) => {
+  beforeEach(() => {
+    lockedRuleMock.mockReturnValue(lockedRule);
+    findFirstStakeholderMock.mockResolvedValueOnce({
+      id: "st-1",
+      email: "inv@example.com",
+      inviteTokenHash: "old-hash",
+      acceptedAt: null,
+      sendingAt: null,
+      rule: { userId: owner.id, title: "My rule" },
+    });
+  });
+
+  it("keeps the person when the owner removes them", async () => {
+    const res = await DELETE(
+      new NextRequest("https://x.test/api/rules/rule-1/stakeholders/st-1", {
+        method: "DELETE",
+      }),
+      memberCtx,
+    );
+    expect(res.status).toBe(404);
+    expect(deleteManyMock).not.toHaveBeenCalled();
+    expect(publishedRuleUpdateMock).not.toHaveBeenCalled();
+  });
+
+  it("sends no invitation again", async () => {
+    const res = await POST_RESEND(
+      new NextRequest(
+        "https://x.test/api/rules/rule-1/stakeholders/st-1/resend",
+        { method: "POST" },
+      ),
+      memberCtx,
+    );
+    expect(res.status).toBe(404);
+    expect(updateManyMock).not.toHaveBeenCalled();
+    expect(sendInviteEmailMock).not.toHaveBeenCalled();
   });
 });
 

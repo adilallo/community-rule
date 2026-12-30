@@ -9,11 +9,14 @@ import {
 import { RULE_VISIBILITY } from "../../lib/ruleVisibility";
 
 /**
- * Rows the seed may write. Someone can claim a Rule between the seed's read and
- * its write, so every write repeats this as well as the read.
+ * Rows the seed may write. Someone can claim or delete a Rule between the
+ * seed's read and its write, so every write repeats this as well as the read.
+ * A Rule being deleted has no owner and no claim, so without `deletingSince`
+ * the seed would make it public again.
  */
 const SEED_MAY_WRITE = {
   userId: null,
+  deletingSince: null,
   OR: [{ seeded: true }, { claimTokenHash: null }],
 } satisfies Prisma.PublishedRuleWhereInput;
 

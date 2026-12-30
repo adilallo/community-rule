@@ -85,7 +85,7 @@ export async function matchTypedPlaces(
   >`
     SELECT id, "communityLocation" AS text, "communityPlace" IS NOT NULL AS matched
     FROM "PublishedRule"
-    WHERE btrim("communityLocation") <> ''`;
+    WHERE btrim("communityLocation") <> '' AND "deletingSince" IS NULL`;
   const counts: PlaceMatchCounts = {
     typed: rules.length,
     alreadyMatched: 0,
@@ -113,7 +113,7 @@ export async function matchTypedPlaces(
       counts.written += await prisma.$executeRaw`
         UPDATE "PublishedRule" SET "communityPlace" = ${place}::jsonb
         WHERE id = ${id} AND "communityPlace" IS NULL
-          AND "communityLocation" = ${text}`;
+          AND "communityLocation" = ${text} AND "deletingSince" IS NULL`;
     }
   }
   return counts;

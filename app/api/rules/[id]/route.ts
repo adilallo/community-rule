@@ -12,11 +12,12 @@ import {
   RULE_READER_SELECT,
   refuseRuleRequest,
 } from "../../../../lib/server/ruleAccess";
+import { getPublicOrigin } from "../../../../lib/server/publicOrigin";
+import { deleteFinishedRule } from "../../../../lib/server/ruleDeletion";
 import { getReadablePublishedRule } from "../../../../lib/server/publishedRules";
 import { getRuleReader, getSessionUser } from "../../../../lib/server/session";
 import { apiRoute } from "../../../../lib/server/apiRoute";
 import { DRAFT_TRANSACTION_TIMEOUT_MS } from "../../../../lib/server/ruleDrafts";
-import { deleteRuleWithFiles } from "../../../../lib/server/uploads/deleteWithFiles";
 import { linkUploadsToRule } from "../../../../lib/server/uploads/linkUploads";
 import { holdUploads } from "../../../../lib/server/uploads/uploadsLock";
 import { withoutMissingLogo } from "../../../../lib/server/uploads/withoutMissingLogo";
@@ -133,7 +134,9 @@ export const PATCH = apiRoute<RouteContext>(
             agreementChanged: true,
           },
         });
-        if (!stored) return { outcome: "gone" as const };
+        if (!stored || stored.deletingSince) {
+          return { outcome: "gone" as const };
+        }
         const mayUpdate =
           stored.userId == null
             ? claimUpdate && stored.claimTokenHash === row.claimTokenHash
@@ -195,7 +198,7 @@ export const PATCH = apiRoute<RouteContext>(
 
 export const DELETE = apiRoute<RouteContext>(
   "rules.byId.delete",
-  async (_request, context) => {
+  async (request: NextRequest, context) => {
     if (!isDatabaseConfigured()) {
       return dbUnavailable();
     }
@@ -226,11 +229,11 @@ export const DELETE = apiRoute<RouteContext>(
       );
     }
 
-    await deleteRuleWithFiles(row.id);
-
-    return NextResponse.json({
-      ok: true,
-      invitedPeople: row.stakeholders.length > 0,
+    const { invitedPeople } = await deleteFinishedRule(prisma, {
+      ruleId: row.id,
+      origin: getPublicOrigin(request),
     });
+
+    return NextResponse.json({ ok: true, invitedPeople });
   },
 );

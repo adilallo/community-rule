@@ -5,6 +5,7 @@ import { GUEST_RULE_CLAIM_MAX_AGE_MS } from "./guestRuleClaim";
 import { isNamedNowhere } from "./uploads/namedNowhere";
 import { uploadRootProblem } from "./uploads/uploadRoot";
 import { lockUploads } from "./uploads/uploadsLock";
+import { utcTime } from "./utcTime";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const UNLINKED_UPLOAD_MAX_AGE_MS = DAY_MS;
@@ -19,7 +20,7 @@ type ExpiredRows<Where> = {
 };
 
 export interface PruneStore
-  extends Pick<PrismaClient, "$queryRaw" | "$transaction"> {
+  extends Pick<PrismaClient, "$executeRaw" | "$queryRaw" | "$transaction"> {
   session: ExpiredRows<{ expiresAt: { lt: Date } }>;
   magicLinkToken: ExpiredRows<{ expiresAt: { lt: Date } }>;
   emailChangeToken: ExpiredRows<{ expiresAt: { lt: Date } }>;
@@ -31,6 +32,7 @@ export interface PruneExpiredResult {
   magicLinkTokens: number;
   emailChangeTokens: number;
   workshopInquiries: number;
+  deletedRuleCopies: number;
   /** With the files of the guest Rules deleted in the same run. */
   unlinkedUploads: number;
   ownerlessRules: number;
@@ -54,9 +56,9 @@ export interface PruneExpiredOpts {
 
 /**
  * Delete expired sessions, login/save-progress tokens (and the draft they
- * carry), email-change tokens, old workshop inquiries, uploads that no Rule,
- * draft or working login link uses, and ownerless guest Rules whose claim can
- * no longer reach them.
+ * carry), email-change tokens, old workshop inquiries, the PDFs of deleted
+ * Rules, uploads that no Rule, draft or working login link uses, and ownerless
+ * guest Rules whose claim can no longer reach them.
  *
  * Does not delete stakeholder rows, accounts, or invitation token hashes.
  * Verify already rejects an invite once `inviteExpiresAt` has passed. The
@@ -83,6 +85,7 @@ export async function pruneExpiredRecords(
     where: { expiresAt: { lt: now } },
   });
   const workshopInquiries = await deleteExpiredWorkshopInquiries(db, now);
+  const deletedRuleCopies = await deleteOldRuleCopies(db, now);
 
   const problem = await uploadRootProblem();
   if (problem) {
@@ -95,22 +98,37 @@ export async function pruneExpiredRecords(
     magicLinkTokens: magicLinkTokens.count,
     emailChangeTokens: emailChangeTokens.count,
     workshopInquiries,
+    deletedRuleCopies,
     unlinkedUploads: unreachable.uploads,
     ownerlessRules: unreachable.rules,
   };
 }
 
+/**
+ * Not while someone still waits for the mail with this PDF, for example while
+ * mail is down. Each mail that is taken moves `expiresAt` to the end of its
+ * link.
+ */
+function deleteOldRuleCopies(db: PruneStore, now: Date): Promise<number> {
+  return db.$executeRaw`
+    DELETE FROM "DeletedRuleCopy" AS copy
+    WHERE copy."expiresAt" < ${before(now, 0)} AND NOT EXISTS (
+      SELECT 1 FROM "PublishedRule" AS rule
+      WHERE rule."id" = copy."ruleId" AND rule."deletingSince" IS NOT NULL
+    )`;
+}
+
 type FoundRow = { id: string };
 
-/** `ms` before `now`, as Postgres keeps times: in UTC and without a zone. */
+/** `ms` before `now`. */
 function before(now: Date, ms: number): Prisma.Sql {
-  const at = new Date(now.getTime() - ms).toISOString();
-  return Prisma.sql`(${at}::timestamptz AT TIME ZONE 'UTC')`;
+  return utcTime(new Date(now.getTime() - ms));
 }
 
 function isOldGuestRule(now: Date): Prisma.Sql {
   return Prisma.sql`
     "userId" IS NULL
+    AND "deletingSince" IS NULL
     AND "createdAt" < ${before(now, GUEST_RULE_CLAIM_MAX_AGE_MS)}
     AND NOT "seeded"
     AND "visibility" <> ${RULE_VISIBILITY.public_and_featured}::"RuleVisibility"`;
