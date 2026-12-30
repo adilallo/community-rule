@@ -9,17 +9,7 @@ import {
   within,
 } from "../utils/test-utils";
 
-vi.mock("next/font/google", () => {
-  const font = () => ({ variable: "" });
-  return {
-    Archivo: font,
-    Arimo: font,
-    Courier_Prime: font,
-    IM_Fell_Double_Pica: font,
-    IM_Fell_DW_Pica: font,
-    IM_Fell_French_Canon: font,
-  };
-});
+vi.mock("next/font/local", () => ({ default: () => ({ variable: "" }) }));
 
 /** The article without the site's part around it. */
 function openArticle() {

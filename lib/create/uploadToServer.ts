@@ -27,17 +27,21 @@ export type UploadWatch = {
 
 type UploadAnswer = { status: number; ok: boolean; body: unknown };
 
-const VALIDATION_REASONS = new Set<CreateFlowUploadValidationReason>([
+type UploadRefusalReason = CreateFlowUploadValidationReason | "noRoom";
+
+const REFUSAL_REASONS = new Set<UploadRefusalReason>([
   "empty",
   "tooLarge",
   "svg",
   "invalidType",
   "undecodable",
+  "noRoom",
 ]);
 
-function reasonFromUnknown(value: unknown): CreateFlowUploadValidationReason | null {
-  return typeof value === "string" && VALIDATION_REASONS.has(value as CreateFlowUploadValidationReason)
-    ? (value as CreateFlowUploadValidationReason)
+function reasonFromUnknown(value: unknown): UploadRefusalReason | null {
+  return typeof value === "string" &&
+    REFUSAL_REASONS.has(value as UploadRefusalReason)
+    ? (value as UploadRefusalReason)
     : null;
 }
 
@@ -190,12 +194,12 @@ export async function uploadCreateFlowFile(
 export class UploadToServerError extends Error {
   readonly status: number;
   readonly code: string;
-  readonly reason: CreateFlowUploadValidationReason | null;
+  readonly reason: UploadRefusalReason | null;
 
   constructor(
     status: number,
     code: string,
-    reason: CreateFlowUploadValidationReason | null = null,
+    reason: UploadRefusalReason | null = null,
   ) {
     super(code);
     this.name = "UploadToServerError";
@@ -205,11 +209,17 @@ export class UploadToServerError extends Error {
   }
 }
 
+/** The account holds too many files. Nothing is wrong with this one. */
+export function isNoRoomError(err: unknown): boolean {
+  return err instanceof UploadToServerError && err.reason === "noRoom";
+}
+
 export function createFlowUploadFailureMessageKey(err: unknown): string {
   if (err instanceof CreateFlowUploadValidationError) {
     return messageKeyForCreateFlowUploadReason(err.reason);
   }
   if (err instanceof UploadToServerError) {
+    if (err.reason === "noRoom") return "errors.noRoom";
     if (err.reason) return messageKeyForCreateFlowUploadReason(err.reason);
     if (err.status === 413) return "errors.tooLarge";
     if (err.status === 401) return "errors.unauthorized";

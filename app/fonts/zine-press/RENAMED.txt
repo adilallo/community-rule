@@ -1,0 +1,5 @@
+Original name IM FELL DW Pica, version 3.00, Google Fonts v16, from https://fonts.google.com/specimen/IM+Fell+DW+Pica. Cut down to character ranges and renamed.
+
+The license file from Google leaves out the reserved name. The copyright line in the font has it:
+© 2007 Igino Marini (www.iginomarini.com) With Reserved Font Name IM FELL DW Pica Roman
+© 2007 Igino Marini (www.iginomarini.com) With Reserved Font Name IM FELL DW Pica Italic

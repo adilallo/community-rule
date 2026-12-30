@@ -12,7 +12,8 @@ vi.mock("../../lib/create/pendingCommunityAvatarUpload", () => ({
     clearPendingCommunityAvatarFile(...args),
 }));
 
-vi.mock("../../lib/create/uploadToServer", () => ({
+vi.mock("../../lib/create/uploadToServer", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../lib/create/uploadToServer")>()),
   uploadCreateFlowFile: (...args: unknown[]) => uploadCreateFlowFile(...args),
 }));
 
@@ -22,6 +23,7 @@ import {
   forgetRemovedCommunityAvatar,
   stateWithPendingCommunityAvatar,
 } from "../../lib/create/flushPendingCommunityAvatar";
+import { UploadToServerError } from "../../lib/create/uploadToServer";
 import { LOGO_DRAFT_KEY } from "../../lib/create/logoDraft";
 
 const pending = new File([new Uint8Array([1, 2, 3])], "logo.png", {
@@ -105,6 +107,20 @@ describe("flushPendingCommunityAvatar", () => {
         communityAvatarFileName: "logo.png",
       }),
     ).resolves.toEqual({ ok: false, reason: "upload_failed" });
+  });
+
+  it("goes on without the logo when the account has no room, and keeps it", async () => {
+    readPendingCommunityAvatarFile.mockResolvedValue(pending);
+    uploadCreateFlowFile.mockRejectedValue(
+      new UploadToServerError(409, "conflict", "noRoom"),
+    );
+    const state = { title: "Oak Street Garden" };
+    await expect(stateWithPendingCommunityAvatar(state)).resolves.toEqual({
+      ok: true,
+      state,
+      hasNoRoom: true,
+    });
+    expect(clearPendingCommunityAvatarFile).not.toHaveBeenCalled();
   });
 
   it("does not bring a removed logo back, whether it was sent or is on its way", async () => {

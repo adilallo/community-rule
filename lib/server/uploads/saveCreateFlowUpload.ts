@@ -1,8 +1,9 @@
-import { writeFile } from "node:fs/promises";
+import { rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { logger } from "../../logger";
 import { prisma } from "../db";
+import { recordWithinRoom } from "./accountRoom";
 import type { CreateFlowUploadPurpose } from "./uploadConstants";
 import { extensionForMime } from "./uploadConstants";
 import { ensureUploadRootExists, getUploadRootFromEnv } from "./uploadRoot";
@@ -22,13 +23,16 @@ export type SaveCreateFlowUploadResult = {
 };
 
 export type SaveCreateFlowUploadFailure = {
-  error: "misconfigured" | "validation";
+  error: "misconfigured" | "validation" | "noRoom";
   reason?: CreateFlowUploadValidationReason;
 };
 
 /**
  * Writes bytes under `UPLOAD_ROOT/{id}{ext}` and returns a stable app URL path.
  * Trusts sniffed bytes, not the client-declared MIME type.
+ *
+ * @throws When the file cannot be written or recorded. It is not kept then:
+ * nothing would lead to a file without a row, so it would stay for good.
  */
 export async function saveCreateFlowUpload(params: {
   purpose: CreateFlowUploadPurpose;
@@ -53,21 +57,30 @@ export async function saveCreateFlowUpload(params: {
   const absolutePath = path.join(root, fileName);
 
   await ensureUploadRootExists(root);
-  await writeFile(absolutePath, stripped, { mode: 0o644 });
-
+  const { userId } = params;
+  const upload = {
+    id,
+    mimeType: validated.mimeType,
+    byteLength: stripped.length,
+    purpose,
+  };
+  let isRecorded = false;
   try {
-    await prisma.upload.create({
-      data: {
-        id,
-        mimeType: validated.mimeType,
-        byteLength: stripped.length,
-        purpose,
-        userId: params.userId ?? null,
-      },
-    });
-  } catch (err) {
-    logger.warn("[uploads] failed to record upload row", id, err);
+    await writeFile(absolutePath, stripped, { mode: 0o644 });
+    if (userId) {
+      isRecorded = await recordWithinRoom({ ...upload, userId });
+    } else {
+      await prisma.upload.create({ data: upload });
+      isRecorded = true;
+    }
+  } finally {
+    if (!isRecorded) {
+      await rm(absolutePath, { force: true }).catch((err) => {
+        logger.warn("[uploads] failed to remove unrecorded file", id, err);
+      });
+    }
   }
+  if (!isRecorded) return { error: "noRoom" };
 
   return {
     id,

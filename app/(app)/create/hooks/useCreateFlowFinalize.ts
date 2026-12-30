@@ -29,7 +29,10 @@ import {
 } from "../../../../lib/create/readStoredWords";
 import { emptyRuleAgreement } from "../../../../lib/ruleAgreement";
 import messages from "../../../../messages/en/index";
-import type { SettledCommunityLogo } from "../context/CommunityLogoUploadContext";
+import {
+  useCommunityLogoUpload,
+  type SettledCommunityLogo,
+} from "../context/CommunityLogoUploadContext";
 import type { CreateFlowState } from "../types";
 import {
   CREATE_FLOW_COMPLETED_CELEBRATE_QUERY,
@@ -169,6 +172,7 @@ export function useCreateFlowFinalize({
     string | null
   >(null);
   const [isPublishing, setIsPublishing] = useState(false);
+  const { showNoRoom } = useCommunityLogoUpload();
   // An answer can take minutes. By then the person may be on another step with
   // changed answers, or no longer in the create flow at all.
   const latestStateRef = useRef(shownState);
@@ -267,6 +271,8 @@ export function useCreateFlowFinalize({
         showLogoFailure();
         return;
       }
+      const hasNoRoom = "hasNoRoom" in prepared;
+      if (hasNoRoom) showNoRoom();
       if (prepared.state.communityAvatarUrl !== state.communityAvatarUrl) {
         updateState({ communityAvatarUrl: prepared.state.communityAvatarUrl });
       }
@@ -363,6 +369,7 @@ export function useCreateFlowFinalize({
         setIsPublishing(false);
         if (onInvitesSent && landing.invited.length > 0) {
           onInvitesSent({ ruleId: landing.ruleId, emails: landing.invited });
+          if (hasNoRoom) showNoRoom();
           return;
         }
         if (onPublished) {
@@ -376,6 +383,8 @@ export function useCreateFlowFinalize({
               : {}),
           });
         }
+        // The message about a logo goes with its draft, which ended just now.
+        if (hasNoRoom) showNoRoom();
         router.push(
           createFlowStepPath(
             "completed",
@@ -740,6 +749,7 @@ export function useCreateFlowFinalize({
       onInvitesSent,
       showBanner,
       showInvitesNotSentBanner,
+      showNoRoom,
     ],
   );
 

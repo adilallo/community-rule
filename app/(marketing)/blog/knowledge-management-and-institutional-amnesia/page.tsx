@@ -1,9 +1,7 @@
-import {
-  EB_Garamond,
-  Instrument_Sans,
-  Sorts_Mill_Goudy,
-} from "next/font/google";
 import type { ReactNode } from "react";
+import { ebGaramond } from "../../../fonts/eb-garamond/ebGaramond";
+import { instrumentSans } from "../../../fonts/instrument-sans/instrumentSans";
+import { sortsMillGoudy } from "../../../fonts/sorts-mill-goudy/sortsMillGoudy";
 import AlsoInAnthology from "../_components/AlsoInAnthology";
 import ClearPart from "../_components/ClearPart";
 import PrintPart from "../_components/PrintPart";
@@ -24,21 +22,6 @@ import {
   SOLID,
   WRITING,
 } from "./_components/styles";
-
-const words = Sorts_Mill_Goudy({
-  subsets: ["latin"],
-  weight: "400",
-  style: ["normal", "italic"],
-  variable: "--font-sorts",
-});
-const digits = EB_Garamond({
-  subsets: ["latin"],
-  variable: "--font-eb-garamond",
-});
-const sans = Instrument_Sans({
-  subsets: ["latin"],
-  variable: "--font-instrument",
-});
 
 export const metadata = zineMetadata("004");
 
@@ -166,7 +149,7 @@ export default function ThePersonWhoKnew() {
   return (
     <ZinePage
       number="004"
-      className={`${words.variable} ${digits.variable} ${sans.variable} font-[family-name:var(--font-sorts)] text-[19px] leading-[27px] text-[#141517] lg:text-[21px] lg:leading-[30px] [&_em]:text-[1.1em]`}
+      className={`${sortsMillGoudy.variable} ${ebGaramond.variable} ${instrumentSans.variable} font-[family-name:var(--font-sorts-mill-goudy)] text-[19px] leading-[27px] text-[#141517] lg:text-[21px] lg:leading-[30px] [&_em]:text-[1.1em]`}
     >
       <div className="relative [--u:calc(100cqw/390)] md:[--u:calc(100cqw/1280)]">
         <ZineArt

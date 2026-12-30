@@ -1,0 +1,8 @@
+@font-face {
+  font-family: "zinePressTitle Fallback";
+  src: local("Times New Roman");
+  ascent-override: 86.33%;
+  descent-override: 24.5%;
+  line-gap-override: 0%;
+  size-adjust: 105.65%;
+}

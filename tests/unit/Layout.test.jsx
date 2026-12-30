@@ -13,15 +13,8 @@ vi.mock("next/headers", () => ({
 }));
 
 // Mock the font imports since they're Next.js specific
-vi.mock("next/font/google", () => ({
-  Inter: vi.fn(() => ({
-    variable: "--font-inter",
-    style: { fontFamily: "Inter" },
-  })),
-  Bricolage_Grotesque: vi.fn(() => ({
-    variable: "--font-bricolage-grotesque",
-    style: { fontFamily: "Bricolage Grotesque" },
-  })),
+vi.mock("next/font/local", () => ({
+  default: ({ variable }) => ({ variable }),
 }));
 
 function findChildByType(node, type) {
