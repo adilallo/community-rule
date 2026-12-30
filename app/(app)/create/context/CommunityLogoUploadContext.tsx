@@ -9,6 +9,7 @@ import {
   useRef,
   type ReactNode,
 } from "react";
+import { draftCopyNow } from "../../../../lib/create/draftAccount";
 import { forgetRemovedCommunityAvatar } from "../../../../lib/create/flushPendingCommunityAvatar";
 import { readLogoDraft } from "../../../../lib/create/logoDraft";
 import {
@@ -100,7 +101,7 @@ export function CommunityLogoUploadProvider({
   );
   const userId = useShownAccountId();
   const startedWithoutDraftRef = useRef(false);
-  const startedEarlyRef = useRef(false);
+  const startedEarlyRef = useRef<{ copy: string; draft: string } | null>(null);
   const openedDraftRef = useRef<string | null>(null);
   useEffect(() => {
     openedDraftRef.current = draftRead ? readLogoDraft() : null;
@@ -111,9 +112,13 @@ export function CommunityLogoUploadProvider({
       return "none";
     }
     const draft = readLogoDraft();
+    const early = startedEarlyRef.current;
+    if (!early) return draft;
     // Picked before the page knew whose draft it shows: it is for that one.
     const isForOpened =
-      startedEarlyRef.current && (openedDraftRef.current ?? draft) === draft;
+      openedDraftRef.current === null
+        ? draftCopyNow() !== early.copy || draft === early.draft
+        : draft === openedDraftRef.current;
     return isForOpened ? "opened" : draft;
   }, []);
   const { status, busy, start, retry, cancel, showNoRoom, settled } =
@@ -136,7 +141,9 @@ export function CommunityLogoUploadProvider({
 
   const setOwner = useCallback(() => {
     startedWithoutDraftRef.current = isStoredDraftTakenAway();
-    startedEarlyRef.current = !draftRead;
+    startedEarlyRef.current = draftRead
+      ? null
+      : { copy: draftCopyNow(), draft: readLogoDraft() };
     draftRef.current = readOwner();
   }, [draftRead, readOwner]);
 
