@@ -1,11 +1,8 @@
 import { Prisma } from "@prisma/client";
 import { prisma } from "./db";
 import { hashSessionToken, newSessionToken } from "./hash";
-import {
-  sendFirstInvite,
-  sendingStoppedBefore,
-  whileMarkedSending,
-} from "./inviteSending";
+import { sendFirstInvite, whileMarkedSending } from "./inviteSending";
+import { sendingStoppedBefore } from "./inviteSendingTime";
 import { changeOwnInvitations } from "./ruleLock";
 import { STAKEHOLDER_INVITE_TTL_MS } from "./ruleStakeholders";
 

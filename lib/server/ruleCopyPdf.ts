@@ -1,8 +1,8 @@
 import type { PrismaClient } from "@prisma/client";
-import { exportPdfFilename } from "../create/ruleExport";
+import { exportPdfFilename } from "../create/ruleExportModel";
 import { onePdfAtATime } from "./onePdfAtATime";
 import { pdfLogoPath } from "./ruleLogoPath";
-import type { MakeRulePdf } from "./rulePdf";
+import { makeRulePdfInOwnProcess } from "./rulePdfProcess";
 
 const RULE_TO_DELETE_SELECT = {
   id: true,
@@ -35,7 +35,6 @@ export function makeRuleCopy(
   db: PrismaClient,
   ruleId: string,
   origin: string,
-  makePdf: MakeRulePdf,
   mayStart?: () => Promise<boolean>,
 ): Promise<(RuleCopy & { pdf: Uint8Array<ArrayBuffer> }) | null> {
   return onePdfAtATime(db, async () => {
@@ -66,7 +65,7 @@ export function makeRuleCopy(
       updatedAt: rule.updatedAt,
       title: rule.title,
       filename: exportPdfFilename(rule.title),
-      pdf: await makePdf({ rule: source, origin, logoPath }),
+      pdf: await makeRulePdfInOwnProcess({ rule: source, origin, logoPath }),
     };
   });
 }

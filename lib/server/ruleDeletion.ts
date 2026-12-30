@@ -3,7 +3,6 @@ import { startDeletedRuleCopies } from "./deletedRuleCopies";
 import { loadInvitedReaders, type InvitedReader } from "./invitedReaders";
 import { makeRuleCopy, type RuleCopy } from "./ruleCopyPdf";
 import { RULE_LOCK_TRANSACTION } from "./ruleLock";
-import { makeRulePdfInOwnProcess } from "./rulePdfProcess";
 import { deleteFreedFiles, letGoOfFiles } from "./uploads/deleteWithFiles";
 
 const ATTEMPTS = 3;
@@ -88,9 +87,7 @@ export async function deleteFinishedRule(
       : await loadInvitedReaders(db, [ruleId], found.user);
     invitedPeople ||= found.deletingSince !== null || readers.length > 0;
     const copy =
-      readers.length > 0
-        ? await makeRuleCopy(db, ruleId, origin, makeRulePdfInOwnProcess)
-        : null;
+      readers.length > 0 ? await makeRuleCopy(db, ruleId, origin) : null;
 
     return db.$transaction(async (tx): Promise<Outcome | null> => {
       await tx.$queryRaw`SELECT "id" FROM "PublishedRule" WHERE "id" = ${ruleId} FOR UPDATE`;
