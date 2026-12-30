@@ -9,6 +9,7 @@ import {
   rateLimited,
 } from "../../../lib/server/responses";
 import { getSessionUser } from "../../../lib/server/session";
+import { refuseUnlessShownAccount } from "../../../lib/server/shownAccount";
 import { apiRoute } from "../../../lib/server/apiRoute";
 import {
   ACCOUNT_UPLOAD_CAP_MESSAGE,
@@ -81,6 +82,9 @@ export const POST = apiRoute("uploads.post", async (request: NextRequest) => {
   }
 
   const user = await getSessionUser();
+  const refused = refuseUnlessShownAccount(request, user?.id ?? null);
+  if (refused) return refused;
+
   const ip = clientIp(request);
 
   if (!user) {

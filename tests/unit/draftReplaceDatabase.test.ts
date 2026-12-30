@@ -11,6 +11,7 @@ import {
   vi,
 } from "vitest";
 import type { CreateFlowState } from "../../app/(app)/create/types";
+import { shownAccountHeaders } from "../../lib/shownAccountHeader";
 import { onThrowawayDatabase } from "../utils/throwawayDatabase";
 
 const databaseUrl = process.env.TEST_DATABASE_URL?.trim() ?? "";
@@ -31,7 +32,7 @@ vi.mock("../../lib/server/session", () => ({
 }));
 
 import { prisma } from "../../lib/server/db";
-import { DELETE, PUT } from "../../app/api/drafts/me/route";
+import { DELETE, GET, PUT } from "../../app/api/drafts/me/route";
 
 /**
  * Two devices, one draft on the account, against stored rows. Skipped unless
@@ -40,11 +41,14 @@ import { DELETE, PUT } from "../../app/api/drafts/me/route";
 describe.skipIf(databaseUrl === "")("Saving over another draft", () => {
   let owner: { id: string; email: string };
 
-  async function save(payload: CreateFlowState) {
+  async function save(payload: CreateFlowState, shownUserId?: string) {
     const res = await PUT(
       new NextRequest("https://x.test/api/drafts/me", {
         method: "PUT",
-        headers: { "content-type": "application/json" },
+        headers: {
+          "content-type": "application/json",
+          ...shownAccountHeaders(shownUserId),
+        },
         body: JSON.stringify({ payload }),
       }),
       undefined,
@@ -166,6 +170,43 @@ describe.skipIf(databaseUrl === "")("Saving over another draft", () => {
     expect(
       await prisma.ruleDraft.findUnique({ where: { userId: owner.id } }),
     ).toBeNull();
+  });
+
+  it("applies only to the account the page shows, and leaves every row as it was", async () => {
+    const saved = await save({ title: "Mill Lane Tenants" }, owner.id);
+    expect(saved.status).toBe(200);
+    const rows = () =>
+      prisma.ruleDraft.findMany({ where: { userId: owner.id } });
+    const before = await rows();
+    const shown = `shown-${owner.id}`;
+    const request = (method: string, query = "") =>
+      new NextRequest(`https://x.test/api/drafts/me${query}`, {
+        method,
+        headers: shownAccountHeaders(shown),
+      });
+
+    const answers = [
+      (await GET(request("GET"), undefined)).status,
+      (
+        await save(
+          { title: "Oak Street Garden", serverDraftRevision: saved.revision },
+          shown,
+        )
+      ).status,
+      (
+        await DELETE(
+          request(
+            "DELETE",
+            `?revision=${encodeURIComponent(saved.revision ?? "")}`,
+          ),
+          undefined,
+        )
+      ).status,
+    ];
+
+    expect(answers).toEqual([409, 409, 409]);
+    expect(await rows()).toEqual(before);
+    expect(before).toHaveLength(1);
   });
 
   it("asks nothing when two devices save the same answers at once", async () => {

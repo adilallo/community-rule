@@ -11,6 +11,7 @@ import {
   getSession,
   setPendingGuestClaimHashes,
 } from "../../../../lib/server/session";
+import { refuseUnlessShownAccount } from "../../../../lib/server/shownAccount";
 import { jsonFromZodError } from "../../../../lib/server/validation/zodHttp";
 import { z } from "zod";
 
@@ -34,6 +35,8 @@ export const POST = apiRoute(
     if (!isDatabaseConfigured()) return dbUnavailable();
     const session = await getSession();
     if (!session) return unauthorized();
+    const refused = refuseUnlessShownAccount(request, session.user.id);
+    if (refused) return refused;
 
     const limited = await readLimitedJson(request);
     if (limited.ok === false) return limited.response;

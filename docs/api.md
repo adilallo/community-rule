@@ -12,6 +12,11 @@ An **invitation session** comes from opening an invitation. It reads and copies
 the Rules opened that way, and gets a signed-out visitor's answer elsewhere.
 A **guest claim** belongs to the browser that published an unclaimed Rule. It
 grants only the access described below.
+**Shown account** means the request can name the account its page shows, by its
+id in `X-Shown-Account`, and then applies only to that account. When another
+account is logged in, nothing is read or saved and no limit is counted (409,
+`other_account`). When nobody is logged in, the answer is 401. A request
+without the header is answered as the row says.
 
 | Methods | Path | Access and action | Response |
 | --- | --- | --- | --- |
@@ -19,12 +24,12 @@ grants only the access described below.
 | POST | `/api/auth/magic-link/request` | Anyone can request a login link by email. | JSON acknowledgement. |
 | GET, POST | `/api/auth/magic-link/verify` | Link token. GET opens `/login/confirm`. POST confirms sign-in and can ask how to reconcile drafts. | Redirect. Successful confirmation sets a login cookie. |
 | POST | `/api/auth/logout` | Clear this browser's session and guest claim cookies. | JSON acknowledgement. |
-| GET, POST | `/api/auth/guest-claims` | Session. List pending guest Rules or choose `attach` or `decline`. | JSON list or claimed count. |
+| GET, POST | `/api/auth/guest-claims` | Session. List pending guest Rules or choose `attach` or `decline`. Shown account on POST. | JSON list or claimed count. |
 | POST | `/api/user/email-change/request` | Session. Request a link at the new address. `X-Shown-Account` holds the id of the account the page shows. If it is missing or another account is logged in, nothing is sent (409, `other_account`). | JSON acknowledgement. |
 | GET, POST | `/api/user/email-change/verify` | Link token. GET opens `/email-change/confirm`. POST applies the address change. | Redirect. |
 | DELETE | `/api/user/me` | Session. Delete the account and clear cookies. `X-Shown-Account` holds the id of the account the page shows. If it is missing or another account is logged in, nothing is deleted (409, `other_account`). | JSON acknowledgement. |
-| GET, PUT, DELETE | `/api/drafts/me` | Session. Read, save or remove your draft. PUT refuses to replace another draft (409, `details.anotherDraft`) unless `serverDraftRevision` in the payload names it. Supply `?revision=` on DELETE to protect a newer save. | JSON draft or null, save result or deletion acknowledgement. |
-| POST | `/api/uploads` | Multipart `file` and `purpose`. Guests can send `communityAvatar` with Content-Length. A session also allows `customMethodAttachment`. Files that are not on a finished Rule can take up 100 MB per account. An upload beyond that is refused (409, `details.reason` is `noRoom`). | JSON file metadata. The server attempts to set a guest grant cookie. |
+| GET, PUT, DELETE | `/api/drafts/me` | Session. Shown account. Read, save or remove your draft. PUT refuses to replace another draft (409, `details.anotherDraft`) unless `serverDraftRevision` in the payload names it. Supply `?revision=` on DELETE to protect a newer save. | JSON draft or null, save result or deletion acknowledgement. |
+| POST | `/api/uploads` | Shown account. Multipart `file` and `purpose`. Guests can send `communityAvatar` with Content-Length. A session also allows `customMethodAttachment`. Files that are not on a finished Rule can take up 100 MB per account. An upload beyond that is refused (409, `details.reason` is `noRoom`). | JSON file metadata. The server attempts to set a guest grant cookie. |
 | GET | `/api/uploads/[id]` | Depends on the linked Rule, draft or upload grant. See below. | File bytes with the stored content type. PDFs download as attachments. |
 | GET | `/api/create-flow/methods` | Public. Supply `section` for methods or core values. | JSON catalog. |
 | POST | `/api/places/search` | Public. Send the typed `text`, 2 to 200 characters. It is in the body and not logged. | JSON with up to four `places`. When names fit equally well, places in the United States come first, then larger ones. For a name without a state or country, the list always holds the largest match outside the United States when that is the largest of all: if it is among the four already it keeps its place, otherwise it takes the fourth. From four letters on, the largest match is chosen among exact names if there are any. An empty list means no match. A 503 means the search failed or no list was loaded. |
@@ -34,7 +39,7 @@ grants only the access described below.
 | GET | `/api/templates/[slug]` | Public. Read one template. | JSON template with composition. |
 | POST | `/api/use-cases/[slug]/duplicate` | Session. Copy an available example Rule, once a minute per person. Supply the new title and, if there is one, the logo. | JSON copy summary. |
 | POST | `/api/team-rule/duplicate` | Session. Copy the team's Rule as Home shows it, once a minute per person. Supply the new title and, if there is one, the logo. | JSON copy with document. |
-| GET, POST | `/api/rules` | Public GET lists featured Rules. Guests can publish with a browser claim. A guest's `finishId` (64 hex characters, secret) makes a repeated publish find the Rule the first one saved. `finishPressedAt`, the browser's time of the press in milliseconds, must come with it and is later for every new press. A repeated publish updates that Rule only while nobody changed, agreed or claimed it and only with a later press than the one that saved it. Otherwise the Rule comes back as it is with `kept: true`, and a claimed one gives 409. The same press sent again with the same answers changes nothing and gives the first answer again. Signed-in publishers can also invite readers. | JSON list or publication result. |
+| GET, POST | `/api/rules` | Public GET lists featured Rules. Shown account on POST. Guests can publish with a browser claim. A guest's `finishId` (64 hex characters, secret) makes a repeated publish find the Rule the first one saved. `finishPressedAt`, the browser's time of the press in milliseconds, must come with it and is later for every new press. A repeated publish updates that Rule only while nobody changed, agreed or claimed it and only with a later press than the one that saved it. Otherwise the Rule comes back as it is with `kept: true`, and a claimed one gives 409. The same press sent again with the same answers changes nothing and gives the first answer again. Signed-in publishers can also invite readers. | JSON list or publication result. |
 | GET | `/api/rules/me` | Session. List owned Rules and those linked to the account as a stakeholder. | JSON list with roles. |
 | GET, PATCH, DELETE | `/api/rules/[id]` | GET follows Rule visibility below. Only the owner or guest claimant can edit or delete. | JSON Rule with owner-only email field, or write result. |
 | PATCH | `/api/rules/[id]/agreement` | Owner, guest claimant or admin. Record when and how the community agreed. | JSON agreement. |

@@ -97,4 +97,36 @@ describe("POST /api/auth/guest-claims", () => {
     expect(claimMock).not.toHaveBeenCalled();
     expect(setPendingMock).toHaveBeenCalledWith("th", []);
   });
+
+  it.each([
+    ["another account", "u2", 409],
+    ["the account that is logged in", "u1", 200],
+  ])(
+    "applies only to the account the page shows: %s",
+    async (_name, shownAccount, status) => {
+      getSessionMock.mockResolvedValue({
+        user: { id: "u1", email: "a@b.c" },
+        kind: "login",
+        tokenHash: "th",
+        pendingGuestClaimHashes: ["hash-1"],
+      });
+      claimMock.mockResolvedValue(1);
+
+      const res = await POST(
+        new NextRequest("https://x.test/api/auth/guest-claims", {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            "X-Shown-Account": shownAccount,
+          },
+          body: JSON.stringify({ action: "attach" }),
+        }),
+        undefined,
+      );
+      expect(res.status).toBe(status);
+      const calls = status === 200 ? 1 : 0;
+      expect(claimMock).toHaveBeenCalledTimes(calls);
+      expect(setPendingMock).toHaveBeenCalledTimes(calls);
+    },
+  );
 });

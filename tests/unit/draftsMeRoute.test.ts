@@ -358,3 +358,48 @@ describe("DELETE /api/drafts/me", () => {
     expect(deleteRuleDraftForUserMock).not.toHaveBeenCalled();
   });
 });
+
+describe("a request that names the account its page shows", () => {
+  const at = "2026-01-02T00:00:00.000Z";
+  const sent = (method: string, shownAccount: string, body?: string) =>
+    new NextRequest("https://x.test/api/drafts/me", {
+      method,
+      headers: {
+        "Content-Type": "application/json",
+        "X-Shown-Account": shownAccount,
+      },
+      body,
+    });
+  const saved = JSON.stringify({ payload: { title: "Oak Court" } });
+
+  beforeEach(() => {
+    isDatabaseConfiguredMock.mockReturnValue(true);
+    getSessionUserMock.mockResolvedValue({ id: "u1", email: "x@y.test" });
+    findUniqueMock.mockResolvedValue(null);
+    upsertMock.mockResolvedValue({ payload: {}, updatedAt: new Date(at) });
+  });
+
+  it("applies only to the account the page shows", async () => {
+    const answers = [
+      await GET(sent("GET", "u2"), undefined),
+      // Refused before the body is read, so an unreadable one gives no 400.
+      await PUT(sent("PUT", "u2", "{"), undefined),
+      await DELETE(sent("DELETE", "u2"), undefined),
+    ];
+    for (const res of answers) {
+      expect(res.status).toBe(409);
+      expect((await res.json()).error.code).toBe("other_account");
+    }
+    expect(findUniqueMock).not.toHaveBeenCalled();
+    expect(upsertMock).not.toHaveBeenCalled();
+    expect(deleteRuleDraftForUserMock).not.toHaveBeenCalled();
+  });
+
+  it("goes through for the account that is logged in", async () => {
+    expect((await GET(sent("GET", "u1"), undefined)).status).toBe(200);
+    expect((await PUT(sent("PUT", "u1", saved), undefined)).status).toBe(200);
+    expect((await DELETE(sent("DELETE", "u1"), undefined)).status).toBe(200);
+    expect(upsertMock).toHaveBeenCalledTimes(1);
+    expect(deleteRuleDraftForUserMock).toHaveBeenCalledTimes(1);
+  });
+});
