@@ -10,7 +10,8 @@ const STANDALONE = path.join(path.sep, ".next", "standalone");
 
 /**
  * Only the image has the bundle, and it has no TypeScript. Everywhere else the
- * app runs in a checkout, or in the standalone build inside one.
+ * app and the hourly job run in a checkout, or in the standalone build inside
+ * one.
  */
 function script(): { cwd: string; args: string[] } {
   const cwd = process.cwd();
@@ -36,9 +37,10 @@ const isWhole = (pdf: Buffer) =>
   pdf.subarray(-8).toString("latin1").trimEnd().endsWith("%%EOF");
 
 /**
- * Makes the PDF in a process that ends with it: the app would keep the memory,
- * and its pages would wait. Call it inside `onePdfAtATime`. It settles only
- * once the process has ended, also when `signal` or the time limit stops it.
+ * Makes the PDF in a process that ends with it: the app or the hourly job would
+ * keep the memory, and the app's pages would wait. Call it inside
+ * `onePdfAtATime`. It settles only once the process has ended, also when
+ * `signal` or the time limit stops it.
  */
 export function makeRulePdfInOwnProcess(
   input: RulePdfInput,
@@ -48,7 +50,7 @@ export function makeRulePdfInOwnProcess(
     const { cwd, args } = script();
     const child = spawn(process.execPath, args, {
       cwd,
-      // Nothing else of the app's: this process needs no secrets.
+      // Nothing else of this process's: a PDF needs no secrets.
       env: {
         NODE_ENV: process.env.NODE_ENV,
         MALLOC_ARENA_MAX: process.env.MALLOC_ARENA_MAX,

@@ -1,3 +1,4 @@
+import { Readable } from "node:stream";
 import nodemailer from "nodemailer";
 import SMTPTransport from "nodemailer/lib/smtp-transport";
 import { logger } from "../logger";
@@ -167,7 +168,7 @@ async function sendHtmlMail(opts: {
   replyTo?: string;
   attachments?: {
     filename: string;
-    content: Buffer;
+    content: Buffer | Readable;
     contentType: string;
     /** For a picture the message shows itself. */
     cid?: string;
@@ -277,12 +278,19 @@ export async function sendRuleFollowUpEmail(
   });
 }
 
+/** nodemailer would encode the whole file at once, for every person anew. */
+function* pieces(content: Uint8Array): Generator<Uint8Array> {
+  const size = 64 * 1024;
+  for (let at = 0; at < content.length; at += size) {
+    yield content.subarray(at, at + size);
+  }
+}
+
 /** The PDF of a Rule its owner deletes, for one person who was invited. */
 export async function sendDeletedRuleEmail(
   input: DeletedRuleMailInput,
 ): Promise<void> {
   const { subject, text, html } = buildDeletedRuleMail(input);
-  const { buffer, byteOffset, byteLength } = input.pdf.content;
   await sendHtmlMail({
     to: input.to,
     subject,
@@ -291,7 +299,9 @@ export async function sendDeletedRuleEmail(
     attachments: [
       {
         filename: input.pdf.filename,
-        content: Buffer.from(buffer, byteOffset, byteLength),
+        content: Readable.from(pieces(input.pdf.content), {
+          objectMode: false,
+        }),
         contentType: "application/pdf",
       },
     ],

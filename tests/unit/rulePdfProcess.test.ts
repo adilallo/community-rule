@@ -1,9 +1,8 @@
-import { type ChildProcess, execFile } from "node:child_process";
+import type { ChildProcess } from "node:child_process";
 import { once } from "node:events";
 import { mkdtemp, readFile, rm, symlink } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { promisify } from "node:util";
 import sharp from "sharp";
 import {
   afterAll,
@@ -40,6 +39,7 @@ vi.mock("node:child_process", async (importOriginal) => {
 import { PDF_LIMITS } from "../../lib/server/onePdfAtATime";
 import type { RulePdfInput } from "../../lib/server/rulePdf";
 import { makeRulePdfInOwnProcess } from "../../lib/server/rulePdfProcess";
+import { buildAsInTheImage } from "../utils/imageBundle";
 
 const BUNDLE = "make-rule-pdf.bundle.cjs";
 const WORDS = "Maya keeps the shed key";
@@ -130,16 +130,11 @@ describe("a PDF from its own process", () => {
     expect(fromScript).toContain("/DCTDecode");
     expect(started).toHaveLength(1);
 
-    const [, build] =
-      /^RUN (\S*esbuild scripts\/make-rule-pdf\.ts(?:.*\\\n)*.*)$/m.exec(
-        await readFile("Dockerfile", "utf8"),
-      )!;
-    const outfile = path.join(folder, BUNDLE);
-    expect(build).toContain(`--outfile=${BUNDLE}`);
-    await promisify(execFile)("sh", [
-      "-c",
-      build!.replace(`--outfile=${BUNDLE}`, `--outfile="${outfile}"`),
-    ]);
+    const outfile = await buildAsInTheImage(
+      "scripts/make-rule-pdf.ts",
+      BUNDLE,
+      folder,
+    );
     // Without its own database client: it has no address to use it with.
     expect(await readFile(outfile, "utf8")).not.toContain("@prisma/client");
     for (const name of ["node_modules", "public"])
@@ -179,6 +174,17 @@ describe("a PDF from its own process", () => {
       "MALLOC_MMAP_THRESHOLD_",
       "NODE_ENV",
     ]);
+  });
+
+  it("is nothing the hourly job could make by itself", async () => {
+    const job = await buildAsInTheImage(
+      "scripts/send-rule-follow-up.ts",
+      "follow-up-mail.bundle.cjs",
+      folder,
+    );
+    expect(await readFile(job, "utf8")).not.toMatch(
+      /pdfkit|fontkit|require\("sharp"\)/,
+    );
   });
 
   it("lets the app's pages go first", async () => {

@@ -684,7 +684,8 @@ a PDF of it. Each person can read the Rule until the mail server has accepted
 their email, and the Rule itself is deleted after the last one. Its owner
 already sees it as deleted. This normally takes seconds and does not wait for
 the job. After an account is deleted the app makes up to 3 of its PDFs, and the
-job makes the rest.
+job makes the rest. The hourly job makes PDFs in a process of their own, as the
+app does.
 
 The list is read again right before each email, so someone who changed their
 account's address gets it at the new one, at the next run at the latest, and
