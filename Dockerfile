@@ -78,6 +78,9 @@ ENV NODE_ENV=production
 # keep memory low while PDFs are made, in the app and in the scheduled jobs.
 ENV MALLOC_ARENA_MAX=2
 ENV MALLOC_MMAP_THRESHOLD_=131072
+# This is also how many pictures the app resizes at a time. More need a larger
+# server. With only one, files and pages wait for each picture.
+ENV UV_THREADPOOL_SIZE=2
 
 # Reuse the `node` user (uid/gid 1000) shipped in the base image.
 # Cloudron's localstorage addon mounts /app/data with root:root ownership at

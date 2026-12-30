@@ -84,6 +84,10 @@ const nextConfig = {
   // Performance optimizations
   experimental: {
     agentUpgrade: false,
+    // Without these two, resized pictures are kept after they were sent, and
+    // each takes more threads the more processors the server has.
+    imgOptOperationCache: false,
+    imgOptConcurrency: 1,
     optimizeCss: true,
     optimizePackageImports: ["react", "react-dom"],
     // cacheComponents (PPR) kept the create wizard in the document after

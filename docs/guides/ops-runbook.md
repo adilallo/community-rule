@@ -452,10 +452,10 @@ persist across image updates unless changed:
 | `WEEKLY_COUNTS_START` | When the weekly counts begin, as a full date and time with its zone, such as `2027-01-19T12:00:00-07:00`. Unset or without a zone: 19 January 2027, midnight in Denver (§9.1). |
 | `RULE_ADMIN_EMAILS` | Named admins. Comma-separated. Can open private Rules, `/rule-counts` and `/monitor` after logging in with a login link; opening an invitation email is not enough. Unset: nobody can open `/monitor`. Every admin read or change of a private Rule is logged. If the log row cannot be written, the admin gets an error and the Rule stays closed and unchanged. |
 
-The image itself sets `MALLOC_ARENA_MAX` and `MALLOC_MMAP_THRESHOLD_`, which
-reach the app and the scheduled jobs and keep memory low while PDFs are made:
-whoever changes them repeats the memory check with the app and a job side by
-side, and the page times.
+The image itself sets `MALLOC_ARENA_MAX`, `MALLOC_MMAP_THRESHOLD_` and
+`UV_THREADPOOL_SIZE`, which reach the app and the scheduled jobs and keep memory
+low: whoever changes them repeats the memory check with the app and a job side
+by side, and the page times.
 
 Full detail: [`ops-backend-deploy.md` §3](ops-backend-deploy.md#3-environment-variables).
 
