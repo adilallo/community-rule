@@ -44,7 +44,7 @@ export function PatternHead({
   return (
     <div className="mb-3.5 flex items-center gap-4">
       <span
-        className={`${LEAGUE} text-[58px] leading-[0.9] lg:text-[84px] ${className}`}
+        className={`${LEAGUE} text-[58px] leading-[0.9] whitespace-nowrap lg:text-[84px] ${className}`}
       >
         {number}
       </span>
