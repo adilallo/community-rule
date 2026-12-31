@@ -15,7 +15,7 @@ export const PopoverView = memo(function PopoverView({
       role="menu"
       aria-label={menuAriaLabel}
       data-figma-node="21998:22612"
-      className={`flex min-w-[171px] w-max max-w-[calc(100vw-32px)] flex-col items-stretch overflow-hidden rounded-[var(--radius-300)] bg-[var(--color-surface-default-secondary)] px-[12px] shadow-[var(--shadow-light)] ${className}`}
+      className={`flex min-w-[166px] w-max max-w-[calc(100vw-32px)] flex-col items-stretch overflow-hidden rounded-[var(--radius-300)] bg-[var(--color-surface-default-secondary)] px-[12px] shadow-[var(--shadow-light)] ${className}`}
     >
       {children}
     </div>
