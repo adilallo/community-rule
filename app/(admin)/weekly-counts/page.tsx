@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import messages from "../../../messages/en/index";
-import { routeMetadata } from "../../../lib/siteMetadata";
+import { NOT_FOUND_METADATA, routeMetadata } from "../../../lib/siteMetadata";
 import { isDatabaseConfigured } from "../../../lib/server/env";
 import { loadVisitCounts } from "../../../lib/server/visitCounts";
 import {
@@ -17,10 +17,13 @@ import {
 import TeamPasswordForm from "../_components/TeamPasswordForm";
 import VisitTables from "./_components/VisitTables";
 
-export const metadata: Metadata = routeMetadata("/weekly-counts", {
-  title: messages.metadata.weeklyCounts.title,
-  robots: { index: false, follow: false },
-});
+export function generateMetadata(): Metadata {
+  if (!workshopInquiryAdminToken()) return NOT_FOUND_METADATA;
+  return routeMetadata("/weekly-counts", {
+    title: messages.metadata.weeklyCounts.title,
+    robots: { index: false, follow: false },
+  });
+}
 
 const copy = messages.pages.weeklyCounts;
 const TOTALS = ["started", "saveLinks", "finished", "firstInvited"] as const;

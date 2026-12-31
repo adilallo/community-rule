@@ -7,6 +7,7 @@ import {
   configuredSiteOrigin,
   metadataBaseUrl,
   NO_INDEX_ROBOTS,
+  NOT_FOUND_METADATA,
   originFromHost,
   PRODUCTION_SITE_ORIGIN,
   resolveRequestHost,
@@ -115,6 +116,18 @@ describe("absoluteSiteUrl", () => {
 
   it("builds a WebSite block with no search action", () => {
     expect(websiteJsonLd("https://communityrule.info")).toEqual({
+describe("NOT_FOUND_METADATA", () => {
+  it("names the page and takes back the address and robots tag of the layouts above", () => {
+    expect(NOT_FOUND_METADATA).toMatchObject({
+      title: "Page not found",
+      alternates: null,
+      robots: null,
+      openGraph: { siteName: "CommunityRule", title: "Page not found" },
+    });
+    expect(NOT_FOUND_METADATA.openGraph).not.toHaveProperty("url");
+  });
+});
+
       "@context": "https://schema.org",
       "@type": "WebSite",
       name: "CommunityRule",

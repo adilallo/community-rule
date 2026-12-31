@@ -1,19 +1,12 @@
 import type { Metadata } from "next";
-import messages from "../messages/en/index";
-import { NO_INDEX_ROBOTS, routeMetadata } from "../lib/siteMetadata";
-import { MAIN_CONTENT_ID } from "../lib/mainContent";
+import { NOT_FOUND_METADATA } from "../lib/siteMetadata";
 import marketingMessages from "../messages/en/marketing";
-import ConditionalNavigation from "./components/navigation/ConditionalNavigation";
+import NotFoundPage from "./_components/NotFoundPage";
 import SkipToContent from "./components/navigation/SkipToContent";
-import NotFoundSection from "./components/sections/NotFoundSection";
 import { AuthModalProvider } from "./contexts/AuthModalContext";
 import { MessagesProvider } from "./contexts/MessagesContext";
 
-export const metadata: Metadata = routeMetadata("/404", {
-  title: messages.metadata.notFound.title,
-  description: messages.metadata.notFound.description,
-  robots: NO_INDEX_ROBOTS,
-});
+export const metadata: Metadata = NOT_FOUND_METADATA;
 
 /**
  * An address that matches no page. It renders outside the group layouts, so it
@@ -24,15 +17,7 @@ export default function NotFound() {
     <MessagesProvider messages={marketingMessages}>
       <AuthModalProvider>
         <SkipToContent />
-        <ConditionalNavigation />
-        <main
-          id={MAIN_CONTENT_ID}
-          tabIndex={-1}
-          className="flex flex-1 flex-col outline-none"
-          aria-labelledby="not-found-heading"
-        >
-          <NotFoundSection />
-        </main>
+        <NotFoundPage />
       </AuthModalProvider>
     </MessagesProvider>
   );

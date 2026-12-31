@@ -7,7 +7,6 @@
     "customize": "Customize"
   },
   "errors": {
-    "loadFailed": "We could not load this template. Try again or pick another template from the home page.",
     "notFound": "This template was not found.",
     "applyFailed": "Something went wrong. Please try again."
   },

@@ -3,7 +3,6 @@ import "@testing-library/jest-dom/vitest";
 import CreateFlowLayoutClient from "../../app/(app)/create/CreateFlowLayoutClient";
 import ReviewTemplatePage from "../../app/(app)/create/review-template/[slug]/page";
 import ReviewTemplateLoading from "../../app/(app)/create/review-template/loading";
-import ReviewTemplateNotFound from "../../app/(app)/create/review-template/[slug]/not-found";
 import { getRuleTemplateBySlug } from "../../lib/server/ruleTemplates";
 import { renderWithProviders as render, screen } from "../utils/test-utils";
 
@@ -112,11 +111,8 @@ describe("a template's page", () => {
     expect(screen.queryByRole("button", { name: "Exit" })).toBeNull();
   });
 
-  it.each([
-    ["loads", <ReviewTemplateLoading key="l" />],
-    ["is missing", <ReviewTemplateNotFound key="n" />],
-  ])("offers only Back while the template %s", async (_name, step) => {
-    inFlow(step);
+  it("offers only Back while the template loads", async () => {
+    inFlow(<ReviewTemplateLoading />);
     expect(
       await screen.findByRole("button", { name: "Customize" }),
     ).toBeDisabled();
@@ -126,12 +122,8 @@ describe("a template's page", () => {
     expect(screen.getByRole("button", { name: "Back" })).toBeEnabled();
   });
 
-  it("says once that a template is missing", async () => {
+  it("is Page not found when no template has the address", async () => {
     vi.mocked(getRuleTemplateBySlug).mockResolvedValue(null);
     await expect(page("nope")).rejects.toThrow("NOT_FOUND");
-    render(<ReviewTemplateNotFound />);
-    expect(screen.getByRole("alert")).toHaveTextContent(
-      /^We could not load this template\. Try again or pick another template from the home page\.$/,
-    );
   });
 });

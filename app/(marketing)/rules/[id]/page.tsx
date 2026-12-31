@@ -10,6 +10,7 @@ import { ruleSurfaceColor } from "../../../../lib/create/previewSurfaceColor";
 import { parsePublishedDocumentForCommunityRuleDisplay } from "../../../../lib/create/publishedDocumentToDisplaySections";
 import { createCompletedPath } from "../../../(app)/create/utils/createFlowPaths";
 import {
+  NOT_FOUND_METADATA,
   robotsForPublishedRule,
   routeMetadata,
 } from "../../../../lib/siteMetadata";
@@ -38,12 +39,7 @@ export async function generateMetadata({
 }: PageProps): Promise<Metadata> {
   const { id } = await params;
   const { resolved } = await loadReadableRule(id);
-  if (!resolved) {
-    return {
-      title: messages.pages.ruleDetail.notFoundTitle,
-      description: "The requested CommunityRule could not be found.",
-    };
-  }
+  if (!resolved) return NOT_FOUND_METADATA;
   const { rule } = resolved;
   const description =
     typeof rule.summary === "string" && rule.summary.trim().length > 0

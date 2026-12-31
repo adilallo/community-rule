@@ -262,6 +262,32 @@ const UNFURL_USER_AGENTS = [
   "facebookexternalhit",
   "Slackbot",
   "Discordbot",
+/**
+ * For every address with nothing behind it. `alternates` and `robots` are null
+ * to take back what the layouts above say: a canonical would offer search the
+ * missing address, and Next adds its own noindex tag, so a second one here
+ * would show twice.
+ */
+export const NOT_FOUND_METADATA = {
+  title: metadataMessages.notFound.title,
+  description: metadataMessages.notFound.description,
+  alternates: null,
+  robots: null,
+  openGraph: {
+    siteName: metadataMessages.siteName,
+    type: "website",
+    title: metadataMessages.notFound.title,
+    description: metadataMessages.notFound.description,
+    images: defaultShareImages(),
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: metadataMessages.notFound.title,
+    description: metadataMessages.notFound.description,
+    images: twitterImageUrls(defaultShareImages()),
+  },
+} satisfies Metadata;
+
   "LinkedInBot",
   "TelegramBot",
   "WhatsApp",

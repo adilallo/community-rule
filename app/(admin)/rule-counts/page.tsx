@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import messages from "../../../messages/en/index";
 import communityStructure from "../../../messages/en/create/community/communityStructure.json";
-import { routeMetadata } from "../../../lib/siteMetadata";
+import { NOT_FOUND_METADATA, routeMetadata } from "../../../lib/siteMetadata";
 import { getRuleAdminEmails, isDatabaseConfigured } from "../../../lib/server/env";
 import { isRuleAdmin } from "../../../lib/server/ruleAdmins";
 import {
@@ -12,10 +12,13 @@ import {
 } from "../../../lib/server/ruleLaunchCounts";
 import { getSessionUser } from "../../../lib/server/session";
 
-export const metadata: Metadata = routeMetadata("/rule-counts", {
-  title: messages.metadata.ruleCounts.title,
-  robots: { index: false, follow: false },
-});
+export function generateMetadata(): Metadata {
+  if (getRuleAdminEmails().length === 0) return NOT_FOUND_METADATA;
+  return routeMetadata("/rule-counts", {
+    title: messages.metadata.ruleCounts.title,
+    robots: { index: false, follow: false },
+  });
+}
 
 const ORG_LABELS = Object.fromEntries(
   communityStructure.organizationTypes.map((row) => [row.id, row.label]),

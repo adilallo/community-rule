@@ -46,10 +46,7 @@
   },
   "blog": {
     "title": "Blog",
-    "description": "Learn about community governance, decision-making, and building successful organizations.",
-    "notFoundTitle": "Post not found",
-    "fallbackTitle": "Blog post",
-    "fallbackDescription": "A blog post from our community."
+    "description": "Learn about community governance, decision-making, and building successful organizations."
   },
   "login": {
     "title": "Log in",

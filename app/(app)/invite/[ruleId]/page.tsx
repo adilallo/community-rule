@@ -11,7 +11,10 @@ import {
   INVITE_COPY_VALUE,
   invitedRulePath,
 } from "../../../../lib/create/invitePaths";
-import { routeMetadata } from "../../../../lib/siteMetadata";
+import {
+  NOT_FOUND_METADATA,
+  routeMetadata,
+} from "../../../../lib/siteMetadata";
 import { InvitedRuleView } from "../_components/InvitedRuleView";
 
 type PageProps = {
@@ -23,7 +26,7 @@ export async function generateMetadata({
   params,
 }: PageProps): Promise<Metadata> {
   const { ruleId } = await params;
-  const { user } = await getRuleReader(ruleId);
+  const { user, isInviteSession } = await getRuleReader(ruleId);
   if (!user) {
     return routeMetadata(`/invite/${ruleId}`, {
       title: messages.metadata.invite.title,
@@ -34,6 +37,7 @@ export async function generateMetadata({
     ruleId,
   });
   if (!view) {
+    if (!isInviteSession) return NOT_FOUND_METADATA;
     return routeMetadata(`/invite/${ruleId}`, {
       title: messages.metadata.invite.title,
     });

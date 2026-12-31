@@ -44,7 +44,7 @@ vi.mock("next/navigation", () => ({
 }));
 
 import WeeklyCountsPage, {
-  metadata,
+  generateMetadata,
 } from "../../app/(admin)/weekly-counts/page";
 import WorkshopInquiriesPage from "../../app/(admin)/workshop-inquiries/page";
 import { grantWorkshopInquiryAdmin } from "../../lib/server/workshopInquiryAdmin";
@@ -92,7 +92,7 @@ describe("the weekly counts page", () => {
     expect(screen.queryByText(copy.unlockError)).not.toBeInTheDocument();
     expect(queryRawMock).not.toHaveBeenCalled();
     expect(findPagesMock).not.toHaveBeenCalled();
-    expect(metadata.robots).toEqual({ index: false, follow: false });
+    expect(generateMetadata().robots).toEqual({ index: false, follow: false });
   });
 
   it("says when the password was wrong", async () => {

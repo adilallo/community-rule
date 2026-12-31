@@ -3,11 +3,9 @@ import type { Metadata } from "next";
 import type { CSSProperties } from "react";
 import type { BlogPost } from "../../../../lib/content";
 import { getBlogPostBySlug } from "../../../../lib/content";
-import { logger } from "../../../../lib/logger";
 import { articleMetadata } from "../../../../lib/articleMetadata";
 import { getRequestSiteOrigin } from "../../../../lib/requestSiteOrigin";
-import { routeMetadata } from "../../../../lib/siteMetadata";
-import messages from "../../../../messages/en/index";
+import { NOT_FOUND_METADATA } from "../../../../lib/siteMetadata";
 import ContentBanner from "../../../components/sections/ContentBanner";
 import ContentTemplateDecorativeShapes from "../../_components/ContentTemplateDecorativeShapes";
 import ArticleClosing from "../_components/ArticleClosing";
@@ -25,25 +23,9 @@ interface PageProps {
 export async function generateMetadata({
   params,
 }: PageProps): Promise<Metadata> {
-  try {
-    const { slug } = await params;
-    const post = getBlogPostBySlug(slug);
-
-    if (!post) {
-      return routeMetadata(`/blog/${slug}`, {
-        title: messages.metadata.blog.notFoundTitle,
-        description: messages.metadata.blog.fallbackDescription,
-      });
-    }
-
-    return articleMetadata(post);
-  } catch (error) {
-    logger.error("Error generating metadata:", error);
-    return {
-      title: messages.metadata.blog.fallbackTitle,
-      description: messages.metadata.blog.fallbackDescription,
-    };
-  }
+  const { slug } = await params;
+  const post = getBlogPostBySlug(slug);
+  return post ? articleMetadata(post) : NOT_FOUND_METADATA;
 }
 
 /**

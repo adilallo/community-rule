@@ -5,11 +5,13 @@ import { MessagesProvider } from "../contexts/MessagesContext";
 import { AuthModalProvider } from "../contexts/AuthModalContext";
 import messages from "../../messages/en/index";
 import { MAIN_CONTENT_ID } from "../../lib/mainContent";
-import { NO_INDEX_ROBOTS } from "../../lib/siteMetadata";
+import { NO_INDEX_ROBOTS, NOT_FOUND_METADATA } from "../../lib/siteMetadata";
 
-export const metadata: Metadata = {
-  robots: NO_INDEX_ROBOTS,
-};
+export function generateMetadata(): Metadata {
+  return process.env.NODE_ENV === "production"
+    ? NOT_FOUND_METADATA
+    : { robots: NO_INDEX_ROBOTS };
+}
 
 // Development-only previews (e.g. `/components-preview`) — no public chrome.
 export default function DevLayout({ children }: { children: ReactNode }) {

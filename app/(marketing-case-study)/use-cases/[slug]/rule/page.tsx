@@ -6,7 +6,10 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import messages from "../../../../../messages/en/index";
 import { resolveUseCaseCompletedRule } from "../../../../../lib/useCaseCompletedRule";
-import { routeMetadata } from "../../../../../lib/siteMetadata";
+import {
+  NOT_FOUND_METADATA,
+  routeMetadata,
+} from "../../../../../lib/siteMetadata";
 import {
   USE_CASE_DETAIL_SLUGS,
   useCaseContentKeyForSlug,
@@ -28,7 +31,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     messages.pages.useCasesCompletedRules,
   );
   if (!resolved) {
-    return {};
+    return NOT_FOUND_METADATA;
   }
 
   const contentKey = useCaseContentKeyForSlug(resolved.slug);
