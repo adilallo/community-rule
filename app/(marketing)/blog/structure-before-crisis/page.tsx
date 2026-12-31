@@ -185,7 +185,7 @@ export default function StructureBeforeCrisisPage() {
           <Art
             name="table"
             alt="Men and women stand behind a long table with loaves and packets. A clerk writes at the end of it."
-            className="absolute top-[-70px] left-[-190px] h-[520px] w-auto max-w-none md:top-[-30px] md:left-0 md:h-auto md:w-full"
+            className="absolute top-[-70px] left-[-190px] h-[520px] w-auto max-w-none max-md:min-w-[calc(100%+190px)] max-md:object-cover md:top-[-30px] md:left-0 md:h-auto md:w-full"
           />
         </div>
         <div className="relative mx-auto mt-[-70px] pb-[30px] max-md:max-w-[640px] md:mt-[-110px] lg:mt-[-60px] lg:@min-[55em]:grid lg:max-w-[1160px] lg:grid-cols-2 lg:items-start lg:gap-x-6 lg:gap-y-4 lg:px-10 lg:pb-[60px]">
@@ -244,7 +244,7 @@ export default function StructureBeforeCrisisPage() {
             <Art
               name="shears"
               alt="A cutter leans over a table and cuts dark cloth with long shears."
-              className="absolute top-[-60px] left-[-250px] h-[620px] w-auto max-w-none md:top-[-40px] md:left-[-5%] md:h-auto md:w-[110%] @min-[71.1em]:left-0 @min-[71.1em]:w-[1280px]"
+              className="absolute top-[-60px] left-[-250px] h-[620px] w-auto max-w-none max-md:min-w-[calc(100%+250px)] max-md:object-cover md:top-[-40px] md:left-[-5%] md:h-auto md:w-[110%] @min-[71.1em]:left-0 @min-[71.1em]:w-[1280px]"
             />
           </div>
           <div className="mx-auto max-w-[640px] px-5 pt-9 pb-11 lg:max-w-[1160px] lg:px-10 @min-[71.1em]:static @min-[71.1em]:max-w-none @min-[71.1em]:p-0">
