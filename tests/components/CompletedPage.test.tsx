@@ -127,6 +127,24 @@ describe("CompletedScreen", () => {
     expect(testRouter.replace).not.toHaveBeenCalled();
   });
 
+  it("names the tab after the Rule, and gives the page's title back on leaving", async () => {
+    document.title = "Create rule — CommunityRule";
+    storeRule();
+    const { unmount } = render(<CompletedScreen />);
+    expect(document.title).toBe(
+      "Fixture Community Rule’s Rule — CommunityRule",
+    );
+    unmount();
+    expect(document.title).toBe("Create rule — CommunityRule");
+  });
+
+  it("says in the tab that there is no finished Rule", async () => {
+    render(<CompletedScreen />);
+    await waitFor(() =>
+      expect(document.title).toBe("No finished Rule here yet — CommunityRule"),
+    );
+  });
+
   it("opens the first step, which shows a draft in the account", async () => {
     vi.stubEnv("NEXT_PUBLIC_ENABLE_BACKEND_SYNC", "true");
     loadServerDraft.mockResolvedValue({

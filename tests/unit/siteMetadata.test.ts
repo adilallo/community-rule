@@ -76,6 +76,24 @@ describe("routeMetadata", () => {
     expect(meta.openGraph?.url).toBe("/learn");
   });
 
+  it("says which site a page belongs to, and lets an article keep its own type", () => {
+    expect(routeMetadata("/learn").openGraph).toMatchObject({
+      siteName: "CommunityRule",
+      type: "website",
+    });
+    expect(
+      routeMetadata("/blog/post", { openGraph: { type: "article" } }).openGraph,
+    ).toMatchObject({ siteName: "CommunityRule", type: "article" });
+  });
+
+  it("shares a layout's own title, without the template it passes down", () => {
+    const meta = routeMetadata("/login", {
+      title: { default: "Log in", template: "%s — CommunityRule" },
+    });
+    expect(meta.openGraph?.title).toBe("Log in");
+    expect(meta.twitter?.title).toBe("Log in");
+  });
+
   it("lets an article replace the default share image", () => {
     const article = articleShareImages(
       "how-chaos-concentrates-control",
@@ -98,6 +116,18 @@ describe("routeMetadata", () => {
   });
 });
 
+describe("NOT_FOUND_METADATA", () => {
+  it("names the page and takes back the address and robots tag of the layouts above", () => {
+    expect(NOT_FOUND_METADATA).toMatchObject({
+      title: "Page not found",
+      alternates: null,
+      robots: null,
+      openGraph: { siteName: "CommunityRule", title: "Page not found" },
+    });
+    expect(NOT_FOUND_METADATA.openGraph).not.toHaveProperty("url");
+  });
+});
+
 describe("absoluteSiteUrl", () => {
   it("uses the configured origin, which is production when no app origin is set", () => {
     delete process.env.CLOUDRON_APP_ORIGIN;
@@ -116,18 +146,6 @@ describe("absoluteSiteUrl", () => {
 
   it("builds a WebSite block with no search action", () => {
     expect(websiteJsonLd("https://communityrule.info")).toEqual({
-describe("NOT_FOUND_METADATA", () => {
-  it("names the page and takes back the address and robots tag of the layouts above", () => {
-    expect(NOT_FOUND_METADATA).toMatchObject({
-      title: "Page not found",
-      alternates: null,
-      robots: null,
-      openGraph: { siteName: "CommunityRule", title: "Page not found" },
-    });
-    expect(NOT_FOUND_METADATA.openGraph).not.toHaveProperty("url");
-  });
-});
-
       "@context": "https://schema.org",
       "@type": "WebSite",
       name: "CommunityRule",

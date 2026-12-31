@@ -64,17 +64,6 @@ export function ConfirmLinkScreen({
     : { title: missingTitle, description: missingDescription };
 
   useEffect(() => {
-    const previous = document.title;
-    document.title = messages.metadata.titleTemplate.replace(
-      "%s",
-      heading.title,
-    );
-    return () => {
-      document.title = previous;
-    };
-  }, [heading.title]);
-
-  useEffect(() => {
     // Back can bring this page out of the browser's cache as it was when it left.
     const onPageShow = (event: PageTransitionEvent) => {
       if (event.persisted) setPressed(null);

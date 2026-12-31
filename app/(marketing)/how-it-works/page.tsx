@@ -31,19 +31,11 @@ const RelatedArticles = dynamic(
 
 export function generateMetadata(): Metadata {
   const meta = messages.metadata.howItWorks;
-  const title = `${meta.title} | ${messages.metadata.siteName}`;
 
   return routeMetadata(PATH, {
-    title: { absolute: title },
+    title: meta.title,
     description: meta.description,
     keywords: meta.keywords,
-    openGraph: {
-      title,
-      description: meta.description,
-      type: "website",
-      siteName: messages.metadata.siteName,
-    },
-    twitter: { title },
   });
 }
 

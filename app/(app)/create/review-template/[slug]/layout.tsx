@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import messages from "../../../../../messages/en/index";
-import { routeMetadata } from "../../../../../lib/siteMetadata";
+import {
+  NOT_FOUND_METADATA,
+  routeMetadata,
+} from "../../../../../lib/siteMetadata";
 import { getRuleTemplateBySlug } from "../../../../../lib/server/ruleTemplates";
 import { templateReviewDocument } from "../../../../../lib/templates/governanceTemplateCatalog";
 
@@ -17,18 +20,16 @@ export async function generateMetadata({
   const slug = decodeURIComponent(raw);
   const row = await getRuleTemplateBySlug(slug);
   const document = templateReviewDocument(slug, row);
+  if (!row || !document) return NOT_FOUND_METADATA;
 
-  const templateName = document?.title ?? messages.metadata.create.title;
-  const title = document?.title ? `${document.title} template` : templateName;
+  const title = `${document.title} template`;
   const description =
-    document?.description || messages.metadata.create.description;
+    document.description || messages.metadata.create.description;
   return routeMetadata(`/create/review-template/${encodeURIComponent(slug)}`, {
-    title: {
-      absolute: messages.metadata.titleTemplate.replace("%s", title),
-    },
+    title,
     description,
-    openGraph: { title, description },
-    twitter: { title, description },
+    // The rest of /create stays out of search. The templates are in the sitemap.
+    robots: { index: true, follow: true },
   });
 }
 

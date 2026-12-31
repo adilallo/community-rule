@@ -127,15 +127,11 @@ export function CompletedScreen() {
   const isLinkOn = useRuleLinkIsOn(isCopy ? null : (rule?.id ?? null));
   const surface = isCopy ? COPY_SURFACE : ruleSurfaceColor(rule?.document);
 
-  useEffect(() => {
-    if (!headerTitle) return;
-    const previous = document.title;
-    const pageTitle = `${communityPossessive(headerTitle)} Rule`;
-    document.title = messages.metadata.titleTemplate.replace("%s", pageTitle);
-    return () => {
-      document.title = previous;
-    };
-  }, [headerTitle]);
+  const tabTitle = showNoRule
+    ? completed.noRuleTitle
+    : headerTitle
+      ? `${communityPossessive(headerTitle)} Rule`
+      : null;
 
   const hasLeftRef = useHasLeft();
   const [recordOpen, setRecordOpen] = useState(false);
@@ -319,6 +315,10 @@ export function CompletedScreen() {
 
   return (
     <>
+      {/* Only the browser knows which Rule this is. React takes the title away on leaving. */}
+      {tabTitle ? (
+        <title>{messages.metadata.titleTemplate.replace("%s", tabTitle)}</title>
+      ) : null}
       <div
         className="section-tint flex w-full flex-1 flex-col tall:lg:h-full tall:lg:min-h-0 tall:lg:overflow-hidden"
         style={{ "--section-surface": surface } as CSSProperties}

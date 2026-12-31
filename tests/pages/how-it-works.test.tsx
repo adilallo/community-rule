@@ -295,10 +295,9 @@ describe("HowItWorksPage", () => {
 
   it("is titled the same in the browser tab and on its Learn card", () => {
     const { title, openGraph, twitter } = generateMetadata();
-    const shown = `${TITLE} | CommunityRule`;
-    expect(title).toEqual({ absolute: shown });
-    expect(openGraph?.title).toBe(shown);
-    expect(twitter?.title).toBe(shown);
+    expect(title).toBe(TITLE);
+    expect(openGraph?.title).toBe(TITLE);
+    expect(twitter?.title).toBe(TITLE);
     expect(messages.pages.learn.guideCard.title).toBe(TITLE);
   });
 });
