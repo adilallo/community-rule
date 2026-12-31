@@ -67,7 +67,7 @@ export default function PressStories() {
                 <h3 className="order-2 part-title text-[var(--color-content-default-primary)]">
                   {story.name}
                 </h3>
-                <p className="order-1 text-x-small-uppercase uppercase text-[var(--color-content-default-tertiary)]">
+                <p className="order-1 small-text text-[var(--color-content-default-tertiary)]">
                   {story.kind}
                 </p>
                 <p className="order-3 body-text text-[var(--color-content-default-secondary)]">

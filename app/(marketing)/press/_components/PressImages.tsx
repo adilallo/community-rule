@@ -22,7 +22,7 @@ function PictureGroup({
 }) {
   return (
     <div className="flex flex-col gap-[var(--space-600)]">
-      <h3 className="text-x-small-uppercase uppercase text-[var(--color-content-default-tertiary)]">
+      <h3 className="small-text text-[var(--color-content-default-tertiary)]">
         {label}
       </h3>
       <div className="grid gap-[var(--space-600)] md:grid-cols-2 lg:grid-cols-3">

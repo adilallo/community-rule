@@ -14,4 +14,6 @@ export interface WhoRunsItProps {
   buttonHref?: string;
   /** Replaces the two facilitators, as Press does. */
   people?: WhoRunsItPerson[];
+  /** Keeps the shape at the left edge below 1024 too, as Press does. */
+  isShapeLeft?: boolean;
 }

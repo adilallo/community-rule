@@ -11,6 +11,7 @@ function WhoRunsItView({
   title,
   buttonHref = `#${WORKSHOP_SIGNUP_ANCHOR_ID}`,
   people,
+  isShapeLeft = false,
 }: WhoRunsItProps) {
   const copy = useMessages().pages.workshops.whoRunsIt;
 
@@ -21,7 +22,7 @@ function WhoRunsItView({
     >
       <div className="page-container section-space flex flex-col gap-12 md:gap-20 lg:grid lg:grid-cols-12 lg:items-start lg:gap-6">
         <div
-          className="relative -me-[var(--page-margin)] aspect-square w-[233px] self-end overflow-hidden md:w-[419px] lg:-ms-[var(--page-margin)] lg:me-0 lg:w-auto lg:max-w-[419px] lg:self-auto lg:col-span-5 lg2:col-span-4 bg-[var(--color-content-invert-brand-royal)]"
+          className={`relative ${isShapeLeft ? "-ms-[var(--page-margin)] self-start" : "-me-[var(--page-margin)] self-end"} aspect-square w-[233px] overflow-hidden md:w-[419px] lg:-ms-[var(--page-margin)] lg:me-0 lg:w-auto lg:max-w-[419px] lg:self-auto lg:col-span-5 lg2:col-span-4 bg-[var(--color-content-invert-brand-royal)]`}
           aria-hidden
         >
           {/* eslint-disable-next-line @next/next/no-img-element -- decorative Figma mark */}
