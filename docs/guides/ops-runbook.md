@@ -72,10 +72,14 @@ server job alone cannot establish recovery of either app. Review the
 **Before any startup, restart or update**, obtain explicit operator
 authorization and verify a current backup of the target app. [Startup](../../scripts/start.sh)
 runs the [team Rule writer](../../prisma/seed/teamRule.ts) even when the
-full seed is skipped. It matches both the draft and adopted titles without
-checking ownership. It can overwrite a matching Rule and make it public,
-then make other featured matches private. Have the operator review every
-match, confirm ownership and the intended content and visibility, and
+full seed is skipped. It looks for the draft and the adopted title and writes
+only a Rule that has no account owner, is not being deleted, and is either
+`seeded` or without a claim. It overwrites one such Rule, removes its claim and
+makes it public, then makes other featured matches of this kind private. It
+leaves a match with an owner as it is. If it finds no Rule it may write, it
+adds one, so an owned public team Rule is then listed next to a second one.
+Older images may write a match with an owner too. Have the operator review
+every match, confirm ownership and the intended content and visibility, and
 resolve any conflicts before proceeding. Keep deployment on hold if any
 of these checks is incomplete.
 
@@ -182,19 +186,47 @@ The query needs the migration `20261225120000_deleted_rule_copies`, which comes
 with this version. Run it after the deploy and before the seed. On an older
 version it fails because `deletingSince` does not exist yet.
 
-```sql
-SELECT id, title,
-       "userId" IS NOT NULL AS has_owner,
-       "claimTokenHash" IS NOT NULL AS has_claim,
-       "deletingSince" IS NOT NULL AS is_deleting,
-       seeded, visibility, "createdAt", "updatedAt"
-FROM "PublishedRule"
-WHERE title IN (
-  'Mutual Aid Colorado',
-  'Boulder Food Not Bombs', 'Food Not Bombs Boulder',
-  'Boulder County Street Medics', 'Boulder Street Medics'
-)
-ORDER BY title, "createdAt";
+```bash
+cloudron exec --app staging.communityrule.info -- node -e '
+  const { PrismaClient } = require("@prisma/client");
+  const db = new PrismaClient();
+  db.publishedRule
+    .findMany({
+      where: {
+        title: {
+          in: [
+            "Mutual Aid Colorado",
+            "Boulder Food Not Bombs",
+            "Food Not Bombs Boulder",
+            "Boulder County Street Medics",
+            "Boulder Street Medics",
+          ],
+        },
+      },
+      orderBy: [{ title: "asc" }, { createdAt: "asc" }],
+      select: {
+        id: true,
+        title: true,
+        userId: true,
+        claimTokenHash: true,
+        deletingSince: true,
+        seeded: true,
+        visibility: true,
+        createdAt: true,
+        updatedAt: true,
+      },
+    })
+    .then((rows) =>
+      rows.forEach(({ userId, claimTokenHash, deletingSince, ...rule }) =>
+        console.log({
+          ...rule,
+          has_owner: userId !== null,
+          has_claim: claimTokenHash !== null,
+          is_deleting: deletingSince !== null,
+        }),
+      ),
+    )
+    .finally(() => db.$disconnect());'
 ```
 
 A Rule with `is_deleting` true was deleted by its owner and stays only until
