@@ -129,14 +129,14 @@ export default function NotAllAtOnce() {
       number="010"
       className={`${stixTwoTextMedium.variable} ${archivoBold.variable} ${courierPrime.variable} font-[family-name:var(--font-stix)] text-[18px] leading-[26px] text-[#12110e] max-lg:text-pretty md:text-[20px] md:leading-[29px] [&_strong]:font-[family-name:var(--font-archivo)] [&_strong]:text-[16.5px] [&_strong]:font-bold md:[&_strong]:text-[18px] large-text:wrap-break-word large-text:[--spacing:4px]`}
     >
-      <div className="relative [--u:calc(100cqw/1280)] max-lg:overflow-hidden max-md:h-[calc(159cqw+390px)] md:max-lg:pt-[52px] md:max-lg:pb-10 max-md:large-text:isolate max-md:large-text:h-auto max-md:large-text:pt-[155cqw]">
+      <div className="relative [--u:calc(100cqw/1280)] max-lg:overflow-hidden max-md:h-[calc(159cqw+390px)] md:max-lg:pt-[52px] md:max-lg:pb-10 max-md:large-text:isolate max-md:large-text:h-auto max-md:large-text:pt-[calc(159cqw+12px)]">
         <ZineArt
           name="010-cover"
           alt="A round slice of a dandelion root seen under a microscope in 1682, ring inside ring. A red pen marks the center."
           size={[1280, 900]}
           phone={[390, 1010]}
           tablet={[768, 1120]}
-          className="md:max-lg:absolute md:max-lg:top-0 md:max-lg:right-0 md:max-lg:w-[768px]! max-md:large-text:absolute max-md:large-text:top-0 max-md:large-text:-z-1"
+          className="md:max-lg:absolute md:max-lg:top-0 md:max-lg:right-0 md:max-lg:w-[768px]! max-md:large-text:absolute max-md:large-text:top-0 max-md:large-text:-z-1 md:max-lg:large-text:opacity-50"
           first
         />
         <h1
@@ -255,7 +255,7 @@ export default function NotAllAtOnce() {
           tablet={[768, 414.6]}
           small={[320, 326.6]}
         />
-        <ZineGrid className="relative -mt-1.5 lg:-mt-[18px]">
+        <ZineGrid className="relative -mt-1.5 lg:-mt-[18px] large-text:mt-2">
           <figcaption className={`lg:col-span-full ${CAPTION}`}>
             fig. 2
           </figcaption>
@@ -456,7 +456,7 @@ export default function NotAllAtOnce() {
           tablet={[768, 622.8]}
           small={[320, 259.5]}
         />
-        <ZineGrid className="relative md:-mt-2 lg:-mt-[21px]">
+        <ZineGrid className="relative md:-mt-2 lg:-mt-[21px] large-text:mt-2">
           <figcaption className={`lg:col-span-full ${CAPTION}`}>
             fig. 4
           </figcaption>
