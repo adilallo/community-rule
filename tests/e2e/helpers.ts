@@ -11,12 +11,13 @@ async function stubMutating(route: Route): Promise<void> {
   await route.continue();
 }
 
-/** Staging runs must not email inboxes or mutate live Rules. */
+/** Staging runs must not email inboxes, mutate live Rules or add to the totals. */
 export async function stubDestructiveApis(page: Page): Promise<void> {
   await page.route("**/api/workshop-signup", stubMutating);
   await page.route("**/api/organizer-inquiry", stubMutating);
   await page.route("**/api/auth/magic-link/request", stubMutating);
   await page.route("**/api/rules**", stubMutating);
+  await page.route("**/api/create-flow/started", stubMutating);
 }
 
 export async function findVisibleButton(

@@ -38,6 +38,7 @@ const saved: CreateFlowState = {
   selectedCommunitySizeIds: ["two"],
   selectedCoreValueIds: ["ecology"],
   currentStep: "core-values",
+  startCounted: true,
 };
 
 function StateProbe() {

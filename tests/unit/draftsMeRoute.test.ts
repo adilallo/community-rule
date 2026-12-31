@@ -196,6 +196,7 @@ describe("PUT /api/drafts/me", () => {
             title: "Garden coop",
             selectedCoreValueIds: ["solidarity"],
             serverDraftRevision: "2026-01-01T00:00:00.000Z",
+            startCounted: true,
           },
         }),
       }),
@@ -203,7 +204,10 @@ describe("PUT /api/drafts/me", () => {
     );
 
     expect(res.status).toBe(200);
-    expect(upsertMock).toHaveBeenCalled();
+    expect(upsertMock.mock.calls[0][0]).toMatchObject({
+      create: { payload: { title: "Garden coop", startCounted: true } },
+      update: { payload: { title: "Garden coop", startCounted: true } },
+    });
   });
 
   it("refuses a save that would replace another draft, and says which one", async () => {

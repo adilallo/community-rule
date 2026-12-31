@@ -299,6 +299,8 @@ export interface CreateFlowState {
   serverDraftRevision?: string;
   /** `answersVersion` when Finish was last pressed for a new Rule. */
   lastFinish?: string;
+  /** This draft's first answer has been counted, or is from before that began. */
+  startCounted?: boolean;
   /** Extra step-specific fields (must be JSON-serializable for server draft sync). */
   [key: string]: unknown;
 }
