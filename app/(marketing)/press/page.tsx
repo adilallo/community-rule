@@ -122,6 +122,7 @@ export default async function PressPage() {
           title={page.people.title}
           buttonHref={`/workshops#${WORKSHOP_SIGNUP_ANCHOR_ID}`}
           people={[nathan, page.people.andy, dani]}
+          isShapeLeft
         />
       </div>
       <PressImages />
