@@ -13,13 +13,13 @@ export const metadata = zineMetadata("002");
 
 const GOUDY = "font-[family-name:var(--font-sorts-mill-goudy)] font-normal";
 // `--k` is the size that fills the column of the 390 and of the 1280 frame.
-const H2 = `scroll-mt-8 whitespace-nowrap text-[length:min(84px,calc(var(--k)*(100cqw-40px)/350))] leading-[0.88] tracking-[-0.045em] md:text-[84px] lg:text-[length:calc(var(--k)*var(--px))] ${GOUDY}`;
+const H2 = `scroll-mt-8 whitespace-nowrap text-[length:min(84px,calc(var(--k)*(100cqw-40px)/350))] leading-[0.88] tracking-[-0.045em] md:text-[84px] lg:text-[length:calc(var(--k)*var(--px))] large-text:text-[length:min(72px,calc(var(--k)*(100cqw-40px)/740))] large-text:whitespace-normal lg:large-text:col-span-full lg:large-text:text-[length:calc(72*var(--px))] ${GOUDY}`;
 const NARROW = "md:max-lg:max-w-[34em]";
 const HANGING =
   "max-[375px]:pl-[18px] max-[375px]:-indent-[18px] md:max-lg:pl-[18px] md:max-lg:-indent-[18px]";
 const SECTION = "mt-18 md:mt-22 lg:mt-32";
 const TEXT = "flex flex-col gap-[14.4px] lg:gap-4";
-const BESIDE = `mt-[27px] ${NARROW} lg:col-span-6 lg:col-start-7 lg:mt-3 ${TEXT}`;
+const BESIDE = `mt-[27px] ${NARROW} lg:col-span-6 lg:col-start-7 lg:mt-3 lg:large-text:col-span-full lg:large-text:mt-8 ${TEXT}`;
 const LEFT = `mt-[27px] ${NARROW} lg:col-span-5 lg:col-start-3 lg:mt-[55px] ${TEXT}`;
 const RIGHT = `mt-[14.4px] ${NARROW} lg:col-span-5 lg:col-start-8 lg:mt-[55px] ${TEXT}`;
 const HEAD = "scroll-mt-8 font-bold";
@@ -114,7 +114,7 @@ function Checklist({ start, lines }: { start: number; lines: ReactNode[] }) {
       {lines.map((line, index) => (
         <li
           key={index}
-          className="grid grid-cols-[40px_34px_minmax(0,1fr)_108px] border-t border-current pt-4 pb-[18px] lg:grid-cols-[62px_56px_minmax(0,1fr)_272px_108px] lg:pt-[22px] lg:pb-6"
+          className="grid grid-cols-[40px_34px_minmax(0,1fr)_108px] border-t border-current pt-4 pb-[18px] max-md:large-text:grid-cols-[40px_minmax(0,1fr)] lg:grid-cols-[62px_56px_minmax(0,1fr)_272px_108px] lg:pt-[22px] lg:pb-6"
         >
           <label className="contents *:cursor-pointer">
             <KeptBox
@@ -128,14 +128,14 @@ function Checklist({ start, lines }: { start: number; lines: ReactNode[] }) {
             >
               {start + index}
             </span>
-            <span className="text-[18px] leading-[24.3px] font-semibold max-lg:col-span-2 md:max-lg:max-w-[34em] lg:pr-9 lg:text-[21px] lg:leading-[28.35px]">
+            <span className="text-[18px] leading-[24.3px] font-semibold max-lg:col-span-2 md:max-lg:max-w-[34em] max-md:large-text:col-span-full max-md:large-text:mt-2 lg:pr-9 lg:text-[21px] lg:leading-[28.35px]">
               {line}
             </span>
           </label>
           {["Name", "Date"].map((field) => (
             <p
               key={field}
-              className="flex flex-col text-[14px] leading-none font-medium first-of-type:pr-4 max-lg:mt-2 max-lg:first-of-type:col-start-3"
+              className="flex flex-col text-[14px] leading-none font-medium first-of-type:pr-4 max-lg:mt-2 max-lg:first-of-type:col-start-3 max-md:large-text:col-span-full max-md:large-text:first-of-type:col-span-full"
             >
               {field} <Blank className="mt-0.5 min-h-8 w-full" />
             </p>
@@ -150,7 +150,7 @@ export default function WhoHoldsTheKeys() {
   return (
     <ZinePage
       number="002"
-      className={`${sortsMillGoudy.variable} ${hostGrotesk.variable} font-[family-name:var(--font-host-grotesk)] text-[18px] leading-[26.6px] text-[#3f4544] max-lg:text-pretty lg:text-[20px] lg:leading-[29.6px]`}
+      className={`${sortsMillGoudy.variable} ${hostGrotesk.variable} font-[family-name:var(--font-host-grotesk)] text-[18px] leading-[26.6px] text-[#3f4544] max-lg:text-pretty lg:text-[20px] lg:leading-[29.6px] large-text:wrap-break-word large-text:[--spacing:4px]`}
     >
       {/* The words stand on the drawing, so they grow with it. */}
       <div className="relative [--u:calc(100cqw/390)] max-[375px]:[--u:calc(100cqw/320)] md:[--u:calc(100cqw/768)] lg:[--u:calc(100cqw/1280)]">
@@ -164,12 +164,12 @@ export default function WhoHoldsTheKeys() {
           first
         />
         <h1
-          className={`absolute top-[calc(206*var(--u))] left-[calc(40*var(--u))] text-[length:calc(66.5*var(--u))] max-[375px]:text-[length:calc(52*var(--u))] md:text-[length:calc(148.7*var(--u))] leading-[0.88] tracking-[-0.045em] lg:top-[calc(248*var(--u))] lg:left-[calc(104*var(--u))] lg:text-[length:calc(147.8*var(--u))] ${GOUDY}`}
+          className={`absolute top-[calc(206*var(--u))] left-[calc(40*var(--u))] text-[length:calc(66.5*var(--u))] max-[375px]:text-[length:calc(52*var(--u))] md:text-[length:calc(148.7*var(--u))] leading-[0.88] tracking-[-0.045em] lg:top-[calc(248*var(--u))] lg:left-[calc(104*var(--u))] lg:text-[length:calc(147.8*var(--u))] large-text:text-[length:calc(45*var(--u))] md:large-text:text-[length:calc(74*var(--u))] ${GOUDY}`}
         >
           Who Holds <br />
           the <em>Keys</em>
         </h1>
-        <div className="absolute top-[calc(448.5*var(--u))] left-[calc(42*var(--u))] w-[calc(290*var(--u))] font-medium max-[375px]:top-[calc(422.7*var(--u))] max-[375px]:w-[calc(222*var(--u))] md:top-[calc(474.3*var(--u))] md:w-[calc(640*var(--u))] lg:top-[calc(522*var(--u))] lg:left-[calc(110*var(--u))] lg:w-[calc(430*var(--u))]">
+        <div className="absolute top-[calc(448.5*var(--u))] left-[calc(42*var(--u))] w-[calc(290*var(--u))] font-medium max-[375px]:top-[calc(422.7*var(--u))] max-[375px]:w-[calc(222*var(--u))] md:top-[calc(474.3*var(--u))] md:w-[calc(640*var(--u))] lg:top-[calc(522*var(--u))] lg:left-[calc(110*var(--u))] lg:w-[calc(430*var(--u))] large-text:static large-text:mx-5 large-text:mt-8 large-text:w-auto md:large-text:mx-8 lg:large-text:mx-10 lg2:large-text:mx-16">
           <p className="text-[length:calc(19*var(--u))] leading-[1.36] lg:text-[length:calc(23*var(--u))]">
             Your group has an unwritten security policy. It says whoever set up
             the account owns it.
@@ -336,7 +336,7 @@ export default function WhoHoldsTheKeys() {
           tablet={[704, 1078.3]}
           small={[280, 1212.7]}
         />
-        <ol className="sr-only">
+        <ol className="sr-only large-text:not-sr-only large-text:mt-4! large-text:list-inside large-text:list-decimal">
           {QUESTIONS.map((question) => (
             <li key={question}>{question}</li>
           ))}
@@ -506,7 +506,7 @@ export default function WhoHoldsTheKeys() {
           small={[280, 1269.1]}
           className="lg:-mx-10 lg:w-[calc(100%+80px)]"
         />
-        <ul className="sr-only">
+        <ul className="sr-only large-text:not-sr-only large-text:mt-4!">
           {ACCOUNTS.map((account) => (
             <li key={account}>{account}</li>
           ))}
@@ -698,7 +698,7 @@ export default function WhoHoldsTheKeys() {
           tablet={[704, 287.9]}
           small={[280, 541.3]}
         />
-        <p className="sr-only">
+        <p className="sr-only large-text:not-sr-only large-text:mt-4!">
           the treasurer: hi it’s the treasurer. need four $100 gift cards for
           tonight. can’t talk, in a meeting. send me the codes asap
         </p>
@@ -757,7 +757,7 @@ export default function WhoHoldsTheKeys() {
                   {index + 1}
                 </span>
                 <p
-                  className={`text-[29px] leading-[1.08] tracking-[-0.015em] lg:text-[length:calc(54*var(--px))] ${GOUDY}`}
+                  className={`text-[29px] leading-[1.08] tracking-[-0.015em] max-lg:large-text:text-[length:min(29px,6.9cqw)] lg:text-[length:calc(54*var(--px))] ${GOUDY}`}
                 >
                   {step}
                 </p>
@@ -879,7 +879,7 @@ export default function WhoHoldsTheKeys() {
               <li>
                 Google Transparency Report, requests for user information,
                 United States,{" "}
-                <span className="max-lg:whitespace-nowrap">
+                <span className="max-lg:whitespace-nowrap large-text:whitespace-normal">
                   January to June 2024.
                 </span>
               </li>
