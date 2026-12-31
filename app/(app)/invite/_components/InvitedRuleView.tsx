@@ -16,6 +16,10 @@ import Icon from "../../../components/asset/icon";
 import Button from "../../../components/buttons/Button";
 import Alert from "../../../components/modals/Alert";
 import CommunityRule from "../../../components/type/CommunityRule";
+import {
+  RULE_STACK_GAP_CLASS,
+  RuleTitleColumn,
+} from "../../../components/type/CommunityRule/RuleColumns";
 import { RuleDocumentScrollRegion } from "../../../components/type/CommunityRule/RuleDocumentScrollRegion";
 import { useAuthModal } from "../../../contexts/AuthModalContext";
 import { useTranslation } from "../../../contexts/MessagesContext";
@@ -33,7 +37,6 @@ import {
   printStoredRule,
 } from "../../../../lib/create/ruleExport";
 import { copyReadyPath } from "../../create/utils/copyReadyPath";
-import { CreateFlowHeaderLockup } from "../../create/components/CreateFlowHeaderLockup";
 import {
   CREATE_FLOW_SCROLL_REGION_CLASS,
   CREATE_FLOW_VIEWPORT_FRAME_CLASS,
@@ -219,6 +222,10 @@ export function InvitedRuleView({
     setCopyOpen(true);
   };
 
+  const topRoom = bannerOpen
+    ? "lg:pt-[var(--space-1000)]"
+    : "lg:pt-[var(--space-800)]";
+
   return (
     <div
       className={`${CREATE_FLOW_VIEWPORT_FRAME_CLASS} section-tint`}
@@ -284,22 +291,20 @@ export function InvitedRuleView({
             </div>
           </div>
         ) : null}
-        <div className="page-container flex flex-1 flex-col gap-[var(--space-800)] py-[var(--space-800)] lg:grid lg:grid-cols-12 lg:gap-[var(--space-600)] lg:py-0 tall:lg:min-h-0 tall:lg:overflow-hidden">
-          <div
-            className={`title-column flex min-w-0 shrink-0 flex-col gap-[var(--space-600)] lg:col-span-5 lg:pb-[var(--space-800)] lg:pt-[var(--space-1000)] tall:lg:-ml-[var(--space-100)] tall:lg:min-h-0 tall:lg:overflow-y-auto tall:lg:pl-[var(--space-100)] ${CREATE_FLOW_SCROLL_REGION_CLASS}`}
+        <div
+          className={`page-container flex flex-1 flex-col ${RULE_STACK_GAP_CLASS} py-[var(--space-800)] lg:grid lg:grid-cols-12 lg:gap-[var(--space-600)] lg:py-0 tall:lg:min-h-0 tall:lg:overflow-hidden`}
+        >
+          <RuleTitleColumn
+            title={title}
+            description={summary ?? undefined}
+            logo={
+              <CommunityLogo
+                name={title}
+                src={communityLogoUrl(document.communityAvatarUrl)}
+              />
+            }
+            className={`lg:col-span-5 ${topRoom}`}
           >
-            <CommunityLogo
-              name={title}
-              src={communityLogoUrl(document.communityAvatarUrl)}
-            />
-            <CreateFlowHeaderLockup
-              title={title}
-              description={summary ?? undefined}
-              justification="left"
-              size="M"
-              palette="inverse"
-              className="md:lockup-l md:[&>p]:measure-large"
-            />
             <RuleReaderAgreement
               className="print:hidden"
               title={title}
@@ -308,37 +313,29 @@ export function InvitedRuleView({
                 isBeingDeleted ? t("nobodyCanEdit") : onlyMakerCanEdit
               }
             />
-            <div className="flex flex-wrap gap-[var(--space-300)] print:hidden">
-              <Button
-                buttonType="outline"
-                palette="inverse"
-                size="medium"
-                leadingIcon={<Icon name="picture_as_pdf" size={16} />}
-                onClick={() => void handlePdf()}
-              >
-                {t("downloadPdf")}
-              </Button>
-              <Button
-                buttonType="outline"
-                palette="inverse"
-                size="medium"
-                leadingIcon={<Icon name="print" size={16} />}
-                onClick={handlePrint}
-              >
-                {t("print")}
-              </Button>
-            </div>
-          </div>
+            <PdfAndPrint
+              className="max-lg:hidden"
+              onPdf={() => void handlePdf()}
+              onPrint={handlePrint}
+            />
+          </RuleTitleColumn>
           <div className="min-w-0 lg:col-span-7 tall:lg:min-h-0">
             <RuleDocumentScrollRegion
               label={`${communityPossessive(title)} Rule`}
               className={`relative flex min-w-0 flex-col lg:-mx-[var(--space-400)] lg:px-[var(--space-400)] tall:lg:h-full tall:lg:overflow-y-auto tall:lg:overflow-x-hidden ${CREATE_FLOW_SCROLL_REGION_CLASS}`}
             >
-              <div className="flex w-full min-w-0 flex-col gap-[var(--space-1400)] lg:pb-[var(--space-2400)] lg:pt-[var(--space-1000)]">
+              <div
+                className={`flex w-full min-w-0 flex-col gap-[var(--space-600)] lg:gap-[var(--space-1400)] lg:pb-[var(--space-2400)] ${topRoom}`}
+              >
                 <CommunityRule
                   sections={sections}
                   hasSectionMenu
                   className="min-w-0"
+                />
+                <PdfAndPrint
+                  className="lg:hidden"
+                  onPdf={() => void handlePdf()}
+                  onPrint={handlePrint}
                 />
                 <div className="flex w-full flex-col print:hidden">
                   <h2 className="sr-only">{t("factsHeading")}</h2>
@@ -422,6 +419,44 @@ export function InvitedRuleView({
           void handleCopy(communityName, logoUrl);
         }}
       />
+    </div>
+  );
+}
+
+/** Beside the Rule on wide windows, after it on narrow ones. */
+function PdfAndPrint({
+  className,
+  onPdf,
+  onPrint,
+}: {
+  className: string;
+  onPdf: () => void;
+  onPrint: () => void;
+}) {
+  const t = useTranslation("pages.invite");
+
+  return (
+    <div
+      className={`flex flex-wrap gap-[var(--space-300)] print:hidden ${className}`}
+    >
+      <Button
+        buttonType="outline"
+        palette="inverse"
+        size="medium"
+        leadingIcon={<Icon name="picture_as_pdf" size={16} />}
+        onClick={onPdf}
+      >
+        {t("downloadPdf")}
+      </Button>
+      <Button
+        buttonType="outline"
+        palette="inverse"
+        size="medium"
+        leadingIcon={<Icon name="print" size={16} />}
+        onClick={onPrint}
+      >
+        {t("print")}
+      </Button>
     </div>
   );
 }

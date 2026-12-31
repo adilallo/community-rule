@@ -338,14 +338,6 @@ export function ProfilePageView({
       ? []
       : [
           {
-            id: "create-custom",
-            title: t("optionCreateCustom"),
-            description: "",
-            onClick: onStartNewCustomRule,
-            leadingIcon: "edit",
-            showDescription: false,
-          },
-          {
             id: "create-template",
             title: t("optionCreateTemplate"),
             description: "",
@@ -387,7 +379,6 @@ export function ProfilePageView({
     onSignOut,
     onOpenEmailChange,
     onOpenDeleteAccount,
-    onStartNewCustomRule,
     showEmptyYourRules,
   ]);
 

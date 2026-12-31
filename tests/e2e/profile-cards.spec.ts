@@ -16,7 +16,11 @@ const OWNED = "Oak Street Garden";
 const INVITED = "Hawthorn Row Seed Library";
 const DRAFT = "Mill Lane Tenants";
 
-async function openProfile(page: Page, width: number, draft = {}) {
+async function openProfile(
+  page: Page,
+  width: number,
+  draft: object | null = {},
+) {
   await page.setViewportSize({ width, height: 900 });
   const replies: Record<string, unknown> = {
     "auth/session": { user: { id: "u1", email: "ana@example.org" } },
@@ -24,7 +28,10 @@ async function openProfile(page: Page, width: number, draft = {}) {
       rules: [rule("r1", OWNED, "owner"), rule("r2", INVITED, "stakeholder")],
     },
     "drafts/me": {
-      draft: { payload: { title: DRAFT, ...draft }, updatedAt: at },
+      draft: draft && {
+        payload: { title: DRAFT, ...draft },
+        updatedAt: at,
+      },
     },
   };
   for (const [path, body] of Object.entries(replies)) {
@@ -144,6 +151,27 @@ test.describe("Profile cards", () => {
         );
       }
     });
+  }
+
+  for (const width of [320, 390, 768, 1280]) {
+    for (const hasDraft of [true, false]) {
+      test(`has Create rule in the top bar only, ${hasDraft ? "with" : "without"} a draft at ${width}`, async ({
+        page,
+      }) => {
+        await openProfile(page, width, hasDraft ? {} : null);
+        const create = page.getByRole("link", {
+          name: "Create rule",
+          exact: true,
+        });
+        await expect(create).toHaveCount(1);
+        await expect(
+          page.getByRole("banner").getByRole("link", { name: "Create rule" }),
+        ).toBeInViewport({ ratio: 1 });
+        const options = page.getByRole("navigation", { name: "Your options" });
+        await expect(options.getByRole("listitem")).toHaveCount(4);
+        await expect(options.getByText("Create rule")).toHaveCount(0);
+      });
+    }
   }
 
   test("shows a draft in its saved color and saves nothing", async ({

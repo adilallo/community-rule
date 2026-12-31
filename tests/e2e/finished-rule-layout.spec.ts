@@ -131,8 +131,8 @@ test.describe("Finished Rule layout", () => {
       await page.goto(path);
       await page.locator("h1:visible").first().waitFor();
       for (const [width, smallest] of [
-        [390, 24],
-        [768, 32],
+        [390, 40],
+        [768, 40],
         [1024, 56],
         [1280, 56],
         [1440, 64],

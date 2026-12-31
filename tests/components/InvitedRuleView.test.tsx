@@ -289,7 +289,8 @@ describe("InvitedRuleView", () => {
     output.pdf.mockRejectedValueOnce(new Error("no font"));
     render(<InvitedRuleView {...baseProps} />);
 
-    const button = screen.getByRole("button", { name: "Download PDF" });
+    // One stands beside the Rule, one after it, and the window shows one.
+    const [button] = screen.getAllByRole("button", { name: "Download PDF" });
     await userEvent.click(button);
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Could not export",
@@ -310,7 +311,7 @@ describe("InvitedRuleView", () => {
     output.print.mockReturnValue(false);
     render(<InvitedRuleView {...baseProps} />);
 
-    await userEvent.click(screen.getByRole("button", { name: "Print" }));
+    await userEvent.click(screen.getAllByRole("button", { name: "Print" })[0]);
     expect(screen.getByRole("alert")).toHaveTextContent(
       "Allow pop-ups for this site, then choose Print again.",
     );

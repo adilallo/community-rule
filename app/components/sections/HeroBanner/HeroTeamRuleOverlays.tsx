@@ -4,6 +4,7 @@ import { useCallback, useId, useRef, useState } from "react";
 import { copyTeamRule } from "../../../../lib/create/api";
 import { MakeACopyDialog } from "../../../(app)/_components/MakeACopyDialog";
 import { useExampleRuleCopy } from "../../../(app)/_components/useExampleRuleCopy";
+import CommunityLogo from "../../asset/CommunityLogo";
 import Logo from "../../asset/Logo";
 import Button from "../../buttons/Button";
 import Alert from "../../modals/Alert";
@@ -155,6 +156,7 @@ function OpenTeamRule({
             title={title}
             titleId={titleId}
             description={description}
+            logo={<CommunityLogo src={null} name={title} />}
             sections={sections}
           />
           {copyUnavailable ? (

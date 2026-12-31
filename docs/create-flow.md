@@ -160,7 +160,7 @@ See the [API reference](api.md) for confirmation, guest claims and draft access.
 
 ## Known implementation gaps
 
-- **Profile + drafts:** The profile page lists the server draft. **Continue** refetches that draft, asks before replacing a different browser draft, then writes that snapshot into anonymous `localStorage` (and core-value details) and opens `/create/{currentStep}`. **Create new custom Rule** and marketing **Create rule** open the first step with the draft on it. `SignedInDraftHydration` may `router.replace` to the saved step when it applies a server draft so the URL matches hydrated state, except on the first step. Remaining edge cases (e.g. template review routes) are handled when they surface in QA.
+- **Profile + drafts:** The profile page lists the server draft. **Continue** refetches that draft, asks before replacing a different browser draft, then writes that snapshot into anonymous `localStorage` (and core-value details) and opens `/create/{currentStep}`. **Create rule** in the top bar opens the first step with the draft on it. `SignedInDraftHydration` may `router.replace` to the saved step when it applies a server draft so the URL matches hydrated state, except on the first step. Remaining edge cases (e.g. template review routes) are handled when they surface in QA.
 - **Inner “text/select shells”:** deferred until Create Community is stable; the text, upload and intro screens use **`CreateFlowStepShell`** directly.
 
 ---

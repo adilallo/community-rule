@@ -237,3 +237,64 @@ export const baseline = (locator: Locator) =>
     line.replaceWith(text);
     return bottom;
   });
+
+/**
+ * Where the parts at the top of a finished Rule stand, and the edge its room
+ * starts at. Text is taken with its line height.
+ */
+export const ruleTop = (page: Page) =>
+  page
+    .locator(".title-column")
+    .filter({ visible: true })
+    .last()
+    .evaluate((column) => {
+      const box = (el: Element | null | undefined) => {
+        if (!el) return null;
+        const { x, y, width, height, bottom } = el.getBoundingClientRect();
+        return { x, y, width, height, bottom };
+      };
+      const status = [...column.querySelectorAll("p")]
+        .find((line) => /^(Not yet a|A)greed/.test(line.textContent ?? ""))
+        ?.closest(".border");
+      return {
+        room: box(column.parentElement)!.y,
+        logo: box(column.querySelector("svg, img"))!,
+        name: box(column.querySelector("h1, h2"))!,
+        description: box(column.querySelector(":is(h1, h2) + p")),
+        status: box(status),
+        section: box(
+          column.nextElementSibling!.querySelector("[data-name=Section] h2"),
+        )!,
+        scrolls: column.scrollHeight > column.clientHeight + 1,
+      };
+    });
+
+/** Checks the distances every finished Rule shares at one window width. */
+export async function expectRuleTop(
+  page: Page,
+  width: number,
+  { above = 32 }: { above?: number } = {},
+) {
+  const { room, logo, name, description, status, section } =
+    await ruleTop(page);
+  const near = (found: number, wanted: number, what: string) =>
+    expect.soft(found, `${what} at ${width}`).toBeCloseTo(wanted, 0);
+  near(logo.width, 72, "width of the logo");
+  near(logo.height, 72, "height of the logo");
+  near(logo.y - room, above, "above the logo");
+  near(name.y - logo.bottom, width < 1024 ? 16 : 24, "logo to name");
+  let end = name.bottom;
+  if (description) {
+    near(description.y - end, 12, "name to description");
+    end = description.bottom;
+  }
+  if (status) {
+    near(status.y - end, 24, "words to status box");
+    end = status.bottom;
+  }
+  if (width < 1024) near(section.y - end, 40, "end of the top to the Rule");
+  else near(section.y, logo.y, "top of the first section");
+  for (const part of [name, description, status]) {
+    if (part) near(part.x, logo.x, "left edge");
+  }
+}

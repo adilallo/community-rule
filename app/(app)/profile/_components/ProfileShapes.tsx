@@ -78,7 +78,7 @@ export function ProfileRuleShapes() {
   );
 }
 
-const OPTION_WIDTHS = [96, 170, 210, 200, 124];
+const OPTION_WIDTHS = [170, 210, 200, 124];
 
 export function ProfileOptionShapes() {
   return (
