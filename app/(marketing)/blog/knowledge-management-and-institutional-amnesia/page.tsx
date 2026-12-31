@@ -26,15 +26,17 @@ import {
 export const metadata = zineMetadata("004");
 
 const TITLE =
-  "text-[84px] leading-[0.833] tracking-[-0.025em] lg:text-[length:calc(190*var(--px))] lg:leading-[0.79]";
+  "text-[84px] leading-[0.833] tracking-[-0.025em] lg:text-[length:calc(190*var(--px))] lg:leading-[0.79] max-lg:large-text:text-[56px] lg:large-text:text-[length:calc(100*var(--px))] lg:large-text:leading-[0.9]";
 const H3 =
   "text-[32px] leading-[35px] tracking-[-0.01em] lg:text-[44px] lg:leading-[46px]";
 const TEXT = "flex flex-col gap-[19px] lg:gap-[21px]";
 const THREE =
-  "mt-[26px] grid gap-x-6 gap-y-[19px] lg:col-span-full lg:mt-14 lg:grid-cols-3";
+  "mt-[26px] grid gap-x-6 gap-y-[19px] lg:col-span-full lg:mt-14 lg:grid-cols-3 large-text:grid-cols-1";
 const THREE_SMALL = `text-[19px] leading-[27px] ${THREE}`;
 const SECTION = "pt-28 lg:pt-48";
 const HEAD = `${SIZE_14} ${SANS}`;
+/** The words in a drawing do not grow, so they stand below it for larger text. */
+const DRAWN = "sr-only large-text:not-sr-only large-text:mt-4!";
 const LINK =
   "underline decoration-1 underline-offset-[0.2em] focus-visible:outline-2 focus-visible:outline-current";
 
@@ -125,7 +127,8 @@ function Grid({
   return (
     <ZineGrid
       id={id}
-      className={`max-[375px]:[zoom:0.82] md:max-lg:max-w-[600px] md:max-lg:px-0 ${className}`}
+      // Firefox enlarges a text size twice when it is inherited across `zoom`, so the size stands here again.
+      className={`max-[375px]:[zoom:0.82] max-[375px]:large-text:text-[19px] max-[375px]:large-text:leading-[27px] md:max-lg:max-w-[600px] md:max-lg:px-0 lg:large-text:block lg:large-text:*:mt-8 lg:large-text:*:max-w-[45em] ${className}`}
     >
       {children}
     </ZineGrid>
@@ -149,7 +152,7 @@ export default function ThePersonWhoKnew() {
   return (
     <ZinePage
       number="004"
-      className={`${sortsMillGoudy.variable} ${ebGaramond.variable} ${instrumentSans.variable} font-[family-name:var(--font-sorts-mill-goudy)] text-[19px] leading-[27px] text-[#141517] lg:text-[21px] lg:leading-[30px] [&_em]:text-[1.1em]`}
+      className={`${sortsMillGoudy.variable} ${ebGaramond.variable} ${instrumentSans.variable} font-[family-name:var(--font-sorts-mill-goudy)] text-[19px] leading-[27px] text-[#141517] lg:text-[21px] lg:leading-[30px] [&_em]:text-[1.1em] large-text:wrap-break-word large-text:[--spacing:4px]`}
     >
       <div className="relative [--u:calc(100cqw/390)] md:[--u:calc(100cqw/1280)]">
         <ZineArt
@@ -160,11 +163,11 @@ export default function ThePersonWhoKnew() {
           tablet="wide"
           first
         />
-        <h1 className="absolute top-[calc(33.6*var(--u))] left-[calc(20*var(--u))] text-[length:calc(72*var(--u))] leading-[0.917] tracking-[-0.03em] whitespace-nowrap md:top-[calc(60.9*var(--u))] md:left-[calc(48*var(--u))] md:text-[length:calc(212*var(--u))] md:leading-[0.906]">
+        <h1 className="absolute top-[calc(33.6*var(--u))] left-[calc(20*var(--u))] text-[length:calc(72*var(--u))] leading-[0.917] tracking-[-0.03em] whitespace-nowrap md:top-[calc(60.9*var(--u))] md:left-[calc(48*var(--u))] md:text-[length:calc(212*var(--u))] md:leading-[0.906] max-md:large-text:text-[length:calc(36*var(--u))] md:large-text:text-[length:calc(106*var(--u))]">
           The Person <br />
           Who Knew
         </h1>
-        <p className="mx-5 mt-5 text-[29px] leading-8 max-[375px]:[zoom:0.82] md:max-lg:mx-auto md:max-lg:max-w-[600px] lg:absolute lg:top-[calc(580*var(--u))] lg:left-[calc(64*var(--u))] lg:m-0 lg:text-[length:calc(38*var(--u))] lg:leading-[1.026] lg:whitespace-nowrap">
+        <p className="mx-5 mt-5 text-[29px] leading-8 max-[375px]:[zoom:0.82] md:max-lg:mx-auto md:max-lg:max-w-[600px] lg:absolute lg:top-[calc(580*var(--u))] lg:left-[calc(64*var(--u))] lg:m-0 lg:text-[length:calc(38*var(--u))] lg:leading-[1.026] lg:whitespace-nowrap lg:large-text:static lg:large-text:mx-[calc(64*var(--u))] lg:large-text:mt-8">
           When one person leaves,
           <br />
           how much of your
@@ -172,7 +175,7 @@ export default function ThePersonWhoKnew() {
           group goes with them?
         </p>
         <p
-          className={`max-md:absolute max-md:top-[calc(496*var(--u))] max-md:left-[calc(20*var(--u))] max-md:text-[length:max(12px,calc(14*var(--u)))] max-md:leading-[1.286] font-semibold! md:max-lg:mx-auto md:max-lg:mt-5 md:max-lg:max-w-[600px] md:max-lg:text-[14px] md:max-lg:leading-[18px] lg:absolute lg:top-[calc(655*var(--u))] lg:right-[calc(64*var(--u))] lg:text-right lg:text-[length:calc(16*var(--u))] lg:leading-[1.3125] ${SANS}`}
+          className={`max-md:absolute max-md:top-[calc(496*var(--u))] max-md:left-[calc(20*var(--u))] max-md:text-[length:max(12px,calc(14*var(--u)))] max-md:leading-[1.286] font-semibold! md:max-lg:mx-auto md:max-lg:mt-5 md:max-lg:max-w-[600px] md:max-lg:text-[14px] md:max-lg:leading-[18px] lg:absolute lg:top-[calc(655*var(--u))] lg:right-[calc(64*var(--u))] lg:text-right lg:text-[length:calc(16*var(--u))] lg:leading-[1.3125] max-md:large-text:static max-md:large-text:mx-5 max-md:large-text:mt-5 lg:large-text:static lg:large-text:mx-[calc(64*var(--u))] lg:large-text:mt-5 lg:large-text:text-left ${SANS}`}
         >
           By prefigure.coop <br />
           CommunityRule <br className="lg:hidden" />
@@ -191,7 +194,7 @@ export default function ThePersonWhoKnew() {
           gone="and gone when that person goes"
         />
 
-        <ol className="relative mt-[83px] flex flex-col gap-[25px] lg:col-span-full lg:mt-[118px] lg:grid lg:grid-cols-4 lg:gap-x-6 lg:gap-y-7">
+        <ol className="relative mt-[83px] flex flex-col gap-[25px] lg:col-span-full lg:mt-[118px] lg:grid lg:grid-cols-4 lg:gap-x-6 lg:gap-y-7 lg:large-text:grid-cols-2">
           {CONTENTS.map(({ title, href, parts }) => (
             <li
               key={href}
@@ -218,7 +221,7 @@ export default function ThePersonWhoKnew() {
       <Grid className="pt-19 lg:pt-24">
         <h2
           id="start"
-          className="text-[32px] leading-[35px] tracking-[-0.01em] lg:col-span-7 lg:text-[length:calc(80*var(--px))] lg:leading-[0.9875] lg:tracking-[-0.02em]"
+          className="text-[32px] leading-[35px] tracking-[-0.01em] lg:col-span-7 lg:text-[length:calc(80*var(--px))] lg:leading-[0.9875] lg:tracking-[-0.02em] lg:large-text:text-[length:calc(50*var(--px))]"
         >
           If the member who set up your shared drive won the lottery tomorrow,
           could the rest of the group open the drive and move everything out?
@@ -264,15 +267,15 @@ export default function ThePersonWhoKnew() {
       <Grid className={SECTION}>
         <h2
           id="where-memory-leaks"
-          className="text-[58px] leading-[0.897] tracking-[-0.025em] lg:col-span-5 lg:text-[length:calc(100*var(--px))] lg:leading-[0.9]"
+          className="text-[58px] leading-[0.897] tracking-[-0.025em] lg:col-span-5 lg:text-[length:calc(100*var(--px))] lg:leading-[0.9] max-lg:large-text:text-[46px] lg:large-text:text-[length:calc(60*var(--px))]"
         >
           Where <br className="md:max-lg:hidden" />
           memory{" "}
-          <span className="mt-2.5 block text-[128px] leading-[0.953] tracking-[-0.011em] lg:-mt-[18px] lg:-ml-2 lg:text-[length:calc(226*var(--px))] lg:leading-[0.947]">
+          <span className="mt-2.5 block text-[128px] leading-[0.953] tracking-[-0.011em] lg:-mt-[18px] lg:-ml-2 lg:text-[length:calc(226*var(--px))] lg:leading-[0.947] max-lg:large-text:text-[64px] lg:large-text:mt-2.5 lg:large-text:ml-0 lg:large-text:text-[length:calc(113*var(--px))]">
             leaks
           </span>
         </h2>
-        <figure className="mt-4 lg:col-span-7 lg:col-start-6 lg:row-span-2 lg:row-start-1 lg:mt-0">
+        <figure className="mt-4 lg:col-span-7 lg:col-start-6 lg:row-span-2 lg:row-start-1 lg:mt-0 lg:large-text:max-w-[662px]!">
           <ZineArt
             name="004-leaks"
             alt="The hill lines broken by five bare patches, numbered one person, no time to teach, the group chat, someone else’s account and the why. The dashed route goes from one to the next."
@@ -280,7 +283,7 @@ export default function ThePersonWhoKnew() {
             phone={[350, 533.3]}
             tablet={[600, 914.3]}
           />
-          <figcaption className="sr-only">
+          <figcaption className={DRAWN}>
             years later the old fight comes back
           </figcaption>
         </figure>
@@ -335,7 +338,7 @@ export default function ThePersonWhoKnew() {
             phone={[350, 596]}
             tablet={[600, 1021.7]}
           />
-          <ul className="sr-only">
+          <ul className={DRAWN}>
             <li>archive that outlasts today’s members</li>
             <li>one record kept about harm kept as the Rule says</li>
             <li>roster held by today’s members</li>
@@ -421,7 +424,7 @@ export default function ThePersonWhoKnew() {
           alt="Two hills stand next to each other, one orange and one black."
           size={[466, 411]}
           phone={[320, 239.8]}
-          className="max-w-[320px] lg:col-span-5 lg:mt-23 lg:max-w-none"
+          className="max-w-[320px] lg:col-span-5 lg:mt-23 lg:max-w-none lg:large-text:max-w-[466px]!"
         />
         <div
           className={`mt-[26px] lg:col-span-6 lg:col-start-7 lg:mt-23 ${TEXT}`}
@@ -451,10 +454,10 @@ export default function ThePersonWhoKnew() {
             phone={[350, 500]}
             tablet={[600, 857.1]}
           />
-          <figcaption className="sr-only">
+          <figcaption className={DRAWN}>
             fig. 4 one who knows and one learning
           </figcaption>
-          <ol className="sr-only">
+          <ol className={DRAWN}>
             <li>a second holder for every key</li>
             <li>rotate</li>
             <li>introduce at the door</li>
@@ -493,7 +496,7 @@ export default function ThePersonWhoKnew() {
         <h2 id="cards-to-copy" className={`lg:col-span-full ${H3}`}>
           Cards to copy
         </h2>
-        <ul className="mt-[30px] grid gap-x-6 gap-y-11 md:max-lg:grid-cols-2 md:max-lg:gap-5 lg:col-span-full lg:mt-11 lg:grid-cols-2 lg:gap-y-16">
+        <ul className="mt-[30px] grid gap-x-6 gap-y-11 md:max-lg:grid-cols-2 md:max-lg:gap-5 lg:col-span-full lg:mt-11 lg:grid-cols-2 lg:gap-y-16 max-lg:large-text:grid-cols-1">
           {[1, 2, 3, 4].map((hill) => (
             <DecisionCard
               key={hill}
@@ -540,7 +543,7 @@ export default function ThePersonWhoKnew() {
             </p>
           </div>
         </div>
-        <figure className="mt-[26px] lg:col-span-6 lg:col-start-7 lg:mt-0">
+        <figure className="mt-[26px] lg:col-span-6 lg:col-start-7 lg:mt-0 lg:large-text:max-w-[564px]!">
           <ZineArt
             name="004-log"
             alt="Six points on a short route, date, what we decided, why, who does it, who checks and review on. A dashed line loops from the last back to the first. Below, an orange card lies on a tall stack of paper."
@@ -549,7 +552,7 @@ export default function ThePersonWhoKnew() {
             tablet={[600, 769.4]}
           />
           <figcaption className="sr-only">fig. 5</figcaption>
-          <ul className="sr-only">
+          <ul className={DRAWN}>
             <li>
               <strong>later</strong> read aloud at the first meeting after that
               date
@@ -631,7 +634,7 @@ export default function ThePersonWhoKnew() {
             </p>
           </div>
         </div>
-        <figure className="mt-[26px] max-w-[300px] lg:col-span-4 lg:col-start-9 lg:mt-0 lg:ml-auto lg:w-full lg:max-w-[340px]">
+        <figure className="mt-[26px] max-w-[300px] lg:col-span-4 lg:col-start-9 lg:mt-0 lg:ml-auto lg:w-full lg:max-w-[340px] lg:large-text:ml-0 lg:large-text:max-w-[340px]!">
           <ZineArt
             name="004-chat"
             alt="The chat as wavy lines running down. The oldest are dotted because they are deleted after a week. One line is orange, worth keeping, and is copied to a card for the log. The thread runs on."
@@ -640,7 +643,7 @@ export default function ThePersonWhoKnew() {
           />
           <figcaption className="sr-only">fig. 6</figcaption>
         </figure>
-        <h3 className="mt-[26px] text-[32px] leading-[35px] tracking-[-0.01em] lg:col-span-full lg:mt-18 lg:max-w-[calc(930*var(--px))] lg:text-[length:calc(76*var(--px))] lg:leading-none lg:tracking-[-0.025em]">
+        <h3 className="mt-[26px] text-[32px] leading-[35px] tracking-[-0.01em] lg:col-span-full lg:mt-18 lg:max-w-[calc(930*var(--px))] lg:text-[length:calc(76*var(--px))] lg:leading-none lg:tracking-[-0.025em] lg:large-text:text-[length:calc(50*var(--px))]">
           Could the rest of the group open it and move everything out if the
           person who set it up won the lottery tomorrow?
         </h3>
@@ -678,7 +681,7 @@ export default function ThePersonWhoKnew() {
           alt="A clock with its right half filled with contour lines and six numbered points on it."
           start="start the clock"
           stop="stop the clock"
-          className="mt-[26px] w-full max-w-[350px] lg:col-span-6 lg:mt-9 lg:max-w-none"
+          className="mt-[26px] w-full max-w-[350px] lg:col-span-6 lg:mt-9 lg:max-w-none lg:large-text:max-w-[564px]!"
         />
         <div className="mt-[26px] lg:col-span-5 lg:col-start-8 lg:mt-9 lg:self-center">
           <h3 className={H3}>Ask these before the next person leaves.</h3>
@@ -722,7 +725,7 @@ export default function ThePersonWhoKnew() {
       <Grid id="change" className={SECTION}>
         <h2
           id="change-one-thing"
-          className="text-[84px] leading-[0.833] tracking-[-0.025em] lg:col-span-6 lg:text-[length:calc(140*var(--px))] lg:leading-[0.843]"
+          className="text-[84px] leading-[0.833] tracking-[-0.025em] lg:col-span-6 lg:text-[length:calc(140*var(--px))] lg:leading-[0.843] max-lg:large-text:text-[56px] max-md:large-text:text-[46px] lg:large-text:text-[length:calc(100*var(--px))]"
         >
           Change <br />
           one thing
@@ -746,7 +749,7 @@ export default function ThePersonWhoKnew() {
                   part="zine-004"
                   name={name}
                   label={label}
-                  className={`h-10 w-full px-0! ${WRITING}`}
+                  className={`h-10 w-full px-0! large-text:h-auto ${WRITING}`}
                 />
               </label>
             ))}
@@ -771,14 +774,14 @@ export default function ThePersonWhoKnew() {
           alt="Twelve small hills, one of them orange."
           size={[662, 288.6]}
           phone={[350, 152.6]}
-          className="lg:col-span-7"
+          className="lg:col-span-7 lg:large-text:max-w-[662px]!"
         />
         <p
           className={`mt-[26px] lg:col-span-5 lg:col-start-8 lg:mt-0 lg:self-center ${H3}`}
         >
           Copy this zine and hand one to the person who knows.
         </p>
-        <div className="mt-[26px] grid gap-6 text-[16.5px] leading-[22px] lg:col-span-full lg:mt-9 lg:grid-cols-3 lg:text-[18px] lg:leading-[25px] [&_ul]:list-none">
+        <div className="mt-[26px] grid gap-6 text-[16.5px] leading-[22px] lg:col-span-full lg:mt-9 lg:grid-cols-3 lg:text-[18px] lg:leading-[25px] large-text:grid-cols-1 [&_ul]:list-none">
           <div className="flex flex-col gap-3">
             <div>
               <h3 className={HEAD}>Read.</h3>
@@ -811,7 +814,7 @@ export default function ThePersonWhoKnew() {
             />
           </div>
           <div className="flex flex-col gap-3">
-            <p className="text-[24px] leading-7">
+            <p className="text-[24px] leading-7 max-md:large-text:text-[18px]">
               Write your Rule at{" "}
               <a href="https://communityrule.info" className={LINK}>
                 communityrule.info

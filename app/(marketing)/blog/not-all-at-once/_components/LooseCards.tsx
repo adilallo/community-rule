@@ -132,7 +132,7 @@ export default function LooseCards({
     <div
       role="group"
       aria-label={label}
-      className={`relative isolate h-[470px] md:h-[520px] ${className}`}
+      className={`relative isolate h-[470px] md:h-[520px] large-text:grid large-text:h-auto large-text:grid-cols-1 large-text:gap-6 md:large-text:grid-cols-2 lg:large-text:grid-cols-3 ${className}`}
     >
       {cards.map(({ art, size: [width, height], left, top, words }, index) => {
         const { x, y, tilt, over } = moved[index];
@@ -156,7 +156,7 @@ export default function LooseCards({
               zIndex: over,
               transform: `translate(${x * 100}%, ${y}px) rotate(${tilt}deg)`,
             }}
-            className={`absolute w-2/5 cursor-grab touch-pan-y text-center text-[15px] leading-[22px] whitespace-nowrap decoration-[1.5px] underline-offset-4 select-none hover:underline active:cursor-grabbing min-[375px]:text-[18px] md:text-[21px] md:leading-[25px] ${MONO} ${FOCUS}`}
+            className={`absolute w-2/5 cursor-grab touch-pan-y text-center text-[15px] leading-[22px] whitespace-nowrap decoration-[1.5px] underline-offset-4 select-none hover:underline active:cursor-grabbing min-[375px]:text-[18px] md:text-[21px] md:leading-[25px] large-text:static large-text:w-auto large-text:justify-self-center large-text:text-[18px] large-text:whitespace-normal ${MONO} ${FOCUS}`}
           >
             {/* eslint-disable-next-line @next/next/no-img-element -- a small drawing, already at its size */}
             <img

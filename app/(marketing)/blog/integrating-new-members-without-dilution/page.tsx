@@ -14,11 +14,11 @@ export const metadata = zineMetadata("003");
 
 const SERIF = "font-[family-name:var(--font-hedvig-serif)] font-normal";
 const TITLE = `scroll-mt-8 text-[#ff5e1f] tracking-[-0.045em] ${SERIF}`;
-const H2 = `text-[43px] leading-[42px] text-balance lg:text-[length:calc(68*var(--px))] lg:leading-[0.975] ${TITLE}`;
-const HUGE = `leading-[0.88] lg:text-[length:calc(192*var(--px))] lg:leading-[0.86] ${TITLE}`;
-const LARGE = `text-[25px] leading-[33px] tracking-[-0.015em] lg:text-[length:calc(36*var(--px))] lg:leading-[1.306] ${SERIF}`;
-const LABEL = `text-[21px] leading-[27px] lg:text-[28px] lg:leading-9 ${SERIF}`;
-const HEAD = `text-[22px] leading-[29px] ${SERIF}`;
+const H2 = `text-[43px] leading-[42px] text-balance lg:text-[length:calc(68*var(--px))] lg:leading-[0.975] max-lg:large-text:text-[length:min(43px,9cqw)] max-lg:large-text:leading-none ${TITLE}`;
+const HUGE = `leading-[0.88] lg:text-[length:calc(192*var(--px))] lg:leading-[0.86] max-lg:large-text:text-[11cqw] lg:large-text:text-[length:calc(96*var(--px))] ${TITLE}`;
+const LARGE = `text-[25px] leading-[33px] tracking-[-0.015em] lg:text-[length:calc(36*var(--px))] lg:leading-[1.306] max-lg:large-text:text-[length:min(25px,6.6cqw)] ${SERIF}`;
+const LABEL = `text-[21px] leading-[27px] lg:text-[28px] lg:leading-9 max-lg:large-text:text-[length:min(21px,5.4cqw)] ${SERIF}`;
+const HEAD = `text-[22px] leading-[29px] large-text:text-[length:min(22px,4.8cqw)] ${SERIF}`;
 const CAPTION = "text-[15px] leading-[22px] lg:text-[17px] lg:leading-[25px]";
 const SECTION = "mt-16 md:mt-20 lg:mt-28";
 /** Running text keeps a readable line between the phone and the columns. */
@@ -27,7 +27,7 @@ const TEXT = `flex flex-col gap-[19.5px] lg:gap-[21px] ${MEASURE}`;
 const TWO = "grid gap-x-12 gap-y-5 md:max-lg:*:max-w-[561px] lg:grid-cols-2";
 /** The knitting beside a text ends where the text does, whatever the width. */
 const CUT =
-  "relative max-lg:[&>img]:absolute max-lg:[&>img]:h-full max-lg:[&>img]:object-cover max-lg:[&>img]:object-top";
+  "relative max-lg:[&>img]:absolute max-lg:[&>img]:h-full max-lg:[&>img]:object-cover max-lg:[&>img]:object-top max-md:large-text:hidden";
 const ANSWER =
   "border-b border-current text-[18px] leading-7 font-[family-name:var(--font-hedvig-sans)]";
 const LINK =
@@ -73,19 +73,19 @@ export default function IntegratingNewMembersWithoutDilution() {
   return (
     <ZinePage
       number="003"
-      className={`${hedvigLettersSerif.variable} ${hedvigLettersSans.variable} font-[family-name:var(--font-hedvig-sans)] text-[17px] leading-[26px] text-[#5b3f9e] max-lg:text-pretty lg:text-[18px] lg:leading-[28px]`}
+      className={`${hedvigLettersSerif.variable} ${hedvigLettersSans.variable} font-[family-name:var(--font-hedvig-sans)] text-[17px] leading-[26px] text-[#5b3f9e] max-lg:text-pretty lg:text-[18px] lg:leading-[28px] large-text:wrap-break-word large-text:[--spacing:4px]`}
     >
       <div className="relative flex flex-col [--u:calc(100cqw/1280)]">
-        <div className="z-10 px-5 pt-7 md:px-8 lg:absolute lg:top-[calc(43.5*var(--u))] lg:left-[calc(64*var(--u))] lg:p-0">
+        <div className="z-10 px-5 pt-7 md:px-8 lg:absolute lg:top-[calc(43.5*var(--u))] lg:left-[calc(64*var(--u))] lg:p-0 lg:large-text:static lg:large-text:px-10 lg:large-text:pt-12 lg2:large-text:px-16">
           <h1
-            className={`text-[12cqw] leading-[1.04] text-balance lg:text-[length:calc(76.8*var(--u))] ${TITLE}`}
+            className={`text-[12cqw] leading-[1.04] text-balance lg:text-[length:calc(76.8*var(--u))] max-lg:large-text:text-[9cqw] lg:large-text:text-[length:calc(60*var(--u))] ${TITLE}`}
           >
             Integrating <br className="max-lg:hidden" />
             New Members <br className="max-lg:hidden" />
             Without Dilution
           </h1>
           <p
-            className={`mt-[18px] w-[300px] max-w-full text-[24px] leading-[30px] tracking-[-0.02em] lg:mt-[calc(30*var(--u))] lg:w-[calc(360*var(--u))] lg:text-[length:calc(33*var(--u))] lg:leading-[1.245] ${SERIF}`}
+            className={`mt-[18px] w-[300px] max-w-full text-[24px] leading-[30px] tracking-[-0.02em] lg:mt-[calc(30*var(--u))] lg:w-[calc(360*var(--u))] lg:text-[length:calc(33*var(--u))] lg:leading-[1.245] large-text:w-auto ${SERIF}`}
           >
             If new people can water your group down, what was it made of?
           </p>
@@ -192,7 +192,7 @@ export default function IntegratingNewMembersWithoutDilution() {
           Sort your culture before you defend it
         </h2>
         <figure className="mt-[26px] lg:col-span-full lg:mt-9">
-          <div className="grid grid-cols-[84px_minmax(0,1fr)] gap-x-[22px] max-lg:*:[p]:pb-9 min-[375px]:max-md:grid-rows-[minmax(218px,auto)_minmax(270px,auto)_minmax(192px,auto)] md:max-lg:*:max-w-[561px] lg:grid-cols-[300px_minmax(0,600px)] lg:grid-rows-3 lg:gap-x-18">
+          <div className="grid grid-cols-[84px_minmax(0,1fr)] gap-x-[22px] max-lg:*:[p]:pb-9 min-[375px]:max-md:grid-rows-[minmax(218px,auto)_minmax(270px,auto)_minmax(192px,auto)] max-md:large-text:grid-cols-1 md:max-lg:*:max-w-[561px] lg:grid-cols-[300px_minmax(0,600px)] lg:grid-rows-3 lg:gap-x-18 lg:large-text:gap-y-6">
             <ZineArt
               name="003-scarf"
               alt="One scarf in three parts, a loose fringe, a patterned middle and a firm ribbed end."
@@ -318,12 +318,12 @@ export default function IntegratingNewMembersWithoutDilution() {
           small={[320, 90]}
         />
         <ul
-          className={`flex flex-wrap gap-x-3.5 gap-y-3 bg-[url(/content/blog/zines/003-band.svg)] bg-size-[5%] px-5 py-[22px] text-[20px] leading-[26px] md:bg-size-[calc(100%/52)] lg:justify-center lg:gap-x-10 lg:gap-y-7 lg:px-[max(64px,calc((100cqw-1312px)/2))] lg:py-12 lg:text-[30px] lg:leading-[38px] print:[print-color-adjust:exact] ${SERIF}`}
+          className={`flex flex-wrap gap-x-3.5 gap-y-3 bg-[url(/content/blog/zines/003-band.svg)] bg-size-[5%] px-5 py-[22px] text-[20px] leading-[26px] md:bg-size-[calc(100%/52)] lg:justify-center lg:gap-x-10 lg:gap-y-7 lg:px-[max(64px,calc((100cqw-1312px)/2))] lg:py-12 lg:text-[30px] lg:leading-[38px] max-lg:large-text:text-[length:min(20px,5.2cqw)] print:[print-color-adjust:exact] ${SERIF}`}
         >
           {COUNTER_WORDS.map((word) => (
             <li
               key={word}
-              className="border-2 border-current bg-white px-3 pt-1 pb-1.5 whitespace-nowrap lg:px-5 lg:pt-[7px] lg:pb-2.5"
+              className="border-2 border-current bg-white px-3 pt-1 pb-1.5 whitespace-nowrap large-text:whitespace-normal lg:px-5 lg:pt-[7px] lg:pb-2.5"
             >
               {word}
             </li>
@@ -380,7 +380,7 @@ export default function IntegratingNewMembersWithoutDilution() {
             }
           >
             <h2
-              className={`absolute text-[52px] leading-[46px] pb-2.5 lg:text-[length:calc(112cqw/12.8)] lg:leading-[0.84] ${TITLE}`}
+              className={`absolute text-[52px] leading-[46px] pb-2.5 lg:text-[length:calc(112cqw/12.8)] lg:leading-[0.84] large-text:text-[length:min(9cqw,60px)] large-text:leading-[0.9] lg:large-text:text-[6.5cqw] ${TITLE}`}
             >
               Keep <br />
               the ring
@@ -433,8 +433,8 @@ export default function IntegratingNewMembersWithoutDilution() {
       </section>
 
       <ZineGrid className="mt-16 md:mt-20 lg:mt-27">
-        <div className="grid grid-cols-[100px_minmax(0,1fr)] gap-x-5 lg:col-span-full lg:grid-cols-[230px_minmax(0,421fr)_minmax(0,405fr)] lg:grid-rows-[auto_1fr] lg:gap-x-12">
-          <figure className="row-span-2">
+        <div className="grid grid-cols-[100px_minmax(0,1fr)] gap-x-5 max-lg:large-text:grid-cols-1 lg:col-span-full lg:grid-cols-[230px_minmax(0,421fr)_minmax(0,405fr)] lg:grid-rows-[auto_1fr] lg:gap-x-12">
+          <figure className="row-span-2 max-lg:large-text:row-auto max-lg:large-text:mb-6">
             <figcaption
               className={`text-[18.6px] leading-none tracking-[-0.015em] lg:mb-px lg:text-[21.1px] ${SERIF}`}
             >
@@ -445,6 +445,7 @@ export default function IntegratingNewMembersWithoutDilution() {
               alt="Knitting with one dropped stitch. The loose strands left behind look like the rungs of a ladder, down to one loop still open at the foot."
               size={[230, 912]}
               phone={[100, 622]}
+              className="max-lg:large-text:hidden"
             />
           </figure>
           <h2
@@ -471,7 +472,7 @@ export default function IntegratingNewMembersWithoutDilution() {
             </p>
           </div>
           <div
-            className={`col-span-2 mt-[19.5px] lg:col-span-1 lg:mt-[51px] ${TEXT}`}
+            className={`col-span-2 mt-[19.5px] max-lg:large-text:col-span-1 lg:col-span-1 lg:mt-[51px] ${TEXT}`}
           >
             <p>
               A group of equals has roles and no top. Members who pick a
@@ -585,7 +586,7 @@ export default function IntegratingNewMembersWithoutDilution() {
           their first suggestion. The idea may come from a counter or a ladder.
           It may still fix a problem the group has.
         </p>
-        <div className="mt-[34px] grid grid-cols-[76px_minmax(0,1fr)] gap-x-[22px] lg:col-span-full lg:mt-13 lg:grid-cols-[220px_minmax(0,680px)] lg:gap-x-18">
+        <div className="mt-[34px] grid grid-cols-[76px_minmax(0,1fr)] gap-x-[22px] max-md:large-text:grid-cols-1 lg:col-span-full lg:mt-13 lg:grid-cols-[220px_minmax(0,680px)] lg:gap-x-18">
           <ZineArt
             name="003-hook"
             alt="A dropped stitch is picked up again with an orange crochet hook, one rung at a time."
@@ -675,7 +676,7 @@ export default function IntegratingNewMembersWithoutDilution() {
           tablet="wide"
         />
         <ul
-          className={`mt-3.5 grid grid-cols-3 text-center text-[length:clamp(16px,4.4cqw,21px)] leading-[27px] lg:mt-5 lg:text-[34px] lg:leading-[42px] ${SERIF}`}
+          className={`mt-3.5 grid grid-cols-3 text-center text-[length:clamp(16px,4.4cqw,21px)] leading-[27px] lg:mt-5 lg:text-[34px] lg:leading-[42px] max-[375px]:large-text:text-[13px] lg:max-lg2:large-text:text-[28px] ${SERIF}`}
         >
           <li>THE WORK</li>
           <li>THE SHOP</li>
@@ -819,7 +820,7 @@ export default function IntegratingNewMembersWithoutDilution() {
       </ZineGrid>
 
       <ZineGrid className={`mb-16 lg:mb-28 ${SECTION}`}>
-        <div className="grid gap-x-10 gap-y-[26px] text-[17px] leading-[26px] md:max-lg:*:max-w-[561px] lg:col-span-full lg:grid-cols-3">
+        <div className="grid gap-x-10 gap-y-[26px] text-[17px] leading-[26px] md:max-lg:*:max-w-[561px] lg:col-span-full lg:grid-cols-3 large-text:grid-cols-1">
           <div className="flex flex-col gap-[22px]">
             <div>
               <h3 className={HEAD}>Read.</h3>

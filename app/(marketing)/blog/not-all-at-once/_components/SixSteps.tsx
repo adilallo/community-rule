@@ -150,10 +150,13 @@ export default function SixSteps({
 
   return (
     <figure ref={figure} id={anchor} className="mt-14">
-      <div className="lg:relative lg:h-[720px] print:h-auto">
-        <ZineGrid className="lg:absolute lg:inset-x-0 lg:top-6 print:hidden">
-          <div className="max-lg:mb-8 lg:col-span-full lg:max-w-[540px]">
-            <form onSubmit={add} className="flex items-end gap-4">
+      <div className="lg:relative lg:h-[720px] lg:large-text:h-auto print:h-auto">
+        <ZineGrid className="lg:absolute lg:inset-x-0 lg:top-6 lg:large-text:static print:hidden">
+          <div className="max-lg:mb-8 lg:col-span-full lg:max-w-[540px] lg:large-text:mb-8 lg:large-text:max-w-none">
+            <form
+              onSubmit={add}
+              className="flex items-end gap-4 large-text:flex-wrap"
+            >
               <label
                 className={`min-w-0 flex-[1_1_200px] text-[17px] leading-6 ${MONO}`}
               >
@@ -162,7 +165,7 @@ export default function SixSteps({
                   value={own}
                   autoComplete="off"
                   onChange={(event) => setOwn(event.target.value)}
-                  className={`block h-10 w-full rounded-none border-b-[1.5px] border-[#12110e] bg-transparent [color-scheme:light] ${FOCUS}`}
+                  className={`block h-10 w-full large-text:h-auto rounded-none border-b-[1.5px] border-[#12110e] bg-transparent [color-scheme:light] ${FOCUS}`}
                 />
               </label>
               <button type="submit" className={SOLID}>
@@ -196,7 +199,7 @@ export default function SixSteps({
         </ZineGrid>
         <ol
           aria-label={alt}
-          className="flex flex-col-reverse [--in:3.6%] min-[375px]:[--in:6.4%] md:[--in:9%] lg:block"
+          className="flex flex-col-reverse [--in:3.6%] min-[375px]:[--in:6.4%] md:[--in:9%] lg:block lg:large-text:flex"
         >
           {value.plan.slice(0, SEASONS).map((step, season) => {
             const isNow = season === value.season;
@@ -207,10 +210,10 @@ export default function SixSteps({
                 key={step}
                 aria-current={isNow ? "step" : undefined}
                 style={{ "--i": season } as CSSProperties}
-                className="ml-[calc(var(--i)*var(--in))] grid grid-cols-2 gap-x-[18px] gap-y-1 bg-[#12110e] pt-3.5 pr-5 pb-[18px] pl-3 text-[#f8e45c] min-[375px]:pl-5 lg:absolute lg:bottom-0 lg:left-[calc(var(--i)*100%/6)] lg:ml-0 lg:flex lg:min-h-[calc(250px+var(--i)*76px)] lg:w-[calc(100%/6+0.05%)] lg:flex-col lg:gap-2.5 lg:px-5 lg:pt-5 lg:pr-4 lg:pb-5 print:border-2 print:border-black print:bg-transparent print:text-black"
+                className="ml-[calc(var(--i)*var(--in))] grid grid-cols-2 gap-x-[18px] gap-y-1 bg-[#12110e] pt-3.5 pr-5 pb-[18px] pl-3 text-[#f8e45c] min-[375px]:pl-5 lg:absolute lg:bottom-0 lg:left-[calc(var(--i)*100%/6)] lg:ml-0 lg:flex lg:min-h-[calc(250px+var(--i)*76px)] lg:w-[calc(100%/6+0.05%)] lg:flex-col lg:gap-2.5 lg:px-5 lg:pt-5 lg:pr-4 lg:pb-5 max-md:large-text:grid-cols-1 lg:large-text:static lg:large-text:ml-[calc(var(--i)*var(--in))] lg:large-text:min-h-0 lg:large-text:w-auto print:border-2 print:border-black print:bg-transparent print:text-black"
               >
                 <div
-                  className={`col-span-full min-w-0 text-[20px] leading-6 tracking-[-0.01em] wrap-anywhere md:text-[21px] md:leading-[25px] ${SANS}`}
+                  className={`col-span-full min-w-0 text-[20px] leading-6 tracking-[-0.01em] wrap-anywhere md:text-[21px] md:leading-[25px] max-md:large-text:text-[16px] ${SANS}`}
                 >
                   {season < value.taken ? (
                     <span className={name}>{keepWhole(words)}</span>
@@ -247,7 +250,7 @@ export default function SixSteps({
                         writeCheck(now, season, target.value),
                       )
                     }
-                    className={`block h-[34px] w-full rounded-none border-b-[1.5px] border-current bg-transparent ${FOCUS}`}
+                    className={`block h-[34px] w-full large-text:h-auto rounded-none border-b-[1.5px] border-current bg-transparent ${FOCUS}`}
                   />
                 </label>
               </li>

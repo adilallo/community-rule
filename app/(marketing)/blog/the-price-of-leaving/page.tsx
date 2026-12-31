@@ -23,16 +23,17 @@ export const metadata = zineMetadata("009");
 const SANS = "font-[family-name:var(--font-hanken)]";
 const MONO = "font-[family-name:var(--font-courier)]";
 const H2 =
-  "text-center text-balance text-[length:min(18.8cqw,84px)] leading-[0.98] tracking-[-0.045em] md:text-[length:min(15.5cqw,190px)] lg:text-[length:calc(190*var(--px))]";
+  "text-center text-balance text-[length:min(18.8cqw,84px)] leading-[0.98] tracking-[-0.045em] md:text-[length:min(15.5cqw,190px)] lg:text-[length:calc(190*var(--px))] max-md:large-text:text-[9.4cqw] md:large-text:text-[8cqw] lg:large-text:text-[length:calc(110*var(--px))]";
 const H3 =
-  "text-balance text-[length:min(9.6cqw,64px)] leading-[0.98] tracking-[-0.045em] lg:text-[length:calc(64*var(--px))]";
+  "text-balance text-[length:min(9.6cqw,64px)] leading-[0.98] tracking-[-0.045em] lg:text-[length:calc(64*var(--px))] max-md:large-text:text-[length:min(7.5cqw,40px)]";
 const BIG =
-  "text-balance text-[length:min(15.2cqw,132px)] leading-[0.93] tracking-[-0.045em] md:text-[length:min(12cqw,132px)] lg:text-[length:calc(132*var(--px))]";
-const HEAD = "text-[34px] leading-9 tracking-[-0.035em]";
-const SUBHEAD = "text-[32px] leading-[34px] tracking-[-0.034em]";
+  "text-balance text-[length:min(15.2cqw,132px)] leading-[0.93] tracking-[-0.045em] md:text-[length:min(12cqw,132px)] lg:text-[length:calc(132*var(--px))] max-lg:large-text:text-[length:min(10cqw,80px)] max-lg:large-text:leading-none lg:large-text:text-[length:calc(80*var(--px))]";
+const HEAD = "text-[34px] leading-9 tracking-[-0.035em] large-text:text-[26px]";
+const SUBHEAD =
+  "text-[32px] leading-[34px] tracking-[-0.034em] large-text:text-[24px] max-md:large-text:text-[20px]";
 const TOTAL =
   "text-[32px] leading-[1.1] tracking-[-0.04em] md:text-[length:min(8.4cqw,54px)] lg:text-[length:calc(54*var(--px))]";
-const LEAD = `text-[22px] leading-[27px] tracking-[-0.018em] text-pretty md:text-[27px] md:leading-[33px] ${SANS}`;
+const LEAD = `text-[22px] leading-[27px] tracking-[-0.018em] text-pretty md:text-[27px] md:leading-[33px] max-md:large-text:text-[20px] ${SANS}`;
 const MEDIUM = `text-[18px] leading-6 font-medium tracking-[-0.011em] ${SANS}`;
 const SMALL = `text-[16px] leading-[21px] ${MONO}`;
 const WRITING = "px-0.5 pt-2.5 pb-2 leading-6";
@@ -44,7 +45,7 @@ const PICTURE = "mt-[min(3cqw,13px)] md:mt-[2.48cqw] lg:mt-[30px]";
 const BAND = "bg-[#141414] text-[#fbf5e6]";
 const LINK =
   "underline decoration-1 underline-offset-[0.2em] focus-visible:outline-2 focus-visible:outline-current";
-const BUTTON = `h-[46px] bg-[#141414] px-5 pt-0.5 text-[18px] leading-[44px] font-bold text-[#fbf5e6] -outline-offset-4! hover:bg-[#2f6396] ${MONO}`;
+const BUTTON = `h-[46px] bg-[#141414] px-5 pt-0.5 text-[18px] leading-[44px] font-bold text-[#fbf5e6] -outline-offset-4! hover:bg-[#2f6396] large-text:h-auto large-text:py-2 large-text:leading-[1.3] ${MONO}`;
 
 const PART = "zine-009";
 
@@ -224,7 +225,7 @@ function Paper({
   return (
     <div
       id={id}
-      className={`relative bg-[#fbf5e6] text-[length:max(15px,calc((100cqw-48px)/27.8))] leading-[1.35] before:absolute before:inset-x-0 before:-top-px before:h-[13px] before:bg-[conic-gradient(from_-31.6deg_at_50%_100%,#4f92c7_63.2deg,transparent_0)] before:bg-[length:16.15px_13px] after:absolute after:inset-x-0 after:-bottom-px after:h-[13px] after:bg-[conic-gradient(from_148.4deg_at_50%_0,#4f92c7_63.2deg,transparent_0)] after:bg-[length:16.15px_13px] [&_table]:w-full [&_table]:table-fixed [&_td]:p-0 [&_th]:p-0 [&_th]:text-left [&_th]:font-normal ${MONO} ${className}`}
+      className={`relative bg-[#fbf5e6] text-[length:max(15px,calc((100cqw-48px)/27.8))] leading-[1.35] before:absolute before:inset-x-0 before:-top-px before:h-[13px] before:bg-[conic-gradient(from_-31.6deg_at_50%_100%,#4f92c7_63.2deg,transparent_0)] before:bg-[length:16.15px_13px] after:absolute after:inset-x-0 after:-bottom-px after:h-[13px] after:bg-[conic-gradient(from_148.4deg_at_50%_0,#4f92c7_63.2deg,transparent_0)] after:bg-[length:16.15px_13px] [&_table]:w-full [&_table]:table-fixed [&_td]:p-0 [&_th]:p-0 [&_th]:text-left [&_th]:font-normal max-md:large-text:text-[13px] md:max-lg:large-text:text-[17px] ${MONO} ${className}`}
     >
       {children}
     </div>
@@ -260,7 +261,9 @@ function Field({
   className?: string;
 }) {
   return (
-    <div className={`flex gap-3 text-[16px] ${MONO} ${className}`}>
+    <div
+      className={`flex gap-3 text-[16px] large-text:block ${MONO} ${className}`}
+    >
       <label htmlFor={name} className="shrink-0 pt-3 leading-8">
         {label}
       </label>
@@ -295,9 +298,9 @@ export default function ThePriceOfLeaving() {
   return (
     <ZinePage
       number="009"
-      className={`text-[18px] leading-[25px] font-[family-name:var(--font-stix)] text-[#141414] max-lg:text-pretty md:text-[19px] md:leading-[27px] ${stixTwoTextRegular.variable} ${hankenGrotesk.variable} ${courierPrime.variable}`}
+      className={`text-[18px] leading-[25px] font-[family-name:var(--font-stix)] text-[#141414] max-lg:text-pretty md:text-[19px] md:leading-[27px] large-text:wrap-break-word large-text:[--spacing:4px] ${stixTwoTextRegular.variable} ${hankenGrotesk.variable} ${courierPrime.variable}`}
     >
-      <div className="isolate mx-auto max-w-[1280px] lg:grid lg:grid-cols-[minmax(0,758fr)_minmax(0,522fr)]">
+      <div className="isolate mx-auto max-w-[1280px] lg:grid lg:grid-cols-[minmax(0,758fr)_minmax(0,522fr)] lg:large-text:block">
         <div className="relative bg-[#4f92c7] px-2.5 pt-6 pb-6 before:absolute before:inset-y-0 before:right-0 before:-z-10 before:w-screen before:bg-[#4f92c7] md:px-8 md:pt-12 md:pb-8 lg:py-12 lg:pr-8 lg:pl-[calc(64*var(--px))]">
           <Paper
             id="fee-receipt"
@@ -308,7 +311,7 @@ export default function ThePriceOfLeaving() {
             <div className="leading-[1.1]">
               <Printed character="=" />
             </div>
-            <h1 className="mt-[0.16em] mb-[0.1em] text-[length:calc((100cqw-48px)/6.02)] leading-[0.92] font-bold whitespace-nowrap uppercase md:text-[length:calc((100cqw-136px)/6.02)] md:leading-[0.9] lg:mb-0 lg:text-[length:calc(98*var(--px))]">
+            <h1 className="mt-[0.16em] mb-[0.1em] text-[length:calc((100cqw-48px)/6.02)] leading-[0.92] font-bold whitespace-nowrap uppercase md:text-[length:calc((100cqw-136px)/6.02)] md:leading-[0.9] lg:mb-0 lg:text-[length:calc(98*var(--px))] max-md:large-text:text-[length:calc((100cqw-48px)/12.1)] md:max-lg:large-text:text-[length:calc((100cqw-136px)/12.1)] lg:large-text:text-[length:calc(88*var(--px))]">
               The Price <br />
               of Leaving
             </h1>
@@ -322,7 +325,7 @@ export default function ThePriceOfLeaving() {
           </Paper>
         </div>
 
-        <div className="flex flex-col px-5 pb-8 md:px-8 md:pt-8 md:pb-10 lg:pt-10 lg:pr-[calc(64*var(--px))] lg:pb-12">
+        <div className="flex flex-col px-5 pb-8 md:px-8 md:pt-8 md:pb-10 lg:pt-10 lg:pr-[calc(64*var(--px))] lg:pb-12 lg:large-text:pl-[calc(64*var(--px))]">
           <FeeReceiptButtons
             target="fee-receipt"
             className="flex flex-wrap gap-2.5 max-md:-mx-5 max-md:bg-[#4f92c7] max-md:px-5 max-md:pb-2.5 min-[375px]:max-md:pb-5 md:order-last md:mt-14 md:gap-3 lg:mt-13"
@@ -333,7 +336,7 @@ export default function ThePriceOfLeaving() {
             Print
           </FeeReceiptButtons>
           <nav aria-label="Contents" className="max-md:mt-7">
-            <ul className="grid grid-cols-2 gap-x-3.5 gap-y-5 max-lg:text-wrap min-[375px]:max-md:[&>li:nth-child(n+5)]:min-h-[246px] max-[375px]:[&>li]:min-h-[276px] max-[375px]:[&>li:is(:nth-child(5),:nth-child(6))]:min-h-[284px] md:gap-x-6 md:max-lg:[&>li:is(:nth-child(5),:nth-child(6))]:min-h-[234px] lg:max-lg2:grid-cols-1">
+            <ul className="grid grid-cols-2 gap-x-3.5 gap-y-5 max-lg:text-wrap min-[375px]:max-md:[&>li:nth-child(n+5)]:min-h-[246px] max-[375px]:[&>li]:min-h-[276px] max-[375px]:[&>li:is(:nth-child(5),:nth-child(6))]:min-h-[284px] md:gap-x-6 md:max-lg:[&>li:is(:nth-child(5),:nth-child(6))]:min-h-[234px] lg:max-lg2:grid-cols-1 max-md:large-text:grid-cols-1 max-md:large-text:[&>li]:min-h-0!">
               {CONTENTS.map(({ href, title, line, art, beside }) => (
                 <li
                   key={href}
@@ -419,7 +422,7 @@ export default function ThePriceOfLeaving() {
       <ZineGrid className="mt-14">
         <div className={`relative pt-[18px] lg:col-span-full ${RULE}`}>
           <p
-            className={`text-[length:19cqw] leading-none tracking-[-0.06em] md:text-[length:min(17cqw,216px)] lg:text-[length:calc(216*var(--px))] ${SANS}`}
+            className={`text-[length:19cqw] leading-none tracking-[-0.06em] md:text-[length:min(17cqw,216px)] lg:text-[length:calc(216*var(--px))] max-lg:large-text:text-[10cqw] lg:large-text:text-[length:calc(120*var(--px))] ${SANS}`}
           >
             <del className="relative block w-fit no-underline">
               $5,500.00
@@ -435,7 +438,9 @@ export default function ThePriceOfLeaving() {
               $0.00
             </ins>
           </p>
-          <p className={`mt-2 md:absolute md:bottom-[22px] md:mt-0 ${SMALL}`}>
+          <p
+            className={`mt-2 md:absolute md:bottom-[22px] md:mt-0 large-text:static large-text:mt-2 ${SMALL}`}
+          >
             What Colorado won in 2025.
           </p>
         </div>
@@ -469,7 +474,7 @@ export default function ThePriceOfLeaving() {
           <dl className="mt-2">
             {HELD_BACK.map(([thing, fate]) => (
               <div key={thing} className={`pt-2 pb-[30px] md:pb-3.5 ${RULE}`}>
-                <dt className="text-[34px] leading-none tracking-[-0.04em] md:text-[42px]">
+                <dt className="text-[34px] leading-none tracking-[-0.04em] md:text-[42px] max-md:large-text:text-[26px]">
                   {thing}
                 </dt>
                 <dd className={`mt-1 ${SMALL}`}>{fate}</dd>
@@ -500,7 +505,7 @@ export default function ThePriceOfLeaving() {
             className="max-md:-ml-1.5 max-md:w-[calc(100%+10px)]! lg:col-span-6"
           />
           <div className="mt-6 md:mt-0 lg:col-span-6 lg:col-start-7 lg:mt-[129px] lg:pl-3">
-            <h3 className="text-[length:min(10.4cqw,74px)] leading-[0.98] tracking-[-0.045em] text-balance lg:text-[length:calc(74*var(--px))]">
+            <h3 className="text-[length:min(10.4cqw,74px)] leading-[0.98] tracking-[-0.045em] text-balance lg:text-[length:calc(74*var(--px))] md:max-lg:large-text:text-[40px]">
               Default is a wall of <br className="max-lg:hidden" />
               exit fees and each <br className="max-lg:hidden" />
               fee is one brick.
@@ -621,7 +626,7 @@ export default function ThePriceOfLeaving() {
                 {plan}
               </label>
               <div
-                className={`mt-auto grid grid-cols-[minmax(0,4fr)_minmax(0,3fr)] gap-x-4 pl-11 max-[375px]:grid-cols-[minmax(0,1fr)_116px] text-[16px] leading-5 md:gap-x-6 lg2:grid-cols-[283px_minmax(0,1fr)] ${MONO}`}
+                className={`mt-auto grid grid-cols-[minmax(0,4fr)_minmax(0,3fr)] gap-x-4 pl-11 max-[375px]:grid-cols-[minmax(0,1fr)_116px] text-[16px] leading-5 md:gap-x-6 lg2:grid-cols-[283px_minmax(0,1fr)] large-text:grid-cols-1 max-md:large-text:pl-0 ${MONO}`}
               >
                 <StackedField name={`plan-${index}-role`} label="Role" />
                 <StackedField
@@ -690,12 +695,12 @@ export default function ThePriceOfLeaving() {
 
       <ZineGrid id="peering-agreement" className="mt-18">
         <div className={`pt-3.5 lg:col-span-full ${RULE}`}>
-          <div className="gap-6 md:flex md:justify-between">
-            <h3 className="text-[length:min(11cqw,88px)] leading-[0.98] tracking-[-0.045em] text-balance lg:text-[length:calc(88*var(--px))]">
+          <div className="gap-6 md:flex md:justify-between md:large-text:block">
+            <h3 className="text-[length:min(11cqw,88px)] leading-[0.98] tracking-[-0.045em] text-balance lg:text-[length:calc(88*var(--px))] max-lg:large-text:text-[length:min(8.5cqw,60px)]">
               Peering agreement
             </h3>
             <p
-              className={`mt-4 shrink-0 md:mt-2.5 md:text-right md:max-lg:w-[269px] ${SMALL}`}
+              className={`mt-4 shrink-0 md:mt-2.5 md:text-right md:max-lg:w-[269px] md:large-text:w-auto md:large-text:text-left ${SMALL}`}
             >
               Invoice Nº 009-03
               <br />
@@ -747,7 +752,7 @@ export default function ThePriceOfLeaving() {
         </PrintPart>
       </ZineGrid>
       <ZineGrid>
-        <p className="mt-14 -ml-[3px] md:max-lg:mt-16 text-[length:min(23cqw,298px)] leading-[0.8] tracking-[-0.045em] whitespace-nowrap lg:col-span-full lg:mt-20 lg:-ml-2 lg:text-[length:21.6cqw] lg2:text-[length:calc(294.4*var(--px))]">
+        <p className="mt-14 -ml-[3px] md:max-lg:mt-16 text-[length:min(23cqw,298px)] leading-[0.8] tracking-[-0.045em] whitespace-nowrap lg:col-span-full lg:mt-20 lg:-ml-2 lg:text-[length:21.6cqw] lg2:text-[length:calc(294.4*var(--px))] max-lg:large-text:text-[length:min(11.5cqw,149px)] lg:large-text:text-[length:10.8cqw] lg2:large-text:text-[length:calc(147*var(--px))]">
           No charge
         </p>
         <p
@@ -792,7 +797,7 @@ export default function ThePriceOfLeaving() {
             { label: "Dollars", numeric: true },
             { label: "Hours", numeric: true },
           ]}
-          className={`mt-10 text-[14px] leading-[18px] max-md:-mx-2 md:text-[17px] md:leading-9 md:max-lg:col-span-2 lg:col-span-full ${SANS} [&_table]:w-full [&_table]:table-fixed [&_tbody_tr:nth-child(odd)]:bg-[#4f92c7] [&_td]:p-0 [&_th]:text-left [&_th]:align-bottom [&_th]:font-normal max-md:[&_th]:pb-[7px] max-md:[&_th:first-child]:pl-2 md:[&_th]:pl-3 [&_th:first-child]:w-[22.7%] md:[&_th:first-child]:w-[25%] lg:[&_th:first-child]:w-[15.3%] [&_th:nth-child(3)]:w-[22.6%] md:[&_th:nth-child(3)]:w-[25%] lg:[&_th:nth-child(3)]:w-[15.3%] [&_th:nth-child(4)]:w-[17.6%] md:[&_th:nth-child(4)]:w-[19.7%] lg:[&_th:nth-child(4)]:w-[12%]`}
+          className={`mt-10 text-[14px] leading-[18px] max-md:-mx-2 md:text-[17px] md:leading-9 md:max-lg:col-span-2 lg:col-span-full ${SANS} [&_table]:w-full [&_table]:table-fixed [&_tbody_tr:nth-child(odd)]:bg-[#4f92c7] [&_td]:p-0 [&_th]:text-left [&_th]:align-bottom [&_th]:font-normal max-md:[&_th]:pb-[7px] max-md:[&_th:first-child]:pl-2 md:[&_th]:pl-3 [&_th:first-child]:w-[22.7%] md:[&_th:first-child]:w-[25%] lg:[&_th:first-child]:w-[15.3%] [&_th:nth-child(3)]:w-[22.6%] md:[&_th:nth-child(3)]:w-[25%] lg:[&_th:nth-child(3)]:w-[15.3%] [&_th:nth-child(4)]:w-[17.6%] md:[&_th:nth-child(4)]:w-[19.7%] lg:[&_th:nth-child(4)]:w-[12%] max-md:large-text:[&_:is(td,th)]:block max-md:large-text:[&_:is(td,th)]:w-auto! max-md:large-text:[&_tr]:grid max-md:large-text:[&_tr]:grid-cols-2 max-md:large-text:[&_:is(table,thead,tbody)]:block`}
           buttonsClassName="mt-6 flex flex-wrap gap-3 md:max-lg:col-span-2 lg:col-span-full"
           buttonClassName={BUTTON}
           addLabel="Add a line"
@@ -852,9 +857,9 @@ export default function ThePriceOfLeaving() {
                 "Last 69 owners of Associated Plywood sell to U.S. Plywood",
               ],
             ].map(([year, event]) => (
-              <div key={year} className="flex">
+              <div key={year} className="flex large-text:block">
                 <dt
-                  className={`w-[60px] shrink-0 text-[18px] leading-[21px] ${SANS}`}
+                  className={`w-[60px] shrink-0 text-[18px] leading-[21px] large-text:w-auto ${SANS}`}
                 >
                   {year}
                 </dt>
@@ -862,7 +867,7 @@ export default function ThePriceOfLeaving() {
               </div>
             ))}
           </dl>
-          <p className="mt-3 -ml-[5px] text-[length:min(30cqw,196px)] leading-[0.9] md:max-lg:text-[length:min(27.5cqw,196px)] tracking-[-0.045em] lg:-ml-2 lg:text-[length:calc(196*var(--px))]">
+          <p className="mt-3 -ml-[5px] text-[length:min(30cqw,196px)] leading-[0.9] md:max-lg:text-[length:min(27.5cqw,196px)] tracking-[-0.045em] lg:-ml-2 lg:text-[length:calc(196*var(--px))] max-lg:large-text:text-[length:min(14cqw,98px)] lg:large-text:text-[length:calc(98*var(--px))]">
             Sold
           </p>
         </div>
@@ -870,7 +875,7 @@ export default function ThePriceOfLeaving() {
           className={`mt-7 pt-2.5 md:max-lg:col-span-2 lg:col-span-3 lg:mt-0 ${RULE}`}
         >
           <h3 className={HEAD}>Equal Exchange</h3>
-          <p className={`mt-3 ${SMALL}`}>
+          <p className={`mt-3 ${SMALL} lg:max-lg2:large-text:text-[14px]`}>
             On a sale of the co-op what is left goes to another fair trade
             organization
           </p>
@@ -967,7 +972,7 @@ export default function ThePriceOfLeaving() {
       <ZineGrid className="relative mt-14 md:mt-18 md:max-lg:grid-cols-[9fr_3fr] md:max-lg:items-end md:max-lg:gap-x-6">
         <div className={`pt-3 md:max-lg:col-span-2 lg:col-span-full ${RULE}`}>
           <p
-            className={`-ml-[5px] text-[length:43cqw] leading-[0.84] tracking-[-0.065em] md:text-[length:min(33cqw,400px)] lg:-ml-3 lg:text-[length:calc(400*var(--px))] ${SANS}`}
+            className={`-ml-[5px] text-[length:43cqw] leading-[0.84] tracking-[-0.065em] md:text-[length:min(33cqw,400px)] lg:-ml-3 lg:text-[length:calc(400*var(--px))] max-md:large-text:text-[21cqw] md:large-text:text-[16cqw] lg:large-text:text-[length:calc(200*var(--px))] ${SANS}`}
           >
             1959
           </p>
@@ -990,7 +995,7 @@ export default function ThePriceOfLeaving() {
       </ZineGrid>
       <ZineGrid className="mt-14">
         <h3 className={`lg:col-span-full ${H3} leading-none!`}>Call.</h3>
-        <div className="mt-[18px] grid gap-x-6 gap-y-7 md:grid-cols-2 lg:col-span-full">
+        <div className="mt-[18px] grid gap-x-6 gap-y-7 md:grid-cols-2 lg:col-span-full large-text:grid-cols-1">
           {CALLS.map(({ purpose, names }) => (
             <div key={purpose} className={`pt-2.5 ${RULE}`}>
               <h4 className={`text-[18px] leading-[26px] font-medium ${SANS}`}>
@@ -1005,7 +1010,7 @@ export default function ThePriceOfLeaving() {
                     </span>
                     <a
                       href={`https://${site}`}
-                      className={`block w-fit text-[16px] leading-7 ${MONO} ${LINK}`}
+                      className={`block w-fit text-[16px] leading-7 large-text:max-w-full max-[375px]:large-text:text-[12px] ${MONO} ${LINK}`}
                     >
                       {site}
                     </a>
@@ -1038,7 +1043,7 @@ export default function ThePriceOfLeaving() {
         <LowerOrRaise
           answers={["Lower", "Raise"]}
           labelId="lower-or-raise"
-          className="mt-9 grid grid-cols-[minmax(0,195fr)_minmax(0,155fr)] text-[length:10cqw] leading-[1.1] tracking-[-0.045em] min-[375px]:text-[length:12cqw] md:grid-cols-2 md:gap-x-6 md:text-[length:min(11cqw,92px)] lg:col-span-full lg:text-[length:calc(92*var(--px))]"
+          className="mt-9 grid grid-cols-[minmax(0,195fr)_minmax(0,155fr)] text-[length:10cqw] leading-[1.1] tracking-[-0.045em] min-[375px]:text-[length:12cqw] md:grid-cols-2 md:gap-x-6 md:text-[length:min(11cqw,92px)] lg:col-span-full lg:text-[length:calc(92*var(--px))] large-text:grid-cols-1 large-text:gap-y-4"
         />
         <div className={TWO}>
           <p>
@@ -1068,7 +1073,7 @@ export default function ThePriceOfLeaving() {
             name="009-grass"
             alt="A stem of grass with its seed heads, white on black."
             size={[660, 1132.8]}
-            className="max-md:order-1 max-md:-mt-[17.7cqw] max-md:px-5 md:absolute md:top-0 md:right-8 md:w-[480px]! lg:right-10 lg:w-[660px]! lg2:right-16"
+            className="max-md:order-1 max-md:-mt-[17.7cqw] max-md:px-5 md:absolute md:top-0 md:right-8 md:w-[480px]! lg:right-10 lg:w-[660px]! lg2:right-16 max-md:large-text:mt-0 md:large-text:static md:large-text:order-1 md:large-text:mx-auto"
           />
           <ZineGrid className="relative pt-9">
             <p className={`text-[16px] leading-5 lg:col-span-full ${SANS}`}>
@@ -1076,7 +1081,7 @@ export default function ThePriceOfLeaving() {
             </p>
             <h2
               id="early-days"
-              className="mt-3 text-[length:26cqw] leading-[0.86] tracking-[-0.045em] md:text-[length:min(15.5cqw,190px)] lg:col-span-full lg:text-[length:calc(190*var(--px))]"
+              className="mt-3 text-[length:26cqw] leading-[0.86] tracking-[-0.045em] md:text-[length:min(15.5cqw,190px)] lg:col-span-full lg:text-[length:calc(190*var(--px))] max-md:large-text:text-[13cqw] md:large-text:text-[8cqw] lg:large-text:text-[length:calc(110*var(--px))]"
             >
               Early <br className="md:max-lg:hidden lg2:hidden" />
               days
@@ -1084,7 +1089,7 @@ export default function ThePriceOfLeaving() {
           </ZineGrid>
           <ZineGrid className="relative order-2 pt-2 pb-9 md:mt-auto md:pb-12">
             <p
-              className={`md:max-lg:max-w-[300px] lg:col-span-4 lg:-mr-6 ${LEAD}`}
+              className={`md:max-lg:max-w-[300px] lg:col-span-4 lg:-mr-6 md:large-text:max-w-none lg:large-text:col-span-9 ${LEAD}`}
             >
               Default will not fall this year. <br className="max-lg2:hidden" />
               Lower one fee anyway. Alasdair <br className="max-lg2:hidden" />
@@ -1136,7 +1141,7 @@ export default function ThePriceOfLeaving() {
           One exit fee per brick
         </h4>
         <div
-          className={`mt-2 pt-6 text-[16px] leading-7 lg:col-span-full ${MONO} ${RULE} [&_table]:block [&_tbody]:block [&_td]:flex [&_td]:min-h-[57px] [&_td]:items-end [&_td]:p-0 md:[&_td]:min-h-[59px] [&_td:first-child]:col-span-2 md:[&_td:first-child]:col-span-1 [&_td:nth-child(2)]:before:mr-1 [&_td:nth-child(2)]:before:self-start [&_td:nth-child(2)]:before:pt-6 [&_td:nth-child(2)]:before:content-['$'] [&_th]:p-0 [&_th]:text-left [&_th]:font-normal [&_th:first-child]:col-span-2 md:[&_th:first-child]:col-span-1 [&_thead]:block [&_tr]:grid [&_tr]:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] [&_tr]:gap-x-4 md:[&_tr]:grid-cols-[minmax(0,5fr)_minmax(0,2fr)_minmax(0,5fr)] md:[&_tr]:gap-x-6`}
+          className={`mt-2 pt-6 text-[16px] leading-7 lg:col-span-full ${MONO} ${RULE} [&_table]:block [&_tbody]:block [&_td]:flex [&_td]:min-h-[57px] [&_td]:items-end [&_td]:p-0 md:[&_td]:min-h-[59px] [&_td:first-child]:col-span-2 md:[&_td:first-child]:col-span-1 [&_td:nth-child(2)]:before:mr-1 [&_td:nth-child(2)]:before:self-start [&_td:nth-child(2)]:before:pt-6 [&_td:nth-child(2)]:before:content-['$'] [&_th]:p-0 [&_th]:text-left [&_th]:font-normal [&_th:first-child]:col-span-2 md:[&_th:first-child]:col-span-1 [&_thead]:block [&_tr]:grid [&_tr]:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] [&_tr]:gap-x-4 md:[&_tr]:grid-cols-[minmax(0,5fr)_minmax(0,2fr)_minmax(0,5fr)] md:[&_tr]:gap-x-6 max-lg:large-text:[&_tr]:grid-cols-1 max-md:large-text:[&_:is(td,th):first-child]:col-span-1!`}
         >
           <TypedTable
             part={PART}
@@ -1218,7 +1223,7 @@ export default function ThePriceOfLeaving() {
         <div className="max-lg:mt-8 lg:col-span-6">
           <h3 className={SUBHEAD}>Groups within a bus ride.</h3>
           <div
-            className={`mt-2 -mr-2.5 text-[16px] leading-7 md:max-lg:-mr-6 lg:mr-0 ${MONO} [&_table]:w-full [&_table]:table-fixed [&_td]:p-0 [&_td]:pr-2.5 [&_td]:align-bottom md:max-lg:[&_td]:pr-6 lg:[&_td:last-child]:pr-0 [&_th]:p-0 [&_th]:pr-2.5 [&_th]:text-left [&_th]:align-top [&_th]:font-normal md:[&_th]:pr-6`}
+            className={`mt-2 -mr-2.5 text-[16px] leading-7 md:max-lg:-mr-6 lg:mr-0 ${MONO} [&_table]:w-full [&_table]:table-fixed [&_td]:p-0 [&_td]:pr-2.5 [&_td]:align-bottom md:max-lg:[&_td]:pr-6 lg:[&_td:last-child]:pr-0 max-md:large-text:text-[13px] [&_th]:p-0 [&_th]:pr-2.5 [&_th]:text-left [&_th]:align-top [&_th]:font-normal md:[&_th]:pr-6`}
           >
             <GroupsTable
               columns={[
@@ -1242,7 +1247,7 @@ export default function ThePriceOfLeaving() {
       <div className="mt-14 bg-[#4f92c7] pt-6 pb-10 md:mt-16 md:pt-12 md:pb-14 lg:mt-20">
         <Paper
           id="lowered-receipt"
-          className="mx-2.5 px-3.5 pt-8 pb-[59px] md:mx-8 md:px-12 md:pt-11 md:pb-[82px] md:text-[length:calc((100cqw-160px)/27.8)] lg:mx-auto lg:max-w-[760px] lg:text-[23.9px]"
+          className="mx-2.5 px-3.5 pt-8 pb-[59px] md:mx-8 md:px-12 md:pt-11 md:pb-[82px] md:text-[length:calc((100cqw-160px)/27.8)] lg:mx-auto lg:max-w-[760px] lg:text-[23.9px] lg:large-text:text-[18px]"
         >
           <div className="leading-[1.1]">
             <Printed character="=" />
@@ -1266,7 +1271,7 @@ export default function ThePriceOfLeaving() {
           className="max-md:-ml-5 max-md:w-[calc(100%+2.5rem)]! lg:col-span-6 lg:-ml-10 lg:w-[calc(590*var(--px))]! lg2:-ml-16"
         />
         <div className="mt-6 md:mt-0 lg:col-span-6 lg:col-start-7 lg:mt-[216px] lg:-ml-[26px]">
-          <p className="text-[length:10.6cqw] leading-[0.98] tracking-[-0.045em] text-balance md:text-[length:min(9.4cqw,68px)] lg:text-[length:calc(68*var(--px))]">
+          <p className="text-[length:10.6cqw] leading-[0.98] tracking-[-0.045em] text-balance md:text-[length:min(9.4cqw,68px)] lg:text-[length:calc(68*var(--px))] max-md:large-text:text-[9cqw] md:large-text:text-[5cqw]">
             Retype this zine with your group’s name beside ours, then hand it to
             the group down the road and ask what they have too much of.
           </p>
@@ -1281,7 +1286,7 @@ export default function ThePriceOfLeaving() {
       </ZineGrid>
       <ZineGrid className="mt-12 text-[18px] leading-[25px]">
         <div
-          className={`grid gap-x-6 gap-y-8 pt-8 max-[375px]:[&_:is(li,p)]:pl-[2ch] max-[375px]:[&_:is(li,p)]:-indent-[2ch] md:max-lg:[&_:is(li,p)]:pl-[2ch] md:max-lg:[&_:is(li,p)]:-indent-[2ch] md:grid-cols-2 lg:col-span-full lg:grid-cols-3 [&_li:not(:last-child)]:mb-0 ${RULE}`}
+          className={`grid gap-x-6 gap-y-8 pt-8 max-[375px]:[&_:is(li,p)]:pl-[2ch] max-[375px]:[&_:is(li,p)]:-indent-[2ch] md:max-lg:[&_:is(li,p)]:pl-[2ch] md:max-lg:[&_:is(li,p)]:-indent-[2ch] md:grid-cols-2 lg:col-span-full lg:grid-cols-3 large-text:grid-cols-1 [&_li:not(:last-child)]:mb-0 ${RULE}`}
         >
           <div>
             <h3 className={SUBHEAD}>Read.</h3>

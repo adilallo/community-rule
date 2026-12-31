@@ -17,11 +17,12 @@ import { CAPTION, MONO, SANS, SOLID } from "./_components/styles";
 export const metadata = zineMetadata("010");
 
 const TITLE = "font-medium tracking-[-0.052em]";
-const H2 = `text-[14cqw] leading-[0.86] md:text-[72px] lg:text-[8cqw] lg2:text-[104px] ${TITLE}`;
-const H3 = `text-[38px] leading-[0.94] font-medium tracking-[-0.042em] md:text-[52px]`;
+const H2 = `text-[14cqw] leading-[0.86] md:text-[72px] lg:text-[8cqw] lg2:text-[104px] max-md:large-text:text-[9cqw] md:large-text:text-[44px] lg:large-text:text-[64px] ${TITLE}`;
+const H3 = `text-[38px] leading-[0.94] font-medium tracking-[-0.042em] md:text-[52px] large-text:text-[28px] md:large-text:text-[36px]`;
 const BAND = "bg-[#12110e] text-[#f8e45c]";
-const TWO = "col-span-full grid gap-x-6 gap-y-3.5 lg:grid-cols-2 lg:gap-y-0";
-const NARROW = `${TWO} lg:[&>*]:max-w-[466px]`;
+const TWO =
+  "col-span-full grid gap-x-6 gap-y-3.5 lg:grid-cols-2 lg:gap-y-0 lg:large-text:grid-cols-1 lg:large-text:gap-y-3.5";
+const NARROW = `${TWO} lg:[&>*]:max-w-[466px] lg:large-text:[&>*]:max-w-none`;
 const WIDE = `${TWO} lg:text-[24px] lg:leading-[34px] [&>div>p+p]:indent-[1.5em]`;
 const RING =
   "size-[18px] shrink-0 rounded-full border-2 border-current md:size-[22px]";
@@ -115,7 +116,7 @@ function RuleLine({
   children: ReactNode;
 }) {
   return (
-    <li className="flex gap-[15px] md:gap-[27px]">
+    <li className="flex gap-[15px] md:gap-[27px] max-md:large-text:block">
       <span aria-hidden="true">{number}</span>
       {children}
     </li>
@@ -126,25 +127,25 @@ export default function NotAllAtOnce() {
   return (
     <ZinePage
       number="010"
-      className={`${stixTwoTextMedium.variable} ${archivoBold.variable} ${courierPrime.variable} font-[family-name:var(--font-stix)] text-[18px] leading-[26px] text-[#12110e] max-lg:text-pretty md:text-[20px] md:leading-[29px] [&_strong]:font-[family-name:var(--font-archivo)] [&_strong]:text-[16.5px] [&_strong]:font-bold md:[&_strong]:text-[18px]`}
+      className={`${stixTwoTextMedium.variable} ${archivoBold.variable} ${courierPrime.variable} font-[family-name:var(--font-stix)] text-[18px] leading-[26px] text-[#12110e] max-lg:text-pretty md:text-[20px] md:leading-[29px] [&_strong]:font-[family-name:var(--font-archivo)] [&_strong]:text-[16.5px] [&_strong]:font-bold md:[&_strong]:text-[18px] large-text:wrap-break-word large-text:[--spacing:4px]`}
     >
-      <div className="relative [--u:calc(100cqw/1280)] max-lg:overflow-hidden max-md:h-[calc(159cqw+390px)] md:max-lg:pt-[52px] md:max-lg:pb-10">
+      <div className="relative [--u:calc(100cqw/1280)] max-lg:overflow-hidden max-md:h-[calc(159cqw+390px)] md:max-lg:pt-[52px] md:max-lg:pb-10 max-md:large-text:isolate max-md:large-text:h-auto max-md:large-text:pt-[calc(159cqw+12px)]">
         <ZineArt
           name="010-cover"
           alt="A round slice of a dandelion root seen under a microscope in 1682, ring inside ring. A red pen marks the center."
           size={[1280, 900]}
           phone={[390, 1010]}
           tablet={[768, 1120]}
-          className="md:max-lg:absolute md:max-lg:top-0 md:max-lg:right-0 md:max-lg:w-[768px]!"
+          className="md:max-lg:absolute md:max-lg:top-0 md:max-lg:right-0 md:max-lg:w-[768px]! max-md:large-text:absolute max-md:large-text:top-0 max-md:large-text:-z-1 md:max-lg:large-text:opacity-50"
           first
         />
         <h1
-          className={`max-md:absolute md:max-lg:relative md:max-lg:ml-8 lg:absolute text-[27.4cqw] leading-[0.79] whitespace-nowrap max-md:top-[22px] max-md:left-5 md:text-[23cqw] lg:top-[calc(52*var(--u))] lg:left-[calc(64*var(--u))] lg:text-[length:calc(216*var(--u))] ${TITLE}`}
+          className={`max-md:absolute md:max-lg:relative md:max-lg:ml-8 lg:absolute text-[27.4cqw] leading-[0.79] whitespace-nowrap max-md:top-[22px] max-md:left-5 md:text-[23cqw] lg:top-[calc(52*var(--u))] lg:left-[calc(64*var(--u))] lg:text-[length:calc(216*var(--u))] max-md:large-text:text-[13.7cqw] md:large-text:text-[11.5cqw] lg:large-text:text-[length:calc(108*var(--u))] ${TITLE}`}
         >
           Not All <br />
           at Once
         </h1>
-        <p className="max-md:absolute md:max-lg:relative md:max-lg:ml-8 lg:absolute text-[26px] leading-[1.11] max-md:top-[calc(159cqw+12px)] max-md:left-5 md:text-[32px] md:max-lg:mt-7 tracking-[-0.02em] whitespace-nowrap lg:top-[calc(496*var(--u))] lg:left-[calc(64*var(--u))] lg:text-[length:calc(32*var(--u))]">
+        <p className="max-md:absolute md:max-lg:relative md:max-lg:ml-8 lg:absolute text-[26px] leading-[1.11] max-md:top-[calc(159cqw+12px)] max-md:left-5 md:text-[32px] md:max-lg:mt-7 tracking-[-0.02em] whitespace-nowrap lg:top-[calc(496*var(--u))] lg:left-[calc(64*var(--u))] lg:text-[length:calc(32*var(--u))] max-lg:large-text:mr-5 max-lg:large-text:text-[20px] max-lg:large-text:whitespace-normal max-md:large-text:static max-md:large-text:ml-5 lg:large-text:text-[length:max(14px,calc(16*var(--u)))]">
           Build the world you
           <br />
           want inside the one you
@@ -157,10 +158,10 @@ export default function NotAllAtOnce() {
           size={[328, 192]}
           phone={[230, 148]}
           tablet="wide"
-          className="max-w-[230px] max-md:absolute max-md:top-[calc(159cqw+112px)] max-md:left-3 md:max-w-[328px] md:max-lg:relative md:max-lg:mt-[22px] md:max-lg:ml-[18px] lg:absolute lg:top-[calc(662*var(--u))] lg:left-[calc(50*var(--u))] lg:max-w-[calc(328*var(--u))]"
+          className="max-w-[230px] max-md:absolute max-md:top-[calc(159cqw+112px)] max-md:left-3 md:max-w-[328px] md:max-lg:relative md:max-lg:mt-[22px] md:max-lg:ml-[18px] lg:absolute lg:top-[calc(662*var(--u))] lg:left-[calc(50*var(--u))] lg:max-w-[calc(328*var(--u))] max-md:large-text:static max-md:large-text:mt-5 max-md:large-text:ml-3"
           first
         />
-        <div className="max-md:absolute md:max-lg:relative md:max-lg:ml-8 lg:absolute text-[18px] leading-[1.33] max-md:top-[calc(159cqw+276px)] max-md:left-5 md:text-[20px] md:leading-[1.25] md:max-lg:mt-[22px] whitespace-nowrap lg:top-[calc(56*var(--u))] lg:left-[calc(986*var(--u))] lg:text-[length:calc(20*var(--u))]">
+        <div className="max-md:absolute md:max-lg:relative md:max-lg:ml-8 lg:absolute text-[18px] leading-[1.33] max-md:top-[calc(159cqw+276px)] max-md:left-5 md:text-[20px] md:leading-[1.25] md:max-lg:mt-[22px] whitespace-nowrap lg:top-[calc(56*var(--u))] lg:left-[calc(986*var(--u))] lg:text-[length:calc(20*var(--u))] large-text:whitespace-normal max-lg:large-text:mr-5 max-md:large-text:static max-md:large-text:mt-5 max-md:large-text:mb-8 max-md:large-text:ml-5 lg:large-text:static lg:large-text:mx-[calc(64*var(--u))] lg:large-text:my-8">
           <p>
             A zine about pacing, <br className="max-md:hidden" />
             with a <br className="md:hidden" />
@@ -180,11 +181,11 @@ export default function NotAllAtOnce() {
       <div className={`py-18 md:py-22 lg:py-32 ${BAND}`}>
         <ZineGrid className="md:max-lg:grid-cols-12 md:max-lg:gap-x-6">
           <p
-            className={`-ml-1 text-[61cqw] leading-[0.72] md:-ml-2.5 md:text-[39cqw] md:max-lg:col-span-7 md:max-lg:pb-5 lg:col-span-8 lg:text-[36cqw] lg2:text-[500px] ${TITLE}`}
+            className={`-ml-1 text-[61cqw] leading-[0.72] md:-ml-2.5 md:text-[39cqw] md:max-lg:col-span-7 md:max-lg:pb-5 lg:col-span-8 lg:text-[36cqw] lg2:text-[500px] max-md:large-text:text-[30cqw] md:large-text:text-[19cqw] lg:large-text:text-[18cqw] lg2:large-text:text-[250px] ${TITLE}`}
           >
             NO
           </p>
-          <ul className="mt-[46px] border-t border-current text-[38px] leading-[64px] font-medium tracking-[-0.042em] md:text-[26px] md:leading-[60px] md:max-lg:col-span-4 md:max-lg:col-start-9 md:max-lg:mt-0 md:max-lg:self-end lg:col-span-4 lg:mt-31 lg:text-[32px] lg:leading-[84px] lg2:text-[42px]">
+          <ul className="mt-[46px] border-t border-current text-[38px] leading-[64px] font-medium tracking-[-0.042em] md:text-[26px] md:leading-[60px] md:max-lg:col-span-4 md:max-lg:col-start-9 md:max-lg:mt-0 md:max-lg:self-end lg:col-span-4 lg:mt-31 lg:text-[32px] lg:leading-[84px] lg2:text-[42px] large-text:text-[20px] large-text:leading-[1.2] large-text:*:py-3 md:max-lg:large-text:col-span-full md:max-lg:large-text:mt-6">
             {["No structure.", "No roles.", "No money."].map((no) => (
               <li
                 key={no}
@@ -254,14 +255,14 @@ export default function NotAllAtOnce() {
           tablet={[768, 414.6]}
           small={[320, 326.6]}
         />
-        <ZineGrid className="relative -mt-1.5 lg:-mt-[18px]">
+        <ZineGrid className="relative -mt-1.5 lg:-mt-[18px] large-text:mt-2">
           <figcaption className={`lg:col-span-full ${CAPTION}`}>
             fig. 2
           </figcaption>
         </ZineGrid>
       </figure>
       <ZineGrid className="mt-10">
-        <div className="grid gap-4 text-[23px] leading-[30px] tracking-[-0.014em] lg:col-span-full lg:grid-cols-3 lg:gap-6 lg:text-[28px] lg:leading-[35px] [&_strong]:text-[0.84em]! [&>p]:border-t [&>p]:border-current [&>p]:pt-3 lg:[&>p]:pt-4">
+        <div className="grid gap-4 text-[23px] leading-[30px] tracking-[-0.014em] lg:col-span-full lg:grid-cols-3 lg:gap-6 lg:text-[28px] lg:leading-[35px] lg:large-text:grid-cols-1 [&_strong]:text-[0.84em]! [&>p]:border-t [&>p]:border-current [&>p]:pt-3 lg:[&>p]:pt-4">
           <p>
             <strong>Rupture.</strong> Seize the government and replace it.
           </p>
@@ -325,9 +326,9 @@ export default function NotAllAtOnce() {
             ].map(([year, event]) => (
               <div
                 key={year}
-                className="flex items-center gap-x-[29px] border-t border-current py-[11px] md:gap-x-[53px]"
+                className="flex items-center gap-x-[29px] border-t border-current py-[11px] md:gap-x-[53px] large-text:block"
               >
-                <dt className="w-[75px] shrink-0 font-[family-name:var(--font-stix)] text-[40px] leading-[46px] font-medium tracking-[-0.042em] md:w-[97px] md:text-[52px]">
+                <dt className="w-[75px] shrink-0 font-[family-name:var(--font-stix)] text-[40px] leading-[46px] font-medium tracking-[-0.042em] md:w-[97px] md:text-[52px] large-text:w-auto">
                   {year}
                 </dt>
                 <dd>{event}</dd>
@@ -357,7 +358,7 @@ export default function NotAllAtOnce() {
 
       <ZineGrid className="pt-18 md:pt-22 md:max-lg:grid-cols-[min(340px,calc(48.4cqw-32px))_minmax(0,1fr)] md:max-lg:gap-x-6 lg:pt-32">
         <h2
-          className={`col-span-full text-[15.6cqw] leading-[0.98] md:text-[15cqw] lg:text-[length:calc(164*var(--px))] ${TITLE}`}
+          className={`col-span-full text-[15.6cqw] leading-[0.98] md:text-[15cqw] lg:text-[length:calc(164*var(--px))] max-lg:large-text:text-[9cqw] lg:large-text:text-[length:calc(100*var(--px))] ${TITLE}`}
         >
           The perfect <br />
           eats the good
@@ -371,7 +372,7 @@ export default function NotAllAtOnce() {
           small={[320, 529]}
           className="-mx-5 mt-14 w-auto! max-[375px]:h-[560px] md:max-lg:row-start-2 md:max-lg:mr-0 md:max-lg:-ml-8 md:max-lg:w-[calc(100%+44px)]! lg:col-span-7 lg:col-start-1 lg:row-start-2 lg:-mb-32 lg:-ml-10 lg:max-w-[calc(660*var(--px))] lg2:-ml-16"
         />
-        <div className="relative -mt-[70px] flex flex-col max-[375px]:mt-3.5 md:mt-14 md:max-lg:col-start-2 md:max-lg:row-start-2 md:max-lg:text-[18px] md:max-lg:leading-[26px] lg:col-span-5 lg:col-start-7 lg:row-start-2 lg:text-[24px] lg:leading-[35px] [&>p~p~p]:indent-[1.5em]">
+        <div className="relative -mt-[70px] flex flex-col max-[375px]:mt-3.5 max-md:large-text:mt-3.5 md:mt-14 md:max-lg:col-start-2 md:max-lg:row-start-2 md:max-lg:text-[18px] md:max-lg:leading-[26px] lg:col-span-5 lg:col-start-7 lg:row-start-2 lg:text-[24px] lg:leading-[35px] [&>p~p~p]:indent-[1.5em]">
           <p className={`max-md:mb-[18px] md:order-last md:mt-auto ${CAPTION}`}>
             fig. 3
           </p>
@@ -455,7 +456,7 @@ export default function NotAllAtOnce() {
           tablet={[768, 622.8]}
           small={[320, 259.5]}
         />
-        <ZineGrid className="relative md:-mt-2 lg:-mt-[21px]">
+        <ZineGrid className="relative md:-mt-2 lg:-mt-[21px] large-text:mt-2">
           <figcaption className={`lg:col-span-full ${CAPTION}`}>
             fig. 4
           </figcaption>
@@ -494,7 +495,7 @@ export default function NotAllAtOnce() {
         </div>
         <figure className="mt-16 lg:col-span-full">
           <div
-            className={`border border-current text-[18px] leading-[26px] md:text-[21px] md:leading-[30px] [&_strong]:font-[family-name:inherit]! [&_strong]:text-[1em]! ${MONO}`}
+            className={`border border-current text-[18px] leading-[26px] md:text-[21px] md:leading-[30px] max-md:large-text:text-[16px] [&_strong]:font-[family-name:inherit]! [&_strong]:text-[1em]! ${MONO}`}
           >
             <h3 className="border-b border-current px-4 py-[15px] font-bold md:px-8 md:py-[18px]">
               A sample Rule. One page. Revised every three months.
@@ -507,17 +508,17 @@ export default function NotAllAtOnce() {
                 </p>
               </RuleLine>
               <RuleLine number={2}>
-                <div className="lg:flex lg:min-h-[98px]">
-                  <p className="lg:max-w-[612px] lg:shrink-0">
+                <div className="lg:flex lg:min-h-[98px] lg:large-text:block">
+                  <p className="lg:max-w-[612px] lg:shrink-0 lg:large-text:max-w-none">
                     The coordinator, elected each spring and recallable by a
                     majority at any meeting, decides spending under $200 and
                     posts each receipt
                   </p>
-                  <p className="mt-3 border-l-3 border-[#ee3f27] py-[5px] pl-[17px] text-[24px] leading-[29px] font-bold text-[#ee3f27] italic lg:relative lg:mt-0 lg:border-0 lg:py-0 lg:pl-[39px]">
+                  <p className="mt-3 border-l-3 border-[#ee3f27] py-[5px] pl-[17px] text-[24px] leading-[29px] font-bold text-[#ee3f27] italic max-md:large-text:text-[16px] lg:relative lg:mt-0 lg:border-0 lg:py-0 lg:pl-[39px] lg:large-text:mt-3 lg:large-text:border-l-3 lg:large-text:pl-[17px]">
                     <svg
                       viewBox="0 0 19.4 99"
                       aria-hidden="true"
-                      className="absolute -top-0.5 left-0 hidden h-[99px] w-[19.4px] fill-current lg:block"
+                      className="absolute -top-0.5 left-0 hidden h-[99px] w-[19.4px] fill-current lg:block lg:large-text:hidden"
                     >
                       <path d="M18.2 0L16.6 1L14.7 2.3L12.4 4L10 6L7.8 8.3L6.2 10.9L4.9 13.9L4.4 15.9L4.5 18.1L4.7 20.4L4.8 22.9L5.4 25.4L6.1 27.9L6.5 30.4L7.1 32.8L7.8 35L8 37L8.1 38.9L8.2 40.3L7 43L5.1 44.4L3.1 45.8L1 47.3L0 49.6L1.4 51.6L3.7 52.8L5.8 54.2L7.5 56L8.7 58.7V60.2L8.3 62L8.1 64.1L7.7 66.4L6.8 68.7L6.2 71.2L5.8 73.8L5.1 76.3L4.6 78.7L4.7 81L4.6 83.1L4.9 85.2L6.3 88L8.2 90.7L10.3 93L12.8 94.9L15.2 96.5L17 98L18.3 99L19.3 98.5L18.1 97.4L16.5 95.8L14.7 94L12.5 92L11 89.7L9.5 87.3L8.5 84.7L8.6 83.1L8.5 81.1L8.7 78.9L9.2 76.6L9.3 74.1L9.9 71.6L10.3 69.2L10.4 66.7L11 64.3L11.1 62.2V58.4L9.6 55.3L7.4 53.2L5.2 51.7L3.6 50.7V49.6L4.2 48.8L5.6 47.7L8.1 46.3L10.3 44L11.5 40.8L11.7 38.9L11.4 37L11.2 34.7L11 32.4L10.4 30L10.2 27.4L9.7 24.9L9.2 22.5L9.1 20.1L8.6 18L8.5 16.1L8.9 14.5L9.5 11.9L11.1 9.5L13.1 7.4L15 5.4L17 3.6L18.5 1.9L19.4 0.6Z" />
                     </svg>
@@ -602,11 +603,11 @@ export default function NotAllAtOnce() {
           alt=""
           size={[480, 560]}
           tablet={[288, 488]}
-          className="absolute top-[79px] left-[56.25cqw] max-w-[37.5cqw] max-md:hidden lg:top-[calc(100*var(--px))]"
+          className="absolute top-[79px] left-[56.25cqw] max-w-[37.5cqw] max-md:hidden lg:top-[calc(100*var(--px))] large-text:hidden"
         />
         <ZineGrid className="pt-18 md:pt-22 lg:pt-32">
           <h2
-            className={`-ml-1 text-[33cqw] leading-[0.78] md:-ml-2 md:text-[22cqw] lg:col-span-full lg:text-[length:calc(248*var(--px))] ${TITLE}`}
+            className={`-ml-1 text-[33cqw] leading-[0.78] md:-ml-2 md:text-[22cqw] lg:col-span-full lg:text-[length:calc(248*var(--px))] max-md:large-text:text-[16cqw] md:large-text:text-[11cqw] lg:large-text:text-[length:calc(124*var(--px))] ${TITLE}`}
           >
             Fit <br />
             beats <br />
@@ -652,7 +653,7 @@ export default function NotAllAtOnce() {
         </h2>
         <ul
           aria-label="Hold hard"
-          className={`mt-14 flex flex-col gap-1 text-[length:min(25px,6.4cqw)] leading-[48px] tracking-[-0.01em] md:text-[34px] md:leading-[62px] lg:col-span-6 lg:text-[27px] lg2:text-[34px] ${SANS} [&>li]:bg-[#12110e] [&>li]:px-3.5 [&>li]:text-[#f8e45c] md:[&>li]:px-5`}
+          className={`mt-14 flex flex-col gap-1 text-[length:min(25px,6.4cqw)] leading-[48px] tracking-[-0.01em] md:text-[34px] md:leading-[62px] lg:col-span-6 lg:text-[27px] lg2:text-[34px] large-text:leading-[1.3] large-text:*:py-2 lg:large-text:col-span-full ${SANS} [&>li]:bg-[#12110e] [&>li]:px-3.5 [&>li]:text-[#f8e45c] md:[&>li]:px-5`}
         >
           <li>See the money.</li>
           <li>See the decisions.</li>
@@ -664,7 +665,7 @@ export default function NotAllAtOnce() {
         <LooseCards
           label="Hold loosely"
           cards={HOLD_LOOSELY}
-          className="mt-[30px] md:mt-12 lg:col-span-6"
+          className="mt-[30px] md:mt-12 lg:col-span-6 lg:large-text:col-span-full"
         />
         <div className={`mt-[46px] md:mt-11 ${WIDE}`}>
           <div>
@@ -708,7 +709,7 @@ export default function NotAllAtOnce() {
       >
         <ZineGrid>
           <h2
-            className={`text-[21.4cqw] leading-[0.8] md:text-[16cqw] lg:col-span-full lg:text-[length:calc(206*var(--px))] ${TITLE}`}
+            className={`text-[21.4cqw] leading-[0.8] md:text-[16cqw] lg:col-span-full lg:text-[length:calc(206*var(--px))] max-lg:large-text:text-[10cqw] lg:large-text:text-[length:calc(103*var(--px))] ${TITLE}`}
           >
             To anyone <br />
             in a hurry
@@ -747,7 +748,7 @@ export default function NotAllAtOnce() {
 
       <ZineGrid className="pt-18 md:pt-22 lg:pt-32">
         <h2
-          className={`text-[length:min(164px,21cqw)] leading-[0.82] lg:col-span-8 lg:text-[length:calc(164*var(--px))] ${TITLE}`}
+          className={`text-[length:min(164px,21cqw)] leading-[0.82] lg:col-span-8 lg:text-[length:calc(164*var(--px))] max-lg:large-text:text-[length:min(82px,11.5cqw)] lg:large-text:text-[length:calc(90*var(--px))] ${TITLE}`}
         >
           Be the <br />
           compass
@@ -790,7 +791,7 @@ export default function NotAllAtOnce() {
 
       <ZineGrid id="the-hour" className="pt-[62px] md:pt-[68px] lg:pt-24">
         <h2
-          className={`-ml-1 text-[24.5cqw] leading-[0.8] md:-ml-2.5 md:text-[22cqw] lg:col-span-full lg:text-[length:calc(248*var(--px))] ${TITLE}`}
+          className={`-ml-1 text-[24.5cqw] leading-[0.8] md:-ml-2.5 md:text-[22cqw] lg:col-span-full lg:text-[length:calc(248*var(--px))] max-lg:large-text:text-[13cqw] lg:large-text:text-[length:calc(124*var(--px))] ${TITLE}`}
         >
           The hour
         </h2>
@@ -805,7 +806,7 @@ export default function NotAllAtOnce() {
             >
               <span
                 aria-hidden="true"
-                className="w-9 shrink-0 text-[32px] leading-7 font-medium tracking-[-0.042em] md:w-16 md:text-[46px] md:leading-8"
+                className="w-9 shrink-0 text-[32px] leading-7 font-medium tracking-[-0.042em] md:w-16 md:text-[46px] md:leading-8 large-text:w-auto large-text:pr-3"
               >
                 {index + 1}.
               </span>
@@ -829,14 +830,14 @@ export default function NotAllAtOnce() {
             (label) => (
               <label
                 key={label}
-                className="grid gap-y-1 md:grid-cols-[230px_minmax(0,1fr)] md:items-end md:gap-x-6"
+                className="grid gap-y-1 md:grid-cols-[230px_minmax(0,1fr)] md:items-end md:gap-x-6 md:large-text:grid-cols-1"
               >
                 {label}
                 <TypedBlank
                   part={HOUR}
                   name={label}
                   label={label}
-                  className="h-10 w-full px-0!"
+                  className="h-10 w-full px-0! large-text:h-auto"
                 />
               </label>
             ),
@@ -872,7 +873,7 @@ export default function NotAllAtOnce() {
           Trust sets <br className="md:hidden" />
           the pace
         </p>
-        <div className="mt-12 grid gap-x-6 gap-y-8 text-[17px] leading-[25px] md:text-[18px] md:leading-[26px] lg:col-span-full lg:grid-cols-3 [&_h3]:mb-1 [&_ul]:list-none">
+        <div className="mt-12 grid gap-x-6 gap-y-8 text-[17px] leading-[25px] md:text-[18px] md:leading-[26px] lg:col-span-full lg:grid-cols-3 large-text:grid-cols-1 max-md:large-text:text-[16px] [&_h3]:mb-1 [&_ul]:list-none">
           <div className="flex flex-col gap-8">
             <div>
               <h3 className={HEAD}>Read.</h3>

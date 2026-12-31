@@ -70,7 +70,7 @@ function Label({ words, places }: { words: string; places: Place[] }) {
   const { align } = places[0];
   return (
     <span
-      className={`absolute top-[calc(var(--y)*var(--u))] left-[calc(var(--x)*var(--u))] w-[calc(var(--w)*var(--u))] text-[length:calc(13*var(--u))] leading-[calc(16/13)] min-[375px]:text-[length:calc(14*var(--u))] min-[375px]:leading-[calc(17/14)] md:text-[length:calc(17*var(--u))] md:leading-[calc(21/17)] ${Object.values(BANDS).join(" ")} ${align ? ALIGN[align] : ""}`}
+      className={`absolute top-[calc(var(--y)*var(--u))] left-[calc(var(--x)*var(--u))] w-[calc(var(--w)*var(--u))] text-[length:calc(13*var(--u))] leading-[calc(16/13)] min-[375px]:text-[length:calc(14*var(--u))] min-[375px]:leading-[calc(17/14)] md:text-[length:calc(17*var(--u))] md:leading-[calc(21/17)] ${Object.values(BANDS).join(" ")} ${align ? ALIGN[align] : ""} large-text:static large-text:mt-2 large-text:block large-text:w-auto large-text:text-left large-text:mx-5 md:large-text:mx-8 lg:large-text:mx-10 lg2:large-text:mx-16`}
       style={{
         ...band(
           "--x",
@@ -205,7 +205,7 @@ export default function PlayedDrawing({
         type="button"
         aria-pressed={playing !== null}
         onClick={toggle}
-        className={`absolute top-[calc(var(--y)*var(--u))] left-5 inline-flex min-h-11 cursor-pointer items-center justify-center gap-3 px-[18px] py-[9px] font-[family-name:var(--font-libre-caslon-condensed)] text-[22px] leading-6 -outline-offset-4! hover:bg-[#629800] hover:text-black md:left-8 lg:top-[calc(100%-6px)] lg:left-10 lg2:left-[max(4rem,calc(50cqw-36rem))] print:hidden ${BANDS["--y"]} ${playing === null ? "bg-black text-white" : "bg-[#ffe800] text-black"} ${FOCUS}`}
+        className={`absolute top-[calc(var(--y)*var(--u))] left-5 inline-flex min-h-11 cursor-pointer items-center justify-center gap-3 px-[18px] py-[9px] font-[family-name:var(--font-libre-caslon-condensed)] text-[22px] leading-6 -outline-offset-4! hover:bg-[#629800] hover:text-black md:left-8 lg:top-[calc(100%-6px)] lg:left-10 lg2:left-[max(4rem,calc(50cqw-36rem))] large-text:static large-text:mt-4 large-text:mx-5 md:large-text:mx-8 lg:large-text:mx-10 lg2:large-text:mx-16 print:hidden ${BANDS["--y"]} ${playing === null ? "bg-black text-white" : "bg-[#ffe800] text-black"} ${FOCUS}`}
         style={band(
           "--y",
           scores.map(({ button }) => button),

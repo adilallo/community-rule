@@ -131,7 +131,7 @@ export default function WhoKnowsWhat({
         {known.map(({ thing, people }) => (
           <li
             key={thing}
-            className={`break-inside-avoid border-t border-current lg:h-[61px] lg:items-center ${COLUMNS}`}
+            className={`break-inside-avoid border-t border-current lg:h-[61px] lg:items-center lg:large-text:h-auto lg:large-text:py-2 ${COLUMNS}`}
           >
             <span
               className={`block pt-2 text-[15px] leading-5 font-semibold! lg:p-0 lg:text-[18px] lg:leading-[23px] ${SANS}`}

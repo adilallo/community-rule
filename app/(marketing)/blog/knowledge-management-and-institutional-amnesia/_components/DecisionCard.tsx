@@ -27,11 +27,13 @@ export default function DecisionCard({
       .replace("{card}", () => String(card)),
   });
   const line = (row: Row, className = "mt-3") => (
-    <label className={`flex items-end gap-3 lg:gap-[11px] ${className}`}>
+    <label
+      className={`flex items-end gap-3 lg:gap-[11px] large-text:block ${className}`}
+    >
       <span className={`shrink-0 ${LABEL}`}>{labels[row]}</span>
       <TypedBlank
         {...field(row)}
-        className={`h-10 min-w-0 grow px-0! ${WRITING}`}
+        className={`h-10 min-w-0 grow px-0! large-text:h-auto large-text:w-full ${WRITING}`}
       />
     </label>
   );

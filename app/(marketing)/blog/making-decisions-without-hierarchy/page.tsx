@@ -22,12 +22,13 @@ const caslon = localFont({
 });
 export const metadata = zineMetadata("001");
 
-const H2 = `${CASLON} text-[length:max(68px,11.4cqw)] leading-[0.86] max-lg:text-balance lg:text-[length:calc(145.9*var(--px))]`;
+const H2 = `${CASLON} text-[length:max(68px,11.4cqw)] leading-[0.86] max-lg:text-balance lg:text-[length:calc(145.9*var(--px))] max-md:large-text:text-[10.4cqw] md:large-text:text-[8cqw] lg:large-text:text-[length:calc(100*var(--px))]`;
 const COLUMN =
   "flex flex-col gap-4 md:gap-5 lg:col-span-7 lg:col-start-3 lg:gap-5";
 const BAND = "bg-[#ffe800]";
-const FORM = `${CASLON} text-[28px] leading-[48px] md:text-[34px] md:leading-[54px] lg:text-[length:calc(40*var(--px))] lg:leading-[1.5]`;
-const HEAD = "text-[20px] leading-[26px] font-bold";
+const FORM = `${CASLON} text-[28px] leading-[48px] md:text-[34px] md:leading-[54px] lg:text-[length:calc(40*var(--px))] lg:leading-[1.5] max-md:large-text:text-[22px]`;
+const HEAD =
+  "text-[20px] leading-[26px] font-bold max-md:large-text:text-[17px]";
 const LIST =
   "mt-2 flex flex-col gap-2 text-[17px] leading-[26px] md:text-[18px]";
 /** From the foot of a heading that stands on a staff to the words under it. */
@@ -38,7 +39,9 @@ const LINK = `underline decoration-1 underline-offset-[0.2em] ${FOCUS}`;
 /** What people write in the forms, in this browser. */
 const PART = "zine-001";
 const ANSWERS = "zine-001-questions";
-const LINE = "h-10 md:h-11";
+const LINE = "h-10 md:h-11 large-text:h-auto";
+/** The words of a drawing, which cannot grow with the text. */
+const DRAWN = `sr-only large-text:not-sr-only large-text:mt-4! large-text:mx-5! md:large-text:mx-8! lg:large-text:mx-10! lg2:large-text:mx-16!`;
 
 function Dollars({ name, label }: { name: string; label: string }) {
   return (
@@ -89,7 +92,7 @@ function Method({
   return (
     <div className={className}>
       {art}
-      <ZineGrid className="mt-8 lg:mt-0">
+      <ZineGrid className="mt-8 lg:mt-0 lg:large-text:mt-6">
         <div className={COLUMN}>{children}</div>
       </ZineGrid>
     </div>
@@ -228,11 +231,11 @@ export default function RolesYesBossesNo() {
   return (
     <ZinePage
       number="001"
-      className={`${caslon.variable} ${oldStandard.variable} font-[family-name:var(--font-old-standard)] text-[18px] leading-[27px] text-black max-lg:text-pretty md:text-[20px] md:leading-[29px]`}
+      className={`${caslon.variable} ${oldStandard.variable} font-[family-name:var(--font-old-standard)] text-[18px] leading-[27px] text-black max-lg:text-pretty md:text-[20px] md:leading-[29px] large-text:wrap-break-word large-text:[--spacing:4px]`}
     >
       {/* The words stand on the drawing, so they grow with it. */}
       <div
-        className={`relative [--u:calc(100cqw/320)] min-[375px]:[--u:calc(100cqw/390)] md:[--u:calc(100cqw/768)] lg:[--u:calc(100cqw/1280)] ${BAND}`}
+        className={`relative [--u:calc(100cqw/320)] min-[375px]:[--u:calc(100cqw/390)] md:[--u:calc(100cqw/768)] lg:[--u:calc(100cqw/1280)] large-text:pb-8 large-text:[&>:not(picture)]:mt-6 large-text:[&>:not(picture)]:mx-5 md:large-text:[&>:not(picture)]:mx-8 lg:large-text:[&>:not(picture)]:mx-16 ${BAND}`}
       >
         <ZineArt
           name="001-cover"
@@ -244,17 +247,17 @@ export default function RolesYesBossesNo() {
           first
         />
         <h1
-          className={`absolute top-[calc(14*var(--u))] left-[calc(18.3*var(--u))] text-[length:calc(86.4*var(--u))] leading-[0.97] max-[375px]:text-[length:calc(69.14*var(--u))] md:max-lg:top-[calc(12*var(--u))] md:max-lg:left-[calc(29.9*var(--u))] md:max-lg:text-[length:calc(103.2*var(--u))] md:max-lg:leading-[0.93] lg:top-[calc(20*var(--u))] lg:left-[calc(60.5*var(--u))] lg:text-[length:calc(172*var(--u))] lg:leading-[0.93] ${CASLON}`}
+          className={`absolute top-[calc(14*var(--u))] left-[calc(18.3*var(--u))] text-[length:calc(86.4*var(--u))] leading-[0.97] max-[375px]:text-[length:calc(69.14*var(--u))] md:max-lg:top-[calc(12*var(--u))] md:max-lg:left-[calc(29.9*var(--u))] md:max-lg:text-[length:calc(103.2*var(--u))] md:max-lg:leading-[0.93] lg:top-[calc(20*var(--u))] lg:left-[calc(60.5*var(--u))] lg:text-[length:calc(172*var(--u))] lg:leading-[0.93] large-text:static max-lg:large-text:text-[10cqw] lg:large-text:text-[length:calc(110*var(--u))] ${CASLON}`}
         >
           Roles, Yes. <br />
           Bosses, No
         </h1>
         <p
-          className={`absolute top-[calc(197.6*var(--u))] left-[calc(20*var(--u))] w-[calc(350*var(--u))] text-[length:calc(25*var(--u))] leading-[1.12] max-[375px]:top-[calc(164.1*var(--u))] max-[375px]:w-[calc(280*var(--u))] md:max-lg:top-[calc(382.4*var(--u))] md:max-lg:left-[calc(32*var(--u))] md:max-lg:w-[calc(430*var(--u))] md:max-lg:text-[length:calc(22*var(--u))] md:max-lg:leading-[calc(24/22)] lg:top-[calc(654*var(--u))] lg:left-[calc(64*var(--u))] lg:w-[calc(480*var(--u))] lg:text-[length:calc(30*var(--u))] lg:leading-[calc(34/30)] ${CASLON}`}
+          className={`absolute top-[calc(197.6*var(--u))] left-[calc(20*var(--u))] w-[calc(350*var(--u))] text-[length:calc(25*var(--u))] leading-[1.12] max-[375px]:top-[calc(164.1*var(--u))] max-[375px]:w-[calc(280*var(--u))] md:max-lg:top-[calc(382.4*var(--u))] md:max-lg:left-[calc(32*var(--u))] md:max-lg:w-[calc(430*var(--u))] md:max-lg:text-[length:calc(22*var(--u))] md:max-lg:leading-[calc(24/22)] lg:top-[calc(654*var(--u))] lg:left-[calc(64*var(--u))] lg:w-[calc(480*var(--u))] lg:text-[length:calc(30*var(--u))] lg:leading-[calc(34/30)] large-text:static large-text:w-auto ${CASLON}`}
         >
           Somebody in your group already decides. Write down who.
         </p>
-        <div className="absolute right-[calc(20*var(--u))] bottom-[calc(24*var(--u))] text-right text-[length:calc(16*var(--u))] leading-[calc(21/16)] font-bold md:max-lg:right-[calc(32*var(--u))] md:max-lg:bottom-[calc(28*var(--u))] lg:right-[calc(64*var(--u))] lg:bottom-[calc(46*var(--u))]">
+        <div className="absolute right-[calc(20*var(--u))] bottom-[calc(24*var(--u))] text-right text-[length:calc(16*var(--u))] leading-[calc(21/16)] font-bold md:max-lg:right-[calc(32*var(--u))] md:max-lg:bottom-[calc(28*var(--u))] lg:right-[calc(64*var(--u))] lg:bottom-[calc(46*var(--u))] large-text:static large-text:text-left">
           <p>By prefigure.coop</p>
           <p>CommunityRule Anthology 001</p>
         </div>
@@ -275,7 +278,7 @@ export default function RolesYesBossesNo() {
       />
       <ZineGrid className="mt-12 md:mt-16">
         <p
-          className={`text-[34px] leading-[39px] max-lg:text-balance md:text-[46px] md:leading-[54px] lg:col-span-full lg:max-w-[1082px] lg:text-[length:calc(60*var(--px))] lg:leading-[calc(68/60)] ${CASLON}`}
+          className={`text-[34px] leading-[39px] max-lg:text-balance md:text-[46px] md:leading-[54px] lg:col-span-full lg:max-w-[1082px] lg:text-[length:calc(60*var(--px))] lg:leading-[calc(68/60)] max-md:large-text:text-[27px] ${CASLON}`}
         >
           Somebody decides when the food distribution starts. Somebody decides
           whether the new member who keeps missing shifts gets another chance.
@@ -292,6 +295,12 @@ export default function RolesYesBossesNo() {
         small={[320, 140]}
         className="mt-19 md:mt-25"
       />
+      <p
+        aria-hidden="true"
+        className="hidden large-text:mt-4 large-text:block large-text:mx-5 md:large-text:mx-8 lg:large-text:mx-10 lg2:large-text:mx-16"
+      >
+        Roles that answer to the members
+      </p>
       <ZineGrid className="mt-8 mb-10 md:mb-16 lg:mb-20">
         <div className={COLUMN}>
           <p>
@@ -380,7 +389,7 @@ export default function RolesYesBossesNo() {
         tablet={[768, 274]}
         small={[320, 198]}
       />
-      <dl className="sr-only">
+      <dl className={DRAWN}>
         <dt>0 H</dt>
         <dd>Act to prevent harm.</dd>
         <dt>24 H</dt>
@@ -410,7 +419,7 @@ export default function RolesYesBossesNo() {
         </div>
         <div className="mt-12 mb-10 md:mb-16 lg:col-span-9 lg:col-start-3 lg:mb-20">
           <h3
-            className={`text-[52px] leading-[56px] md:text-[64px] md:leading-[72px] lg:text-[length:calc(64*var(--px))] lg:leading-[1.125] ${CASLON}`}
+            className={`text-[52px] leading-[56px] md:text-[64px] md:leading-[72px] lg:text-[length:calc(64*var(--px))] lg:leading-[1.125] max-md:large-text:text-[36px] ${CASLON}`}
           >
             Our numbers
           </h3>
@@ -453,7 +462,7 @@ export default function RolesYesBossesNo() {
               />{" "}
               hours.
             </p>
-            <p>
+            <p className="max-md:large-text:text-[16px]">
               Agreed{" "}
               <TypedDate
                 part={PART}
@@ -662,13 +671,16 @@ export default function RolesYesBossesNo() {
         <div className="lg:col-span-9 lg:col-start-3">
           <ul className={FORM}>
             {Array.from({ length: 6 }, (_, line) => (
-              <li key={line} className="flex items-baseline gap-[0.3em]">
+              <li
+                key={line}
+                className="flex items-baseline gap-[0.3em] max-lg:large-text:block"
+              >
                 <span className="shrink-0">We use</span>
                 <TypedBox
                   part={PART}
                   name={`method-${line}`}
                   label={`Method ${line + 1}`}
-                  className="w-0 grow-2 border-b-[1.5px] border-black"
+                  className="w-0 grow-2 border-b-[1.5px] border-black max-lg:large-text:w-auto"
                   textClassName="px-1.5 pt-[0.2em] leading-[1.1]"
                 />
                 <span>for</span>
@@ -676,20 +688,20 @@ export default function RolesYesBossesNo() {
                   part={PART}
                   name={`decision-${line}`}
                   label={`Kind of decision ${line + 1}`}
-                  className="w-0 grow-3 border-b-[1.5px] border-black"
+                  className="w-0 grow-3 border-b-[1.5px] border-black max-lg:large-text:w-auto"
                   textClassName="px-1.5 pt-[0.2em] leading-[1.1]"
                 />
               </li>
             ))}
           </ul>
-          <div className="mt-[18px] flex flex-col text-[17px] leading-[44px] md:flex-row md:gap-11">
+          <div className="mt-[18px] flex flex-col text-[17px] leading-[44px] md:flex-row md:gap-11 max-md:large-text:text-[15px]">
             <p>
               WRITTEN{" "}
               <TypedDate
                 part={PART}
                 name="written"
                 label="Written"
-                className="h-[26px]"
+                className="h-[26px] large-text:h-auto"
               />
             </p>
             <p>
@@ -698,7 +710,7 @@ export default function RolesYesBossesNo() {
                 part={PART}
                 name="reviewed"
                 label="Reviewed"
-                className="h-[26px]"
+                className="h-[26px] large-text:h-auto"
               />
             </p>
           </div>
@@ -737,7 +749,7 @@ export default function RolesYesBossesNo() {
             className="sr-only"
             aria-label="Six bars of music, one for each round. The first holds three open notes and the last holds one large green diamond, the decision."
           />
-          <ol className="grid grid-cols-2 gap-y-7 text-[17px] leading-[22px] md:max-lg:grid-cols-[44fr_40fr_58fr] md:text-[18px] md:leading-[24px] lg:grid-cols-[168fr_153fr_221fr_160fr_267fr_183fr]">
+          <ol className="grid grid-cols-2 gap-y-7 text-[17px] leading-[22px] md:max-lg:grid-cols-[44fr_40fr_58fr] md:text-[18px] md:leading-[24px] lg:grid-cols-[168fr_153fr_221fr_160fr_267fr_183fr] max-md:large-text:grid-cols-1 md:large-text:grid-cols-2 md:large-text:[&_img]:h-[143px] md:large-text:[&_img]:w-auto">
             {ROUNDS.map((round, index) => (
               <li key={round}>
                 <ZineArt
@@ -795,7 +807,7 @@ export default function RolesYesBossesNo() {
       </ZineGrid>
       <ZineGrid className="mt-12 md:mt-16">
         <h3 className="font-bold lg:col-span-full">Signals for the thread.</h3>
-        <ul className="mt-2 grid grid-cols-2 gap-y-8 text-[16px] leading-[20px] max-lg:text-wrap md:mt-3 md:grid-cols-3 md:gap-y-12 md:text-[18px] md:leading-[24px] lg:col-span-full">
+        <ul className="mt-2 grid grid-cols-2 gap-y-8 text-[16px] leading-[20px] max-lg:text-wrap max-[375px]:large-text:grid-cols-1 md:mt-3 md:grid-cols-3 md:gap-y-12 md:text-[18px] md:leading-[24px] lg:col-span-full">
           {SIGNALS.map(({ art, alt, name, rest }) => (
             <li key={art}>
               <ZineArt
@@ -866,7 +878,7 @@ export default function RolesYesBossesNo() {
         small={[320, 464]}
         className="mt-10 md:mt-16"
       />
-      <ol className="sr-only">
+      <ol className={`${DRAWN} large-text:list-inside large-text:list-decimal`}>
         <li>A reminder.</li>
         <li>A conversation about what got in the way and what would help.</li>
         <li>A change of role, with a date to try again.</li>
@@ -915,7 +927,10 @@ export default function RolesYesBossesNo() {
                   htmlFor={`question-${index + 1}`}
                   className="flex pt-3 md:py-3.5"
                 >
-                  <strong aria-hidden="true" className="w-8 shrink-0 md:w-10">
+                  <strong
+                    aria-hidden="true"
+                    className="w-8 shrink-0 md:w-10 large-text:w-[1.6em]"
+                  >
                     {index + 1}
                   </strong>
                   {question}
@@ -975,8 +990,8 @@ export default function RolesYesBossesNo() {
           title="New Britain"
           className="mt-14"
         />
-        <ZineGrid className="mt-14 gap-y-12 md:max-lg:grid-cols-2 md:max-lg:gap-x-6">
-          <div className="lg:col-span-4">
+        <ZineGrid className="mt-14 gap-y-12 md:max-lg:grid-cols-2 md:max-lg:gap-x-6 md:max-lg:large-text:grid-cols-1">
+          <div className="lg:col-span-4 lg:large-text:col-span-6">
             <h3 className={HEAD}>Read.</h3>
             <ul className={LIST}>
               <li>
@@ -990,7 +1005,7 @@ export default function RolesYesBossesNo() {
               <li>Jessica Gordon Nembhard, Collective Courage. 2014.</li>
             </ul>
           </div>
-          <div className="lg:col-span-4">
+          <div className="lg:col-span-4 lg:large-text:col-span-6">
             <h3 className={HEAD}>Call.</h3>
             <ul className={LIST}>
               <li>
@@ -1009,7 +1024,7 @@ export default function RolesYesBossesNo() {
               </li>
             </ul>
           </div>
-          <div className="lg:col-span-4">
+          <div className="lg:col-span-4 lg:large-text:col-span-6">
             <h3 className={HEAD}>Sources.</h3>
             <ul className={LIST}>
               <li>Laws checked in December 2026. This is not legal advice.</li>
@@ -1028,7 +1043,7 @@ export default function RolesYesBossesNo() {
           </div>
           <div className="lg:col-span-6">
             <p
-              className={`text-[32px] leading-[36px] lg:text-[length:calc(32*var(--px))] lg:leading-[1.125] ${CASLON}`}
+              className={`text-[32px] leading-[36px] lg:text-[length:calc(32*var(--px))] lg:leading-[1.125] max-md:large-text:text-[17px] ${CASLON}`}
             >
               Write your Rule at{" "}
               <a href="https://communityrule.info" className={LINK}>
