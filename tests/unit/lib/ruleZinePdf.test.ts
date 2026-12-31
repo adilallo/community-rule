@@ -371,6 +371,67 @@ describe("the zine of a finished Rule", () => {
     expect(sizes[4]).toBeLessThan(36);
   });
 
+  it("fits the longest name, summary and agreement on the covers", async () => {
+    const zine = await zineOf(
+      {
+        title: "Wabash Workers Mutual Aid and Woodworking Guild.",
+        summary: "We mow, mend and warm our whole neighborhood. "
+          .repeat(5)
+          .slice(0, 200)
+          .trim(),
+        agreement: {
+          recorded: true,
+          date: "Wednesday 24 September 2025, at our yearly gathering",
+          how: sentence.repeat(8).trim(),
+          changed: true,
+        },
+      },
+      { madeOn: new Date(2026, 8, 30, 12) },
+    );
+    for (const [page, left, right, bottom] of [
+      [1, 56, 472, 760],
+      [2, 48, 472, 780],
+      [zine.count, 48, 472, 780],
+    ]) {
+      const texts = zine.pages[page].filter(({ text }) => text !== "W");
+      for (const [index, at] of texts.entries()) {
+        expect(at.x).toBeGreaterThanOrEqual(left - 0.01);
+        expect(at.right).toBeLessThanOrEqual(right + 0.01);
+        expect(at.y).toBeGreaterThan(48);
+        expect(at.y).toBeLessThan(bottom);
+        for (const other of texts.slice(index + 1)) {
+          const beside =
+            other.x >= at.right - 0.01 || at.x >= other.right - 0.01;
+          const apart = Math.abs(other.y - at.y);
+          expect(beside || apart >= Math.min(at.size, other.size)).toBe(true);
+        }
+      }
+    }
+    expect(zine.words(2)).toContain("Changed since then.");
+  });
+
+  it("says on the back, in words that work on paper, how to tell an organizer", async () => {
+    const zine = await zineOf();
+    const lines = [...zine.pages[4]].sort((a, b) => a.y - b.y || a.x - b.x);
+    const said = lines
+      .map((at) => at.text)
+      .join(" ")
+      .replace(/\s+/g, " ");
+    expect(said).toBe(
+      "Has your Rule changed how your community works? Tell an organizer what changed. Go to communityrule.info and press Ask an organizer. This copy was made on 24 December 2026. Ask a member if the Rule has changed since. CommunityRule Written with CommunityRule. communityrule.info",
+    );
+    // One line cannot start until the one above it ends.
+    const asked = lines.filter((at) => at.size === 18);
+    const tops = [...new Set(asked.map((at) => at.y))];
+    expect(tops).toHaveLength(3);
+    expect(tops[1] - tops[0]).toBeCloseTo(24, 2);
+    expect(tops[2] - tops[1]).toBeCloseTo(24, 2);
+    const made = lines.find((at) => at.text.startsWith("This copy"))!;
+    expect(made.y).toBeGreaterThan(tops[2] + 18);
+    // Only what changed is a link: the address is there to be read.
+    expect(zine.raw.match(/\/URI \(/g)).toHaveLength(1);
+  });
+
   it("says Rule, as its file does, for a name no one can see", async () => {
     for (const title of ["", " \u00a0", "\u0007", "\u200b\u2060", "\u3164"]) {
       const { mark, ...named } = buildRuleExportDocument(
