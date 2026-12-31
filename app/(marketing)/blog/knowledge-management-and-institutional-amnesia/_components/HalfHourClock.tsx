@@ -93,7 +93,7 @@ export default function HalfHourClock({
       <svg
         aria-hidden="true"
         viewBox="36 36 336 336"
-        className="pointer-events-none absolute inset-0 size-full"
+        className="pointer-events-none absolute inset-0 size-full large-text:h-auto"
       >
         <mask id="clock-points" maskUnits="userSpaceOnUse">
           <path d="M205.5 36H372V372H203.4V210H205.5Z" fill="#fff" />
@@ -112,7 +112,7 @@ export default function HalfHourClock({
           ))}
         </g>
       </svg>
-      <div className="absolute top-[38%] left-[4%] w-[41%] text-right">
+      <div className="absolute top-[38%] left-[4%] w-[41%] text-right large-text:static large-text:mt-4 large-text:w-auto large-text:text-left">
         <p
           role="timer"
           className={`text-[40px] leading-[44px] lg:text-[76px] lg:leading-[80px] ${DIGITS}`}
