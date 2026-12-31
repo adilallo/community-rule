@@ -43,6 +43,7 @@ describe("buildPublishPayload", () => {
         ...answers,
         serverDraftRevision: "2026-12-24T12:00:00.000Z",
         lastFinish: "1x2y3z",
+        startCounted: true,
         inviteAttempt: { emails: ["rosa@example.org"], newRule: true },
         failedInviteEmails: ["rosa@example.org"],
       }),

@@ -258,6 +258,7 @@ export type TemplateApplyIdentity = {
   inviteMessage?: string;
   previewSurfaceColor?: CreateFlowState["previewSurfaceColor"];
   serverDraftRevision?: string;
+  startCounted?: boolean;
   selectedCommunitySizeIds?: string[];
   selectedOrganizationTypeIds?: string[];
   selectedScaleIds?: string[];
@@ -282,6 +283,7 @@ export function communityAnswersFromState(
     inviteMessage: state.inviteMessage,
     previewSurfaceColor: state.previewSurfaceColor,
     serverDraftRevision: state.serverDraftRevision,
+    startCounted: state.startCounted,
     selectedCommunitySizeIds: state.selectedCommunitySizeIds,
     selectedOrganizationTypeIds: state.selectedOrganizationTypeIds,
     selectedScaleIds: state.selectedScaleIds,
@@ -355,6 +357,7 @@ export function buildAppliedTemplateCreateFlowState(args: {
   if (args.identity?.serverDraftRevision) {
     seeded.serverDraftRevision = args.identity.serverDraftRevision;
   }
+  if (args.identity?.startCounted) seeded.startCounted = true;
   if (args.identity?.selectedCommunitySizeIds?.length) {
     seeded.selectedCommunitySizeIds = args.identity.selectedCommunitySizeIds;
   }

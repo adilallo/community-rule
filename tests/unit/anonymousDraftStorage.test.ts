@@ -19,6 +19,7 @@ import {
   clearAnonymousCreateFlowStorage,
   clearTransferPendingFlag,
   isPendingTransfer,
+  markStoredDraftCounted,
   readAnonymousCreateFlowStateUntracked,
   resetAnonymousDraftWriteTracking,
   setInvitesPending,
@@ -351,5 +352,77 @@ describe("clearTransferPendingFlag", () => {
     expect(localStorage.getItem(CREATE_FLOW_ANONYMOUS_KEY)).toBe(
       '{"title":"Garden"}',
     );
+  });
+});
+
+describe("the mark of a counted Rule", () => {
+  const stored = () =>
+    JSON.parse(localStorage.getItem(CREATE_FLOW_ANONYMOUS_KEY) ?? "{}");
+  const store = (draft: object) =>
+    localStorage.setItem(CREATE_FLOW_ANONYMOUS_KEY, JSON.stringify(draft));
+
+  beforeEach(() => {
+    localStorage.clear();
+    resetAnonymousDraftWriteTracking();
+  });
+
+  it("is on every stored draft with an answer that a page reads", () => {
+    store({ title: "Garden" });
+    expect(readAnonymousCreateFlowStateUntracked()).toEqual({
+      title: "Garden",
+      startCounted: true,
+    });
+    expect(stored()).toEqual({ title: "Garden" });
+    store({ currentStep: "community-name" });
+    expect(readAnonymousCreateFlowStateUntracked()).toEqual({
+      currentStep: "community-name",
+    });
+  });
+
+  it("is not written before the draft has been counted", () => {
+    writeAnonymousCreateFlowState({ title: "G" });
+    writeAnonymousCreateFlowState({ title: "Garden" });
+    writeAnonymousCreateFlowState({ title: "Garden", currentStep: "review" });
+    expect(stored()).toEqual({ title: "Garden", currentStep: "review" });
+  });
+
+  it("stays when a page writes that has not heard of it", () => {
+    writeAnonymousCreateFlowState({ title: "G" });
+    expect(markStoredDraftCounted()).toBe("new");
+    writeAnonymousCreateFlowState({ title: "Garden" });
+    expect(stored()).toEqual({ title: "Garden", startCounted: true });
+    writeAnonymousCreateFlowState({
+      title: "Garden",
+      previewSurfaceColor: "hsl(12, 50%, 80%)",
+    });
+    expect(stored()).toMatchObject({ title: "Garden", startCounted: true });
+    expect(markStoredDraftCounted()).toBe("before");
+  });
+
+  it("is stored with the same answers too", () => {
+    writeAnonymousCreateFlowState({ title: "Garden" });
+    writeAnonymousCreateFlowState({ title: "Garden", startCounted: true });
+    expect(stored()).toEqual({ title: "Garden", startCounted: true });
+  });
+
+  it.each([
+    ["a draft put in its place", { title: "Mill Lane" }, { force: true }],
+    [
+      "the change of a finished Rule",
+      { title: "Mill Lane", editingPublishedRuleId: "rule-1" },
+      undefined,
+    ],
+  ])("does not go over to %s", (_what, next, options) => {
+    writeAnonymousCreateFlowState({ title: "Garden" });
+    markStoredDraftCounted();
+    writeAnonymousCreateFlowState(next, options);
+    expect(stored()).toEqual(next);
+  });
+
+  it("needs a new Rule with an answer", () => {
+    expect(markStoredDraftCounted()).toBe("none");
+    store({ title: "Garden", editingPublishedRuleId: "rule-1" });
+    expect(markStoredDraftCounted()).toBe("none");
+    expect(stored()).not.toHaveProperty("startCounted");
   });
 });
