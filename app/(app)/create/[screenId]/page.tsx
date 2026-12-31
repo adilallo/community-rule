@@ -26,9 +26,17 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   if (!isValidStep(raw)) {
     return NOT_FOUND_METADATA;
   }
-  return routeMetadata(createFlowStepPath(raw), {
-    title: messages.metadata.create.title,
-  });
+  const { title } = messages.metadata.create;
+  if (raw === "completed") {
+    // The page writes its own title: only the browser knows which Rule it is.
+    // A second one here arrives later and would replace it in the tab.
+    return routeMetadata(createFlowStepPath(raw), {
+      title: null,
+      openGraph: { title },
+      twitter: { title },
+    });
+  }
+  return routeMetadata(createFlowStepPath(raw), { title });
 }
 
 export default async function CreateFlowScreenPage({ params }: PageProps) {

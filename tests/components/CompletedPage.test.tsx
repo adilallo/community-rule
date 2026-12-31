@@ -127,15 +127,15 @@ describe("CompletedScreen", () => {
     expect(testRouter.replace).not.toHaveBeenCalled();
   });
 
-  it("names the tab after the Rule, and gives the page's title back on leaving", async () => {
-    document.title = "Create rule — CommunityRule";
+  it("names the tab after the Rule, and lets go of it on leaving", async () => {
     storeRule();
     const { unmount } = render(<CompletedScreen />);
     expect(document.title).toBe(
       "Fixture Community Rule’s Rule — CommunityRule",
     );
+    expect(document.querySelectorAll("title")).toHaveLength(1);
     unmount();
-    expect(document.title).toBe("Create rule — CommunityRule");
+    expect(document.querySelectorAll("title")).toHaveLength(0);
   });
 
   it("says in the tab that there is no finished Rule", async () => {

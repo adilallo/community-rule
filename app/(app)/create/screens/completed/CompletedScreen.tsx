@@ -131,7 +131,7 @@ export function CompletedScreen() {
     ? completed.noRuleTitle
     : headerTitle
       ? `${communityPossessive(headerTitle)} Rule`
-      : null;
+      : messages.metadata.create.title;
 
   const hasLeftRef = useHasLeft();
   const [recordOpen, setRecordOpen] = useState(false);
@@ -315,10 +315,8 @@ export function CompletedScreen() {
 
   return (
     <>
-      {/* Only the browser knows which Rule this is. React takes the title away on leaving. */}
-      {tabTitle ? (
-        <title>{messages.metadata.titleTemplate.replace("%s", tabTitle)}</title>
-      ) : null}
+      {/* The route sends no title, so there must always be one here. */}
+      <title>{messages.metadata.titleTemplate.replace("%s", tabTitle)}</title>
       <div
         className="section-tint flex w-full flex-1 flex-col tall:lg:h-full tall:lg:min-h-0 tall:lg:overflow-hidden"
         style={{ "--section-surface": surface } as CSSProperties}
