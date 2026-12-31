@@ -105,7 +105,6 @@ describe("pages that search must not list", () => {
       createStep: await createStepMetadata({
         params: Promise.resolve({ screenId: "nope" }),
       }),
-      template: await templateReviewMetadata({ children: null, ...missing }),
       monitor: await monitorMetadata(),
       ruleCounts: await ruleCountsMetadata(),
       weeklyCounts: await weeklyCountsMetadata(),
@@ -115,6 +114,13 @@ describe("pages that search must not list", () => {
     for (const [name, page] of Object.entries(pages)) {
       expect(page, name).toEqual(NOT_FOUND_METADATA);
     }
+  });
+
+  it("says noindex itself on a missing template, where Next adds none", async () => {
+    getRuleTemplateBySlugMock.mockResolvedValue(null);
+    expect(
+      await templateReviewMetadata({ children: null, ...missing }),
+    ).toEqual({ ...NOT_FOUND_METADATA, robots: { index: false } });
   });
 
   it("does not call a page missing when the lookup failed", async () => {

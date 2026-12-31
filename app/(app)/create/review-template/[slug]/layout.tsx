@@ -20,7 +20,10 @@ export async function generateMetadata({
   const slug = decodeURIComponent(raw);
   const row = await getRuleTemplateBySlug(slug);
   const document = templateReviewDocument(slug, row);
-  if (!row || !document) return NOT_FOUND_METADATA;
+  if (!row || !document) {
+    // The page does not call `notFound()`, so Next adds no noindex here.
+    return { ...NOT_FOUND_METADATA, robots: { index: false } };
+  }
 
   const title = `${document.title} template`;
   const description =

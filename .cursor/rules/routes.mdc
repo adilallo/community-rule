@@ -53,6 +53,10 @@ the folder next to `(marketing)/`.
 - A page with nothing behind its address calls `notFound()` **and** returns
   `NOT_FOUND_METADATA` (`lib/siteMetadata.ts`) from `generateMetadata`. Without
   the second, the tab keeps the page's own title.
+- Under a `loading.tsx` a page shows `ShowMissingPage`
+  (`create/context/MissingPageContext.tsx`) instead, and its metadata adds
+  `robots: { index: false }`. The answer has started by then, and `notFound()`
+  would put noindex on the page twice.
 - `not-found.tsx` exports the same `metadata`. Where no layout draws the
   header, it renders `app/_components/NotFoundPage.tsx`.
 - Every `error.tsx` shows `SiteError`. Where no layout draws the header, it

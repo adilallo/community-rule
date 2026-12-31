@@ -1,6 +1,8 @@
-import { notFound } from "next/navigation";
 import { getRuleTemplateBySlug } from "../../../../../lib/server/ruleTemplates";
+import NotFoundPage from "../../../../_components/NotFoundPage";
+import { ShowMissingPage } from "../../context/MissingPageContext";
 import { TemplateReviewScreen } from "../../screens/review/TemplateReviewScreen";
+import { TemplateReviewSkeleton } from "../../screens/review/TemplateReviewSkeleton";
 
 interface PageProps {
   params: Promise<{ slug: string }>;
@@ -9,6 +11,12 @@ interface PageProps {
 export default async function ReviewTemplatePage({ params }: PageProps) {
   const { slug } = await params;
   const template = await getRuleTemplateBySlug(decodeURIComponent(slug));
-  if (!template) notFound();
+  if (!template) {
+    return (
+      <ShowMissingPage page={<NotFoundPage />}>
+        <TemplateReviewSkeleton />
+      </ShowMissingPage>
+    );
+  }
   return <TemplateReviewScreen template={template} />;
 }
