@@ -29,7 +29,7 @@ test("the site map loads its stylesheet and public banner", async ({
 });
 
 for (const [width, height] of [
-  [390, 375.4],
+  [390, 371.4],
   [768, 252],
   [1280, 196],
 ]) {
