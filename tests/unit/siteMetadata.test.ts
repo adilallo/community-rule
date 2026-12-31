@@ -13,7 +13,6 @@ import {
   robotsForPublishedRule,
   routeMetadata,
   sitemapUrl,
-  templatesShareImages,
   websiteJsonLd,
 } from "../../lib/siteMetadata";
 
@@ -76,14 +75,7 @@ describe("routeMetadata", () => {
     expect(meta.openGraph?.url).toBe("/learn");
   });
 
-  it("lets templates and articles replace the default share image", () => {
-    const templates = templatesShareImages();
-    const templateMeta = routeMetadata("/templates", {
-      openGraph: { images: templates },
-    });
-    expect(templateMeta.openGraph?.images).toEqual(templates);
-    expect(templateMeta.twitter?.images).toEqual([templates[0]?.url]);
-
+  it("lets an article replace the default share image", () => {
     const article = articleShareImages(
       "how-chaos-concentrates-control",
       "How Chaos Concentrates Control",

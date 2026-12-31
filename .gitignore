@@ -59,9 +59,8 @@ npm-cache/
 # Workshop facilitator portraits
 !public/assets/marketing/workshops/*.png
 
-# Open Graph 1200×630 share images (`npm run generate:og-images`)
+# Open Graph 1200×630 share images (the articles' own come from `npm run generate:og-images`)
 !public/assets/marketing/og-image.png
-!public/assets/marketing/og-image-templates.png
 !public/content/blog/*-og.png
 
 # Visual regression snapshots (allow these)

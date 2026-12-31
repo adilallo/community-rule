@@ -152,15 +152,6 @@ export function defaultShareImages(): ShareImage[] {
   ];
 }
 
-export function templatesShareImages(): ShareImage[] {
-  return [
-    shareImage(
-      getAssetPath(ASSETS.OG_IMAGE_TEMPLATES),
-      metadataMessages.shareImage.templatesAlt,
-    ),
-  ];
-}
-
 export function articleShareImages(
   slug: string,
   alt: string,
