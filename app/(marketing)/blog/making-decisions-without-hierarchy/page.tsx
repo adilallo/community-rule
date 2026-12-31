@@ -807,7 +807,7 @@ export default function RolesYesBossesNo() {
       </ZineGrid>
       <ZineGrid className="mt-12 md:mt-16">
         <h3 className="font-bold lg:col-span-full">Signals for the thread.</h3>
-        <ul className="mt-2 grid grid-cols-2 gap-y-8 text-[16px] leading-[20px] max-lg:text-wrap md:mt-3 md:grid-cols-3 md:gap-y-12 md:text-[18px] md:leading-[24px] lg:col-span-full">
+        <ul className="mt-2 grid grid-cols-2 gap-y-8 text-[16px] leading-[20px] max-lg:text-wrap max-[375px]:large-text:grid-cols-1 md:mt-3 md:grid-cols-3 md:gap-y-12 md:text-[18px] md:leading-[24px] lg:col-span-full">
           {SIGNALS.map(({ art, alt, name, rest }) => (
             <li key={art}>
               <ZineArt
