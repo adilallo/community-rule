@@ -6,6 +6,8 @@ import {
   type Page,
   type Request,
 } from "@playwright/test";
+import coreValues from "../../messages/en/create/customRule/coreValues.json";
+import footer from "../../messages/en/create/footer.json";
 import topNav from "../../messages/en/create/topNav.json";
 import loginCopy from "../../messages/en/pages/login.json";
 import profile from "../../messages/en/pages/profile.json";
@@ -28,6 +30,7 @@ const ADDRESS = "**/api/create-flow/started";
 const GARDEN = "Fern Street Garden";
 const TENANTS = "Mill Lane Tenants";
 const CLUB = "River Repair Club";
+const VALUE = "Tool care";
 const NAME_STEP = "/create/community-name";
 /** Longer than a tab keeps the others waiting after it counted. */
 const SETTLED_MS = 1500;
@@ -157,7 +160,7 @@ test("the first answer counts, and no answer, reload or step back after it", asy
   expect(headers).not.toHaveProperty("cookie");
   expect(headers).not.toHaveProperty("referer");
 
-  await button(page, "Continue").click();
+  await button(page, footer.confirmName).click();
   await expect(page).not.toHaveURL(new RegExp(`${NAME_STEP}$`));
   await page.goBack();
   await expect(nameBox(page)).toHaveValue(GARDEN);
@@ -247,9 +250,21 @@ test("a template counts at the first answer about the community", async ({
   await name.press("Enter");
   await expect(page).toHaveURL(/\/create\/core-values/);
   await starts.expectTotal(1);
-  await page.reload({ waitUntil: "networkidle" });
-  await openNameStep(page, GARDEN);
-  await writeName(page, TENANTS);
+
+  await page.reload();
+  await settle(page);
+  await button(page, coreValues.tools.write).click();
+  await page.keyboard.type(VALUE);
+  await page.keyboard.press("Enter");
+  await button(page, coreValues.detailModal.addToRule).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.reload();
+  await settle(page);
+  await expect(button(page, VALUE)).toBeVisible();
+  expect(await browserDraft(page)).toMatchObject({
+    title: GARDEN,
+    startCounted: true,
+  });
   await starts.expectTotal(1);
 });
 

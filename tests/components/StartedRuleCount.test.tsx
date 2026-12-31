@@ -31,7 +31,7 @@ const DRAFT: CreateFlowState = { title: "Fern Street" };
 
 let flow: CreateFlowContextValue;
 function Probe() {
-  // eslint-disable-next-line react-hooks/globals -- the test acts as the page
+  // eslint-disable-next-line react-hooks/globals, react-compiler/react-compiler -- the test acts as the page
   flow = useCreateFlow();
   return null;
 }
