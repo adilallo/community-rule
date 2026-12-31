@@ -40,7 +40,7 @@ function LoweredFee({
           </span>
           {help ? (
             <span
-              className={`-mr-[4.834em] block text-right text-[length:1.2em] leading-[1.3] md:-mr-[4.87em] md:text-[length:1.15em] ${BLUE} ${lowered ? "" : "invisible"}`}
+              className={`-mr-[4.834em] block text-right text-[length:1.2em] leading-[1.3] md:-mr-[4.87em] md:text-[length:1.15em] large-text:mr-0 ${BLUE} ${lowered ? "" : "invisible"}`}
             >
               {help}
             </span>
@@ -72,7 +72,7 @@ export function LoweredReceipt({
 
   return (
     <>
-      <table className="mt-3 max-lg:text-wrap">
+      <table className="mt-3 max-lg:text-wrap large-text:block large-text:[&_:is(thead,tbody,tr,td,th)]:block">
         <caption className="sr-only">
           {caption
             .replace("{without}", totals.without)
@@ -84,11 +84,14 @@ export function LoweredReceipt({
         </colgroup>
         <thead>
           <PrintedRow character="-" />
-          <tr className="max-md:text-[length:min(1em,calc((100cqw-48px)/21))]">
-            <th scope="col" className="whitespace-nowrap">
+          <tr className="max-md:text-[length:min(1em,calc((100cqw-48px)/21))] max-md:large-text:text-[1em]">
+            <th
+              scope="col"
+              className="whitespace-nowrap large-text:whitespace-normal"
+            >
               <span className="flex gap-[0.6em]">
                 EXIT FEES WITH A GROUP
-                <span className="-mr-[0.8em] max-[375px]:-mr-[2.4em] flex min-w-0 flex-1">
+                <span className="-mr-[0.8em] max-[375px]:-mr-[2.4em] flex min-w-0 flex-1 large-text:hidden">
                   <Printed character="." />
                 </span>
               </span>
@@ -143,10 +146,13 @@ export function LoweredReceipt({
           )}
           <PrintedRow character="-" />
           <tr>
-            <th scope="row" className="whitespace-nowrap">
+            <th
+              scope="row"
+              className="whitespace-nowrap large-text:whitespace-normal"
+            >
               <span className="flex gap-[0.6em]">
                 TOTAL WITHOUT A GROUP
-                <span className="-mr-[0.8em] flex min-w-0 flex-1">
+                <span className="-mr-[0.8em] flex min-w-0 flex-1 large-text:hidden">
                   <Printed character="." />
                 </span>
               </span>
@@ -158,13 +164,13 @@ export function LoweredReceipt({
           <tr className="align-top">
             <th
               scope="row"
-              className="pt-[9px]! font-bold! whitespace-nowrap md:pt-[41px]! lg:pt-[50px]!"
+              className="pt-[9px]! font-bold! whitespace-nowrap md:pt-[41px]! lg:pt-[50px]! large-text:whitespace-normal"
             >
               TOTAL WITH A GROUP
             </th>
-            <td className="pt-[38px]! md:pt-[26px]! lg:pt-[30px]!">
+            <td className="pt-[38px]! md:pt-[26px]! lg:pt-[30px]! large-text:pb-6!">
               <span
-                className={`flex justify-end pr-[calc(5.5px+0.45em)] text-[length:min(10.6cqw,42px)] leading-[1.1] md:pr-[38px] md:text-[60px] lg:pr-11 lg:text-[72px] ${BLUE}`}
+                className={`flex justify-end pr-[calc(5.5px+0.45em)] text-[length:min(10.6cqw,42px)] leading-[1.1] md:pr-[38px] md:text-[60px] lg:pr-11 lg:text-[72px] max-md:large-text:text-[length:min(8cqw,42px)] ${BLUE}`}
               >
                 <span className="relative shrink-0">
                   {totals.with}

@@ -16,7 +16,7 @@ import {
   type AddedFee,
 } from "./receipt";
 
-const INPUT = `h-[42px] w-full min-w-0 rounded-none border-b-2 border-current bg-transparent text-[16px] [color-scheme:light] caret-current md:h-9 md:text-[1em] lg:h-[1.7em] ${FOCUS}`;
+const INPUT = `h-[42px] w-full min-w-0 rounded-none border-b-2 border-current bg-transparent text-[16px] [color-scheme:light] caret-current md:h-9 md:text-[1em] lg:h-[1.7em] large-text:h-auto ${FOCUS}`;
 const AMOUNT = `text-right not-focus:not-hover:min-[375px]:max-md:border-transparent not-focus:not-hover:lg:border-transparent ${INPUT}`;
 const ROW =
   "flex min-h-11 items-center gap-[0.6em] md:min-h-[38px] lg:min-h-[1.79em]";
@@ -57,7 +57,7 @@ function Dotted({ htmlFor, children }: { htmlFor: string; children: string }) {
       <span className="min-w-0 leading-5 max-md:pb-1.5 md:leading-[1.35]">
         {children}
       </span>
-      <span className="flex min-w-0 flex-1 max-md:pb-1.5">
+      <span className="flex min-w-0 flex-1 max-md:pb-1.5 max-md:large-text:hidden">
         <Printed character="." />
       </span>
     </label>
@@ -73,18 +73,21 @@ export function FeeReceipt() {
 
   return (
     <>
-      <table className="mt-[14.4px] max-lg:text-wrap md:mt-[0.8em] lg:mt-[18px]">
+      <table className="mt-[14.4px] max-lg:text-wrap md:mt-[0.8em] lg:mt-[18px] max-md:large-text:block max-md:large-text:[&_:is(thead,tbody,tr,td,th)]:block">
         <colgroup>
           <col />
           <col className="w-[5.6em] md:w-[7.2em] lg:w-[7.1em]" />
         </colgroup>
         <thead>
           <PrintedRow character="-" />
-          <tr className="max-md:text-[length:min(1em,calc((100cqw-48px)/21.6))]">
-            <th scope="col" className="whitespace-nowrap">
+          <tr className="max-md:text-[length:min(1em,calc((100cqw-48px)/21.6))] max-md:large-text:text-[1em]">
+            <th
+              scope="col"
+              className="whitespace-nowrap large-text:whitespace-normal"
+            >
               <span className="flex gap-[0.6em]">
                 EXIT FEES WITHOUT A GROUP
-                <span className="-mr-[2.2em] flex min-w-0 flex-1 md:-mr-[2.5em]">
+                <span className="-mr-[2.2em] flex min-w-0 flex-1 md:-mr-[2.5em] large-text:hidden">
                   <Printed character="." />
                 </span>
               </span>
@@ -165,7 +168,7 @@ export function FeeReceipt() {
               headers="total"
               // A longer number gets smaller, so that it stays on the paper.
               style={{ "--ch": Math.max(7, without.length) } as CSSProperties}
-              className="pt-[7px]! text-[length:calc((100cqw-48px)/(var(--ch)*0.603))] leading-[calc((100cqw-48px)/4.908)] font-bold text-[#4f92c7] md:pt-[15.4px]! md:text-[length:calc((100cqw-136px)/(var(--ch)*0.603))] md:leading-[calc((100cqw-136px)/4.908)] lg:pt-3.5! lg:text-[length:calc(139.8*var(--px)*7/var(--ch))] lg:leading-[calc(120.2*var(--px))]"
+              className="pt-[7px]! text-[length:calc((100cqw-48px)/(var(--ch)*0.603))] leading-[calc((100cqw-48px)/4.908)] font-bold text-[#4f92c7] md:pt-[15.4px]! md:text-[length:calc((100cqw-136px)/(var(--ch)*0.603))] md:leading-[calc((100cqw-136px)/4.908)] lg:pt-3.5! lg:text-[length:calc(139.8*var(--px)*7/var(--ch))] lg:leading-[calc(120.2*var(--px))] max-md:large-text:text-[length:calc((100cqw-48px)/(var(--ch)*1.206))] md:max-lg:large-text:text-[length:calc((100cqw-136px)/(var(--ch)*1.206))] lg:large-text:text-[length:calc(110*var(--px)*7/var(--ch))] large-text:leading-none"
             >
               {without}
             </td>
