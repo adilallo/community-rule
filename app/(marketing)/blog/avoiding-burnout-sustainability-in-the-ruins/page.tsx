@@ -885,7 +885,7 @@ export default function NobodyIsTheGroup() {
             <li key={question} className="flex">
               <span
                 aria-hidden="true"
-                className={`w-9 shrink-0 text-[28px] leading-[24.1px] tracking-[-0.035em] lg:text-[36px] lg:leading-[25.2px] ${DISPLAY}`}
+                className={`w-9 shrink-0 text-[28px] leading-[24.1px] tracking-[-0.035em] lg:text-[36px] lg:leading-[25.2px] lg:large-text:w-12 ${DISPLAY}`}
               >
                 {index + 1}
               </span>
@@ -918,7 +918,10 @@ export default function NobodyIsTheGroup() {
           <p>The Denver story is our own account of a group we know.</p>
         </div>
         <div>
-          <AlsoInAnthology number="006" headingClassName={HEAD} />
+          <AlsoInAnthology
+            number="006"
+            headingClassName={`${HEAD} large-text:text-[min(5.2cqw,24px)]`}
+          />
         </div>
         <div>
           <h3 className={HEAD}>Colophon.</h3>

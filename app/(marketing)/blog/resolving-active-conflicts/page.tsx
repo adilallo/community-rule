@@ -263,7 +263,7 @@ export default function TheSmallestRoom() {
             long two people who signed up to feed their neighbors or to run
             their workplace together can barely be in the same room.
           </p>
-          <p>
+          <p className="large-text:hyphens-auto">
             When things get tense people want a resolution, an end to the
             conflict. A misunderstanding can end. If the food order went in late
             because an email bounced, finding the email clears it up. A conflict
@@ -988,7 +988,7 @@ export default function TheSmallestRoom() {
           <p>Settle these at the next meeting while nobody is in a conflict.</p>
           <CardQuestions
             questions={QUESTIONS}
-            numberClassName={`w-11 shrink-0 text-[40px] leading-none tracking-[-0.044em] italic large-text:w-9 large-text:text-[30px] ${DIGITS}`}
+            numberClassName={`w-11 shrink-0 text-[40px] leading-none tracking-[-0.044em] italic large-text:mr-2 large-text:w-auto large-text:text-[30px] ${DIGITS}`}
             card="the-order"
             saveLabel="Save on this device"
             printLabel="Print the card"
@@ -1084,7 +1084,7 @@ export default function TheSmallestRoom() {
             <div>
               <AlsoInAnthology
                 number="005"
-                headingClassName={HEAD}
+                headingClassName={`${HEAD} large-text:text-[min(5.2cqw,20px)]`}
                 numberClassName={`text-[0.91em] ${DIGITS}`}
               />
               <p className="mt-1">
