@@ -293,6 +293,20 @@ E2E_SERVER_LOG="${fixture:?Set the private directory}/server.log" \
   npm run e2e -- tests/e2e/login-link-room.spec.ts --project=chromium --workers=2
 ```
 
+**Rules started** (`tests/e2e/started-rules.spec.ts`) counts the requests that
+leave the browser, on any server. Its cases with an account skip without the
+server log. To compare each case with the weekly total in the database, start
+the server with `WEEKLY_COUNTS_START` in the past, such as
+`2026-01-05T00:00:00-07:00`, and run this file by itself with one worker.
+
+```bash
+TEST_DATABASE_URL="${FIXTURE_DB:?Set the same disposable database}" \
+  WEEKLY_COUNTS_START=2026-01-05T00:00:00-07:00 \
+  E2E_SERVER_LOG="${fixture:?Set the private directory}/server.log" \
+  BASE_URL=http://127.0.0.1:3140 \
+  npm run e2e -- tests/e2e/started-rules.spec.ts --project=chromium --workers=1
+```
+
 Stop the server with Ctrl+C. Delete the private directory including the
 secret, log and uploads, and dispose of the test database. Never share or
 commit these files.
