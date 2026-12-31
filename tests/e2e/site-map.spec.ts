@@ -28,6 +28,21 @@ test("the site map loads its stylesheet and public banner", async ({
   ).toBeGreaterThan(0);
 });
 
+for (const [width, height] of [
+  [390, 375.4],
+  [768, 252],
+  [1280, 196],
+]) {
+  test(`the site map's banner is ${height} high at ${width}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto("/site-map");
+    const banner = await page.locator("main header").boundingBox();
+    expect(banner!.height).toBeCloseTo(height, 0);
+  });
+}
+
 for (const width of [390, 1280]) {
   const state = pressEnabled
     ? "opens /press"
