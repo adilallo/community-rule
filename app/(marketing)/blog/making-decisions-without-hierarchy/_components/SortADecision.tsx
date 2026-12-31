@@ -130,7 +130,7 @@ export default function SortADecision({
 
   return (
     <ZineGrid className={className}>
-      <ul className="flex flex-col gap-7 md:max-lg:mb-10 lg:col-span-5 lg:self-center lg:pr-6">
+      <ul className="flex flex-col gap-7 md:max-lg:mb-10 lg:col-span-5 lg:self-center lg:pr-6 lg:large-text:col-span-full lg:large-text:pr-0">
         {ways.map(({ name, file, text }, way) => (
           <li key={file} className={`flex gap-4 md:gap-6 ${dim(way)}`}>
             <ZineArt
@@ -148,13 +148,19 @@ export default function SortADecision({
       <div
         role="group"
         aria-label={alt}
-        className={`@container max-md:mt-10 lg:col-span-7 ${SCALE}`}
+        className={`@container max-md:mt-10 lg:col-span-7 lg:large-text:col-span-full lg:large-text:mt-10 ${SCALE}`}
       >
-        <div className={`relative grid grid-cols-[2fr_3fr] ${ROWS}`}>
+        {/* Only the questions stay with larger text: the names are in the list. */}
+        <div
+          className={`relative grid grid-cols-[2fr_3fr] large-text:flex large-text:flex-col large-text:gap-2 ${ROWS}`}
+        >
           {ways.map(({ file, lines }, way) => {
             const { cell, mark, sizes } = CELLS[way];
             return (
-              <div key={file} className={`relative ${cell} ${dim(way)}`}>
+              <div
+                key={file}
+                className={`relative large-text:hidden ${cell} ${dim(way)}`}
+              >
                 <ZineArt
                   name={`001-sort-${file}`}
                   alt=""
@@ -179,13 +185,13 @@ export default function SortADecision({
               </div>
             );
           })}
-          <div className="pointer-events-none col-span-2 col-start-1 row-start-2 row-end-7 border-[1.5px] border-black" />
-          <div className="pointer-events-none col-start-2 row-start-2 row-end-7 border-l-[1.5px] border-black" />
+          <div className="pointer-events-none col-span-2 col-start-1 row-start-2 row-end-7 border-[1.5px] border-black large-text:hidden" />
+          <div className="pointer-events-none col-start-2 row-start-2 row-end-7 border-l-[1.5px] border-black large-text:hidden" />
           <svg
             aria-hidden="true"
             viewBox="0 0 1 48"
             preserveAspectRatio="none"
-            className="col-span-2 col-start-1 row-start-4 h-12 w-full overflow-visible"
+            className="col-span-2 col-start-1 row-start-4 h-12 w-full overflow-visible large-text:hidden"
           >
             <path
               d="M0 0H1M0 12H1M0 24H1M0 36H1M0 48H1"
@@ -204,7 +210,7 @@ export default function SortADecision({
               {answers[question].map((words, index) => (
                 <label
                   key={words}
-                  className={`relative flex min-h-11 cursor-pointer items-center gap-[7px] text-xs leading-4 min-[375px]:text-[13px] md:gap-2.5 md:text-[17px] md:leading-6 ${ANSWERS[question][index]}`}
+                  className={`relative flex min-h-11 cursor-pointer items-center gap-[7px] text-xs leading-4 min-[375px]:text-[13px] md:gap-2.5 md:text-[17px] md:leading-6 large-text:pl-0 ${ANSWERS[question][index]}`}
                 >
                   <input
                     ref={question === "undo" && index === 0 ? first : null}

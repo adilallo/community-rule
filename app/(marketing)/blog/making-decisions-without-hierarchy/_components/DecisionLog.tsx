@@ -58,16 +58,16 @@ export default function DecisionLog({
           <li
             key={row}
             // A phone shows one empty card, but never hides one that was written in.
-            className={`grid grid-cols-2 gap-x-4 border-b-2 border-black py-2.5 text-[17px] leading-6 md:grid-cols-[minmax(0,117fr)_minmax(0,279fr)_minmax(0,279fr)_minmax(0,175fr)_minmax(0,175fr)_minmax(0,128fr)] md:gap-x-0 md:border-b md:py-0 md:text-[18px] ${row < filled ? "" : "max-md:hidden"}`}
+            className={`grid grid-cols-2 gap-x-4 border-b-2 border-black py-2.5 text-[17px] leading-6 md:grid-cols-[minmax(0,117fr)_minmax(0,279fr)_minmax(0,279fr)_minmax(0,175fr)_minmax(0,175fr)_minmax(0,128fr)] md:gap-x-0 md:border-b md:py-0 md:text-[18px] md:large-text:grid-cols-1 md:large-text:border-b-2 md:large-text:py-2.5 ${row < filled ? "" : "max-md:hidden"}`}
           >
             {columns.map((column, index) => (
               <div
                 key={column}
-                className={`flex flex-col border-black max-md:pb-1 md:not-first:border-l ${CARD[index]}`}
+                className={`flex flex-col border-black max-md:pb-1 md:not-first:border-l large-text:border-l-0! ${CARD[index]}`}
               >
                 <label
                   htmlFor={`log-${row}-${index}`}
-                  className={`text-[13px] leading-[18px] md:text-[14px] ${
+                  className={`text-[13px] leading-[18px] md:text-[14px] md:large-text:block md:large-text:border-b-0 md:large-text:p-0 ${
                     row
                       ? "md:hidden"
                       : `md:border-b-2 md:border-black md:pb-2 ${index ? "md:pl-2.5" : ""}`
@@ -82,8 +82,8 @@ export default function DecisionLog({
                   label={t("cell")
                     .replace("{column}", column)
                     .replace("{line}", String(row + 1))}
-                  className="min-h-9 grow border-black max-md:border-b md:min-h-14"
-                  textClassName={`py-1 md:pt-3.5 md:pr-2.5 md:pb-1.5 ${index ? "md:pl-2.5" : ""}`}
+                  className="min-h-9 grow border-black max-md:border-b md:min-h-14 md:large-text:min-h-9 md:large-text:border-b"
+                  textClassName={`py-1 md:pt-3.5 md:pr-2.5 md:pb-1.5 md:large-text:px-0 md:large-text:py-1 ${index ? "md:pl-2.5" : ""}`}
                 />
               </div>
             ))}
