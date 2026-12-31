@@ -13,7 +13,7 @@ export const metadata = zineMetadata("002");
 
 const GOUDY = "font-[family-name:var(--font-sorts-mill-goudy)] font-normal";
 // `--k` is the size that fills the column of the 390 and of the 1280 frame.
-const H2 = `scroll-mt-8 whitespace-nowrap text-[length:min(84px,calc(var(--k)*(100cqw-40px)/350))] leading-[0.88] tracking-[-0.045em] md:text-[84px] lg:text-[length:calc(var(--k)*var(--px))] large-text:text-[length:min(72px,calc(var(--k)*(100cqw-40px)/740))] large-text:whitespace-normal lg:large-text:col-span-full lg:large-text:text-[length:calc(72*var(--px))] ${GOUDY}`;
+const H2 = `scroll-mt-8 whitespace-nowrap text-[length:min(84px,calc(var(--k)*(100cqw-40px)/350))] leading-[0.88] tracking-[-0.045em] md:text-[84px] lg:text-[length:calc(var(--k)*var(--px))] large-text:text-[length:min(72px,calc(var(--k)*(100cqw-40px)/740))] large-text:whitespace-normal lg:large-text:col-span-full lg:large-text:text-[length:calc(66*var(--px))] ${GOUDY}`;
 const NARROW = "md:max-lg:max-w-[34em]";
 const HANGING =
   "max-[375px]:pl-[18px] max-[375px]:-indent-[18px] md:max-lg:pl-[18px] md:max-lg:-indent-[18px]";
@@ -114,7 +114,7 @@ function Checklist({ start, lines }: { start: number; lines: ReactNode[] }) {
       {lines.map((line, index) => (
         <li
           key={index}
-          className="grid grid-cols-[40px_34px_minmax(0,1fr)_108px] border-t border-current pt-4 pb-[18px] max-md:large-text:grid-cols-[40px_minmax(0,1fr)] lg:grid-cols-[62px_56px_minmax(0,1fr)_272px_108px] lg:pt-[22px] lg:pb-6"
+          className="grid grid-cols-[40px_34px_minmax(0,1fr)_108px] border-t border-current pt-4 pb-[18px] max-md:large-text:grid-cols-[40px_minmax(0,1fr)] md:max-lg:large-text:grid-cols-[40px_56px_minmax(0,1fr)_108px] lg:grid-cols-[62px_56px_minmax(0,1fr)_272px_108px] lg:pt-[22px] lg:pb-6"
         >
           <label className="contents *:cursor-pointer">
             <KeptBox
@@ -164,7 +164,7 @@ export default function WhoHoldsTheKeys() {
           first
         />
         <h1
-          className={`absolute top-[calc(206*var(--u))] left-[calc(40*var(--u))] text-[length:calc(66.5*var(--u))] max-[375px]:text-[length:calc(52*var(--u))] md:text-[length:calc(148.7*var(--u))] leading-[0.88] tracking-[-0.045em] lg:top-[calc(248*var(--u))] lg:left-[calc(104*var(--u))] lg:text-[length:calc(147.8*var(--u))] large-text:text-[length:calc(45*var(--u))] md:large-text:text-[length:calc(74*var(--u))] ${GOUDY}`}
+          className={`absolute top-[calc(206*var(--u))] left-[calc(40*var(--u))] text-[length:calc(66.5*var(--u))] max-[375px]:text-[length:calc(52*var(--u))] md:text-[length:calc(148.7*var(--u))] leading-[0.88] tracking-[-0.045em] lg:top-[calc(248*var(--u))] lg:left-[calc(104*var(--u))] lg:text-[length:calc(147.8*var(--u))] large-text:text-[length:calc(45*var(--u))] max-[375px]:large-text:text-[length:calc(40*var(--u))] md:large-text:text-[length:calc(74*var(--u))] ${GOUDY}`}
         >
           Who Holds <br />
           the <em>Keys</em>
