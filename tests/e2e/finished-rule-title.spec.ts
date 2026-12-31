@@ -89,8 +89,7 @@ test("the tab names the Rule after Finish, a reload, Back and Forward, and lets 
 
   await page
     .getByRole("banner")
-    .getByRole("link", { name: "Learn", exact: true })
-    .first()
+    .getByRole("link", { name: /learn page/i })
     .click();
   await expect(page).toHaveURL(/\/learn$/);
   expect(await settledTitle(page)).toBe(withSiteName(metadata.learn.title));
