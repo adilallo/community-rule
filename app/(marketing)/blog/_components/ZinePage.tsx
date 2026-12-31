@@ -53,15 +53,24 @@ export default async function ZinePage({
         }
       >
         {canPrint && <PrintZine number={number} />}
-        {/* `--px` is one pixel of the zine's frame, so its lettering shrinks
-            with a page narrower than the frame. Safari keeps the height of an
-            `auto` row when a narrower window gives a written answer more lines,
-            and the answer then lies on the next one. */}
-        <article
-          className={`@container relative w-full overflow-x-clip [&_:has(textarea)]:auto-rows-max [--px:min(1px,calc(100cqw/390))] lg:[--px:min(1px,calc(100cqw/1280))] ${className}`}
-        >
-          {children}
-        </article>
+        {/* 20em wide at every width, and narrower once a reader enlarges only the
+            text: the `large-text` variant in `tailwind.css` asks for that. */}
+        <div className="@container">
+          <div className="@container/text text-[5cqw]">
+            {/* `--px` is one pixel of the zine's frame, so its lettering shrinks
+                with a page narrower than the frame. Safari keeps the height of an
+                `auto` row when a narrower window gives a written answer more lines,
+                and the answer then lies on the next one. A zine with rules for
+                larger text also sets `large-text:[--spacing:4px]`: Firefox enlarges
+                `rem` margins with the text, which would take a phone's words the
+                room. */}
+            <article
+              className={`@container relative w-full overflow-x-clip [&_:has(textarea)]:auto-rows-max [--px:min(1px,calc(100cqw/390))] lg:[--px:min(1px,calc(100cqw/1280))] ${className}`}
+            >
+              {children}
+            </article>
+          </div>
+        </div>
         {canPrint && <PrintZine number={number} end />}
         <WriteItDown
           palette="inverse"

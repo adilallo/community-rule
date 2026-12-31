@@ -18,12 +18,14 @@ const TEXT = "flex flex-col gap-[1.1em] [&_h3+*]:mt-0.5";
 const CAPTION = "text-[17px] leading-[1.4]";
 const QUOTE =
   "text-[22px] leading-[1.3] tracking-[-0.01em] max-lg:text-balance md:text-[30px]";
-const COUNT = `text-[43.7px] leading-10 tracking-[-0.044em] italic md:text-[52.8px] md:leading-[50px] ${DIGITS}`;
+const COUNT = `text-[43.7px] leading-10 tracking-[-0.044em] italic md:text-[52.8px] md:leading-[50px] large-text:text-[30px] large-text:leading-none ${DIGITS}`;
 // The paper runs on to the edge of the window.
 const STRIP =
   "relative before:absolute before:inset-y-0 before:-z-10 before:w-screen before:bg-[#e2efff]";
 const TO_LEFT = `${STRIP} before:right-0`;
 const TO_RIGHT = `${STRIP} before:left-0`;
+// Only for `large-text`, where the words leave the drawings.
+const INDENT = "large-text:mx-5 md:large-text:mx-8 lg2:large-text:mx-16";
 const LINK =
   "underline decoration-1 underline-offset-[0.2em] focus-visible:outline-2 focus-visible:outline-current";
 
@@ -36,7 +38,7 @@ function Pen({
   children: ReactNode;
 }) {
   return (
-    <span className="relative inline-block min-[380px]:whitespace-nowrap">
+    <span className="relative inline-block min-[380px]:whitespace-nowrap large-text:whitespace-normal">
       {children}
       <svg
         viewBox="0 0 100 10"
@@ -82,7 +84,7 @@ function Room({
 }) {
   return (
     <div
-      className={`relative isolate pb-11 md:pb-0 md:max-lg:min-h-[680px] md:max-lg:pr-8 md:max-lg:pl-[51cqw] lg:[--u:calc(100cqw/1280)] ${className} ${DARK}`}
+      className={`relative isolate pb-11 md:pb-0 md:max-lg:min-h-[680px] md:max-lg:pr-8 md:max-lg:pl-[51cqw] lg:[--u:calc(100cqw/1280)] large-text:min-h-0 large-text:p-0 large-text:pb-11 ${className} ${DARK}`}
     >
       <ZineArt
         name={art}
@@ -90,18 +92,18 @@ function Room({
         size={[1280, 760]}
         tablet={[396, 612]}
         phone={[390, 564]}
-        className="md:max-lg:absolute md:max-lg:top-0 md:max-lg:left-0 md:max-lg:-z-10 md:max-lg:w-[min(396px,51.5cqw)]!"
+        className="md:max-lg:absolute md:max-lg:top-0 md:max-lg:left-0 md:max-lg:-z-10 md:max-lg:w-[min(396px,51.5cqw)]! large-text:static"
       />
       <h2
         id={id}
-        className={`ml-[17px] leading-[0.96] tracking-[-0.03em] whitespace-nowrap md:max-lg:-ml-[3px] md:max-lg:whitespace-normal lg:absolute lg:left-[calc(600*var(--u))] lg:ml-0 ${headingClassName}`}
+        className={`ml-[17px] leading-[0.96] tracking-[-0.03em] whitespace-nowrap md:max-lg:-ml-[3px] md:max-lg:whitespace-normal lg:absolute lg:left-[calc(600*var(--u))] lg:ml-0 large-text:static large-text:mt-8 large-text:text-[min(8cqw,80px)] ${INDENT} ${headingClassName}`}
       >
         {heading}
       </h2>
       <div
-        className={`mx-5 mt-[31px] md:mx-0 md:mt-8 lg:absolute lg:left-[calc(603*var(--u))] lg:m-0 lg:w-[calc(544*var(--u))] ${quoteClassName}`}
+        className={`mx-5 mt-[31px] md:mx-0 md:mt-8 lg:absolute lg:left-[calc(603*var(--u))] lg:m-0 lg:w-[calc(544*var(--u))] large-text:static large-text:mt-8 large-text:w-auto ${INDENT} ${quoteClassName}`}
       >
-        <p className="text-[27px] leading-[1.2] tracking-[-0.012em] max-lg:text-balance md:text-[34px] lg:text-[length:calc(34*var(--u))]">
+        <p className="text-[27px] leading-[1.2] tracking-[-0.012em] max-lg:text-balance md:text-[34px] lg:text-[length:calc(34*var(--u))] large-text:text-[min(34px,6cqw)]">
           {quote}
         </p>
         <p className="mt-2.5 text-[17px] leading-[1.4] tracking-[-0.02em] max-lg:text-balance lg:mt-[calc(9.5*var(--u))] lg:text-[length:calc(17*var(--u))]">
@@ -164,11 +166,11 @@ function RoomRow({
           name={sign}
           alt=""
           size={[52, 52]}
-          className="absolute top-[18px] right-0 w-11! md:w-13!"
+          className="absolute top-[18px] right-0 w-11! md:w-13! large-text:static large-text:my-2"
         />
       ) : null}
       <p
-        className={`text-[24px] leading-[1.18] tracking-[-0.01em] max-lg:text-pretty md:text-[29px] ${sign ? "pr-18 md:pr-22 lg:pr-24" : ""}`}
+        className={`text-[24px] leading-[1.18] tracking-[-0.01em] max-lg:text-pretty md:text-[29px] ${sign ? "pr-18 md:pr-22 lg:pr-24 large-text:pr-0" : ""}`}
       >
         {title}
         {children ? (
@@ -196,10 +198,10 @@ export default function TheSmallestRoom() {
   return (
     <ZinePage
       number="005"
-      className={`${baskervville.variable} ${zineDigits.variable} font-[family-name:var(--font-baskervville)] text-[18px] leading-[27px] text-[#435060] max-lg:text-pretty md:text-[19.5px] md:leading-[30.4px] max-lg:[&_:is(li,h3)]:text-wrap`}
+      className={`${baskervville.variable} ${zineDigits.variable} font-[family-name:var(--font-baskervville)] text-[18px] leading-[27px] text-[#435060] max-lg:text-pretty md:text-[19.5px] md:leading-[30.4px] max-lg:[&_:is(li,h3)]:text-wrap large-text:wrap-break-word large-text:[--spacing:4px]`}
     >
       <div
-        className={`relative flex flex-col pt-9 md:block md:pt-0 md:max-lg:h-[700px] lg:[--u:calc(100cqw/1280)] ${DARK}`}
+        className={`relative flex flex-col pt-9 md:block md:pt-0 md:max-lg:h-[700px] lg:[--u:calc(100cqw/1280)] large-text:flex large-text:h-auto large-text:pt-9 ${DARK}`}
       >
         <ZineArt
           name="005-cover"
@@ -208,9 +210,11 @@ export default function TheSmallestRoom() {
           tablet={[554, 700]}
           phone={[642, 492]}
           first
-          className="order-1 h-[492px] overflow-x-clip max-md:-mt-9 max-[375px]:-mt-5 max-[375px]:h-[406px] md:absolute md:top-0 md:left-0 md:h-auto md:w-[554px]! lg:static lg:w-full! max-md:[&_img]:w-[642px] max-[375px]:[&_img]:w-[529px] max-md:[&_img]:max-w-none"
+          className="order-1 h-[492px] overflow-x-clip max-md:-mt-9 max-[375px]:-mt-5 max-[375px]:h-[406px] md:absolute md:top-0 md:left-0 md:h-auto md:w-[554px]! lg:static lg:w-full! max-md:[&_img]:w-[642px] max-[375px]:[&_img]:w-[529px] max-md:[&_img]:max-w-none large-text:static large-text:mt-6"
         />
-        <div className="ml-[18px] text-[11.4cqw] leading-[1.02] whitespace-nowrap md:absolute md:top-21 md:left-[47cqw] md:ml-0 md:text-[5.6cqw] lg:top-[calc(64*var(--u))] lg:left-[calc(697*var(--u))] lg:text-[length:calc(73*var(--u))]">
+        <div
+          className={`ml-[18px] text-[11.4cqw] leading-[1.02] whitespace-nowrap md:absolute md:top-21 md:left-[47cqw] md:ml-0 md:text-[5.6cqw] lg:top-[calc(64*var(--u))] lg:left-[calc(697*var(--u))] lg:text-[length:calc(73*var(--u))] large-text:static large-text:text-[min(5.8cqw,80px)] large-text:whitespace-normal ${INDENT}`}
+        >
           <h1 className="tracking-[-0.03em]">
             The Smallest <br />
             Room
@@ -223,7 +227,9 @@ export default function TheSmallestRoom() {
             it cannot end.
           </p>
         </div>
-        <p className="order-2 pr-5 pt-4 pb-[22px] text-right text-[14px] leading-[19px] font-semibold whitespace-nowrap md:absolute md:right-8 md:bottom-10 md:p-0 md:text-[16px] md:leading-[1.36] lg:top-[calc(616*var(--u))] lg:bottom-auto lg:right-[calc(68*var(--u))] lg:text-[length:max(14px,calc(16*var(--u)))]">
+        <p
+          className={`order-2 pr-5 pt-4 pb-[22px] text-right text-[14px] leading-[19px] font-semibold whitespace-nowrap md:absolute md:right-8 md:bottom-10 md:p-0 md:text-[16px] md:leading-[1.36] lg:top-[calc(616*var(--u))] lg:bottom-auto lg:right-[calc(68*var(--u))] lg:text-[length:max(14px,calc(16*var(--u)))] large-text:static large-text:py-6 large-text:pr-0 large-text:text-left large-text:whitespace-normal ${INDENT}`}
+        >
           By prefigure.coop
           <br />
           CommunityRule Anthology <Digits>005</Digits>
@@ -233,7 +239,7 @@ export default function TheSmallestRoom() {
       <ZineGrid className="pt-12 md:pt-24">
         <h2
           id="upkeep"
-          className="relative w-fit text-[21cqw] leading-[0.84] tracking-[-0.03em] whitespace-nowrap md:text-[14cqw] lg:col-span-full lg:text-[length:calc(179.2*var(--px))]"
+          className="relative w-fit text-[21cqw] leading-[0.84] tracking-[-0.03em] whitespace-nowrap md:text-[14cqw] lg:col-span-full lg:text-[length:calc(179.2*var(--px))] large-text:text-[min(10cqw,90px)]"
         >
           <em className="tracking-[-0.02em]">
             Conflict <br />
@@ -245,7 +251,7 @@ export default function TheSmallestRoom() {
             alt=""
             size={[598, 271]}
             phone={[274, 124]}
-            className="pointer-events-none absolute top-[0.727em] left-[0.692em] w-[3.346em]! lg:top-[calc(130.4*var(--px))] lg:left-[calc(124.4*var(--px))] lg:w-[calc(598*var(--px))]!"
+            className="pointer-events-none absolute top-[0.727em] left-[0.692em] w-[3.346em]! lg:top-[calc(130.4*var(--px))] lg:left-[calc(124.4*var(--px))] lg:w-[calc(598*var(--px))]! lg:large-text:hidden"
           />
         </h2>
         <div
@@ -257,7 +263,7 @@ export default function TheSmallestRoom() {
             long two people who signed up to feed their neighbors or to run
             their workplace together can barely be in the same room.
           </p>
-          <p>
+          <p className="large-text:hyphens-auto">
             When things get tense people want a resolution, an end to the
             conflict. A misunderstanding can end. If the food order went in late
             because an email bounced, finding the email clears it up. A conflict
@@ -313,7 +319,7 @@ export default function TheSmallestRoom() {
 
         <h2
           id="skip-ahead"
-          className="mt-11 w-fit text-[13cqw] leading-none tracking-[-0.035em] whitespace-nowrap md:mt-18 md:text-[max(52px,7cqw)] lg:col-span-full lg:pb-[14.9px] lg:text-[length:calc(89.6*var(--px))]"
+          className="mt-11 w-fit text-[13cqw] leading-none tracking-[-0.035em] whitespace-nowrap md:mt-18 md:text-[max(52px,7cqw)] lg:col-span-full lg:pb-[14.9px] lg:text-[length:calc(89.6*var(--px))] large-text:text-[6cqw] md:large-text:text-[min(3.4cqw,44px)]"
         >
           <span className="relative inline-block">
             Some conflicts <br className="md:hidden" />
@@ -334,7 +340,7 @@ export default function TheSmallestRoom() {
             </span>
           </span>
         </h2>
-        <p className="mt-[11px] text-[23px] leading-[1.36] tracking-[-0.012em] md:mt-[22px] md:text-[32px] md:leading-[1.34] lg:col-span-full">
+        <p className="mt-[11px] text-[23px] leading-[1.36] tracking-[-0.012em] md:mt-[22px] md:text-[32px] md:leading-[1.34] lg:col-span-full max-md:large-text:text-[18px]">
           Safety and shared money go straight to the named people, and so does a
           conflict where the other person controls your pay, your shifts or your
           access to aid. Safety covers threats, violence, harassment,
@@ -354,7 +360,7 @@ export default function TheSmallestRoom() {
 
       <div className="border-t-9 border-current pt-10 pb-12 md:pt-16 md:pb-24 lg:pt-20 lg:pb-22">
         <ZineGrid className="md:max-lg:grid-cols-12 md:max-lg:gap-x-6">
-          <h2 className="text-[19cqw] leading-[0.96] tracking-[-0.02em] whitespace-nowrap italic md:col-span-7 md:col-start-6 md:row-start-1 md:text-[9.4cqw] lg:col-span-6 lg:col-start-7 lg:text-[length:calc(120.3*var(--px))]">
+          <h2 className="text-[19cqw] leading-[0.96] tracking-[-0.02em] whitespace-nowrap italic md:col-span-7 md:col-start-6 md:row-start-1 md:text-[9.4cqw] lg:col-span-6 lg:col-start-7 lg:text-[length:calc(120.3*var(--px))] large-text:text-[9cqw] md:large-text:text-[min(4.7cqw,60px)]">
             The rooms
           </h2>
           <ZineArt
@@ -448,7 +454,7 @@ export default function TheSmallestRoom() {
           size={[132, 204]}
           className="absolute top-0 left-6 -z-20 hidden w-33! lg:block"
         />
-        <div className="relative mx-8 max-w-[448px] sm2:mx-auto md:max-lg:max-w-[calc(62.5cqw+31px)]">
+        <div className="relative mx-8 max-w-[448px] sm2:mx-auto md:max-lg:max-w-[calc(62.5cqw+31px)] max-sm2:large-text:mx-3.5 large-text:max-w-[720px]">
           <RoomLabel
             sign="005-sign-one"
             size={[48, 48]}
@@ -457,7 +463,7 @@ export default function TheSmallestRoom() {
             <em>Room I · </em>Talk directly first
           </RoomLabel>
           <div
-            className={`mt-4 px-[18px] pt-7 md:mt-6 md:px-10 md:pt-11 lg:h-[1908px] ${PAPER} ${TEXT} [&_h3]:pb-[2.4px] max-md:[&_h3]:text-[17.5px] max-md:[&_h3+*]:-mt-px max-[379px]:[&_h3]:text-[17px]`}
+            className={`mt-4 px-[18px] pt-7 md:mt-6 md:px-10 md:pt-11 lg:h-[1908px] large-text:h-auto ${PAPER} ${TEXT} [&_h3]:pb-[2.4px] max-md:[&_h3]:text-[17.5px] max-md:[&_h3+*]:-mt-px max-[379px]:[&_h3]:text-[17px]`}
           >
             <p>
               In the first room the two people talk. It is the room people most
@@ -469,7 +475,7 @@ export default function TheSmallestRoom() {
               You do not have to agree about the past. People rarely do. Look
               for an arrangement both of you can live with from next week on.
             </p>
-            <p className={`py-[22px] lg:-ml-49 ${TO_LEFT}`}>
+            <p className={`py-[22px] lg:-ml-49 large-text:ml-0 ${TO_LEFT}`}>
               If you are afraid of the other person, <Pen>skip this room</Pen>{" "}
               and go to the people your group named, as{" "}
               <a href="#upkeep" className={LINK}>
@@ -525,7 +531,9 @@ export default function TheSmallestRoom() {
                 the calendar two or three weeks out to see how it went.
               </p>
             </div>
-            <div className={`py-[22px] lg:-mr-[294px] ${TO_RIGHT}`}>
+            <div
+              className={`py-[22px] lg:-mr-[294px] large-text:mr-0 ${TO_RIGHT}`}
+            >
               <h3 className={HEAD}>When it does not work.</h3>
               <p>
                 Say so plainly if you find no arrangement or the other person
@@ -535,7 +543,7 @@ export default function TheSmallestRoom() {
             </div>
             <div className="mt-5 pb-7 md:mt-[18px] md:pb-8 lg:mt-12">
               <p className={`italic ${CAPTION}`}>Can be addressed</p>
-              <p className="mt-2.5 text-[26px] leading-[1.14] tracking-[-0.02em] text-wrap italic md:text-[36px] lg:whitespace-nowrap">
+              <p className="mt-2.5 text-[26px] leading-[1.14] tracking-[-0.02em] text-wrap italic md:text-[36px] lg:whitespace-nowrap large-text:text-[26px] large-text:whitespace-normal">
                 “The order went in two <br className="max-lg:hidden" />
                 days late and the shelves <br className="max-lg:hidden" />
                 were empty on Saturday.”
@@ -543,10 +551,10 @@ export default function TheSmallestRoom() {
             </div>
           </div>
           <div
-            className={`pt-[26px] pb-[7px] pl-[18px] md:pb-9 md:pl-10 lg:absolute lg:bottom-0 lg:left-full lg:h-[295px] lg:w-[318px] lg:pt-[37.6px] lg:pl-9 ${DARK}`}
+            className={`pt-[26px] pb-[7px] pl-[18px] md:pb-9 md:pl-10 lg:absolute lg:bottom-0 lg:left-full lg:h-[295px] lg:w-[318px] lg:pt-[37.6px] lg:pl-9 large-text:static large-text:h-auto large-text:w-auto ${DARK}`}
           >
             <p className={`italic ${CAPTION}`}>Cannot</p>
-            <p className="mt-2.5 text-[14.4cqw] leading-[0.98] tracking-[-0.03em] text-balance md:text-[52px] lg:text-[length:calc(60.2*var(--px))]">
+            <p className="mt-2.5 text-[14.4cqw] leading-[0.98] tracking-[-0.03em] text-balance md:text-[52px] lg:text-[length:calc(60.2*var(--px))] large-text:text-[min(6.6cqw,40px)]">
               “You don’t care about this place.”
             </p>
           </div>
@@ -581,7 +589,7 @@ export default function TheSmallestRoom() {
           size={[132, 204]}
           className="absolute top-0 left-6 -z-20 hidden w-33! lg:block"
         />
-        <div className="mx-[18px] max-w-[644px] md:mx-auto md:max-lg:max-w-[calc(75cqw+26px)]">
+        <div className="mx-[18px] max-w-[644px] md:mx-auto md:max-lg:max-w-[calc(75cqw+26px)] max-md:large-text:mx-3.5 large-text:max-w-[720px]">
           <RoomLabel
             sign="005-sign-two"
             size={[48, 48]}
@@ -592,7 +600,7 @@ export default function TheSmallestRoom() {
           <div
             className={`mt-4 px-[18px] pt-7 pb-8 md:mt-6 md:px-10 md:pt-11 md:pb-12 ${PAPER} ${TEXT}`}
           >
-            <p className="mb-[18px] text-[48px] leading-[0.95] tracking-[-0.02em] text-wrap italic lg:mb-9 lg:text-balance lg:text-[71.7px]">
+            <p className="mb-[18px] text-[48px] leading-[0.95] tracking-[-0.02em] text-wrap italic lg:mb-9 lg:text-balance lg:text-[71.7px] large-text:text-[min(7cqw,44px)]">
               Even people prepared to shoot each other sent their friends to
               talk.
             </p>
@@ -759,11 +767,11 @@ export default function TheSmallestRoom() {
           </div>
         </div>
         <div className="mx-3.5 mt-[47px] max-w-[1104px] border-t-2 border-current pt-6.5 md:mx-8 md:mt-[65px] lg:mx-16 lg2:mx-auto">
-          <h2 className="text-[13cqw] leading-[0.96] tracking-[-0.03em] text-balance md:text-[max(56px,7.4cqw)] lg:text-[length:calc(94.7*var(--px))]">
+          <h2 className="text-[13cqw] leading-[0.96] tracking-[-0.03em] text-balance md:text-[max(56px,7.4cqw)] lg:text-[length:calc(94.7*var(--px))] large-text:text-[min(6.5cqw,48px)]">
             Choose who hears it{" "}
             <em className="tracking-[-0.02em]">before you need them</em>
           </h2>
-          <div className="mt-8 grid gap-x-18 gap-y-9 md:mt-10 md:grid-cols-2">
+          <div className="mt-8 grid gap-x-18 gap-y-9 md:mt-10 md:grid-cols-2 large-text:grid-cols-1">
             <div className={TEXT}>
               <div>
                 <h3 className={HEAD}>In a mutual aid group.</h3>
@@ -842,7 +850,7 @@ export default function TheSmallestRoom() {
 
       <div className={`pt-10 pb-11 md:pt-20 md:pb-18 ${DARK}`}>
         <ZineGrid>
-          <h2 className="text-[17.4cqw] leading-[0.96] tracking-[-0.03em] md:text-[max(64px,8.6cqw)] lg:col-span-full lg:text-[length:calc(110.1*var(--px))]">
+          <h2 className="text-[17.4cqw] leading-[0.96] tracking-[-0.03em] md:text-[max(64px,8.6cqw)] lg:col-span-full lg:text-[length:calc(110.1*var(--px))] large-text:text-[min(8.5cqw,70px)]">
             <em className="tracking-[-0.02em]">After</em>{" "}
             <span className="block text-balance">Expect to be back</span>
           </h2>
@@ -928,7 +936,7 @@ export default function TheSmallestRoom() {
         </div>
       </ZineGrid>
 
-      <div className="mx-auto grid max-w-[1280px] gap-x-12 gap-y-[62px] px-5 pb-14 md:gap-y-16 md:px-8 md:pb-24 lg:grid-cols-[662fr_442fr] lg:px-10 lg2:px-16">
+      <div className="mx-auto grid max-w-[1280px] gap-x-12 gap-y-[62px] px-5 pb-14 md:gap-y-16 md:px-8 md:pb-24 lg:grid-cols-[662fr_442fr] lg:px-10 lg2:px-16 large-text:grid-cols-1">
         <section id="the-order">
           <p className="leading-[1.6] lg:leading-[31px]">
             <strong className="text-[22px] leading-[1.4] font-semibold">
@@ -939,7 +947,7 @@ export default function TheSmallestRoom() {
           <div className={`mt-2.5 p-2.5 md:p-3.5 ${DARK}`}>
             <div className={`p-2.5 md:w-[84%] md:p-3.5 ${PAPER}`}>
               <p
-                className={`w-[90%] px-5 pt-4 pb-5 text-[38px] leading-none tracking-[-0.02em] md:w-[84%] md:text-[60px] lg:text-[length:calc(60*var(--px))] ${DARK}`}
+                className={`w-[90%] px-5 pt-4 pb-5 text-[38px] leading-none tracking-[-0.02em] md:w-[84%] md:text-[60px] lg:text-[length:calc(60*var(--px))] large-text:w-auto large-text:px-3 large-text:text-[min(7cqw,44px)] ${DARK}`}
               >
                 <Digits>1</Digits>. Talk directly first.
               </p>
@@ -980,7 +988,7 @@ export default function TheSmallestRoom() {
           <p>Settle these at the next meeting while nobody is in a conflict.</p>
           <CardQuestions
             questions={QUESTIONS}
-            numberClassName={`w-11 shrink-0 text-[40px] leading-none tracking-[-0.044em] italic ${DIGITS}`}
+            numberClassName={`w-11 shrink-0 text-[40px] leading-none tracking-[-0.044em] italic large-text:mr-2 large-text:w-auto large-text:text-[30px] ${DIGITS}`}
             card="the-order"
             saveLabel="Save on this device"
             printLabel="Print the card"
@@ -995,8 +1003,8 @@ export default function TheSmallestRoom() {
       </div>
 
       <div className={`py-14 md:py-24 ${DARK}`}>
-        <ZineGrid className="text-[18px] leading-[27px]">
-          <p className="text-[9cqw] leading-[1.04] tracking-[-0.03em] md:text-[max(38px,4.9cqw)] lg:col-span-full lg:text-[length:calc(62.7*var(--px))]">
+        <ZineGrid className="text-[18px] leading-[27px] max-md:large-text:text-[16px]">
+          <p className="text-[9cqw] leading-[1.04] tracking-[-0.03em] md:text-[max(38px,4.9cqw)] lg:col-span-full lg:text-[length:calc(62.7*var(--px))] large-text:text-[min(6cqw,36px)]">
             <span className="block text-balance">
               A conflict belongs in the smallest room that can hold it.
             </span>{" "}
@@ -1005,7 +1013,7 @@ export default function TheSmallestRoom() {
               to the people you named.
             </em>
           </p>
-          <div className="mt-[35px] grid gap-x-6 gap-y-[35px] md:mt-12 md:grid-cols-2 md:gap-y-12 lg:col-span-full [&_h3]:mb-1.5 [&_ul]:flex [&_ul]:list-none [&_ul]:flex-col [&_ul]:gap-1">
+          <div className="mt-[35px] grid gap-x-6 gap-y-[35px] md:mt-12 md:grid-cols-2 md:gap-y-12 lg:col-span-full large-text:grid-cols-1 lg:large-text:grid-cols-2 [&_h3]:mb-1.5 [&_ul]:flex [&_ul]:list-none [&_ul]:flex-col [&_ul]:gap-1">
             <div>
               <h3 className={HEAD}>Call.</h3>
               <ul>
@@ -1013,7 +1021,7 @@ export default function TheSmallestRoom() {
                   National Domestic Violence Hotline,{" "}
                   <a
                     href="tel:+18007997233"
-                    className={`whitespace-nowrap ${LINK}`}
+                    className={`whitespace-nowrap large-text:whitespace-normal ${LINK}`}
                   >
                     <Digits>1-800-799-7233</Digits>
                   </a>
@@ -1076,7 +1084,7 @@ export default function TheSmallestRoom() {
             <div>
               <AlsoInAnthology
                 number="005"
-                headingClassName={HEAD}
+                headingClassName={`${HEAD} large-text:text-[min(5.2cqw,20px)]`}
                 numberClassName={`text-[0.91em] ${DIGITS}`}
               />
               <p className="mt-1">

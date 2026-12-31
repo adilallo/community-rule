@@ -13,15 +13,22 @@ import PeopleMap from "./_components/PeopleMap";
 export const metadata = zineMetadata("007");
 
 const SANS = "font-[family-name:var(--font-archivo)]";
-const TITLE = `font-extrabold tracking-[-0.04em] ${SANS}`;
+const TITLE = `font-extrabold tracking-[-0.04em] large-text:text-[min(5.8cqw,80px)] ${SANS}`;
 const H2 = `text-[17cqw] leading-[0.92] md:text-[11cqw] lg:text-[length:calc(140.8*var(--px))] ${TITLE}`;
-const H3 = `text-[26px] leading-8 font-bold tracking-[-0.01em] md:text-[30px] md:leading-9 ${SANS}`;
+const H3 = `text-[26px] leading-8 font-bold tracking-[-0.01em] md:text-[30px] md:leading-9 large-text:text-[min(26px,6.5cqw)] ${SANS}`;
 const TEST = `text-[23px] leading-[29px] font-bold tracking-[-0.01em] md:text-[26px] md:leading-8 ${SANS}`;
 const CAPTION = `mt-5 text-[15px] leading-[21px] font-medium ${SANS}`;
 const COST =
   "relative pl-[calc(58*var(--u)-20px)] text-[17px] leading-[27px] md:pl-[calc(76*var(--u)-32px)] md:text-[18px] md:leading-7 lg:col-span-4 lg:pl-0";
+const COST_HEAD = `mb-3 large-text:text-[min(28px,5.4cqw)] large-text:leading-[1.1] ${SANS}`;
 const BAND = "bg-[#121212] text-[#deded8]";
-const ON_BAND = "absolute whitespace-nowrap";
+const ON_BAND =
+  "absolute whitespace-nowrap large-text:static large-text:whitespace-normal";
+/** Larger lettering finds no room in its drawing, so it stands above it. */
+const DRAWN =
+  "large-text:flex large-text:flex-col large-text:gap-6 large-text:pt-11 large-text:[&>picture]:order-last large-text:[&>:is(h1,h2,p)]:mx-5 md:large-text:[&>:is(h1,h2,p)]:mx-8 lg2:large-text:[&>:is(h1,h2,p)]:mx-16";
+const DRAWN_LEAD =
+  "absolute large-text:static large-text:w-auto! large-text:max-w-[34em] large-text:text-[18px] md:large-text:text-[20px]";
 const SCALED =
   "relative [--u:calc(100cqw/390)] max-[375px]:[--u:calc(100cqw/320)] md:[--u:calc(100cqw/768)] lg:[--u:calc(100cqw/1280)]";
 const ROW = "mt-11 gap-y-8 md:mt-16 lg:mt-20 lg:items-center";
@@ -32,6 +39,9 @@ const LINK =
 
 const PART = "zine-007";
 const FIELD = "min-h-11 border-b-2";
+/** The first column of the table above the other two, on a phone. */
+const LARGE_TABLE =
+  "max-md:large-text:[&_:is(table,thead,tbody)]:block max-md:large-text:[&_tr]:grid max-md:large-text:[&_tr]:grid-cols-2 max-md:large-text:[&_:is(th,td)]:w-auto! max-md:large-text:[&_:is(th,td):first-child]:col-span-2";
 const WRITING = `px-0.5 pt-3.5 pb-1 text-[19px] leading-6 font-medium ${SANS}`;
 
 /** Lines that run on from the bottom of a picture to the text it leads to. */
@@ -152,9 +162,9 @@ export default function HowChaosConcentratesControl() {
   return (
     <ZinePage
       number="007"
-      className={`${archivo.variable} ${stixTwoText.variable} font-[family-name:var(--font-stix)] text-[17px] leading-[27px] text-[#121212] max-lg:text-pretty md:text-[19px] md:leading-[30px] [&_p+p]:mt-[15px]`}
+      className={`${archivo.variable} ${stixTwoText.variable} font-[family-name:var(--font-stix)] text-[17px] leading-[27px] text-[#121212] max-lg:text-pretty md:text-[19px] md:leading-[30px] [&_p+p]:mt-[15px] large-text:wrap-break-word large-text:[--spacing:4px]`}
     >
-      <div className={SCALED}>
+      <div className={`${SCALED} ${DRAWN}`}>
         <ZineArt
           name="007-cover"
           alt="Red lines start at the edges of the page and run round and round, closer each time, until they end at the title."
@@ -172,20 +182,20 @@ export default function HowChaosConcentratesControl() {
           Control
         </h1>
         <p
-          className={`absolute top-[calc(479.8*var(--u))] left-[calc(86*var(--u))] w-[calc(262*var(--u))] text-[length:calc(16.5*var(--u))] leading-[1.27] font-semibold max-[375px]:left-[calc(44*var(--u))] max-[375px]:w-[calc(232*var(--u))] md:top-[calc(548.2*var(--u))] md:left-[calc(116*var(--u))] md:w-[calc(440*var(--u))] md:text-[length:calc(23*var(--u))] md:leading-[1.304] lg:left-[calc(628*var(--u))] lg:w-[calc(442*var(--u))] ${SANS}`}
+          className={`${DRAWN_LEAD} top-[calc(479.8*var(--u))] left-[calc(86*var(--u))] w-[calc(262*var(--u))] text-[length:calc(16.5*var(--u))] leading-[1.27] font-semibold max-[375px]:left-[calc(44*var(--u))] max-[375px]:w-[calc(232*var(--u))] md:top-[calc(548.2*var(--u))] md:left-[calc(116*var(--u))] md:w-[calc(440*var(--u))] md:text-[length:calc(23*var(--u))] md:leading-[1.304] lg:left-[calc(628*var(--u))] lg:w-[calc(442*var(--u))] ${SANS}`}
         >
           Tell people nobody is in charge and somebody still ends up holding the
           keys.
         </p>
         <p
-          className={`top-[calc(564.8*var(--u))] right-[calc(44*var(--u))] mt-0! text-right text-[length:calc(13.4*var(--u))] leading-[1.343] font-bold md:top-[calc(652.2*var(--u))] md:right-[calc(124*var(--u))] md:text-[length:calc(16*var(--u))] md:leading-[1.375] ${ON_BAND} ${SANS}`}
+          className={`top-[calc(564.8*var(--u))] right-[calc(44*var(--u))] mt-0! text-right text-[length:calc(13.4*var(--u))] leading-[1.343] font-bold md:top-[calc(652.2*var(--u))] md:right-[calc(124*var(--u))] md:text-[length:calc(16*var(--u))] md:leading-[1.375] large-text:text-left large-text:text-[15px] ${ON_BAND} ${SANS}`}
         >
           By prefigure.coop <br />
           CommunityRule Anthology 007
         </p>
       </div>
 
-      <div className={`${SCALED} ${BAND}`}>
+      <div className={`${SCALED} ${DRAWN} ${BAND}`}>
         <ZineArt
           name="007-open-door"
           alt="A door in a plan drawing stands open. Behind the wall nine loose chips lie about, joined to nothing. The edge of the door runs on as a line to the text below."
@@ -201,7 +211,7 @@ export default function HowChaosConcentratesControl() {
           is open
         </h2>
         <p
-          className={`absolute top-[calc(528*var(--u))] left-[calc(92*var(--u))] w-[calc(280*var(--u))] text-[length:calc(21*var(--u))] leading-[1.381] font-medium tracking-[-0.007em] max-[375px]:w-[calc(208*var(--u))] md:top-[calc(744*var(--u))] md:left-[calc(300*var(--u))] md:w-[calc(436*var(--u))] md:text-[length:calc(24*var(--u))] md:leading-[1.375] lg:left-[calc(340*var(--u))] lg:w-[calc(700*var(--u))] lg:text-[length:calc(30*var(--u))] lg:leading-[1.333] ${SANS}`}
+          className={`${DRAWN_LEAD} top-[calc(528*var(--u))] left-[calc(92*var(--u))] w-[calc(280*var(--u))] text-[length:calc(21*var(--u))] leading-[1.381] font-medium tracking-[-0.007em] max-[375px]:w-[calc(208*var(--u))] md:top-[calc(744*var(--u))] md:left-[calc(300*var(--u))] md:w-[calc(436*var(--u))] md:text-[length:calc(24*var(--u))] md:leading-[1.375] lg:left-[calc(340*var(--u))] lg:w-[calc(700*var(--u))] lg:text-[length:calc(30*var(--u))] lg:leading-[1.333] ${SANS}`}
         >
           A group that will not look at its own structure still has{" "}
           <br className="max-lg:hidden" />
@@ -315,7 +325,7 @@ export default function HowChaosConcentratesControl() {
         </PeopleMap>
       </ZineGrid>
 
-      <div className={`mt-11 md:mt-16 lg:mt-20 ${SCALED} ${BAND}`}>
+      <div className={`mt-11 md:mt-16 lg:mt-20 ${SCALED} ${DRAWN} ${BAND}`}>
         <ZineArt
           name="007-friends-talk"
           alt="Two thick white lines come in from the right, twist round each other and close into one line that runs down to the text."
@@ -327,21 +337,21 @@ export default function HowChaosConcentratesControl() {
         <h2
           className={`inset-0 text-[23cqw] leading-[0.9] md:text-[17cqw] lg:text-[length:calc(217.6*var(--u))] ${ON_BAND} ${TITLE}`}
         >
-          <span className="absolute top-[calc(44*var(--u))] left-[calc(15.5*var(--u))] max-[375px]:left-[calc(16.3*var(--u))] md:top-[calc(72*var(--u))] md:left-[calc(25.5*var(--u))] lg:left-[calc(53.1*var(--u))]">
+          <span className="absolute large-text:static top-[calc(44*var(--u))] left-[calc(15.5*var(--u))] max-[375px]:left-[calc(16.3*var(--u))] md:top-[calc(72*var(--u))] md:left-[calc(25.5*var(--u))] lg:left-[calc(53.1*var(--u))]">
             Friends
           </span>{" "}
-          <span className="absolute top-[calc(373.3*var(--u))] left-[calc(107.5*var(--u))] max-[375px]:top-[calc(393*var(--u))] md:top-[calc(496*var(--u))] md:left-[calc(409.5*var(--u))] lg:left-[calc(693.1*var(--u))]">
+          <span className="absolute large-text:static top-[calc(373.3*var(--u))] left-[calc(107.5*var(--u))] max-[375px]:top-[calc(393*var(--u))] md:top-[calc(496*var(--u))] md:left-[calc(409.5*var(--u))] lg:left-[calc(693.1*var(--u))]">
             talk
           </span>
         </h2>
         <p
-          className={`absolute top-[calc(466*var(--u))] left-[calc(96*var(--u))] w-[calc(276*var(--u))] text-[length:calc(20*var(--u))] leading-[1.35] font-medium tracking-[-0.007em] max-[375px]:w-[calc(204*var(--u))] md:top-[calc(716*var(--u))] md:left-[calc(416*var(--u))] md:w-[calc(320*var(--u))] md:text-[length:calc(24*var(--u))] md:leading-[1.375] lg:left-[calc(704*var(--u))] lg:w-[calc(514*var(--u))] ${SANS}`}
+          className={`${DRAWN_LEAD} top-[calc(466*var(--u))] left-[calc(96*var(--u))] w-[calc(276*var(--u))] text-[length:calc(20*var(--u))] leading-[1.35] font-medium tracking-[-0.007em] max-[375px]:w-[calc(204*var(--u))] md:top-[calc(716*var(--u))] md:left-[calc(416*var(--u))] md:w-[calc(320*var(--u))] md:text-[length:calc(24*var(--u))] md:leading-[1.375] lg:left-[calc(704*var(--u))] lg:w-[calc(514*var(--u))] ${SANS}`}
         >
           Hidden structures grow out of friendship and out of who happened to be
           standing in the room first when a job needed doing.
         </p>
         <span
-          className={`left-[calc(21.5*var(--u))] h-8 w-[calc(5*var(--u))] after:size-3 max-lg:block md:left-[calc(40*var(--u)-4px)] md:h-[52px] md:w-2 md:after:size-[18px] lg:left-[calc(68*var(--u))] lg:h-[253px] lg2:block ${RED_LEAD}`}
+          className={`left-[calc(21.5*var(--u))] h-8 w-[calc(5*var(--u))] after:size-3 max-lg:block md:left-[calc(40*var(--u)-4px)] md:h-[52px] md:w-2 md:after:size-[18px] lg:left-[calc(68*var(--u))] lg:h-[253px] lg2:block lg:large-text:hidden ${RED_LEAD}`}
         />
       </div>
       <ZineGrid className={ROW}>
@@ -433,7 +443,7 @@ export default function HowChaosConcentratesControl() {
         </figure>
       </ZineGrid>
 
-      <div className={`mt-11 md:mt-16 lg:mt-20 ${SCALED} ${BAND}`}>
+      <div className={`mt-11 md:mt-16 lg:mt-20 ${SCALED} ${DRAWN} ${BAND}`}>
         <ZineArt
           name="007-four-lines"
           alt="Four white lines labeled time, memory, outsiders and look of consensus. They turn together and run into M2."
@@ -449,7 +459,7 @@ export default function HowChaosConcentratesControl() {
           drives it
         </h2>
         <p
-          className={`absolute top-[calc(461.9*var(--u))] left-[calc(20*var(--u))] w-[calc(236*var(--u))] text-[length:calc(21*var(--u))] leading-[1.381] font-medium tracking-[-0.007em] max-[375px]:top-[calc(441.9*var(--u))] max-[375px]:w-[calc(164*var(--u))] md:top-[calc(575.5*var(--u))] md:left-[calc(32*var(--u))] md:w-[calc(554*var(--u))] md:text-[length:calc(24*var(--u))] md:leading-[1.375] lg:top-[calc(783.1*var(--u))] lg:left-[calc(64*var(--u))] lg:w-[calc(700*var(--u))] lg:text-[length:calc(30*var(--u))] lg:leading-[1.333] ${SANS}`}
+          className={`${DRAWN_LEAD} top-[calc(461.9*var(--u))] left-[calc(20*var(--u))] w-[calc(236*var(--u))] text-[length:calc(21*var(--u))] leading-[1.381] font-medium tracking-[-0.007em] max-[375px]:top-[calc(441.9*var(--u))] max-[375px]:w-[calc(164*var(--u))] md:top-[calc(575.5*var(--u))] md:left-[calc(32*var(--u))] md:w-[calc(554*var(--u))] md:text-[length:calc(24*var(--u))] md:leading-[1.375] lg:top-[calc(783.1*var(--u))] lg:left-[calc(64*var(--u))] lg:w-[calc(700*var(--u))] lg:text-[length:calc(30*var(--u))] lg:leading-[1.333] ${SANS}`}
         >
           Four things drive power into a few hands, even{" "}
           <br className="max-lg:hidden" />
@@ -464,8 +474,9 @@ export default function HowChaosConcentratesControl() {
           phone={[390, 130]}
           tablet={[768, 170]}
           small={[320, 150]}
+          className="lg:large-text:hidden"
         />
-        <div className="mt-5 px-5 max-[375px]:mt-0 max-lg:text-wrap md:mt-0 md:px-8 md:max-lg:[&>p]:max-w-[34em] lg:absolute lg:top-[calc(190*var(--u))] lg:left-1/2 lg:w-[700px] lg:-translate-x-1/2 lg:px-0 lg:max-lg2:text-[17px] lg:max-lg2:leading-[27px] lg2:left-[calc(260*var(--u))] lg2:w-[662px] lg2:translate-x-0 [&_h3+p]:mt-1.5 [&_p+h3]:mt-7">
+        <div className="mt-5 px-5 max-[375px]:mt-0 max-lg:text-wrap md:mt-0 md:px-8 md:max-lg:[&>p]:max-w-[34em] lg:absolute lg:top-[calc(190*var(--u))] lg:left-1/2 lg:w-[700px] lg:-translate-x-1/2 lg:px-0 lg:max-lg2:text-[17px] lg:max-lg2:leading-[27px] lg2:left-[calc(260*var(--u))] lg2:w-[662px] lg2:translate-x-0 large-text:static large-text:w-auto large-text:max-w-[36em] large-text:translate-x-0 lg:large-text:px-10 lg:large-text:pt-20 lg2:large-text:px-16 [&_h3+p]:mt-1.5 [&_p+h3]:mt-7">
           <h3 className={H3}>Time.</h3>
           <p>
             Work goes to whoever is around. Without written roles, the member
@@ -515,7 +526,7 @@ export default function HowChaosConcentratesControl() {
           small={[320, 442]}
         />
         <p
-          className={`mt-[26px] px-5 text-[22px] leading-[29px] font-bold tracking-[-0.007em] max-[375px]:mt-0 md:px-8 md:text-[24px] md:leading-8 lg:absolute lg:bottom-[calc(64*var(--u))] lg:left-[calc(64*var(--u))] lg:mt-0 lg:px-0 lg:text-[length:calc(30*var(--u))] lg:leading-[1.3] lg:whitespace-nowrap ${SANS}`}
+          className={`mt-[26px] px-5 text-[22px] leading-[29px] font-bold tracking-[-0.007em] max-[375px]:mt-0 md:px-8 md:text-[24px] md:leading-8 lg:absolute lg:bottom-[calc(64*var(--u))] lg:left-[calc(64*var(--u))] lg:mt-0 lg:px-0 lg:text-[length:calc(30*var(--u))] lg:leading-[1.3] lg:whitespace-nowrap large-text:static large-text:my-8 large-text:text-[min(22px,6cqw)] large-text:whitespace-normal lg:large-text:px-10 lg2:large-text:px-16 ${SANS}`}
         >
           The member with the most time <br className="max-lg:hidden" />
           ends up remembering what was <br className="max-lg:hidden" />
@@ -528,7 +539,7 @@ export default function HowChaosConcentratesControl() {
         </p>
       </div>
 
-      <div className={`mt-11 md:mt-14 lg:mt-0 ${SCALED} ${BAND}`}>
+      <div className={`mt-11 md:mt-14 lg:mt-0 ${SCALED} ${DRAWN} ${BAND}`}>
         <ZineArt
           name="007-who-pays"
           alt="Three lines leave M2, each wider than the one before. They read the group pays first, the elite pays second, and neighbors and customers pay last and most."
@@ -543,7 +554,7 @@ export default function HowChaosConcentratesControl() {
           Who pays
         </h2>
         <p
-          className={`absolute top-[calc(119*var(--u))] left-[calc(20*var(--u))] w-[calc(352*var(--u))] text-[length:calc(21*var(--u))] leading-[1.381] font-medium tracking-[-0.007em] max-[375px]:top-[calc(109*var(--u))] max-[375px]:w-[calc(280*var(--u))] md:top-[calc(166*var(--u))] md:left-[calc(32*var(--u))] md:w-[calc(704*var(--u))] md:text-[length:calc(23*var(--u))] md:leading-[1.391] lg:top-[calc(217.5*var(--u))] lg:left-[calc(64*var(--u))] lg:w-[calc(370*var(--u))] ${SANS}`}
+          className={`${DRAWN_LEAD} top-[calc(119*var(--u))] left-[calc(20*var(--u))] w-[calc(352*var(--u))] text-[length:calc(21*var(--u))] leading-[1.381] font-medium tracking-[-0.007em] max-[375px]:top-[calc(109*var(--u))] max-[375px]:w-[calc(280*var(--u))] md:top-[calc(166*var(--u))] md:left-[calc(32*var(--u))] md:w-[calc(704*var(--u))] md:text-[length:calc(23*var(--u))] md:leading-[1.391] lg:top-[calc(217.5*var(--u))] lg:left-[calc(64*var(--u))] lg:w-[calc(370*var(--u))] ${SANS}`}
         >
           A hidden structure sends a bill to the group, to the few who run it
           and to the neighbors and customers who count on it.
@@ -581,7 +592,7 @@ export default function HowChaosConcentratesControl() {
             <path d="M1.5 0v12.5l2.5 2.5h2.5" />
           </svg>
           <h3
-            className={`mb-3 text-[24px] leading-7 font-bold tracking-[-0.015em] md:text-[28px] md:leading-8 lg:text-[28px] lg:leading-8 ${SANS}`}
+            className={`text-[24px] leading-7 font-bold tracking-[-0.015em] md:text-[28px] md:leading-8 lg:text-[28px] lg:leading-8 ${COST_HEAD}`}
           >
             The group pays first.
           </h3>
@@ -620,7 +631,7 @@ export default function HowChaosConcentratesControl() {
             <path d="M4 0v7l8 8h8" />
           </svg>
           <h3
-            className={`mb-3 text-[29px] leading-[33px] font-bold tracking-[-0.015em] max-lg:text-balance md:text-[36px] md:leading-10 lg:text-[36px] lg:leading-10 ${SANS}`}
+            className={`text-[29px] leading-[33px] font-bold tracking-[-0.015em] max-lg:text-balance md:text-[36px] md:leading-10 lg:text-[36px] lg:leading-10 ${COST_HEAD}`}
           >
             The elite <br className="max-lg:hidden" />
             pays second.
@@ -648,7 +659,7 @@ export default function HowChaosConcentratesControl() {
             <path d="M10 0v7l8 8h26" />
           </svg>
           <h3
-            className={`mb-3 text-[37px] leading-[39px] font-extrabold tracking-[-0.024em] max-lg:text-balance md:text-[46px] md:leading-12 lg:text-[46px] lg:leading-12 ${SANS}`}
+            className={`text-[37px] leading-[39px] font-extrabold tracking-[-0.024em] max-lg:text-balance md:text-[46px] md:leading-12 lg:text-[46px] lg:leading-12 ${COST_HEAD}`}
           >
             Neighbors and <br className="max-lg:hidden" />
             customers pay <br className="max-lg:hidden" />
@@ -666,7 +677,7 @@ export default function HowChaosConcentratesControl() {
       </ZineGrid>
       <ZineGrid className="mt-21 gap-y-8 md:mt-26 lg:mt-20 lg:items-center">
         <p
-          className={`text-[22px] leading-8 font-medium tracking-[-0.012em] md:text-[29px] md:leading-[41px] md:tracking-[-0.007em] lg:order-last lg:col-span-5 lg:col-start-8 lg:text-[29px] lg:leading-[41px] lg:tracking-[-0.007em] ${SANS}`}
+          className={`text-[22px] leading-8 font-medium tracking-[-0.012em] md:text-[29px] md:leading-[41px] md:tracking-[-0.007em] lg:order-last lg:col-span-5 lg:col-start-8 lg:text-[29px] lg:leading-[41px] lg:tracking-[-0.007em] large-text:text-[20px] large-text:leading-[1.4] ${SANS}`}
         >
           A structure members can see is fairer, and it lets a group hand work
           over and keep going when one member moves away or quits. A group with
@@ -722,15 +733,15 @@ export default function HowChaosConcentratesControl() {
           {PRINCIPLES.map(({ word, rule }, index) => (
             <li
               key={word}
-              className="grid gap-3 md:grid-cols-[242px_minmax(0,616px)] md:gap-x-0 lg:min-h-11"
+              className="grid gap-3 md:grid-cols-[242px_minmax(0,616px)] md:gap-x-0 lg:min-h-11 large-text:grid-cols-1"
             >
               <span
                 aria-hidden="true"
-                className={`relative flex h-[46px] items-center pt-[9px] pl-[38px] text-[18.5px] font-bold md:max-lg:-mt-px md:h-11 lg:-mt-1.5 md:pt-0 md:pl-[47px] md:text-[22.9px] ${SANS}`}
+                className={`relative flex h-[46px] items-center pt-[9px] pl-[38px] text-[18.5px] font-bold md:max-lg:-mt-px md:h-11 lg:-mt-1.5 md:pt-0 md:pl-[47px] md:text-[22.9px] large-text:h-auto large-text:p-0 ${SANS}`}
               >
                 <svg
                   viewBox="-2 -2 188.6 50.8"
-                  className="absolute left-0 h-[41px] w-[152.4px] fill-none stroke-current stroke-[3.1] max-md:top-[8.6px] md:left-px md:h-[50.8px] md:w-[188.6px]"
+                  className="absolute left-0 h-[41px] w-[152.4px] fill-none stroke-current stroke-[3.1] max-md:top-[8.6px] md:left-px md:h-[50.8px] md:w-[188.6px] large-text:hidden"
                 >
                   <path d="M0 23.4 20.8 0h163.8v46.8H20.8z" />
                   <circle cx="26" cy="23.4" r="5.2" strokeWidth="2.6" />
@@ -795,7 +806,7 @@ export default function HowChaosConcentratesControl() {
             small={[320, 391.2]}
             className="mt-[46px] max-[375px]:-mx-5 max-[375px]:-mt-7 max-[375px]:w-[calc(100%+40px)] md:-mt-7 md:max-lg:-mx-8 md:max-lg:w-[calc(100%+64px)] lg:col-span-6 lg:col-start-7 lg:mt-0"
           />
-          <span className="absolute top-full left-[calc(50%+215.7px)] hidden h-18 w-[5px] bg-[#deded8] lg2:block" />
+          <span className="absolute top-full left-[calc(50%+215.7px)] hidden h-18 w-[5px] bg-[#deded8] lg2:block large-text:hidden" />
         </ZineGrid>
       </div>
       <ZineGrid className="relative mt-11 gap-y-[26px] md:mt-16 md:gap-x-6 md:gap-y-11 md:max-lg:grid-cols-2 lg:mt-20 md:[&>div]:max-w-[520px] lg:[&>div]:col-span-6 [&_h3]:mb-0.5 md:[&_h3]:mb-1.5">
@@ -825,7 +836,7 @@ export default function HowChaosConcentratesControl() {
         <svg
           viewBox="0 0 215.7 77.5"
           aria-hidden="true"
-          className="absolute -top-20 left-[calc(50%+5.5px)] hidden h-[77.5px] w-[215.7px] lg:block"
+          className="absolute -top-20 left-[calc(50%+5.5px)] hidden h-[77.5px] w-[215.7px] lg:block large-text:hidden"
         >
           <path
             d="M212.7 0v16l-14 14H20.5l-14 14v26"
@@ -934,7 +945,7 @@ export default function HowChaosConcentratesControl() {
             number and the biggest customer’s number.
           </p>
           <div
-            className={`mt-5 text-[14px] leading-[18px] md:text-[16px] md:leading-[22px] ${SANS} [&_table]:w-full [&_table]:table-fixed [&_table]:text-left [&_td:not(:last-child)]:pr-2.5 md:[&_td:not(:last-child)]:pr-4 [&_th]:pr-2.5 [&_th]:pb-1.5 [&_th]:align-bottom [&_th]:font-semibold [&_th:first-child]:w-[52%] [&_th:nth-child(2)]:w-[24.4%] max-[375px]:[&_th:nth-child(2)]:w-[22.9%] [&_th:last-child]:pr-0`}
+            className={`mt-5 text-[14px] leading-[18px] md:text-[16px] md:leading-[22px] ${SANS} [&_table]:w-full [&_table]:table-fixed [&_table]:text-left [&_td:not(:last-child)]:pr-2.5 md:[&_td:not(:last-child)]:pr-4 [&_th]:pr-2.5 [&_th]:pb-1.5 [&_th]:align-bottom [&_th]:font-semibold [&_th:first-child]:w-[52%] [&_th:nth-child(2)]:w-[24.4%] max-[375px]:[&_th:nth-child(2)]:w-[22.9%] [&_th:last-child]:pr-0 ${LARGE_TABLE}`}
           >
             <TypedTable
               part={PART}
@@ -955,7 +966,7 @@ export default function HowChaosConcentratesControl() {
             wait for answers.
           </p>
           <ol
-            className={`mt-6 list-inside list-decimal text-[length:min(5.8cqw,28px)] leading-9 font-bold tracking-[-0.018em] md:text-[42px] md:leading-[54px] print:my-4 print:text-[26px] print:leading-8 ${SANS}`}
+            className={`mt-6 list-inside list-decimal text-[length:min(5.8cqw,28px)] leading-9 font-bold tracking-[-0.018em] md:text-[42px] md:leading-[54px] large-text:text-[min(5cqw,24px)] large-text:leading-[1.3] print:my-4 print:text-[26px] print:leading-8 ${SANS}`}
           >
             <li>Who decides this?</li>
             <li>Where do we write it down?</li>
@@ -1014,7 +1025,7 @@ export default function HowChaosConcentratesControl() {
             would stop the <br />
             work?
           </h2>
-          <div className="mt-9 grid gap-x-6 gap-y-5 md:mt-16 md:grid-cols-2 lg:col-span-full lg:grid-cols-3 [&_h3]:font-bold [&_p+p]:mt-0!">
+          <div className="mt-9 grid gap-x-6 gap-y-5 md:mt-16 md:grid-cols-2 lg:col-span-full lg:grid-cols-3 max-md:large-text:grid-cols-1 max-md:large-text:text-[16px] [&_h3]:font-bold [&_p+p]:mt-0!">
             <div className="flex flex-col gap-5">
               <div>
                 <h3>Read.</h3>
