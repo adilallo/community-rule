@@ -26,7 +26,7 @@ export default async function SiteMapPage() {
       data-figma-node="26166:457227"
       className="section-tint text-[var(--color-content-invert-primary)] [--section-surface:#f4f3f1]"
     >
-      <header className="relative flex flex-col overflow-clip text-[var(--color-content-invert-brand-navy)] md:block md:min-h-[196px]">
+      <header className="relative flex flex-col overflow-clip text-[var(--color-content-invert-brand-navy)] md:block md:min-h-[252px] lg:min-h-[196px]">
         <div
           aria-hidden
           className="pointer-events-none relative order-last aspect-[320/226] max-h-[300px] w-full md:absolute md:inset-0 md:aspect-auto md:max-h-none"
