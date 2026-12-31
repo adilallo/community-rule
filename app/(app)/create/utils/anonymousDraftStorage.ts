@@ -20,6 +20,10 @@ import {
   answersVersion,
   withoutAddress,
 } from "../../../../lib/create/finishedAnswers";
+import {
+  isRuleStarted,
+  withStartBehindIt,
+} from "../../../../lib/create/startedRule";
 import { clearAccountDraftUnread } from "./unreadAccountDraft";
 
 /**
@@ -118,11 +122,15 @@ function parseStoredState(raw: string | null): CreateFlowState {
   }
 }
 
+function readStoredAsItIs(): CreateFlowState {
+  return parseStoredState(draftStorage.getItem(CREATE_FLOW_ANONYMOUS_KEY));
+}
+
 /** Peek storage without marking this tab as having seen the stored rev. */
 export function readAnonymousCreateFlowStateUntracked(): CreateFlowState {
   if (typeof window === "undefined") return {};
   try {
-    return parseStoredState(draftStorage.getItem(CREATE_FLOW_ANONYMOUS_KEY));
+    return withStartBehindIt(readStoredAsItIs());
   } catch {
     return {};
   }
@@ -207,7 +215,7 @@ export function writeAnonymousCreateFlowState(
   followMovedDraft();
   const known = seenNow();
   try {
-    const current = readAnonymousCreateFlowStateUntracked();
+    const current = readStoredAsItIs();
     const storedRev = readStoredRev();
     if (
       createFlowStateHasProgress(current) &&
@@ -218,16 +226,16 @@ export function writeAnonymousCreateFlowState(
         previewSurfaceColor,
         serverDraftRevision,
         lastFinish,
+        startCounted,
         currentStep,
       } = value;
       const changed = Object.entries({
         previewSurfaceColor,
         serverDraftRevision,
         lastFinish,
+        startCounted: startCounted || undefined,
         ...(currentStep !== known.step ? { currentStep } : {}),
-      }).filter(
-        ([key, next]) => typeof next === "string" && next !== current[key],
-      );
+      }).filter(([key, next]) => next !== undefined && next !== current[key]);
       known.step = currentStep;
       if (changed.length > 0) {
         draftStorage.setItem(
@@ -252,8 +260,14 @@ export function writeAnonymousCreateFlowState(
         return { ok: false, reason: "stale" };
       }
     }
+    // The page learns of the mark a moment after the storage has it.
+    const isMarkKept =
+      !options?.force && current.startCounted && !value.editingPublishedRuleId;
     const rev = Math.max(Date.now(), storedRev + 1);
-    draftStorage.setItem(CREATE_FLOW_ANONYMOUS_KEY, JSON.stringify(value));
+    draftStorage.setItem(
+      CREATE_FLOW_ANONYMOUS_KEY,
+      JSON.stringify(isMarkKept ? { ...value, startCounted: true } : value),
+    );
     draftStorage.setItem(CREATE_FLOW_ANONYMOUS_REV_KEY, String(rev));
     known.rev = rev;
     known.step = value.currentStep;
@@ -261,6 +275,26 @@ export function writeAnonymousCreateFlowState(
     return { ok: true };
   } catch {
     return { ok: true };
+  }
+}
+
+/**
+ * Marks the stored draft of a new Rule as counted. `none`: there is none with
+ * an answer, or the mark did not stay.
+ */
+export function markStoredDraftCounted(): "new" | "before" | "none" {
+  if (typeof window === "undefined") return "none";
+  try {
+    const stored = readStoredAsItIs();
+    if (stored.startCounted) return "before";
+    if (!isRuleStarted(stored)) return "none";
+    draftStorage.setItem(
+      CREATE_FLOW_ANONYMOUS_KEY,
+      JSON.stringify({ ...stored, startCounted: true }),
+    );
+    return readStoredAsItIs().startCounted ? "new" : "none";
+  } catch {
+    return "none";
   }
 }
 

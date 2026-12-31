@@ -21,6 +21,7 @@ import { dropStaleKeptShare, forgetKeptShare } from "./keptShare";
 import { migrateLegacyCreateFlowState } from "./migrateLegacyCreateFlowState";
 import { ruleLinkAnswer } from "./ruleLinkNews";
 import { finishTimeLimitMs } from "./stakeholderLimits";
+import { withStartBehindIt } from "./startedRule";
 import { timeLimit } from "./timeLimit";
 
 /** A page keeps its buttons locked until these answer. */
@@ -284,8 +285,9 @@ function draftWithRevision(
   payload: Record<string, unknown>,
   updatedAt: unknown,
 ): CreateFlowState {
-  const { serverDraftRevision: _older, ...answers } =
-    migrateLegacyCreateFlowState(payload);
+  const { serverDraftRevision: _older, ...answers } = withStartBehindIt(
+    migrateLegacyCreateFlowState(payload),
+  );
   const isEmpty = Object.values(answers).every((value) => value === undefined);
   return typeof updatedAt === "string" && !isEmpty
     ? { ...answers, serverDraftRevision: updatedAt }

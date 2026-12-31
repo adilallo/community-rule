@@ -259,7 +259,11 @@ describe("LoginForm", () => {
 
   it("saveProgress puts the typed address on the draft it sends, and a failed send leaves none behind", async () => {
     const user = userEvent.setup();
-    const stored = { title: "Guest draft", communitySaveEmail: "old@b.co" };
+    const stored = {
+      title: "Guest draft",
+      communitySaveEmail: "old@b.co",
+      startCounted: true,
+    };
     window.localStorage.setItem(
       "create-flow-anonymous",
       JSON.stringify(stored),
