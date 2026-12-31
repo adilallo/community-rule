@@ -465,9 +465,10 @@ Full detail: [`ops-backend-deploy.md` §3](ops-backend-deploy.md#3-environment-v
 `true`. Off means a 404 and no link in the footer, the site map, the login
 dialogs, the emails or any other page.
 
-> **Before the next staging deploy:** set `ENABLE_TERMS` and `ENABLE_KIT`
-> there. Without them both pages, which are up today, disappear with that
-> deploy.
+> **Before the next staging deploy:** set `ENABLE_PRIVACY_POLICY`,
+> `ENABLE_TERMS` and `ENABLE_KIT` there, each with its day (below). After
+> that deploy, a page whose switch is missing is off. `/press` follows its
+> own rules, next.
 
 `/press` has rules of its own:
 
