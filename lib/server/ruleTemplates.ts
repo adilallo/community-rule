@@ -45,21 +45,20 @@ export async function listRuleTemplatesFromDb(): Promise<RuleTemplateDto[]> {
   }
 }
 
-/** Single curated template by slug; `null` when missing or DB unavailable. */
+/**
+ * Single curated template by slug; `null` when there is none, or no database is
+ * set up. A failed lookup throws, so that nobody is told the template is gone.
+ */
 export async function getRuleTemplateBySlug(
   slug: string,
 ): Promise<RuleTemplateDto | null> {
   if (!isDatabaseConfigured()) {
     return null;
   }
-  try {
-    return await prisma.ruleTemplate.findUnique({
-      where: { slug },
-      select: TEMPLATE_SELECT,
-    });
-  } catch {
-    return null;
-  }
+  return prisma.ruleTemplate.findUnique({
+    where: { slug },
+    select: TEMPLATE_SELECT,
+  });
 }
 
 export type TemplateScore = {
