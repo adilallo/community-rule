@@ -5,15 +5,13 @@ import { MessagesProvider } from "../contexts/MessagesContext";
 import { AuthModalProvider } from "../contexts/AuthModalContext";
 import messages from "../../messages/en/index";
 import { MAIN_CONTENT_ID } from "../../lib/mainContent";
-import { NO_INDEX_ROBOTS, NOT_FOUND_METADATA } from "../../lib/siteMetadata";
+import { NO_INDEX_ROBOTS } from "../../lib/siteMetadata";
 
-export function generateMetadata(): Metadata {
-  return process.env.NODE_ENV === "production"
-    ? NOT_FOUND_METADATA
-    : { robots: NO_INDEX_ROBOTS };
-}
+export const metadata: Metadata = { robots: NO_INDEX_ROBOTS };
 
 // Development-only previews (e.g. `/components-preview`) — no public chrome.
+// A page here is named `page.dev.tsx`, which keeps it out of the production
+// build. The check below is for one that is not.
 export default function DevLayout({ children }: { children: ReactNode }) {
   if (process.env.NODE_ENV === "production") {
     notFound();

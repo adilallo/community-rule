@@ -46,6 +46,15 @@ const nextConfig = {
   output: "standalone",
   poweredByHeader: false,
   serverExternalPackages: ["@prisma/client"],
+  // A page that calls notFound() is first sent without a language on <html>.
+  // Only an address with no page in the build gets the whole Page not found.
+  pageExtensions: [
+    "tsx",
+    "ts",
+    "jsx",
+    "js",
+    ...(process.env.NODE_ENV === "production" ? [] : ["dev.tsx"]),
+  ],
   // These readers do not wait for a title that is streamed in later. Setting
   // the list replaces Next's own, so Bluesky's preview reader is added to it.
   htmlLimitedBots: new RegExp(

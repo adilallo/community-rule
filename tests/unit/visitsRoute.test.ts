@@ -82,7 +82,6 @@ const DECISIONS: Record<string, [address: string, counted: string | null]> = {
   ...Object.fromEntries(
     ZINE_IDS.map((zine) => [zineHref(zine), [zineHref(zine), zineHref(zine)]]),
   ),
-  "/components-preview": ["/components-preview", "/other/"],
   "/cookies": ["/cookies", "/cookies"],
   "/create": ["/create", "/create/"],
   "/create/[screenId]": ["/create/community-name", "/create/"],

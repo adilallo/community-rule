@@ -35,7 +35,6 @@ import { metadata as marketingNotFoundMetadata } from "../../app/(marketing)/not
 import { metadata as appNotFoundMetadata } from "../../app/(app)/not-found";
 import { metadata as adminNotFoundMetadata } from "../../app/(admin)/not-found";
 import { metadata as caseStudyNotFoundMetadata } from "../../app/(marketing-case-study)/not-found";
-import { generateMetadata as devMetadata } from "../../app/(dev)/layout";
 import { generateMetadata as caseStudyRuleMetadata } from "../../app/(marketing-case-study)/use-cases/[slug]/rule/page";
 import { generateMetadata as inviteMetadata } from "../../app/(app)/invite/[ruleId]/page";
 import { generateMetadata as createStepMetadata } from "../../app/(app)/create/[screenId]/page";
@@ -107,7 +106,6 @@ describe("pages that search must not list", () => {
         params: Promise.resolve({ screenId: "nope" }),
       }),
       template: await templateReviewMetadata({ children: null, ...missing }),
-      preview: await devMetadata(),
       monitor: await monitorMetadata(),
       ruleCounts: await ruleCountsMetadata(),
       weeklyCounts: await weeklyCountsMetadata(),
