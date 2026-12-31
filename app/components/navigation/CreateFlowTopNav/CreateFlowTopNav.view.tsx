@@ -70,7 +70,7 @@ export function CreateFlowTopNavView({
       {/* The steps start their titles at a set height on the screen, so with
           only Exit in it the bar keeps its height when text is enlarged. */}
       <nav
-        className={`page-container flex items-center justify-between ${
+        className={`page-container relative flex items-center justify-between ${
           hasActions
             ? "py-[var(--space-300)] md:py-[var(--space-400)]"
             : "min-h-[54px] py-[var(--space-100)] md:min-h-[72px]"
@@ -104,7 +104,7 @@ export function CreateFlowTopNavView({
 
           {hasExport && onSelectExportFormat ? (
             <div
-              className="relative flex"
+              className="relative flex [anchor-name:--export] supports-[left:anchor(right)]:static"
               ref={exportWrapRef}
               onKeyDown={onExportMenuKeyDown}
             >
@@ -122,12 +122,15 @@ export function CreateFlowTopNavView({
               >
                 {exportLabel}
               </Button>
+              {/* This box runs from the page margin to the button's right edge. A
+                  menu wider than the box reaches past its right side, never off
+                  the screen's left. Without anchors it hangs from the button. */}
               {exportMenuOpen ? (
-                <div className="absolute right-0 top-[calc(100%+var(--space-200))] z-[300]">
+                <div className="pointer-events-none absolute right-0 top-[calc(100%+var(--space-200))] z-[300] supports-[left:anchor(right)]:left-[var(--page-margin)] supports-[left:anchor(right)]:right-[max(var(--page-margin),anchor(--export_right))] supports-[left:anchor(right)]:top-[calc(anchor(--export_bottom)+var(--space-200))]">
                   <Popover
                     id={exportMenuId}
                     menuAriaLabel={exportPopoverMenuAriaLabel}
-                    className="min-w-[208px]!"
+                    className="pointer-events-auto ml-auto min-w-[208px]! max-w-[calc(100vw-2*var(--page-margin))]!"
                   >
                     <ListItem
                       showDivider

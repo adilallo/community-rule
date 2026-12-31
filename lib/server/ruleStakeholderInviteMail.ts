@@ -61,10 +61,10 @@ function agreementLine({ recorded, date, changed }: InviteAgreement): string {
     return "This is a first version for your community to talk through. Nobody has agreed to it yet.";
   }
   const day = onOneLine(date ?? "").replace(/\.+$/, "");
-  const agreed = day
-    ? `Your community agreed to it on ${day}.`
-    : "Your community agreed to it.";
-  return changed ? `${agreed} Changed since then.` : agreed;
+  const onDay = day ? ` on ${day}` : "";
+  return changed
+    ? `It has changed since your community agreed to it${onDay}.`
+    : `Your community agreed to it${onDay}.`;
 }
 
 export type RuleStakeholderInviteMailInput = {
