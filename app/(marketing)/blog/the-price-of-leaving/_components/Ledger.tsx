@@ -47,7 +47,7 @@ export default function Ledger({
           name="ledger"
           columns={columns}
           rows={rows}
-          rowClassName={(row) => (row < phoneRows ? "" : "max-md:hidden")}
+          rowClassName={(row) => (row < phoneRows ? "" : "max-md:hidden!")}
           cellClassName="min-h-[46px] md:min-h-11"
           textClassName="px-1.5 py-[11px] text-[16px] leading-6 md:px-3 md:py-2.5"
         />

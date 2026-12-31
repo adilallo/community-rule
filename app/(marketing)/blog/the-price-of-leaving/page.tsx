@@ -27,7 +27,7 @@ const H2 =
 const H3 =
   "text-balance text-[length:min(9.6cqw,64px)] leading-[0.98] tracking-[-0.045em] lg:text-[length:calc(64*var(--px))] max-md:large-text:text-[length:min(7.5cqw,40px)]";
 const BIG =
-  "text-balance text-[length:min(15.2cqw,132px)] leading-[0.93] tracking-[-0.045em] md:text-[length:min(12cqw,132px)] lg:text-[length:calc(132*var(--px))] max-lg:large-text:text-[length:min(10cqw,80px)] lg:large-text:text-[length:calc(80*var(--px))]";
+  "text-balance text-[length:min(15.2cqw,132px)] leading-[0.93] tracking-[-0.045em] md:text-[length:min(12cqw,132px)] lg:text-[length:calc(132*var(--px))] max-lg:large-text:text-[length:min(10cqw,80px)] max-lg:large-text:leading-none lg:large-text:text-[length:calc(80*var(--px))]";
 const HEAD = "text-[34px] leading-9 tracking-[-0.035em] large-text:text-[26px]";
 const SUBHEAD =
   "text-[32px] leading-[34px] tracking-[-0.034em] large-text:text-[24px] max-md:large-text:text-[20px]";
@@ -505,7 +505,7 @@ export default function ThePriceOfLeaving() {
             className="max-md:-ml-1.5 max-md:w-[calc(100%+10px)]! lg:col-span-6"
           />
           <div className="mt-6 md:mt-0 lg:col-span-6 lg:col-start-7 lg:mt-[129px] lg:pl-3">
-            <h3 className="text-[length:min(10.4cqw,74px)] leading-[0.98] tracking-[-0.045em] text-balance lg:text-[length:calc(74*var(--px))]">
+            <h3 className="text-[length:min(10.4cqw,74px)] leading-[0.98] tracking-[-0.045em] text-balance lg:text-[length:calc(74*var(--px))] md:max-lg:large-text:text-[40px]">
               Default is a wall of <br className="max-lg:hidden" />
               exit fees and each <br className="max-lg:hidden" />
               fee is one brick.
@@ -859,7 +859,7 @@ export default function ThePriceOfLeaving() {
             ].map(([year, event]) => (
               <div key={year} className="flex large-text:block">
                 <dt
-                  className={`w-[60px] shrink-0 text-[18px] leading-[21px] ${SANS}`}
+                  className={`w-[60px] shrink-0 text-[18px] leading-[21px] large-text:w-auto ${SANS}`}
                 >
                   {year}
                 </dt>
@@ -875,7 +875,7 @@ export default function ThePriceOfLeaving() {
           className={`mt-7 pt-2.5 md:max-lg:col-span-2 lg:col-span-3 lg:mt-0 ${RULE}`}
         >
           <h3 className={HEAD}>Equal Exchange</h3>
-          <p className={`mt-3 ${SMALL}`}>
+          <p className={`mt-3 ${SMALL} lg:max-lg2:large-text:text-[14px]`}>
             On a sale of the co-op what is left goes to another fair trade
             organization
           </p>
@@ -1010,7 +1010,7 @@ export default function ThePriceOfLeaving() {
                     </span>
                     <a
                       href={`https://${site}`}
-                      className={`block w-fit text-[16px] leading-7 ${MONO} ${LINK}`}
+                      className={`block w-fit text-[16px] leading-7 large-text:max-w-full max-[375px]:large-text:text-[12px] ${MONO} ${LINK}`}
                     >
                       {site}
                     </a>
