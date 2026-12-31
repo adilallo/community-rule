@@ -266,7 +266,11 @@ describe("POST /api/auth/magic-link/request", () => {
     const saveRequest = {
       email: "Member@Example.com",
       next: "/create/review?syncDraft=1",
-      draft: { title: "Oak Street", communitySaveEmail: "member@example.com" },
+      draft: {
+        title: "Oak Street",
+        communitySaveEmail: "member@example.com",
+        startCounted: true,
+      },
     };
     const postFor = (account?: string) =>
       post(saveRequest, account ? { "X-Shown-Account": account } : {});

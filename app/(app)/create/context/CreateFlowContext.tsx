@@ -36,6 +36,9 @@ import {
   isDraftAccountAwaited,
 } from "../../../../lib/create/draftAccount";
 import { createFlowStateHasProgress } from "../../../../lib/create/draftHydrationUtils";
+import { isRuleStarted } from "../../../../lib/create/startedRule";
+import { countStartedRule } from "../utils/countStartedRule";
+import { isAnyAccountDraftUnread } from "../utils/unreadAccountDraft";
 import {
   answersVersion,
   createFlowStateHasAnswers,
@@ -134,6 +137,8 @@ export function CreateFlowProvider({
   stateRef.current = state;
   /** What the page held when the storage last held a draft. */
   const lastStoredRef = useRef<CreateFlowState>({});
+  /** What this page itself wrote last. */
+  const lastWrittenRef = useRef<CreateFlowState | null>(null);
 
   /**
    * The draft of another tab as this page took it in. Until something else than
@@ -331,7 +336,10 @@ export function CreateFlowProvider({
       return;
     }
     const result = writeAnonymousCreateFlowState(state);
-    if (result.ok) lastStoredRef.current = state;
+    if (result.ok) {
+      lastStoredRef.current = state;
+      lastWrittenRef.current = state;
+    }
     if (result.ok === false && result.reason === "stale") {
       if (staysBesideStoredDraft()) return;
       const newer = readAnonymousCreateFlowState();
@@ -350,6 +358,22 @@ export function CreateFlowProvider({
     showStoredDraft,
     staysBesideStoredDraft,
   ]);
+
+  // After the effect above: the stored draft decides whether this one counts.
+  useEffect(() => {
+    if (!enableLocalDraftMirroring || lastWrittenRef.current !== state) return;
+    if (state.startCounted || !isRuleStarted(state)) return;
+    // The answers given meanwhile go into that draft, which has been counted.
+    if (isAnyAccountDraftUnread()) return;
+    void countStartedRule().then((isCounted) => {
+      if (!isCounted) return;
+      setState((prev) =>
+        prev.startCounted || !isRuleStarted(prev)
+          ? prev
+          : { ...prev, startCounted: true },
+      );
+    });
+  }, [state, enableLocalDraftMirroring, accountDraftWaits]);
 
   /** Meaning/signals for core values: survives refresh for signed-in users; merged with anonymous draft when both exist. */
   useEffect(() => {

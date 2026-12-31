@@ -29,6 +29,15 @@ export function clearAccountDraftUnread(): void {
   }
 }
 
+/** The same for whichever account it is, where nobody has said who is logged in. */
+export function isAnyAccountDraftUnread(): boolean {
+  try {
+    return draftStorage.getItem(ACCOUNT_DRAFT_UNREAD_KEY) !== null;
+  } catch {
+    return unreadUserId !== null;
+  }
+}
+
 export function isAccountDraftUnread(userId: string): boolean {
   try {
     return draftStorage.getItem(ACCOUNT_DRAFT_UNREAD_KEY) === userId;

@@ -346,7 +346,11 @@ describe("one draft open in two tabs", () => {
         await openPage({ serverDraftRevision: "two" });
         expect(onScreen().title).toBe(DRAFT.title);
         await press("change");
-        expect(stored()).toEqual({ ...DRAFT, serverDraftRevision: "two" });
+        expect(stored()).toEqual({
+          ...DRAFT,
+          serverDraftRevision: "two",
+          startCounted: true,
+        });
       },
     );
   });

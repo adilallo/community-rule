@@ -350,7 +350,11 @@ describe("loadServerDraft", () => {
     );
     expect(await loadServerDraft()).toEqual({
       ok: true,
-      draft: { title: "Garden", serverDraftRevision: updatedAt },
+      draft: {
+        title: "Garden",
+        serverDraftRevision: updatedAt,
+        startCounted: true,
+      },
     });
 
     // An empty draft stays empty, or it would look like answers to open.
