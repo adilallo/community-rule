@@ -1,7 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import { TEAM_RULE_SECTIONS, TEAM_RULE_TITLE } from "../../lib/create/teamRule";
 import { USE_CASE_DETAIL_SLUGS } from "../../lib/useCaseSyntheticPost";
-import { stubDestructiveApis } from "./helpers";
+import { doubleText, stubDestructiveApis } from "./helpers";
 
 const BODY = "We look after one another. ".repeat(14).trim();
 const LONG_NAME = "How we share the kitchen and the van on Juniper Street";
@@ -283,6 +283,32 @@ test.describe("Section name menu", () => {
     await page.keyboard.press("End");
     await expect(rows.last()).toBeInViewport({ ratio: 1 });
   });
+
+  for (const width of [320, 390]) {
+    test(`the menu stays inside a screen ${width} wide, also with text at twice its size`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await openPage(page, "/create/completed");
+      await scrollPast(page, NAMES[0], 130);
+      await bar(page).getByRole("button").click();
+      const menu = page.getByRole("menu", { name: "Sections" });
+
+      for (const text of ["normal", "twice"]) {
+        if (text === "twice") await doubleText(bar(page));
+        const box = (await menu.boundingBox())!;
+        expect(box.width, text).toBe(280);
+        expect(box.x, text).toBeGreaterThanOrEqual(0);
+        expect(box.x + box.width, text).toBeLessThanOrEqual(width);
+        for (const row of await menu.getByRole("menuitemradio").all()) {
+          expect(
+            await row.evaluate((el) => el.scrollWidth - el.clientWidth),
+            text,
+          ).toBe(0);
+        }
+      }
+    });
+  }
 
   for (const reducedMotion of ["no-preference", "reduce"] as const) {
     test(`the chosen section's line turns black for a moment (motion: ${reducedMotion})`, async ({

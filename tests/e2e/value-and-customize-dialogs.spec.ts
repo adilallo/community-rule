@@ -106,6 +106,10 @@ for (const width of [1280, 390, 320]) {
       icon: (await icon.boundingBox())!,
       field: (await field.boundingBox())!,
     });
+    // A dialog that is still moving in has no fixed place to measure.
+    await dialog.evaluate((el) =>
+      Promise.all(el.getAnimations().map((motion) => motion.finished)),
+    );
     const before = await place();
     const lastLine = await dialog
       .getByText(/How do we know when we are not living up to/)

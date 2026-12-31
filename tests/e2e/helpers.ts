@@ -53,6 +53,23 @@ export async function findVisibleElement(
   throw new Error(`No visible element with selector "${selector}" found`);
 }
 
+/** The sizes are in px, so a larger root size alone changes nothing. */
+export async function doubleText(within: Locator) {
+  await within.evaluate((root) => {
+    const sizes = [...root.querySelectorAll<HTMLElement>("*")].map(
+      (element) => {
+        const { fontSize, lineHeight } = getComputedStyle(element);
+        return { element, fontSize, lineHeight };
+      },
+    );
+    for (const { element, fontSize, lineHeight } of sizes) {
+      element.style.fontSize = `calc(${fontSize} * 2)`;
+      if (lineHeight !== "normal")
+        element.style.lineHeight = `calc(${lineHeight} * 2)`;
+    }
+  });
+}
+
 /** Back on an open dialog. Its history entry comes back a frame after a step back. */
 export async function goBackInDialog(page: Page) {
   await page.waitForFunction(() => window.history.state?.createFlowDialog);
