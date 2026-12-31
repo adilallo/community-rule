@@ -25,6 +25,16 @@ const open = async (page: Page, width: number, height: number) => {
       .filter({ visible: true })
       .count(),
     names: await box(main.getByRole("list")),
+    nameType: await main
+      .getByRole("list")
+      .getByRole("link")
+      .first()
+      .evaluate((link) => {
+        const { fontFamily, fontSize, lineHeight, fontWeight } =
+          getComputedStyle(link);
+        const family = /bricolage/i.test(fontFamily) ? "Bricolage" : "Inter";
+        return `${family} ${fontSize}/${lineHeight} ${fontWeight}`;
+      }),
     scrollWidth: await page.evaluate(
       () => document.documentElement.scrollWidth,
     ),
@@ -52,6 +62,7 @@ for (const width of [320, 360, 390, 639]) {
     }
     expect(seen.templates.y - seen.home.y).toBeCloseTo(56, 0);
     expect(seen.arrows).toBe(1);
+    expect(seen.nameType).toBe("Inter 16px/20px 500");
     expect(seen.scrollWidth).toBe(width);
   });
 }
@@ -73,6 +84,7 @@ for (const width of [640, 768, 1023]) {
     expect(seen.templates.height).toBeCloseTo(30, 0);
     expect(seen.templates.y).toBeCloseTo(seen.home.y, 0);
     expect(seen.arrows).toBe(0);
+    expect(seen.nameType).toBe("Inter 16px/20px 500");
     expect(seen.scrollWidth).toBe(width);
   });
 }
@@ -93,6 +105,7 @@ for (const width of [1024, 1280]) {
     expect(seen.templates.height).toBeCloseTo(44, 0);
     expect(seen.templates.y).toBeCloseTo(seen.home.y, 0);
     expect(seen.arrows).toBe(1);
+    expect(seen.nameType).toBe("Bricolage 16px/22px 700");
     expect(seen.scrollWidth).toBe(width);
   });
 }
