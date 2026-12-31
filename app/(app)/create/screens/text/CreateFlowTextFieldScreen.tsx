@@ -158,7 +158,16 @@ export function CreateFlowTextFieldScreen({
       : characterCount;
   // Without the hint's height a scrolled step would move when an error replaces it.
   const hintOrError =
-    showFieldError && restingHint ? (
+    showFieldError && isEmail ? (
+      <>
+        <span className="block" data-missing-answer="">
+          {errorCopy}
+        </span>
+        <span className="block text-[color:var(--color-content-default-tertiary)]">
+          {restingHint}
+        </span>
+      </>
+    ) : showFieldError && restingHint ? (
       <span className="grid *:[grid-area:1/1]">
         <span aria-hidden="true" className="invisible">
           {restingHint}
