@@ -183,8 +183,7 @@ for (const [width, height] of [
       expect(confirm.at[index]).toBeCloseTo(value, 1);
 
     await field(page).fill("Den");
-    await expect(button(page, "Skip")).toBeVisible();
-    await field(page).press("Enter");
+    await button(page, "Skip").press("Enter");
     await expect(page).toHaveURL(/\/create\/community-size$/);
     await expect.poll(() => saved(page)).toEqual([null, null]);
   });

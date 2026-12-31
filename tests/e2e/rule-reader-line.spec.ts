@@ -169,10 +169,17 @@ for (const [width, height] of [
 
     await expect(button).toBeDisabled();
     const gray = await fill();
-    // The dialog rises as it opens.
-    await dialog.evaluate((el) =>
-      Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)),
-    );
+    // The dialog rises as it opens. `finished` would throw for a motion cut short.
+    await expect
+      .poll(() =>
+        dialog.evaluate(
+          (el) =>
+            el
+              .getAnimations({ subtree: true })
+              .filter(({ playState }) => playState === "running").length,
+        ),
+      )
+      .toBe(0);
     const before = await place();
     await box.focus();
     await page.keyboard.press("Space");
