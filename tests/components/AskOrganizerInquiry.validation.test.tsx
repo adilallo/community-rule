@@ -21,10 +21,37 @@ describe("AskOrganizerInquiryModal checks before sending", () => {
     vi.unstubAllGlobals();
   });
 
-  it("marks both fields on an empty send and sends nothing", async () => {
+  it.each([/email address/i, /your question/i])(
+    "turns Send on with any text in %s, and off again without",
+    async (name) => {
+      const user = userEvent.setup();
+      renderWithProviders(
+        <AskOrganizerInquiryModal isOpen onClose={vi.fn()} />,
+      );
+      const send = screen.getByRole("button", { name: /send question/i });
+      const field = screen.getByRole("textbox", { name });
+      expect(send).toBeDisabled();
+
+      await user.type(field, "r");
+      expect(send).toBeEnabled();
+      await user.clear(field);
+      expect(send).toBeDisabled();
+      expect(field).toHaveFocus();
+      await user.type(field, "   ");
+      expect(send).toBeDisabled();
+      expect(screen.queryByText(NO_EMAIL)).not.toBeInTheDocument();
+      expect(screen.queryByText(TOO_SHORT)).not.toBeInTheDocument();
+    },
+  );
+
+  it("marks both fields when the question is short and the address is missing", async () => {
     const user = userEvent.setup();
     renderWithProviders(<AskOrganizerInquiryModal isOpen onClose={vi.fn()} />);
 
+    await user.type(
+      screen.getByRole("textbox", { name: /your question/i }),
+      "Why",
+    );
     await user.click(screen.getByRole("button", { name: /send question/i }));
 
     expect(await screen.findByText(NO_EMAIL)).toBeInTheDocument();
@@ -50,6 +77,10 @@ describe("AskOrganizerInquiryModal checks before sending", () => {
     const user = userEvent.setup();
     renderWithProviders(<AskOrganizerInquiryModal isOpen onClose={vi.fn()} />);
 
+    await user.type(
+      screen.getByRole("textbox", { name: /your question/i }),
+      "Why",
+    );
     await user.click(screen.getByRole("button", { name: /send question/i }));
     await user.type(
       screen.getByRole("textbox", { name: /email address/i }),

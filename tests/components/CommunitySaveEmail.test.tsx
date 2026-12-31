@@ -23,6 +23,31 @@ vi.mock("next/navigation", () => ({
 }));
 
 const errorCopy = "Check your email address. We need it to send your link.";
+const hintCopy =
+  "This is optional. You can finish your Rule without an email and open it only in this browser. Anyone who can open this inbox can edit your Rule.";
+const lineCopy =
+  "We will email a link so you can come back to your Rule. If you never log in we delete your Rule thirty days after you finish.";
+
+/** A screen reader reads the parts of the description in this order. */
+function expectErrorAboveHint(field: HTMLElement, error: string) {
+  const described = document.getElementById(
+    field.getAttribute("aria-describedby")!,
+  )!;
+  expect([...described.children].map((part) => part.textContent)).toEqual([
+    error,
+    hintCopy,
+  ]);
+  for (const part of described.children) {
+    expect(part).toHaveClass("block");
+    expect(part).not.toHaveClass("invisible");
+    expect(part).not.toHaveAttribute("aria-hidden");
+  }
+  expect(described.children[1]).toHaveClass(
+    "text-[color:var(--color-content-default-tertiary)]",
+  );
+  expect(field).toBeInvalid();
+  expect(screen.getByText(lineCopy)).toBeInTheDocument();
+}
 
 function renderSaveStep() {
   return render(
@@ -40,6 +65,7 @@ function renderSaveStep() {
 
 describe("community-save email", () => {
   beforeEach(() => {
+    window.localStorage.clear();
     vi.stubGlobal(
       "fetch",
       vi.fn(async () =>
@@ -79,10 +105,8 @@ describe("community-save email", () => {
     fireEvent.change(input, { target: { value: "not-an-email" } });
     fireEvent.click(screen.getByRole("button", { name: "Send the link" }));
 
-    const error = await screen.findByText(errorCopy);
-    expect(error.previousElementSibling).toHaveTextContent(/^This is optional/);
-    expect(error.previousElementSibling).toHaveClass("invisible");
-    expect(error.previousElementSibling).toHaveAttribute("aria-hidden", "true");
+    await screen.findByText(errorCopy);
+    expectErrorAboveHint(input, errorCopy);
     expect(screen.getByRole("button", { name: "Send the link" })).toHaveAttribute(
       "formnovalidate",
     );
@@ -105,12 +129,43 @@ describe("community-save email", () => {
     expect(await screen.findByText(errorCopy)).toBeInTheDocument();
   });
 
-  it("puts the shared-inbox note in the one hint under the field", async () => {
+  it("keeps the hint under the error of an empty field", async () => {
     renderSaveStep();
-    expect(
-      await screen.findByText(
-        /^This is optional\..* We delete it thirty days after you finish unless you log in\. You can use a shared inbox\. Everyone who can open it can edit the Rule\.$/,
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Send the link" }),
+    );
+    await screen.findByText("Add an email address.");
+    expectErrorAboveHint(
+      screen.getByRole("textbox", { name: "Email address" }),
+      "Add an email address.",
+    );
+  });
+
+  it("keeps the hint under the error of a failed send", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) =>
+        String(input).includes("magic-link")
+          ? new Response("{}", { status: 503 })
+          : Response.json({ user: null }),
       ),
-    ).toBeInTheDocument();
+    );
+    renderSaveStep();
+    const field = await screen.findByRole("textbox", { name: "Email address" });
+    fireEvent.change(field, { target: { value: "maya@example.org" } });
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Send the link" }),
+    );
+    const failed =
+      "We could not send that. Your answers are still here. Try again.";
+    const error = await screen.findByText(failed);
+    expectErrorAboveHint(field, failed);
+    expect(error.closest('[aria-live="polite"]')).not.toBeNull();
+  });
+
+  it("shows the thirty day line and one hint before anything is sent", async () => {
+    renderSaveStep();
+    expect(await screen.findByText(hintCopy)).toBeInTheDocument();
+    expect(screen.getByText(lineCopy)).toBeInTheDocument();
   });
 });

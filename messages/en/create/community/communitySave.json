@@ -1,9 +1,9 @@
 {
   "title": "Save your progress",
-  "description": "We will email a link so you can come back to your Rule. Anyone who can open this inbox can edit it.",
+  "description": "We will email a link so you can come back to your Rule. If you never log in we delete your Rule thirty days after you finish.",
   "inputLabel": "Email address",
   "placeholder": "name@example.org",
-  "skipHint": "This is optional. You can finish your Rule without an email. If you skip it you can only open your Rule in this browser. We delete it thirty days after you finish unless you log in. You can use a shared inbox. Everyone who can open it can edit the Rule.",
+  "skipHint": "This is optional. You can finish your Rule without an email and open it only in this browser. Anyone who can open this inbox can edit your Rule.",
   "emptyErrorMessage": "Add an email address.",
   "errorMessage": "Check your email address. We need it to send your link.",
   "sendError": "We could not send that. Your answers are still here. Try again.",
