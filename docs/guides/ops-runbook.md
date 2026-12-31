@@ -349,10 +349,12 @@ skipped. Drafts are not touched.
 ## 4. Roll back to an earlier image
 
 **Before rollback**, follow the [pre-start safeguards in §3](#3-deploy-a-new-version).
-Obtain operator approval, verify a current backup and confirm ownership,
-content and visibility of every matching team Rule. Check the target image's
-startup migrations and team Rule writes against the current database. Stop
-if schema compatibility or any of these checks is unresolved.
+Obtain operator approval and verify a current backup. For each Rule with
+the draft or adopted team title, confirm ownership, guest claims, deletion
+status, content and visibility. Check the target image's startup migrations
+against the current database. Verify which Rules that image can overwrite
+or hide and whether it can create another public team Rule. Stop if schema
+compatibility or any of these checks is unresolved.
 
 Older images may ignore `RULE_FOLLOW_UP_ENABLED`. If follow-ups must stay
 paused, have the operator verify that outbound mail is blocked or captured
