@@ -224,6 +224,7 @@ const AskOrganizerInquiryModalContainer = memo<AskOrganizerInquiryModalProps>(
           email={email}
           message={message}
           honeypot={honeypot}
+          isEmpty={email.trim() === "" && message.trim() === ""}
           submitting={submitting}
           success={success}
           sendFailed={sendFailed}

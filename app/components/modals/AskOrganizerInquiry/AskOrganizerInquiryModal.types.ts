@@ -27,6 +27,7 @@ export interface AskOrganizerInquiryModalViewProps
   email: string;
   message: string;
   honeypot: string;
+  isEmpty: boolean;
   submitting: boolean;
   success: boolean;
   sendFailed: boolean;
