@@ -1023,7 +1023,7 @@ export default function CouldWeLeaveTomorrow() {
             time of Sunday’s ride but you cannot make Facebook put it first.
           </p>
           <p
-            className={`max-lg:mt-[22px] max-lg:bg-[#111111] max-lg:px-5 max-lg:pt-3.5 max-lg:pb-[18px] max-lg:text-[24px] max-lg:leading-7 max-lg:text-[#fdeb8f] lg:sr-only font-[family-name:var(--font-zine-press-heading)] ${BLEED}`}
+            className={`bg-[#111111] text-[24px] leading-7 text-[#fdeb8f] max-lg:mt-[22px] max-lg:px-5 max-lg:pt-3.5 max-lg:pb-[18px] lg:sr-only lg:large-text:not-sr-only lg:large-text:px-8! lg:large-text:py-6! font-[family-name:var(--font-zine-press-heading)] ${BLEED}`}
           >
             Cory Doctorow calls this{" "}
             <span
@@ -1036,7 +1036,7 @@ export default function CouldWeLeaveTomorrow() {
             name="008-enshittification"
             alt=""
             place={[258, 5421, 858, 192]}
-            className="max-lg:hidden"
+            className="max-lg:hidden lg:large-text:hidden"
           />
           <div className="max-lg:mt-[26px] max-lg:h-[calc(139*var(--px))] lg:contents max-lg:large-text:flex max-lg:large-text:h-auto max-lg:large-text:items-end">
             <Placed
