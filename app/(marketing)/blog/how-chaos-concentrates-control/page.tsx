@@ -162,7 +162,7 @@ export default function HowChaosConcentratesControl() {
   return (
     <ZinePage
       number="007"
-      className={`${archivo.variable} ${stixTwoText.variable} font-[family-name:var(--font-stix)] text-[17px] leading-[27px] text-[#121212] max-lg:text-pretty md:text-[19px] md:leading-[30px] [&_p+p]:mt-[15px] large-text:wrap-break-word`}
+      className={`${archivo.variable} ${stixTwoText.variable} font-[family-name:var(--font-stix)] text-[17px] leading-[27px] text-[#121212] max-lg:text-pretty md:text-[19px] md:leading-[30px] [&_p+p]:mt-[15px] large-text:wrap-break-word large-text:[--spacing:4px]`}
     >
       <div className={`${SCALED} ${DRAWN}`}>
         <ZineArt

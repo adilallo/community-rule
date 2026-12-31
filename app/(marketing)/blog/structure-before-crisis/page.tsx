@@ -127,7 +127,7 @@ export default function StructureBeforeCrisisPage() {
   return (
     <ZinePage
       number="structure-before-crisis"
-      className={`${oldStandardBold.variable} ${stixTwoText.variable} ${leagueGothic.variable} ${archivoNarrow.variable} bg-[#efece2] font-[family-name:var(--font-stix)] text-[16.5px] leading-[1.5] font-[450] text-[#1f2f5c] lg:text-[18px] *:@max-[18em]:wrap-anywhere sm:*:@max-[20em]:wrap-anywhere md:*:@max-[37em]:wrap-anywhere lg:*:@max-[55em]:wrap-anywhere`}
+      className={`${oldStandardBold.variable} ${stixTwoText.variable} ${leagueGothic.variable} ${archivoNarrow.variable} bg-[#efece2] font-[family-name:var(--font-stix)] text-[16.5px] leading-[1.5] font-[450] text-[#1f2f5c] lg:text-[18px] *:@max-[18em]:wrap-anywhere sm:*:@max-[20em]:wrap-anywhere md:*:@max-[37em]:wrap-anywhere lg:*:@max-[55em]:wrap-anywhere large-text:[--spacing:4px]`}
     >
       <section className={`${SECTION} ${PINK}`}>
         <picture>

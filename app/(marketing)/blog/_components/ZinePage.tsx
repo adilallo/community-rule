@@ -60,10 +60,12 @@ export default async function ZinePage({
             {/* `--px` is one pixel of the zine's frame, so its lettering shrinks
                 with a page narrower than the frame. Safari keeps the height of an
                 `auto` row when a narrower window gives a written answer more lines,
-                and the answer then lies on the next one. Firefox enlarges `rem`
-                margins with the text, which would take a phone's words the room. */}
+                and the answer then lies on the next one. A zine with rules for
+                larger text also sets `large-text:[--spacing:4px]`: Firefox enlarges
+                `rem` margins with the text, which would take a phone's words the
+                room. */}
             <article
-              className={`@container relative w-full overflow-x-clip [&_:has(textarea)]:auto-rows-max [--px:min(1px,calc(100cqw/390))] lg:[--px:min(1px,calc(100cqw/1280))] large-text:[--spacing:4px] ${className}`}
+              className={`@container relative w-full overflow-x-clip [&_:has(textarea)]:auto-rows-max [--px:min(1px,calc(100cqw/390))] lg:[--px:min(1px,calc(100cqw/1280))] ${className}`}
             >
               {children}
             </article>

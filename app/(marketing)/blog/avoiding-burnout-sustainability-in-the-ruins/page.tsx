@@ -212,7 +212,7 @@ export default function NobodyIsTheGroup() {
   return (
     <ZinePage
       number="006"
-      className={`${darkerGrotesque.variable} ${golosText.variable} font-[family-name:var(--font-golos)] text-[16px] leading-[24.8px] text-[#121212] lg:text-[17px] lg:leading-[26.4px] [&_p>strong]:font-semibold large-text:wrap-break-word`}
+      className={`${darkerGrotesque.variable} ${golosText.variable} font-[family-name:var(--font-golos)] text-[16px] leading-[24.8px] text-[#121212] lg:text-[17px] lg:leading-[26.4px] [&_p>strong]:font-semibold large-text:wrap-break-word large-text:[--spacing:4px]`}
     >
       <div className="relative [--u:calc(100cqw/390)] lg:h-[calc(1010*var(--u))] lg:[--u:calc(100cqw/1280)] large-text:h-auto">
         <div

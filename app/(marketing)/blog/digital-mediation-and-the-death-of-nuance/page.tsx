@@ -675,7 +675,7 @@ export default function CouldWeLeaveTomorrow() {
   return (
     <ZinePage
       number="008"
-      className={`${zinePress.variable} ${zinePressHeading.variable} ${zinePressTitle.variable} ${archivoItalic.variable} ${arimo.variable} ${courierPrimeUpright.variable} font-[family-name:var(--font-zine-press)] text-[18px] leading-[25px] text-pretty text-[#111111] large-text:wrap-break-word lg:text-[length:calc(20*var(--px))] lg:leading-[calc(27*var(--px))] max-lg:[--m:max(20px,calc((100cqw-620px)/2))] max-lg:[--px:calc(100cqw/390)] max-lg:[--r:max(-2px,calc(var(--m)-34px))]`}
+      className={`${zinePress.variable} ${zinePressHeading.variable} ${zinePressTitle.variable} ${archivoItalic.variable} ${arimo.variable} ${courierPrimeUpright.variable} font-[family-name:var(--font-zine-press)] text-[18px] leading-[25px] text-pretty text-[#111111] large-text:wrap-break-word large-text:[--spacing:4px] lg:text-[length:calc(20*var(--px))] lg:leading-[calc(27*var(--px))] max-lg:[--m:max(20px,calc((100cqw-620px)/2))] max-lg:[--px:calc(100cqw/390)] max-lg:[--r:max(-2px,calc(var(--m)-34px))]`}
     >
       <Section
         from={164}

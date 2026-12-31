@@ -198,7 +198,7 @@ export default function TheSmallestRoom() {
   return (
     <ZinePage
       number="005"
-      className={`${baskervville.variable} ${zineDigits.variable} font-[family-name:var(--font-baskervville)] text-[18px] leading-[27px] text-[#435060] max-lg:text-pretty md:text-[19.5px] md:leading-[30.4px] max-lg:[&_:is(li,h3)]:text-wrap large-text:wrap-break-word`}
+      className={`${baskervville.variable} ${zineDigits.variable} font-[family-name:var(--font-baskervville)] text-[18px] leading-[27px] text-[#435060] max-lg:text-pretty md:text-[19.5px] md:leading-[30.4px] max-lg:[&_:is(li,h3)]:text-wrap large-text:wrap-break-word large-text:[--spacing:4px]`}
     >
       <div
         className={`relative flex flex-col pt-9 md:block md:pt-0 md:max-lg:h-[700px] lg:[--u:calc(100cqw/1280)] large-text:flex large-text:h-auto large-text:pt-9 ${DARK}`}
