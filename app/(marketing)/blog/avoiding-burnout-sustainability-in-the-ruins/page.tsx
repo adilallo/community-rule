@@ -10,10 +10,10 @@ import ZinePage, { zineMetadata } from "../_components/ZinePage";
 export const metadata = zineMetadata("006");
 
 const DISPLAY = "font-[family-name:var(--font-darker)] font-black";
-const POSTER = `text-[98px] min-[375px]:text-[112px] leading-[0.68] tracking-[-0.05em] ${DISPLAY}`;
-const H2 = `text-balance text-[74px] leading-[0.76] tracking-[-0.035em] lg:text-[length:calc(160*var(--px))] lg:leading-[0.72] lg:tracking-[-0.045em] ${DISPLAY}`;
-const H3 = `text-balance text-[40px] leading-8 tracking-[-0.035em] lg:text-[length:calc(66*var(--px))] lg:leading-[0.72] ${DISPLAY}`;
-const SUB = `text-[36px] leading-[0.82] lg:text-[length:calc(56*var(--px))] lg:leading-[0.8] ${DISPLAY}`;
+const POSTER = `text-[98px] min-[375px]:text-[112px] leading-[0.68] tracking-[-0.05em] large-text:text-[min(14cqw,90px)]! ${DISPLAY}`;
+const H2 = `text-balance text-[74px] leading-[0.76] tracking-[-0.035em] lg:text-[length:calc(160*var(--px))] lg:leading-[0.72] lg:tracking-[-0.045em] large-text:text-[min(11cqw,64px)] ${DISPLAY}`;
+const H3 = `text-balance text-[40px] leading-8 tracking-[-0.035em] lg:text-[length:calc(66*var(--px))] lg:leading-[0.72] large-text:text-[min(10cqw,40px)] large-text:leading-[0.8] ${DISPLAY}`;
+const SUB = `text-[36px] leading-[0.82] lg:text-[length:calc(56*var(--px))] lg:leading-[0.8] large-text:text-[min(8cqw,36px)]! ${DISPLAY}`;
 const NAME = `text-[25px] leading-[21.5px] tracking-[-0.024em] lg:text-[38px] lg:leading-[32.7px] ${DISPLAY}`;
 const SMALL_NAME = `text-[25px] leading-[22.5px] tracking-[-0.02em] lg:text-[34px] lg:leading-[30.6px] ${DISPLAY}`;
 const LABEL = `text-[27px] leading-[24.3px] tracking-[-0.02em] lg:text-[32px] lg:leading-[28.8px] ${DISPLAY}`;
@@ -27,6 +27,10 @@ const COLUMNS =
 const SECTION = "pt-16 lg:pt-28";
 const RULED = "border-t-2 border-current last:border-b-2";
 const BAND = "bg-[#d85c56]";
+// Only for `large-text`: the words of the first and the last page lie above
+// their drawing and not on it.
+const FLOW =
+  "large-text:static lg:large-text:px-10 lg:large-text:pt-11 lg2:large-text:px-16";
 // Between the phone and 1280 the words keep one column of 520, in the middle.
 const MIDDLE = "md:max-lg:px-[calc(50cqw-260px)]";
 const LINK =
@@ -208,11 +212,11 @@ export default function NobodyIsTheGroup() {
   return (
     <ZinePage
       number="006"
-      className={`${darkerGrotesque.variable} ${golosText.variable} font-[family-name:var(--font-golos)] text-[16px] leading-[24.8px] text-[#121212] lg:text-[17px] lg:leading-[26.4px] [&_p>strong]:font-semibold`}
+      className={`${darkerGrotesque.variable} ${golosText.variable} font-[family-name:var(--font-golos)] text-[16px] leading-[24.8px] text-[#121212] lg:text-[17px] lg:leading-[26.4px] [&_p>strong]:font-semibold large-text:wrap-break-word`}
     >
-      <div className="relative [--u:calc(100cqw/390)] lg:h-[calc(1010*var(--u))] lg:[--u:calc(100cqw/1280)]">
+      <div className="relative [--u:calc(100cqw/390)] lg:h-[calc(1010*var(--u))] lg:[--u:calc(100cqw/1280)] large-text:h-auto">
         <div
-          className={`px-5 pt-[26px] lg:absolute lg:top-[calc(44*var(--u))] lg:left-[calc(64*var(--u))] lg:p-0 ${MIDDLE}`}
+          className={`px-5 pt-[26px] lg:absolute lg:top-[calc(44*var(--u))] lg:left-[calc(64*var(--u))] lg:p-0 ${FLOW} ${MIDDLE}`}
         >
           <h1
             className={`lg:text-[length:calc(282*var(--u))] lg:leading-[0.67] lg:tracking-[-0.055em] ${POSTER}`}
@@ -222,7 +226,7 @@ export default function NobodyIsTheGroup() {
             Group
           </h1>
           <p
-            className={`mt-9 text-[29px] leading-[0.86] tracking-[-0.025em] lg:mt-[calc(64*var(--u))] lg:text-[length:calc(56*var(--u))] lg:leading-[0.8] ${DISPLAY}`}
+            className={`mt-9 text-[29px] leading-[0.86] tracking-[-0.025em] lg:mt-[calc(64*var(--u))] lg:text-[length:calc(56*var(--u))] lg:leading-[0.8] large-text:text-[min(5.3cqw,32px)] ${DISPLAY}`}
           >
             When a group has no
             <br />
@@ -240,7 +244,7 @@ export default function NobodyIsTheGroup() {
           alt="A tall curving stack of chairs leans over. One red chair at the bottom carries all of them."
           size={[1280, 1010]}
           phone={[390, 392]}
-          className="lg:pointer-events-none lg:absolute lg:inset-0"
+          className="lg:pointer-events-none lg:absolute lg:inset-0 large-text:static"
           first
         />
       </div>
@@ -324,7 +328,7 @@ export default function NobodyIsTheGroup() {
       </Column>
       <Column className="mt-10">
         <figure className="lg:col-span-full">
-          <div className="flex lg:items-center">
+          <div className="flex lg:items-center max-lg:large-text:flex-col">
             <ZineArt
               name="006-six-chairs"
               alt="Six chairs balanced one on another. The one at the bottom is red."
@@ -332,19 +336,19 @@ export default function NobodyIsTheGroup() {
               phone={[206, 697.3]}
               className="-ml-5 w-[206px]! shrink-0 lg:ml-0 lg:w-[calc(280*var(--px))]!"
             />
-            <ul className="mt-11 -ml-5 min-[375px]:-ml-3.5 lg:mt-0 lg:ml-[calc(60*var(--px))]">
+            <ul className="mt-11 -ml-5 min-[375px]:-ml-3.5 lg:mt-0 lg:ml-[calc(60*var(--px))] max-lg:large-text:mt-6 max-lg:large-text:ml-0">
               {JOBS.map(({ job, who }) => (
                 <li
                   key={job}
-                  className="flex h-[100px] flex-col justify-center gap-y-2 lg:h-[calc(150*var(--px))]"
+                  className="flex h-[100px] flex-col justify-center gap-y-2 lg:h-[calc(150*var(--px))] large-text:h-auto large-text:py-3"
                 >
-                  <div className="lg:flex lg:items-baseline lg:gap-x-5">
+                  <div className="lg:flex lg:items-baseline lg:gap-x-5 large-text:block">
                     <strong
-                      className={`block text-[27px] leading-[0.8] tracking-[-0.035em] min-[375px]:text-[38px] lg:text-[length:calc(128*var(--px))] lg:leading-[0.6] lg:tracking-[-0.05em] ${DISPLAY}`}
+                      className={`block text-[27px] leading-[0.8] tracking-[-0.035em] min-[375px]:text-[38px] lg:text-[length:calc(128*var(--px))] lg:leading-[0.6] lg:tracking-[-0.05em] large-text:text-[min(10cqw,60px)] large-text:leading-[0.8] ${DISPLAY}`}
                     >
                       {job}
                     </strong>{" "}
-                    <span className="mt-2 block text-[13px] leading-[1.3] text-balance min-[375px]:text-[15px] lg:mt-0 lg:text-[19px] lg:leading-[24.7px]">
+                    <span className="mt-2 block text-[13px] leading-[1.3] text-balance min-[375px]:text-[15px] lg:mt-0 lg:text-[19px] lg:leading-[24.7px] large-text:mt-2">
                       {who}
                     </span>
                   </div>
@@ -403,7 +407,7 @@ export default function NobodyIsTheGroup() {
       <div className={`mt-16 py-16 lg:mt-28 lg:py-28 ${BAND}`}>
         <Column className="gap-y-[26px] lg:items-end">
           <p
-            className={`text-[72px] leading-[0.76] tracking-[-0.035em] lg:col-span-7 lg:text-[length:calc(178*var(--px))] lg:leading-[0.72] lg:tracking-[-0.05em] ${DISPLAY}`}
+            className={`text-[72px] leading-[0.76] tracking-[-0.035em] lg:col-span-7 lg:text-[length:calc(178*var(--px))] lg:leading-[0.72] lg:tracking-[-0.05em] large-text:text-[min(11cqw,64px)] ${DISPLAY}`}
           >
             Whoever is still in the room at ten o’clock decides.
           </p>
@@ -415,7 +419,7 @@ export default function NobodyIsTheGroup() {
               phone={[350, 350]}
             />
             <p
-              className={`absolute inset-x-[32%] top-[44%] text-center text-[25px] leading-[0.85] tracking-[-0.035em] lg:inset-0 lg:flex lg:items-center lg:justify-center lg:text-[length:7.2cqw] ${DISPLAY}`}
+              className={`absolute inset-x-[32%] top-[44%] text-center text-[25px] leading-[0.85] tracking-[-0.035em] lg:inset-0 lg:flex lg:items-center lg:justify-center lg:text-[length:7.2cqw] large-text:static large-text:mt-5 large-text:text-[min(10cqw,32px)] ${DISPLAY}`}
             >
               <span>
                 decided by <br className="max-lg:hidden" />
@@ -442,7 +446,7 @@ export default function NobodyIsTheGroup() {
           {STEPS.map((step, index) => (
             <li
               key={index}
-              className={`flex h-[68px] items-center justify-between gap-4 last:h-[70px] lg:gap-2 lg:h-[94px] lg:last:h-24 ${RULED}`}
+              className={`flex h-[68px] items-center justify-between gap-4 last:h-[70px] lg:gap-2 lg:h-[94px] lg:last:h-24 large-text:h-auto! large-text:py-3 ${RULED}`}
             >
               <span className={`text-balance ${NAME}`}>{step}</span>
               <ZineArt
@@ -450,7 +454,7 @@ export default function NobodyIsTheGroup() {
                 alt=""
                 size={[190, 60]}
                 phone={[140, 44.2]}
-                className="w-[140px]! shrink-0 self-end lg:w-[190px]!"
+                className="w-[140px]! shrink-0 self-end lg:w-[190px]! max-md:large-text:hidden"
               />
             </li>
           ))}
@@ -612,10 +616,10 @@ export default function NobodyIsTheGroup() {
               {HOURS.map(({ hours, what }) => (
                 <div
                   key={hours}
-                  className="grid grid-cols-[170.4px_1fr] items-center lg:items-end lg:grid-cols-[calc(327*var(--px))_1fr]"
+                  className="grid grid-cols-[170.4px_1fr] items-center lg:items-end lg:grid-cols-[calc(327*var(--px))_1fr] large-text:grid-cols-1 large-text:gap-y-2"
                 >
                   <dt
-                    className={`h-[86px] text-[92px] leading-[0.7] tracking-[-0.05em] lg:h-auto lg:text-[length:calc(184*var(--px))] ${DISPLAY}`}
+                    className={`h-[86px] text-[92px] leading-[0.7] tracking-[-0.05em] lg:h-auto lg:text-[length:calc(184*var(--px))] large-text:h-auto large-text:text-[min(15cqw,80px)] ${DISPLAY}`}
                   >
                     {hours}
                   </dt>
@@ -639,7 +643,7 @@ export default function NobodyIsTheGroup() {
                     name={art}
                     alt=""
                     size={[88, 70.4]}
-                    className="w-[78px]! shrink-0 lg:w-[88px]!"
+                    className="w-[78px]! shrink-0 lg:w-[88px]! max-md:large-text:hidden"
                   />
                 </li>
               ))}
@@ -683,7 +687,7 @@ export default function NobodyIsTheGroup() {
 
       <Column className="pt-32 lg:pt-56">
         <p
-          className={`text-[62px] leading-[0.74] tracking-[-0.035em] lg:col-span-full lg:text-[length:calc(140*var(--px))] lg:tracking-[-0.05em] ${DISPLAY}`}
+          className={`text-[62px] leading-[0.74] tracking-[-0.035em] lg:col-span-full lg:text-[length:calc(140*var(--px))] lg:tracking-[-0.05em] large-text:text-[min(9.5cqw,60px)] ${DISPLAY}`}
         >
           A smaller mission <br className="max-lg:hidden" />
           leaves someone out, so <br className="max-lg:hidden" />
@@ -718,7 +722,7 @@ export default function NobodyIsTheGroup() {
       </Column>
       <Column className="mt-11 lg:mt-20">
         <figure className="lg:col-span-full">
-          <ul className="grid gap-x-6 gap-y-[39px] lg:grid-cols-3">
+          <ul className="grid gap-x-6 gap-y-[39px] lg:grid-cols-3 max-lg:large-text:grid-cols-1">
             {PACES.map(({ name, what, art }) => (
               <li key={art}>
                 <ZineArt
@@ -742,7 +746,7 @@ export default function NobodyIsTheGroup() {
 
       <Column className="gap-y-5 pt-32 lg:pt-56">
         <h2
-          className={`text-[56px] leading-[0.74] text-balance tracking-[-0.035em] lg:col-span-full lg:text-[length:calc(120*var(--px))] lg:leading-[0.75] lg:tracking-[-0.045em] ${DISPLAY}`}
+          className={`text-[56px] leading-[0.74] text-balance tracking-[-0.035em] lg:col-span-full lg:text-[length:calc(120*var(--px))] lg:leading-[0.75] lg:tracking-[-0.045em] large-text:text-[min(8.5cqw,56px)] ${DISPLAY}`}
         >
           If you hold the keys, <br className="max-lg:hidden" />
           the passwords and the <br className="max-lg:hidden" />
@@ -755,7 +759,7 @@ export default function NobodyIsTheGroup() {
             size={[564, 616.4]}
             phone={[350, 382.5]}
           />
-          <div className="absolute top-[30px] left-[52%] min-[375px]:left-[58%] lg:top-[19.5%] lg:left-[47.9%]">
+          <div className="absolute top-[30px] left-[52%] min-[375px]:left-[58%] lg:top-[19.5%] lg:left-[47.9%] large-text:static large-text:mt-4">
             <p className={`mb-[5px] lg:mb-1 ${LABEL}`}>A tag</p>
             <p className={NOTE}>
               a page of notes
@@ -772,7 +776,7 @@ export default function NobodyIsTheGroup() {
               the plain words.
             </p>
             <p
-              className={`mt-3.5 text-[55px] leading-[0.77] tracking-[-0.035em] lg:whitespace-nowrap lg:mt-[22px] lg:text-[length:calc(98*var(--px))] lg:leading-[0.75] lg:tracking-[-0.05em] ${DISPLAY}`}
+              className={`mt-3.5 text-[55px] leading-[0.77] tracking-[-0.035em] lg:whitespace-nowrap lg:mt-[22px] lg:text-[length:calc(98*var(--px))] lg:leading-[0.75] lg:tracking-[-0.05em] large-text:text-[min(8.4cqw,50px)] large-text:whitespace-normal ${DISPLAY}`}
             >
               “I can’t keep
               <br />
@@ -816,9 +820,9 @@ export default function NobodyIsTheGroup() {
       </Column>
 
       <div className={`mt-16 pb-[18px] lg:mt-28 ${BAND}`}>
-        <div className="relative [--u:calc(100cqw/390)] lg:h-[calc(987*var(--u))] lg:[--u:calc(100cqw/1280)]">
+        <div className="relative [--u:calc(100cqw/390)] lg:h-[calc(987*var(--u))] lg:[--u:calc(100cqw/1280)] large-text:h-auto">
           <div
-            className={`relative z-1 px-5 pt-16 lg:absolute lg:top-[calc(112*var(--u))] lg:left-[calc(64*var(--u))] lg:p-0 ${MIDDLE}`}
+            className={`relative z-1 px-5 pt-16 lg:absolute lg:top-[calc(112*var(--u))] lg:left-[calc(64*var(--u))] lg:p-0 ${FLOW} ${MIDDLE}`}
           >
             <p
               className={`lg:text-[length:calc(290*var(--u))] lg:leading-[0.66] lg:tracking-[-0.055em] ${POSTER}`}
@@ -840,7 +844,7 @@ export default function NobodyIsTheGroup() {
             alt="One chair, with a canvas bag set down on the floor beside it."
             size={[1280, 561]}
             phone={[390, 421]}
-            className="mt-2.5 lg:absolute lg:bottom-0 lg:mt-0"
+            className="mt-2.5 lg:absolute lg:bottom-0 lg:mt-0 large-text:static"
           />
         </div>
         <Column>
@@ -856,11 +860,11 @@ export default function NobodyIsTheGroup() {
           meeting
         </h2>
         <p
-          className={`mt-[34px] max-w-[567px] text-[32px] leading-[26.9px] tracking-[-0.035em] lg:col-span-8 lg:mt-[76px] lg:text-[52px] lg:leading-[40.6px] ${DISPLAY}`}
+          className={`mt-[34px] max-w-[567px] text-[32px] leading-[26.9px] tracking-[-0.035em] lg:col-span-8 lg:mt-[76px] lg:text-[52px] lg:leading-[40.6px] large-text:text-[min(8.5cqw,36px)] large-text:leading-[0.9] ${DISPLAY}`}
         >
           Set aside one hour at the next meeting for these.
         </p>
-        <figure className="mt-7 flex items-center gap-[18px] lg:col-span-4 lg:col-start-9 lg:row-start-1 lg:mt-0 lg:self-start">
+        <figure className="mt-7 flex items-center gap-[18px] lg:col-span-4 lg:col-start-9 lg:row-start-1 lg:mt-0 lg:self-start large-text:flex-col large-text:items-start">
           <ZineArt
             name="006-one-hour"
             alt="Twelve chairs in a ring. One is red."
@@ -868,7 +872,7 @@ export default function NobodyIsTheGroup() {
             phone={[120, 120]}
             className="w-[120px]! shrink-0 lg:w-40!"
           />
-          <div className="lg:max-w-[114px]">
+          <div className="lg:max-w-[114px] large-text:max-w-none">
             <p className={`mb-[5px] lg:mb-1 ${LABEL}`}>One hour</p>
             <p className={NOTE}>set aside for the questions.</p>
             <figcaption className="mt-1 text-[14px] leading-[20.3px] max-lg:text-balance">
@@ -876,7 +880,7 @@ export default function NobodyIsTheGroup() {
             </figcaption>
           </div>
         </figure>
-        <ol className="mt-7 grid gap-x-6 gap-y-[26px] lg:col-span-full lg:mt-12 lg:grid-cols-2 lg:gap-y-9">
+        <ol className="mt-7 grid gap-x-6 gap-y-[26px] lg:col-span-full lg:mt-12 lg:grid-cols-2 lg:gap-y-9 max-lg:large-text:grid-cols-1">
           {QUESTIONS.map((question, index) => (
             <li key={question} className="flex">
               <span
@@ -903,7 +907,7 @@ export default function NobodyIsTheGroup() {
         </p>
       </Column>
 
-      <Column className="gap-y-8 pt-16 pb-10 text-[15px] leading-[22.5px] lg:pt-28 lg:pb-27 lg:[&>div]:col-span-4">
+      <Column className="gap-y-8 pt-16 pb-10 text-[15px] leading-[22.5px] lg:pt-28 lg:pb-27 lg:[&>div]:col-span-4 max-md:large-text:text-[14px]">
         <div>
           <h3 className={HEAD}>Read.</h3>
           <p>Ursula K. Le Guin, The Carrier Bag Theory of Fiction. 1986.</p>
