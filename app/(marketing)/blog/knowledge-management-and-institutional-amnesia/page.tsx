@@ -127,7 +127,8 @@ function Grid({
   return (
     <ZineGrid
       id={id}
-      className={`max-[375px]:[zoom:0.82] md:max-lg:max-w-[600px] md:max-lg:px-0 lg:large-text:block lg:large-text:*:mt-8 lg:large-text:*:max-w-[45em] ${className}`}
+      // Firefox enlarges a text size twice when it is inherited across `zoom`, so the size stands here again.
+      className={`max-[375px]:[zoom:0.82] max-[375px]:large-text:text-[19px] max-[375px]:large-text:leading-[27px] md:max-lg:max-w-[600px] md:max-lg:px-0 lg:large-text:block lg:large-text:*:mt-8 lg:large-text:*:max-w-[45em] ${className}`}
     >
       {children}
     </ZineGrid>
@@ -724,7 +725,7 @@ export default function ThePersonWhoKnew() {
       <Grid id="change" className={SECTION}>
         <h2
           id="change-one-thing"
-          className="text-[84px] leading-[0.833] tracking-[-0.025em] lg:col-span-6 lg:text-[length:calc(140*var(--px))] lg:leading-[0.843] max-lg:large-text:text-[56px] lg:large-text:text-[length:calc(100*var(--px))]"
+          className="text-[84px] leading-[0.833] tracking-[-0.025em] lg:col-span-6 lg:text-[length:calc(140*var(--px))] lg:leading-[0.843] max-lg:large-text:text-[56px] max-md:large-text:text-[46px] lg:large-text:text-[length:calc(100*var(--px))]"
         >
           Change <br />
           one thing
