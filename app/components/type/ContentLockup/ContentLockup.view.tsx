@@ -28,7 +28,7 @@ function ContentLockupView({
     linkText && linkHref ? (
       <NextLink
         href={linkHref}
-        className={`${linkClassName} w-fit self-start text-[length:var(--lockup-text)] leading-[var(--lockup-text-line)]`}
+        className={`${linkClassName} mt-[calc(var(--space-400)-var(--lockup-gap))] w-fit self-start text-[length:var(--lockup-text)] leading-[var(--lockup-text-line)]`}
       >
         {linkText}
       </NextLink>
