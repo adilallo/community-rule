@@ -10,7 +10,7 @@ import { useKept } from "../../_components/useKept";
 
 const answers = keptWords("zine-005", { onRequest: true });
 
-const BUTTON = `flex h-13 items-center justify-center border-2 border-[#435060] text-[18px] leading-6 -outline-offset-4! ${FOCUS}`;
+const BUTTON = `flex h-13 items-center justify-center border-2 border-[#435060] text-[18px] leading-6 -outline-offset-4! large-text:h-auto large-text:min-h-13 large-text:w-auto large-text:px-3 large-text:py-2 ${FOCUS}`;
 
 /** The answer to one of the questions, on the card. */
 export function CardAnswer({ question }: { question: number }) {
@@ -76,7 +76,7 @@ export function CardQuestions({
                 onChange={(text) =>
                   answers.update((words) => withWord(words, name, text))
                 }
-                className="mt-1 ml-11 min-h-13 border-b-2 border-current bg-white/40"
+                className="mt-1 ml-11 min-h-13 border-b-2 border-current bg-white/40 large-text:ml-0"
                 textClassName="px-2 py-3 text-[19px] leading-6"
               />
             </li>
