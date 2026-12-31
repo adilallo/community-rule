@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import sharp from "sharp";
+import { doubleText } from "./helpers";
 
 /** On a light page. */
 async function openExport(page: Page) {
@@ -76,6 +77,27 @@ async function ringAround(page: Page, row: Locator) {
   };
 }
 
+/** Every label is inside the menu, with nothing of it cut off. */
+async function expectWholeLabels(page: Page, labels: string[]) {
+  const menu = page.getByRole("menu");
+  const outer = (await menu.boundingBox())!;
+  for (const label of labels) {
+    const text = menu.getByText(label, { exact: true });
+    expect(
+      await text.evaluate(
+        (el) =>
+          el.scrollWidth <= el.clientWidth &&
+          el.scrollHeight <= el.clientHeight,
+      ),
+      label,
+    ).toBe(true);
+    const box = (await text.boundingBox())!;
+    expect(box.x + box.width, label).toBeLessThanOrEqual(
+      outer.x + outer.width - 12,
+    );
+  }
+}
+
 const MENUS = [
   {
     name: "Export",
@@ -108,28 +130,16 @@ for (const view of [
       const rows = menu.getByRole("menuitem");
       await expect(menu).toHaveCSS("width", `${width}px`);
       await expect(rows).toHaveText(labels);
-
-      const expectWholeLabels = async () => {
+      if (name === "Export") {
         const outer = (await menu.boundingBox())!;
-        expect(outer.x).toBeGreaterThanOrEqual(0);
-        expect(outer.x + outer.width).toBeLessThanOrEqual(view.width);
-        for (const label of labels) {
-          const text = menu.getByText(label, { exact: true });
-          expect(
-            await text.evaluate(
-              (el) =>
-                el.scrollWidth <= el.clientWidth &&
-                el.scrollHeight <= el.clientHeight,
-            ),
-            label,
-          ).toBe(true);
-          const box = (await text.boundingBox())!;
-          expect(box.x + box.width, label).toBeLessThanOrEqual(
-            outer.x + outer.width - 12,
-          );
-        }
-      };
-      await expectWholeLabels();
+        const button = (await page
+          .getByRole("button", { name })
+          .boundingBox())!;
+        expect(outer.x + width).toBeCloseTo(button.x + button.width, 1);
+        expect(outer.y).toBeCloseTo(button.y + button.height + 8, 1);
+      }
+
+      await expectWholeLabels(page, labels);
 
       // A phone has no Tab or arrow keys.
       if (!isMobile) {
@@ -152,18 +162,28 @@ for (const view of [
           });
         }
       }
+    });
+  }
+}
 
-      await menu.evaluate((el) => {
-        // The sizes are in px, so a larger root size alone changes nothing.
-        for (const text of el.querySelectorAll<HTMLElement>(
-          "[role=menuitem] > span:last-child",
-        )) {
-          const { fontSize, lineHeight } = getComputedStyle(text);
-          text.style.fontSize = `calc(${fontSize} * 2)`;
-          text.style.lineHeight = `calc(${lineHeight} * 2)`;
-        }
-      });
-      await expectWholeLabels();
+for (const width of [320, 390]) {
+  for (const { name, open, labels } of MENUS) {
+    test(`${name} stays inside a screen ${width} wide, also with text at twice its size`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 844 });
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await open(page);
+      const margin = 20;
+
+      for (const text of ["normal", "twice"]) {
+        if (text === "twice") await doubleText(page.locator("body"));
+        await expectWholeLabels(page, labels);
+        const outer = (await page.getByRole("menu").boundingBox())!;
+        const right = outer.x + outer.width;
+        expect(outer.x, text).toBeGreaterThanOrEqual(margin);
+        expect(right, text).toBeLessThanOrEqual(width - margin);
+      }
     });
   }
 }
