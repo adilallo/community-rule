@@ -12,6 +12,7 @@ export const EPHEMERAL_CREATE_FLOW_DRAFT_KEYS = new Set([
   "previewSurfaceColor",
   "serverDraftRevision",
   "lastFinish",
+  "startCounted",
 ]);
 
 /** Drop step/fill keys so conflict and hydrate checks look at real progress. */

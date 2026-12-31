@@ -265,7 +265,7 @@ describe("CreateFlowContext — same-tab continue after Save and exit", () => {
       </CreateFlowProvider>,
     );
 
-    act(() => {
+    await act(async () => {
       getUpdateState()(continuedDraft);
     });
     await waitFor(() => {

@@ -74,8 +74,10 @@ export function draftFromClosedRule(
     // Both belong to people invited to the old Rule.
     inviteAttempt: _attempt,
     failedInviteEmails: _failed,
-    ...draft
+    ...answers
   } = state;
+  // The old Rule was the one started.
+  const draft: CreateFlowState = { ...answers, startCounted: true };
   if (lostFiles.size === 0) return draft;
   if (draft.communityAvatarUrl && lostFiles.has(draft.communityAvatarUrl)) {
     delete draft.communityAvatarUrl;
