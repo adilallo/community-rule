@@ -42,7 +42,7 @@ const DRAG_FROM = 6;
 /** What fits between the margins of a sheet of paper, in pixels. */
 const PAPER = 690;
 
-const BUTTON = `h-12 cursor-pointer border-2 border-[#121212] px-3 font-semibold -outline-offset-6! enabled:hover:bg-[#121212] enabled:hover:text-[#deded8] disabled:cursor-default disabled:border-dashed max-md:flex-auto md:px-[18px] ${FOCUS}`;
+const BUTTON = `h-12 cursor-pointer border-2 border-[#121212] px-3 font-semibold -outline-offset-6! enabled:hover:bg-[#121212] enabled:hover:text-[#deded8] disabled:cursor-default disabled:border-dashed max-md:flex-auto md:px-[18px] large-text:h-auto large-text:min-h-12 large-text:py-2 ${FOCUS}`;
 
 interface PeopleMapLabels {
   hint: string;
@@ -335,7 +335,7 @@ export default function PeopleMap({
                   "--h-small": `${small.height}px`,
                 } as CSSProperties
               }
-              className={`absolute flex h-[calc(2*var(--h-small))] w-[calc(2*var(--w-small))] -translate-1/2 cursor-grab touch-none items-center justify-center border-2 text-[length:clamp(15px,calc(0.75*var(--h-small)),36px)] leading-none font-bold select-none @min-[640px]:h-[calc(2*var(--h))] @min-[640px]:w-[calc(2*var(--w))] @min-[640px]:text-[length:clamp(15px,calc(0.75*var(--h)),36px)] ${FOCUS} ${isOut ? "border-dashed" : ""} ${
+              className={`absolute flex h-[calc(2*var(--h-small))] w-[calc(2*var(--w-small))] -translate-1/2 cursor-grab touch-none items-center justify-center border-2 text-[length:clamp(15px,calc(0.75*var(--h-small)),36px)] leading-none font-bold select-none @min-[640px]:h-[calc(2*var(--h))] @min-[640px]:w-[calc(2*var(--w))] @min-[640px]:text-[length:clamp(15px,calc(0.75*var(--h)),36px)] large-text:min-w-fit large-text:px-1 large-text:text-[length:clamp(12px,calc(0.5*var(--h-small)),18px)] @min-[640px]:large-text:text-[length:clamp(12px,calc(0.5*var(--h)),24px)] ${FOCUS} ${isOut ? "border-dashed" : ""} ${
                 chosen === id
                   ? "border-[#121212] bg-[#121212] text-[#deded8] -outline-offset-6!"
                   : isBusy
@@ -357,9 +357,9 @@ export default function PeopleMap({
       <div className="mt-4 flex flex-wrap items-center gap-3 text-[16px] leading-none print:hidden">
         <form
           onSubmit={add}
-          className="flex items-center gap-3 max-md:flex-[1_1_100%]"
+          className="flex items-center gap-3 max-md:flex-[1_1_100%] large-text:flex-wrap"
         >
-          <label className="flex items-center gap-3 font-medium">
+          <label className="flex items-center gap-3 font-medium large-text:flex-wrap">
             {labels.initials}
             <input
               ref={input}
@@ -367,7 +367,7 @@ export default function PeopleMap({
               maxLength={4}
               autoComplete="off"
               onChange={(event) => setInitials(event.target.value)}
-              className={`h-12 w-24 rounded-none border-2 border-[#121212] bg-transparent px-3 font-semibold ${FOCUS}`}
+              className={`h-12 w-24 large-text:w-[6em] rounded-none border-2 border-[#121212] bg-transparent px-3 font-semibold ${FOCUS}`}
             />
           </label>
           <button type="submit" className={BUTTON}>
