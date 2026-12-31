@@ -103,15 +103,17 @@ for (const [width, height] of [
       expect((await line.boundingBox())!.y).toBeGreaterThan(lastBottom);
     });
 
-    test("the name and text take the size for the screen", async ({ page }) => {
+    test("the name takes the size for the screen, the text stays at 16", async ({
+      page,
+    }) => {
       await openFinishedRule(page, COLORS.teal);
       const name = page.getByRole("heading", { level: 1 });
       const text = page.locator("h1:visible + p");
-      const [nameSize, nameLine, textSize] =
-        width < 640 ? ["28px", "36px", "16px"] : ["36px", "44px", "18px"];
+      const [nameSize, nameLine] =
+        width < 640 ? ["28px", "36px"] : ["36px", "44px"];
       await expect(name).toHaveCSS("font-size", nameSize);
       await expect(name).toHaveCSS("line-height", nameLine);
-      await expect(text).toHaveCSS("font-size", textSize);
+      await expect(text).toHaveCSS("font-size", "16px");
       await expect(text).toHaveCSS("line-height", "24px");
     });
   });

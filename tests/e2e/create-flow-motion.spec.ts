@@ -156,23 +156,30 @@ for (const [width, height] of [
 
 /**
  * Per painted frame until read: how far the heading is from the top, and each
- * question from the heading, which stays the same while the page glides.
+ * question and the end of its choices from the heading, which stays the same
+ * while the page glides.
  */
 async function recordQuestions(page: Page) {
   const frames = await page.evaluateHandle(() => {
-    const seen: number[][] = [];
+    const seen: { heading: number; questions: number[]; choices: number[] }[] =
+      [];
     const topOf = (box: Element) => box.getBoundingClientRect().top;
     const onFrame = () => {
       const heading = document.querySelector("main h1")!;
       // It measures as the last step before the paint, see recordPaintedTops.
       const beforePaint = new IntersectionObserver(() => {
         const title = topOf(heading);
-        seen.push([
-          title,
-          ...[...document.querySelectorAll("main fieldset")].map(
-            (box) => topOf(box) - title,
+        const boxes = [...document.querySelectorAll("main fieldset")];
+        seen.push({
+          heading: title,
+          questions: boxes.map((box) => topOf(box) - title),
+          choices: boxes.map(
+            (box) =>
+              [...box.querySelectorAll("button")]
+                .at(-1)!
+                .getBoundingClientRect().bottom - title,
           ),
-        ]);
+        });
         beforePaint.disconnect();
       });
       beforePaint.observe(heading);
@@ -186,17 +193,19 @@ async function recordQuestions(page: Page) {
 
 const KIND = "What kind of community are you, mainly?";
 const HOW_LONG = "How long your community has existed";
+/** The line of the red words and the gap above it. */
+const RED_WORDS = 22;
 
 for (const reducedMotion of ["no-preference", "reduce"] as const) {
   for (const [width, height] of [
     [390, 844],
     [1280, 800],
   ]) {
-    for (const [question, answers] of [
-      [KIND, { ...ANSWERED, selectedOrganizationTypeIds: [] }],
-      [HOW_LONG, { ...ANSWERED, selectedMaturityIds: [] }],
+    for (const [question, place, answers] of [
+      [KIND, 0, { ...ANSWERED, selectedOrganizationTypeIds: [] }],
+      [HOW_LONG, 3, { ...ANSWERED, selectedMaturityIds: [] }],
     ] as const) {
-      test(`the red words move no question at ${width}, ${reducedMotion}: ${question}`, async ({
+      test(`the red words move only what is under them at ${width}, ${reducedMotion}: ${question}`, async ({
         page,
       }) => {
         await page.emulateMedia({ reducedMotion });
@@ -214,13 +223,25 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
         ).toHaveCount(1);
         await standsStill(page);
         const [first, ...rest] = await frames();
-        expect(first).toHaveLength(5);
+        expect(first.questions).toHaveLength(4);
         expect(rest.length).toBeGreaterThan(5);
         // From 640 the whole step fits, so the heading stays as well.
-        const from = width < 640 ? 1 : 0;
-        for (const frame of rest)
-          for (let i = from; i < frame.length; i++)
-            expect(Math.abs(frame[i] - first[i])).toBeLessThan(1);
+        if (width >= 640)
+          for (const { heading } of rest)
+            expect(Math.abs(heading - first.heading)).toBeLessThan(1);
+        for (const part of ["questions", "choices"] as const)
+          for (let i = 0; i < 4; i++) {
+            const moves = rest.map((frame) => frame[part][i] - first[part][i]);
+            const start = moves.findIndex((move) => Math.abs(move) >= 1);
+            if (i <= place) {
+              expect(start, `${part} ${i} stay`).toBe(-1);
+              continue;
+            }
+            // In one frame, and it stays there until the end.
+            expect(start, `${part} ${i} move`).toBeGreaterThan(-1);
+            for (const move of moves.slice(start))
+              expect(Math.abs(move - RED_WORDS)).toBeLessThan(1);
+          }
       });
     }
   }
