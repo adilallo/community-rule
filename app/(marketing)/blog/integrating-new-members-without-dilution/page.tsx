@@ -192,7 +192,7 @@ export default function IntegratingNewMembersWithoutDilution() {
           Sort your culture before you defend it
         </h2>
         <figure className="mt-[26px] lg:col-span-full lg:mt-9">
-          <div className="grid grid-cols-[84px_minmax(0,1fr)] gap-x-[22px] max-lg:*:[p]:pb-9 min-[375px]:max-md:grid-rows-[minmax(218px,auto)_minmax(270px,auto)_minmax(192px,auto)] max-md:large-text:grid-cols-1 md:max-lg:*:max-w-[561px] lg:grid-cols-[300px_minmax(0,600px)] lg:grid-rows-3 lg:gap-x-18">
+          <div className="grid grid-cols-[84px_minmax(0,1fr)] gap-x-[22px] max-lg:*:[p]:pb-9 min-[375px]:max-md:grid-rows-[minmax(218px,auto)_minmax(270px,auto)_minmax(192px,auto)] max-md:large-text:grid-cols-1 md:max-lg:*:max-w-[561px] lg:grid-cols-[300px_minmax(0,600px)] lg:grid-rows-3 lg:gap-x-18 lg:large-text:gap-y-6">
             <ZineArt
               name="003-scarf"
               alt="One scarf in three parts, a loose fringe, a patterned middle and a firm ribbed end."
@@ -676,7 +676,7 @@ export default function IntegratingNewMembersWithoutDilution() {
           tablet="wide"
         />
         <ul
-          className={`mt-3.5 grid grid-cols-3 text-center text-[length:clamp(16px,4.4cqw,21px)] leading-[27px] lg:mt-5 lg:text-[34px] lg:leading-[42px] ${SERIF}`}
+          className={`mt-3.5 grid grid-cols-3 text-center text-[length:clamp(16px,4.4cqw,21px)] leading-[27px] lg:mt-5 lg:text-[34px] lg:leading-[42px] max-[375px]:large-text:text-[13px] lg:max-lg2:large-text:text-[28px] ${SERIF}`}
         >
           <li>THE WORK</li>
           <li>THE SHOP</li>
