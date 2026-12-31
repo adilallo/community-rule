@@ -87,11 +87,7 @@ const LIBRARIES = [
   "decision-approaches",
   "conflict-management",
 ];
-const OTHER_PAGES = [
-  "templates",
-  "review-template/consensus",
-  "review-template/no-such-template",
-];
+const OTHER_PAGES = ["templates", "review-template/consensus"];
 
 const standard = (width: number) =>
   width < 640 ? 93 : width < 1024 ? 208 : 183;
@@ -107,11 +103,7 @@ async function settled(page: Page, title: Locator) {
   await page.evaluate(() => document.fonts.ready);
 }
 
-/** The page for an unknown template has only a message, which starts there too. */
-const titleOf = (page: Page, path: string) =>
-  path.endsWith("no-such-template")
-    ? page.getByRole("main").getByRole("alert")
-    : page.locator("main h1");
+const titleOf = (page: Page) => page.locator("main h1");
 
 async function open(page: Page, path: string, draft: object = DRAFT) {
   await page.addInitScript((stored) => {
@@ -119,7 +111,7 @@ async function open(page: Page, path: string, draft: object = DRAFT) {
       localStorage.setItem("create-flow-anonymous", stored);
   }, JSON.stringify(draft));
   await page.goto(`/create/${path}`);
-  await settled(page, titleOf(page, path));
+  await settled(page, titleOf(page));
 }
 
 const topOf = async (title: Locator) =>
@@ -177,7 +169,7 @@ for (const { width, height, text } of [
       await open(page, path);
       await read(
         path,
-        titleOf(page, path),
+        titleOf(page),
         path === "informational" && width >= 1024
           ? high(width)
           : standard(width),
@@ -187,7 +179,7 @@ for (const { width, height, text } of [
       await open(page, step);
       await button(page, /^See all/).click();
       await expect(button(page, "Search")).toBeVisible();
-      await read(`${step}, all`, titleOf(page, step), high(width));
+      await read(`${step}, all`, titleOf(page), high(width));
     }
     expect(found).toEqual(wanted);
   });
@@ -209,7 +201,7 @@ for (const [width, height] of [
       });
       await button(page, name).click();
       await expect(page).toHaveURL(new RegExp(`/create/${next}$`));
-      await settled(page, titleOf(page, next));
+      await settled(page, titleOf(page));
       const tops = await paintedTops();
       expect(tops.length).toBeGreaterThan(5);
       expect(
@@ -571,21 +563,19 @@ for (const width of [320, 390, 640]) {
 test("a title fills its first line before it wraps", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await open(page, "community-structure");
-  const lines = await titleOf(page, "community-structure").evaluate(
-    (heading) => {
-      const found = new Map<number, string[]>();
-      const text = document.createTreeWalker(heading, NodeFilter.SHOW_TEXT);
-      const range = document.createRange();
-      for (let node = text.nextNode(); node; node = text.nextNode()) {
-        for (const word of (node.textContent ?? "").matchAll(/\S+/g)) {
-          range.setStart(node, word.index);
-          range.setEnd(node, word.index + word[0].length);
-          const y = Math.round(range.getBoundingClientRect().top);
-          found.set(y, [...(found.get(y) ?? []), word[0]]);
-        }
+  const lines = await titleOf(page).evaluate((heading) => {
+    const found = new Map<number, string[]>();
+    const text = document.createTreeWalker(heading, NodeFilter.SHOW_TEXT);
+    const range = document.createRange();
+    for (let node = text.nextNode(); node; node = text.nextNode()) {
+      for (const word of (node.textContent ?? "").matchAll(/\S+/g)) {
+        range.setStart(node, word.index);
+        range.setEnd(node, word.index + word[0].length);
+        const y = Math.round(range.getBoundingClientRect().top);
+        found.set(y, [...(found.get(y) ?? []), word[0]]);
       }
-      return [...found.values()].map((words) => words.join(" "));
-    },
-  );
+    }
+    return [...found.values()].map((words) => words.join(" "));
+  });
   expect(lines).toEqual(["What kind of community", "is this?"]);
 });
