@@ -174,12 +174,12 @@ describe("buildRuleStakeholderInviteMail", () => {
     [
       "the Rule changed after that day",
       { recorded: true, date: "25 April 2027", changed: true },
-      "Your community agreed to it on 25 April 2027. Changed since then.",
+      "It has changed since your community agreed to it on 25 April 2027.",
     ],
     [
       "the Rule changed and no day was typed",
       { recorded: true, date: null, changed: true },
-      "Your community agreed to it. Changed since then.",
+      "It has changed since your community agreed to it.",
     ],
   ])("ends the intro with the agreement when %s", (_case, agreement, line) => {
     expect(intro(agreement)).toEqual({ html: line, text: line });
