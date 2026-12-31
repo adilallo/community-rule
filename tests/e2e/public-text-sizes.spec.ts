@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import featureGrid from "../../messages/en/components/featureGrid.json";
 import footer from "../../messages/en/components/footer.json";
 import about from "../../messages/en/pages/about.json";
 import home from "../../messages/en/pages/home.json";
@@ -252,6 +253,16 @@ for (const width of [390, 768, 1024, 1280]) {
       expect(rows).toBe(1);
       expect(between).toBeCloseTo(width < 1024 ? 24 : 32, 0);
     }
+  });
+
+  test(`the link on Home stands 16 under its paragraph at ${width}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/");
+    const text = await shown(page, home.featureGrid.subtitle).boundingBox();
+    const link = await shown(page, featureGrid.linkText).boundingBox();
+    expect(link!.y - text!.y - text!.height).toBeCloseTo(16, 0);
   });
 
   test(`the title of Templates starts below the header at ${width}`, async ({
