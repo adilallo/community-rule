@@ -176,6 +176,7 @@ Inventory aligns with [**CR-104**](https://linear.app/community-rule/issue/CR-10
 | Use cases org strip | **`UseCasesOrgs/`** | Figma [**22112-873893**](https://www.figma.com/design/agv0VBLiBlcnSAaiAORgPR/Community-Rule-System?node-id=22112-873893); composes **`cards/CaseStudy`**; **`/use-cases`**. |
 | “Who is this for?” icon grid | **`Groups/`** | Figma [**22084-859470**](https://www.figma.com/design/agv0VBLiBlcnSAaiAORgPR/Community-Rule-System?node-id=22084-859470); composes **`cards/Icon`** (`interactive={false}`); **`/use-cases`**. |
 | Section index / number | **`SectionNumber.tsx`** | Single module. |
+| Page error | **`SiteError/`** | No Figma frame. Composes **`modals/Alert`** + **`buttons/Button`**. Shown by every `error.tsx` and by **`app/global-error.tsx`**. |
 
 **Gaps / TBD (§10, confirm with design / roadmap):** **CardGroup** and other Figma-only compositions not yet mapped to a shipped route.
 

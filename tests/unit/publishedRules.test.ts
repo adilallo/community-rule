@@ -679,6 +679,17 @@ describe("getAcceptedStakeholderInviteView", () => {
       }),
     ).toBeNull();
   });
+
+  it("does not call a Rule gone when the lookup failed", async () => {
+    isDatabaseConfiguredMock.mockReturnValue(true);
+    stakeholderFindFirstMock.mockRejectedValueOnce(new Error("unavailable"));
+    await expect(
+      getAcceptedStakeholderInviteView({
+        userId: "reader-1",
+        ruleId: "owned-1",
+      }),
+    ).rejects.toThrow("unavailable");
+  });
 });
 
 describe("the words an older version stored for changes", () => {

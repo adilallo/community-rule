@@ -53,6 +53,7 @@ async function loadSharedRule(shareSlug: string) {
     user,
     viaShareSlug: true,
     requestPath: `/r/${shareSlug}`,
+    throwOnFailedLookup: true,
     failedLookupKey: ip,
   });
 }

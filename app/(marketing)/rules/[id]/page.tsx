@@ -30,6 +30,7 @@ const loadReadableRule = cache(async (id: string) => {
     user,
     viaShareSlug: false,
     requestPath: `/rules/${id}`,
+    throwOnFailedLookup: true,
   });
   return { resolved, isInviteSession };
 });

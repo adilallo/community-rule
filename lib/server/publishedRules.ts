@@ -187,8 +187,9 @@ async function resolveAccessForRow(opts: {
  * invalidates it. Returns `null` for missing rows, denied readers, and failed
  * lookups — callers render the same 404 as a missing Rule. With
  * `throwOnFailedLookup` a failed lookup throws instead, for callers that act on
- * a Rule being gone. Throws when a named admin's visit cannot be logged, so
- * callers show an error instead of the Rule.
+ * a Rule being gone and for pages, which would say a Rule does not exist.
+ * Throws when a named admin's visit cannot be logged, so callers show an error
+ * instead of the Rule.
  */
 export const SHARE_LOOKUP_MISS_INTERVAL_MS = 1_000;
 
@@ -431,7 +432,8 @@ export type StakeholderInviteView = {
 
 /**
  * Published rule an accepted stakeholder may read with invited chrome.
- * `userId` is set only after the invite link is used.
+ * `userId` is set only after the invite link is used. A failed lookup throws, so
+ * the page shows an error instead of saying the Rule is gone.
  */
 export async function getAcceptedStakeholderInviteView(opts: {
   userId: string;
@@ -441,49 +443,45 @@ export async function getAcceptedStakeholderInviteView(opts: {
   const userId = opts.userId.trim();
   const ruleId = opts.ruleId.trim();
   if (userId.length === 0 || ruleId.length === 0) return null;
-  try {
-    const row = await prisma.ruleStakeholder.findFirst({
-      where: { ruleId, userId },
-      select: {
-        invitedBy: { select: { email: true } },
-        rule: {
-          select: {
-            id: true,
-            title: true,
-            summary: true,
-            document: true,
-            updatedAt: true,
-            visibility: true,
-            deletingSince: true,
-            agreementRecordedAt: true,
-            agreementDate: true,
-            agreementHow: true,
-            agreementChanged: true,
-            user: { select: { email: true } },
-          },
+  const row = await prisma.ruleStakeholder.findFirst({
+    where: { ruleId, userId },
+    select: {
+      invitedBy: { select: { email: true } },
+      rule: {
+        select: {
+          id: true,
+          title: true,
+          summary: true,
+          document: true,
+          updatedAt: true,
+          visibility: true,
+          deletingSince: true,
+          agreementRecordedAt: true,
+          agreementDate: true,
+          agreementHow: true,
+          agreementChanged: true,
+          user: { select: { email: true } },
         },
       },
-    });
-    if (!row) return null;
-    const document =
-      row.rule.document !== null &&
-      typeof row.rule.document === "object" &&
-      !Array.isArray(row.rule.document)
-        ? (row.rule.document as Record<string, unknown>)
-        : {};
-    return {
-      ruleId: row.rule.id,
-      title: row.rule.title,
-      summary: row.rule.summary,
-      document: documentForReader(document),
-      updatedAt: row.rule.updatedAt.toISOString(),
-      inviterEmail: row.invitedBy?.email ?? null,
-      ownerEmail: row.rule.user?.email.trim().toLowerCase() ?? null,
-      visibility: row.rule.visibility,
-      isBeingDeleted: row.rule.deletingSince != null,
-      agreement: toAgreement(row.rule),
-    };
-  } catch {
-    return null;
-  }
+    },
+  });
+  if (!row) return null;
+  const document =
+    row.rule.document !== null &&
+    typeof row.rule.document === "object" &&
+    !Array.isArray(row.rule.document)
+      ? (row.rule.document as Record<string, unknown>)
+      : {};
+  return {
+    ruleId: row.rule.id,
+    title: row.rule.title,
+    summary: row.rule.summary,
+    document: documentForReader(document),
+    updatedAt: row.rule.updatedAt.toISOString(),
+    inviterEmail: row.invitedBy?.email ?? null,
+    ownerEmail: row.rule.user?.email.trim().toLowerCase() ?? null,
+    visibility: row.rule.visibility,
+    isBeingDeleted: row.rule.deletingSince != null,
+    agreement: toAgreement(row.rule),
+  };
 }

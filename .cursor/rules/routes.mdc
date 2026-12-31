@@ -18,7 +18,7 @@ the file tree without affecting URLs.
 | `app/(app)/` | `/create/*`, `/login`, `/profile`, `/invite/*` | Guests and signed-in users | `SkipToContent` + `ConditionalNavigation` — no footer except **`/profile`** (see `profile/layout.tsx`) |
 | `app/(admin)/` | `/monitor`, `/rule-counts`, `/weekly-counts`, `/workshop-inquiries` | Operators | `SkipToContent` + `ConditionalNavigation` — no footer |
 | `app/(dev)/` | `/components-preview`, future dev previews | Local dev (NODE_ENV gated) | `Top` omitted — no footer |
-| `app/(marketing-case-study)/` | `/use-cases/[slug]/rule` | Public case-study demos | Group layout owns `<main>` without global navigation or footer |
+| `app/(marketing-case-study)/` | `/use-cases/[slug]/rule` | Public case-study demos | `rule/layout.tsx` owns `<main>` without global navigation or footer |
 | `app/api/` | API routes | n/a | n/a |
 
 Route folders **must not** sit loose at the top level of `app/`. If a new
@@ -40,9 +40,25 @@ the folder next to `(marketing)/`.
   `CreateFlowLayoutClient`, the others with `_components/AppMain`.
   **`app/(app)/profile/layout.tsx`** also appends `FooterWithOrigin`.
 - **`app/(dev)/layout.tsx`** — `<main id="main-content">` only.
+- **`app/(marketing-case-study)/layout.tsx`** — skip-to-content only.
+  **`use-cases/[slug]/rule/layout.tsx`** renders the `<main>`, so the group's
+  Page not found and error page can bring their own header.
 - **Nested layouts** (e.g. `(app)/create/layout.tsx`) compose feature-specific
   chrome. Keep `<html>` and `<body>` at the root and render a nested
-  `<main>` only where the group delegates it, under `(app)`.
+  `<main>` only where the group delegates it, under `(app)` and
+  `(marketing-case-study)`.
+
+## Missing pages and errors
+
+- A page with nothing behind its address calls `notFound()` **and** returns
+  `NOT_FOUND_METADATA` (`lib/siteMetadata.ts`) from `generateMetadata`. Without
+  the second, the tab keeps the page's own title.
+- `not-found.tsx` exports the same `metadata`. Where no layout draws the
+  header, it renders `app/_components/NotFoundPage.tsx`.
+- Every `error.tsx` shows `SiteError`. Where no layout draws the header, it
+  loads `app/_components/ErrorPage.tsx` with `dynamic`: Next sends an
+  `error.tsx` along with every page it covers.
+- A failed lookup throws. Only a lookup that found nothing is a missing page.
 
 If a route needs different chrome than its group provides, prefer adding a
 **nested layout** under that route — don't introduce pathname-sniffing
