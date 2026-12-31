@@ -5,7 +5,11 @@ import messages from "../../../messages/en/index";
 import { routeMetadata } from "../../../lib/siteMetadata";
 
 export const metadata: Metadata = routeMetadata("/create", {
-  title: messages.metadata.create.title,
+  title: {
+    default: messages.metadata.create.title,
+    // A plain title here would stop the site name reaching the pages below.
+    template: messages.metadata.titleTemplate,
+  },
   description: messages.metadata.create.description,
 });
 

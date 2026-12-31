@@ -53,6 +53,15 @@ describe("GET /api/templates/[slug]", () => {
     expect(res.status).toBe(404);
   });
 
+  it("does not call a template missing when the lookup failed", async () => {
+    findUniqueMock.mockRejectedValueOnce(new Error("unavailable"));
+    const res = await GET(
+      makeReq("https://x.test/api/templates/consensus"),
+      { params: Promise.resolve({ slug: "consensus" }) },
+    );
+    expect(res.status).toBe(500);
+  });
+
   it("returns template and composed methods for a known slug", async () => {
     findUniqueMock.mockResolvedValueOnce(consensusTemplate);
     const res = await GET(

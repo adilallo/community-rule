@@ -3,13 +3,17 @@ import { describe, expect, it, vi } from "vitest";
 import NotFound from "../../app/not-found";
 import MarketingLayout from "../../app/(marketing)/layout";
 import MarketingNotFound from "../../app/(marketing)/not-found";
+import AppNotFound from "../../app/(app)/not-found";
+import CaseStudyNotFound from "../../app/(marketing-case-study)/not-found";
 import messages from "../../messages/en/index";
 import header from "../../messages/en/components/header.json";
 import { render, renderWithProviders, screen } from "../utils/test-utils";
 
 // A server component, which jsdom cannot render.
 vi.mock("../../app/components/navigation/ConditionalNavigation", () => ({
-  default: () => <header />,
+  default: ({ isAlwaysShown }: { isAlwaysShown?: boolean }) => (
+    <header data-always-shown={isAlwaysShown} />
+  ),
 }));
 
 vi.mock("../../app/components/navigation/FooterWithOrigin", () => ({
@@ -47,6 +51,18 @@ describe("404 page", () => {
         name: messages.pages.notFoundPage.heading,
       }),
     ).toBeInTheDocument();
+  });
+
+  it.each([
+    ["/create, /login and /invite", AppNotFound],
+    ["a use case's Rule", CaseStudyNotFound],
+  ])("brings its own header and main part under %s", (_where, Page) => {
+    renderWithProviders(<Page />);
+    expect(screen.getByRole("banner")).toHaveAttribute(
+      "data-always-shown",
+      "true",
+    );
+    expect(screen.getByRole("main")).toHaveAttribute("id", "main-content");
   });
 
   it("puts the template line above the chips", () => {

@@ -1,10 +1,5 @@
-import NotFoundSection from "../components/sections/NotFoundSection";
+import { NOT_FOUND_METADATA } from "../../lib/siteMetadata";
 
-/** This group's `main` clips what is taller than the window. */
-export default function NotFound() {
-  return (
-    <div className="flex flex-1 flex-col overflow-y-auto">
-      <NotFoundSection />
-    </div>
-  );
-}
+export { default } from "../_components/NotFoundPage";
+
+export const metadata = NOT_FOUND_METADATA;

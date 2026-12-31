@@ -30,18 +30,11 @@ describe("/login/confirm", () => {
   it.each([
     ["a-token-value-long-enough", "Open this login link"],
     ["cut", "This login link is missing"],
-  ])(
-    "gives the tab the page's title and the site name (%s)",
-    async (token, title) => {
-      expect((await generateMetadata(query(token))).title).toEqual({
-        absolute: `${title} — CommunityRule`,
-      });
-      renderWithProviders(await LoginConfirmPage(query(token)));
-      expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
-        title,
-      );
-    },
-  );
+  ])("gives the tab the page's title (%s)", async (token, title) => {
+    expect((await generateMetadata(query(token))).title).toBe(title);
+    renderWithProviders(await LoginConfirmPage(query(token)));
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(title);
+  });
 
   it("posts the token to be spent", async () => {
     const { container } = renderWithProviders(
@@ -61,9 +54,7 @@ describe("/login/confirm", () => {
     draftQuestion.mockResolvedValue(revision);
     const link = query("a-token-value-long-enough");
 
-    expect((await generateMetadata(link)).title).toEqual({
-      absolute: `${copy.loginLink.title} — CommunityRule`,
-    });
+    expect((await generateMetadata(link)).title).toBe(copy.loginLink.title);
     renderWithProviders(await LoginConfirmPage(link));
 
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(

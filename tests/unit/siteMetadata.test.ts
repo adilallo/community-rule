@@ -7,13 +7,13 @@ import {
   configuredSiteOrigin,
   metadataBaseUrl,
   NO_INDEX_ROBOTS,
+  NOT_FOUND_METADATA,
   originFromHost,
   PRODUCTION_SITE_ORIGIN,
   resolveRequestHost,
   robotsForPublishedRule,
   routeMetadata,
   sitemapUrl,
-  templatesShareImages,
   websiteJsonLd,
 } from "../../lib/siteMetadata";
 
@@ -76,14 +76,25 @@ describe("routeMetadata", () => {
     expect(meta.openGraph?.url).toBe("/learn");
   });
 
-  it("lets templates and articles replace the default share image", () => {
-    const templates = templatesShareImages();
-    const templateMeta = routeMetadata("/templates", {
-      openGraph: { images: templates },
+  it("says which site a page belongs to, and lets an article keep its own type", () => {
+    expect(routeMetadata("/learn").openGraph).toMatchObject({
+      siteName: "CommunityRule",
+      type: "website",
     });
-    expect(templateMeta.openGraph?.images).toEqual(templates);
-    expect(templateMeta.twitter?.images).toEqual([templates[0]?.url]);
+    expect(
+      routeMetadata("/blog/post", { openGraph: { type: "article" } }).openGraph,
+    ).toMatchObject({ siteName: "CommunityRule", type: "article" });
+  });
 
+  it("shares a layout's own title, without the template it passes down", () => {
+    const meta = routeMetadata("/login", {
+      title: { default: "Log in", template: "%s — CommunityRule" },
+    });
+    expect(meta.openGraph?.title).toBe("Log in");
+    expect(meta.twitter?.title).toBe("Log in");
+  });
+
+  it("lets an article replace the default share image", () => {
     const article = articleShareImages(
       "how-chaos-concentrates-control",
       "How Chaos Concentrates Control",
@@ -102,6 +113,18 @@ describe("routeMetadata", () => {
     expect(articleMeta.twitter?.images).toEqual([
       "/content/blog/how-chaos-concentrates-control-og.png",
     ]);
+  });
+});
+
+describe("NOT_FOUND_METADATA", () => {
+  it("names the page and takes back the address and robots tag of the layouts above", () => {
+    expect(NOT_FOUND_METADATA).toMatchObject({
+      title: "Page not found",
+      alternates: null,
+      robots: null,
+      openGraph: { siteName: "CommunityRule", title: "Page not found" },
+    });
+    expect(NOT_FOUND_METADATA.openGraph).not.toHaveProperty("url");
   });
 });
 

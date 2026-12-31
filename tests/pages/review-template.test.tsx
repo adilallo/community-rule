@@ -1,11 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import "@testing-library/jest-dom/vitest";
 import CreateFlowLayoutClient from "../../app/(app)/create/CreateFlowLayoutClient";
+import { MissingPageProvider } from "../../app/(app)/create/context/MissingPageContext";
 import ReviewTemplatePage from "../../app/(app)/create/review-template/[slug]/page";
 import ReviewTemplateLoading from "../../app/(app)/create/review-template/loading";
-import ReviewTemplateNotFound from "../../app/(app)/create/review-template/[slug]/not-found";
 import { getRuleTemplateBySlug } from "../../lib/server/ruleTemplates";
+import messages from "../../messages/en/index";
 import { renderWithProviders as render, screen } from "../utils/test-utils";
+
+const address = vi.hoisted(() => ({ pathname: "" }));
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({
@@ -14,11 +17,13 @@ vi.mock("next/navigation", () => ({
     prefetch: vi.fn(),
     back: vi.fn(),
   }),
-  usePathname: () => "/create/review-template/consensus",
+  usePathname: () => address.pathname,
   useSearchParams: () => new URLSearchParams(),
-  notFound: () => {
-    throw new Error("NOT_FOUND");
-  },
+}));
+
+// A server component, which jsdom cannot render.
+vi.mock("../../app/components/navigation/ConditionalNavigation", () => ({
+  default: () => <header />,
 }));
 
 vi.mock("../../lib/create/api", async (importOriginal) => ({
@@ -54,9 +59,16 @@ const page = (slug = "consensus") =>
 const inFlow = (step: React.ReactNode) =>
   render(<CreateFlowLayoutClient>{step}</CreateFlowLayoutClient>);
 
+const wizard = (step: React.ReactNode) => (
+  <MissingPageProvider>
+    <CreateFlowLayoutClient>{step}</CreateFlowLayoutClient>
+  </MissingPageProvider>
+);
+
 describe("a template's page", () => {
   beforeEach(() => {
     vi.mocked(getRuleTemplateBySlug).mockReset();
+    address.pathname = "/create/review-template/consensus";
   });
 
   it("says it is loading once, over shapes nobody can reach", () => {
@@ -112,11 +124,8 @@ describe("a template's page", () => {
     expect(screen.queryByRole("button", { name: "Exit" })).toBeNull();
   });
 
-  it.each([
-    ["loads", <ReviewTemplateLoading key="l" />],
-    ["is missing", <ReviewTemplateNotFound key="n" />],
-  ])("offers only Back while the template %s", async (_name, step) => {
-    inFlow(step);
+  it("offers only Back while the template loads", async () => {
+    inFlow(<ReviewTemplateLoading />);
     expect(
       await screen.findByRole("button", { name: "Customize" }),
     ).toBeDisabled();
@@ -126,12 +135,37 @@ describe("a template's page", () => {
     expect(screen.getByRole("button", { name: "Back" })).toBeEnabled();
   });
 
-  it("says once that a template is missing", async () => {
+  it("is Page not found without the wizard's bars when no template has the address, until the next address", async () => {
+    address.pathname = "/create/review-template/nope";
     vi.mocked(getRuleTemplateBySlug).mockResolvedValue(null);
-    await expect(page("nope")).rejects.toThrow("NOT_FOUND");
-    render(<ReviewTemplateNotFound />);
-    expect(screen.getByRole("alert")).toHaveTextContent(
-      /^We could not load this template\. Try again or pick another template from the home page\.$/,
+    const { rerender } = render(wizard(await page("nope")));
+
+    expect(
+      screen.getByRole("heading", {
+        level: 1,
+        name: messages.pages.notFoundPage.heading,
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getAllByRole("main")).toHaveLength(1);
+    expect(screen.getAllByRole("banner")).toHaveLength(1);
+    expect(screen.queryByRole("button", { name: "Customize" })).toBeNull();
+    expect(screen.queryByRole("status")).toBeNull();
+
+    address.pathname = "/create/review-template/consensus";
+    vi.mocked(getRuleTemplateBySlug).mockResolvedValue(
+      template("consensus", "Consensus"),
     );
+    rerender(wizard(await page()));
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Consensus" }),
+    ).toBeInTheDocument();
+    expect(
+      await screen.findByRole("button", { name: "Customize" }),
+    ).toBeEnabled();
+  });
+
+  it("does not say Page not found when the lookup failed", async () => {
+    vi.mocked(getRuleTemplateBySlug).mockRejectedValue(new Error("down"));
+    await expect(page()).rejects.toThrow("down");
   });
 });

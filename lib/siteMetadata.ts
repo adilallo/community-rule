@@ -152,15 +152,6 @@ export function defaultShareImages(): ShareImage[] {
   ];
 }
 
-export function templatesShareImages(): ShareImage[] {
-  return [
-    shareImage(
-      getAssetPath(ASSETS.OG_IMAGE_TEMPLATES),
-      metadataMessages.shareImage.templatesAlt,
-    ),
-  ];
-}
-
 export function articleShareImages(
   slug: string,
   alt: string,
@@ -209,10 +200,18 @@ function withoutQueryOrHash(pathname: string): string {
   return pathname.slice(0, end) || "/";
 }
 
+/** The title without the site name, which the tab gets from a layout's `template`. */
+function titleText(title: Metadata["title"]): string | undefined {
+  if (typeof title === "string") return title;
+  if (title && "default" in title) return title.default;
+  return undefined;
+}
+
 /**
  * Merge path canonical + `og:url` (resolved against `metadataBase`) and a
- * default 1200×630 share image. Callers override `openGraph.images` /
- * `twitter.images` for templates and articles.
+ * default 1200×630 share image. Articles pass their own in
+ * `openGraph.images`. Next replaces the root layout's `openGraph` with a page's
+ * own instead of merging them, so the site name and type are repeated here.
  */
 export function routeMetadata(
   pathname: string,
@@ -222,11 +221,12 @@ export function routeMetadata(
   const defaultImages = defaultShareImages();
   const openGraph = metadata.openGraph ?? {};
   const twitter = metadata.twitter ?? {};
-  const pageTitle =
-    typeof metadata.title === "string" ? metadata.title : undefined;
+  const pageTitle = titleText(metadata.title);
   const pageDescription =
     typeof metadata.description === "string" ? metadata.description : undefined;
   const mergedOpenGraph = {
+    siteName: metadataMessages.siteName,
+    type: "website" as const,
     images: defaultImages,
     ...(pageTitle ? { title: pageTitle } : {}),
     ...(pageDescription ? { description: pageDescription } : {}),
@@ -261,6 +261,32 @@ export function routeMetadata(
     },
   };
 }
+
+/**
+ * For every address with nothing behind it. `alternates` and `robots` are null
+ * to take back what the layouts above say: a canonical would offer search the
+ * missing address, and Next adds its own noindex tag, so a second one here
+ * would show twice.
+ */
+export const NOT_FOUND_METADATA = {
+  title: metadataMessages.notFound.title,
+  description: metadataMessages.notFound.description,
+  alternates: null,
+  robots: null,
+  openGraph: {
+    siteName: metadataMessages.siteName,
+    type: "website",
+    title: metadataMessages.notFound.title,
+    description: metadataMessages.notFound.description,
+    images: defaultShareImages(),
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: metadataMessages.notFound.title,
+    description: metadataMessages.notFound.description,
+    images: twitterImageUrls(defaultShareImages()),
+  },
+} satisfies Metadata;
 
 /**
  * Link unfurlers. Staging stays out of search indexes, and these agents can

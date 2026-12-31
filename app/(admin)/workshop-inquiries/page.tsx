@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import messages from "../../../messages/en/index";
-import { routeMetadata } from "../../../lib/siteMetadata";
+import { NOT_FOUND_METADATA, routeMetadata } from "../../../lib/siteMetadata";
 import { isDatabaseConfigured } from "../../../lib/server/env";
 import { prisma } from "../../../lib/server/db";
 import {
@@ -12,9 +12,12 @@ import {
 } from "../../../lib/server/workshopInquiryAdmin";
 import TeamPasswordForm from "../_components/TeamPasswordForm";
 
-export const metadata: Metadata = routeMetadata("/workshop-inquiries", {
-  title: messages.metadata.workshopInquiries.title,
-});
+export function generateMetadata(): Metadata {
+  if (!workshopInquiryAdminToken()) return NOT_FOUND_METADATA;
+  return routeMetadata("/workshop-inquiries", {
+    title: messages.metadata.workshopInquiries.title,
+  });
+}
 
 async function unlock(formData: FormData) {
   "use server";

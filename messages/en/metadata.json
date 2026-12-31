@@ -3,8 +3,7 @@
   "siteName": "CommunityRule",
   "titleTemplate": "%s — CommunityRule",
   "shareImage": {
-    "defaultAlt": "CommunityRule — build the structure before you need it",
-    "templatesAlt": "CommunityRule governance templates"
+    "defaultAlt": "The CommunityRule wordmark on pale yellow"
   },
   "home": {
     "title": "CommunityRule | Write down how your community works",
@@ -47,10 +46,7 @@
   },
   "blog": {
     "title": "Blog",
-    "description": "Learn about community governance, decision-making, and building successful organizations.",
-    "notFoundTitle": "Post not found",
-    "fallbackTitle": "Blog post",
-    "fallbackDescription": "A blog post from our community."
+    "description": "Learn about community governance, decision-making, and building successful organizations."
   },
   "login": {
     "title": "Log in",
@@ -138,7 +134,7 @@
       ]
     },
     "foodNotBombs": {
-      "title": "Boulder Food Not Bombs’ Rule",
+      "title": "Boulder Food Not Bombs’s Rule",
       "description": "Read the completed Rule Boulder Food Not Bombs built with CommunityRule.",
       "keywords": [
         "food not bombs",

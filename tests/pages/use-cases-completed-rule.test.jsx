@@ -11,6 +11,7 @@ import { renderWithProviders as render } from "../utils/test-utils";
 import { MessagesProvider } from "../../app/contexts/MessagesContext";
 import UseCaseCompletedRulePage from "../../app/(marketing-case-study)/use-cases/[slug]/rule/page";
 import MarketingCaseStudyLayout from "../../app/(marketing-case-study)/layout";
+import UseCaseRuleLayout from "../../app/(marketing-case-study)/use-cases/[slug]/rule/layout";
 import messages from "../../messages/en/index";
 import marketingMessages from "../../messages/en/marketing";
 import { getTranslation } from "../../lib/i18n/getTranslation";
@@ -179,10 +180,12 @@ describe("UseCaseCompletedRulePage", () => {
     ).toBeInTheDocument();
   });
 
-  test("the layout starts with a skip link to the Rule", () => {
+  test("the layouts start with a skip link to the Rule", () => {
     render(
       <MarketingCaseStudyLayout>
-        <p>Rule</p>
+        <UseCaseRuleLayout>
+          <p>Rule</p>
+        </UseCaseRuleLayout>
       </MarketingCaseStudyLayout>,
     );
     const link = screen.getByRole("link", { name: "Skip to content" });

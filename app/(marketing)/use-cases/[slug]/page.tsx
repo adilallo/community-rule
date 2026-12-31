@@ -15,7 +15,11 @@ import {
   type UseCaseDetailSlug,
 } from "../../../../lib/useCaseSyntheticPost";
 import { getRequestSiteOrigin } from "../../../../lib/requestSiteOrigin";
-import { absoluteSiteUrl, routeMetadata } from "../../../../lib/siteMetadata";
+import {
+  absoluteSiteUrl,
+  NOT_FOUND_METADATA,
+  routeMetadata,
+} from "../../../../lib/siteMetadata";
 import ContentBanner from "../../../components/sections/ContentBanner";
 import AskOrganizer from "../../../components/sections/AskOrganizer";
 import StoryActions from "./_components/StoryActions";
@@ -42,7 +46,7 @@ export async function generateMetadata({
 }: PageProps): Promise<Metadata> {
   const { slug } = await params;
   if (!isUseCaseDetailSlug(slug)) {
-    return {};
+    return NOT_FOUND_METADATA;
   }
 
   const { title, description, keywords } = previewWords(slug);

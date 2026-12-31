@@ -89,7 +89,6 @@ describe("ConfirmLinkScreen", () => {
       "href",
       "/login",
     );
-    expect(document.title).toBe("This login link is missing — CommunityRule");
   });
 
   it("treats a link that was cut short as missing", () => {

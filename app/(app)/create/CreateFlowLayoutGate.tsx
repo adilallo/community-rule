@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { getNavAuthAccountId } from "../../../lib/server/navAuth";
 import CreateFlowLayoutClient from "./CreateFlowLayoutClient";
+import { MissingPageProvider } from "./context/MissingPageContext";
 
 /**
  * Server-renders the create-flow chrome shell so users see real layout instead
@@ -17,8 +18,10 @@ export default async function CreateFlowLayoutGate({
   children: ReactNode;
 }) {
   return (
-    <CreateFlowLayoutClient serverAccount={await getNavAuthAccountId()}>
-      {children}
-    </CreateFlowLayoutClient>
+    <MissingPageProvider>
+      <CreateFlowLayoutClient serverAccount={await getNavAuthAccountId()}>
+        {children}
+      </CreateFlowLayoutClient>
+    </MissingPageProvider>
   );
 }

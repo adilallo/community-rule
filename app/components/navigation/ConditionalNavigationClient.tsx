@@ -8,6 +8,7 @@ import TopWithPathname from "./Top/TopWithPathname";
 export type ConditionalNavigationClientProps = {
   initialSignedIn: boolean;
   siteOrigin: string;
+  isAlwaysShown?: boolean;
 };
 
 /**
@@ -15,10 +16,14 @@ export type ConditionalNavigationClientProps = {
  * parent Server Component (`ConditionalNavigation`) via `initialSignedIn`.
  */
 const ConditionalNavigationClient = memo(
-  ({ initialSignedIn, siteOrigin }: ConditionalNavigationClientProps) => {
+  ({
+    initialSignedIn,
+    siteOrigin,
+    isAlwaysShown = false,
+  }: ConditionalNavigationClientProps) => {
     const pathname = usePathname();
 
-    if (isChromelessNavigationPath(pathname)) {
+    if (!isAlwaysShown && isChromelessNavigationPath(pathname)) {
       return null;
     }
 

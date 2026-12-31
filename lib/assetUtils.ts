@@ -227,10 +227,8 @@ export const ASSETS = {
 
   // Marketing
   HERO_IMAGE: "assets/marketing/hero-image.png",
-  /** Default 1200×630 Open Graph image (hero crop). */
+  /** Default 1200×630 Open Graph image. Figma: 26195:104348 */
   OG_IMAGE: "assets/marketing/og-image.png",
-  /** Templates-index 1200×630 Open Graph image. */
-  OG_IMAGE_TEMPLATES: "assets/marketing/og-image-templates.png",
 
   // Top nav union ornaments
   UNION_XSM: "assets/shapes/union-xsm.svg",

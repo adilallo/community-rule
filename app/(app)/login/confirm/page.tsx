@@ -34,15 +34,11 @@ export async function generateMetadata({
   if (isWholeLinkToken(token)) {
     title = (await readQuestion(token)) ? question.title : copy.confirmTitle;
   }
-  return {
-    ...routeMetadata("/login/confirm", {
-      title,
-      description: messages.metadata.loginConfirm.description,
-      robots: NO_INDEX_ROBOTS,
-    }),
-    // The login layout's own title stops the site name being added below it.
-    title: { absolute: messages.metadata.titleTemplate.replace("%s", title) },
-  };
+  return routeMetadata("/login/confirm", {
+    title,
+    description: messages.metadata.loginConfirm.description,
+    robots: NO_INDEX_ROBOTS,
+  });
 }
 
 export default async function LoginConfirmPage({ searchParams }: PageProps) {

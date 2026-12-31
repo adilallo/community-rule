@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { screen, waitFor } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import "@testing-library/jest-dom/vitest";
 import { renderWithProviders } from "../utils/test-utils";
 
@@ -48,11 +48,6 @@ describe("/email-change/confirm", () => {
       expect(
         screen.queryByRole("button", { name: "Confirm email" }),
       ).toBeNull();
-      await waitFor(() =>
-        expect(document.title).toContain(
-          "This link to change your email does not work",
-        ),
-      );
     },
   );
 
