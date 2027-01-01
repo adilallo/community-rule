@@ -32,9 +32,16 @@ const RULE = {
 };
 
 let save: () => Response;
+let readRule: () => Response;
 const ask = vi.fn<(_options: object) => Promise<boolean>>();
 const answer = (body: object, status = 200) =>
   new Response(JSON.stringify(body), { status });
+const opened = createFlowStateForEditingPublishedRule(RULE);
+/** What a browser without its own copy of the Rule hears when it asks. */
+const ruleAnswers = {
+  deleted: () => answer({ error: { code: "not_found" } }, 404),
+  unread: () => answer({}, 500),
+};
 const saves = () =>
   vi.mocked(fetch).mock.calls.filter(([, init]) => init?.method === "PUT");
 
@@ -46,11 +53,14 @@ beforeEach(() => {
   rememberLastAccount(ana);
   openDraftCopy(ana.id, "profile");
   save = () => answer({ draft: { updatedAt: REVISION } });
+  readRule = () => answer({}, 404);
   vi.stubGlobal(
     "fetch",
-    vi.fn(async (_input: string, init?: RequestInit) =>
-      init?.method === "PUT" ? save() : answer({}, 404),
-    ),
+    vi.fn(async (input: string, init?: RequestInit) => {
+      if (init?.method === "PUT") return save();
+      if (input === "/api/auth/session") return answer({ user: ana });
+      return input === `/api/rules/${RULE.id}` ? readRule() : answer({}, 404);
+    }),
   );
   ask.mockReset().mockResolvedValue(false);
 });
@@ -116,6 +126,31 @@ describe("keepAnswersBeforeLogout", () => {
     expect(ask).toHaveBeenCalledTimes(1);
   });
 
+  it.each([
+    { rule: "was deleted", read: ruleAnswers.deleted },
+    { rule: "cannot be read", read: ruleAnswers.unread },
+  ])(
+    "saves changes to a finished Rule that $rule, and asks when it cannot",
+    async ({ read }) => {
+      readRule = read;
+      const changed = { ...opened, title: "Oak Street Orchard" };
+      writeAnonymousCreateFlowState(changed);
+      save = () => answer({}, 500);
+      expect(await keepAnswersBeforeLogout(ana.id, ask)).toBe(false);
+      expect(ask).toHaveBeenCalledTimes(1);
+      expect(readAnonymousCreateFlowStateUntracked()).toMatchObject(changed);
+
+      save = () => answer({ draft: { updatedAt: REVISION } });
+      expect(await keepAnswersBeforeLogout(ana.id, ask)).toBe(true);
+      expect(ask).toHaveBeenCalledTimes(1);
+      const sent = JSON.parse(String(saves().at(-1)?.[1]?.body)).payload;
+      expect(sent).toMatchObject({
+        title: "Oak Street Orchard",
+        editingPublishedRuleId: RULE.id,
+      });
+    },
+  );
+
   it("starts again with answers another tab wrote while it asked", async () => {
     save = () => answer({}, 500);
     writeAnonymousCreateFlowState({ title: "River Choir" });
@@ -143,9 +178,19 @@ describe("keepAnswersBeforeLogout", () => {
 describe("readAnswersHere", () => {
   it("does not count a finished Rule that was only opened", async () => {
     writeLastPublishedRule(RULE);
-    const opened = createFlowStateForEditingPublishedRule(RULE);
     writeAnonymousCreateFlowState(opened);
     expect(await readAnswersHere()).toBeNull();
+    writeAnonymousCreateFlowState({ ...opened, title: "Oak Street Orchard" });
+    expect(await readAnswersHere()).toMatchObject({
+      title: "Oak Street Orchard",
+    });
+  });
+
+  it.each([
+    { rule: "was deleted", read: ruleAnswers.deleted },
+    { rule: "cannot be read", read: ruleAnswers.unread },
+  ])("counts a finished Rule that $rule", async ({ read }) => {
+    readRule = read;
     writeAnonymousCreateFlowState({ ...opened, title: "Oak Street Orchard" });
     expect(await readAnswersHere()).toMatchObject({
       title: "Oak Street Orchard",
@@ -155,7 +200,7 @@ describe("readAnswersHere", () => {
   it("counts people who were not invited yet", async () => {
     writeLastPublishedRule(RULE);
     writeAnonymousCreateFlowState({
-      ...createFlowStateForEditingPublishedRule(RULE),
+      ...opened,
       inviteMessage: "Please read this by Sunday.",
     });
     expect(await readAnswersHere()).not.toBeNull();

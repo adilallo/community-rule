@@ -22,6 +22,7 @@ import {
   resetDraftAccount,
   withDraftCopy,
 } from "../../lib/create/draftAccount";
+import { createFlowStateForEditingPublishedRule } from "../../lib/create/beginEditingPublishedRule";
 import { resetAnonymousDraftWriteTracking } from "../../app/(app)/create/utils/anonymousDraftStorage";
 import draftQuestion from "../../messages/en/components/draftQuestion.json";
 
@@ -268,6 +269,74 @@ describe("Profile: answers that are only in this browser", () => {
     );
     await screen.findByText(copy.signInPrompt);
     expect(draftsHere()).toEqual([]);
+  });
+
+  const GONE = "r-gone";
+  it.each([
+    {
+      rule: "was deleted",
+      answer: { status: 404, body: { error: { code: "not_found" } } },
+    },
+    { rule: "cannot be read", answer: failed },
+  ])("asks first about changes to a Rule that $rule", async ({ answer }) => {
+    refuse();
+    replies[`GET /api/rules/${GONE}`] = () => answer;
+    writeHere({ title: "River Choir", editingPublishedRuleId: GONE });
+    const user = await openProfile();
+    await user.click(
+      await screen.findByRole("button", { name: "Continue River Choir" }),
+    );
+    expect(router.push).toHaveBeenCalledWith("/create/edit-rule");
+
+    await pressLogOut(user);
+    await user.click(
+      await screen.findByRole("button", { name: question.keep }),
+    );
+    expect(requests()).not.toContain("POST /api/auth/logout");
+    expect(draftsHere()).toEqual(["River Choir"]);
+
+    await pressLogOut(user);
+    await user.click(
+      await screen.findByRole("button", { name: question.proceed }),
+    );
+    await screen.findByText(copy.signInPrompt);
+    expect(draftsHere()).toEqual([]);
+  });
+
+  it.each([
+    { copyIs: "drops an unchanged copy of", title: RULE.title, left: [] },
+    {
+      copyIs: "keeps the changes to",
+      title: "Oak Street Orchard",
+      left: ["Oak Street Orchard"],
+    },
+  ])("$copyIs a Rule that is deleted here", async ({ title, left }) => {
+    const rule = { ...RULE, document: { sections: [] } };
+    const gone = { status: 404, body: { error: { code: "not_found" } } };
+    replies[`GET /api/rules/${RULE.id}`] = () => ({
+      body: { rule, viewerIsOwner: true },
+    });
+    replies[`DELETE /api/rules/${RULE.id}`] = () => {
+      replies[`GET /api/rules/${RULE.id}`] = () => gone;
+      return { body: { ok: true } };
+    };
+    writeHere({ ...createFlowStateForEditingPublishedRule(rule), title });
+    const user = await openProfile();
+    await user.click(
+      screen.getByRole("button", { name: `Delete ${RULE.title}` }),
+    );
+    await user.click(
+      await screen.findByRole("button", { name: copy.deleteRuleConfirmCta }),
+    );
+    await screen.findByText(
+      copy.ruleDeletedTitle.replace("{{title}}", RULE.title),
+    );
+    await waitFor(() =>
+      expect(screen.queryAllByText(copy.draftInBrowserBadge)).toHaveLength(
+        left.length,
+      ),
+    );
+    expect(draftsHere()).toEqual(left);
   });
 
   it("asks when a second draft waits here", async () => {

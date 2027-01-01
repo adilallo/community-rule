@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
 import { PrismaClient } from "@prisma/client";
 import { hashSessionToken } from "../../lib/server/hash";
+import editCopy from "../../messages/en/create/draftHydration.json";
 import loginCopy from "../../messages/en/pages/login.json";
 import profile from "../../messages/en/pages/profile.json";
 import draftQuestion from "../../messages/en/components/draftQuestion.json";
@@ -29,6 +30,8 @@ const CHOIR = "River Choir";
 const GARDEN = "Fern Street Garden";
 const NAME_STEP = "/create/community-name";
 const question = draftQuestion.logOut;
+const LIBRARY = "Hill Library";
+const LIBRARY_CHANGED = "Hill Library and Workshop";
 
 const button = (page: Page, name: string) =>
   page.getByRole("button", { name, exact: true });
@@ -182,3 +185,96 @@ for (const width of [390, 1280]) {
     });
   });
 }
+
+/** Asked by the page itself: a request from the test has none of its cookies. */
+const statusOf = (page: Page, method: string, path: string, body?: object) =>
+  page.evaluate(
+    async ([how, to, what]) => {
+      const sent = what
+        ? { body: what, headers: { "content-type": "application/json" } }
+        : {};
+      return (await fetch(to, { method: how, ...sent })).status;
+    },
+    [method, path, body ? JSON.stringify(body) : ""],
+  );
+
+/** Finishes a Rule and changes its name without saving. Returns the Rule's id. */
+async function startAnEdit(page: Page): Promise<string> {
+  await page.goto("/learn", { waitUntil: "networkidle" });
+  await putDraft(page, {
+    title: LIBRARY,
+    communityContext: "We lend books and tools.",
+    selectedCoreValueIds: ["ecology"],
+    coreValuesChipsSnapshot: [
+      { id: "ecology", label: "Ecology", state: "selected" },
+    ],
+  });
+  await page.goto("/create/confirm-stakeholders", { waitUntil: "networkidle" });
+  await settle(page);
+  await button(page, "Finish without inviting").click();
+  await page.waitForURL(/\/create\/completed/);
+  await settle(page);
+  await button(page, "Edit").click();
+  await page.waitForURL("**/create/edit-rule");
+  await settle(page);
+  await button(page, `Edit ${LIBRARY}`).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("textbox").fill(LIBRARY_CHANGED);
+  await button(page, "Save").click();
+  await expect
+    .poll(() => browserDraft(page))
+    .toMatchObject({ title: LIBRARY_CHANGED });
+  return String((await browserDraft(page)).editingPublishedRuleId);
+}
+
+async function continueTheEdit(page: Page) {
+  await button(page, `Continue ${LIBRARY_CHANGED}`).click();
+  await page.waitForURL("**/create/edit-rule");
+  await expect(
+    page.getByText(editCopy.ruleClosedTitle, { exact: true }),
+  ).toBeVisible();
+  await expect(button(page, editCopy.ruleClosedUseForNewRule)).toBeEnabled();
+}
+
+test("changes to a deleted Rule can still become a new Rule after Keep, and after Log out", async ({
+  page: first,
+  context,
+}) => {
+  test.setTimeout(120_000);
+  const email = emailOf("iris");
+  await logIn(first, email);
+  const ruleId = await startAnEdit(first);
+  await openProfile(first);
+  const another = { payload: { title: GARDEN } };
+  expect(await statusOf(first, "PUT", "/api/drafts/me", another)).toBe(200);
+  expect(await statusOf(first, "DELETE", `/api/rules/${ruleId}`)).toBe(200);
+
+  // A new tab has no copy of the finished Rule.
+  const page = await context.newPage();
+  await first.close();
+  await openProfile(page);
+  await expect(page.getByText(profile.draftInBrowserBadge)).toBeVisible();
+  await logOut(page).click();
+  await expect(asked(page)).toContainText(question.description);
+  await button(page, question.keep).click();
+  await expect(asked(page)).toHaveCount(0);
+  await continueTheEdit(page);
+
+  await openProfile(page);
+  expect(await statusOf(page, "DELETE", "/api/drafts/me")).toBe(200);
+  await logOut(page).click();
+  await expectLoggedOut(page);
+  await expect(asked(page)).toHaveCount(0);
+  expect(await draftsHere(page)).toEqual([]);
+
+  await logIn(page, email);
+  await continueTheEdit(page);
+  await button(page, editCopy.ruleClosedUseForNewRule).click();
+  await page.waitForURL("**/create/final-review");
+  await expect
+    .poll(() => browserDraft(page))
+    .toMatchObject({
+      title: LIBRARY_CHANGED,
+    });
+  expect(await browserDraft(page)).not.toHaveProperty("editingPublishedRuleId");
+});

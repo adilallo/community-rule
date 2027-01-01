@@ -828,8 +828,31 @@ describe("LoginForm", () => {
       expect(draftsHere()).toEqual([]);
     });
 
-    it("asks first when they could not be saved", async () => {
-      answerSave(500, {});
+    it.each([
+      { what: "a draft", draft: { title: "River Choir" }, rule: 500 },
+      {
+        what: "changes to a Rule that was deleted",
+        draft: { title: "River Choir", editingPublishedRuleId: "rule-1" },
+        rule: 404,
+      },
+      {
+        what: "changes to a Rule that cannot be read",
+        draft: { title: "River Choir", editingPublishedRuleId: "rule-1" },
+        rule: 500,
+      },
+    ])("asks first when $what could not be saved", async ({ draft, rule }) => {
+      localStorage.setItem(
+        `${CREATE_FLOW_ANONYMOUS_KEY}${ownCopy(ANA.id)}`,
+        JSON.stringify(draft),
+      );
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async (input: string) =>
+          input === "/api/rules/rule-1"
+            ? Response.json({ error: { code: "not_found" } }, { status: rule })
+            : Response.json({}, { status: 500 }),
+        ),
+      );
       const user = userEvent.setup();
       renderLoginForm({ wrongAccount: WRONG_ACCOUNT });
       const logOutHere = () =>

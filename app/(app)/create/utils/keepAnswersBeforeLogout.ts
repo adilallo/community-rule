@@ -40,9 +40,9 @@ async function isUnchangedRule(state: CreateFlowState): Promise<boolean> {
   }
   const last = readLastPublishedRule();
   if (last?.id === id) return !ruleEditHasChanges(state, last);
+  // Without the Rule to compare with, they may hold changes. A deleted Rule's
+  // changes can still become a new Rule.
   const answer = await openRuleForEdit(id);
-  // With the Rule deleted, no page could save these changes any more.
-  if (answer.outcome === "closed") return true;
   return answer.outcome === "open" && !ruleEditHasChanges(state, answer.rule);
 }
 
@@ -52,6 +52,22 @@ export async function readAnswersHere(
 ): Promise<CreateFlowState | null> {
   const state = read();
   return createFlowStateHasAnswers(state) && !(await isUnchangedRule(state))
+    ? state
+    : null;
+}
+
+/**
+ * Call before Rule `id` is deleted, because nobody can tell afterwards.
+ *
+ * @returns The copy that opening it left here, or `null` if it holds changes.
+ */
+export async function readUnchangedCopyOf(
+  id: string,
+): Promise<CreateFlowState | null> {
+  const state = readAnonymousCreateFlowStateUntracked();
+  return state.editingPublishedRuleId?.trim() === id &&
+    !hasCardWordsOf(id) &&
+    (await isUnchangedRule(state))
     ? state
     : null;
 }

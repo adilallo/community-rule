@@ -61,6 +61,7 @@ import {
 import {
   keepAnswersBeforeLogout,
   readAnswersHere,
+  readUnchangedCopyOf,
 } from "../create/utils/keepAnswersBeforeLogout";
 import {
   dropSavedGuestDraft,
@@ -604,12 +605,14 @@ export default function ProfilePageClient({
     setActionError(null);
     setRuleDeleteError(null);
     setRuleDeleteBusy(true);
+    const unchangedCopy = await readUnchangedCopyOf(id);
     const res = await deletePublishedRule(id);
     const dismissed = generation !== ruleDeleteGeneration.current;
     if (!dismissed) setRuleDeleteBusy(false);
     if (res.ok === true) {
       const stored = readLastPublishedRule();
       if (stored?.id === id) clearLastPublishedRule();
+      if (unchangedCopy) clearBrowserCopyOfDraft(unchangedCopy);
       if (!dismissed) setRuleDeleteTarget(null);
       setRules((current) => current.filter((rule) => rule.id !== id));
       setProfileSuccessMessage({
