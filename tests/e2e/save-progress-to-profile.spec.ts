@@ -772,7 +772,9 @@ test.describe("Emailed links to Profile", () => {
         await expect(name).toHaveValue(other.title);
         await second.goto("/profile");
         await expect(second.getByText(DRAFT.title)).toHaveCount(1);
-        await expect(second.getByText(other.title)).toHaveCount(0);
+        await expect(second.getByText(other.title)).toHaveCount(1);
+        const inBrowser = second.getByText(profileCopy.draftInBrowserBadge);
+        await expect(inBrowser).toHaveCount(1);
 
         await second.goto("/create/community-name");
         await expect(name).toHaveValue(other.title);
@@ -782,6 +784,7 @@ test.describe("Emailed links to Profile", () => {
           .click();
         await expect(second).toHaveURL(/\/profile$/);
         await expect(second.getByText(other.title)).toHaveCount(1);
+        await expect(inBrowser).toHaveCount(0);
         await expectOneDraftInAccount(second, other.title);
 
         // The same draft again, on the device that saved it.

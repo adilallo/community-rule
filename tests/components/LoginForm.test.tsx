@@ -10,6 +10,7 @@ import LoginForm, {
 } from "../../app/components/modals/Login/LoginForm";
 import { MessagesProvider } from "../../app/contexts/MessagesContext";
 import messages from "../../messages/en/index";
+import draftQuestion from "../../messages/en/components/draftQuestion.json";
 
 const { navMock } = vi.hoisted(() => ({
   navMock: {
@@ -73,13 +74,18 @@ import {
 } from "../../lib/create/loginRequests";
 import {
   CREATE_FLOW_ANONYMOUS_KEY,
+  resetAnonymousDraftWriteTracking,
 } from "../../app/(app)/create/utils/anonymousDraftStorage";
 import {
   CREATE_FLOW_TRANSFER_PENDING_KEY,
   setTransferPendingFlag,
 } from "../../app/(app)/create/utils/transferPendingFlag";
 
-import { ownCopy, rememberLastAccount } from "../../lib/create/draftAccount";
+import {
+  ownCopy,
+  rememberLastAccount,
+  resetDraftAccount,
+} from "../../lib/create/draftAccount";
 
 function renderLoginForm(props: ComponentProps<typeof LoginForm> = {}) {
   return renderWithProviders(
@@ -318,6 +324,34 @@ describe("LoginForm", () => {
     expect(
       JSON.parse(window.localStorage.getItem("create-flow-anonymous") ?? "{}"),
     ).toEqual(stored);
+  });
+
+  it("sends the answers on the page when the browser did not take them, and leaves the older draft out of it", async () => {
+    const user = userEvent.setup();
+    window.localStorage.setItem(
+      CREATE_FLOW_ANONYMOUS_KEY,
+      JSON.stringify({ title: "Oak Street" }),
+    );
+    vi.mocked(requestMagicLink).mockResolvedValue({ ok: true });
+    renderLoginForm({
+      variant: "saveProgress",
+      magicLinkNextPath: "/create/review?syncDraft=1",
+      unstoredDraft: () => ({ title: "Oak Street Garden" }),
+    });
+    expect(screen.queryByText(/saved in this browser/i)).toBeNull();
+    await user.type(
+      screen.getByRole("textbox", { name: /email address/i }),
+      "ana@example.org",
+    );
+    await user.click(screen.getByRole("button", { name: /send login link/i }));
+    await waitFor(() =>
+      expect(requestMagicLink).toHaveBeenCalledWith(
+        "ana@example.org",
+        expect.any(String),
+        { title: "Oak Street Garden", communitySaveEmail: "ana@example.org" },
+      ),
+    );
+    expect(setTransferPendingFlag).not.toHaveBeenCalled();
   });
 
   it("sends nothing when the draft cannot be read, and the next press sends it", async () => {
@@ -569,6 +603,26 @@ describe("LoginForm", () => {
     expect(screen.queryByText(words)).not.toBeInTheDocument();
   });
 
+  it("asks for another address when the server refuses this one", async () => {
+    const user = userEvent.setup();
+    vi.mocked(requestMagicLink).mockResolvedValue({
+      ok: false,
+      error: "Valid email required",
+      status: 400,
+      isRefusedAddress: true,
+    });
+    renderLoginForm();
+    const field = screen.getByRole("textbox", { name: /email address/i });
+    await user.type(field, "zoë@example.org");
+    await user.click(screen.getByRole("button", { name: /send login link/i }));
+    await waitFor(() =>
+      expect(field).toHaveAccessibleDescription(
+        "Enter an email address like name@example.org.",
+      ),
+    );
+    expect(field).toBeInvalid();
+  });
+
   it("shows rate limit message when retryAfterMs is present", async () => {
     const user = userEvent.setup();
     vi.mocked(requestMagicLink).mockResolvedValue({
@@ -741,6 +795,109 @@ describe("LoginForm", () => {
     expect(
       screen.getByRole("button", { name: /log out and continue/i }),
     ).toBeEnabled();
+  });
+
+  describe("with answers that are only in this browser", () => {
+    const ANA = { id: "account-ana", email: "b@example.com" };
+    const question = draftQuestion.logOut;
+    const draftsHere = () =>
+      Object.keys(localStorage)
+        .filter((name) => name.startsWith(CREATE_FLOW_ANONYMOUS_KEY))
+        .map((name) => localStorage.getItem(name) ?? "")
+        .filter((value) => value.startsWith("{"))
+        .map((value) => JSON.parse(value).title);
+    const answerSave = (status: number, body: object) =>
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async () => new Response(JSON.stringify(body), { status })),
+      );
+
+    beforeEach(() => {
+      resetDraftAccount();
+      resetAnonymousDraftWriteTracking();
+      rememberLastAccount(ANA);
+      localStorage.setItem(
+        `${CREATE_FLOW_ANONYMOUS_KEY}${ownCopy(ANA.id)}`,
+        '{"title":"River Choir"}',
+      );
+      vi.mocked(fetchAuthSession).mockResolvedValue({ user: ANA });
+      navMock.searchParams = new URLSearchParams({
+        error: "stakeholder_wrong_account",
+        next: "/invite/confirm?token=abcdefghijkl",
+      });
+    });
+    afterEach(() => {
+      vi.unstubAllGlobals();
+      resetDraftAccount();
+      resetAnonymousDraftWriteTracking();
+    });
+
+    it("saves them to the account before it logs out", async () => {
+      answerSave(200, { draft: { updatedAt: "2026-12-02T10:00:00.000Z" } });
+      renderLoginForm({ wrongAccount: WRONG_ACCOUNT });
+      await userEvent.click(
+        screen.getByRole("button", { name: /log out and continue/i }),
+      );
+      await waitFor(() => expect(navMock.push).toHaveBeenCalled());
+      const [path, init] = vi.mocked(fetch).mock.calls[0]!;
+      expect(`${init?.method} ${path}`).toBe("PUT /api/drafts/me");
+      expect(String(init?.body)).toContain("River Choir");
+      expect(vi.mocked(fetch).mock.invocationCallOrder[0]).toBeLessThan(
+        vi.mocked(logout).mock.invocationCallOrder[0]!,
+      );
+      expect(draftsHere()).toEqual([]);
+    });
+
+    it.each([
+      { what: "a draft", draft: { title: "River Choir" }, rule: 500 },
+      {
+        what: "changes to a Rule that was deleted",
+        draft: { title: "River Choir", editingPublishedRuleId: "rule-1" },
+        rule: 404,
+      },
+      {
+        what: "changes to a Rule that cannot be read",
+        draft: { title: "River Choir", editingPublishedRuleId: "rule-1" },
+        rule: 500,
+      },
+    ])("asks first when $what could not be saved", async ({ draft, rule }) => {
+      localStorage.setItem(
+        `${CREATE_FLOW_ANONYMOUS_KEY}${ownCopy(ANA.id)}`,
+        JSON.stringify(draft),
+      );
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async (input: string) =>
+          input === "/api/rules/rule-1"
+            ? Response.json({ error: { code: "not_found" } }, { status: rule })
+            : Response.json({}, { status: 500 }),
+        ),
+      );
+      const user = userEvent.setup();
+      renderLoginForm({ wrongAccount: WRONG_ACCOUNT });
+      const logOutHere = () =>
+        screen.getByRole("button", { name: /log out and continue/i });
+      await user.click(logOutHere());
+
+      expect(
+        await screen.findByRole("heading", { name: question.title }),
+      ).toBeInTheDocument();
+      expect(screen.getByText(question.description)).toBeInTheDocument();
+      const keep = screen.getByRole("button", { name: question.keep });
+      expect(keep).toHaveFocus();
+      await user.click(keep);
+      await waitFor(() => expect(logOutHere()).toHaveFocus());
+      expect(logout).not.toHaveBeenCalled();
+      expect(draftsHere()).toEqual(["River Choir"]);
+
+      await user.click(logOutHere());
+      await user.click(
+        await screen.findByRole("button", { name: question.proceed }),
+      );
+      await waitFor(() => expect(navMock.push).toHaveBeenCalled());
+      expect(logout).toHaveBeenCalledTimes(1);
+      expect(draftsHere()).toEqual([]);
+    });
   });
 
   it("stays signed in when log out cannot reach the server", async () => {

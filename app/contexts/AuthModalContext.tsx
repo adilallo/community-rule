@@ -28,6 +28,11 @@ export type OpenLoginOptions = {
   /** Fills in the address field, and can be changed there. */
   email?: string;
   /**
+   * The answers on the page, for when the browser could not store them. The
+   * link carries these instead of the stored draft.
+   */
+  unstoredDraft?: () => CreateFlowState;
+  /**
    * The way on without an email. `keepRule` always offers it, and without this
    * it only closes. `saveProgress` offers it only when this is given, and then
    * closing the dialog after a link was sent goes there too.
@@ -104,6 +109,7 @@ export function AuthModalProvider({ children }: { children: ReactNode }) {
           variant={opts.variant ?? "default"}
           magicLinkNextPath={opts.nextPath}
           initialEmail={opts.email}
+          unstoredDraft={opts.unstoredDraft}
           onDismiss={dismiss}
           onSent={(email, draft) => {
             setLinkSent(true);

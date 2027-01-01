@@ -7,8 +7,11 @@ import {
 } from "../utils/test-utils";
 import userEvent from "@testing-library/user-event";
 import { vi, describe, test, expect, afterEach } from "vitest";
-import React from "react";
 import Page from "../../app/(marketing)/page";
+
+vi.mock("../../lib/server/ruleInThisBrowser", () => ({
+  loadRuleInThisBrowser: async () => null,
+}));
 
 vi.mock("next/dynamic", async () => {
   const { default: syncDynamic } = await import("../utils/mockNextDynamicSync.js");
@@ -18,7 +21,7 @@ vi.mock("next/dynamic", async () => {
 /** The page holds an async server part, which React only finishes in an awaited act. */
 function renderPage() {
   return act(async () => {
-    render(<Page />);
+    render(await Page());
   });
 }
 

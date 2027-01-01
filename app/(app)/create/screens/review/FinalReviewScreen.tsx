@@ -104,6 +104,7 @@ export function FinalReviewScreen({
    */
   const { openCard, showRemoved, dialogs } = useMethodCardEditor("review");
   const { openValue, dialogs: valueDialogs } = useValueEditor({
+    place: "review",
     showRemoved,
     findValue: (_id, name) => findCard("", name),
   });

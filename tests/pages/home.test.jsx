@@ -1,4 +1,4 @@
-import { describe, test, expect } from "vitest";
+import { beforeEach, describe, test, expect, vi } from "vitest";
 import {
   act,
   renderWithProviders,
@@ -6,15 +6,53 @@ import {
   waitFor,
 } from "../utils/test-utils";
 import Page from "../../app/(marketing)/page";
+import home from "../../messages/en/pages/home.json";
+
+const loadRule = vi.hoisted(() => vi.fn());
+vi.mock("../../lib/server/ruleInThisBrowser", () => ({
+  loadRuleInThisBrowser: loadRule,
+}));
+
+beforeEach(() => {
+  loadRule.mockReset().mockResolvedValue(null);
+});
 
 /** The page holds an async server part, which React only finishes in an awaited act. */
 function renderPage() {
   return act(async () => {
-    renderWithProviders(<Page />);
+    renderWithProviders(await Page());
   });
 }
 
 describe("Page", () => {
+  test("shows a Rule finished without logging in above the headline", async () => {
+    loadRule.mockResolvedValue({ id: "rule-1", title: "Oak Street Garden" });
+    await renderPage();
+
+    const open = screen.getByRole("link", {
+      name: home.ruleInThisBrowser.openButton,
+    });
+    expect(open).toHaveAttribute("href", "/create/completed?ruleId=rule-1");
+    expect(screen.getByText("Oak Street Garden")).toBeInTheDocument();
+    expect(
+      screen.getByText(home.ruleInThisBrowser.description),
+    ).toBeInTheDocument();
+    expect(
+      open.compareDocumentPosition(screen.getByRole("heading", { level: 1 })) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  test("has no such message when there is no Rule to show", async () => {
+    await renderPage();
+    expect(
+      screen.queryByText(home.ruleInThisBrowser.openButton),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(home.ruleInThisBrowser.description),
+    ).not.toBeInTheDocument();
+  });
+
   test("renders all main sections", async () => {
     await renderPage();
 

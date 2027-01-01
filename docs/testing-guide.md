@@ -57,6 +57,7 @@ shared database.** Use the pre-release command to give them a fresh one.
   rejects permission to replace a draft that has since changed.
 - `emailedLinksDatabase` checks login and email-change links. A failed save
   must leave the link usable, and two requests cannot both spend it.
+  Deleting an account deletes its unused login links.
 - `invitationDatabase` counts stored invitations against daily limits.
   `ruleFollowUpDatabase` checks which due messages a worker claims.
   `ruleCountsDatabase` checks which finished Rules count toward launch totals.
@@ -83,7 +84,8 @@ shared database.** Use the pre-release command to give them a fresh one.
 - `uploadCleanupDatabase` checks that the daily cleanup keeps a logo or a
   guest Rule that is saved or claimed while it runs. It also bundles
   `scripts/prune-sessions.ts` and runs it with a temporary upload folder,
-  without one, and with a file that cannot be deleted.
+  without one, with a file that cannot be deleted, and paused. It compares
+  what `--list` prints with what the next run deletes.
   It deletes a Rule and an account with such a file, and runs
   `scripts/list-files-without-record.ts`.
   It needs a loopback host, an explicit port and a matching database name.
@@ -237,6 +239,18 @@ E2E_SERVER_LOG="${fixture:?Set the private directory}/server.log" \
   tests/e2e/words-of-a-saved-draft.spec.ts --project=chromium --workers=2
 ```
 
+**A deleted account's login link** (`tests/e2e/deleted-account-link.spec.ts`)
+adds an account and login links. It skips without the server’s disposable
+database, session secret and log. Use the same running server and private
+directory.
+
+```bash
+TEST_DATABASE_URL="${FIXTURE_DB:?Set the same disposable database}" \
+  SESSION_SECRET="$(cat "${fixture:?Set the private directory}/session-secret")" \
+  E2E_SERVER_LOG="$fixture/server.log" BASE_URL=http://127.0.0.1:3140 \
+  npm run e2e -- tests/e2e/deleted-account-link.spec.ts --project=chromium --workers=2
+```
+
 **An invitation in the browser** (`tests/e2e/opened-invitation.spec.ts`)
 checks what someone can do with an opened invitation and no login. It adds
 Rules, invitations and login links without removing them. It skips without
@@ -272,6 +286,10 @@ TEST_DATABASE_URL="${FIXTURE_DB:?Set the same disposable database}" \
   BASE_URL=http://127.0.0.1:3140 \
   npm run e2e -- tests/e2e/no-room-for-files.spec.ts --project=chromium --workers=2
 ```
+
+**A file that is not there** (`tests/e2e/missing-file.spec.ts`): the test with
+an account leaves an account and a Rule behind and skips itself without the same
+variables as **No room for files**.
 
 **A place from the list** (`tests/e2e/community-place.spec.ts`): one test
 adds a place to the server’s own list, picks it and finishes a Rule. It takes

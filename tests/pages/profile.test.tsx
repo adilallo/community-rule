@@ -644,6 +644,33 @@ describe("ProfilePageView", () => {
     );
   });
 
+  test.each([
+    ["shows its description", "We share a yard.", true],
+    ["shows no words of a description that was emptied", "", false],
+    ["shows a description that is only its summary", undefined, true],
+  ])("a draft %s", (_name, communityContext, shows) => {
+    render(
+      <ProfilePageView
+        {...viewProps({
+          showDraftCard: true,
+          draft: {
+            hasDraft: true,
+            updatedAt: "2026-11-01T00:00:00.000Z",
+            state: {
+              title: "Mill Lane Tenants",
+              summary: "We share a yard.",
+              communityContext,
+            },
+          } as ProfilePageViewProps["draft"],
+        })}
+      />,
+    );
+    expect(screen.getByText("Mill Lane Tenants")).toBeInTheDocument();
+    expect(screen.queryAllByText("We share a yard.")).toHaveLength(
+      shows ? 1 : 0,
+    );
+  });
+
   test("uses the return-visit greeting when a draft is in progress", () => {
     render(
       <ProfilePageView

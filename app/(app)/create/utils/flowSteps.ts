@@ -401,6 +401,10 @@ export const CREATE_FLOW_COMPLETED_SHARE_VALUE = "1" as const;
 export const CREATE_FLOW_COMPLETED_SAVED_QUERY = "saved" as const;
 export const CREATE_FLOW_COMPLETED_SAVED_VALUE = "1" as const;
 
+/** `/create/completed?closed=1`: the Rule someone pressed Edit on is gone, so no other opens instead. */
+export const CREATE_FLOW_COMPLETED_CLOSED_QUERY = "closed" as const;
+export const CREATE_FLOW_COMPLETED_CLOSED_VALUE = "1" as const;
+
 /** `/create/{step}?reviewReturn=…` — set when opening a custom-rule step from final-review or edit-rule via + */
 export const CREATE_FLOW_REVIEW_RETURN_QUERY_KEY = "reviewReturn" as const;
 

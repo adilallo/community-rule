@@ -12,13 +12,14 @@ import DeleteAccount, {
 } from "../../../components/modals/DeleteAccount";
 import Alert from "../../../components/modals/Alert";
 import { useTranslation } from "../../../contexts/MessagesContext";
-import type { CreateFlowState } from "../../create/types";
 import { createCompletedPath } from "../../create/utils/createFlowPaths";
 import type {
   MyPublishedRule,
   ServerDraftForProfile,
 } from "../../../../lib/create/api";
 import { communityLogoUrl } from "../../../../lib/create/communityLogoUrl";
+import type { CreateFlowState } from "../../create/types";
+import { draftDescription } from "../../../../lib/create/draftDescription";
 import { readableSurfaceColor } from "../../../../lib/create/previewSurfaceColor";
 import type { ProfileCardCount } from "../../../../lib/server/profileCardCount";
 import type { ProfileGreeting } from "../utils/profileGreeting";
@@ -33,16 +34,6 @@ import {
   ProfileSectionHeadingShape,
 } from "./ProfileShapes";
 
-function draftBodyTextFromState(
-  state: CreateFlowState,
-): string | undefined {
-  const ctx = state.communityContext?.trim();
-  if (ctx) return ctx;
-  const summary = state.summary?.trim();
-  if (summary) return summary;
-  return undefined;
-}
-
 /** A function, so a "$&" in a Rule's title is not read as a replacement pattern. */
 function fillTitle(template: string, title: string): string {
   return template.replace(/\{\{title\}\}/g, () => title);
@@ -50,6 +41,10 @@ function fillTitle(template: string, title: string): string {
 
 /** The heading of every Profile state; focus goes here when its control is gone. */
 export const PROFILE_TITLE_ID = "profile-title";
+
+function titleOf(draft: CreateFlowState): string {
+  return typeof draft.title === "string" ? draft.title.trim() : "";
+}
 
 export function profileRuleCardId(ruleId: string): string {
   return `profile-rule-${ruleId}`;
@@ -127,6 +122,10 @@ export type ProfilePageViewProps = {
   /** Continue is already reading the account draft or waiting on confirm. */
   continueDraftBusy?: boolean;
   onDeleteDraft: () => void;
+  /** A draft in this browser that the account does not have. */
+  browserDraft?: CreateFlowState | null;
+  onContinueBrowserDraft?: () => void;
+  onDeleteBrowserDraft?: () => void;
   onCloseDeleteDraft: () => void;
   onConfirmDeleteDraft: () => void;
   onOpenDeleteAccount: () => void;
@@ -156,6 +155,57 @@ const profileSectionHeadingClass =
 export type ProfilePageSignedOutViewProps = {
   onSignIn: () => void;
 };
+
+function DraftCard({
+  state,
+  badge,
+  onContinue,
+  continueBusy = false,
+  onDelete,
+}: {
+  state: CreateFlowState;
+  badge: string;
+  onContinue?: () => void;
+  continueBusy?: boolean;
+  onDelete?: () => void;
+}) {
+  const t = useTranslation("pages.profile");
+  const title = titleOf(state);
+  return (
+    <Rule
+      title={title || t("draftHeading")}
+      onTitleClick={onContinue}
+      description={draftDescription(state)}
+      size="M"
+      hasBottomLinks
+      bottomStatusLabel={badge}
+      bottomLinks={[
+        {
+          id: "continue",
+          label: t("continueDraft"),
+          ariaLabel: title
+            ? fillTitle(t("continueDraftNamed"), title)
+            : undefined,
+          onClick: onContinue,
+          disabled: continueBusy,
+        },
+        {
+          id: "delete-draft",
+          label: t("deleteRule"),
+          ariaLabel: title ? fillTitle(t("deleteNamed"), title) : undefined,
+          onClick: onDelete,
+        },
+      ]}
+      logoUrl={communityLogoUrl(state.communityAvatarUrl) ?? undefined}
+      communityName={title}
+      surfaceColor={
+        readableSurfaceColor(state.previewSurfaceColor) ??
+        "var(--color-lavender-lavender150)"
+      }
+      className="w-full md:rule-l"
+    />
+  );
+}
 
 /** Profile when the session could not be read. */
 export function ProfilePageFailedView({ onRetry }: { onRetry: () => void }) {
@@ -269,6 +319,9 @@ export function ProfilePageView({
   onContinueDraft,
   continueDraftBusy = false,
   onDeleteDraft,
+  browserDraft = null,
+  onContinueBrowserDraft,
+  onDeleteBrowserDraft,
   onCloseDeleteDraft,
   onConfirmDeleteDraft,
   onOpenDeleteAccount,
@@ -297,6 +350,7 @@ export function ProfilePageView({
     ownedRules.length === 0 &&
     draft !== null &&
     !showDraftCard &&
+    browserDraft === null &&
     !rulesError;
   const expectsNoRules = waitingFor !== null && expectedCards.own === 0;
   const expectedBelongTo =
@@ -307,7 +361,7 @@ export function ProfilePageView({
   const welcomeBody =
     justFinished && !ownedRules.some((rule) => rule.hasInvitedPeople)
       ? t("welcomeBodyFirstRule")
-      : showDraftCard || ownedRules.length > 0
+      : showDraftCard || browserDraft !== null || ownedRules.length > 0
         ? t("welcomeBodyReturn")
         : undefined;
   const welcomeTitle =
@@ -320,10 +374,7 @@ export function ProfilePageView({
           : greeting === "first"
             ? t("welcomeTitleFirst")
             : t("welcomeTitleReturn");
-  const draftTitle =
-    draft?.hasDraft && typeof draft.state.title === "string"
-      ? draft.state.title.trim()
-      : "";
+  const draftTitle = draft?.hasDraft ? titleOf(draft.state) : "";
 
   const deleteAccountRows = [
     ...(draft?.hasDraft
@@ -474,44 +525,21 @@ export function ProfilePageView({
                   <div
                     className={`flex flex-col gap-4 md:gap-6 ${PROFILE_CONTENT_FADE_CLASS}`}
                   >
+                    {browserDraft ? (
+                      <DraftCard
+                        state={browserDraft}
+                        badge={t("draftInBrowserBadge")}
+                        onContinue={onContinueBrowserDraft}
+                        onDelete={onDeleteBrowserDraft}
+                      />
+                    ) : null}
                     {showDraftCard && draft?.hasDraft ? (
-                      <Rule
-                        title={draftTitle || t("draftHeading")}
-                        onTitleClick={onContinueDraft}
-                        description={draftBodyTextFromState(draft.state)}
-                        size="M"
-                        hasBottomLinks
-                        bottomStatusLabel={t("draftInProgressBadge")}
-                        bottomLinks={[
-                          {
-                            id: "continue",
-                            label: t("continueDraft"),
-                            ariaLabel: draftTitle
-                              ? fillTitle(t("continueDraftNamed"), draftTitle)
-                              : undefined,
-                            onClick: onContinueDraft,
-                            disabled: continueDraftBusy,
-                          },
-                          {
-                            id: "delete-draft",
-                            label: t("deleteRule"),
-                            ariaLabel: draftTitle
-                              ? fillTitle(t("deleteNamed"), draftTitle)
-                              : undefined,
-                            onClick: onDeleteDraft,
-                          },
-                        ]}
-                        logoUrl={
-                          communityLogoUrl(draft.state.communityAvatarUrl) ??
-                          undefined
-                        }
-                        communityName={draftTitle}
-                        surfaceColor={
-                          readableSurfaceColor(
-                            draft.state.previewSurfaceColor,
-                          ) ?? "var(--color-lavender-lavender150)"
-                        }
-                        className="w-full md:rule-l"
+                      <DraftCard
+                        state={draft.state}
+                        badge={t("draftInProgressBadge")}
+                        onContinue={onContinueDraft}
+                        continueBusy={continueDraftBusy}
+                        onDelete={onDeleteDraft}
                       />
                     ) : null}
                     {ownedRules.map((rule) => (
@@ -545,7 +573,10 @@ export function ProfilePageView({
                             {
                               id: "del",
                               label: t("deleteRule"),
-                              ariaLabel: fillTitle(t("deleteNamed"), rule.title),
+                              ariaLabel: fillTitle(
+                                t("deleteNamed"),
+                                rule.title,
+                              ),
                               onClick: () => onDeleteRule(rule.id),
                             },
                           ]}

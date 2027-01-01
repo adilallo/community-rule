@@ -105,7 +105,7 @@ describe("POST /api/auth/magic-link/request", () => {
     const res = await POST(
       new NextRequest("https://x.test/api/auth/magic-link/request", {
         method: "POST",
-        body: JSON.stringify({ email: "a@b.c" }),
+        body: JSON.stringify({ email: "a@b.co" }),
         headers: { "content-type": "application/json" },
       }),
       undefined,
@@ -189,7 +189,10 @@ describe("POST /api/auth/magic-link/request", () => {
   });
 
   it("returns 415 for a body that is not labelled as JSON", async () => {
-    const res = await post({ email: "a@b.c" }, { "content-type": "text/plain" });
+    const res = await post(
+      { email: "a@b.co" },
+      { "content-type": "text/plain" },
+    );
     expect(res.status).toBe(415);
     expect(createMock).not.toHaveBeenCalled();
   });
@@ -342,7 +345,7 @@ describe("POST /api/auth/magic-link/request", () => {
     const res = await POST(
       new NextRequest("https://x.test/api/auth/magic-link/request", {
         method: "POST",
-        body: JSON.stringify({ email: "a@b.c" }),
+        body: JSON.stringify({ email: "a@b.co" }),
         headers: { "content-type": "application/json" },
       }),
       undefined,
@@ -351,7 +354,7 @@ describe("POST /api/auth/magic-link/request", () => {
     expect(createMock).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({
-          email: "a@b.c",
+          email: "a@b.co",
           guestClaimHashes: [hash],
         }),
       }),
@@ -361,7 +364,7 @@ describe("POST /api/auth/magic-link/request", () => {
   it("stores which of the draft's files this browser uploaded", async () => {
     uploadIdsForLoginLinkMock.mockResolvedValueOnce(["logo-1"]);
     const draft = { title: "Oak Street", communityAvatarUrl: "/logo.png" };
-    const res = await post({ email: "a@b.c", draft });
+    const res = await post({ email: "a@b.co", draft });
     expect(res.status).toBe(200);
     expect(uploadIdsForLoginLinkMock).toHaveBeenCalledWith(draft);
     expect(createMock.mock.calls[0][0].data.draftUploadIds).toEqual(["logo-1"]);
@@ -407,7 +410,7 @@ describe("POST /api/auth/magic-link/request", () => {
       new NextRequest("https://x.test/api/auth/magic-link/request", {
         method: "POST",
         body: JSON.stringify({
-          email: "a@b.c",
+          email: "a@b.co",
           draft: {
             customMethodCardMetaById: {
               "00000000-0000-4000-8000-000000000001": {
@@ -430,7 +433,7 @@ describe("POST /api/auth/magic-link/request", () => {
     const res = await POST(
       new NextRequest("https://x.test/api/auth/magic-link/request", {
         method: "POST",
-        body: JSON.stringify({ email: "a@b.c" }),
+        body: JSON.stringify({ email: "a@b.co" }),
         headers: { "content-type": "application/json" },
       }),
       undefined,

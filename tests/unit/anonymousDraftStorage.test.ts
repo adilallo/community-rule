@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const clearPendingCommunityAvatarFile = vi.fn();
 const forgetFlushedCommunityAvatarUrl = vi.fn();
@@ -61,6 +61,8 @@ describe("clearAnonymousCreateFlowStorage", () => {
 });
 
 describe("writeAnonymousCreateFlowState", () => {
+  afterEach(() => vi.restoreAllMocks());
+
   beforeEach(() => {
     localStorage.clear();
     resetAnonymousDraftWriteTracking();
@@ -240,6 +242,38 @@ describe("writeAnonymousCreateFlowState", () => {
 
     writeAnonymousCreateFlowState(draft);
     expect(localStorage.getItem(CREATE_FLOW_ANONYMOUS_KEY)).toBe(otherTab);
+  });
+
+  it("says when the browser refused the answers", () => {
+    writeAnonymousCreateFlowState({ title: "Garden" });
+    const refuse = () => {
+      throw new DOMException("full", "QuotaExceededError");
+    };
+    const write = vi.spyOn(Storage.prototype, "setItem");
+    write.mockImplementation(refuse);
+    expect(writeAnonymousCreateFlowState({ title: "Garden North" })).toEqual({
+      ok: false,
+      reason: "refused",
+    });
+    // The answers are stored. Only the step is not.
+    expect(
+      writeAnonymousCreateFlowState({
+        title: "Garden",
+        currentStep: "community-size",
+      }),
+    ).toEqual({ ok: true });
+    write.mockRestore();
+
+    const read = vi.spyOn(Storage.prototype, "getItem");
+    read.mockImplementation(refuse);
+    expect(writeAnonymousCreateFlowState({ title: "Garden North" })).toEqual({
+      ok: false,
+      reason: "refused",
+    });
+    read.mockRestore();
+    expect(writeAnonymousCreateFlowState({ title: "Garden North" })).toEqual({
+      ok: true,
+    });
   });
 });
 

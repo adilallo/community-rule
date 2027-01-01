@@ -171,7 +171,8 @@ export function openDraftCopy(
   }
 }
 
-function isSavedAs(draft: CreateFlowState, saved: CreateFlowState): boolean {
+/** True when `saved`, the draft on the account, has all of `draft`. */
+export function isSavedAs(draft: CreateFlowState, saved: CreateFlowState): boolean {
   let compared = saved;
   if (draft.communityAvatarFileName && !draft.communityAvatarUrl) {
     // The browser may have the only copy of a logo that was never sent.

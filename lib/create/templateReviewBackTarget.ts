@@ -49,7 +49,6 @@ export function templateReviewBackTargetFromPath(
 }
 
 export function readStoredTemplateReviewBackTarget(): TemplateReviewBackTarget {
-  if (typeof sessionStorage === "undefined") return "/";
   try {
     const stored = sessionStorage.getItem(TEMPLATE_REVIEW_BACK_STORAGE_KEY);
     return stored === "/templates" ? "/templates" : "/";

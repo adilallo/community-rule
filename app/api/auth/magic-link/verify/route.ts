@@ -81,6 +81,9 @@ class DraftQuestion extends Error {
 async function spendMagicLink(row: MagicLinkToken, choice: DraftChoice | null) {
   return prisma.$transaction(
     async (tx) => {
+      // The account before its link, in the order its deletion locks them.
+      await tx.$queryRaw`
+        SELECT "id" FROM "User" WHERE "email" = ${row.email} FOR KEY SHARE`;
       const claimed = await tx.magicLinkToken.deleteMany({
         where: { id: row.id },
       });

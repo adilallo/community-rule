@@ -24,6 +24,7 @@ export type ApiErrorCode =
   | "mail_failed"
   | "internal_error"
   | "conflict"
+  | "file_missing"
   | "other_account";
 
 export interface ApiErrorBody {
@@ -74,6 +75,16 @@ export function conflict(
   details?: unknown,
 ): NextResponse {
   return errorJson("conflict", message, 409, { details });
+}
+
+/** Not a 409: a page reads that as a Rule that is saved in an account. */
+export function filesMissing(missingFiles: string[]): NextResponse {
+  return errorJson(
+    "file_missing",
+    "This file is no longer here. Add it again.",
+    422,
+    { details: { missingFiles } },
+  );
 }
 
 export function rateLimited(

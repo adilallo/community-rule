@@ -45,6 +45,14 @@ export interface AlertProps {
   /** Underlined, and in a toast on the right, level with the message (Undo). */
   actionLabel?: string;
   onAction?: () => void;
+  /** Makes the action of a `neutral` alert a link, in place of `onAction`. */
+  actionHref?: string;
+  /**
+   * For a message that comes with the page. Screen readers then read it in
+   * place instead of announcing it.
+   * @default false
+   */
+  quiet?: boolean;
   className?: string;
 }
 
@@ -71,4 +79,6 @@ export interface AlertViewProps {
   closeAlertAriaLabel: string;
   actionLabel?: string;
   onAction?: () => void;
+  actionHref?: string;
+  quiet: boolean;
 }
