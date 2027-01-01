@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import "@testing-library/jest-dom/vitest";
 import {
   CreateFlowStepShell,
@@ -36,5 +36,105 @@ describe("CreateFlowStepShell", () => {
       "md:pt-[136px]",
       "lg:pt-0",
     ]);
+  });
+});
+
+/** Stands in for the browser: the space the middle leaves above the content. */
+function middleOf(spaces: { free: number; withNotices?: number }) {
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
+    // eslint-disable-next-line no-unused-vars -- `this` is the element measured
+    function (this: HTMLElement) {
+      const step = this.parentElement;
+      if (this.tagName !== "SECTION" || !step) return { top: 50 } as DOMRect;
+      const held = step.style.getPropertyValue("--create-flow-title-space");
+      const notices = step.style.getPropertyValue(
+        "--create-flow-notices-height",
+      );
+      const space = held
+        ? parseFloat(held.split(" ")[2])
+        : notices === "60px"
+          ? spaces.withNotices!
+          : spaces.free;
+      return { top: 50 + space } as DOMRect;
+    },
+  );
+}
+
+const spaceAbove = (container: HTMLElement) =>
+  (container.querySelector("section")!.parentElement as HTMLElement).style;
+
+describe("a centered step", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  const step = (more?: string) => (
+    <CreateFlowStepShell titleStart="centered">
+      <section>
+        <h1>Heading</h1>
+        {more ? <p>{more}</p> : null}
+      </section>
+    </CreateFlowStepShell>
+  );
+
+  it("never starts its title above the fixed height", () => {
+    const { container } = render(step());
+    const classes = [...container.firstElementChild!.classList];
+    expect(classes.filter((name) => /(^|:)p[tb]-/.test(name))).toEqual([]);
+    expect(classes).toEqual(
+      expect.arrayContaining([
+        "before:min-h-[39px]",
+        "md:before:min-h-[136px]",
+        "lg:before:min-h-[111px]",
+      ]),
+    );
+  });
+
+  it("keeps its place when the step gets longer", () => {
+    const spaces = { free: 238.5 };
+    middleOf(spaces);
+    const { container, rerender } = render(step());
+    const style = spaceAbove(container);
+    expect(style.getPropertyValue("--create-flow-title-space")).toBe(
+      "0 0 238.5px",
+    );
+
+    spaces.free = 220;
+    rerender(step("Enter a name."));
+    expect(style.getPropertyValue("--create-flow-title-space")).toBe(
+      "0 0 238.5px",
+    );
+  });
+
+  it("finds the middle again when the window changes size", () => {
+    const spaces = { free: 238.5 };
+    middleOf(spaces);
+    const { container } = render(step());
+
+    spaces.free = 180;
+    window.dispatchEvent(new Event("resize"));
+    expect(
+      spaceAbove(container).getPropertyValue("--create-flow-title-space"),
+    ).toBe("0 0 180px");
+  });
+
+  it("does not count a message above the footer", () => {
+    const notices = document.createElement("div");
+    notices.id = "create-flow-notices";
+    Object.defineProperty(notices, "offsetHeight", { value: 60 });
+    document.body.append(notices);
+    middleOf({ free: 208.5, withNotices: 238.5 });
+    const { container } = render(step());
+    const style = spaceAbove(container);
+    expect(style.getPropertyValue("--create-flow-title-space")).toBe(
+      "0 0 238.5px",
+    );
+    expect(style.getPropertyValue("--create-flow-notices-height")).toBe("");
+    notices.remove();
+  });
+
+  it("stops listening when the step closes", () => {
+    const removed = vi.spyOn(window, "removeEventListener");
+    const { unmount } = render(step());
+    unmount();
+    expect(removed).toHaveBeenCalledWith("resize", expect.any(Function));
   });
 });

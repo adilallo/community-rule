@@ -1,12 +1,15 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import logo from "../../messages/en/components/logoUpload.json";
+import save from "../../messages/en/create/community/communitySave.json";
 import { baseline, recordPaintedTops } from "./helpers";
 
 /**
- * Where the title of each step starts, from the top of the screen. It is the
- * same in every window of a width and with larger text, and nothing a person
- * does on a step moves it. What stands under it is in `wizard-centering`,
- * `deck-layout` and `final-review-layout`.
+ * Where the title of each step starts, from the top of the screen. A question
+ * stands in the middle between the two bars. Every other title has one height
+ * for a width, also in a short window and with larger text, and no question
+ * starts above it. Nothing a person does on a step moves its title. What stands
+ * beside and under it is in `wizard-centering`, `deck-layout` and
+ * `final-review-layout`.
  */
 const DRAFT = {
   title: "Fern Street Garden",
@@ -81,6 +84,16 @@ const STEPS = [
   ["final-review", "Continue"],
   ["confirm-stakeholders", null],
 ] as const;
+const QUESTIONS: readonly string[] = [
+  "community-name",
+  "community-structure",
+  "community-context",
+  "community-place",
+  "community-size",
+  "setup-questions",
+  "community-upload",
+  "community-save",
+];
 const LIBRARIES = [
   "communication-methods",
   "membership-methods",
@@ -118,6 +131,49 @@ const topOf = async (title: Locator) =>
   Math.round((await title.boundingBox())!.y);
 
 /**
+ * Where the title of a question belongs: as far under the top bar as its last
+ * line is above the footer, but never above `highest`. What takes no height is
+ * left out, such as an error or the places under the field.
+ */
+const middleOf = (page: Page, highest: number) =>
+  page.getByRole("main").evaluate((main, least) => {
+    const takesNoHeight = (part: Element) => {
+      for (
+        let box = part.parentElement;
+        box && box !== main;
+        box = box.parentElement
+      )
+        if (box.getBoundingClientRect().height <= 1) return true;
+      return false;
+    };
+    const ends = [...main.querySelectorAll("*")]
+      .filter((part) => {
+        const { height } = part.getBoundingClientRect();
+        if (height <= 1 || part.closest(".sr-only") || takesNoHeight(part))
+          return false;
+        const style = getComputedStyle(part);
+        const clear = "rgba(0, 0, 0, 0)";
+        return (
+          !part.children.length ||
+          style.backgroundColor !== clear ||
+          style.borderBottomWidth !== "0px" ||
+          (style.outlineStyle !== "none" && style.outlineColor !== clear)
+        );
+      })
+      .map((part) => part.getBoundingClientRect().bottom);
+    const title = main.querySelector("h1")!.getBoundingClientRect().top;
+    const { top, height } = main.getBoundingClientRect();
+    const middle = top + (height - (Math.max(...ends) - title)) / 2;
+    return Math.max(least, middle);
+  }, highest);
+
+/** The height `title` belongs at on a step that opens as it is. */
+const placeOn = (page: Page, step: string, width: number) =>
+  QUESTIONS.includes(step)
+    ? middleOf(page, standard(width))
+    : Promise.resolve(standard(width));
+
+/**
  * Doubles the text and leaves everything else its size. The focus goes first:
  * Safari scrolls a focused field back into view when the text above it grows,
  * which nobody sees whose text was large from the start.
@@ -148,7 +204,7 @@ for (const { width, height, text } of [
   { width: 768, height: 1024, text: 200 },
   { width: 1280, height: 800, text: 200 },
 ]) {
-  test(`every title starts at its height at ${width} by ${height}, text at ${text} percent`, async ({
+  test(`every title starts where it belongs at ${width} by ${height}, text at ${text} percent`, async ({
     page,
   }) => {
     test.slow();
@@ -167,6 +223,18 @@ for (const { width, height, text } of [
       ...OTHER_PAGES,
     ]) {
       await open(page, path);
+      if (QUESTIONS.includes(path)) {
+        if (text === 200) {
+          await doubleText(page);
+          // The place is kept until the window changes, also from larger text.
+          await page.evaluate(() => window.dispatchEvent(new Event("resize")));
+        }
+        const place = await middleOf(page, standard(width));
+        const { y } = (await titleOf(page).boundingBox())!;
+        // Half a pixel off makes the spaces above and below differ by one.
+        expect(Math.abs(y - place), path).toBeLessThanOrEqual(0.5);
+        continue;
+      }
       await read(
         path,
         titleOf(page),
@@ -185,17 +253,114 @@ for (const { width, height, text } of [
   });
 }
 
+/**
+ * From the designs. They draw the logo step, and size on a phone, 3 or 4 above
+ * the middle; the middle wins.
+ */
+for (const [step, width, height, top] of [
+  ["community-name", 390, 844, 309],
+  ["community-name", 768, 1024, 422],
+  ["community-name", 1280, 800, 310],
+  ["community-upload", 390, 844, 263],
+  ["community-upload", 768, 1024, 368],
+  ["community-upload", 1280, 800, 256],
+  ["community-size", 390, 844, 267],
+  ["community-size", 1280, 800, 305],
+  ["community-structure", 390, 844, 93],
+  ["community-structure", 1280, 800, 183],
+  ["final-review", 390, 844, 93],
+] as const) {
+  test(`the title on ${step} starts at ${top} at ${width} by ${height}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await open(page, step);
+    const { y } = (await titleOf(page).boundingBox())!;
+    expect(Math.abs(y - top)).toBeLessThanOrEqual(4);
+  });
+}
+
+/** From the first paint on. Every other part keeps its size. */
+const LARGE_TEXT = `
+  main h1 { font-size: 56px !important; line-height: 72px !important }
+  @media (min-width: 640px) {
+    main h1 { font-size: 72px !important; line-height: 88px !important } }
+  main :is(p, label, legend, button, input, textarea) {
+    font-size: 32px !important; line-height: 40px !important }
+`;
+
 for (const [width, height] of [
   [390, 844],
   [768, 1024],
   [1280, 800],
 ] as const) {
-  test(`no title moves on Next or Back at ${width}`, async ({ page }) => {
+  for (const text of [100, 200]) {
+    test(`no question jumps as it opens with slow fonts at ${width}, text at ${text} percent`, async ({
+      page,
+    }) => {
+      test.slow();
+      await page.setViewportSize({ width, height });
+      await page.route("**/*.woff2", async (route) => {
+        await new Promise((done) => setTimeout(done, 1_500));
+        await route.continue();
+      });
+      await page.addInitScript(
+        ({ styles, draft }) => {
+          localStorage.setItem("create-flow-anonymous", draft);
+          const sheet = new CSSStyleSheet();
+          sheet.replaceSync(styles);
+          document.adoptedStyleSheets = [sheet];
+          const tops: number[] = [];
+          Object.assign(window, { titleTops: tops });
+          const onFrame = () => {
+            const title = document.querySelector("main h1");
+            // It measures as the last step before the paint, see recordPaintedTops.
+            const beforePaint = new IntersectionObserver(([entry]) => {
+              tops.push(entry!.boundingClientRect.top);
+              beforePaint.disconnect();
+            });
+            if (title) beforePaint.observe(title);
+            requestAnimationFrame(onFrame);
+          };
+          requestAnimationFrame(onFrame);
+        },
+        {
+          styles: text === 200 ? LARGE_TEXT : "",
+          draft: JSON.stringify(DRAFT),
+        },
+      );
+      for (const step of QUESTIONS) {
+        await page.goto(`/create/${step}`);
+        await settled(page, titleOf(page));
+        const tops = await page.evaluate(
+          () => (window as unknown as { titleTops: number[] }).titleTops,
+        );
+        // A title that leaves the page between the look and the paint reads 0.
+        const painted = tops.filter(Boolean);
+        expect(painted.length, step).toBeGreaterThan(5);
+        expect(
+          painted.filter((top) => Math.abs(top - painted[0]!) > 1),
+          step,
+        ).toEqual([]);
+      }
+    });
+  }
+}
+
+for (const [width, height] of [
+  [390, 844],
+  [768, 1024],
+  [1280, 800],
+] as const) {
+  test(`each title comes in at its own place on Next and Back at ${width}`, async ({
+    page,
+  }) => {
     test.slow();
     await page.setViewportSize({ width, height });
     await open(page, STEPS[0][0]);
+    let from = (await titleOf(page).boundingBox())!.y;
 
-    const expectStill = async (name: string | RegExp, next: string) => {
+    const expectOneMove = async (name: string | RegExp, next: string) => {
       const paintedTops = await recordPaintedTops(page, "main h1", {
         mayBeMissing: true,
       });
@@ -204,17 +369,29 @@ for (const [width, height] of [
       await settled(page, titleOf(page));
       const tops = await paintedTops();
       expect(tops.length).toBeGreaterThan(5);
+      const to = (await titleOf(page).boundingBox())!.y;
       expect(
-        // A title that leaves the page between the look and the paint reads 0.
-        tops.filter((top) => top && Math.abs(top - standard(width)) > 1),
+        Math.abs(to - (await placeOn(page, next, width))),
+        next,
+      ).toBeLessThanOrEqual(1);
+      // A title that leaves the page between the look and the paint reads 0.
+      const painted = tops.filter(Boolean);
+      const isAt = (place: number) => (top: number) =>
+        Math.abs(top - place) <= 1;
+      const arrived = painted.findIndex((top) => !isAt(from)(top));
+      expect(
+        painted
+          .slice(arrived < 0 ? painted.length : arrived)
+          .filter((top) => !isAt(to)(top)),
         `on the way to ${next}`,
       ).toEqual([]);
+      from = to;
     };
     for (const [index, [, forward]] of STEPS.entries()) {
-      if (forward) await expectStill(forward, STEPS[index + 1]![0]);
+      if (forward) await expectOneMove(forward, STEPS[index + 1]![0]);
     }
     for (const [step] of STEPS.slice(0, -1).reverse()) {
-      await expectStill("Back", step);
+      await expectOneMove("Back", step);
     }
   });
 }
@@ -267,6 +444,72 @@ const ACTIONS: {
     act: async (page) => {
       await button(page, "Confirm size").click();
       await shown(page, "Pick one to continue.");
+    },
+  },
+  {
+    what: "a wrong email address",
+    step: "community-save",
+    act: async (page) => {
+      await page.getByRole("main").getByRole("textbox").fill("maya@example");
+      await button(page, "Send the link").click();
+      await shown(page, save.errorMessage);
+    },
+  },
+  {
+    what: "an email that was not sent",
+    step: "community-save",
+    act: async (page) => {
+      await page.route("**/api/auth/magic-link/request", (route) =>
+        route.fulfill({ status: 503, json: {} }),
+      );
+      await page
+        .getByRole("main")
+        .getByRole("textbox")
+        .fill("maya@example.org");
+      await button(page, "Send the link").click();
+      await shown(page, save.sendError);
+    },
+  },
+  {
+    what: "a list of places",
+    step: "community-place",
+    act: async (page) => {
+      await page.route("**/api/places/search", (route) =>
+        route.fulfill({
+          json: {
+            places: ["Colorado", "Montana", "Utah"].map((state, index) => ({
+              id: index + 1,
+              label: `Boulder, ${state}`,
+              name: "Boulder",
+              county: null,
+              state,
+              country: "United States",
+            })),
+          },
+        }),
+      );
+      await page.getByRole("main").getByRole("textbox").fill("Bou");
+      await expect(button(page, "Boulder, Montana")).toBeVisible();
+    },
+  },
+  {
+    what: "a message above the footer",
+    step: "community-name",
+    act: async (page) => {
+      await page.evaluate(() => window.dispatchEvent(new Event("offline")));
+      await shown(page, "You are offline");
+    },
+  },
+  {
+    what: "a kind of their own",
+    step: "community-structure",
+    act: async (page) => {
+      await button(page, /^Add your own/)
+        .first()
+        .click();
+      await page.keyboard.type("Neighborhood tool library and repair shop");
+      await page.keyboard.press("Enter");
+      await shown(page, "Neighborhood tool library and repair shop");
     },
   },
   { what: "a picked kind", step: "community-structure", act: pickFirst },
@@ -346,19 +589,22 @@ for (const [width, height] of [
   [390, 844],
   [768, 1024],
   [1280, 800],
+  // Here the kinds have room to spare too.
+  [1280, 1400],
 ] as const) {
   for (const { what, step, draft = NO_ANSWERS, from = 0, act } of ACTIONS) {
     if (width < from) continue;
-    test(`${what} moves no title at ${width}`, async ({ page }) => {
+    test(`${what} moves no title at ${width} by ${height}`, async ({
+      page,
+    }) => {
       await page.setViewportSize({ width, height });
       await open(page, step, draft);
+      const place = await placeOn(page, step, width);
       const paintedTops = await recordPaintedTops(page, "main h1");
       await act(page);
       const tops = await paintedTops();
       expect(tops.length).toBeGreaterThan(5);
-      expect(tops.filter((top) => Math.abs(top - standard(width)) > 1)).toEqual(
-        [],
-      );
+      expect(tops.filter((top) => Math.abs(top - place) > 1)).toEqual([]);
     });
   }
 }
@@ -368,7 +614,7 @@ for (const [width, height] of [
   [1280, 800],
 ] as const) {
   for (const [step, words] of [
-    ["community-structure", "p:not(.sr-only)"],
+    ["community-structure", "fieldset p:not(.sr-only)"],
     ["community-size", "[role=radio]"],
     ["setup-questions", "label > span:last-child"],
   ] as const) {
@@ -377,9 +623,7 @@ for (const [width, height] of [
     }) => {
       await page.setViewportSize({ width, height });
       await open(page, step);
-      const first = page
-        .locator(`main [data-create-flow-keep-place-scroll] ${words}`)
-        .first();
+      const first = page.locator(`main ${words}`).first();
       const title = await baseline(page.locator("main h1"));
       expect(Math.abs((await baseline(first)) - title)).toBeLessThan(1);
     });
@@ -410,6 +654,37 @@ for (const step of [
   "community-structure",
   "community-size",
   "setup-questions",
+]) {
+  test(`the keyboard shows the whole heading of ${step} when it is cut off`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1024, height: 480 });
+    await open(page, step);
+    await doubleText(page);
+    await page.evaluate(() => window.dispatchEvent(new Event("resize")));
+    await expect(headingStop(page)).toHaveCount(0);
+    const words = page.locator("main .title-column");
+    const end = async () => {
+      const { y, height } = (await words.boundingBox())!;
+      return y + height;
+    };
+    const main = (await page.getByRole("main").boundingBox())!;
+    expect(await topOf(titleOf(page))).toBe(183);
+    expect(await end()).toBeGreaterThan(main.y + main.height);
+
+    await page
+      .getByRole("main")
+      .locator("button, input, [role=checkbox]")
+      .first()
+      .focus();
+    await expect(async () => {
+      await page.keyboard.press("PageDown");
+      expect(await end()).toBeLessThanOrEqual(main.y + main.height);
+    }).toPass({ timeout: 5000 });
+  });
+}
+
+for (const step of [
   "core-values",
   "decision-approaches",
   "confirm-stakeholders",

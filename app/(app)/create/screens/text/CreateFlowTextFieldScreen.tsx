@@ -199,7 +199,7 @@ export function CreateFlowTextFieldScreen({
   const fieldLabel = t("inputLabel");
 
   return (
-    <CreateFlowStepShell>
+    <CreateFlowStepShell titleStart="centered">
       <div
         className={`page-measure flex flex-col ${
           isEmail ? "gap-[var(--space-300)]" : "gap-[var(--space-200)]"

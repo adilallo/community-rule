@@ -19,9 +19,11 @@ alwaysApply: false
   `CreateFlowTwoColumnSelectShell`). Decks use vertical
   `Selection` tiles; Decisions uses horizontal rows in the two-column
   shell until See all.
-- `CreateFlowStepShell` sets the height a title starts at, the same on every
-  step. Never center a step or add space above its title. A lockup in a shell
-  has no top padding of its own (`pt-0`).
+- `CreateFlowStepShell` sets where a title starts: in the middle of the step for
+  the eight questions (`titleStart="centered"`), at a fixed height for the rest.
+  Never add space above a title or under the last line of a question. A lockup in
+  a shell has no top padding of its own (`pt-0`). On a question, words that come
+  in later go under the content, never above the title.
 - Keep create-flow step routing centralized in
   `app/(app)/create/utils/createFlowPaths.ts` (`createFlowStepPath`,
   `CREATE_ROUTES`) — do not introduce new hardcoded `/create/...` literals.
