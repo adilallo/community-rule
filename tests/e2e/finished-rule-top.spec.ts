@@ -107,6 +107,13 @@ for (const [width, height] of WINDOWS) {
       const { description, status } = await ruleTop(page);
       expect(notice.y - description!.bottom).toBeCloseTo(24, 0);
       expect(status!.y - notice.y - notice.height).toBeCloseTo(16, 0);
+
+      const words = offer.getByText(completed.onlyThisBrowserCanEdit);
+      await expect(words).toHaveCSS("font-size", "16px");
+      await expect(words).toHaveCSS("line-height", "24px");
+      await expect(
+        page.getByText(completed.onlyThisBrowserCanEdit),
+      ).toHaveCount(1);
     });
 
     test("is the same on an example Rule, also behind Make a copy", async ({

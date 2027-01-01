@@ -241,7 +241,14 @@ test("the finished page knows its owner after a login in another tab", async ({
     .first()
     .click();
   await page.waitForURL(/\/create\/completed/);
-  await expect(page.getByText(completed.onlyThisBrowserCanEdit)).toBeVisible();
+  const line = page.getByText(completed.onlyThisBrowserCanEdit);
+  await expect(line).toHaveCount(1);
+  await expect(
+    page
+      .getByRole("alert")
+      .filter({ hasText: completed.guestClaimHintTitle })
+      .filter({ has: line }),
+  ).toBeVisible();
   await page
     .getByRole("button", { name: completed.guestClaimHintAction, exact: true })
     .last()

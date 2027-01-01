@@ -294,6 +294,8 @@ export function CompletedScreen() {
       </div>
     ) : null;
 
+  /** Its notice says who can edit, so the status box leaves that line out. */
+  const offersLogin = guestBanner === GUEST_COMPLETED_BANNER.claimHint;
   const guestNotice =
     guestBanner === GUEST_COMPLETED_BANNER.invitesSkipped ? (
       <Alert
@@ -303,11 +305,16 @@ export function CompletedScreen() {
         onClose={closeGuestBanner}
         className="w-full"
       />
-    ) : guestBanner ? (
+    ) : offersLogin ? (
       <Alert
         status="neutral"
+        size="m"
         title={completed.guestClaimHintTitle}
-        hasBodyText={false}
+        description={
+          <span className="block pt-[var(--space-100)]">
+            {completed.onlyThisBrowserCanEdit}
+          </span>
+        }
         actionLabel={completed.guestClaimHintAction}
         onAction={() =>
           openLogin({ variant: "keepRule", nextPath: "/profile" })
@@ -380,7 +387,9 @@ export function CompletedScreen() {
                               "{email}",
                               rule.ownerEmail,
                             )
-                          : completed.onlyThisBrowserCanEdit
+                          : offersLogin
+                            ? undefined
+                            : completed.onlyThisBrowserCanEdit
                       }
                       whoCanRead={{
                         words:
