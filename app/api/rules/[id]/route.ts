@@ -4,6 +4,7 @@ import { prisma } from "../../../../lib/server/db";
 import { isDatabaseConfigured } from "../../../../lib/server/env";
 import {
   dbUnavailable,
+  filesMissing,
   notFound,
   unauthorized,
 } from "../../../../lib/server/responses";
@@ -19,6 +20,7 @@ import { getRuleReader, getSessionUser } from "../../../../lib/server/session";
 import { apiRoute } from "../../../../lib/server/apiRoute";
 import { DRAFT_TRANSACTION_TIMEOUT_MS } from "../../../../lib/server/ruleDrafts";
 import { linkUploadsToRule } from "../../../../lib/server/uploads/linkUploads";
+import { missingFiles } from "../../../../lib/server/uploads/missingFiles";
 import { holdUploads } from "../../../../lib/server/uploads/uploadsLock";
 import { withoutMissingLogo } from "../../../../lib/server/uploads/withoutMissingLogo";
 import { publishRuleBodySchema } from "../../../../lib/server/validation/createFlowSchemas";
@@ -147,6 +149,10 @@ export const PATCH = apiRoute<RouteContext>(
           tx,
           keepStoredTypeAndPlace(validated.data.document, stored.document),
         );
+        const files = await missingFiles(tx, document);
+        if (files.length > 0) {
+          return { outcome: "filesMissing" as const, files };
+        }
         const isEdit = () =>
           publishedRuleSaveIsEdit(stored, { title, summary, document });
         const agreementChanged =
@@ -181,6 +187,7 @@ export const PATCH = apiRoute<RouteContext>(
         ? refuseRuleRequest(saved.stored, user, UPDATE_REFUSED_MESSAGE)
         : unauthorized();
     }
+    if (saved.outcome === "filesMissing") return filesMissing(saved.files);
     const { document, logoRemoved, agreementChanged } = saved;
     await linkUploadsToRule({
       ruleId: row.id,

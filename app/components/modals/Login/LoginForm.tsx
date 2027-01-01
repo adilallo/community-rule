@@ -73,7 +73,6 @@ type LogoutQuestion = AsyncConfirmOptions & {
 };
 
 function readLastLoginEmail(): string {
-  if (typeof sessionStorage === "undefined") return "";
   try {
     return sessionStorage.getItem(LAST_LOGIN_EMAIL_KEY) ?? "";
   } catch {
@@ -105,6 +104,7 @@ function loginFormHeading(
   sent: boolean,
   linkExpired: boolean,
   email: string,
+  isUnstored: boolean,
   t: (_key: string) => string,
 ): { title: string; description: string } {
   if (sent) {
@@ -121,7 +121,9 @@ function loginFormHeading(
   if (variant === "saveProgress") {
     return {
       title: t("saveProgressTitle"),
-      description: t("saveProgressSubtitle"),
+      description: t(
+        isUnstored ? "saveProgressNoRoomSubtitle" : "saveProgressSubtitle",
+      ),
     };
   }
   if (variant === "keepRule") {
@@ -165,6 +167,8 @@ export type LoginFormProps = {
   initialEmail?: string;
   /** Without it the wrong account page gives general advice and names nobody. */
   wrongAccount?: WrongInviteAccount | null;
+  /** Sent with the link instead of the stored draft, which is an older one. */
+  unstoredDraft?: () => CreateFlowState;
   /** The way on without an email. Its button shows only when this is given. */
   onDismiss?: () => void;
   /** A link went to this address, and carried this draft if there was one. */
@@ -180,6 +184,7 @@ export default function LoginForm({
   magicLinkNextPath,
   initialEmail,
   wrongAccount = null,
+  unstoredDraft,
   onDismiss,
   onSent,
   onClose,
@@ -238,7 +243,14 @@ export default function LoginForm({
                   .replace("{signedIn}", () => wrongAccount.signedInEmail)
               : t("errors.stakeholderWrongAccount"),
           }
-        : loginFormHeading(variant, sent, linkExpired, email, t);
+        : loginFormHeading(
+            variant,
+            sent,
+            linkExpired,
+            email,
+            unstoredDraft !== undefined,
+            t,
+          );
 
   const fade = useFadesIn(heading.title) ? "motion-fade" : "";
 
@@ -275,7 +287,11 @@ export default function LoginForm({
       const saveId = crypto.randomUUID();
       const nextPath = withDraftSaveId(safeInternalPath(rawNext), saveId);
       const shouldAttachDraft = shouldAttachCreateFlowDraft(variant, nextPath);
-      const localDraft = shouldAttachDraft ? await readDraftHere() : {};
+      const localDraft = !shouldAttachDraft
+        ? {}
+        : unstoredDraft
+          ? unstoredDraft()
+          : await readDraftHere();
       const draft =
         Object.keys(localDraft).length > 0
           ? {
@@ -310,7 +326,8 @@ export default function LoginForm({
         }
         return;
       }
-      if (shouldAttachDraft && takesDraft) {
+      // With the mark, the older draft in the browser would replace this one.
+      if (shouldAttachDraft && takesDraft && !unstoredDraft) {
         setTransferPendingFlag(saveId);
       }
       setEmail(trimmed);
@@ -334,6 +351,7 @@ export default function LoginForm({
     startResendWait,
     stripErrorQuery,
     t,
+    unstoredDraft,
     variant,
   ]);
 

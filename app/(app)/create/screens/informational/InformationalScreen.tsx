@@ -48,8 +48,14 @@ export function InformationalScreen() {
   const copy = messages.create.community.informational;
   const { keep, createRule } = messages.draftQuestion;
   const { kit } = useEnabledPages();
-  const { state, clearState, draftRead, draftSource, loadAccountDraft } =
-    useCreateFlow();
+  const {
+    state,
+    clearState,
+    draftRead,
+    draftSource,
+    isDraftRefused,
+    loadAccountDraft,
+  } = useCreateFlow();
   const { requestConfirm, confirmDialog } = useAsyncConfirm();
 
   // The draft reaches `state` only after the session has answered. Until then
@@ -162,7 +168,7 @@ export function InformationalScreen() {
         <CreateFlowHeaderLockup
           title={(hasDraft && shown.title?.trim()) || copy.title}
           description={
-            !hasDraft
+            !hasDraft || isDraftRefused
               ? copy.description
               : draftSource === "account"
                 ? copy.draftInAccount

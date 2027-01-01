@@ -2,6 +2,11 @@ import type { RuleAgreement } from "../ruleAgreement";
 import { emptyRuleAgreement, parseRuleAgreement } from "../ruleAgreement";
 import type { PublishedRuleDetailForClient } from "./api";
 import type { CopiedNameHit } from "./copiedRuleDocument";
+import {
+  readPageSession,
+  removePageSession,
+  writePageSession,
+} from "./pageSession";
 import type { RuleExportSource } from "./ruleExportModel";
 
 /**
@@ -97,19 +102,17 @@ export function storedRuleFromDetail(
 }
 
 export function writeLastPublishedRule(data: StoredLastPublishedRule): void {
-  if (typeof sessionStorage === "undefined") return;
-  sessionStorage.setItem(CREATE_FLOW_LAST_PUBLISHED_KEY, JSON.stringify(data));
+  if (typeof window === "undefined") return;
+  writePageSession(CREATE_FLOW_LAST_PUBLISHED_KEY, JSON.stringify(data));
   window.dispatchEvent(new Event(LAST_PUBLISHED_WRITTEN_EVENT));
 }
 
 export function clearLastPublishedRule(): void {
-  if (typeof sessionStorage === "undefined") return;
-  sessionStorage.removeItem(CREATE_FLOW_LAST_PUBLISHED_KEY);
+  removePageSession(CREATE_FLOW_LAST_PUBLISHED_KEY);
 }
 
 export function readLastPublishedRule(): StoredLastPublishedRule | null {
-  if (typeof sessionStorage === "undefined") return null;
-  const raw = sessionStorage.getItem(CREATE_FLOW_LAST_PUBLISHED_KEY);
+  const raw = readPageSession(CREATE_FLOW_LAST_PUBLISHED_KEY);
   if (!raw) return null;
   try {
     const parsed = JSON.parse(raw) as unknown;

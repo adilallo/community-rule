@@ -10,6 +10,8 @@
   "savedWithoutChangesTitle": "Your Rule is saved without your latest changes",
   "savedWithoutChanges": "You changed your answers after you pressed Finish. The changes are still here.",
   "savedWithoutChangesInvites": "You changed your answers after you pressed Finish. The changes are still here. Some invitations did not go out. Open the saved Rule and choose Share to send them.",
+  "fileGone": "A file in {cards} is no longer here. Add it again.",
+  "filesGone": "Files in {cards} are no longer here. Add them again.",
   "missingCommunityName": "Add a community name before you finish.",
   "publishButtonPublishing": "Finishing…",
   "genericPublishFailed": "Something went wrong. Try again.",

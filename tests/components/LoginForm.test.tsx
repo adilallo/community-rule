@@ -326,6 +326,34 @@ describe("LoginForm", () => {
     ).toEqual(stored);
   });
 
+  it("sends the answers on the page when the browser did not take them, and leaves the older draft out of it", async () => {
+    const user = userEvent.setup();
+    window.localStorage.setItem(
+      CREATE_FLOW_ANONYMOUS_KEY,
+      JSON.stringify({ title: "Oak Street" }),
+    );
+    vi.mocked(requestMagicLink).mockResolvedValue({ ok: true });
+    renderLoginForm({
+      variant: "saveProgress",
+      magicLinkNextPath: "/create/review?syncDraft=1",
+      unstoredDraft: () => ({ title: "Oak Street Garden" }),
+    });
+    expect(screen.queryByText(/saved in this browser/i)).toBeNull();
+    await user.type(
+      screen.getByRole("textbox", { name: /email address/i }),
+      "ana@example.org",
+    );
+    await user.click(screen.getByRole("button", { name: /send login link/i }));
+    await waitFor(() =>
+      expect(requestMagicLink).toHaveBeenCalledWith(
+        "ana@example.org",
+        expect.any(String),
+        { title: "Oak Street Garden", communitySaveEmail: "ana@example.org" },
+      ),
+    );
+    expect(setTransferPendingFlag).not.toHaveBeenCalled();
+  });
+
   it("sends nothing when the draft cannot be read, and the next press sends it", async () => {
     const user = userEvent.setup();
     const stored = { title: "Guest draft" };

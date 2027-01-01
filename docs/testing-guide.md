@@ -273,6 +273,10 @@ TEST_DATABASE_URL="${FIXTURE_DB:?Set the same disposable database}" \
   npm run e2e -- tests/e2e/no-room-for-files.spec.ts --project=chromium --workers=2
 ```
 
+**A file that is not there** (`tests/e2e/missing-file.spec.ts`): the test with
+an account leaves an account and a Rule behind and skips itself without the same
+variables as **No room for files**.
+
 **A place from the list** (`tests/e2e/community-place.spec.ts`): one test
 adds a place to the server’s own list, picks it and finishes a Rule. It takes
 the place out again and leaves the Rule. It skips without the server’s
