@@ -20,6 +20,7 @@ import {
   isDocumentSection,
   PUBLISH_FALLBACK_OVERVIEW_CATEGORY,
 } from "./documentSections";
+import { draftDescription } from "./draftDescription";
 import { isLibrarySummary } from "./isLibrarySummary";
 import {
   hasEarlierPrintedSteps,
@@ -140,17 +141,7 @@ export function buildPublishPayload(
     return { ok: false, error: "missingCommunityName" };
   }
 
-  const firstNonEmpty = (...candidates: unknown[]): string | undefined => {
-    for (const c of candidates) {
-      if (typeof c !== "string") continue;
-      const t = c.trim();
-      if (t.length > 0) return t;
-    }
-    return undefined;
-  };
-
-  /** Community context wins over `summary` (template review no longer copies template description into `summary`). */
-  let summary = firstNonEmpty(state.communityContext, state.summary);
+  const summary = draftDescription(state);
 
   let sections = parseSectionsFromCreateFlowState(state);
   if (sections.length === 0) {

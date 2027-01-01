@@ -131,6 +131,21 @@ describe("buildPublishPayload", () => {
     expect(r.summary).toBe("Full community context.");
   });
 
+  it.each(["", "  "])(
+    "sends no description when communityContext was emptied (%j), whatever summary holds",
+    (communityContext) => {
+      const r = buildPublishPayload({
+        title: "T",
+        summary: "One-liner or leftover",
+        communityContext,
+      });
+      expect(r.ok).toBe(true);
+      if (!r.ok) return;
+      expect(r.summary).toBeUndefined();
+      expect(JSON.stringify(r.document)).not.toContain("leftover");
+    },
+  );
+
   it("uses valid state.sections when present", () => {
     const sections: CreateFlowState["sections"] = [
       {
