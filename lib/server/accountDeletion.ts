@@ -90,6 +90,7 @@ export async function deleteAccount(
         OR "ruleId" = ANY(${goneIds})`,
     );
     await rememberDeletedInvites(tx, { ruleId: { in: goneIds } });
+    await tx.magicLinkToken.deleteMany({ where: { email: owner.email } });
     await tx.user.delete({ where: { id: userId } });
     return { uploads, waitingIds, leftIds: left.map((row) => row.ruleId) };
   }, RULE_LOCK_TRANSACTION);

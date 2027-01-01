@@ -57,6 +57,7 @@ shared database.** Use the pre-release command to give them a fresh one.
   rejects permission to replace a draft that has since changed.
 - `emailedLinksDatabase` checks login and email-change links. A failed save
   must leave the link usable, and two requests cannot both spend it.
+  Deleting an account deletes its unused login links.
 - `invitationDatabase` counts stored invitations against daily limits.
   `ruleFollowUpDatabase` checks which due messages a worker claims.
   `ruleCountsDatabase` checks which finished Rules count toward launch totals.
@@ -235,6 +236,18 @@ E2E_SERVER_LOG="${fixture:?Set the private directory}/server.log" \
   tests/e2e/invite-login.spec.ts tests/e2e/reopen-edited-rule.spec.ts \
   tests/e2e/save-link-logo.spec.ts tests/e2e/draft-of-each-account.spec.ts \
   tests/e2e/words-of-a-saved-draft.spec.ts --project=chromium --workers=2
+```
+
+**A deleted account's login link** (`tests/e2e/deleted-account-link.spec.ts`)
+adds an account and login links. It skips without the server’s disposable
+database, session secret and log. Use the same running server and private
+directory.
+
+```bash
+TEST_DATABASE_URL="${FIXTURE_DB:?Set the same disposable database}" \
+  SESSION_SECRET="$(cat "${fixture:?Set the private directory}/session-secret")" \
+  E2E_SERVER_LOG="$fixture/server.log" BASE_URL=http://127.0.0.1:3140 \
+  npm run e2e -- tests/e2e/deleted-account-link.spec.ts --project=chromium --workers=2
 ```
 
 **An invitation in the browser** (`tests/e2e/opened-invitation.spec.ts`)

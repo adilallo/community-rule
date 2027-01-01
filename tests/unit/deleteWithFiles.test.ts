@@ -52,6 +52,7 @@ const tx = {
     return sql.includes('FROM "User"') ? [owner] : [];
   },
   ruleStakeholder: { findMany: async () => [], deleteMany: async () => {} },
+  magicLinkToken: { deleteMany: async () => {} },
   deletedRuleInvite: { createMany: async () => {} },
   upload: {
     deleteMany: async ({ where }: { where: { id: { in: string[] } } }) =>
