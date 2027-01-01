@@ -999,7 +999,7 @@ describe("Value steps", () => {
     [
       "browser Back",
       async () => {
-        fireEvent.popState(window);
+        window.history.back();
       },
     ],
   ])(
@@ -1056,7 +1056,7 @@ describe("Value steps", () => {
     await userEvent.click(
       within(dialog).getByRole("button", { name: MEANING_ROW }),
     );
-    fireEvent.popState(window);
+    window.history.back();
     expect(
       await within(dialog).findByRole("button", { name: SIGNALS_ROW }),
     ).toBeInTheDocument();

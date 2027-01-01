@@ -5,6 +5,7 @@ import {
   CREATE_FLOW_SYNC_DRAFT_VALUE,
   CREATE_ROUTES,
   createFlowStepPath,
+  createReadRulePath,
   createFlowStepPathAfterStrippingReviewReturn,
   createFlowStepPathWithSyncDraft,
   isDraftReturnPath,
@@ -63,6 +64,15 @@ describe("createFlowPaths (CR-92 §2)", () => {
     );
     expect(createFlowStepPathAfterStrippingReviewReturn("final-review", sp)).toBe(
       "/create/final-review?a=1&b=2",
+    );
+  });
+
+  it("createReadRulePath names the screen to go back to", () => {
+    expect(createReadRulePath("final-review")).toBe(
+      "/create/read?reviewReturn=final-review",
+    );
+    expect(createReadRulePath("edit-rule")).toBe(
+      "/create/read?reviewReturn=edit-rule",
     );
   });
 

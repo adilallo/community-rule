@@ -2,7 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
-import { showsARule } from "../../lib/visitRules";
+import { readsADraft, showsARule } from "../../lib/visitRules";
 
 function asksNotToBeTracked(): boolean {
   const signals = [
@@ -37,6 +37,8 @@ export default function VisitCounter() {
   useEffect(() => {
     if (!pathname || pathname === lastPath.current) return;
     const isFirstPage = lastPath.current === null;
+    // Or Review would count once more on the way back.
+    if (readsADraft(pathname) && !isFirstPage) return;
     lastPath.current = pathname;
     if (showsARule(pathname) || asksNotToBeTracked()) return;
 

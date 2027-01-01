@@ -2,6 +2,7 @@ import { expect, test, type Dialog, type Page } from "@playwright/test";
 import questions from "../../messages/en/components/draftQuestion.json";
 import cardDialog from "../../messages/en/create/customRule/cardDialog.json";
 import coreValues from "../../messages/en/create/customRule/coreValues.json";
+import finalReview from "../../messages/en/create/reviewAndComplete/finalReview.json";
 import publish from "../../messages/en/create/reviewAndComplete/publish.json";
 import { goBackInDialog } from "./helpers";
 
@@ -478,6 +479,74 @@ test("a visit to a deck does not switch the question off", async ({ page }) => {
   await expect(leaving(page)).toBeVisible();
   await answerLeaving(page, "keep");
   await expect(page).toHaveURL(/\/create\/edit-rule$/);
+});
+
+test("the browser's Back from a deck opens the edit without the question", async ({
+  page,
+}) => {
+  await openTheEdit(page);
+  await rename(page, "Fern Street Garden", "Fern Street Farm");
+  await settle(page);
+  await page
+    .getByRole("button", { name: "Add a conflict management agreement" })
+    .click();
+  await page.waitForURL("**/create/conflict-management**");
+  await settle(page);
+  await page.goBack();
+  await page.waitForURL(/\/create\/edit-rule$/);
+  await settle(page);
+  await expect(leaving(page)).toHaveCount(0);
+  await expect(page.getByText("Fern Street Farm").first()).toBeVisible();
+
+  await goBackInDialog(page);
+  await expect(leaving(page)).toBeVisible();
+});
+
+test("the whole Rule shows the changes, and both ways back keep them", async ({
+  page,
+}) => {
+  await openTheEdit(page);
+  await rename(page, "Fern Street Garden", "Fern Street Farm");
+  await takeOut(page, "Open admission");
+  await settle(page);
+  const before = await saved(page);
+  const link = page.getByRole("link", { name: finalReview.readWholeRule });
+  for (const goBack of [
+    () =>
+      page
+        .getByRole("banner")
+        .getByRole("button", { name: "Back", exact: true })
+        .click(),
+    () => page.goBack(),
+  ]) {
+    await link.click();
+    await page.waitForURL("**/create/read?reviewReturn=edit-rule");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+      "Fern Street Farm",
+    );
+    await expect(
+      page.getByText("We tend the soil.", { exact: true }),
+    ).toBeVisible();
+    await expect(page.getByText("Show up.")).toHaveCount(0);
+    await settle(page);
+    await expect(leaving(page)).toHaveCount(0);
+    expect(await saved(page)).toEqual(before);
+
+    await goBack();
+    await page.waitForURL(/\/create\/edit-rule$/);
+    await expect(link).toBeFocused();
+    await settle(page);
+    await expect(leaving(page)).toHaveCount(0);
+    await expect(chip(page, "Open admission")).toBeHidden();
+    expect(await saved(page)).toEqual(before);
+  }
+
+  // Leaving the edit itself still asks.
+  await goBackInDialog(page);
+  await expect(leaving(page)).toBeVisible();
+  await answerLeaving(page, "keep");
+  await expect(page).toHaveURL(/\/create\/edit-rule$/);
+  expect(await saved(page)).toEqual(before);
 });
 
 test("a changed value asks about its own words first, and Cancel about the Rule after that", async ({

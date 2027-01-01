@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useMemo, useState } from "react";
 import Rule, { type Category } from "../../../../components/cards/Rule";
 import Alert from "../../../../components/modals/Alert";
+import PrefetchOnReachLink from "../../../../components/navigation/PrefetchOnReachLink";
 import { TemplateChipDetailModal } from "../../../../components/cards/TemplateReviewCard/TemplateChipDetailModal";
 import {
   useMessages,
@@ -35,15 +35,11 @@ import { FinalReviewTitleEditModal } from "../../components/FinalReviewTitleEdit
 import { useCommunityAvatarDisplayUrl } from "../../hooks/useCommunityAvatarDisplayUrl";
 import { usePreviewSurfaceColor } from "../../hooks/usePreviewSurfaceColor";
 import { useCreateFlowNavigation } from "../../hooks/useCreateFlowNavigation";
-import { CREATE_ROUTES } from "../../utils/createFlowPaths";
-import {
-  hasBrowserCreateFlowDraft,
-  onceDraftAccountKnown,
-} from "../../utils/createRuleEntry";
+import { useLeaveWithoutDraft } from "../../hooks/useLeaveWithoutDraft";
+import { createReadRulePath } from "../../utils/createFlowPaths";
 import { findCard, useMethodCardEditor } from "../../hooks/useMethodCardEditor";
 import { useValueEditor } from "../../hooks/useValueEditor";
 import { createFlowStepForFacetGroup } from "../../utils/facetGroupToCreateFlowStep";
-import { createFlowStateHasProgress } from "../../../../../lib/create/draftHydrationUtils";
 import { missingPartsSentence } from "../../../../../lib/create/missingParts";
 
 function bindingArbitrationNeedsSeparateYes(state: CreateFlowState): boolean {
@@ -75,26 +71,12 @@ export function FinalReviewScreen({
   variant?: "default" | "editPublished";
 } = {}) {
   const { state, updateState, markCreateFlowInteraction } = useCreateFlow();
-  const router = useRouter();
   const { goToStep } = useCreateFlowNavigation();
-  const [openedWithDraft] = useState(() => createFlowStateHasProgress(state));
   const mdUp = useCreateFlowMdUp();
   const t = useTranslation("create.reviewAndComplete.finalReview");
   const m = useMessages();
 
-  /**
-   * Checked once, on arrival: Finish clears the draft while this screen is
-   * still up. A logged-in person's draft kept on the server still loads from
-   * the first step, and opens the step it was left on.
-   */
-  useEffect(() => {
-    if (variant === "editPublished") return;
-    if (openedWithDraft || hasBrowserCreateFlowDraft()) return;
-    return onceDraftAccountKnown(() => {
-      if (hasBrowserCreateFlowDraft()) return;
-      router.replace(CREATE_ROUTES.createFirstStep);
-    });
-  }, [variant, openedWithDraft, router]);
+  useLeaveWithoutDraft(variant !== "editPublished");
 
   /**
    * A chip opens one of three dialogs: a value the one of the values step
@@ -276,6 +258,16 @@ export function FinalReviewScreen({
         variant === "editPublished"
           ? t("editPublishedDescription")
           : t("description")
+      }
+      lockupLink={
+        <PrefetchOnReachLink
+          href={createReadRulePath(
+            variant === "editPublished" ? "edit-rule" : "final-review",
+          )}
+          className="rounded-[var(--radius-100)] text-medium-paragraph text-[var(--color-content-default-primary)] underline outline-none focus-visible:shadow-[var(--shadow-focus-default)]"
+        >
+          {t("readWholeRule")}
+        </PrefetchOnReachLink>
       }
       pinLockup
       hasProgressBar={variant !== "editPublished"}

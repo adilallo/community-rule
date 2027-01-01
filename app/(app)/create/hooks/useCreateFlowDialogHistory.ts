@@ -41,13 +41,16 @@ function onPopState() {
   if (answerLimit !== null) clearTimeout(answerLimit);
   answerLimit = null;
   isStepBackOwed = false;
+  const entriesBefore = entryMarks.length;
   forgetPassedEntries();
   if (wasWaiting) {
     addMissingEntries();
     dropSpareEntries();
     return;
   }
-  openLayers.pop()?.onBack();
+  // The router can show the page gone back to before this runs. What opened
+  // there has its entry already, and would close on the Back that opened it.
+  if (entryMarks.length < entriesBefore) openLayers.pop()?.onBack();
   queueMicrotask(dropSpareEntries);
 }
 

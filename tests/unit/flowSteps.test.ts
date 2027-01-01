@@ -17,6 +17,7 @@ import {
   draftStepToContinue,
   draftStepToKeep,
   isDirectTemplateReviewEntry,
+  isCreateFlowReadRulePath,
   isCreateFlowTemplatesPickerPath,
   createFlowStepUsesDeckLayout,
   createFlowStepUsesSelectSplitScroll,
@@ -331,7 +332,19 @@ describe("flowSteps", () => {
     expect(isCreateFlowTemplatesPickerPath(null)).toBe(false);
   });
 
+  it("isCreateFlowReadRulePath is true only for /create/read", () => {
+    expect(isCreateFlowReadRulePath("/create/read")).toBe(true);
+    expect(isCreateFlowReadRulePath("/create/read/")).toBe(true);
+    expect(isCreateFlowReadRulePath("/create/review")).toBe(false);
+    expect(isCreateFlowReadRulePath("/create/review-template/read")).toBe(
+      false,
+    );
+    expect(isCreateFlowReadRulePath("/read")).toBe(false);
+    expect(isCreateFlowReadRulePath(null)).toBe(false);
+  });
+
   it("parseCreateFlowScreenFromPathname ignores template auxiliary routes", () => {
+    expect(parseCreateFlowScreenFromPathname("/create/read")).toBeNull();
     expect(parseCreateFlowScreenFromPathname("/create/review")).toBe("review");
     expect(parseCreateFlowScreenFromPathname("/create/templates")).toBeNull();
     expect(

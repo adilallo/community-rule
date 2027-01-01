@@ -272,11 +272,15 @@ export const ruleTop = (page: Page) =>
       };
     });
 
-/** Checks the distances every finished Rule shares at one window width. */
+/**
+ * Checks the distances every finished Rule shares at one window width.
+ *
+ * @param below From the end of the top to the Rule under it, below 1024.
+ */
 export async function expectRuleTop(
   page: Page,
   width: number,
-  { above = 32 }: { above?: number } = {},
+  { above = 32, below = 40 }: { above?: number; below?: number } = {},
 ) {
   const { room, logo, name, description, status, section } =
     await ruleTop(page);
@@ -295,7 +299,7 @@ export async function expectRuleTop(
     near(status.y - end, 24, "words to status box");
     end = status.bottom;
   }
-  if (width < 1024) near(section.y - end, 40, "end of the top to the Rule");
+  if (width < 1024) near(section.y - end, below, "end of the top to the Rule");
   else near(section.y, logo.y, "top of the first section");
   for (const part of [name, description, status]) {
     if (part) near(part.x, logo.x, "left edge");

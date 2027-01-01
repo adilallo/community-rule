@@ -1,6 +1,7 @@
 import { expect, type BrowserContext, type Page } from "@playwright/test";
 import upload from "../../messages/en/components/logoUpload.json";
 import completed from "../../messages/en/create/reviewAndComplete/completed.json";
+import finalReview from "../../messages/en/create/reviewAndComplete/finalReview.json";
 import invite from "../../messages/en/create/reviewAndComplete/confirmStakeholders.json";
 import firstStep from "../../messages/en/create/community/informational.json";
 import question from "../../messages/en/components/draftQuestion.json";
@@ -357,6 +358,41 @@ test("changes that are not saved stay on the page beside the draft of another ta
   ).toBeVisible();
   expect(await browserDraft(page)).toEqual(draft);
 
+  await press(page, "Save changes");
+  await page.waitForURL("**/create/completed?ruleId=**");
+  await expect(page.getByText("Fern Street Farm").first()).toBeVisible();
+  expect(await browserDraft(page)).toEqual(draft);
+});
+
+test("the whole Rule still shows changes that are not saved beside the draft of another tab", async ({
+  page,
+  context,
+}) => {
+  await finishRule(page);
+  await press(page, "Edit");
+  await page.waitForURL("**/create/edit-rule");
+  await press(page, `Edit ${RULE.title}`);
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("textbox").fill("Fern Street Farm");
+  await dialog.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(dialog).toBeHidden();
+  await page.getByRole("link", { name: finalReview.readWholeRule }).click();
+  await page.waitForURL("**/create/read?reviewReturn=edit-rule");
+  const name = page.getByRole("heading", { level: 1 });
+  await expect(name).toHaveText("Fern Street Farm");
+
+  const draft = await startAnotherDraft(context);
+  await page.bringToFront();
+  await page.waitForTimeout(500);
+  await expect(page).toHaveURL(/\/create\/read\?/);
+  await expect(name).toHaveText("Fern Street Farm");
+  expect(await browserDraft(page)).toEqual(draft);
+
+  await page
+    .getByRole("banner")
+    .getByRole("button", { name: "Back", exact: true })
+    .click();
+  await page.waitForURL("**/create/edit-rule");
   await press(page, "Save changes");
   await page.waitForURL("**/create/completed?ruleId=**");
   await expect(page.getByText("Fern Street Farm").first()).toBeVisible();

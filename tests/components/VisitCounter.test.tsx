@@ -65,16 +65,25 @@ describe("VisitCounter", () => {
     expect(sent()).toEqual([{ path: "/learn" }]);
   });
 
-  it.each(["/r/k7f2-9qxm", "/rules/cmf3rule0001", "/invite/confirm"])(
-    "sends nothing from a page that shows a Rule: %s",
-    (path) => {
-      arrive({ from: "https://news.example.com/" });
-      const view = open(path);
-      expect(fetchMock).not.toHaveBeenCalled();
-      open("/learn", view);
-      expect(sent()).toEqual([{ path: "/learn" }]);
-    },
-  );
+  it.each([
+    "/r/k7f2-9qxm",
+    "/rules/cmf3rule0001",
+    "/invite/confirm",
+    "/create/read",
+  ])("sends nothing from a page that shows a Rule: %s", (path) => {
+    arrive({ from: "https://news.example.com/" });
+    const view = open(path);
+    expect(fetchMock).not.toHaveBeenCalled();
+    open("/learn", view);
+    expect(sent()).toEqual([{ path: "/learn" }]);
+  });
+
+  it("counts Review once when someone reads the whole Rule from it", () => {
+    const view = open("/create/final-review");
+    open("/create/read", view);
+    open("/create/final-review", view);
+    expect(sent()).toEqual([{ path: "/create/final-review" }]);
+  });
 
   it.each([
     ["navigator", () => signal(navigator, "1")],

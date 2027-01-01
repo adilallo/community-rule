@@ -26,6 +26,8 @@ export const CREATE_ROUTES = {
   /** In-flow template catalog (wizard chrome). Marketing catalog remains `/templates`. */
   templatesPicker: "/create/templates",
   finalReview: "/create/final-review",
+  /** "Read the whole Rule". Open it with {@link createReadRulePath}. */
+  readRule: "/create/read",
   completed: "/create/completed",
   editRule: "/create/edit-rule",
 } as const;
@@ -123,6 +125,13 @@ export function createFlowStepPath(
   }
   const q = sp.toString();
   return q.length > 0 ? `${base}?${q}` : base;
+}
+
+/** The draft as one page. Back there returns to `reviewReturn`. */
+export function createReadRulePath(
+  reviewReturn: "final-review" | "edit-rule",
+): string {
+  return `${CREATE_ROUTES.readRule}?${CREATE_FLOW_REVIEW_RETURN_QUERY_KEY}=${reviewReturn}`;
 }
 
 export function createCompletedPath(query?: CreateFlowPathQuery): string {

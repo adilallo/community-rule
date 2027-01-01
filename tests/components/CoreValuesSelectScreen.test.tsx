@@ -64,7 +64,7 @@ describe("CoreValuesSelectScreen", () => {
     renderWithProviders(<CoreValuesSelectScreen />);
     await openValueDialog();
     expect(screen.getByRole("dialog")).toBeInTheDocument();
-    window.dispatchEvent(new PopStateEvent("popstate"));
+    window.history.back();
     await waitFor(() => {
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     });

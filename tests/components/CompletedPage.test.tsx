@@ -24,6 +24,7 @@ import {
   CREATE_FLOW_COMPLETED_CELEBRATE_VALUE,
 } from "../../app/(app)/create/utils/flowSteps";
 import { CREATE_ROUTES } from "../../app/(app)/create/utils/createFlowPaths";
+import completed from "../../messages/en/create/reviewAndComplete/completed.json";
 import { CREATE_FLOW_ANONYMOUS_KEY } from "../../app/(app)/create/utils/anonymousDraftStorage";
 import {
   DRAFT_KEY,
@@ -563,6 +564,25 @@ describe("CompletedScreen", () => {
         first.compareDocumentPosition(second) &
           Node.DOCUMENT_POSITION_FOLLOWING,
       ).toBeTruthy();
+  });
+
+  it("says who can edit once, in the offer to log in or in the status box", () => {
+    const line = completed.onlyThisBrowserCanEdit;
+    storeRule({ guestBanner: "claimHint" });
+    const { unmount } = render(<CompletedScreen />);
+    expect(screen.getAllByText(line)).toHaveLength(1);
+    const offer = screen.getByRole("alert");
+    expect(within(offer).getByText(line)).toBeInTheDocument();
+    fireEvent.click(within(offer).getByRole("button", { name: /close/i }));
+    expect(screen.getAllByText(line)).toHaveLength(1);
+    unmount();
+
+    storeRule({ guestBanner: "invitesSkipped" });
+    render(<CompletedScreen />);
+    expect(
+      within(screen.getByRole("alert")).queryByText(line),
+    ).not.toBeInTheDocument();
+    expect(screen.getAllByText(line)).toHaveLength(1);
   });
 
   it("opens the login dialog from the guest claim hint", async () => {

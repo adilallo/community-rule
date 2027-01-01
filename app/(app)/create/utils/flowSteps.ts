@@ -370,6 +370,20 @@ export function isCreateFlowTemplatesPickerPath(
   return parts[createIdx + 1] === "templates";
 }
 
+/**
+ * `/create/read`, "Read the whole Rule" from Review. Not a wizard step: the
+ * draft keeps the step it was on.
+ */
+export function isCreateFlowReadRulePath(
+  pathname: string | null | undefined,
+): boolean {
+  if (!pathname) return false;
+  const parts = pathname.split("/").filter(Boolean);
+  return (
+    parts.length >= 2 && parts.at(-2) === "create" && parts.at(-1) === "read"
+  );
+}
+
 /** Same query as `/create/review-template/…?fromFlow=1` — template was picked in-flow. */
 export const TEMPLATE_REVIEW_FROM_CREATE_FLOW_QUERY = "fromFlow" as const;
 export const TEMPLATE_REVIEW_FROM_CREATE_FLOW_VALUE = "1" as const;
