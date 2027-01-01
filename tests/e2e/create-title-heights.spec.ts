@@ -357,10 +357,9 @@ for (const [width, height] of [
             const title = document.querySelector("main h1");
             // It measures as the last step before the paint, see recordPaintedTops.
             const beforePaint = new IntersectionObserver(([entry]) => {
-              const { top } = entry!.boundingClientRect;
-              // A title that leaves the page between the look and the paint
-              // reads 0.
-              if (top) tops.push(top + scrolled());
+              const { top, height } = entry!.boundingClientRect;
+              // A title that has just left the page measures 0 by 0.
+              if (height) tops.push(top + scrolled());
               beforePaint.disconnect();
             });
             if (title) beforePaint.observe(title);
@@ -395,17 +394,20 @@ for (const [width, height] of [
             ),
           };
         });
-        expect(tops.length, step).toBeGreaterThan(5);
-        expect(
-          tops.filter((top) => Math.abs(top - tops[0]!) > 1),
-          step,
-        ).toEqual([]);
+        // Soft, so one wrong step does not hide the ones after it.
+        expect.soft(tops.length, step).toBeGreaterThan(5);
+        expect
+          .soft(
+            tops.filter((top) => Math.abs(top - tops[0]!) > 1),
+            step,
+          )
+          .toEqual([]);
         // A browser scrolls to the field it opens with. That is only right for
         // a field that would otherwise start out of sight.
         if (scroll)
-          expect(fieldEnd, `scrolled ${step} by ${scroll}`).toBeGreaterThan(
-            end,
-          );
+          expect
+            .soft(fieldEnd, `scrolled ${step} by ${scroll}`)
+            .toBeGreaterThan(end);
       }
     });
   }
@@ -438,14 +440,12 @@ for (const [width, height] of [
         Math.abs(to - (await placeOn(page, next, width))),
         next,
       ).toBeLessThanOrEqual(1);
-      // A title that leaves the page between the look and the paint reads 0.
-      const painted = tops.filter(Boolean);
       const isAt = (place: number) => (top: number) =>
         Math.abs(top - place) <= 1;
-      const arrived = painted.findIndex((top) => !isAt(from)(top));
+      const arrived = tops.findIndex((top) => !isAt(from)(top));
       expect(
-        painted
-          .slice(arrived < 0 ? painted.length : arrived)
+        tops
+          .slice(arrived < 0 ? tops.length : arrived)
           .filter((top) => !isAt(to)(top)),
         `on the way to ${next}`,
       ).toEqual([]);

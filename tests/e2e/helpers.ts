@@ -97,7 +97,10 @@ export async function recordPaintedTops(
     const onFrame = () => {
       const element = document.querySelector(target);
       const beforePaint = new IntersectionObserver(([entry]) => {
-        record.tops.push(entry!.boundingClientRect.top);
+        const { top, height } = entry!.boundingClientRect;
+        // An element that has just left the page measures 0 by 0.
+        if (height) record.tops.push(top);
+        else record.missing += 1;
         beforePaint.disconnect();
       });
       if (element) beforePaint.observe(element);
