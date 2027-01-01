@@ -1,5 +1,5 @@
 import type { CommunityRuleSection } from "../../../../../components/type/CommunityRule/CommunityRule.types";
-import type { MakeCopyRuleFailure } from "../../../../../../lib/create/api";
+import type { MakeCopyRuleFailure } from "../../../../../../lib/create/copyRequests";
 import type { UseCaseDetailSlug } from "../../../../../../lib/useCaseSyntheticPost";
 import type { UseCaseCompletedRuleFixture } from "../../../../../../lib/useCaseCompletedRule";
 import type { UseCaseCompletedRuleActionBanner } from "./useUseCaseCompletedRuleActions";

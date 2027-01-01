@@ -1,4 +1,6 @@
+import Button from "../../app/components/buttons/Button";
 import ModalHeader from "../../app/components/modals/ModalHeader";
+import cardDialog from "../../messages/en/create/customRule/cardDialog.json";
 
 export default {
   title: "Components/Modals/ModalHeader",
@@ -31,6 +33,22 @@ export const CloseOnly = {
   args: {
     showCloseButton: true,
     showMoreOptionsButton: false,
+  },
+};
+
+export const WithAction = {
+  args: {
+    showCloseButton: true,
+    showMoreOptionsButton: false,
+    action: (
+      <Button
+        buttonType="ghost"
+        size="medium"
+        className="-mr-[var(--space-300)]"
+      >
+        {cardDialog.edit}
+      </Button>
+    ),
   },
 };
 

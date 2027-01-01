@@ -52,47 +52,7 @@ import modalsMakeACopy from "./modals/makeACopy.json";
 import modalsDeleteAccount from "./modals/deleteAccount.json";
 import modalsPopoverExport from "./modals/popoverExport.json";
 import modalsAskOrganizerInquiry from "./modals/askOrganizerInquiry.json";
-
-// create – stage 1: community
-import createInformational from "./create/community/informational.json";
-import createCommunityName from "./create/community/communityName.json";
-import createCommunityStructure from "./create/community/communityStructure.json";
-import createCommunityContext from "./create/community/communityContext.json";
-import createCommunityPlace from "./create/community/communityPlace.json";
-import createCommunitySize from "./create/community/communitySize.json";
-import createSetupQuestions from "./create/community/setupQuestions.json";
-import createCommunityUpload from "./create/community/communityUpload.json";
-import createCommunitySave from "./create/community/communitySave.json";
-import createReview from "./create/community/review.json";
-
-// create – stage 2: customRule
-import createCoreValues from "./create/customRule/coreValues.json";
-import createCommunication from "./create/customRule/communication.json";
-import createMembership from "./create/customRule/membership.json";
-import createDecisionApproaches from "./create/customRule/decisionApproaches.json";
-import createConflictManagement from "./create/customRule/conflictManagement.json";
-import createCustomMethodCardWizard from "./create/customRule/customMethodCardWizard.json";
-import createModalKebabMenu from "./create/customRule/modalKebabMenu.json";
-import createCardDialog from "./create/customRule/cardDialog.json";
-import createRecommendations from "./create/customRule/recommendations.json";
-import createPartHelp from "./create/customRule/partHelp.json";
-import createConsensusPicker from "./create/customRule/consensusPicker.json";
-
-// create – stage 3: reviewAndComplete
-import createConfirmStakeholders from "./create/reviewAndComplete/confirmStakeholders.json";
-import createFinalReview from "./create/reviewAndComplete/finalReview.json";
-import createCompleted from "./create/reviewAndComplete/completed.json";
-import createPublish from "./create/reviewAndComplete/publish.json";
-import createExport from "./create/export.json";
-
-// create – cross-cutting (chrome + layout-shell strings)
-import createFooter from "./create/footer.json";
-import createTopNav from "./create/topNav.json";
-import createDraftHydration from "./create/draftHydration.json";
-import createTemplateReview from "./create/templateReview.json";
-import createTemplateCustomize from "./create/templateCustomize.json";
-import createUpload from "./create/upload.json";
-import createDraftField from "./create/draftField.json";
+import create from "./create/index";
 
 export default {
   common,
@@ -141,47 +101,7 @@ export default {
     ruleDetail,
     invite,
   },
-  create: {
-    community: {
-      informational: createInformational,
-      communityName: createCommunityName,
-      communityStructure: createCommunityStructure,
-      communityContext: createCommunityContext,
-      communityPlace: createCommunityPlace,
-      communitySize: createCommunitySize,
-      setupQuestions: createSetupQuestions,
-      communityUpload: createCommunityUpload,
-      communitySave: createCommunitySave,
-      review: createReview,
-    },
-    customRule: {
-      coreValues: createCoreValues,
-      communication: createCommunication,
-      membership: createMembership,
-      decisionApproaches: createDecisionApproaches,
-      conflictManagement: createConflictManagement,
-      customMethodCardWizard: createCustomMethodCardWizard,
-      modalKebabMenu: createModalKebabMenu,
-      cardDialog: createCardDialog,
-      recommendations: createRecommendations,
-      partHelp: createPartHelp,
-      consensusPicker: createConsensusPicker,
-    },
-    reviewAndComplete: {
-      confirmStakeholders: createConfirmStakeholders,
-      finalReview: createFinalReview,
-      completed: createCompleted,
-      publish: createPublish,
-    },
-    footer: createFooter,
-    export: createExport,
-    topNav: createTopNav,
-    draftHydration: createDraftHydration,
-    templateReview: createTemplateReview,
-    templateCustomize: createTemplateCustomize,
-    upload: createUpload,
-    draftField: createDraftField,
-  },
+  create,
   deletedRuleCopy,
   navigation,
   metadata,

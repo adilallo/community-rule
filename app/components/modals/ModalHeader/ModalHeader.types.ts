@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { IconName } from "../../asset/icon";
 
 export interface ModalHeaderMenuItem {
@@ -13,6 +14,8 @@ export interface ModalHeaderProps {
   onClose?: () => void;
   /** Draws a back arrow in the place of Close. */
   onBack?: () => void;
+  /** One button at the right, across from Close or the back arrow. */
+  action?: ReactNode;
   onMoreOptions?: () => void;
   showCloseButton?: boolean;
   showMoreOptionsButton?: boolean;

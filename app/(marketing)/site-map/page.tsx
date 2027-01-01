@@ -5,6 +5,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
+import PrefetchAfterLoad from "../../components/navigation/PrefetchAfterLoad";
+import PrefetchOnReachLink from "../../components/navigation/PrefetchOnReachLink";
 import messages from "../../../messages/en/index";
 import { getAssetPath, pageBannerArtPath } from "../../../lib/assetUtils";
 import { enabledPages } from "../../../lib/pageSwitches";
@@ -20,6 +22,9 @@ export default async function SiteMapPage() {
   // The page switches are read when the page is asked for, not at build time.
   await connection();
   const groups = buildSiteMapGroups(enabledPages());
+  const firstOnReach = groups
+    .flatMap(({ links }) => links)
+    .find(({ prefetchOnReach }) => prefetchOnReach);
 
   return (
     <div
@@ -67,16 +72,21 @@ export default async function SiteMapPage() {
                     {title}
                   </h2>
                   <ul className="flex flex-col gap-[var(--space-500)] md:gap-[var(--space-300)]">
-                    {links.map(({ href, label }) => (
-                      <li key={href}>
-                        <Link
-                          href={href}
-                          className="rounded-[var(--radius-200)] text-medium-paragraph underline decoration-solid underline-offset-4 outline-none motion-control hover:opacity-80 focus-visible:shadow-[var(--shadow-focus-invert)]"
-                        >
-                          {label}
-                        </Link>
-                      </li>
-                    ))}
+                    {links.map(({ href, label, prefetchOnReach }) => {
+                      const PageLink = prefetchOnReach
+                        ? PrefetchOnReachLink
+                        : Link;
+                      return (
+                        <li key={href}>
+                          <PageLink
+                            href={href}
+                            className="rounded-[var(--radius-200)] text-medium-paragraph underline decoration-solid underline-offset-4 outline-none motion-control hover:opacity-80 focus-visible:shadow-[var(--shadow-focus-invert)]"
+                          >
+                            {label}
+                          </PageLink>
+                        </li>
+                      );
+                    })}
                   </ul>
                 </section>
               ))}
@@ -84,6 +94,7 @@ export default async function SiteMapPage() {
           ))}
         </div>
       </div>
+      {firstOnReach ? <PrefetchAfterLoad href={firstOnReach.href} /> : null}
     </div>
   );
 }

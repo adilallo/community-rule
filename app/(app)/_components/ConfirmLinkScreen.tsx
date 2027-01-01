@@ -8,7 +8,7 @@ import { LoginBackLink } from "../../components/modals/Login/LoginBackLink";
 import CreateModalBody from "../../components/modals/Create/CreateModalBody.container";
 import ModalFooter from "../../components/modals/ModalFooter";
 import Button from "../../components/buttons/Button";
-import messages from "../../../messages/en/index";
+import common from "../../../messages/en/common.json";
 import { isWholeLinkToken } from "../../../lib/create/confirmLinkPaths";
 
 const confirmPageBgClass =
@@ -122,7 +122,7 @@ export function ConfirmLinkScreen({
               nextButtonText={buttonLabel}
               nextButtonForm={`${formId}-0`}
               nextButtonLoading={pressed !== null}
-              nextButtonLoadingText={messages.common.buttons.opening}
+              nextButtonLoadingText={common.buttons.opening}
               nextButtonAutoFocus
               startContent={<LoginBackLink />}
               footerContent={choices?.map(({ label }, index) => (
@@ -134,7 +134,7 @@ export function ConfirmLinkScreen({
                   size="medium"
                   disabled={pressed !== null && pressed !== index}
                   loading={pressed === index}
-                  loadingText={messages.common.buttons.opening}
+                  loadingText={common.buttons.opening}
                 >
                   {label}
                 </Button>

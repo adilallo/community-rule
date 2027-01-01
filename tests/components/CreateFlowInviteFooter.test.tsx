@@ -19,11 +19,11 @@ import {
   loadPublishedRuleDetail,
   loadServerDraft,
   publishRule,
-  requestMagicLink,
   saveDraftToServer,
   updatePublishedRule,
   type RuleStakeholderListItem,
 } from "../../lib/create/api";
+import { requestMagicLink } from "../../lib/create/loginRequests";
 import { MAX_STAKEHOLDER_EMAILS } from "../../lib/create/stakeholderLimits";
 import { announce } from "../../lib/announce";
 import { writeLastPublishedRule } from "../../lib/create/lastPublishedRule";
@@ -64,6 +64,11 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(nav.query),
 }));
 
+vi.mock("../../lib/create/loginRequests", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  requestMagicLink: vi.fn(async () => ({ ok: true })),
+}));
+
 vi.mock("../../lib/create/api", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../../lib/create/api")>();
   return {
@@ -79,7 +84,6 @@ vi.mock("../../lib/create/api", async (importOriginal) => {
     loadPublishedRuleDetail: vi.fn(),
     loadServerDraft: vi.fn(async () => ({ ok: true, draft: null })),
     saveDraftToServer: vi.fn(async () => ({ ok: true })),
-    requestMagicLink: vi.fn(async () => ({ ok: true })),
   };
 });
 

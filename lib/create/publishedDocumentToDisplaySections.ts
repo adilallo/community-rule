@@ -5,10 +5,7 @@ import type {
 import coreValuesMessages from "../../messages/en/create/customRule/coreValues.json";
 import type { PublishedMethodSelections } from "./buildPublishPayload";
 import type { CustomMethodCardFieldBlock } from "./customMethodCardFieldBlocks";
-import {
-  PUBLISH_FALLBACK_OVERVIEW_CATEGORY,
-  parseDocumentSectionsForDisplay,
-} from "./documentSections";
+import { printedDocumentSections } from "./documentSections";
 import { idsThatTakeTheNewId, resolveCoreValueId } from "./idAliases";
 import { resolveMethodPresetIdFromLabel } from "./methodPresetFromLabel";
 import {
@@ -39,9 +36,6 @@ import {
 /** Legacy seed placeholder (removed from `prisma/seed.ts`); still hydrate older published rows. */
 const TEMPLATE_COMPOSITION_SUGGESTED_BODY =
   "Suggested focus for this governance area. Replace with your own language in the create flow.";
-
-/** No Rule prints this section; older stored documents may still hold it. */
-const RETIRED_SHARED_TERMS_CATEGORY = "Shared terms";
 
 const CAT_VALUES = RULE_SECTION_CATEGORY.values;
 const CAT_COMMUNICATION = RULE_SECTION_CATEGORY.communication;
@@ -282,15 +276,7 @@ export function parsePublishedDocumentForCommunityRuleDisplay(
   if (!document || typeof document !== "object") return [];
   const doc = document as Record<string, unknown>;
 
-  const hasPublishedCoreValues =
-    Array.isArray(doc.coreValues) && doc.coreValues.length > 0;
-
-  const base = parseDocumentSectionsForDisplay(doc).filter(
-    (s) =>
-      s.categoryName !== PUBLISH_FALLBACK_OVERVIEW_CATEGORY &&
-      s.categoryName !== RETIRED_SHARED_TERMS_CATEGORY &&
-      !(hasPublishedCoreValues && s.categoryName === CAT_VALUES),
-  );
+  const base = printedDocumentSections(doc);
   const seen = new Set(base.map((s) => s.categoryName));
 
   const extra: CommunityRuleSection[] = [];

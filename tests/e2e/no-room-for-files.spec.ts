@@ -9,6 +9,7 @@ import topNav from "../../messages/en/create/topNav.json";
 import { onThrowawayDatabase } from "../utils/throwawayDatabase";
 import {
   confirmLink,
+  doubleText,
   readLinkFor,
   serverLog,
   stageLogo,
@@ -108,6 +109,18 @@ test.describe("The message beside the file", () => {
       expect(box).toEqual(before);
       expect(text!.y).toBeGreaterThanOrEqual(box!.y);
       expect(text!.y + text!.height).toBeLessThanOrEqual(box!.y + box!.height);
+
+      await doubleText(page.locator("main"));
+      const [large, words] = [
+        (await place.boundingBox())!,
+        (await line.boundingBox())!,
+      ];
+      const button = (await place
+        .getByRole("button", { name: logoWords.upload })
+        .boundingBox())!;
+      const above = button.y - large.y;
+      const below = large.y + large.height - words.y - words.height;
+      expect(Math.min(above, below)).toBeGreaterThanOrEqual(16);
     });
   }
 

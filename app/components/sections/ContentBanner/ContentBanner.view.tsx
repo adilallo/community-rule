@@ -82,28 +82,19 @@ function ContentBannerArticleView({
     >
       <div
         aria-hidden
-        className="pointer-events-none relative order-last aspect-[320/226] w-full sm2:hidden"
-        data-name="ContentBannerBackgroundHorizontal"
+        className="pointer-events-none relative order-last aspect-[320/226] w-full sm2:absolute sm2:inset-0 sm2:aspect-auto"
+        data-name="ContentBannerBackground"
       >
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={backgroundImageHorizontal}
-          alt=""
-          className="absolute inset-0 size-full max-w-none object-cover object-bottom"
-        />
-      </div>
-
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-0 hidden sm2:block"
-        data-name="ContentBannerBackgroundSection"
-      >
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={backgroundImageSection}
-          alt=""
-          className="absolute inset-0 size-full max-w-none object-cover object-left md:object-center"
-        />
+        {/* Two img elements would load both pictures, also the hidden one. */}
+        <picture>
+          <source media="(min-width: 440px)" srcSet={backgroundImageSection} />
+          <img
+            src={backgroundImageHorizontal}
+            alt=""
+            fetchPriority="high"
+            className="absolute inset-0 size-full max-w-none object-cover object-bottom sm2:object-left md:object-center"
+          />
+        </picture>
       </div>
 
       <div className="page-container relative z-10 pt-[var(--space-400)] sm2:pt-[var(--space-300)] sm2:pb-[var(--space-1200)] md:py-[var(--space-600)] lg:py-[var(--space-1000)] xl:py-[var(--space-2100)]">

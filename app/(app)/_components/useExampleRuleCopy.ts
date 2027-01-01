@@ -2,11 +2,11 @@ import { useCallback, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useAuthModal } from "../../contexts/AuthModalContext";
 import { useHasLeft } from "../../hooks";
-import {
-  fetchAuthSession,
-  type MakeCopyRuleFailure,
-  type MakeCopyRuleResult,
-} from "../../../lib/create/api";
+import type {
+  MakeCopyRuleFailure,
+  MakeCopyRuleResult,
+} from "../../../lib/create/copyRequests";
+import { fetchAuthSession } from "../../../lib/create/loginRequests";
 import { copyReadyPath } from "../create/utils/copyReadyPath";
 
 /**

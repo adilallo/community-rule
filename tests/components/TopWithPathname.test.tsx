@@ -17,7 +17,7 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/learn",
 }));
 
-vi.mock("../../lib/create/api", () => ({
+vi.mock("../../lib/create/loginRequests", () => ({
   fetchAuthSession: () => new Promise(() => {}),
 }));
 

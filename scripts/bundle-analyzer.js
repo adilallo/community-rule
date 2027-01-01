@@ -10,7 +10,8 @@ const fs = require("fs");
 const path = require("path");
 
 const BUNDLE_ANALYSIS_DIR = path.join(__dirname, "..", ".next", "analyze");
-const PERFORMANCE_BUDGETS = require("../performance-budgets.json");
+const MAX_FILE_KB = 500;
+const MAX_TOTAL_KB = 2000;
 
 class BundleAnalyzer {
   constructor() {
@@ -110,35 +111,15 @@ class BundleAnalyzer {
    * Check against performance budgets
    */
   checkPerformanceBudgets() {
-    const budgets = PERFORMANCE_BUDGETS.budgets || [];
-
     Object.entries(this.results.bundles).forEach(([filename, bundle]) => {
-      const budget = budgets.find(
-        (b) => filename.includes(b.name) || b.name === "all",
-      );
-
-      if (budget) {
-        if (bundle.sizeKB > budget.maxSizeKB) {
-          this.results.budgetViolations.push({
-            file: filename,
-            currentSize: bundle.sizeKB,
-            maxSize: budget.maxSizeKB,
-            overage: bundle.sizeKB - budget.maxSizeKB,
-            severity:
-              bundle.sizeKB > budget.maxSizeKB * 1.2 ? "high" : "medium",
-          });
-        }
-      } else {
-        // Default budget check for large files
-        if (bundle.sizeKB > 500) {
-          this.results.budgetViolations.push({
-            file: filename,
-            currentSize: bundle.sizeKB,
-            maxSize: 500,
-            overage: bundle.sizeKB - 500,
-            severity: bundle.sizeKB > 600 ? "high" : "medium",
-          });
-        }
+      if (bundle.sizeKB > MAX_FILE_KB) {
+        this.results.budgetViolations.push({
+          file: filename,
+          currentSize: bundle.sizeKB,
+          maxSize: MAX_FILE_KB,
+          overage: bundle.sizeKB - MAX_FILE_KB,
+          severity: bundle.sizeKB > MAX_FILE_KB * 1.2 ? "high" : "medium",
+        });
       }
     });
   }
@@ -151,7 +132,7 @@ class BundleAnalyzer {
 
     // Check for large bundles
     Object.entries(this.results.bundles).forEach(([filename, bundle]) => {
-      if (bundle.sizeKB > 500) {
+      if (bundle.sizeKB > MAX_FILE_KB) {
         recommendations.push({
           type: "large-bundle",
           file: filename,
@@ -178,7 +159,7 @@ class BundleAnalyzer {
       0,
     );
 
-    if (totalSize > 2000) {
+    if (totalSize > MAX_TOTAL_KB) {
       recommendations.push({
         type: "total-size",
         size: totalSize,
@@ -220,7 +201,7 @@ class BundleAnalyzer {
     report += `|------|-----------|--------|\n`;
 
     Object.entries(this.results.bundles).forEach(([filename, bundle]) => {
-      const status = bundle.sizeKB > 500 ? "⚠️ Large" : "✅ Good";
+      const status = bundle.sizeKB > MAX_FILE_KB ? "⚠️ Large" : "✅ Good";
       report += `| ${filename} | ${bundle.sizeKB} | ${status} |\n`;
     });
 

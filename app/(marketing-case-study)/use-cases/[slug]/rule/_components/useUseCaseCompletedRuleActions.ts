@@ -3,7 +3,7 @@
 import { useCallback } from "react";
 import { useTranslation } from "../../../../../contexts/MessagesContext";
 import { useExampleRuleCopy } from "../../../../../(app)/_components/useExampleRuleCopy";
-import { duplicateUseCaseTemplate } from "../../../../../../lib/create/api";
+import { duplicateUseCaseTemplate } from "../../../../../../lib/create/copyRequests";
 import type { UseCaseDetailSlug } from "../../../../../../lib/useCaseSyntheticPost";
 import type { UseCaseCompletedRuleFixture } from "../../../../../../lib/useCaseCompletedRule";
 

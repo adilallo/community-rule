@@ -28,7 +28,7 @@ import {
   readStoredWords,
 } from "../../../../lib/create/readStoredWords";
 import { emptyRuleAgreement } from "../../../../lib/ruleAgreement";
-import messages from "../../../../messages/en/index";
+import messages from "../../../../messages/en/createFlow";
 import {
   useCommunityLogoUpload,
   type SettledCommunityLogo,

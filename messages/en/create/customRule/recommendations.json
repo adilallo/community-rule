@@ -8,15 +8,14 @@
     "close": "Close search",
     "found": "{count} agreements",
     "foundOne": "1 agreement",
-    "none": "No matches"
+    "none": "No agreement matches “{name}”",
+    "noneHint": "Write your own and start with that name."
   },
   "loading": "Loading agreements",
   "nothingWritten": "Nothing written yet",
   "ownCard": {
     "label": "Write your own agreement",
-    "hint": "Start with a name and what your community does.",
-    "noMatchLabel": "Write “{name}” as your own agreement",
-    "noMatchHint": "We keep the name you typed. Add what your community does."
+    "hint": "Start with a name and what your community does."
   },
   "tags": {
     "recommended": "RECOMMENDED",

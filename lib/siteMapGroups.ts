@@ -10,7 +10,7 @@ import {
 export type SiteMapGroup = {
   id: string;
   title: string;
-  links: { href: string; label: string }[];
+  links: { href: string; label: string; prefetchOnReach?: boolean }[];
 };
 
 /**
@@ -38,6 +38,7 @@ export function buildSiteMapGroups(enabled: EnabledPages): SiteMapGroup[] {
         ...GOVERNANCE_TEMPLATE_CATALOG.map(({ slug, title }) => ({
           href: `/create/review-template/${slug}`,
           label: title,
+          prefetchOnReach: true,
         })),
       ],
     },
