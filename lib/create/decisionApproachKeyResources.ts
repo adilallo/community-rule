@@ -1,6 +1,7 @@
 import { defaultScopeChips } from "../../messages/en/create/customRule/decisionApproaches.json";
 
 export const CHANGING_THIS_RULE_SCOPE = "Changing this Rule";
+export const SPENDING_OVER_500_SCOPE = "Spending over $500";
 
 /**
  * The names a checklist beside the deck once ticked on a card. Saved Rules hold

@@ -165,6 +165,8 @@ export async function ruleExportDocumentToZineBytes(
   const takeaway: PdfSpan[] = [
     ...plain(`${rule.takeaway} `),
     { text: rule.takeawayLink, style: "regular", href: rule.takeawayUrl },
+    // Nobody can press a link on paper.
+    ...plain(` ${exportCopy.zineAskOrganizer}`),
   ];
   const markLetter: PdfSpan[] = [{ text: rule.mark.letter, style: "mark" }];
   const cardNames = rule.sections.map((section) =>

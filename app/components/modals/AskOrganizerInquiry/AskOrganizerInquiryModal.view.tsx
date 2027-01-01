@@ -23,6 +23,7 @@ export function AskOrganizerInquiryModalView({
   email,
   message,
   honeypot,
+  isEmpty,
   submitting,
   success,
   sendFailed,
@@ -43,6 +44,7 @@ export function AskOrganizerInquiryModalView({
       nextButtonText={success ? copy.closeAfterSuccess : copy.submitButton}
       nextButtonForm={success ? undefined : ASK_ORGANIZER_INQUIRY_FORM_ID}
       nextButtonAutoFocus={success}
+      nextButtonDisabled={isEmpty}
       nextButtonLoading={submitting}
       nextButtonLoadingText={success ? undefined : copy.submitting}
       error={success ? undefined : sendFailed ? copy.sendFailed : null}

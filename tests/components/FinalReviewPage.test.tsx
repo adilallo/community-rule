@@ -13,6 +13,7 @@ import { useCreateFlow } from "../../app/(app)/create/context/CreateFlowContext"
 import { CreateFlowToastProvider } from "../../app/(app)/create/context/CreateFlowToastContext";
 import { clearCoreValueDetailsLocalStorage } from "../../app/(app)/create/utils/coreValueDetailsLocalStorage";
 import type { CreateFlowState } from "../../app/(app)/create/types";
+import { decisionApproachPresetFor } from "../../lib/create/finalReviewChipPresets";
 import { buildPublishPayload } from "../../lib/create/buildPublishPayload";
 import earlier from "../fixtures/earlierLibraryWords.json";
 import { PREVIEW_SURFACE_TINTS } from "../../lib/create/previewSurfaceColor";
@@ -1324,6 +1325,33 @@ describe("FinalReviewScreen — chip detail modal", () => {
     ).toBeGreaterThan(0);
   });
 
+  it("counts the scopes an agreement has ticked in the row's sentence", async () => {
+    function ReviewWithScopesTicked() {
+      const { replaceState } = useCreateFlow();
+      useLayoutEffect(() => {
+        replaceState({
+          title: "Oak Park Commons",
+          selectedDecisionApproachIds: ["lazy-consensus"],
+          decisionApproachDetailsById: {
+            "lazy-consensus": {
+              ...decisionApproachPresetFor("lazy-consensus"),
+              selectedApplicableScope: [
+                "Changing this Rule",
+                "Spending over $500",
+              ],
+            },
+          },
+        });
+      }, [replaceState]);
+      return <FinalReviewScreen />;
+    }
+    render(<ReviewWithScopesTicked />);
+    expect(
+      await screen.findByText(
+        "No agreement yet for everyday decisions, emergencies, shared money or roles.",
+      ),
+    ).toBeInTheDocument();
+  });
 });
 
 /**

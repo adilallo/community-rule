@@ -8,6 +8,7 @@ import { CREATE_FLOW_ANONYMOUS_KEY } from "../../app/(app)/create/utils/anonymou
 import { CommunicationMethodsScreen } from "../../app/(app)/create/screens/card/CommunicationMethodsScreen";
 import { DecisionApproachesScreen } from "../../app/(app)/create/screens/right-rail/DecisionApproachesScreen";
 import { FinalReviewScreen } from "../../app/(app)/create/screens/review/FinalReviewScreen";
+import { decisionApproachPresetFor } from "../../lib/create/finalReviewChipPresets";
 import {
   cleanup,
   renderWithProviders as render,
@@ -118,6 +119,24 @@ describe("the line beside Confirm", () => {
     await expectLine(
       "Check that yours covers everyday decisions and 6 more.",
       "Check that your own agreement covers everyday decisions, big decisions, changing this Rule, emergencies, shared money, spending and roles.",
+    );
+  });
+
+  it("counts the scopes a picked agreement has ticked", async () => {
+    open("decision-approaches", <DecisionApproachesScreen />, {
+      title: "Oak Park Commons",
+      selectedDecisionApproachIds: ["lazy-consensus"],
+      decisionApproachDetailsById: {
+        "lazy-consensus": {
+          ...decisionApproachPresetFor("lazy-consensus"),
+          selectedApplicableScope: ["Changing this Rule", "Spending over $500"],
+        },
+      },
+    });
+    await waitFor(() => expect(line()).toBeInTheDocument());
+    await expectLine(
+      "No agreement yet for everyday decisions and 3 more.",
+      "No agreement yet for everyday decisions, emergencies, shared money or roles.",
     );
   });
 

@@ -121,7 +121,7 @@ const ShareContainer = memo<ShareProps>((props) => {
   const dialogRef = useRef<HTMLDivElement>(null);
   const overlayRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
-  const { share: copy, shareGuest } = useMessages().modals;
+  const { share: copy } = useMessages().modals;
   const isWide = useMediaQuery("md");
   const inviteFieldRef = useRef<HTMLInputElement>(null);
   const peopleLabelRef = useRef<HTMLParagraphElement>(null);
@@ -321,11 +321,7 @@ const ShareContainer = memo<ShareProps>((props) => {
   }, [settings, turnOnBusy]);
 
   const handleTurnOnLink = useCallback(async () => {
-    if (!settings || turnOnBusy) return;
-    if (!communityAgreed) {
-      setTurnOnError(shareGuest.checkBoxFirst);
-      return;
-    }
+    if (!settings || turnOnBusy || !communityAgreed) return;
     setTurnOnError(null);
     if (!ruleId) {
       turnedOnRef.current = true;
@@ -363,7 +359,6 @@ const ShareContainer = memo<ShareProps>((props) => {
     readAgain,
     ruleId,
     settings,
-    shareGuest,
     turnOnBusy,
   ]);
 

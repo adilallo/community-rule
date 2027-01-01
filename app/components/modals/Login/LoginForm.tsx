@@ -176,9 +176,9 @@ export default function LoginForm({
 
   const generatedHeadingId = useId();
   const titleId = headingId ?? generatedHeadingId;
-  const [email, setEmail] = useState(
-    () => initialEmail || readLastLoginEmail(),
-  );
+  // The address stored in this tab comes from an effect. On a page drawn by the
+  // server, reading it here would leave Send off beside a filled-in field.
+  const [email, setEmail] = useState(initialEmail ?? "");
   const emailRef = useRef<HTMLInputElement>(null);
   const emailTouchedRef = useRef(false);
   const [sending, setSending] = useState(false);
@@ -517,6 +517,7 @@ export default function LoginForm({
         <ModalFooter
           showNextButton
           nextButtonText={t(linkExpired ? "sendNewLink" : "sendMagicLink")}
+          nextButtonDisabled={email.trim() === ""}
           nextButtonLoading={sending}
           nextButtonLoadingText={t("sending")}
           nextButtonForm={LOGIN_FORM_ID}
