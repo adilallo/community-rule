@@ -32,13 +32,13 @@ login.
 The policy should name the same cookies as `/cookies`. All are httpOnly.
 Loading a public page logged out sets none.
 
-| Cookie                   | Set when                                                                                                                     | Lasts                                     | Where it is built                         |
-| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- | ----------------------------------------- |
-| `cr_session`             | Someone logs in                                                                                                              | 30 days, or until they log out            | `lib/server/session.ts`                   |
-| `cr_rule_claim`          | Someone finishes a Rule without logging in                                                                                   | 30 days, or until a login claims the Rule | `lib/server/guestRuleClaim.ts`            |
-| `cr_anon_pub`            | Someone finishes a Rule without logging in. A random code that keeps people on one network from sharing one publishing limit | 30 days                                   | `lib/server/anonymousPublish.ts`          |
-| `cr_upload_grant`        | Someone adds a logo without logging in. It lets that browser show the logo and attach it to their Rule                       | 30 days                                   | `lib/server/uploads/uploadGrantCookie.ts` |
-| `workshop_inquiry_admin` | The team opens the workshop messages page or the weekly counts page with its password                                        | 12 hours                                  | `lib/server/workshopInquiryAdmin.ts`      |
+| Cookie                   | Set when                                                                                                                     | Lasts                                                  | Where it is built                         |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ | ----------------------------------------- |
+| `cr_session`             | Someone logs in                                                                                                              | 30 days, or until they log out                         | `lib/server/session.ts`                   |
+| `cr_rule_claim`          | Someone finishes a Rule without logging in. It lets a later login attach the Rule and lets Home show the way back to it      | 30 days, or until they log out or delete their account | `lib/server/guestRuleClaim.ts`            |
+| `cr_anon_pub`            | Someone finishes a Rule without logging in. A random code that keeps people on one network from sharing one publishing limit | 30 days                                                | `lib/server/anonymousPublish.ts`          |
+| `cr_upload_grant`        | Someone adds a logo without logging in. It lets that browser show the logo and attach it to their Rule                       | 30 days                                                | `lib/server/uploads/uploadGrantCookie.ts` |
+| `workshop_inquiry_admin` | The team opens the workshop messages page or the weekly counts page with its password                                        | 12 hours                                               | `lib/server/workshopInquiryAdmin.ts`      |
 
 The workshop form keeps no answers in a cookie.
 
