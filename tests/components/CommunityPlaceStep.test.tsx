@@ -136,6 +136,35 @@ it("saves a pick at once and names it on the main button", async () => {
   expect(stored()).toEqual({ words: LEEDS.label, id: LEEDS.id });
 });
 
+it("draws Skip as an outline and Confirm place filled, on one button", async () => {
+  const filled = "bg-[var(--color-surface-invert-primary)]";
+  await open();
+  const main = button("Skip");
+  expect(main).toHaveAttribute("type", "submit");
+  expect(main).not.toHaveClass(filled);
+  expect(main).toHaveClass("bg-transparent");
+  await type("Lee");
+  expect(main).not.toHaveClass(filled);
+  await userEvent.click(
+    await screen.findByRole("button", { name: LEEDS.label }),
+  );
+  await waitFor(() => expect(button("Confirm place")).toBe(main));
+  expect(main).toHaveClass(filled);
+  main.focus();
+  fireEvent.change(field(), { target: { value: "Somewhere else" } });
+  expect(button("Skip")).toBe(main);
+  expect(main).not.toHaveClass(filled);
+  expect(main).toHaveFocus();
+});
+
+it("skips with Enter", async () => {
+  await open();
+  await userEvent.type(field(), "{Enter}");
+  await wentOn();
+  expect(button("Skip")).toHaveClass("bg-transparent");
+  expect(stored()).toEqual({ words: undefined, id: undefined });
+});
+
 it("takes the pick back out when the person types on", async () => {
   await open(SAVED);
   await type("Lee");
@@ -273,6 +302,7 @@ it("says Confirm from the community card and keeps the words as written", async 
   await open(SAVED);
   await type("Front Range");
   expect(screen.queryByRole("button", { name: "Skip" })).toBeNull();
+  expect(button("Confirm")).not.toHaveClass("bg-transparent");
   await press("Confirm");
   await wentOn("/create/review");
   await waitFor(() =>

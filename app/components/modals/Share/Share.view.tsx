@@ -494,6 +494,8 @@ export const ShareView = memo(function ShareView({
         <ModalFooter
           showNextButton
           nextButtonText={copy.turnOnLink}
+          // Off while it works, it would drop focus.
+          nextButtonDisabled={!communityAgreed && !turnOnBusy}
           nextButtonLoading={turnOnBusy}
           nextButtonLoadingText={copy.turningOnLink}
           onNext={onTurnOnLink}

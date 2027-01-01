@@ -67,6 +67,29 @@ describe("missingPartsFor", () => {
     );
   });
 
+  it("leaves out spending only when a picked agreement has Spending over $500 ticked", () => {
+    const left = (cardIds: string[], ticked?: string[]) =>
+      missingPartsFor("decisionApproaches", cardIds, {
+        "lazy-consensus": ticked && { selectedApplicableScope: ticked },
+        [OWN_CARD]: ticked && { selectedApplicableScope: ticked },
+      });
+    const both = ["changingThisRule", "spending"];
+    for (const card of ["lazy-consensus", OWN_CARD]) {
+      expect(left([card])).toEqual(expect.arrayContaining(both));
+      expect(left([card], ["Who can be a member"])).toContain("spending");
+      const spending = left([card], ["Spending over $500"]);
+      expect(spending).not.toContain("spending");
+      expect(spending).toEqual(
+        expect.arrayContaining(["changingThisRule", "money"]),
+      );
+      const ticked = left([card], ["Changing this Rule", "Spending over $500"]);
+      for (const part of both) expect(ticked).not.toContain(part);
+    }
+    expect(left(["majority-rule"], ["Spending over $500"])).toContain(
+      "spending",
+    );
+  });
+
   it("has words for every part, and each part can be covered by a library card", () => {
     for (const deck of DECK_IDS) {
       expect(missingPartsFor(deck, [])).toEqual(Object.keys(copy.parts[deck]));
@@ -131,6 +154,26 @@ describe("missingPartsSentence", () => {
       "No agreement yet for emergencies, shared money, spending or roles.",
     );
     expect(sentence(true)).toBe("No agreement yet for emergencies and 3 more.");
+  });
+
+  it("does not ask for spending after a template ticked Spending over $500", () => {
+    const state = buildAppliedTemplateCreateFlowState({
+      slug: "do-ocracy",
+      body: null,
+      mode: "customize",
+    });
+    const details = state.decisionApproachDetailsById ?? {};
+    expect(details["lazy-consensus"].selectedApplicableScope).toContain(
+      "Spending over $500",
+    );
+    expect(
+      missingPartsSentence(
+        "decisionApproaches",
+        state.selectedDecisionApproachIds ?? [],
+        copy,
+        { decisionDetailsById: details },
+      ),
+    ).not.toContain("spending");
   });
 
   it("asks a community to check its own card", () => {

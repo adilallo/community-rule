@@ -1930,7 +1930,11 @@ function CreateFlowLayoutContent({
                 type="submit"
                 form={CREATE_FLOW_TEXT_STEP_FORM_ID}
                 formNoValidate
-                buttonType="filled"
+                buttonType={
+                  currentStep === "community-place" && placeButton === "skip"
+                    ? "outline"
+                    : "filled"
+                }
                 palette="default"
                 size="medium"
                 disabled={isPublishing}
