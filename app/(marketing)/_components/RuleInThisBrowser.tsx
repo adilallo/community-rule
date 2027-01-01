@@ -20,9 +20,7 @@ export function RuleInThisBrowser({
       hasLeadingIcon={false}
       title={rule.title}
       description={
-        <span className="block pt-[var(--space-100)] md:pt-0">
-          {description}
-        </span>
+        <span className="block pt-[var(--space-100)]">{description}</span>
       }
       actionLabel={openLabel}
       actionHref={createCompletedPath({ ruleId: rule.id })}

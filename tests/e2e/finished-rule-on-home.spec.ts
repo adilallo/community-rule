@@ -7,7 +7,7 @@ import {
   type Response,
 } from "@playwright/test";
 import { PrismaClient } from "@prisma/client";
-import { hashSessionToken } from "../../lib/server/hash";
+import { hashRuleClaimToken, hashSessionToken } from "../../lib/server/hash";
 import hero from "../../messages/en/components/heroBanner.json";
 import completed from "../../messages/en/create/reviewAndComplete/completed.json";
 import draftHydration from "../../messages/en/create/draftHydration.json";
@@ -79,6 +79,28 @@ async function finishRule(page: Page, name: string) {
   await press(page, "Finish without inviting");
   await page.waitForURL(/\/create\/completed$/);
   await expect.poll(() => browserDraft(page)).toBeNull();
+  return title;
+}
+
+/** Straight into the database: one browser can finish only one Rule a minute. */
+async function addEarlierRule(page: Page, name: string, baseURL: string) {
+  const title = `${name} ${mark}`;
+  const token = randomUUID();
+  await prisma.publishedRule.create({
+    data: {
+      title,
+      document: {},
+      claimTokenHash: hashRuleClaimToken(token, pepper),
+      createdAt: new Date(Date.now() - 3_600_000),
+    },
+  });
+  await page.context().addCookies([
+    {
+      name: "cr_rule_claim",
+      value: encodeURIComponent(JSON.stringify([token])),
+      url: baseURL,
+    },
+  ]);
   return title;
 }
 
@@ -186,7 +208,8 @@ test("the finished page opens the Rule again in a new tab", async ({
   await last.goto("/create/completed");
   // With no Rule left, the page goes back to the draft as before.
   await last.waitForURL("**/create/informational");
-  expect(await browserDraft(last)).toEqual(draft);
+  // That page adds its own step to the draft.
+  expect(await browserDraft(last)).toMatchObject(draft!);
 });
 
 test("the keyboard reaches the link before the headline's buttons", async ({
@@ -212,8 +235,9 @@ test("the keyboard reaches the link before the headline's buttons", async ({
 
 test("the Rule finished last shows, then the one before it, then none", async ({
   page,
+  baseURL,
 }) => {
-  const first = await finishRule(page, "Fern Street");
+  const first = await addEarlierRule(page, "Fern Street", baseURL!);
   const last = await finishRule(page, "Oak Street");
   await page.goto("/", { waitUntil: "networkidle" });
   await expect(box(page)).toContainText(last);
