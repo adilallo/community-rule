@@ -5,6 +5,7 @@ import {
   CREATE_FLOW_ANONYMOUS_KEY,
   writeAnonymousCreateFlowState,
 } from "../../app/(app)/create/utils/anonymousDraftStorage";
+import { buildPublishPayload } from "../../lib/create/buildPublishPayload";
 import { writeLastPublishedRule } from "../../lib/create/lastPublishedRule";
 import {
   forgetStoredDraft,
@@ -106,6 +107,22 @@ describe("the whole Rule, read from Review", () => {
     const name = await open({ ...DRAFT, communityContext: " " });
     expect(name.nextElementSibling).toBeNull();
   });
+
+  it.each<[string, Partial<CreateFlowState>]>([
+    ["has only a summary", { communityContext: undefined }],
+    ["holds other words in its summary", {}],
+    ["was emptied beside a summary", { communityContext: "" }],
+  ])(
+    "shows the description that finishing gives when it %s",
+    async (_, change) => {
+      const draft = { ...DRAFT, summary: "We share a kitchen.", ...change };
+      const finished = buildPublishPayload(draft);
+      const name = await open(draft);
+      expect(name.nextElementSibling?.textContent).toBe(
+        finished.ok ? finished.summary : null,
+      );
+    },
+  );
 
   it("shows only the name while nothing is chosen", async () => {
     const name = await open({ title: "Juniper Street Food Share" });

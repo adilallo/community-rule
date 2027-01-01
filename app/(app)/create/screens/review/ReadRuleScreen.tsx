@@ -37,12 +37,16 @@ export function ReadRuleScreen() {
   useLeaveWithoutDraft(!isEdit || finishedRule === null);
 
   const title = state.title?.trim() || t("ruleCardTitleFallback");
-  const description = state.communityContext?.trim() || undefined;
-  const sections = useMemo(() => {
+  const { description, sections } = useMemo(() => {
     const payload = buildPublishPayload({ ...state, title });
     return payload.ok
-      ? parsePublishedDocumentForCommunityRuleDisplay(payload.document)
-      : [];
+      ? {
+          description: payload.summary,
+          sections: parsePublishedDocumentForCommunityRuleDisplay(
+            payload.document,
+          ),
+        }
+      : { description: undefined, sections: [] };
   }, [state, title]);
 
   return (
