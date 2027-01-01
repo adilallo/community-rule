@@ -5,6 +5,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
+import PrefetchAfterLoad from "../../components/navigation/PrefetchAfterLoad";
 import PrefetchOnReachLink from "../../components/navigation/PrefetchOnReachLink";
 import messages from "../../../messages/en/index";
 import { getAssetPath, pageBannerArtPath } from "../../../lib/assetUtils";
@@ -21,6 +22,9 @@ export default async function SiteMapPage() {
   // The page switches are read when the page is asked for, not at build time.
   await connection();
   const groups = buildSiteMapGroups(enabledPages());
+  const firstOnReach = groups
+    .flatMap(({ links }) => links)
+    .find(({ prefetchOnReach }) => prefetchOnReach);
 
   return (
     <div
@@ -90,6 +94,7 @@ export default async function SiteMapPage() {
           ))}
         </div>
       </div>
+      {firstOnReach ? <PrefetchAfterLoad href={firstOnReach.href} /> : null}
     </div>
   );
 }
