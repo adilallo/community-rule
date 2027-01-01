@@ -398,12 +398,13 @@ describe("a library card", () => {
       selectedOrganizationTypeIds: ["mutualAid"],
       selectedCommunitySizeIds: ["thirteenToOneHundred"],
     });
-    const id = document.querySelector<HTMLElement>("[data-card-id]")!.dataset
-      .cardId!;
+    const id =
+      document.querySelector<HTMLElement>("[data-card-id]")!.dataset.cardId!;
     await openCard(id);
     const fit = within(dialog()).getByText(
       "Recommended. Fits a mutual aid group of 13 to 100 people",
     );
+    expect(fit).toHaveClass("text-x-small-paragraph");
     expect(cardOnDeck(id)).toHaveTextContent(
       fit.previousElementSibling!.textContent!,
     );
@@ -721,6 +722,33 @@ describe("Enter in a name", () => {
     );
     expect(state.selectedCommunicationMethodIds).toHaveLength(1);
   });
+
+  it.each([
+    ["communication", CommunicationMethodsScreen],
+    ["membership", MembershipMethodsScreen],
+    ["decisions", DecisionApproachesScreen],
+    ["conflict", ConflictManagementScreen],
+  ])(
+    "starts an agreement with the name a search did not find in %s",
+    async (_deck, Screen) => {
+      openDeck(Screen);
+      await user.click(screen.getByRole("button", { name: /^See all/ }));
+      await user.click(screen.getByRole("button", { name: "Search" }));
+      await user.type(screen.getByRole("searchbox"), "Radio net");
+      expect(
+        screen.getByRole("heading", {
+          name: "No agreement matches “Radio net”",
+        }),
+      ).toBeInTheDocument();
+      expect(document.querySelector("[data-card-id]")).toBeNull();
+      await user.click(
+        screen.getByRole("button", { name: "Write your own agreement" }),
+      );
+      expect(
+        within(dialog()).getByRole("textbox", { name: "Name this agreement" }),
+      ).toHaveValue("Radio net");
+    },
+  );
 });
 
 describe("the name of a card", () => {
@@ -730,8 +758,12 @@ describe("the name of a card", () => {
   it("changes in the dialog, on the deck and in the Rule", async () => {
     openDeck(CommunicationMethodsScreen, SAVED_SIGNAL);
     await openCard("signal");
+    const [close, edit] = within(dialog()).getAllByRole("button");
+    expect(close).toHaveAccessibleName("Close");
+    expect(edit).toBe(button("Edit name and summary"));
     await press("Edit name and summary");
     expect(nameField()).toHaveValue("Signal");
+    noButton("Edit name and summary");
     await user.clear(nameField());
     await user.type(nameField(), "Our phone tree");
     await press("Done");

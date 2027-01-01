@@ -39,7 +39,6 @@ function CardHeader({
   title,
   text,
   fit,
-  edit,
 }: {
   titleId: string;
   title: string;
@@ -47,36 +46,25 @@ function CardHeader({
   text: string;
   /** Why the card is recommended. */
   fit?: string;
-  edit?: { label: string; text: string; onPress: () => void };
 }) {
   return (
     <div className="flex w-full min-w-0 flex-col gap-[var(--space-200)] text-left">
-      <div className="flex items-baseline justify-between gap-[var(--space-200)]">
-        <h1
-          id={titleId}
-          className="min-w-0 whitespace-pre-wrap font-bricolage-grotesque text-medium-heading text-balance text-[color:var(--color-content-default-primary)] [overflow-wrap:anywhere]"
-        >
-          <WholeWords text={title} />
-        </h1>
-        {edit ? (
-          <Button
-            id={EDIT_NAME_BUTTON_ID}
-            buttonType="ghost"
-            size="small"
-            ariaLabel={edit.label}
-            onClick={edit.onPress}
-            className="relative -my-[7px] -mr-[var(--space-250)] shrink-0 after:absolute after:-inset-[7px] after:content-['']"
-          >
-            {edit.text}
-          </Button>
-        ) : null}
-      </div>
+      <h1
+        id={titleId}
+        className="min-w-0 whitespace-pre-wrap font-bricolage-grotesque text-medium-heading text-balance text-[color:var(--color-content-default-primary)] [overflow-wrap:anywhere]"
+      >
+        <WholeWords text={title} />
+      </h1>
       {text.trim() ? (
         <p className="min-w-0 whitespace-pre-wrap text-medium-paragraph text-[color:var(--color-content-default-tertiary)] [overflow-wrap:anywhere]">
           {text}
         </p>
       ) : null}
-      {fit ? <p className={NOTE_CLASS}>{fit}</p> : null}
+      {fit ? (
+        <p className="mt-[var(--space-100)] text-x-small-paragraph text-[color:var(--color-content-default-tertiary)]">
+          {fit}
+        </p>
+      ) : null}
     </div>
   );
 }
@@ -326,12 +314,18 @@ function MethodCardEditorViewComponent({
               title={cardTitle}
               text={copy.summary}
               fit={props.reason}
-              edit={{
-                label: words.editLabel,
-                text: words.edit,
-                onPress: props.onOpenName,
-              }}
             />
+          ),
+          headerAction: (
+            <Button
+              id={EDIT_NAME_BUTTON_ID}
+              buttonType="ghost"
+              size="medium"
+              onClick={props.onOpenName}
+              className="relative -mr-[var(--space-300)] after:absolute after:inset-x-0 after:-inset-y-[3px] after:content-['']"
+            >
+              {words.edit}
+            </Button>
           ),
         }),
     nextButtonText: inRule ? words.save : words.addToRule,
@@ -343,11 +337,7 @@ function MethodCardEditorViewComponent({
           cancelButtonText: words.cancel,
           onCancel: () => void props.onClose(),
           startContent: (
-            <Button
-              buttonType="ghost"
-              size="medium"
-              onClick={props.onDeselect}
-            >
+            <Button buttonType="ghost" size="medium" onClick={props.onDeselect}>
               {words.deselect}
             </Button>
           ),
