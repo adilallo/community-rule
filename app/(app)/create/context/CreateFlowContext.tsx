@@ -158,6 +158,7 @@ export function CreateFlowProvider({
   >((stepFor) => {
     stepForDraftRef.current = stepFor;
   }, []);
+  const [isDraftRefused, setIsDraftRefused] = useState(false);
   const showStoredDraft = useCallback(
     (draft: CreateFlowState, isFromOtherTab = false) => {
       const shown = isFromOtherTab
@@ -168,6 +169,7 @@ export function CreateFlowProvider({
       heardDetailsRef.current = isFromOtherTab
         ? shown.coreValueDetailsByChipId
         : null;
+      setIsDraftRefused(false);
       setState(shown);
     },
     [],
@@ -339,6 +341,9 @@ export function CreateFlowProvider({
     if (result.ok) {
       lastStoredRef.current = state;
       lastWrittenRef.current = state;
+      setIsDraftRefused(false);
+    } else if (result.ok === false && result.reason === "refused") {
+      setIsDraftRefused(true);
     }
     if (result.ok === false && result.reason === "stale") {
       if (staysBesideStoredDraft()) return;
@@ -528,6 +533,7 @@ export function CreateFlowProvider({
     heardRef.current = null;
     heardDetailsRef.current = null;
     setState({});
+    setIsDraftRefused(false);
     setInteractionTouched(false);
     setDraftSource("browser");
     if (isStoredOneKept) return;
@@ -573,6 +579,7 @@ export function CreateFlowProvider({
     draftSource,
     setDraftSource,
     isBesideOtherDraft,
+    isDraftRefused,
     setUnsavedEditCheck,
     setStepForDraft,
     keepSurfaceColor,

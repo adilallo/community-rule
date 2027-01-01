@@ -1,3 +1,4 @@
+import { Suspense, use, useState } from "react";
 import { renderHook, act } from "@testing-library/react";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import type { SettledCommunityLogo } from "../../../app/(app)/create/context/CommunityLogoUploadContext";
@@ -581,6 +582,66 @@ describe("useCreateFlowFinalize", () => {
       messages.create.upload.errors.generic,
     );
     expect(result.current.isPublishing).toBe(false);
+  });
+
+  it("stays busy until the finished page opens, and can be pressed again when it does not", async () => {
+    vi.mocked(publishRule).mockResolvedValue({
+      ok: true,
+      id: "guest-rule-id",
+      title: "Published title",
+    });
+    let showPage = () => {};
+    const { result } = renderHook(
+      () => {
+        const [state, setState] = useState<CreateFlowState>({
+          title: "Garden",
+        });
+        const [page, setPage] = useState<Promise<void> | null>(null);
+        if (page) use(page);
+        router.push.mockImplementation(() =>
+          setPage(new Promise((resolve) => (showPage = resolve))),
+        );
+        return useCreateFlowFinalize({
+          state,
+          router,
+          openLogin,
+          updateState,
+          loginReturnPath: "/create/final-review",
+          sessionUser: null,
+          checkBeforeSave: ruleIsUnchanged,
+          onPublished: () => setState({}),
+        });
+      },
+      {
+        wrapper: ({ children }) => <Suspense>{children}</Suspense>,
+      },
+    );
+    await act(() => result.current.finalize());
+    expect(router.push).toHaveBeenCalledTimes(1);
+    expect(result.current.isPublishing).toBe(true);
+
+    await act(async () => showPage());
+    expect(result.current.isPublishing).toBe(false);
+
+    await act(() => result.current.finalize());
+    expect(publishRule).toHaveBeenCalledTimes(1);
+    expect(result.current.publishBannerMessage).toBeNull();
+    expect(router.push).toHaveBeenCalledTimes(2);
+    expect(router.push.mock.calls[1]).toEqual(router.push.mock.calls[0]);
+    expect(result.current.isPublishing).toBe(true);
+
+    // A page that never opens.
+    vi.useFakeTimers();
+    await act(async () => showPage());
+    await act(() => result.current.finalize());
+    await act(async () => vi.advanceTimersByTime(14_000));
+    expect(result.current.isPublishing).toBe(true);
+    await act(async () => vi.advanceTimersByTime(2_000));
+    expect(result.current.isPublishing).toBe(false);
+    await act(() => result.current.finalize());
+    expect(router.push).toHaveBeenCalledTimes(4);
+    await act(async () => showPage());
+    vi.useRealTimers();
   });
 
   it("waits for a logo that is still being sent, and publishes with it", async () => {
