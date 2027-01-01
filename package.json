@@ -31,7 +31,7 @@
     "lhci": "lhci autorun",
     "lhci:mobile": "lhci autorun --settings.preset=mobile",
     "lhci:desktop": "lhci autorun --settings.preset=desktop",
-    "performance:budget": "lhci autorun --budgetPath=performance-budgets.json",
+    "performance:budget": "node scripts/performance-budget.mjs",
     "preview": "next build && next start -p 3000",
     "e2e:serve": "npm run e2e --",
     "e2e:server": "npm run build && node scripts/serve-e2e.mjs",
