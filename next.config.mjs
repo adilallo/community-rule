@@ -1,5 +1,6 @@
 import createMDX from "@next/mdx";
 import htmlBots from "next/dist/shared/lib/router/utils/html-bots.js";
+import { OLD_RULE_LINKS, OLD_SITE_REDIRECTS } from "./lib/oldSiteRedirects.mjs";
 
 /* eslint-env node */
 
@@ -259,7 +260,12 @@ const nextConfig = {
         destination: "/learn",
         permanent: true,
       },
+      ...OLD_SITE_REDIRECTS,
     ];
+  },
+  async rewrites() {
+    // Before the pages, or the create page would answer first.
+    return { beforeFiles: [OLD_RULE_LINKS] };
   },
 };
 

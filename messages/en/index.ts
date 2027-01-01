@@ -40,6 +40,7 @@ import login from "./pages/login.json";
 import profile from "./pages/profile.json";
 import blogPost from "./pages/blogPost.json";
 import notFoundPage from "./pages/notFoundPage.json";
+import archivedRule from "./pages/archivedRule.json";
 import ruleDetail from "./pages/ruleDetail.json";
 import invite from "./pages/invite.json";
 import deletedRuleCopy from "./deletedRuleCopy.json";
@@ -98,6 +99,7 @@ export default {
     profile,
     blogPost,
     notFoundPage,
+    archivedRule,
     ruleDetail,
     invite,
   },

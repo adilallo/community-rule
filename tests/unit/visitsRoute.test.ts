@@ -74,6 +74,7 @@ function pageRoutes(dir: string, route = ""): string[] {
 const DECISIONS: Record<string, [address: string, counted: string | null]> = {
   "/": ["/", "/"],
   "/about": ["/about", "/about"],
+  "/archive/[id]": ["/archive/1600000000000", null],
   "/blog": ["/blog", "/blog"],
   "/blog/[slug]": [
     "/blog/digital-mediation-and-the-death-of-nuance",
