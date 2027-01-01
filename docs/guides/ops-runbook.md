@@ -3,9 +3,11 @@
 Day-to-day deploy, rollback, and recovery for CommunityRule on MEDLab
 Cloudron. Assumes staging or production is already installed and smoke-tested.
 
-> **First-time install, apex cutover, and legacy decommission** live in
-> [`ops-backend-deploy.md`](ops-backend-deploy.md). Use this doc once an
-> environment is already running.
+> For the **7 January 2027** move, follow the [cutover checklist](ops-backend-deploy.md#5-cutover-plan-side-by-side-never-in-place)
+> in order. Rehearse the export and old links by 5 January. Rehearse
+> rollback together before the 6 January 18:00 Mountain decision. If
+> readiness fails, hold and reassess for 12 January. Each live step needs
+> separate authorization.
 
 ## 1. Quick reference
 
@@ -69,6 +71,16 @@ server job alone cannot establish recovery of either app. Review the
 [recovery evidence](#5-restore-drill-quarterly) for the target with MEDLab.
 **Hold deployment** if any confirmation is missing or recovery is unverified.
 
+For the [address move](ops-backend-deploy.md#cutover-window), keep the
+verified staging app, Postgres data and uploads together. A fresh staging
+backup immediately before deployment is still required after a successful
+drill. The legacy operator must separately verify the final LAMP backup
+by isolated restore, then finish the [restricted export and public link checks](ops-backend-deploy.md#61-legacy-rules-archive-cr-102).
+Apply the [settings checklist](ops-backend-deploy.md#settings-before-and-after-the-move)
+before moving legacy to its spare address, then move staging to the apex.
+Recheck settings, migrations, the staging redirect, smoke results and daily
+backups before sign-off. Preserve the old app for rollback.
+
 **Before any startup, restart or update**, obtain explicit operator
 authorization and verify a current backup of the target app. [Startup](../../scripts/start.sh)
 runs the [team Rule writer](../../prisma/seed/teamRule.ts) even when the
@@ -108,6 +120,10 @@ differs, stop and reconcile the release before proceeding. For the first
 install see the [install handoff](ops-backend-deploy.md#9-build-and-push-image-workflow).
 
 ### 3.2 Update Cloudron
+
+Confirm the server's time zone and schedule the update soon after the daily
+cleanup finishes. Set the [cleanup pause](#91-unused-links-and-sessions)
+before updating. Verify the backup immediately before the update.
 
 ```bash
 cloudron update --app staging.communityrule.info \
@@ -348,6 +364,10 @@ skipped. Drafts are not touched.
 
 ## 4. Roll back to an earlier image
 
+For a failed cutover, follow the [address rollback](ops-backend-deploy.md#roll-back-the-address-move).
+Keep mail, jobs and writes contained on both apps. Use the image steps below
+only for a separately approved version change.
+
 **Before rollback**, follow the [pre-start safeguards in §3](#3-deploy-a-new-version).
 Obtain operator approval and verify a current backup. For each Rule with
 the draft or adopted team title, confirm ownership, guest claims, deletion
@@ -471,19 +491,22 @@ persist across image updates unless changed:
 | Variable | Purpose |
 | -------- | ------- |
 | `SESSION_SECRET` | Session cookie signing (≥ 16 chars). Rotating logs everyone out. |
-| `SMTP_FROM` | Visible From on sign-in emails (e.g. `CommunityRule <hello@communityrule.info>`). The app rewrites a leftover `Community Rule` display name to one word. |
+| `SMTP_FROM` | Approved sender for this app. Set the production value with the page switches before either address moves. Verify sender and authentication after the move (§8.1). |
+| `ORGANIZER_INQUIRY_TO` | Monitored inbox for Ask an organizer. Without this the form cannot deliver. Verify receipt of one authorized synthetic question in a controlled inbox during [smoke testing](ops-backend-deploy.md#smoke-checklist). |
+| `WORKSHOP_INQUIRY_TO` | Monitored destination for workshop inquiries. Confirm the recipient separately from the organizer inbox. |
 | `RULE_FOLLOW_UP_ENABLED` | Only exact lowercase `true` enables 48-hour print mail. New and upgraded installations default to paused. [Check before upgrading or enabling](#91-unused-links-and-sessions). |
 | `RULE_FOLLOW_UP_FROM` | Sets From and Reply-To for print follow-ups and replies to workshop forms. It never controls the pause. Unset uses the usual sender without an explicit Reply-To. Set it only once the mailbox exists. |
-| `ENABLE_PRIVACY_POLICY` | `true` on staging so `/privacy` is reachable. Unset in production until counsel has read the policy (404, no public links). |
-| `ENABLE_TERMS`, `ENABLE_KIT` | The same for `/terms` and `/kit`. `true` on staging. In production, set each one the day its words are approved (§7.1). |
-| `ENABLE_PRESS` | Turns on `/press`. Leave it unset on staging and production until launch, and test the page locally. In production, all three conditions in §7.1 must be true first. Approved words alone are not enough. |
+| `ENABLE_PRIVACY_POLICY` | Controls `/privacy`. Keep unset for cutover. Requires counsel review and approval. |
+| `ENABLE_TERMS`, `ENABLE_KIT` | Control `/terms` and `/kit` separately. Keep both unset for cutover. |
+| `ENABLE_PRESS` | Controls `/press`. Keep unset for cutover. All three conditions in §7.1 must be met before enabling. |
 | `PRIVACY_POLICY_LIVE_DATE`, `TERMS_LIVE_DATE`, `KIT_LIVE_DATE` | The day the page went live, as `YYYY-MM-DD`, for its "Last updated" line. Unset or not a day: no date is shown (§7.1). |
 | `NEXT_PUBLIC_ENABLE_BACKEND_SYNC` | `true` in staging/production — Postgres draft persistence. |
 | `UPLOAD_ROOT` | `/app/data/uploads` on Cloudron — required for file uploads. |
+| `EXPIRED_CLEANUP_PAUSED` | Only exact lowercase `true` pauses the scheduled cleanup. The HTTP route ignores it. [Preview and resume cleanup](#91-unused-links-and-sessions). |
 | `OPS_PRUNE_TOKEN` | Bearer token for `POST /api/ops/prune` and `GET /api/ops/rule-counts`. Unset hides prune. Optional for the daily scheduler, which runs prune inside the container without it. |
 | `WORKSHOP_INQUIRY_PURGE_TOKEN` | Bearer token for `POST /api/workshop-inquiries/purge`. Unset hides that route. |
 | `WORKSHOP_INQUIRY_ADMIN_TOKEN` | Shared password for `/workshop-inquiries`, its CSV export and `/weekly-counts`. Whoever has it can read both. Unset hides them. |
-| `WEEKLY_COUNTS_START` | When the weekly counts begin, as a full date and time with its zone, such as `2027-01-19T12:00:00-07:00`. Unset or without a zone: 19 January 2027, midnight in Denver (§9.1). |
+| `WEEKLY_COUNTS_START` | Set the actual switch timestamp with zone, including any delay. Unset or missing a zone falls back to midnight in Denver on 19 January 2027, which is unsuitable for this cutover (§9.1). |
 | `RULE_ADMIN_EMAILS` | Named admins. Comma-separated. Can open private Rules, `/rule-counts` and `/monitor` after logging in with a login link; opening an invitation email is not enough. Unset: nobody can open `/monitor`. Every admin read or change of a private Rule is logged. If the log row cannot be written, the admin gets an error and the Rule stays closed and unchanged. |
 
 The image itself sets `MALLOC_ARENA_MAX`, `MALLOC_MMAP_THRESHOLD_` and
@@ -499,18 +522,17 @@ Full detail: [`ops-backend-deploy.md` §3](ops-backend-deploy.md#3-environment-v
 `true`. Off means a 404 and no link in the footer, the site map, the login
 dialogs, the emails or any other page.
 
-> **Before the next staging deploy:** set `ENABLE_PRIVACY_POLICY`,
-> `ENABLE_TERMS` and `ENABLE_KIT` there, each with its day (below). After
-> that deploy, a page whose switch is missing is off. `/press` follows its
-> own rules, next.
+Staging settings travel with the app. Inspect all four switches, even if
+the pages look hidden. **Before either address moves**, unset all four
+and set the approved production `SMTP_FROM` in the same step. Check
+the routes and public links before and after the move. A staging review
+does not authorize public release. Obtain separate approval for each page.
 
-`/press` has rules of its own:
+For `/press`:
 
-- **Until launch:** leave `ENABLE_PRESS` unset on staging and production.
-  Test the page locally, with `ENABLE_PRESS=true` in your own `.env`. The
-  Press page's pictures and ZIP are added when the page goes live.
+- Test locally. Keep the switch unset for cutover.
 - **Production:** leave `ENABLE_PRESS` unset until all three are true:
-  1. `hello@communityrule.info`, the address on the page, receives mail.
+  1. The contact address on the page is confirmed to receive mail.
   2. The words of the page are approved.
   3. The operator has a clear yes for this setting.
 
@@ -553,17 +575,22 @@ App logs: Cloudron dashboard → *Logs* tab, or `cloudron logs --app <app> -f`.
 
 `communityrule.info` outbound mail is **Amazon SES SMTP** (`email-smtp.us-east-2.amazonaws.com:587`), not Cloudron's own MTA. Cloudron Mail → domain status therefore **skips SPF and DKIM** ("configure the relay provider") and only checks MX, DMARC (`v=DMARC1; p=reject; pct=100`), and that the SES connection works.
 
-That is expected. Recipients still authenticate the visible `From:` (`staging.app@communityrule.info` on staging) against **SES DKIM/SPF**, not `a:my.medlab.host`.
+Check the visible sender against the relay's authentication results.
 
-**Operator steps (AWS + Cloudron DNS, not app code):**
+**Only for separately authorized mail setup or troubleshooting:**
 
 1. In **AWS SES** (us-east-2), open the verified identity for `communityrule.info` (create one if missing). Copy the **DKIM CNAME** records SES shows (three `*._domainkey.communityrule.info` names).
 2. In **Cloudron** → *Domains* → `communityrule.info` → DNS, add those CNAMEs. Cloudron's Namecheap provider publishes them to the registrar. Confirm with `dig +short CNAME <selector>._domainkey.communityrule.info`.
 3. Optional but recommended for SPF alignment: add `include:amazonses.com` to the existing TXT SPF, e.g. `v=spf1 include:amazonses.com a:my.medlab.host ~all`. Do not remove `a:my.medlab.host` until you know nothing still sends directly from the box.
 4. Leave DMARC at `p=reject` once DKIM verifies in SES; if a provider still quarantines after DKIM is live, inspect that provider's headers before relaxing DMARC.
-5. Retest: request a magic link to Gmail **and** a non-Gmail inbox (May First / university). Check spam. Staging From is `CommunityRule <staging.app@communityrule.info>`.
+5. For an authorized delivery comparison, use controlled Gmail and
+   non-Gmail inboxes. Check spam as well as the inbox.
 
-`SMTP_FROM` should stay the Cloudron mailbox (`staging.app@communityrule.info` on staging, `hello@communityrule.info` on the apex app). The app falls back to `CLOUDRON_MAIL_FROM` if `SMTP_FROM` is unset.
+Confirm the exact sender and relay permission with the operator. The app
+falls back to `CLOUDRON_MAIL_FROM` if `SMTP_FROM` is unset. Verify the
+configured value and the received From address instead of relying on that
+fallback. With separate mail authorization, check DKIM and DMARC in the
+Authentication-Results header of a magic link received at a controlled inbox.
 
 ## 9. Retention (logs, backups, unused links)
 
@@ -574,7 +601,8 @@ Periods the privacy policy states. Source of truth:
 ### 9.1 Unused links and sessions
 
 [`CloudronManifest.json`](../../CloudronManifest.json) registers a
-**scheduler** task `prune-expired` at **07:20 UTC** daily. It runs
+**scheduler** task `prune-expired` daily at **07:20 in the server's time zone**.
+Confirm that zone and the next run time with the operator. The job runs
 `node /app/prune-expired.bundle.cjs` (the production bundle of
 [`scripts/prune-sessions.ts`](../../scripts/prune-sessions.ts)) and
 deletes expired sessions, unused login / save-progress / email-change
@@ -586,11 +614,12 @@ is deleted, the hash and the date stay for 30 days, so that an old invitation
 can say the Rule was deleted. After that the job deletes the hash, also of
 people who still wait for their PDF. They stay on the list and still get it.
 
-It also deletes guest Rules nobody claimed within 30 days, uploads that
-nothing uses after one day, and replaced logos after 30 days, each with
-its file on disk. The file goes first, then its record. When a file cannot
-be deleted, the job logs `failed to unlink file` with its id, keeps the
-record and tries again in the next run. The exit code stays 0.
+It also deletes unclaimed guest Rules after 30 days, excluding seeded and
+featured Rules. It removes uploads that nothing uses after one day and
+replaced logos after 30 days. The file goes first, then its record.
+When a file cannot be deleted, the job logs `failed to unlink file` with
+its id, keeps the record and tries again in the next run. The exit code
+stays 0.
 The same goes for a file that fails when somebody deletes their Rule or
 account: its record stays without owner and Rule until the job succeeds.
 
@@ -601,7 +630,81 @@ retries the workshop mail, then answers `500`. Both log a line that names
 `UPLOAD_ROOT`. Fix it and run the job again. On a new server the first
 upload creates the folder, so the job reports this until then.
 
-Manual runs:
+**Hold and preview the first cleanup.** Follow the
+[cleanup review](ops-backend-deploy.md#before-the-first-daily-cleanup).
+All five steps use live commands. Confirm authorization and set `APP` to
+the verified app ID. Setting and removing the pause each need separate
+approval, a current backup and [pre-start checks](#3-deploy-a-new-version).
+Expect a restart with each change and have the operator confirm what happens.
+
+The pause is off by default. Older images ignore it. **Do not call
+`POST /api/ops/prune` during the hold.** That route bypasses the pause.
+
+1. **Before updating**, set the pause soon after a completed daily run.
+   Only the exact lowercase value `true` pauses the job.
+
+   ```sh
+   cloudron env set --app "${APP:?Set the verified app ID}" EXPIRED_CLEANUP_PAUSED=true
+   ```
+
+2. **After updating**, confirm the running image supports the pause and
+   `--list`. Check the setting on that app. Require `true` and confirm
+   the scheduler inherits it. Otherwise use the fallback below.
+
+   ```sh
+   cloudron exec --app "${APP:?Set the verified app ID}" -- \
+     node -p 'process.env.EXPIRED_CLEANUP_PAUSED === "true"'
+   ```
+
+3. **Preview before the next run** at 07:20 in the server's time zone.
+   This lists what would be deleted now and deletes nothing.
+
+   ```sh
+   cloudron exec --app "${APP:?Set the verified app ID}" -- \
+     gosu node:node node /app/prune-expired.bundle.cjs --list
+   ```
+
+   Check the upload mount and review the counts and list privately with
+   the operator. Verify that featured and seeded Rules, including the
+   team and pilot Rules, are excluded. If the upload folder is missing,
+   the preview reports an error and lists no Rules or files. Cleanup
+   would keep them too. On any error or unexpected result,
+   keep the pause, escalate the delay and repeat the preview after fixing
+   the problem.
+
+4. **Verify the pause. Without it this command deletes data.** Repeat
+   step 2 immediately before proceeding. Run the following only if it
+   printed `true` on the same updated app.
+
+   ```sh
+   cloudron exec --app "${APP:?Set the verified app ID}" -- \
+     gosu node:node node /app/prune-expired.bundle.cjs
+   ```
+
+   Expect `EXPIRED_CLEANUP_PAUSED is true, so nothing was deleted.`
+   If the message is missing, stop and check the effects with the operator.
+
+5. **After the operator accepts the preview**, obtain separate approval
+   to **remove the pause**. Timely cleanup is a privacy commitment.
+
+   ```sh
+   cloudron env unset --app "${APP:?Set the verified app ID}" EXPIRED_CLEANUP_PAUSED
+   ```
+
+   Verify the setting is absent and the next scheduled cleanup succeeds.
+
+**Fallback if the pause cannot be verified.** Agree on downtime and
+obtain authorization in advance. Otherwise postpone the update. Before
+the next run, use **Stop app** on the verified app in Cloudron and confirm
+it is stopped. [Cloudron stops scheduled jobs with the app](https://docs.cloudron.io/apps/#cron).
+This takes the site offline and interrupts the hourly job too. Keep the
+app stopped through the scheduled time. Require separate restart approval
+and pre-start checks, then verify the pause and repeat the preview before
+resuming cleanup. If a job already started, check its effects with the
+operator before proceeding.
+
+**Manual runs can delete data.** They require separate authorization.
+Never use the HTTP route to check the pause.
 
 ```bash
 # inside the container (no token)
@@ -634,15 +737,17 @@ out files less than an hour old, because an upload writes its file before its
 record. It deletes nothing. Before anyone deletes a file from this list,
 somebody reads it and takes a backup.
 
-If the scheduler addon is missing after an image update, add the same
-command under the app **Cron** tab (`20 7 * * *`, UTC).
+If the scheduled job is missing after an update, stop and have the
+operator check the installed manifest and scheduler before proceeding.
+Avoid scheduling a second copy of the job.
 
 **48-hour print mail** defaults to paused on every installation, including
 after an upgrade. Only the exact lowercase string `true` enables it.
 `follow-up-mail` remains scheduled for 15 minutes past every hour. With any
 other value or no setting, the print job returns before reading or claiming Rules.
 The switch leaves workshop replies and all other mail alone. Keep the
-scheduler running for independent work.
+scheduler running for independent work during normal operation. During
+a restore or cutover, follow the separate isolation requirements.
 
 **Before upgrading**, verify the target image and inspect the scheduler's
 runtime setting without running the job. Check what the new image will
@@ -651,8 +756,12 @@ run without further review. If it is present, hold the upgrade until the
 checks below are complete or the operator has separately authorized and
 verified a pause. Older images can ignore the switch (§4).
 
+Check the app without printing its environment, then confirm the scheduler
+inherits the same value. The app result alone cannot verify a separate job.
+
 ```sh
-node -p 'process.env.RULE_FOLLOW_UP_ENABLED === "true"'
+cloudron exec --app "${APP:?Set the verified app ID}" -- \
+  node -p 'process.env.RULE_FOLLOW_UP_ENABLED === "true"'
 ```
 
 **Before enabling**, review the pending volume in an authorized read-only
@@ -690,7 +799,7 @@ IDs and last-change times of all eligible Rules at once, then sends serially
 without a batch cap. Claims protect individual Rules. The app has no lock
 around an entire print run. Plan for possible overlap between hourly runs,
 repeated scans and competing claims. The daily prune is scheduled for
-07:20 UTC, five minutes after the 07:15 run.
+07:20 in the server's time zone, five minutes after the 07:15 run.
 
 Have the operator check queue growth, SMTP rate and volume limits, database
 connections and load, CPU and peak memory for the web app and workers. The
@@ -796,8 +905,9 @@ those, Rules with a first invitation sent within seven days. Weeks begin on
 Monday in Denver. The `WeeklyCount` table holds only the numbers, so nothing
 in it can be corrected or traced back later:
 
-- Test Rules made after the start stay in the totals. Test before it, or
-  move `WEEKLY_COUNTS_START` to after the test.
+- Test Rules made after the start stay in the totals. Test before the switch
+  where possible. Record any later test activity. Keep `WEEKLY_COUNTS_START`
+  aligned with the actual switch time.
 - A total never holds up or undoes what it counts. A log line with the scope
   `weeklyCounts` means one event is missing from the total it names.
 - A log line with the scope `createFlow.started` means more than 200 Rules
@@ -866,6 +976,10 @@ The [privacy draft](../privacy-policy-facts.md) describes a target of
 actual retention for each app and snapshot type. Record the observed settings
 privately with the date, and refer discrepancies for privacy review. A
 retention target cannot establish that a backup succeeded or is recoverable.
+Before either address moves, have MEDLab verify a protected copy of the
+final legacy backup for at least 90 days, separate from routine retention.
+Record the storage location, retention deadline and isolated restore result
+privately. Hold the move if any confirmation is missing.
 
 ## 10. Related docs
 
