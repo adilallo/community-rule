@@ -121,6 +121,8 @@ const AlertContainer = memo<AlertProps>(
     hasTrailingIcon = Boolean(onClose),
     actionLabel,
     onAction,
+    actionHref,
+    quiet = false,
     className = "",
   }) => {
     const t = useTranslation("controlsChrome");
@@ -183,6 +185,8 @@ const AlertContainer = memo<AlertProps>(
         closeAlertAriaLabel={t("closeAlert")}
         actionLabel={actionLabel}
         onAction={onAction}
+        actionHref={neutral ? actionHref : undefined}
+        quiet={quiet}
       />
     );
   },

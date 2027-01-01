@@ -610,6 +610,31 @@ export async function fetchPublishedRuleDetail(
   return loaded.ok ? loaded.detail : null;
 }
 
+/** The Rule finished last in this browser. `ruleId` is null when there is none. */
+export async function fetchRuleInThisBrowser(): Promise<
+  { ok: true; ruleId: string | null } | { ok: false }
+> {
+  const limit = timeLimit(REQUEST_TIMEOUT_MS);
+  try {
+    const res = await fetch("/api/rules/in-this-browser", {
+      credentials: "include",
+      cache: "no-store",
+      signal: limit.signal,
+    });
+    if (!res.ok) return { ok: false };
+    const data = (await safeParseJsonResponse(res)) as {
+      ruleId?: unknown;
+    } | null;
+    const ruleId = data?.ruleId;
+    if (typeof ruleId === "string") return { ok: true, ruleId };
+    return ruleId === null ? { ok: true, ruleId: null } : { ok: false };
+  } catch {
+    return { ok: false };
+  } finally {
+    limit.clear();
+  }
+}
+
 /** `unsent`: the server stopped before the mail went out. */
 const STAKEHOLDER_STATUSES = [
   "pending",

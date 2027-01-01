@@ -184,6 +184,15 @@ describe("legal document pages", () => {
     expect(JSON.stringify(page)).not.toMatch(/magic link/i);
   });
 
+  test("cookies page says what the claim cookie is for and when it goes", async () => {
+    await renderLegalPage("cookies", messages.pages.cookies);
+    expect(
+      screen.getByText(
+        "Set when you finish a Rule without logging in. It also lets Home show you the Rule you finished, so you can open it again. It is httpOnly and lasts up to 30 days. Logging out or deleting your account clears it. Clearing this site’s cookies means you cannot attach that guest-finished Rule to an account from this browser.",
+      ),
+    ).toBeInTheDocument();
+  });
+
   test("cookies page and the privacy facts name every cookie the code sets", () => {
     const names = readdirSync("lib/server", {
       recursive: true,

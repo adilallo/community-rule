@@ -156,6 +156,27 @@ export async function listGuestRulesByClaimHashes(
   return rows;
 }
 
+/**
+ * The Rule finished last among the given claim hashes. Checks the 30 days
+ * itself, because cleanup runs only once a day.
+ */
+export async function findNewestGuestRule(
+  hashes: string[],
+): Promise<PendingGuestRule | null> {
+  const claimHashes = parseClaimHashList(hashes);
+  if (claimHashes.length === 0) return null;
+  return prisma.publishedRule.findFirst({
+    where: {
+      claimTokenHash: { in: claimHashes },
+      userId: null,
+      deletingSince: null,
+      createdAt: { gt: new Date(Date.now() - GUEST_RULE_CLAIM_MAX_AGE_MS) },
+    },
+    select: { id: true, title: true },
+    orderBy: { createdAt: "desc" },
+  });
+}
+
 /** Attach ownerless published rules for the given claim hashes. */
 export async function claimGuestRulesByHashes(
   userId: string,

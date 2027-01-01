@@ -96,6 +96,34 @@ describe("Alert dismiss control", () => {
     expect(action.parentElement).not.toHaveClass("flex-wrap", "flex-col");
   });
 
+  it("makes a neutral alert's action a link when it has an address", () => {
+    render(
+      <Alert
+        title="T"
+        status="neutral"
+        actionLabel="Open your Rule"
+        actionHref="/create/completed"
+      />,
+    );
+    const action = screen.getByRole("link", { name: "Open your Rule" });
+    expect(action).toHaveAttribute("href", "/create/completed");
+    expect(action).toHaveClass("button-xs", "md:button-s");
+    expect(action).not.toHaveClass("top-px");
+  });
+
+  it("takes an address only on a neutral alert", () => {
+    render(<Alert title="T" actionLabel="Open" actionHref="/create" />);
+    expect(screen.queryByText("Open")).not.toBeInTheDocument();
+  });
+
+  it("is announced unless it is quiet", () => {
+    const { rerender } = render(<Alert title="T" status="neutral" />);
+    expect(screen.getByRole("alert")).toHaveTextContent("T");
+    rerender(<Alert title="T" status="neutral" quiet />);
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.getByText("T")).toBeInTheDocument();
+  });
+
   it.each(["toast", "banner"] as const)(
     "draws a positive %s in dark gray with a check in a circle",
     (type) => {

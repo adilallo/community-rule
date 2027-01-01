@@ -56,6 +56,17 @@ describe("HeroBanner (behavioral tests)", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("puts a notice before the headline, and nothing there without one", () => {
+    const { rerender } = render(<HeroBanner title="Test" />);
+    const lockup = () =>
+      screen.getByRole("heading", { level: 1 }).closest(".lg\\:row-start-2");
+    expect(lockup()?.previousElementSibling).toBeNull();
+    rerender(<HeroBanner title="Test" notice={<p>Your Rule</p>} />);
+    expect(lockup()?.previousElementSibling).toContainElement(
+      screen.getByText("Your Rule"),
+    );
+  });
+
   it("renders the team Rule card instead of a hero photograph", () => {
     render(<HeroBanner title="Test" />);
     expect(screen.getByText("CommunityRule Creative Team")).toBeInTheDocument();
