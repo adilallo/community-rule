@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { browserFiles } from "../utils/sourceFiles";
+import { browserFiles, routeFiles } from "../utils/sourceFiles";
 
 const CARD_LIBRARY = [
   "messages/en/create/customRule/communication.json",
@@ -8,15 +8,15 @@ const CARD_LIBRARY = [
   "messages/en/create/customRule/conflictManagement.json",
 ];
 
-const HOME = ["app/(marketing)/layout.tsx", "app/(marketing)/page.tsx"];
-const TEMPLATES = [
-  "app/(marketing)/layout.tsx",
-  "app/(marketing)/templates/page.tsx",
-];
-const CASE_STUDY_RULE = [
-  "app/(marketing-case-study)/layout.tsx",
-  "app/(marketing-case-study)/use-cases/[slug]/rule/page.tsx",
-];
+const CREATE_FLOW_FILES =
+  /^messages\/en\/create\/|^lib\/create\/api\.ts$|\/anonymousDraftStorage\.ts$/;
+
+const PUBLIC_PAGES = ["app/(marketing)", "app/(marketing-case-study)"].flatMap(
+  (group) =>
+    routeFiles(group)
+      .filter((file) => file.endsWith("/page.tsx"))
+      .map((file) => [file, ["app/layout.tsx", `${group}/layout.tsx`, file]]),
+) as [string, string[]][];
 
 describe("the files a browser gets", () => {
   it("are found behind a page that the server draws", () => {
@@ -25,13 +25,21 @@ describe("the files a browser gets", () => {
     );
   });
 
-  it.each([
-    ["Home", HOME],
-    ["the list of templates", TEMPLATES],
-    ["a case study's Rule", CASE_STUDY_RULE],
-  ])("hold no texts of the card library on %s", (_page, entries) => {
-    const files = browserFiles(entries);
-    expect(files).toContain("app/components/buttons/Button/Button.tsx");
-    expect(files.filter((file) => CARD_LIBRARY.includes(file))).toEqual([]);
+  it("hold the Log in form on every public page", () => {
+    expect(PUBLIC_PAGES.length).toBeGreaterThan(25);
+    for (const [page, files] of PUBLIC_PAGES) {
+      expect(browserFiles(files), page).toContain(
+        "app/components/modals/Login/LoginForm.tsx",
+      );
+    }
   });
+
+  it.each(PUBLIC_PAGES)(
+    "hold nothing of the create flow's texts or drafts on %s",
+    (_page, files) => {
+      expect(
+        browserFiles(files).filter((file) => CREATE_FLOW_FILES.test(file)),
+      ).toEqual([]);
+    },
+  );
 });

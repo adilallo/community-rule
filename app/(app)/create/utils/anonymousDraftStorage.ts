@@ -24,7 +24,21 @@ import {
   isRuleStarted,
   withStartBehindIt,
 } from "../../../../lib/create/startedRule";
+import {
+  CREATE_FLOW_INVITES_PENDING_KEY,
+  CREATE_FLOW_TRANSFER_PENDING_KEY,
+  isPendingTransfer,
+} from "./transferPendingFlag";
 import { clearAccountDraftUnread } from "./unreadAccountDraft";
+
+export {
+  clearTransferPendingFlag,
+  CREATE_FLOW_INVITES_PENDING_KEY,
+  CREATE_FLOW_TRANSFER_PENDING_KEY,
+  hasTransferPendingFlag,
+  isPendingTransfer,
+  setTransferPendingFlag,
+} from "./transferPendingFlag";
 
 /**
  * The draft in this browser (local only until magic-link transfer). Every name
@@ -38,20 +52,6 @@ export const CREATE_FLOW_ANONYMOUS_KEY = DRAFT_KEY;
  */
 export const CREATE_FLOW_ANONYMOUS_REV_KEY =
   "create-flow-anonymous-rev" as const;
-
-/**
- * Set when the user submits magic link from “Save your progress?” so after verify we PUT to server.
- * Holds the random id of that request, never the address or the link's token.
- * Browsers from before the id hold "1", which matches no link.
- * Cleared after successful transfer or abandon, and whenever another draft
- * replaces the one the link was asked for.
- */
-export const CREATE_FLOW_TRANSFER_PENDING_KEY =
-  "create-flow-transfer-pending" as const;
-
-/** The login link that sends the invitations once it is opened, and the answers it was asked for. */
-export const CREATE_FLOW_INVITES_PENDING_KEY =
-  "create-flow-invites-pending" as const;
 
 /** Profile Continue wrote the account draft into this tab’s storage. */
 export const CREATE_FLOW_DRAFT_SEEDED_EVENT = "create-flow-draft-seeded";
@@ -326,35 +326,6 @@ function clearCopy(options?: { preservePendingAvatar?: boolean }): void {
   forgetFlushedCommunityAvatarUrl();
 }
 
-export function setTransferPendingFlag(saveId: string): void {
-  if (typeof window === "undefined") return;
-  try {
-    draftStorage.setItem(CREATE_FLOW_TRANSFER_PENDING_KEY, saveId);
-  } catch {
-    // ignore
-  }
-}
-
-export function hasTransferPendingFlag(): boolean {
-  if (typeof window === "undefined") return false;
-  try {
-    return Boolean(draftStorage.getItem(CREATE_FLOW_TRANSFER_PENDING_KEY));
-  } catch {
-    return false;
-  }
-}
-
-/** True only for the link this browser asked for last. */
-export function isPendingTransfer(saveId: string | null): boolean {
-  // "1" is what browsers from before the id hold, and it names no request.
-  if (typeof window === "undefined" || !saveId || saveId === "1") return false;
-  try {
-    return draftStorage.getItem(CREATE_FLOW_TRANSFER_PENDING_KEY) === saveId;
-  } catch {
-    return false;
-  }
-}
-
 const answersToInviteWith = (answers: CreateFlowState): string =>
   answersVersion(withoutAddress(answers));
 
@@ -404,17 +375,6 @@ export function areInvitesPending(
     );
   } catch {
     return false;
-  }
-}
-
-/** Drop the transfer flag without touching the stored draft. */
-export function clearTransferPendingFlag(): void {
-  if (typeof window === "undefined") return;
-  try {
-    draftStorage.removeItem(CREATE_FLOW_TRANSFER_PENDING_KEY);
-    draftStorage.removeItem(CREATE_FLOW_INVITES_PENDING_KEY);
-  } catch {
-    // ignore
   }
 }
 

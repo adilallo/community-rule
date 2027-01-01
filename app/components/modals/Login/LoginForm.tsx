@@ -20,7 +20,7 @@ import {
   fetchAuthSession,
   logout,
   requestMagicLink,
-} from "../../../../lib/create/api";
+} from "../../../../lib/create/loginRequests";
 import { draftGoesTo } from "../../../../lib/create/draftAccount";
 import { EMAIL_MAX_LEN } from "../../../../lib/create/isValidCreateFlowSaveEmail";
 import { loginLinkWaitMessage } from "../../../../lib/create/loginLinkWait";
@@ -29,12 +29,11 @@ import { MAGIC_LINK_TTL_MINUTES } from "../../../../lib/privacyRetention";
 import { safeInternalPath } from "../../../../lib/safeInternalPath";
 import type { CreateFlowState } from "../../../(app)/create/types";
 import type { WrongInviteAccount } from "../../../../lib/create/confirmLinkPaths";
+import { withDraftSaveId } from "../../../(app)/create/utils/createFlowPaths";
 import {
   clearTransferPendingFlag,
-  readAnonymousCreateFlowState,
   setTransferPendingFlag,
-} from "../../../(app)/create/utils/anonymousDraftStorage";
-import { withDraftSaveId } from "../../../(app)/create/utils/createFlowPaths";
+} from "../../../(app)/create/utils/transferPendingFlag";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const LOGIN_FORM_ID = "login-magic-link-form";
@@ -43,6 +42,16 @@ const LEFT_LINK_CLASS = "-ml-[var(--space-300)]";
 const LEGAL_LINK_CLASS =
   "rounded-[var(--radius-100)] text-[var(--color-content-default-tertiary)] underline decoration-solid underline-offset-2 outline-none focus-visible:shadow-[var(--shadow-focus-default)]";
 export const LAST_LOGIN_EMAIL_KEY = "communityrule.last-login-email";
+
+/**
+ * Loaded on use: the form is behind Log in on every page, and reading a draft
+ * brings the create flow's texts along.
+ */
+async function readDraftHere(): Promise<CreateFlowState> {
+  const { readAnonymousCreateFlowState } =
+    await import("../../../(app)/create/utils/anonymousDraftStorage");
+  return readAnonymousCreateFlowState();
+}
 
 function readLastLoginEmail(): string {
   if (typeof sessionStorage === "undefined") return "";
@@ -241,9 +250,9 @@ export default function LoginForm({
       const saveId = crypto.randomUUID();
       const nextPath = withDraftSaveId(safeInternalPath(rawNext), saveId);
       const shouldAttachDraft = shouldAttachCreateFlowDraft(variant, nextPath);
-      const localDraft = readAnonymousCreateFlowState();
+      const localDraft = shouldAttachDraft ? await readDraftHere() : {};
       const draft =
-        shouldAttachDraft && Object.keys(localDraft).length > 0
+        Object.keys(localDraft).length > 0
           ? {
               ...buildCreateFlowDraftPayload(localDraft),
               // The address on the draft is what makes this request a save, so
