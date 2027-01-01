@@ -329,6 +329,17 @@ const beforeLargeGroups = withEarlierWords({
     "legal-action": { processProtocol: legalAction.processProtocol },
   },
 });
+const { "membership-by-token": byToken, ...otherMembers } =
+  earlier.beforeEightAgreements.membership;
+const beforeEightAgreements = withEarlierWords({
+  ...earlier.beforeEightAgreements,
+  membership: otherMembers,
+});
+// Apart: beside it, Common bond opens with its whole library text, and the
+// finished Rule stays the same. See settledMembershipSentences.test.ts.
+const beforeTokenWords = withEarlierWords({
+  membership: { "membership-by-token": byToken },
+});
 
 const copies: Array<[string, Rule]> = [
   ["A Profile copy", { ...own, title: `${own.title} 2` }],
@@ -338,6 +349,11 @@ const copies: Array<[string, Rule]> = [
   ["agreements that named no share for a recall", beforeRecallShare.rule],
   ["agreements with the shorter words on a recall", beforeRecallSteps.rule],
   ["agreements without words for large groups", beforeLargeGroups.rule],
+  [
+    "agreements without the words on owners and boards",
+    beforeEightAgreements.rule,
+  ],
+  ["Membership by token with its older limit", beforeTokenWords.rule],
   ["An older Profile copy", { ...own, title: `${own.title} (Copy)` }],
   [
     "Make a copy",
@@ -841,6 +857,8 @@ describe("publishedRuleSaveIsEdit", () => {
     ["the share for a recall", beforeRecallShare, 9],
     ["the later words on a recall", beforeRecallSteps, 5],
     ["the words for large groups", beforeLargeGroups, 10],
+    ["the words on owners and boards", beforeEightAgreements, 7],
+    ["the newer limit on tokens", beforeTokenWords, 1],
   ])(
     "keeps the words from before %s, in a draft and a finished Rule",
     (_, before, count) => {

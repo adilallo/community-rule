@@ -199,21 +199,6 @@ function withSentence(
   return text.replace(` ${sentence}`, () => (printed ? ` ${printed}` : ""));
 }
 
-/** Every text a finished Rule can print for the part. */
-function printableTexts({
-  libraryText,
-  sentences,
-}: PartWithOpenSentences): string[] {
-  return sentences.reduce(
-    (texts, sentence) =>
-      texts.flatMap((text) => [
-        withSentence(text, sentence, true),
-        withSentence(text, sentence, false),
-      ]),
-    [libraryText],
-  );
-}
-
 /** True only for a whole library text. One changed character makes it theirs. */
 export function hasLibraryMembershipSentences(
   cardId: string,
@@ -296,18 +281,27 @@ export function withLibraryDecisionSteps(
   };
 }
 
-/** The same as {@link withLibraryDecisionSteps}, for a membership card. */
+/**
+ * The same as {@link withLibraryDecisionSteps}, for a membership card. A part
+ * from before its sentence joined the library can equal the text that leaves
+ * the sentence out. So it counts only when these cards would print it today,
+ * or a save would add the sentence to a Rule finished without it.
+ */
 export function withLibraryMembershipSentences(
   cardId: string,
   sections: MembershipMethodDetailEntry,
   document: Record<string, unknown>,
+  pickedCardIds: readonly string[],
 ): MembershipMethodDetailEntry {
   if (!isRecorded(document, LIBRARY_SENTENCES_KEY, cardId)) return sections;
   const restored = { ...sections };
-  for (const open of partsWithOpenSentences(cardId)) {
-    if (printableTexts(open).includes(sections[open.part])) {
-      restored[open.part] = open.libraryText;
-    }
+  for (const { part, libraryText } of partsWithOpenSentences(cardId)) {
+    const printed = withFinishedMembershipWording(
+      cardId,
+      { ...sections, [part]: libraryText },
+      pickedCardIds,
+    );
+    if (sections[part] === printed[part]) restored[part] = libraryText;
   }
   return restored;
 }
