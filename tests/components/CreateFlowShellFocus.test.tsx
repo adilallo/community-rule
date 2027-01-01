@@ -6,6 +6,7 @@ import "@testing-library/jest-dom/vitest";
 import PageFocus from "../../app/_components/PageFocus";
 import AppLayout from "../../app/(app)/layout";
 import CreateFlowLayoutClient from "../../app/(app)/create/CreateFlowLayoutClient";
+import { CreateFlowMessagesProvider } from "../../app/(app)/create/context/CreateFlowMessagesProvider";
 import {
   CREATE_FLOW_ANONYMOUS_KEY,
   resetAnonymousDraftWriteTracking,
@@ -56,7 +57,9 @@ function stepPage(screenNode: ReactNode) {
     <>
       <PageFocus />
       <AppLayout>
-        <CreateFlowLayoutClient>{screenNode}</CreateFlowLayoutClient>
+        <CreateFlowMessagesProvider>
+          <CreateFlowLayoutClient>{screenNode}</CreateFlowLayoutClient>
+        </CreateFlowMessagesProvider>
       </AppLayout>
     </>
   );

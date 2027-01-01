@@ -25,17 +25,16 @@ notation). Never hard-code user-facing strings in components.
 
 ## Registration — required
 
-Every new JSON must be wired into `messages/en/index.ts`:
+Every new JSON must be wired into `messages/en/index.ts`, or into
+`messages/en/create/index.ts` when it is in `create/`:
 
 ```typescript
-import createConflictManagement from "./create/customRule/conflictManagement.json";
+import createConflictManagement from "./customRule/conflictManagement.json";
 
 export default {
   // …
-  create: {
-    customRule: {
-      conflictManagement: createConflictManagement,
-    },
+  customRule: {
+    conflictManagement: createConflictManagement,
   },
 };
 ```
@@ -50,6 +49,15 @@ Register any messages needed there under the same keys, including those
 used by shared components. Keep copy that only the server or the wizard
 reads out of that bundle. Its cast to the full type can hide missing keys;
 `tests/unit/marketingMessages.test.ts` finds them.
+
+The same holds for `app/(app)`:
+
+- `messages/en/createFlow.ts` is for the create flow. It is part of the
+  scripts, not of the page. Browser files there that read words without a
+  hook import it, or a single JSON, never `messages/en/index`.
+- `messages/en/app.ts` is for all other pages.
+
+`tests/unit/appMessages.test.ts` finds the missing keys of both.
 
 ## Access pattern
 

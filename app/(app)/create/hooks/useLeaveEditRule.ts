@@ -10,7 +10,7 @@ import {
 import { ruleEditHasChanges } from "../../../../lib/create/beginEditingPublishedRule";
 import { createFlowStateHasProgress } from "../../../../lib/create/draftHydrationUtils";
 import type { StoredLastPublishedRule } from "../../../../lib/create/lastPublishedRule";
-import messages from "../../../../messages/en/index";
+import messages from "../../../../messages/en/createFlow";
 import { isPlainClick } from "../../../../lib/isPlainClick";
 import type { AsyncConfirmOptions } from "../../../hooks/useAsyncConfirm";
 import { useBeforeUnloadGuard } from "../../../hooks/useBeforeUnloadGuard";
