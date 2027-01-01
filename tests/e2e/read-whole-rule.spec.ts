@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import common from "../../messages/en/common.json";
 import coreValues from "../../messages/en/create/customRule/coreValues.json";
 import finalReview from "../../messages/en/create/reviewAndComplete/finalReview.json";
+import topNav from "../../messages/en/create/topNav.json";
 import { expectRuleTop, ruleTop, stubDestructiveApis } from "./helpers";
 
 /** "Read the whole Rule": the link on Review, the page it opens and the way back. */
@@ -29,6 +30,7 @@ const DRAFT = {
   selectedDecisionApproachIds: ["lazy-consensus", "modified-consensus"],
   selectedConflictManagementIds: ["conflict-ladder", "mediation"],
 };
+const NEW_NAME = "Juniper Street Kitchen";
 const SECTIONS = [
   "Values",
   "Communication",
@@ -43,6 +45,8 @@ const WINDOWS = [
   [1280, 800],
 ] as const;
 
+const edit = (page: Page, title: string) =>
+  page.getByRole("button", { name: `Edit ${title}`, exact: true });
 const link = (page: Page) =>
   page.getByRole("link", { name: finalReview.readWholeRule, exact: true });
 const bar = (page: Page) => page.getByRole("banner");
@@ -64,6 +68,14 @@ async function openReview(page: Page, draft: object = DRAFT) {
   await page.goto("/create/final-review", { waitUntil: "networkidle" });
   await expect(link(page)).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
+}
+
+async function rename(page: Page) {
+  const dialog = page.getByRole("dialog");
+  await edit(page, DRAFT.title).click();
+  await dialog.getByRole("textbox").fill(NEW_NAME);
+  await dialog.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(dialog).toBeHidden();
 }
 
 async function read(page: Page) {
@@ -142,15 +154,9 @@ test("words changed on Review are on the page at once, also after a reload", asy
   page,
 }) => {
   await openReview(page);
+  await rename(page);
   const dialog = page.getByRole("dialog");
   const save = dialog.getByRole("button", { name: "Save", exact: true });
-  await page
-    .getByRole("button", { name: `Edit ${DRAFT.title}`, exact: true })
-    .click();
-  await dialog.getByRole("textbox").fill("Juniper Street Kitchen");
-  await save.click();
-  await expect(dialog).toBeHidden();
-
   await page.getByRole("button", { name: "Ecology", exact: true }).click();
   await dialog
     .getByRole("button", { name: coreValues.detailModal.meaningLabel })
@@ -164,7 +170,7 @@ test("words changed on Review are on the page at once, also after a reload", asy
 
   await read(page);
   const expectNewWords = async () => {
-    await expect(nameOf(page)).toHaveText("Juniper Street Kitchen");
+    await expect(nameOf(page)).toHaveText(NEW_NAME);
     await expect(
       page.getByText("We tend every bed.", { exact: true }),
     ).toBeVisible();
@@ -221,6 +227,51 @@ for (const [width, height] of [
       expect(writes).toEqual([]);
     });
   }
+}
+
+for (const [what, refuse] of [
+  [
+    "is full",
+    () => {
+      Storage.prototype.setItem = () => {
+        throw new DOMException("full", "QuotaExceededError");
+      };
+    },
+  ],
+  [
+    "is blocked",
+    () => {
+      for (const name of ["localStorage", "sessionStorage"]) {
+        Object.defineProperty(window, name, {
+          get() {
+            throw new DOMException("denied", "SecurityError");
+          },
+        });
+      }
+    },
+  ],
+] as const) {
+  test(`a change is there on the way and back while the storage ${what}`, async ({
+    page,
+  }) => {
+    const notice = page
+      .getByRole("alert")
+      .filter({ hasText: topNav.noRoomTitle });
+    await openReview(page);
+    await page.evaluate(refuse);
+    await rename(page);
+    await expect(notice).toBeVisible();
+
+    for (const goBack of [() => back(page).click(), () => page.goBack()]) {
+      await read(page);
+      await expect(nameOf(page)).toHaveText(NEW_NAME);
+      await expect(notice).toHaveCount(0);
+      await goBack();
+      await page.waitForURL(/\/create\/final-review$/);
+      await expect(edit(page, NEW_NAME)).toBeVisible();
+      await expect(notice).toBeVisible();
+    }
+  });
 }
 
 test("a visit with no draft goes to the first step", async ({ page }) => {

@@ -1579,7 +1579,8 @@ function CreateFlowLayoutContent({
     /** Missing on what stays until it is solved. */
     onClose?: () => void;
   }> = [
-    isDraftRefused && !isNoRoomClosed && hasSomethingToSave
+    // The whole Rule has none of the buttons it names. It waits on Review.
+    isDraftRefused && !isNoRoomClosed && hasSomethingToSave && !isReadRulePage
       ? {
           key: "noRoom",
           status: "danger" as const,
