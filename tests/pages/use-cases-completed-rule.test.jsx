@@ -43,14 +43,14 @@ vi.mock("../../app/contexts/AuthModalContext", async (importOriginal) => {
   };
 });
 
-vi.mock("../../lib/create/api", async (importOriginal) => {
+vi.mock("../../lib/create/loginRequests", async (importOriginal) => {
   const actual = await importOriginal();
-  return {
-    ...actual,
-    fetchAuthSession: () => mockFetchAuthSession(),
-    duplicateUseCaseTemplate: (...args) => mockDuplicateUseCaseTemplate(...args),
-  };
+  return { ...actual, fetchAuthSession: () => mockFetchAuthSession() };
 });
+
+vi.mock("../../lib/create/copyRequests", () => ({
+  duplicateUseCaseTemplate: (...args) => mockDuplicateUseCaseTemplate(...args),
+}));
 
 vi.mock("../../app/(app)/create/hooks/useCreateFlowMdUp", () => ({
   useCreateFlowMdUp: () => true,

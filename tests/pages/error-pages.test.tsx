@@ -12,8 +12,8 @@ import MarketingError from "../../app/(marketing)/error";
 import RootError from "../../app/error";
 import GlobalError from "../../app/global-error";
 
-vi.mock("../../lib/create/api", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../lib/create/api")>()),
+vi.mock("../../lib/create/loginRequests", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../lib/create/loginRequests")>()),
   fetchAuthSession: vi.fn(async () => ({ user: null })),
 }));
 
