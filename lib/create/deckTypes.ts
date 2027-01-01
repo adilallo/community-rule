@@ -1,4 +1,4 @@
-/** Deck engine types. Shape matches the 2 Nov 2026 deck package, plus version 4. */
+/** Types of `_jobs.json`, `_weights.json` and what the deck engine makes of them. */
 
 export const DECK_IDS = [
   "decisionApproaches",
@@ -11,35 +11,26 @@ export type DeckId = (typeof DECK_IDS)[number];
 export const SIZE_BANDS = [
   "oneMember",
   "twoToFive",
-  "sixToTwelve",
-  "thirteenToOneHundred",
-  "oneHundredToOneHundredK",
+  "sixToFifteen",
+  "sixteenToFifty",
+  "fiftyOneToOneHundred",
+  "oneHundredOneToFiveHundred",
+  "overFiveHundred",
 ] as const;
 export type SizeBand = (typeof SIZE_BANDS)[number];
 
-export const SMALLEST_IN_BAND: Record<SizeBand, number> = {
-  oneMember: 1,
-  twoToFive: 2,
-  sixToTwelve: 6,
-  thirteenToOneHundred: 13,
-  oneHundredToOneHundredK: 101,
-};
-
-/** Facet orgType columns. Tenant union, collective and other live on kindColumns / kindDefaults. */
-export const CATALOG_KINDS = [
+export const KINDS = [
   "workersCoop",
+  "creditUnion",
   "mutualAid",
   "nonprofit",
   "forProfit",
   "openSource",
   "dao",
+  "tenantUnion",
+  "collective",
+  "other",
 ] as const;
-export type CatalogKind = (typeof CATALOG_KINDS)[number];
-
-export const COLUMN_KINDS = ["tenantUnion", "collective"] as const;
-export type ColumnKind = (typeof COLUMN_KINDS)[number];
-
-export const KINDS = [...CATALOG_KINDS, ...COLUMN_KINDS, "other"] as const;
 export type Kind = (typeof KINDS)[number];
 
 /**
@@ -69,7 +60,8 @@ export const TRAIT_KEYS = [
 ] as const;
 export type TraitKey = (typeof TRAIT_KEYS)[number];
 
-export const ALTERNATIVE_ANSWER_KEYS = [
+/** Answers that can change which agreement is the second pick. */
+const SECOND_PICK_ANSWERS = [
   "earlyStage",
   "growthStage",
   "established",
@@ -77,7 +69,10 @@ export const ALTERNATIVE_ANSWER_KEYS = [
   "localOnly",
   "risky",
 ] as const;
-export type AlternativeAnswerKey = (typeof ALTERNATIVE_ANSWER_KEYS)[number];
+export type SecondPickAnswer = (typeof SECOND_PICK_ANSWERS)[number];
+
+/** Answers that can add a point to an agreement. */
+export type SuggestingAnswer = TraitKey | "nationalOrGlobal";
 
 export const DISPLAY_TIERS = [
   "frame",
@@ -89,21 +84,6 @@ export const DISPLAY_TIERS = [
 export type DisplayTier = (typeof DISPLAY_TIERS)[number];
 export type RankTier = Exclude<DisplayTier, "none"> | "answers";
 
-export interface CardFacets {
-  size: Record<SizeBand, boolean>;
-  orgType: Record<CatalogKind, boolean>;
-  scale: Record<Scale, boolean>;
-  maturity: Record<Stage, boolean>;
-}
-export type FacetFile = Record<string, CardFacets>;
-
-export interface CardTraits {
-  beside?: TraitKey[];
-  besideJob?: string;
-  fits?: TraitKey[];
-  opens?: TraitKey[];
-}
-
 /**
  * How a card for big decisions ends. `fallback` votes only when agreement
  * fails. `alone` votes only when no other picked card decides big matters.
@@ -114,10 +94,7 @@ export interface CardEngineEntry {
   job: string;
   priority: number;
   everyRuleHas?: boolean;
-  /** Fewest members that can run the card, counted as the layer that decides. */
-  smallestSize?: number;
   endsInVote?: EndsInVote;
-  traits?: CardTraits;
 }
 
 export interface JobDefinition {
@@ -125,50 +102,77 @@ export interface JobDefinition {
   label: string;
   displayTier: DisplayTier;
   rank?: number;
-  why: string;
 }
 
 export interface DeckEngine {
   jobs: JobDefinition[];
-  addedOrder: string[];
   cards: Record<string, CardEngineEntry>;
 }
 
-export interface AlternativeForRule {
-  answer: AlternativeAnswerKey;
-  job: string;
-  cards: string[];
-}
-
-export interface DeliberateSkip {
-  jobs: string[];
-  when: {
-    size?: SizeBand;
-    kinds?: Kind[];
-    opens?: TraitKey;
-  };
-}
-
 export interface JobsFile {
-  about: string;
-  version: string;
   displayLimit: number;
   maxAddedInSeven: number;
   tierOrder: RankTier[];
-  traitKeys: TraitKey[];
-  sizeAnswers: Record<string, SizeBand>;
-  kindColumns?: Partial<Record<Kind, string[]>>;
-  kindDefaults?: Partial<Record<Kind, Record<string, string[]>>>;
-  /** Below `minSize`, or with no size, a kind's own order does not count for these jobs. */
-  kindDefaultWhen?: Partial<
-    Record<Kind, { minSize: SizeBand; jobs: string[] }>
-  >;
-  sizeDefaults?: Partial<Record<SizeBand, Record<string, string[]>>>;
+  /** The questions of a card that settles more than one. */
   covers?: Record<string, string[]>;
-  deliberateSkips?: DeliberateSkip[];
-  alternativeFor?: AlternativeForRule[];
-  everyRuleHasReplaces?: Record<string, Partial<Record<Kind, string>>>;
   decks: Record<DeckId, DeckEngine>;
+}
+
+/**
+ * One agreement in one question. Both lists follow `sizes` and `kinds`, and
+ * null means never. The order of the agreements settles ties.
+ */
+export interface AgreementWeights {
+  id: string;
+  size: (number | null)[];
+  kind: (number | null)[];
+  sizeForKind?: Partial<Record<Kind, Partial<Record<SizeBand, number>>>>;
+  notWhere?: Scale[];
+  notStage?: Stage[];
+  /** Never, unless the group works locally or regionally. */
+  localOnly?: boolean;
+  plusOne?: SuggestingAnswer[];
+}
+
+export interface WeightsFile {
+  sizes: SizeBand[];
+  kinds: Kind[];
+  /** The agreement a question always opens with. The first row that fits wins. */
+  leads: {
+    job: string;
+    id: string;
+    kinds?: Kind[];
+    sizes?: SizeBand[];
+    answer?: TraitKey;
+  }[];
+  /** The questions a community does not see. */
+  skips: { jobs: string[]; kinds?: Kind[]; sizes?: SizeBand[] }[];
+  scores: Record<string, AgreementWeights[]>;
+  /** How far below the next best agreement an answer's second pick may be. */
+  secondWithin: number;
+  secondPicks: {
+    answer: SecondPickAnswer;
+    job: string;
+    ids: string[];
+    notWhenLeads?: string;
+  }[];
+  added: {
+    id: string;
+    job: string;
+    answer?: TraitKey;
+    kinds?: Kind[];
+    notKinds?: Kind[];
+    sizes?: SizeBand[];
+  }[];
+  reasonsAgainst: Record<
+    string,
+    {
+      says: ReasonAgainst[];
+      notWhenAlso?: Kind[];
+      notWhenAnswer?: TraitKey[];
+      onlyWhere?: Scale[];
+    }
+  >;
 }
 
 export interface GroupAnswers {
@@ -180,20 +184,15 @@ export interface GroupAnswers {
   traits?: Partial<Record<TraitKey, boolean>>;
 }
 
-export type MatchedFacet = "size" | "kind" | "scale" | "stage";
+export type MatchedFacet = "kind" | "size";
 
 export type RecommendationReason =
-  | { kind: "fit"; matched: MatchedFacet[]; answer?: TraitKey }
-  | { kind: "opened"; matched: MatchedFacet[]; answer: TraitKey }
+  | { kind: "fit"; matched: MatchedFacet[]; otherKind?: Kind }
+  | { kind: "opened"; answer: SuggestingAnswer }
   | { kind: "added"; answer: TraitKey };
 
-export type DecidedBy =
-  | "only"
-  | "score"
-  | "sizeDefault"
-  | "kindDefault"
-  | "otherKinds"
-  | "rowOrder";
+/** Which of an agreement's sentences says why it does not suit the group. */
+export type ReasonAgainst = "kind" | "small" | "large";
 
 export interface RecommendedCard {
   id: string;
@@ -203,9 +202,7 @@ export interface RecommendedCard {
   tag: "recommended" | "everyRuleHas";
   reason: RecommendationReason;
   alternative?: string;
-  alternativeAnswer?: AlternativeAnswerKey;
-  score?: number;
-  decidedBy?: DecidedBy;
+  alternativeAnswer?: SecondPickAnswer | SuggestingAnswer;
 }
 
 export interface DeckRecommendation {
@@ -215,4 +212,5 @@ export interface DeckRecommendation {
   shown: RecommendedCard[];
   waiting: RecommendedCard[];
   seeAll: string[];
+  against: Record<string, ReasonAgainst>;
 }

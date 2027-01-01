@@ -1,0 +1,1122 @@
+{
+  "sizes": [
+    "oneMember",
+    "twoToFive",
+    "sixToFifteen",
+    "sixteenToFifty",
+    "fiftyOneToOneHundred",
+    "oneHundredOneToFiveHundred",
+    "overFiveHundred"
+  ],
+  "kinds": [
+    "mutualAid",
+    "workersCoop",
+    "creditUnion",
+    "nonprofit",
+    "tenantUnion",
+    "collective",
+    "openSource",
+    "dao",
+    "forProfit",
+    "other"
+  ],
+  "leads": [
+    {
+      "job": "everyday",
+      "id": "when-to-ask-the-group"
+    },
+    {
+      "job": "rule-change",
+      "id": "changing-this-rule"
+    },
+    {
+      "job": "emergency",
+      "id": "emergency-decisions"
+    },
+    {
+      "job": "money",
+      "id": "shared-money"
+    },
+    {
+      "job": "spending",
+      "id": "annual-budget",
+      "kinds": ["forProfit"],
+      "sizes": [
+        "sixteenToFifty",
+        "fiftyOneToOneHundred",
+        "oneHundredOneToFiveHundred",
+        "overFiveHundred"
+      ]
+    },
+    {
+      "job": "spending",
+      "id": "annual-budget",
+      "sizes": [
+        "fiftyOneToOneHundred",
+        "oneHundredOneToFiveHundred",
+        "overFiveHundred"
+      ]
+    },
+    {
+      "job": "spending",
+      "id": "spending-limits"
+    },
+    {
+      "job": "roles",
+      "id": "elected-board-of-directors",
+      "kinds": ["nonprofit", "workersCoop", "creditUnion", "tenantUnion"],
+      "sizes": [
+        "sixteenToFifty",
+        "fiftyOneToOneHundred",
+        "oneHundredOneToFiveHundred",
+        "overFiveHundred"
+      ]
+    },
+    {
+      "job": "joining",
+      "id": "worker-owner-candidacy",
+      "kinds": ["workersCoop"]
+    },
+    {
+      "job": "removal",
+      "id": "ending-a-membership"
+    },
+    {
+      "job": "ladder",
+      "id": "conflict-ladder"
+    },
+    {
+      "job": "safety",
+      "id": "precautionary-suspension"
+    },
+    {
+      "job": "repair-and-removal",
+      "id": "graduated-responses"
+    },
+    {
+      "job": "legal",
+      "id": "legal-action"
+    },
+    {
+      "job": "police",
+      "id": "police-and-immigration-visits"
+    },
+    {
+      "job": "prevention",
+      "id": "regular-debriefs"
+    },
+    {
+      "job": "records",
+      "id": "github-gitlab",
+      "kinds": ["openSource"]
+    },
+    {
+      "job": "records",
+      "id": "shared-records"
+    },
+    {
+      "job": "people",
+      "id": "records-about-people",
+      "kinds": [
+        "mutualAid",
+        "workersCoop",
+        "nonprofit",
+        "tenantUnion",
+        "collective",
+        "creditUnion"
+      ]
+    },
+    {
+      "job": "people",
+      "id": "records-about-people",
+      "answer": "records"
+    },
+    {
+      "job": "conduct",
+      "id": "code-of-conduct"
+    },
+    {
+      "job": "access",
+      "id": "accounts-and-keys"
+    }
+  ],
+  "skips": [
+    {
+      "jobs": [
+        "emergency",
+        "spending",
+        "roles",
+        "legal",
+        "police",
+        "chat",
+        "reach-everyone",
+        "meetings",
+        "choosing"
+      ],
+      "sizes": ["oneMember"]
+    },
+    {
+      "jobs": ["levels"],
+      "kinds": ["dao"],
+      "sizes": [
+        "twoToFive",
+        "sixToFifteen",
+        "sixteenToFifty",
+        "fiftyOneToOneHundred",
+        "oneHundredOneToFiveHundred",
+        "overFiveHundred"
+      ]
+    },
+    {
+      "jobs": ["police"],
+      "kinds": ["openSource", "dao"]
+    }
+  ],
+  "scores": {
+    "everyday": [
+      {
+        "id": "lazy-consensus",
+        "size": [null, 0, 1, 1, 1, 1, 1],
+        "kind": [2, 2, 1, 1, 1, 2, 3, 2, 1, 2]
+      },
+      {
+        "id": "advice-process",
+        "size": [null, -1, 1, 1, 0, 0, 0],
+        "kind": [1, 2, 1, 2, 0, 2, 1, 0, 2, 1]
+      },
+      {
+        "id": "do-ocracy",
+        "size": [0, 0, 0, 0, -1, -1, -1],
+        "kind": [2, 0, -2, -1, 0, 2, 3, 1, -1, 1]
+      },
+      {
+        "id": "token-votes-for-everyday-decisions",
+        "size": [null, 0, 0, 0, 0, 0, 0],
+        "kind": [null, null, null, null, null, null, null, 1, null, null]
+      }
+    ],
+    "big": [
+      {
+        "id": "lazy-consensus",
+        "size": [null, 0, 1, 1, null, null, null],
+        "kind": [1, 1, 0, 0, 1, 1, 3, 0, 0, 0]
+      },
+      {
+        "id": "modified-consensus",
+        "size": [null, 1, 2, 1, -1, null, null],
+        "kind": [2, 2, 1, 2, 1, 2, 0, -1, 0, 1],
+        "notWhere": ["global"]
+      },
+      {
+        "id": "general-meeting",
+        "size": [null, null, null, 1, 2, 2, 1],
+        "kind": [2, 3, 3, 3, 3, 1, -1, -1, -2, 1]
+      },
+      {
+        "id": "consensus-decision-making",
+        "size": [null, 3, 1, -3, null, null, null],
+        "kind": [3, 1, 1, 1, 0, 3, -1, -1, -2, 0],
+        "sizeForKind": {
+          "workersCoop": {
+            "twoToFive": 1
+          },
+          "creditUnion": {
+            "twoToFive": 1
+          }
+        },
+        "notWhere": ["global"]
+      },
+      {
+        "id": "consent-sociocracy",
+        "size": [null, 0, 1, 1, 0, null, null],
+        "kind": [0, 1, 0, 1, 0, 0, 0, -1, 1, 0]
+      },
+      {
+        "id": "majority-rule",
+        "size": [null, null, 0, 1, 2, 2, 3],
+        "kind": [0, 2, 3, 1, 2, -1, 1, -1, -3, 0]
+      },
+      {
+        "id": "supermajority-rule",
+        "size": [null, null, 0, 1, 1, 1, 1],
+        "kind": [0, 2, 2, 0, 1, 0, 0, 0, -1, 0]
+      },
+      {
+        "id": "consensus-seeking-with-delegates",
+        "size": [null, null, null, null, -1, 0, 2],
+        "kind": [3, 0, 0, 1, 1, 2, 0, -1, -3, 0],
+        "plusOne": ["network"]
+      },
+      {
+        "id": "hierarchical-decision-making",
+        "size": [null, 1, 1, 1, 1, 1, 1],
+        "kind": [null, null, null, null, null, null, null, null, 3, null]
+      },
+      {
+        "id": "token-votes-for-big-decisions",
+        "size": [null, -1, 0, 0, 0, 0, 0],
+        "kind": [null, null, null, null, null, null, null, 2, null, null]
+      },
+      {
+        "id": "one-person-decides",
+        "size": [3, null, null, null, null, null, null],
+        "kind": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      }
+    ],
+    "rule-change": [
+      {
+        "id": "petition-and-referendum",
+        "size": [null, null, -2, 0, 1, 2, 2],
+        "kind": [0, 1, 2, 1, 2, 0, 0, 1, -2, 1],
+        "notStage": ["earlyStage"]
+      },
+      {
+        "id": "closing-the-group",
+        "size": [null, 0, 0, 0, 0, 0, 0],
+        "kind": [1, 1, 1, 1, 1, 1, 0, 0, -1, 1]
+      }
+    ],
+    "money": [
+      {
+        "id": "annual-budget",
+        "size": [null, -2, -1, 0, 1, 2, 2],
+        "kind": [0, 2, 3, 3, 2, 1, 1, 2, 2, 1]
+      },
+      {
+        "id": "decide-by-formula",
+        "size": [null, 0, 0, 0, 0, 0, 0],
+        "kind": [0, 2, 1, 0, 0, 0, 0, 1, 1, 0]
+      },
+      {
+        "id": "participatory-budgeting",
+        "size": [null, null, null, -1, 1, 2, 2],
+        "kind": [1, 1, 1, 1, 1, 0, 0, 2, 0, 0],
+        "notStage": ["earlyStage"]
+      }
+    ],
+    "spending": [
+      {
+        "id": "two-person-sign-off",
+        "size": [null, 0, 1, 1, 1, 1, 1],
+        "kind": [2, 2, 2, 2, 2, 2, 2, 2, 1, 2]
+      }
+    ],
+    "roles": [
+      {
+        "id": "delegated-decision-making",
+        "size": [null, null, 2, 2, 2, 2, 2],
+        "kind": [2, 2, 2, 2, 2, 1, 2, 2, 2, 2]
+      },
+      {
+        "id": "elected-board-of-directors",
+        "size": [null, null, null, 1, 2, 3, 3],
+        "kind": [-1, 3, 3, 3, 3, -1, 0, -1, -3, 0],
+        "sizeForKind": {
+          "tenantUnion": {
+            "sixToFifteen": 0
+          },
+          "creditUnion": {
+            "twoToFive": -1,
+            "sixToFifteen": 0
+          },
+          "workersCoop": {
+            "twoToFive": -1,
+            "sixToFifteen": 0
+          },
+          "nonprofit": {
+            "twoToFive": -1,
+            "sixToFifteen": 0
+          }
+        },
+        "notStage": ["earlyStage"]
+      },
+      {
+        "id": "rotating-roles",
+        "size": [null, 2, 2, 1, -1, null, null],
+        "kind": [2, 2, -2, 0, -1, 3, 0, -1, -2, 0]
+      },
+      {
+        "id": "follow-through",
+        "size": [null, 3, 1, 1, 0, 0, 0],
+        "kind": [1, 1, 1, 1, 1, 0, 1, 1, 1, 1]
+      },
+      {
+        "id": "coordinating-committee",
+        "size": [null, null, null, 1, 2, 2, 2],
+        "kind": [1, 0, 0, 1, 0, 1, 1, 1, -1, 0],
+        "notStage": ["earlyStage"]
+      }
+    ],
+    "joining": [
+      {
+        "id": "common-bond",
+        "size": [0, 0, 0, 0, 0, 0, 0],
+        "kind": [1, -1, 3, 0, 3, 0, -2, -2, -3, 0]
+      },
+      {
+        "id": "worker-owner-candidacy",
+        "size": [0, 0, 0, 0, 0, 0, 0],
+        "kind": [null, 3, null, null, null, null, null, null, null, null]
+      },
+      {
+        "id": "open-admission",
+        "size": [-1, -1, 0, 0, 0, 0, 0],
+        "kind": [2, -3, -1, 2, 1, -1, 1, -1, -3, 1]
+      },
+      {
+        "id": "member-share-or-dues",
+        "size": [0, 0, 0, 0, 0, 0, 0],
+        "kind": [-1, 3, 3, 0, 2, 0, -2, 0, -2, 0]
+      },
+      {
+        "id": "members-approve-new-members",
+        "size": [null, 1, 1, 0, -3, null, null],
+        "kind": [0, 2, -2, 0, 0, 3, 1, 0, 0, 1]
+      },
+      {
+        "id": "join-by-contributing",
+        "size": [0, 0, 0, 0, 0, 0, 0],
+        "kind": [1, 0, -2, 0, 0, 1, 3, 1, -2, 1],
+        "sizeForKind": {
+          "collective": {
+            "fiftyOneToOneHundred": 2,
+            "oneHundredOneToFiveHundred": 2,
+            "overFiveHundred": 2
+          }
+        }
+      },
+      {
+        "id": "application-and-review",
+        "size": [null, 0, 0, 0, 0, 0, 0],
+        "kind": [-2, 0, 1, 0, -1, 0, -1, 0, 3, 0]
+      },
+      {
+        "id": "membership-by-token",
+        "size": [0, 0, 0, 0, 0, 0, 0],
+        "kind": [null, null, null, null, null, null, null, 2, null, null]
+      },
+      {
+        "id": "membership-agreement",
+        "size": [0, 0, 0, 0, 0, 0, 0],
+        "kind": [1, 0, 0, 1, 1, 2, 0, 1, 1, 1]
+      },
+      {
+        "id": "vouching",
+        "size": [null, 0, 0, 0, -1, -2, -2],
+        "kind": [1, 0, -2, 0, 0, 1, 0, 0, -1, 0],
+        "notWhere": ["national", "global"]
+      },
+      {
+        "id": "one-person-one-account",
+        "size": [null, null, null, 0, 1, 1, 1],
+        "kind": [-1, -1, -1, -1, -1, -1, 1, 1, -2, 0],
+        "notWhere": ["local"]
+      },
+      {
+        "id": "lottery-for-limited-places",
+        "size": [null, null, null, 0, 0, 0, 0],
+        "kind": [0, -1, -1, 0, 1, 0, -1, -1, -2, 0],
+        "notStage": ["earlyStage"]
+      }
+    ],
+    "levels": [
+      {
+        "id": "equal-membership",
+        "size": [null, 0, 0, 0, 0, 0, 0],
+        "kind": [1, 3, 3, 0, 2, 3, 0, 0, -2, 1]
+      },
+      {
+        "id": "volunteers-and-core-members",
+        "size": [null, -2, 0, 1, 1, 1, 1],
+        "kind": [2, -1, 0, 2, -1, 0, -1, 0, -3, 0],
+        "notStage": ["earlyStage"],
+        "plusOne": ["nonvoters"]
+      },
+      {
+        "id": "contributors-and-maintainers",
+        "size": [null, -1, 0, 0, 0, 0, 0],
+        "kind": [null, null, null, null, null, null, 3, null, null, null],
+        "plusOne": ["nonvoters"]
+      },
+      {
+        "id": "owners-and-staff",
+        "size": [0, 0, 0, 0, 0, 0, 0],
+        "kind": [null, 0, null, null, null, null, null, null, 3, null],
+        "plusOne": ["nonvoters", "employer"]
+      },
+      {
+        "id": "requirements-for-some-roles",
+        "size": [null, -1, -1, -1, -1, -1, -1],
+        "kind": [1, 0, 1, 1, 1, 1, 0, 0, 1, 0],
+        "plusOne": ["risky"]
+      },
+      {
+        "id": "trial-period",
+        "size": [null, 1, 1, 0, 0, 0, 0],
+        "kind": [0, -1, -1, 1, 0, 1, 0, 0, 0, 0]
+      },
+      {
+        "id": "paid-staff",
+        "size": [null, null, -1, 0, 0, 0, 0],
+        "kind": [-1, 0, 1, 1, 0, -1, -1, 0, -1, 0],
+        "notStage": ["earlyStage"],
+        "plusOne": ["nonvoters", "employer"]
+      },
+      {
+        "id": "member-classes",
+        "size": [null, null, null, 0, 1, 1, 1],
+        "kind": [-2, 1, 2, 0, 0, -2, -1, 0, -1, 0],
+        "notStage": ["earlyStage"]
+      },
+      {
+        "id": "starting-with-one-person",
+        "size": [3, null, null, null, null, null, null],
+        "kind": [0, 0, 0, 0, 0, 0, 0, 0, -3, 0]
+      }
+    ],
+    "onboarding": [
+      {
+        "id": "orientation",
+        "size": [null, 0, 0, 1, 1, 1, 1],
+        "kind": [0, 1, 2, 2, 1, 1, 2, 2, 2, 1]
+      },
+      {
+        "id": "companions",
+        "size": [1, 1, 1, -1, -1, -1, -1],
+        "kind": [2, 2, 0, 1, 2, 2, 1, 0, 0, 1]
+      },
+      {
+        "id": "joining-in-crews",
+        "size": [null, null, -1, 1, 1, 1, 1],
+        "kind": [2, 2, 0, 0, 2, 0, -1, -1, 0, 0]
+      }
+    ],
+    "staying-and-leaving": [
+      {
+        "id": "rest-and-workload-limits",
+        "size": [2, 2, 1, 0, 0, 0, 0],
+        "kind": [1, 1, 0, 1, 1, 1, 1, 0, 1, 1]
+      },
+      {
+        "id": "leave-and-return",
+        "size": [null, 0, 1, 1, 1, 1, 1],
+        "kind": [2, 0, 0, 2, 2, 2, 1, 1, 0, 2]
+      },
+      {
+        "id": "leaving-the-group",
+        "size": [null, -1, 1, 1, 1, 1, 1],
+        "kind": [1, 3, 3, 1, 1, 1, 0, 1, 0, 1]
+      },
+      {
+        "id": "handing-over-roles",
+        "size": [null, -2, 1, 1, 1, 1, 1],
+        "kind": [1, 1, 1, 1, 1, 1, 3, 3, 2, 1]
+      },
+      {
+        "id": "roster-upkeep",
+        "size": [null, -1, 0, 1, 1, 1, 0],
+        "kind": [1, -1, -1, 1, 2, 1, 0, 0, -1, 0]
+      }
+    ],
+    "safety": [
+      {
+        "id": "safety-lead",
+        "size": [null, 0, 0, 0, 0, 0, 1],
+        "kind": [2, 0, 0, 1, 1, 1, -1, -1, 0, 1]
+      }
+    ],
+    "formal": [
+      {
+        "id": "mediation",
+        "size": [1, 1, 0, -1, -2, -2, -2],
+        "kind": [2, 2, 2, 2, 2, 2, 1, 1, 1, 2]
+      },
+      {
+        "id": "conflict-working-group",
+        "size": [null, null, 2, 1, 1, 0, 0],
+        "kind": [2, 1, 1, 1, 1, 1, 0, 0, 0, 1]
+      },
+      {
+        "id": "hearing-panel",
+        "size": [null, null, -2, -2, 1, 2, 2],
+        "kind": [1, 2, 2, 1, 1, 1, 0, 0, 0, 0]
+      },
+      {
+        "id": "code-of-conduct-team",
+        "size": [null, null, 0, 0, 1, 1, 1],
+        "kind": [0, 0, 0, 0, 0, 0, 3, 2, 0, 0]
+      },
+      {
+        "id": "managerial-decision",
+        "size": [null, 0, 0, 0, 0, 0, 0],
+        "kind": [-3, -1, 0, 0, -2, -3, -1, -2, 2, -1],
+        "plusOne": ["employer"]
+      }
+    ],
+    "repair-and-removal": [
+      {
+        "id": "restorative-practices",
+        "size": [null, 0, 0, 0, 0, 0, 0],
+        "kind": [2, 1, -1, 1, 1, 2, 0, -1, 0, 1]
+      },
+      {
+        "id": "accountability-process",
+        "size": [null, 0, 0, 0, 0, 0, 0],
+        "kind": [1, 0, -1, 0, 0, 1, -1, -1, -1, 0]
+      }
+    ],
+    "other": [
+      {
+        "id": "harassment-and-discrimination-complaints",
+        "size": [0, 0, 0, 1, 1, 1, 1],
+        "kind": [0, 2, 3, 3, 0, 0, 0, 0, 3, 1],
+        "plusOne": ["employer"]
+      },
+      {
+        "id": "outside-help",
+        "size": [0, 0, 0, 0, 0, 0, 0],
+        "kind": [3, 1, 1, 1, 2, 2, 2, 2, 1, 2]
+      },
+      {
+        "id": "whistleblower-protection",
+        "size": [null, -2, -1, 0, 0, 0, 0],
+        "kind": [0, 2, 3, 3, 1, 0, 1, 1, 2, 0]
+      }
+    ],
+    "legal": [
+      {
+        "id": "disputes-with-partners",
+        "size": [0, 0, 0, 0, 1, 1, 1],
+        "kind": [0, 1, 2, 2, 1, 0, 0, 0, 2, 1]
+      },
+      {
+        "id": "non-binding-arbitration",
+        "size": [null, 0, 0, 0, 0, 0, 0],
+        "kind": [0, 2, 1, 0, 1, 0, 1, 1, 1, 0]
+      },
+      {
+        "id": "binding-arbitration",
+        "size": [null, 0, 0, 0, 0, 0, 0],
+        "kind": [-2, -2, -2, -2, -2, -2, -2, -2, -1, -2]
+      }
+    ],
+    "police": [
+      {
+        "id": "legal-support-for-members",
+        "size": [null, 0, 0, 0, 0, 0, 0],
+        "kind": [3, 0, -1, 1, 2, 2, 0, 0, -1, 1],
+        "notWhere": ["global"]
+      }
+    ],
+    "prevention": [
+      {
+        "id": "conflict-workshops",
+        "size": [null, 0, 0, 1, 1, 1, 0],
+        "kind": [1, 1, 0, 1, 1, 1, 0, 0, 0, 1]
+      },
+      {
+        "id": "circle-processes",
+        "size": [null, 0, 0, 0, -1, null, null],
+        "kind": [1, 0, -1, 0, 0, 2, -1, -1, -1, 0],
+        "notWhere": ["global"]
+      }
+    ],
+    "chat": [
+      {
+        "id": "signal",
+        "size": [null, 0, 0, 0, 0, 0, -1],
+        "kind": [3, 2, 0, 1, 2, 2, 0, 0, 0, 2]
+      },
+      {
+        "id": "slack",
+        "size": [null, 0, 0, 0, 0, 0, -1],
+        "kind": [-1, 1, 2, 2, -1, 0, 0, -1, 3, 1],
+        "sizeForKind": {
+          "creditUnion": {
+            "oneHundredOneToFiveHundred": -2,
+            "overFiveHundred": -2
+          }
+        }
+      },
+      {
+        "id": "matrix-element",
+        "size": [null, 0, 0, 0, 0, 0, 0],
+        "kind": [0, 0, 0, 0, 0, 0, 3, 1, 0, 0]
+      },
+      {
+        "id": "discord",
+        "size": [null, -1, 0, 0, 0, 0, 0],
+        "kind": [-1, -1, -1, -1, -1, 0, 1, 3, -1, 0]
+      },
+      {
+        "id": "whatsapp",
+        "size": [null, 0, 0, 0, 0, 0, -1],
+        "kind": [1, 1, 0, 0, 2, 1, -1, -1, 0, 0]
+      },
+      {
+        "id": "zulip",
+        "size": [null, -1, 0, 0, 0, 0, 0],
+        "kind": [0, 0, 0, 0, 0, 0, 2, 0, 0, 0]
+      },
+      {
+        "id": "telegram",
+        "size": [null, 0, 0, 0, 0, 0, 0],
+        "kind": [-1, -1, -1, -1, -1, -1, -1, 1, -1, -1]
+      },
+      {
+        "id": "chat-channels",
+        "size": [null, null, 0, 1, 1, 1, 1],
+        "kind": [1, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      },
+      {
+        "id": "field-communication",
+        "size": [null, 0, 0, 0, 0, 0, 0],
+        "kind": [1, 0, 0, 0, 0, 0, -1, -1, 0, 0]
+      }
+    ],
+    "reach-everyone": [
+      {
+        "id": "phone-and-text-tree",
+        "size": [null, null, 1, 1, 1, 0, -1],
+        "kind": [2, 0, 0, 1, 2, 1, -2, -3, -1, 1],
+        "notWhere": ["national", "global"]
+      },
+      {
+        "id": "announcements-channel",
+        "size": [null, 0, 0, 0, 0, 0, 0],
+        "kind": [3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+      },
+      {
+        "id": "email-distribution-list",
+        "size": [0, 0, 0, 0, 1, 1, 1],
+        "kind": [1, 1, 3, 2, 1, 1, 1, 0, 2, 1]
+      }
+    ],
+    "access": [
+      {
+        "id": "password-manager",
+        "size": [null, 0, 0, 0, 0, 0, 0],
+        "kind": [2, 2, 2, 2, 2, 2, 2, 2, 2, 2]
+      },
+      {
+        "id": "security-plan",
+        "size": [null, 0, 0, 0, 0, 0, 0],
+        "kind": [1, 0, 0, 0, 1, 1, 0, 2, 0, 0]
+      }
+    ],
+    "meetings": [
+      {
+        "id": "in-person-meetings",
+        "size": [null, 0, 0, 0, 0, -2, -3],
+        "kind": [2, 2, 2, 2, 3, 2, -1, -2, 2, 2],
+        "notWhere": ["national", "global"],
+        "localOnly": true
+      },
+      {
+        "id": "how-we-run-meetings",
+        "size": [null, 0, 0, 0, 0, 0, 0],
+        "kind": [3, 3, 3, 3, 2, 3, 1, 1, 3, 3]
+      },
+      {
+        "id": "discourse-forum",
+        "size": [null, -2, -1, 0, 1, 1, 1],
+        "kind": [0, 0, 0, 0, 0, 0, 2, 2, 0, 0],
+        "sizeForKind": {
+          "openSource": {
+            "sixToFifteen": -2
+          }
+        }
+      },
+      {
+        "id": "video-meetings",
+        "size": [null, 0, 0, 0, 0, 0, 0],
+        "kind": [0, 0, 0, 0, 0, 0, 1, 2, 0, 0],
+        "plusOne": ["nationalOrGlobal"]
+      },
+      {
+        "id": "deciding-in-threads",
+        "size": [null, 0, 0, 0, -1, -1, -1],
+        "kind": [1, 1, 0, 0, 0, 1, 1, 0, 0, 0]
+      },
+      {
+        "id": "loomio",
+        "size": [null, null, 0, 1, 1, 1, 1],
+        "kind": [0, 1, 1, 1, 1, 1, 0, 0, 0, 0]
+      }
+    ],
+    "choosing": [
+      {
+        "id": "approval-voting",
+        "size": [null, 1, 1, 1, 1, 0, -1],
+        "kind": [2, 1, 1, 1, 1, 2, 2, 1, 1, 1]
+      },
+      {
+        "id": "ranked-choice-voting",
+        "size": [null, null, null, 1, 2, 2, 2],
+        "kind": [0, 2, 3, 2, 2, 0, 1, 0, 0, 1],
+        "notStage": ["earlyStage"]
+      },
+      {
+        "id": "score-voting",
+        "size": [null, null, 0, 1, 1, 1, 1],
+        "kind": [0, 1, 0, 0, 0, 0, 1, 0, 1, 0],
+        "notStage": ["earlyStage"]
+      }
+    ]
+  },
+  "secondWithin": 1,
+  "secondPicks": [
+    {
+      "answer": "earlyStage",
+      "job": "roles",
+      "ids": ["rotating-roles", "follow-through"],
+      "notWhenLeads": "elected-board-of-directors"
+    },
+    {
+      "answer": "earlyStage",
+      "job": "joining",
+      "ids": ["open-admission", "membership-agreement"]
+    },
+    {
+      "answer": "earlyStage",
+      "job": "formal",
+      "ids": ["mediation"]
+    },
+    {
+      "answer": "growthStage",
+      "job": "onboarding",
+      "ids": ["joining-in-crews", "orientation"]
+    },
+    {
+      "answer": "growthStage",
+      "job": "joining",
+      "ids": ["members-approve-new-members"]
+    },
+    {
+      "answer": "growthStage",
+      "job": "levels",
+      "ids": ["trial-period", "requirements-for-some-roles"]
+    },
+    {
+      "answer": "established",
+      "job": "staying-and-leaving",
+      "ids": ["handing-over-roles"]
+    },
+    {
+      "answer": "established",
+      "job": "money",
+      "ids": ["annual-budget"]
+    },
+    {
+      "answer": "nationalOrGlobal",
+      "job": "meetings",
+      "ids": ["video-meetings"]
+    },
+    {
+      "answer": "nationalOrGlobal",
+      "job": "chat",
+      "ids": ["matrix-element"]
+    },
+    {
+      "answer": "localOnly",
+      "job": "meetings",
+      "ids": ["in-person-meetings"]
+    },
+    {
+      "answer": "localOnly",
+      "job": "reach-everyone",
+      "ids": ["phone-and-text-tree"]
+    },
+    {
+      "answer": "risky",
+      "job": "access",
+      "ids": ["security-plan"]
+    },
+    {
+      "answer": "earlyStage",
+      "job": "money",
+      "ids": ["annual-budget"]
+    },
+    {
+      "answer": "growthStage",
+      "job": "money",
+      "ids": ["annual-budget"]
+    }
+  ],
+  "added": [
+    {
+      "id": "on-site-lead",
+      "job": "emergency",
+      "answer": "risky",
+      "sizes": [
+        "twoToFive",
+        "sixToFifteen",
+        "sixteenToFifty",
+        "fiftyOneToOneHundred",
+        "oneHundredOneToFiveHundred",
+        "overFiveHundred"
+      ]
+    },
+    {
+      "id": "how-we-are-covered",
+      "job": "money",
+      "answer": "sponsor",
+      "sizes": [
+        "twoToFive",
+        "sixToFifteen",
+        "sixteenToFifty",
+        "fiftyOneToOneHundred",
+        "oneHundredOneToFiveHundred",
+        "overFiveHundred"
+      ]
+    },
+    {
+      "id": "pay-and-hiring",
+      "job": "roles",
+      "answer": "employer",
+      "sizes": [
+        "twoToFive",
+        "sixToFifteen",
+        "sixteenToFifty",
+        "fiftyOneToOneHundred",
+        "oneHundredOneToFiveHundred",
+        "overFiveHundred"
+      ]
+    },
+    {
+      "id": "a-voice-for-people-without-a-vote",
+      "job": "levels",
+      "answer": "nonvoters",
+      "sizes": [
+        "twoToFive",
+        "sixToFifteen",
+        "sixteenToFifty",
+        "fiftyOneToOneHundred",
+        "oneHundredOneToFiveHundred",
+        "overFiveHundred"
+      ]
+    },
+    {
+      "id": "member-groups",
+      "job": "levels",
+      "answer": "network",
+      "sizes": [
+        "twoToFive",
+        "sixToFifteen",
+        "sixteenToFifty",
+        "fiftyOneToOneHundred",
+        "oneHundredOneToFiveHundred",
+        "overFiveHundred"
+      ]
+    },
+    {
+      "id": "a-voice-for-people-without-a-vote",
+      "job": "levels",
+      "kinds": ["forProfit"],
+      "sizes": [
+        "twoToFive",
+        "sixToFifteen",
+        "sixteenToFifty",
+        "fiftyOneToOneHundred",
+        "oneHundredOneToFiveHundred",
+        "overFiveHundred"
+      ]
+    },
+    {
+      "id": "petition-and-referendum",
+      "job": "big",
+      "notKinds": ["forProfit"],
+      "sizes": ["overFiveHundred"]
+    },
+    {
+      "id": "outside-help",
+      "job": "other",
+      "kinds": ["workersCoop", "creditUnion", "nonprofit", "forProfit"],
+      "sizes": [
+        "twoToFive",
+        "sixToFifteen",
+        "sixteenToFifty",
+        "fiftyOneToOneHundred",
+        "oneHundredOneToFiveHundred",
+        "overFiveHundred"
+      ]
+    }
+  ],
+  "reasonsAgainst": {
+    "do-ocracy": {
+      "says": ["kind"]
+    },
+    "token-votes-for-everyday-decisions": {
+      "says": ["kind"],
+      "notWhenAlso": ["dao"]
+    },
+    "lazy-consensus": {
+      "says": ["large"]
+    },
+    "modified-consensus": {
+      "says": ["large"]
+    },
+    "general-meeting": {
+      "says": ["small"]
+    },
+    "consensus-decision-making": {
+      "says": ["large"]
+    },
+    "consent-sociocracy": {
+      "says": ["large"]
+    },
+    "majority-rule": {
+      "says": ["kind", "small"],
+      "notWhenAlso": ["workersCoop", "creditUnion"]
+    },
+    "supermajority-rule": {
+      "says": ["small"]
+    },
+    "consensus-seeking-with-delegates": {
+      "says": ["kind", "small"],
+      "notWhenAnswer": ["network"]
+    },
+    "hierarchical-decision-making": {
+      "says": ["kind"],
+      "notWhenAlso": ["forProfit"]
+    },
+    "token-votes-for-big-decisions": {
+      "says": ["kind"],
+      "notWhenAlso": ["dao"]
+    },
+    "one-person-decides": {
+      "says": ["large"]
+    },
+    "petition-and-referendum": {
+      "says": ["kind", "small"],
+      "notWhenAlso": ["workersCoop", "creditUnion"]
+    },
+    "annual-budget": {
+      "says": ["small"]
+    },
+    "participatory-budgeting": {
+      "says": ["small"]
+    },
+    "delegated-decision-making": {
+      "says": ["small"]
+    },
+    "elected-board-of-directors": {
+      "says": ["kind", "small"],
+      "notWhenAlso": ["workersCoop", "creditUnion"]
+    },
+    "rotating-roles": {
+      "says": ["kind", "large"]
+    },
+    "coordinating-committee": {
+      "says": ["small"]
+    },
+    "common-bond": {
+      "says": ["kind"],
+      "notWhenAlso": ["creditUnion", "tenantUnion"]
+    },
+    "worker-owner-candidacy": {
+      "says": ["kind"],
+      "notWhenAlso": ["workersCoop"]
+    },
+    "open-admission": {
+      "says": ["kind"]
+    },
+    "member-share-or-dues": {
+      "says": ["kind"]
+    },
+    "members-approve-new-members": {
+      "says": ["kind", "large"]
+    },
+    "join-by-contributing": {
+      "says": ["kind"]
+    },
+    "application-and-review": {
+      "says": ["kind"]
+    },
+    "membership-by-token": {
+      "says": ["kind"],
+      "notWhenAlso": ["dao"]
+    },
+    "vouching": {
+      "says": ["kind", "large"]
+    },
+    "one-person-one-account": {
+      "says": ["kind", "small"]
+    },
+    "lottery-for-limited-places": {
+      "says": ["kind", "small"]
+    },
+    "equal-membership": {
+      "says": ["kind"],
+      "notWhenAlso": ["workersCoop", "creditUnion"]
+    },
+    "volunteers-and-core-members": {
+      "says": ["kind", "small"]
+    },
+    "contributors-and-maintainers": {
+      "says": ["kind"],
+      "notWhenAlso": ["openSource"]
+    },
+    "owners-and-staff": {
+      "says": ["kind"],
+      "notWhenAlso": ["forProfit"]
+    },
+    "paid-staff": {
+      "says": ["small"]
+    },
+    "member-classes": {
+      "says": ["kind", "small"]
+    },
+    "starting-with-one-person": {
+      "says": ["large"]
+    },
+    "joining-in-crews": {
+      "says": ["small"]
+    },
+    "conflict-working-group": {
+      "says": ["small"]
+    },
+    "hearing-panel": {
+      "says": ["small"]
+    },
+    "code-of-conduct-team": {
+      "says": ["small"]
+    },
+    "managerial-decision": {
+      "says": ["kind"],
+      "notWhenAlso": ["forProfit"]
+    },
+    "whistleblower-protection": {
+      "says": ["small"]
+    },
+    "binding-arbitration": {
+      "says": ["kind"]
+    },
+    "circle-processes": {
+      "says": ["large"]
+    },
+    "chat-channels": {
+      "says": ["small"]
+    },
+    "phone-and-text-tree": {
+      "says": ["kind", "small"],
+      "onlyWhere": ["national", "global"]
+    },
+    "in-person-meetings": {
+      "says": ["kind", "large"],
+      "onlyWhere": ["national", "global"]
+    },
+    "discourse-forum": {
+      "says": ["small"]
+    },
+    "loomio": {
+      "says": ["small"]
+    },
+    "ranked-choice-voting": {
+      "says": ["small"]
+    },
+    "score-voting": {
+      "says": ["small"]
+    }
+  }
+}

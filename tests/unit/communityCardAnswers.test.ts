@@ -48,9 +48,11 @@ describe("communityCardAnswers", () => {
     ).toEqual([
       "1 member",
       "2 to 5 members",
-      "6 to 12 members",
-      "13 to 100 members",
-      "More than 100 members",
+      "6 to 15 members",
+      "16 to 50 members",
+      "51 to 100 members",
+      "101 to 500 members",
+      "More than 500 members",
     ]);
   });
 

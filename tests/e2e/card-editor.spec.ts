@@ -421,7 +421,7 @@ for (const viewport of windows) {
         JSON.stringify({
           selectedOrganizationTypeIds: ["mutualAid"],
           selectedMaturityIds: ["growthStage"],
-          selectedCommunitySizeIds: ["thirteenToOneHundred"],
+          selectedCommunitySizeIds: ["sixteenToFifty"],
         }),
       );
       await page.goto("/create/communication-methods", {

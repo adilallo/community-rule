@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { deckData, templateDeck } from "../../lib/create/deckRecommend";
+import { deckData, templateDeck } from "../../lib/create/deckData";
 import {
   isTemplateCreatePath,
   orderIdsFirst,

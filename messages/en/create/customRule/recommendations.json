@@ -22,10 +22,187 @@
     "everyRuleHas": "Every Rule has"
   },
   "why": {
+    "plain": "Recommended",
     "fit": "Recommended. Fits {group}",
-    "fitWithAnswer": "Recommended. Fits {group} that {answer}",
     "opened": "Suggested because you said {answer}",
     "added": "Added because you said {answer}"
+  },
+  "whyNot": {
+    "line": "Not recommended for your group. {reason}",
+    "reasons": {
+      "do-ocracy": {
+        "kind": "It lets anyone act alone, and this kind of group answers to members, donors or owners for what it does."
+      },
+      "token-votes-for-everyday-decisions": {
+        "kind": "It needs tokens, which only a DAO has."
+      },
+      "lazy-consensus": {
+        "large": "In a large group, silence often means a member never saw the proposal."
+      },
+      "modified-consensus": {
+        "large": "A group this large takes too long looking for full agreement before it votes."
+      },
+      "general-meeting": {
+        "small": "The whole group already meets, so it does not need a separate general meeting."
+      },
+      "consensus-decision-making": {
+        "large": "Consensus slows badly as a group grows, and in a group this size one person can hold up everyone."
+      },
+      "consent-sociocracy": {
+        "large": "Every member speaks in turn, and a group this large cannot do that in one meeting. It can still suit a small working group."
+      },
+      "majority-rule": {
+        "kind": "The owners decide big matters here, so a vote of everyone would mislead people.",
+        "small": "A group this small can talk until it agrees, and a vote can leave some members on the losing side."
+      },
+      "supermajority-rule": {
+        "small": "A group this small can talk until it agrees."
+      },
+      "consensus-seeking-with-delegates": {
+        "kind": "It is for groups made of smaller groups that decide together.",
+        "small": "A group this size can meet without sending delegates."
+      },
+      "hierarchical-decision-making": {
+        "kind": "It is written for a business run by its owners."
+      },
+      "token-votes-for-big-decisions": {
+        "kind": "It needs tokens, which only a DAO has."
+      },
+      "one-person-decides": {
+        "large": "It is for a group with one member."
+      },
+      "petition-and-referendum": {
+        "kind": "The owners have the final say here, so a petition could not force a vote.",
+        "small": "In a group this small, anyone can raise a question with everyone."
+      },
+      "annual-budget": {
+        "small": "A group this small can agree on spending as it goes."
+      },
+      "participatory-budgeting": {
+        "small": "A group this small can decide its whole budget together."
+      },
+      "delegated-decision-making": {
+        "small": "A group this small can decide together, so it has no need to hand decisions over."
+      },
+      "elected-board-of-directors": {
+        "kind": "The owners choose who runs the business, so an elected board would mislead people.",
+        "small": "A group this small would struggle to fill a board."
+      },
+      "rotating-roles": {
+        "kind": "The people in these roles answer for money or law, so changing them often is risky.",
+        "large": "In a group this large, roles need people who stay long enough to learn them."
+      },
+      "coordinating-committee": {
+        "small": "A group this small can coordinate as a whole."
+      },
+      "common-bond": {
+        "kind": "This kind of group takes people by what they do and not by what they share."
+      },
+      "worker-owner-candidacy": {
+        "kind": "It is for co-ops where the workers own the business."
+      },
+      "open-admission": {
+        "kind": "Joining here brings a job, a vote, an account or ownership, so it takes more than asking."
+      },
+      "member-share-or-dues": {
+        "kind": "This kind of group does not ask people to pay to take part."
+      },
+      "members-approve-new-members": {
+        "kind": "This kind of group takes people in by set rules, so weighing each person one by one would be unfair or slow.",
+        "large": "In a group this large, most members will never meet the new person."
+      },
+      "join-by-contributing": {
+        "kind": "People join here by being hired or by holding an account."
+      },
+      "application-and-review": {
+        "kind": "Asking people to apply for help or for a way to help keeps them away."
+      },
+      "membership-by-token": {
+        "kind": "It needs tokens, which only a DAO has."
+      },
+      "vouching": {
+        "kind": "This kind of group should not decide who joins by who they know.",
+        "large": "In a group this large, members do not know each other well enough to vouch."
+      },
+      "one-person-one-account": {
+        "kind": "A business already knows who works for it.",
+        "small": "A group this small already knows who everyone is."
+      },
+      "lottery-for-limited-places": {
+        "kind": "A business chooses who it hires.",
+        "small": "A group this small can decide together who gets a place."
+      },
+      "equal-membership": {
+        "kind": "Owners and staff do not have the same say here, so calling everyone equal would mislead people."
+      },
+      "volunteers-and-core-members": {
+        "kind": "It is for groups run by volunteers, and a business has owners and staff.",
+        "small": "In a group this small everyone shares the work, so two levels of membership add little."
+      },
+      "contributors-and-maintainers": {
+        "kind": "It is written for open source projects."
+      },
+      "owners-and-staff": {
+        "kind": "It is for a business with owners and staff."
+      },
+      "paid-staff": {
+        "small": "A group this small can agree on pay directly."
+      },
+      "member-classes": {
+        "kind": "Classes of members give some people more say than others.",
+        "small": "A group this small does not need classes of members."
+      },
+      "starting-with-one-person": {
+        "large": "It is for a group with one member."
+      },
+      "joining-in-crews": {
+        "small": "A group this small is one crew already."
+      },
+      "conflict-working-group": {
+        "small": "In a group this small, everyone is close to every conflict."
+      },
+      "hearing-panel": {
+        "small": "A panel needs several people who are not close to the case, and a group this size may not have them."
+      },
+      "code-of-conduct-team": {
+        "small": "In a group this small, the team would be most of the group."
+      },
+      "managerial-decision": {
+        "kind": "It lets a manager decide, and this kind of group has none over its members."
+      },
+      "whistleblower-protection": {
+        "small": "In a group this small, a report cannot stay private."
+      },
+      "binding-arbitration": {
+        "kind": "It can take away a person’s right to go to court."
+      },
+      "circle-processes": {
+        "large": "A circle needs everyone to speak, and a group this large cannot do that."
+      },
+      "chat-channels": {
+        "small": "A group this small can use one chat."
+      },
+      "phone-and-text-tree": {
+        "kind": "People here live far apart and may not share phone numbers.",
+        "small": "A group this small can call each other."
+      },
+      "in-person-meetings": {
+        "kind": "People here live far apart.",
+        "large": "A group this large is hard to fit in one room."
+      },
+      "discourse-forum": {
+        "small": "A group this small can talk in one chat."
+      },
+      "loomio": {
+        "small": "A group this small can decide by talking."
+      },
+      "ranked-choice-voting": {
+        "small": "A group this small can talk until it picks one."
+      },
+      "score-voting": {
+        "small": "A group this small can talk until it picks one."
+      }
+    }
   },
   "setupHelp": "Choose any that are true. Each one can add or change a suggested agreement. We keep your answers with your draft and never publish them.",
   "alternativeReason": {
@@ -40,9 +217,9 @@
     "kindAndSize": "{kind} of {size}",
     "kindOnly": "{kind}",
     "sizeOnly": "a community of {size}",
-    "communitySizeOnly": "a community of {size}",
     "kind": {
       "workersCoop": "a worker co-op",
+      "creditUnion": "a credit union or consumer co-op",
       "mutualAid": "a mutual aid group",
       "nonprofit": "a nonprofit",
       "forProfit": "a business",
@@ -54,18 +231,12 @@
     "size": {
       "oneMember": "one person",
       "twoToFive": "2 to 5 people",
-      "sixToTwelve": "6 to 12 people",
-      "thirteenToOneHundred": "13 to 100 people",
-      "oneHundredToOneHundredK": "more than 100 people"
+      "sixToFifteen": "6 to 15 people",
+      "sixteenToFifty": "16 to 50 people",
+      "fiftyOneToOneHundred": "51 to 100 people",
+      "oneHundredOneToFiveHundred": "101 to 500 people",
+      "overFiveHundred": "more than 500 people"
     }
-  },
-  "answerThirdPerson": {
-    "network": "has other groups among its members or partners",
-    "nonvoters": "has people doing the work without a vote",
-    "employer": "pays people",
-    "sponsor": "relies on another organization for its money or legal status",
-    "records": "keeps information about people it gives aid, housing or services to",
-    "risky": "does risky or licensed work"
   },
   "answerYouSaid": {
     "network": "some of your members or partners are groups",

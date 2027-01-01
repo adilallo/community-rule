@@ -34,4 +34,59 @@ describe("migrateLegacyCreateFlowState", () => {
     expect(out.currentStep).toBe("decision-approaches");
     expect(out.title).toBe("T");
   });
+
+  it.each([
+    ["oneMember", "oneMember"],
+    ["twoToFive", "twoToFive"],
+    ["sixToTwelve", "sixToFifteen"],
+    ["3", "sixToFifteen"],
+  ])("keeps a draft's size %s as %s", (saved, size) => {
+    const out = migrateLegacyCreateFlowState({
+      currentStep: "decision-approaches",
+      selectedCommunitySizeIds: [saved],
+    });
+    expect(out.selectedCommunitySizeIds).toEqual([size]);
+    expect(out.currentStep).toBe("decision-approaches");
+  });
+
+  describe.each(["thirteenToOneHundred", "oneHundredToOneHundredK", "4", "5"])(
+    "a draft with the old size %s",
+    (saved) => {
+      const sizeIn = (state: object) =>
+        migrateLegacyCreateFlowState({
+          selectedCommunitySizeIds: [saved],
+          ...state,
+        });
+
+      it("opens the size question with nothing picked", () => {
+        const out = sizeIn({ currentStep: "decision-approaches" });
+        expect(out.selectedCommunitySizeIds).toEqual([]);
+        expect(out.currentStep).toBe("community-size");
+      });
+
+      it("stays on a step that comes before the size question", () => {
+        expect(sizeIn({ currentStep: "community-name" }).currentStep).toBe(
+          "community-name",
+        );
+      });
+
+      it("stays put for a template and for a finished Rule", () => {
+        expect(
+          sizeIn({
+            currentStep: "review",
+            pendingTemplateAction: { slug: "consensus", mode: "customize" },
+          }).currentStep,
+        ).toBe("review");
+        expect(
+          sizeIn({
+            currentStep: "final-review",
+            editingPublishedRuleId: "rule-1",
+          }).currentStep,
+        ).toBe("final-review");
+        expect(sizeIn({ currentStep: "completed" }).currentStep).toBe(
+          "completed",
+        );
+      });
+    },
+  );
 });

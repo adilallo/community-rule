@@ -22,6 +22,7 @@
   "pickOneError": "Pick one to continue.",
   "organizationTypes": [
     { "id": "workersCoop", "label": "Worker co-op" },
+    { "id": "creditUnion", "label": "Credit union or consumer co-op" },
     { "id": "mutualAid", "label": "Mutual aid" },
     { "id": "openSource", "label": "Open source project" },
     { "id": "nonprofit", "label": "Nonprofit" },

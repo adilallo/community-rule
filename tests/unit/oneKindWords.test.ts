@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
-import jobs from "../../data/create/customRule/_jobs.json";
-import { deckData } from "../../lib/create/deckRecommend";
+import communicationMarks from "../../data/create/customRule/communication.json";
+import conflictManagementMarks from "../../data/create/customRule/conflictManagement.json";
+import decisionApproachesMarks from "../../data/create/customRule/decisionApproaches.json";
+import membershipMarks from "../../data/create/customRule/membership.json";
 import { DECK_IDS } from "../../lib/create/deckTypes";
 import communication from "../../messages/en/create/customRule/communication.json";
 import conflictManagement from "../../messages/en/create/customRule/conflictManagement.json";
@@ -12,6 +14,16 @@ const DECKS = {
   membership,
   decisionApproaches,
   conflictManagement,
+};
+
+const MARKS: Record<
+  keyof typeof DECKS,
+  Record<string, { orgType: Record<string, boolean> }>
+> = {
+  communication: communicationMarks,
+  membership: membershipMarks,
+  decisionApproaches: decisionApproachesMarks,
+  conflictManagement: conflictManagementMarks,
 };
 
 /** Things only some kinds of group have. It finds these words and no others. */
@@ -82,15 +94,8 @@ const APPROVED: Record<string, string[]> = {
   ],
 };
 
-function kindsOf(deck: keyof typeof DECKS, id: string): string[] {
-  return [
-    ...Object.entries(deckData(deck).facets[id].orgType)
-      .filter(([, fits]) => fits)
-      .map(([kind]) => kind),
-    ...Object.entries(jobs.kindColumns)
-      .filter(([, ids]) => (ids as string[]).includes(id))
-      .map(([kind]) => kind),
-  ];
+function isForOneKind(deck: keyof typeof DECKS, id: string): boolean {
+  return Object.values(MARKS[deck][id].orgType).filter(Boolean).length < 2;
 }
 
 const lines = (sentencesById: Record<string, string[]>) =>
@@ -102,7 +107,7 @@ function sentencesForOneKind(): string[] {
   const found: string[] = [];
   for (const deck of DECK_IDS) {
     for (const { id, supportText, sections } of DECKS[deck].methods) {
-      if (kindsOf(deck, id).length < 2) continue;
+      if (isForOneKind(deck, id)) continue;
       const sentences = [supportText, ...Object.values(sections)]
         .filter((text): text is string => typeof text === "string")
         .flatMap((text) => text.split(/(?<=[.!?”])\s+/))

@@ -396,13 +396,13 @@ describe("a library card", () => {
   it("says under its summary why it fits, and in a section names only the agreement", async () => {
     openDeck(CommunicationMethodsScreen, {
       selectedOrganizationTypeIds: ["mutualAid"],
-      selectedCommunitySizeIds: ["thirteenToOneHundred"],
+      selectedCommunitySizeIds: ["sixteenToFifty"],
     });
     const id =
       document.querySelector<HTMLElement>("[data-card-id]")!.dataset.cardId!;
     await openCard(id);
     const fit = within(dialog()).getByText(
-      "Recommended. Fits a mutual aid group of 13 to 100 people",
+      "Recommended. Fits a mutual aid group",
     );
     expect(fit).toHaveClass("text-x-small-paragraph");
     expect(cardOnDeck(id)).toHaveTextContent(
@@ -412,6 +412,28 @@ describe("a library card", () => {
     expect(dialog()).toHaveAccessibleName("How it works");
     expect(within(dialog()).queryByText(/^Recommended/)).toBeNull();
   });
+
+  it.each([
+    [
+      "hierarchical-decision-making",
+      DecisionApproachesScreen,
+      "Not recommended for your group. It is written for a business run by its owners.",
+    ],
+    ["one-person-one-account", MembershipMethodsScreen, undefined],
+  ])(
+    "says under the summary of %s only what speaks against it",
+    async (id, Screen, line) => {
+      openDeck(Screen, {
+        selectedOrganizationTypeIds: ["mutualAid"],
+        selectedCommunitySizeIds: ["sixteenToFifty"],
+        selectedScaleIds: ["local"],
+      });
+      await openCard(id);
+      expect(within(dialog()).queryByText(/recommended/i)?.textContent).toBe(
+        line,
+      );
+    },
+  );
 
   it("says under a section whose words it holds", async () => {
     openDeck(DecisionApproachesScreen);
@@ -1421,7 +1443,7 @@ describe("another way to do this", () => {
   const SETUP: CreateFlowState = {
     selectedOrganizationTypeIds: ["workersCoop"],
     selectedScaleIds: ["regional"],
-    selectedCommunitySizeIds: ["thirteenToOneHundred"],
+    selectedCommunitySizeIds: ["sixteenToFifty"],
     selectedMaturityIds: ["established"],
   };
 
@@ -1432,10 +1454,10 @@ describe("another way to do this", () => {
 
     await openCard("signal");
     const line = within(dialog()).getByText(/^Another way to do this/);
-    expect(line).toHaveTextContent(/^Another way to do this WhatsApp$/);
-    await user.click(within(line).getByRole("button", { name: "WhatsApp" }));
+    expect(line).toHaveTextContent(/^Another way to do this Slack$/);
+    await user.click(within(line).getByRole("button", { name: "Slack" }));
     expect(
-      await screen.findByRole("dialog", { name: "WhatsApp" }),
+      await screen.findByRole("dialog", { name: "Slack" }),
     ).toBeInTheDocument();
   });
 });

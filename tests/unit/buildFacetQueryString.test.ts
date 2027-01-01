@@ -26,9 +26,9 @@ describe("buildFacetQueryString", () => {
     expect(buildFacetQueryString({})).toBe("");
   });
 
-  it("keeps a catalog other kind from becoming the main kind when the main kind was typed", () => {
+  it("reads a typed main kind as Other, and keeps a listed kind after it", () => {
     const state = {
-      selectedCommunitySizeIds: ["sixToTwelve"],
+      selectedCommunitySizeIds: ["sixToFifteen"],
       selectedOrganizationTypeIds: ["custom-tenants-union", "workersCoop"],
     };
     const params = new URLSearchParams(buildFacetQueryString(state));
@@ -40,7 +40,7 @@ describe("buildFacetQueryString", () => {
     const fromQuery = groupAnswersFromRequestedFacets(
       parseRequestedFacetsFromSearchParams(params),
     );
-    expect(fromQuery.mainKind).toBeNull();
+    expect(fromQuery.mainKind).toBe("other");
     expect(fromQuery.otherKinds).toEqual(["workersCoop"]);
     expect(fromQuery.mainKind).toBe(fromState.mainKind);
     expect(fromQuery.otherKinds).toEqual(fromState.otherKinds);

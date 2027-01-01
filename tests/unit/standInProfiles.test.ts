@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { deckData, recommendDeck } from "../../lib/create/deckRecommend";
+import { deckData } from "../../lib/create/deckData";
+import { recommendDeck } from "../../lib/create/deckRecommend";
 import { DECK_IDS } from "../../lib/create/deckTypes";
 import { toAnswers, type ReviewProfile } from "../../lib/create/reviewProfiles";
 

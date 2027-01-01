@@ -11,6 +11,14 @@ import {
   sectionFacetsSchema,
 } from "../../lib/server/validation/methodFacetsSchemas";
 
+/** Answers the template marks are stored with that no one can pick any more. */
+const RETIRED = [
+  "size.sixToTwelve",
+  "size.thirteenToOneHundred",
+  "size.oneHundredToOneHundredK",
+  "maturity.enterprise",
+];
+
 const REPO_ROOT = path.resolve(__dirname, "..", "..");
 
 const SECTION_TO_MESSAGES_FILE: Record<SectionId, string> = {
@@ -76,11 +84,10 @@ describe("data/create/customRule/_facetGroups.json (CR-88)", () => {
         ),
       );
       for (const [valueId, { chipId }] of Object.entries(block.values)) {
-        const retiredEnterprise = group === "maturity" && valueId === "enterprise";
         expect(
-          chipIds.has(chipId) || retiredEnterprise,
-          `${group}.${valueId} chipId ${chipId} should be an option id in ${block.source}`,
-        ).toBe(true);
+          chipIds.has(chipId),
+          `${group}.${valueId} chipId ${chipId} in ${block.source}`,
+        ).toBe(!RETIRED.includes(`${group}.${valueId}`));
       }
     }
   });

@@ -37,7 +37,7 @@ describe("listMethodRecommendations", () => {
     const once = await listMethodRecommendations({
       section: "decisionApproaches",
       facets: {
-        size: ["thirteenToOneHundred"],
+        size: ["sixteenToFifty"],
         orgType: ["workersCoop"],
         maturity: ["established"],
       },
@@ -45,7 +45,7 @@ describe("listMethodRecommendations", () => {
     const several = await listMethodRecommendations({
       section: "decisionApproaches",
       facets: {
-        size: ["thirteenToOneHundred"],
+        size: ["sixteenToFifty"],
         orgType: ["workersCoop"],
         maturity: ["established", "earlyStage", "enterprise"],
       },
@@ -59,24 +59,32 @@ describe("listMethodRecommendations", () => {
     const result = await listMethodRecommendations({
       section: "decisionApproaches",
       facets: {
-        size: ["sixToTwelve"],
+        size: ["sixToFifteen"],
       },
     });
     expect(result?.rankedSlugs.length).toBeGreaterThan(0);
     expect(findManyMock).not.toHaveBeenCalled();
   });
 
-  it("uses only the main kind for eligibility", async () => {
-    const result = await listMethodRecommendations({
-      section: "decisionApproaches",
-      facets: {
-        size: ["thirteenToOneHundred"],
-        orgType: ["workersCoop", "forProfit"],
-        scale: ["local"],
-        maturity: ["established"],
-      },
-    });
-    expect(result?.rankedSlugs).toContain("consent-sociocracy");
+  it("takes the first kind as the main kind", async () => {
+    const shownFirst = async (orgType: ("workersCoop" | "forProfit")[]) =>
+      (
+        await listMethodRecommendations({
+          section: "decisionApproaches",
+          facets: {
+            size: ["sixteenToFifty"],
+            orgType,
+            scale: ["local"],
+            maturity: ["established"],
+          },
+        })
+      )?.rankedSlugs.slice(0, 7);
+    const coop = await shownFirst(["workersCoop", "forProfit"]);
+    expect(coop).toContain("general-meeting");
+    expect(coop).not.toContain("hierarchical-decision-making");
+    const business = await shownFirst(["forProfit", "workersCoop"]);
+    expect(business).toContain("hierarchical-decision-making");
+    expect(business).not.toContain("general-meeting");
     expect(findManyMock).not.toHaveBeenCalled();
   });
 });

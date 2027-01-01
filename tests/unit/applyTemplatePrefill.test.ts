@@ -369,13 +369,13 @@ describe("buildAppliedTemplateCreateFlowState", () => {
         title: "Neighborhood",
         selectedOrganizationTypeIds: ["housing"],
         selectedMaturityIds: ["forming"],
-        selectedCommunitySizeIds: ["thirteenToOneHundred"],
+        selectedCommunitySizeIds: ["sixteenToFifty"],
         setupTraits: { employer: true },
       },
     });
     expect(seeded.selectedOrganizationTypeIds).toEqual(["housing"]);
     expect(seeded.selectedMaturityIds).toEqual(["forming"]);
-    expect(seeded.selectedCommunitySizeIds).toEqual(["thirteenToOneHundred"]);
+    expect(seeded.selectedCommunitySizeIds).toEqual(["sixteenToFifty"]);
     expect(seeded.setupTraits).toEqual({ employer: true });
   });
 

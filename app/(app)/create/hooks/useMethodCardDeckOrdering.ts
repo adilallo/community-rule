@@ -10,16 +10,20 @@ import { deriveCompactCards } from "../../../../lib/create/deriveCompactCards";
 import { groupAnswersFromCreateFlowState } from "../../../../lib/create/groupAnswers";
 import { methodCardFirstSentence } from "../../../../lib/create/methodCardPartRows";
 import { openMethodCardWorkingCopy } from "../../../../lib/create/methodCardWorkingCopy";
-import { deckData, templateDeck } from "../../../../lib/create/deckRecommend";
+import { deckData, templateDeck } from "../../../../lib/create/deckData";
 import {
   templateCardIdsForDeck,
   templatePathFromState,
 } from "../../../../lib/create/templatePath";
 import {
   formatAlternativeReasonLine,
+  formatReasonAgainstLine,
   formatRecommendationWhyLine,
 } from "../../../../lib/create/formatRecommendationWhyLine";
-import type { RecommendedCard } from "../../../../lib/create/deckTypes";
+import type {
+  DeckRecommendation,
+  RecommendedCard,
+} from "../../../../lib/create/deckTypes";
 import type { MethodCardAdvice } from "./useMethodCardEditor";
 import { useDeckDraft } from "./useDeckDraft";
 import { useMessages } from "../../../contexts/MessagesContext";
@@ -86,6 +90,7 @@ export function useMethodCardDeckOrdering(
         compactCardIds: ordered.first,
         recommendedIds: new Set<string>(),
         recommendedById: new Map<string, RecommendedCard>(),
+        against: {} as DeckRecommendation["against"],
         orderedIds: [...ordered.first, ...ordered.rest],
       };
     }
@@ -97,7 +102,7 @@ export function useMethodCardDeckOrdering(
     [methods, deck.orderedIds],
   );
 
-  const { recommendedIds, recommendedById } = deck;
+  const { recommendedIds, recommendedById, against } = deck;
 
   const compactCardIds = useMemo(
     () =>
@@ -143,7 +148,12 @@ export function useMethodCardDeckOrdering(
   const adviceFor = useCallback(
     (cardId: string): MethodCardAdvice => {
       const card = recommendedById.get(cardId);
-      if (!card) return {};
+      if (!card) {
+        const side = against[cardId];
+        return side
+          ? { reason: formatReasonAgainstLine(cardId, side, copy) }
+          : {};
+      }
       const other = card.alternative
         ? methodById.get(card.alternative)
         : undefined;
@@ -160,7 +170,7 @@ export function useMethodCardDeckOrdering(
         },
       };
     },
-    [answers, copy, methodById, recommendedById],
+    [against, answers, copy, methodById, recommendedById],
   );
 
   return {

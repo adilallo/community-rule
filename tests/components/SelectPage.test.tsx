@@ -7,9 +7,11 @@ import { CommunitySizeSelectScreen } from "../../app/(app)/create/screens/select
 const BANDS = [
   "1 member",
   "2 to 5",
-  "6 to 12",
-  "13 to 100",
-  "More than 100",
+  "6 to 15",
+  "16 to 50",
+  "51 to 100",
+  "101 to 500",
+  "More than 500",
 ] as const;
 
 describe("CommunitySizeSelectScreen", () => {
@@ -31,7 +33,7 @@ describe("CommunitySizeSelectScreen", () => {
     ).toBeInTheDocument();
   });
 
-  it("renders the five size bands", () => {
+  it("renders the seven size bands", () => {
     render(<CommunitySizeSelectScreen />);
     expect(
       screen.getAllByRole("radio").map((band) => band.textContent),
@@ -46,11 +48,11 @@ describe("CommunitySizeSelectScreen", () => {
         .getAllByRole("radio", { checked: true })
         .map((band) => band.textContent);
 
-    await user.click(screen.getByRole("radio", { name: "13 to 100" }));
-    expect(picked()).toEqual(["13 to 100"]);
-    await user.click(screen.getByRole("radio", { name: "More than 100" }));
-    expect(picked()).toEqual(["More than 100"]);
-    await user.click(screen.getByRole("radio", { name: "More than 100" }));
-    expect(picked()).toEqual(["More than 100"]);
+    await user.click(screen.getByRole("radio", { name: "16 to 50" }));
+    expect(picked()).toEqual(["16 to 50"]);
+    await user.click(screen.getByRole("radio", { name: "More than 500" }));
+    expect(picked()).toEqual(["More than 500"]);
+    await user.click(screen.getByRole("radio", { name: "More than 500" }));
+    expect(picked()).toEqual(["More than 500"]);
   });
 });

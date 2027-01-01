@@ -7,8 +7,10 @@
   "communitySizes": [
     { "id": "oneMember", "label": "1 member" },
     { "id": "twoToFive", "label": "2 to 5" },
-    { "id": "sixToTwelve", "label": "6 to 12" },
-    { "id": "thirteenToOneHundred", "label": "13 to 100" },
-    { "id": "oneHundredToOneHundredK", "label": "More than 100" }
+    { "id": "sixToFifteen", "label": "6 to 15" },
+    { "id": "sixteenToFifty", "label": "16 to 50" },
+    { "id": "fiftyOneToOneHundred", "label": "51 to 100" },
+    { "id": "oneHundredOneToFiveHundred", "label": "101 to 500" },
+    { "id": "overFiveHundred", "label": "More than 500" }
   ]
 }

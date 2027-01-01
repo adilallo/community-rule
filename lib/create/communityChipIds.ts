@@ -1,5 +1,5 @@
 import type { CommunityStructureChipSnapshotRow } from "../../app/(app)/create/types";
-import type { Stage } from "./deckTypes";
+import type { SizeBand, Stage } from "./deckTypes";
 
 /**
  * Stable chip ids for Create Community. Old drafts stored a 1-based position.
@@ -12,6 +12,13 @@ const SIZE_BY_POSITION = [
   "thirteenToOneHundred",
   "oneHundredToOneHundredK",
 ] as const;
+
+/** The wide old sizes span several of today's, so only the group can say which. */
+const SIZE_BY_OLD_ID: Record<string, SizeBand | ""> = {
+  sixToTwelve: "sixToFifteen",
+  thirteenToOneHundred: "",
+  oneHundredToOneHundredK: "",
+};
 
 const ORG_BY_POSITION = [
   "workersCoop",
@@ -42,6 +49,7 @@ const MATURITY_LABEL_ALIASES: Record<string, Stage> = {
 const ORG_LABEL_ALIASES: Record<string, string> = {
   "Worker cooperative": "workersCoop",
   "Worker co-op": "workersCoop",
+  "Credit union or consumer co-op": "creditUnion",
   "Mutual aid": "mutualAid",
   "Open source project": "openSource",
   Nonprofit: "nonprofit",
@@ -62,8 +70,10 @@ function fromPosition(
   return positions[index] ?? null;
 }
 
+/** Empty when the saved size has to be asked again. */
 export function resolveSizeChipId(id: string): string {
-  return fromPosition(id, SIZE_BY_POSITION) ?? id;
+  const sizeId = fromPosition(id, SIZE_BY_POSITION) ?? id;
+  return SIZE_BY_OLD_ID[sizeId] ?? sizeId;
 }
 
 export function resolveOrgChipId(id: string, label?: string): string {

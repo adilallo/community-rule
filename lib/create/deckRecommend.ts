@@ -1,378 +1,292 @@
 /**
- * Reference engine for RECOMMENDED and the seven, as agreed on 24 and 27 October
- * 2026 and version 4 on 9 and 10 December 2026.
+ * Picks the agreements a deck recommends, and the seven that show first.
  *
  * Pure functions with no I/O, used by deriveCompactCards.ts and
  * methodRecommendations.ts.
  */
-import communicationFacets from "../../data/create/customRule/communication.json";
-import conflictFacets from "../../data/create/customRule/conflictManagement.json";
-import decisionFacets from "../../data/create/customRule/decisionApproaches.json";
-import jobsFile from "../../data/create/customRule/_jobs.json";
-import membershipFacets from "../../data/create/customRule/membership.json";
+import weightsFile from "../../data/create/customRule/_weights.json";
+import { deckOrder, type DeckData } from "./deckData";
 import type {
-  AlternativeAnswerKey,
-  CardEngineEntry,
-  CardFacets,
-  CatalogKind,
-  DeckEngine,
-  DeckId,
+  AgreementWeights,
   DeckRecommendation,
-  DecidedBy,
-  DeliberateSkip,
-  FacetFile,
   GroupAnswers,
-  JobsFile,
   Kind,
   MatchedFacet,
   RankTier,
-  RecommendedCard,
+  ReasonAgainst,
   RecommendationReason,
+  RecommendedCard,
+  SecondPickAnswer,
   SizeBand,
-  TraitKey,
+  SuggestingAnswer,
+  WeightsFile,
 } from "./deckTypes";
-import { CATALOG_KINDS, SIZE_BANDS, SMALLEST_IN_BAND } from "./deckTypes";
 
-export type EngineConfig = Pick<
-  JobsFile,
-  | "displayLimit"
-  | "maxAddedInSeven"
-  | "tierOrder"
-  | "traitKeys"
-  | "sizeAnswers"
-  | "kindColumns"
-  | "kindDefaults"
-  | "kindDefaultWhen"
-  | "sizeDefaults"
-  | "covers"
-  | "deliberateSkips"
-  | "alternativeFor"
-  | "everyRuleHasReplaces"
->;
-
-export interface DeckData {
-  deck: DeckId;
-  facets: FacetFile;
-  engine: DeckEngine;
-  config: EngineConfig;
-}
+const weights = weightsFile as WeightsFile;
 
 export interface RecommendOptions {
   /** How many recommended cards show before See all. A screen that shows five passes 5. */
   limit?: number;
 }
 
-interface Evaluated {
+/** The answers with a size and a main kind, which every pick needs. */
+type Group = Required<GroupAnswers> & { size: SizeBand; mainKind: Kind };
+
+interface Scored {
   id: string;
-  entry: CardEngineEntry;
-  eligible: boolean;
-  matched: MatchedFacet[];
-  fitsAnswer?: TraitKey;
-  openedBy?: TraitKey;
   score: number;
-  otherKindHits: number;
-  sizeDefaultRank: number;
-  kindDefaultRank: number;
-  fitsScale: boolean;
-  fitsStage: boolean;
-  kindHasMark: boolean;
+  kindWeight: number;
+  reason: RecommendationReason;
 }
 
-/** A typed or missing main kind stays unset so eligibility falls back to size. */
-export function normalizeAnswers(
-  answers: GroupAnswers,
-): Required<GroupAnswers> {
-  const mainKind = answers.mainKind ?? null;
+function groupFrom(answers: GroupAnswers): Group | null {
+  const size = weights.sizes.find((band) => band === answers.size);
+  const mainKind = answers.mainKind;
+  if (!size || !mainKind) return null;
   return {
-    size: answers.size ?? null,
+    size,
     mainKind,
-    otherKinds: [...(answers.otherKinds ?? [])].filter((k) => k !== mainKind),
+    otherKinds: (answers.otherKinds ?? []).filter((kind) => kind !== mainKind),
     scale: [...new Set(answers.scale ?? [])],
     stage: answers.stage ?? null,
     traits: answers.traits ?? {},
   };
 }
 
-function isCatalogKind(kind: Kind): kind is CatalogKind {
-  return (CATALOG_KINDS as readonly string[]).includes(kind);
-}
-
-/** True when the kind names this card, via a kind column or an orgType mark. */
-export function kindMarksCard(
-  orgType: CardFacets["orgType"],
-  kind: Kind | null,
-  cardId: string,
-  kindColumns: JobsFile["kindColumns"],
+function fits(
+  row: { kinds?: Kind[]; notKinds?: Kind[]; sizes?: SizeBand[] },
+  group: Group,
 ): boolean {
-  if (!kind) return false;
-  const column = kindColumns?.[kind];
-  if (column) return column.includes(cardId);
-  if (kind === "other") return false;
-  if (isCatalogKind(kind)) return orgType[kind] === true;
-  return false;
-}
-
-function kindFits(
-  orgType: CardFacets["orgType"],
-  kind: Kind | null,
-  cardId: string,
-  kindColumns: JobsFile["kindColumns"],
-): boolean {
-  if (!kind) return true;
-  const column = kindColumns?.[kind];
-  if (column) return column.includes(cardId);
-  if (kind === "other") return true;
-  if (isCatalogKind(kind)) return orgType[kind];
-  return true;
-}
-
-function sizeBandOf(size: string | null, data: DeckData): SizeBand | null {
-  if (!size) return null;
-  const band = data.config.sizeAnswers[size];
-  if (!band) throw new Error(`Unknown size answer ${size}`);
-  return band;
-}
-
-function listRank(id: string, list: string[] | undefined): number {
-  if (!list?.length) return 0;
-  const i = list.indexOf(id);
-  return i === -1 ? list.length : i;
-}
-
-function sizeDefaultList(
-  jobId: string,
-  band: SizeBand | null,
-  config: EngineConfig,
-): string[] | undefined {
-  if (!band) return undefined;
-  return config.sizeDefaults?.[band]?.[jobId];
-}
-
-function kindDefaultList(
-  jobId: string,
-  kind: Kind | null,
-  band: SizeBand | null,
-  config: EngineConfig,
-): string[] | undefined {
-  if (!kind) return undefined;
-  const when = config.kindDefaultWhen?.[kind];
-  if (when?.jobs.includes(jobId)) {
-    if (!band) return undefined;
-    if (SIZE_BANDS.indexOf(band) < SIZE_BANDS.indexOf(when.minSize)) {
-      return undefined;
-    }
-  }
-  return config.kindDefaults?.[kind]?.[jobId];
-}
-
-/** A band counts by its smallest group, since the setup answer is only a range. */
-function canRunAtSize(entry: CardEngineEntry, band: SizeBand | null): boolean {
-  if (!band || !entry.smallestSize) return true;
-  return SMALLEST_IN_BAND[band] >= entry.smallestSize;
-}
-
-function evaluate(
-  id: string,
-  data: DeckData,
-  a: Required<GroupAnswers>,
-  band: SizeBand | null,
-  ticked: Set<TraitKey>,
-  jobId: string,
-): Evaluated {
-  const f = data.facets[id];
-  const entry = data.engine.cards[id];
-  if (!f || !entry)
-    throw new Error(`Card ${id} is missing from the facet or jobs file`);
-  const traits = entry.traits ?? {};
-  const canRun = canRunAtSize(entry, band);
-  const fitsSize = canRun && (band ? f.size[band] : true);
-  const marked = kindMarksCard(
-    f.orgType,
-    a.mainKind,
-    id,
-    data.config.kindColumns,
+  return (
+    (row.kinds?.includes(group.mainKind) ?? true) &&
+    !row.notKinds?.includes(group.mainKind) &&
+    (row.sizes?.includes(group.size) ?? true)
   );
-  const fitsKind = kindFits(f.orgType, a.mainKind, id, data.config.kindColumns);
-  const openedBy = (traits.opens ?? []).find((k) => ticked.has(k));
-  const isBeside = (traits.beside ?? []).length > 0;
-  const hasOpens = (traits.opens ?? []).length > 0;
-  const fitsScale = a.scale.length > 0 && a.scale.every((s) => f.scale[s]);
-  const fitsStage = a.stage !== null && f.maturity[a.stage];
-  const fitsAnswer = (traits.fits ?? []).find((k) => ticked.has(k));
+}
+
+function gave(answer: SuggestingAnswer | SecondPickAnswer, group: Group) {
+  switch (answer) {
+    case "nationalOrGlobal":
+      return group.scale.some((s) => s === "national" || s === "global");
+    case "localOnly":
+      return group.scale.length === 1 && group.scale[0] === "local";
+    case "earlyStage":
+    case "growthStage":
+    case "established":
+      return group.stage === answer;
+    default:
+      return group.traits[answer] === true;
+  }
+}
+
+const sizeIndex = (group: Group) => weights.sizes.indexOf(group.size);
+
+function kindWeight(agreement: AgreementWeights, kind: Kind): number | null {
+  return agreement.kind[weights.kinds.indexOf(kind)];
+}
+
+function sizeWeight(agreement: AgreementWeights, group: Group): number | null {
+  return (
+    agreement.sizeForKind?.[group.mainKind]?.[group.size] ??
+    agreement.size[sizeIndex(group)]
+  );
+}
+
+function needsAPlace(agreement: AgreementWeights, group: Group): boolean {
+  return (
+    agreement.localOnly === true &&
+    !group.scale.some((s) => s === "local" || s === "regional")
+  );
+}
+
+/**
+ * Names the kind and the size that speak for the agreement. Other is no name a
+ * reader would know their group by, so it never stands for the kind.
+ */
+function matchedFacets(
+  agreement: AgreementWeights,
+  group: Group,
+): MatchedFacet[] {
   const matched: MatchedFacet[] = [];
-  if (band && fitsSize) matched.push("size");
-  if (a.mainKind && marked) matched.push("kind");
-  if (fitsScale) matched.push("scale");
-  if (fitsStage) matched.push("stage");
-  const kindOk = hasOpens
-    ? marked || openedBy !== undefined
-    : fitsKind || openedBy !== undefined;
+  if (
+    group.mainKind !== "other" &&
+    (kindWeight(agreement, group.mainKind) ?? 0) >= 1
+  ) {
+    matched.push("kind");
+  }
+  if ((sizeWeight(agreement, group) ?? 0) >= 1) matched.push("size");
+  return matched;
+}
+
+/** The score and why, or null when the agreement is never for this group. */
+function scoreOf(agreement: AgreementWeights, group: Group): Scored | null {
+  const size = sizeWeight(agreement, group);
+  const kind = kindWeight(agreement, group.mainKind);
+  if (size === null || kind === null || needsAPlace(agreement, group)) {
+    return null;
+  }
+  const answer = agreement.plusOne?.find((key) => gave(key, group));
+  const kindsThatAdd = group.otherKinds.filter((other) => {
+    const weight = kindWeight(agreement, other) ?? 0;
+    return weight >= 2 && weight > kind;
+  });
+  const misfits =
+    (agreement.notWhere?.some((place) => group.scale.includes(place)) ? 1 : 0) +
+    (group.stage && agreement.notStage?.includes(group.stage) ? 1 : 0);
+
+  const matched = matchedFacets(agreement, group);
+  const otherKind = kindsThatAdd.find((other) => other !== "other");
+  let reason: RecommendationReason = { kind: "fit", matched };
+  if (matched.length === 0 && answer) reason = { kind: "opened", answer };
+  else if (matched.length === 0 && otherKind) {
+    reason = { kind: "fit", matched, otherKind };
+  }
   return {
-    id,
-    entry,
-    eligible: !isBeside && fitsSize && kindOk,
-    matched,
-    fitsAnswer,
-    openedBy,
-    score: (fitsScale ? 1 : 0) + (fitsStage ? 1 : 0) + (fitsAnswer ? 1 : 0),
-    otherKindHits: a.otherKinds.filter((k: Kind) =>
-      kindMarksCard(f.orgType, k, id, data.config.kindColumns),
-    ).length,
-    sizeDefaultRank: listRank(id, sizeDefaultList(jobId, band, data.config)),
-    kindDefaultRank: listRank(
-      id,
-      kindDefaultList(jobId, a.mainKind, band, data.config),
-    ),
-    fitsScale,
-    fitsStage,
-    kindHasMark: marked,
+    id: agreement.id,
+    score:
+      size +
+      kind -
+      misfits +
+      (answer ? 1 : 0) +
+      (kindsThatAdd.length > 0 ? 1 : 0),
+    kindWeight: kind,
+    reason,
   };
 }
 
-/** Best first. Fit, then size default, then kind default, then other kinds, then row order. */
-function compareCandidates(x: Evaluated, y: Evaluated): number {
-  return (
-    y.score - x.score ||
-    x.sizeDefaultRank - y.sizeDefaultRank ||
-    x.kindDefaultRank - y.kindDefaultRank ||
-    y.otherKindHits - x.otherKindHits ||
-    x.entry.priority - y.entry.priority
+/** Best first. The sort is stable, so the file's order settles what is left. */
+function candidatesFor(job: string, group: Group): Scored[] {
+  return (weights.scores[job] ?? [])
+    .flatMap((agreement) => scoreOf(agreement, group) ?? [])
+    .filter(({ score }) => score >= 1)
+    .sort((x, y) => y.score - x.score || y.kindWeight - x.kindWeight);
+}
+
+const weightsById = new Map(
+  Object.values(weights.scores).flatMap((agreements) =>
+    agreements.map((agreement) => [agreement.id, agreement] as const),
+  ),
+);
+
+/** Every row that leads by kind or size has weights, which then give the reason. */
+function leadReason(
+  row: WeightsFile["leads"][number],
+  group: Group,
+): RecommendationReason {
+  if (row.answer) return { kind: "opened", answer: row.answer };
+  const agreement = weightsById.get(row.id);
+  return {
+    kind: "fit",
+    matched: agreement
+      ? matchedFacets(agreement, group)
+      : group.mainKind === "other"
+        ? ["size"]
+        : ["kind", "size"],
+  };
+}
+
+function leadFor(
+  job: string,
+  group: Group,
+): Pick<Scored, "id" | "reason"> | undefined {
+  const row = weights.leads.find(
+    (lead) =>
+      lead.job === job &&
+      fits(lead, group) &&
+      (!lead.answer || gave(lead.answer, group)),
+  );
+  return row && { id: row.id, reason: leadReason(row, group) };
+}
+
+function secondFor(
+  job: string,
+  leadId: string,
+  rest: Scored[],
+  group: Group,
+): { id: string; answer?: SecondPickAnswer | SuggestingAnswer } | undefined {
+  const next = rest[0];
+  if (!next) return undefined;
+  const row = weights.secondPicks.find(
+    (pick) => pick.job === job && gave(pick.answer, group),
+  );
+  const close = new Set(
+    rest
+      .filter(({ score }) => next.score - score <= weights.secondWithin)
+      .map(({ id }) => id),
+  );
+  const asked =
+    row && row.notWhenLeads !== leadId
+      ? row.ids.find((id) => close.has(id))
+      : undefined;
+  if (row && asked && asked !== next.id) {
+    return { id: asked, answer: row.answer };
+  }
+  return next.reason.kind === "opened"
+    ? { id: next.id, answer: next.reason.answer }
+    : { id: next.id };
+}
+
+function isSkipped(job: string, group: Group): boolean {
+  return weights.skips.some(
+    (skip) => skip.jobs.includes(job) && fits(skip, group),
   );
 }
 
-function decidedBy(c: Evaluated[]): DecidedBy {
-  if (c.length < 2) return "only";
-  if (c[0].score !== c[1].score) return "score";
-  if (c[0].sizeDefaultRank !== c[1].sizeDefaultRank) return "sizeDefault";
-  if (c[0].kindDefaultRank !== c[1].kindDefaultRank) return "kindDefault";
-  if (c[0].otherKindHits !== c[1].otherKindHits) return "otherKinds";
-  return "rowOrder";
+const isLow = (weight: number | null) => weight === null || weight <= -2;
+
+/** Why one question would not suggest the agreement, in the words it has for that. */
+function againstIn(
+  agreement: AgreementWeights,
+  group: Group,
+): ReasonAgainst | null {
+  const reason = weights.reasonsAgainst[agreement.id];
+  if (!reason || !isLow(scoreOf(agreement, group)?.score ?? null)) return null;
+  const kindIsLow =
+    isLow(kindWeight(agreement, group.mainKind)) ||
+    needsAPlace(agreement, group);
+  if (
+    kindIsLow &&
+    reason.says.includes("kind") &&
+    !reason.notWhenAlso?.some((kind) => group.otherKinds.includes(kind)) &&
+    !reason.notWhenAnswer?.some((key) => gave(key, group)) &&
+    (reason.onlyWhere?.some((place) => group.scale.includes(place)) ?? true)
+  ) {
+    return "kind";
+  }
+  if (!isLow(sizeWeight(agreement, group))) return null;
+  const best = Math.max(...agreement.size.map((weight) => weight ?? -Infinity));
+  const side =
+    sizeIndex(group) < agreement.size.indexOf(best)
+      ? "small"
+      : sizeIndex(group) > agreement.size.lastIndexOf(best)
+        ? "large"
+        : null;
+  return side && reason.says.includes(side) ? side : null;
 }
 
-function answerApplies(
-  answer: AlternativeAnswerKey,
-  a: Required<GroupAnswers>,
-): boolean {
-  if (answer === "nationalOrGlobal") {
-    return a.scale.includes("national") || a.scale.includes("global");
-  }
-  if (answer === "localOnly") {
-    return a.scale.length > 0 && a.scale.every((s) => s === "local");
-  }
-  if (answer === "risky") return a.traits.risky === true;
-  return a.stage === answer;
-}
-
-function passesAltFit(winner: Evaluated, candidate: Evaluated): boolean {
-  if (winner.fitsScale && winner.fitsStage) {
-    return candidate.fitsScale && candidate.fitsStage;
-  }
-  return true;
-}
-
-function pickAlternative(
-  winner: Evaluated,
-  candidates: Evaluated[],
-  a: Required<GroupAnswers>,
-  config: EngineConfig,
-): { id?: string; answer?: AlternativeAnswerKey } {
-  const rest = candidates.slice(1);
-  if (rest.length === 0) return {};
-  const natural = rest.find((c) => passesAltFit(winner, c));
-  const rule = (config.alternativeFor ?? []).find(
-    (row) => row.job === winner.entry.job && answerApplies(row.answer, a),
-  );
-  let chosen = natural;
-  let answer: AlternativeAnswerKey | undefined;
-  if (rule) {
-    const byId = new Map(rest.map((c) => [c.id, c]));
-    for (const id of rule.cards) {
-      if (id === winner.id) continue;
-      const card = byId.get(id);
-      if (!card) continue;
-      if (!passesAltFit(winner, card)) continue;
-      chosen = card;
-      break;
+/** An agreement in two questions is advised against only when both would. */
+function reasonsAgainst(
+  jobs: readonly { id: string }[],
+  group: Group,
+  picked: ReadonlySet<string>,
+): Record<string, ReasonAgainst> {
+  if (group.size === "oneMember") return {};
+  const byId = new Map<string, (ReasonAgainst | null)[]>();
+  for (const { id: job } of jobs) {
+    for (const agreement of weights.scores[job] ?? []) {
+      if (picked.has(agreement.id)) continue;
+      byId.set(agreement.id, [
+        ...(byId.get(agreement.id) ?? []),
+        againstIn(agreement, group),
+      ]);
     }
-    if (chosen && chosen.id !== natural?.id && rule.cards.includes(chosen.id)) {
-      answer = rule.answer;
-    }
   }
-  if (!chosen) return {};
-  return answer ? { id: chosen.id, answer } : { id: chosen.id };
-}
-
-function skipMatches(
-  skip: DeliberateSkip,
-  a: Required<GroupAnswers>,
-  band: SizeBand | null,
-  jobHasMarkedCard: boolean,
-): boolean {
-  if (skip.when.size && band !== skip.when.size) return false;
-  if (skip.when.kinds) {
-    if (!a.mainKind || !skip.when.kinds.includes(a.mainKind)) return false;
-  }
-  if (skip.when.opens) {
-    if (a.traits[skip.when.opens] === true) return false;
-    if (jobHasMarkedCard) return false;
-  }
-  return true;
-}
-
-export function isJobSkipped(
-  data: DeckData,
-  answers: GroupAnswers,
-  jobId: string,
-): boolean {
-  const a = normalizeAnswers(answers);
-  const band = sizeBandOf(a.size, data);
-  const jobHasMarkedCard = Object.entries(data.engine.cards).some(
-    ([id, entry]) => {
-      if (entry.job !== jobId) return false;
-      const f = data.facets[id];
-      return f
-        ? kindMarksCard(f.orgType, a.mainKind, id, data.config.kindColumns)
-        : false;
-    },
+  return Object.fromEntries(
+    [...byId].flatMap(([id, found]) => {
+      const [first] = found;
+      return first && !found.includes(null) ? [[id, first]] : [];
+    }),
   );
-  return (data.config.deliberateSkips ?? []).some(
-    (skip) =>
-      skip.jobs.includes(jobId) && skipMatches(skip, a, band, jobHasMarkedCard),
-  );
-}
-
-export function jobsCoveredBy(data: DeckData, cardId: string): string[] {
-  const entry = data.engine.cards[cardId];
-  const listed = data.config.covers?.[cardId];
-  if (listed?.length) return [...new Set(listed)];
-  return entry ? [entry.job] : [];
-}
-
-export function coveredJobs(
-  data: DeckData,
-  recommended: readonly Pick<RecommendedCard, "id" | "job" | "tier">[],
-): Set<string> {
-  const covered = new Set<string>();
-  for (const card of recommended) {
-    if (card.tier === "answers") continue;
-    for (const job of jobsCoveredBy(data, card.id)) covered.add(job);
-    covered.add(card.job);
-  }
-  return covered;
-}
-
-export function missingJobs(
-  data: DeckData,
-  answers: GroupAnswers,
-  recommended: readonly Pick<RecommendedCard, "id" | "job" | "tier">[],
-): string[] {
-  const covered = coveredJobs(data, recommended);
-  return data.engine.jobs
-    .filter((job) => job.displayTier !== "none")
-    .filter(
-      (job) => !covered.has(job.id) && !isJobSkipped(data, answers, job.id),
-    )
-    .map((job) => job.id);
 }
 
 export function recommendDeck(
@@ -381,101 +295,87 @@ export function recommendDeck(
   options: RecommendOptions = {},
 ): DeckRecommendation {
   const limit = options.limit ?? data.config.displayLimit;
-  const a = normalizeAnswers(answers);
-  const band = sizeBandOf(a.size, data);
-  const ticked = new Set<TraitKey>(
-    data.config.traitKeys.filter((k) => a.traits[k] === true),
-  );
-  const jobs = data.engine.jobs;
-  const jobIndex = new Map(jobs.map((j, i) => [j.id, i]));
   const allInDeckOrder = deckOrder(data);
+  const group = groupFrom(answers);
+  if (!group) {
+    return {
+      deck: data.deck,
+      fallback: true,
+      recommended: [],
+      shown: [],
+      waiting: [],
+      seeAll: allInDeckOrder,
+      against: {},
+    };
+  }
 
-  const anyFacet =
-    band !== null ||
-    a.mainKind !== null ||
-    a.scale.length > 0 ||
-    a.stage !== null;
-  const fallback = (): DeckRecommendation => ({
-    deck: data.deck,
-    fallback: true,
-    recommended: [],
-    shown: [],
-    waiting: [],
-    seeAll: allInDeckOrder,
-  });
-  if (!anyFacet) return fallback();
-
-  const cardIds = Object.keys(data.engine.cards);
-  const evaluated = new Map(
-    cardIds.map((id) => {
-      const jobId = data.engine.cards[id].job;
-      return [id, evaluate(id, data, a, band, ticked, jobId)];
-    }),
-  );
+  const { jobs, cards } = data.engine;
+  const jobIndex = new Map(jobs.map((j, i) => [j.id, i]));
   const tierRank = (t: RankTier) => data.config.tierOrder.indexOf(t);
+  const tagOf = (id: string) =>
+    cards[id].everyRuleHas ? "everyRuleHas" : "recommended";
+
+  const picks = jobs.flatMap((job) => {
+    if (job.displayTier === "none" || isSkipped(job.id, group)) return [];
+    const candidates = candidatesFor(job.id, group);
+    const lead = leadFor(job.id, group) ?? candidates[0];
+    if (!lead) return [];
+    const rest = candidates.filter(({ id }) => id !== lead.id);
+    return [{ job, lead, second: secondFor(job.id, lead.id, rest, group) }];
+  });
+
+  // Two questions may pick one agreement. It shows where it leads, or else in
+  // the first of the two, and the other question keeps only its own lead.
+  const picked = new Set(picks.map(({ lead }) => lead.id));
   const recommended: (RecommendedCard & {
     sortKey: number[];
     showKey: number[];
-  })[] = [];
-
-  for (const job of jobs) {
-    if (job.displayTier === "none") continue;
-    if (isJobSkipped(data, a, job.id)) continue;
-    const candidates = [...evaluated.values()]
-      .filter((e) => e.entry.job === job.id && e.eligible)
-      .sort(compareCandidates);
-    const winner = candidates[0];
-    if (!winner) continue;
-    const reason: RecommendationReason =
-      winner.openedBy && !winner.matched.includes("kind")
-        ? { kind: "opened", matched: winner.matched, answer: winner.openedBy }
-        : {
-            kind: "fit",
-            matched: winner.matched,
-            ...(winner.fitsAnswer ? { answer: winner.fitsAnswer } : {}),
-          };
-    const alt = pickAlternative(winner, candidates, a, data.config);
-    recommended.push({
-      id: winner.id,
+  })[] = picks.map(({ job, lead, second }) => {
+    const isRepeat = second !== undefined && picked.has(second.id);
+    if (second) picked.add(second.id);
+    return {
+      id: lead.id,
       job: job.id,
       showsWith: job.id,
       tier: job.displayTier as RankTier,
-      tag: winner.entry.everyRuleHas ? "everyRuleHas" : "recommended",
-      reason,
-      ...(alt.id ? { alternative: alt.id } : {}),
-      ...(alt.answer ? { alternativeAnswer: alt.answer } : {}),
-      score: winner.score,
-      decidedBy: decidedBy(candidates),
+      tag: tagOf(lead.id),
+      reason: lead.reason,
+      ...(second && !isRepeat
+        ? {
+            alternative: second.id,
+            ...(second.answer ? { alternativeAnswer: second.answer } : {}),
+          }
+        : {}),
       sortKey: [tierRank(job.displayTier as RankTier), job.rank ?? 0, 0],
       showKey: [jobIndex.get(job.id)!, 0, 0],
-    });
-  }
-
-  const added = data.engine.addedOrder.filter((id) => {
-    const e = evaluated.get(id)!;
-    if (!canRunAtSize(e.entry, band)) return false;
-    return (e.entry.traits?.beside ?? []).some((k) => ticked.has(k));
+    };
   });
-  added.forEach((id, i) => {
-    const e = evaluated.get(id)!;
-    const besideJob = e.entry.traits!.besideJob!;
-    const answer = e.entry.traits!.beside!.find((k) => ticked.has(k))!;
-    const inSevenSlot = i < data.config.maxAddedInSeven;
+
+  let addedCount = 0;
+  for (const row of weights.added) {
+    if (!(row.id in cards) || picked.has(row.id)) continue;
+    if (!fits(row, group) || (row.answer && !gave(row.answer, group))) continue;
+    picked.add(row.id);
+    const agreement = weightsById.get(row.id);
+    const matched = new Set(agreement ? matchedFacets(agreement, group) : []);
+    if (row.kinds) matched.add("kind");
     recommended.push({
-      id,
-      job: e.entry.job,
-      showsWith: besideJob,
+      id: row.id,
+      job: cards[row.id].job,
+      showsWith: row.job,
       tier: "answers",
-      tag: e.entry.everyRuleHas ? "everyRuleHas" : "recommended",
-      reason: { kind: "added", answer },
-      sortKey: inSevenSlot
-        ? [tierRank("answers"), 0, i]
-        : [data.config.tierOrder.length, 0, i],
-      showKey: [jobIndex.get(besideJob)!, 1, i],
+      tag: tagOf(row.id),
+      reason: row.answer
+        ? { kind: "added", answer: row.answer }
+        : { kind: "fit", matched: [...matched] },
+      sortKey:
+        addedCount < data.config.maxAddedInSeven
+          ? [tierRank("answers"), 0, addedCount]
+          : [data.config.tierOrder.length, 0, addedCount],
+      showKey: [jobIndex.get(row.job)!, 1, addedCount],
     });
-  });
-
-  if (recommended.length === 0) return fallback();
+    addedCount += 1;
+  }
 
   const compareKeys = (x: number[], y: number[]) => {
     for (let i = 0; i < x.length; i++) if (x[i] !== y[i]) return x[i] - y[i];
@@ -516,61 +416,6 @@ export function recommendDeck(
       ...waiting.map((r) => r.id),
       ...allInDeckOrder.filter((id) => !recommendedIds.has(id)),
     ],
-  };
-}
-
-/** Every card in deck order, job by job, then by priority inside each job. */
-export function deckOrder(data: DeckData): string[] {
-  const jobIndex = new Map(data.engine.jobs.map((j, i) => [j.id, i]));
-  const key = (id: string) => {
-    const e = data.engine.cards[id];
-    return (jobIndex.get(e.job) ?? data.engine.jobs.length) * 1000 + e.priority;
-  };
-  return Object.keys(data.engine.cards).sort((x, y) => key(x) - key(y));
-}
-
-const jobs = jobsFile as JobsFile;
-const FACETS: Record<DeckId, FacetFile> = {
-  decisionApproaches: decisionFacets as FacetFile,
-  membership: membershipFacets as FacetFile,
-  conflictManagement: conflictFacets as FacetFile,
-  communication: communicationFacets as FacetFile,
-};
-
-/** One deck's facets, jobs and display config, ready for {@link recommendDeck}. */
-export function deckData(deck: DeckId): DeckData {
-  return {
-    deck,
-    facets: FACETS[deck],
-    engine: jobs.decks[deck],
-    config: {
-      displayLimit: jobs.displayLimit,
-      maxAddedInSeven: jobs.maxAddedInSeven,
-      tierOrder: jobs.tierOrder,
-      traitKeys: jobs.traitKeys,
-      sizeAnswers: jobs.sizeAnswers,
-      kindColumns: jobs.kindColumns,
-      kindDefaults: jobs.kindDefaults,
-      kindDefaultWhen: jobs.kindDefaultWhen,
-      sizeDefaults: jobs.sizeDefaults,
-      covers: jobs.covers,
-      deliberateSkips: jobs.deliberateSkips,
-      alternativeFor: jobs.alternativeFor,
-      everyRuleHasReplaces: jobs.everyRuleHasReplaces,
-    },
-  };
-}
-
-export function templateDeck(
-  data: DeckData,
-  templateCardIds: string[],
-): { deck: DeckId; first: string[]; rest: string[] } {
-  const live = new Set(Object.keys(data.engine.cards));
-  const first = [...new Set(templateCardIds)].filter((id) => live.has(id));
-  const chosen = new Set(first);
-  return {
-    deck: data.deck,
-    first,
-    rest: deckOrder(data).filter((id) => !chosen.has(id)),
+    against: reasonsAgainst(jobs, group, picked),
   };
 }

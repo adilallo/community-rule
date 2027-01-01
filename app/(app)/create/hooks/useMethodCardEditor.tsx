@@ -116,7 +116,7 @@ export function findCard(
  * the Rule, taking it out again and asking whether to keep its words.
  *
  * @param place - Names the screen, so a reload opens the card there again.
- * @param adviceFor - Why a card is recommended and what else would work.
+ * @param adviceFor - Why a card is recommended or not, and what else would work.
  */
 export function useMethodCardEditor(
   place: string,

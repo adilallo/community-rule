@@ -11,6 +11,7 @@ import {
   resolveScaleChipId,
   resolveSizeChipId,
 } from "./communityChipIds";
+import { getStepIndex } from "../../app/(app)/create/utils/flowSteps";
 import { withoutHowToSuggestChanges } from "./howToSuggestChanges";
 import { migrateSavedDeckIds } from "./idAliases";
 
@@ -23,6 +24,26 @@ function chipPresets(
   rows: readonly { id: string; label: string }[],
 ): { id: string; label: string }[] {
   return rows.map((row) => ({ id: row.id, label: row.label }));
+}
+
+/**
+ * Nothing is recommended without a size, so a draft whose size has to be asked
+ * again goes on at that question. A template and a finished Rule need no size.
+ */
+function atSizeQuestionIfLost(
+  before: CreateFlowState,
+  after: CreateFlowState,
+): CreateFlowState {
+  const isLost =
+    before.selectedCommunitySizeIds?.some(Boolean) &&
+    !after.selectedCommunitySizeIds?.length;
+  const isPast =
+    after.currentStep !== "completed" &&
+    getStepIndex(after.currentStep) > getStepIndex("community-size");
+  const isAsked = !after.pendingTemplateAction && !after.editingPublishedRuleId;
+  return isLost && isPast && isAsked
+    ? { ...after, currentStep: "community-size" }
+    : after;
 }
 
 function migrateCommunityChips(state: CreateFlowState): CreateFlowState {
@@ -99,5 +120,8 @@ export function migrateLegacyCreateFlowState(
       state = { ...state, currentStep: next } as CreateFlowState;
     }
   }
-  return migrateCommunityChips(migrateSavedDeckIds(state));
+  return atSizeQuestionIfLost(
+    state,
+    migrateCommunityChips(migrateSavedDeckIds(state)),
+  );
 }

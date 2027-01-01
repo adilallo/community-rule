@@ -1,62 +1,66 @@
 import type {
-  AlternativeAnswerKey,
   GroupAnswers,
+  ReasonAgainst,
   RecommendationReason,
-  TraitKey,
+  SecondPickAnswer,
+  SuggestingAnswer,
 } from "./deckTypes";
 
 export type RecommendationWhyCopy = {
   why: {
+    plain: string;
     fit: string;
-    fitWithAnswer: string;
     opened: string;
     added: string;
+  };
+  whyNot: {
+    line: string;
+    reasons: Record<string, Partial<Record<ReasonAgainst, string>>>;
   };
   group: {
     kindAndSize: string;
     kindOnly: string;
     sizeOnly: string;
-    communitySizeOnly?: string;
     kind: Record<string, string>;
     size: Record<string, string>;
   };
-  answerThirdPerson: Record<string, string>;
   answerYouSaid: Record<string, string>;
-  alternativeReason: Record<AlternativeAnswerKey, string>;
+  alternativeReason: Record<SecondPickAnswer, string>;
 };
 
-export function formatGroupPhrase(
+/** Names only the answers that speak for the agreement. */
+function formatGroupPhrase(
+  reason: Extract<RecommendationReason, { kind: "fit" }>,
   answers: GroupAnswers,
+  { group }: RecommendationWhyCopy,
+): string {
+  const kindId = reason.matched.includes("kind")
+    ? answers.mainKind
+    : reason.otherKind;
+  const kind = kindId ? group.kind[kindId] : "";
+  const size =
+    reason.matched.includes("size") && answers.size
+      ? group.size[answers.size]
+      : "";
+  if (kind && size) {
+    return group.kindAndSize.replace("{kind}", kind).replace("{size}", size);
+  }
+  if (kind) return group.kindOnly.replace("{kind}", kind);
+  return size && group.sizeOnly.replace("{size}", size);
+}
+
+function suggestedBecause(
+  answer: SecondPickAnswer | SuggestingAnswer,
   copy: RecommendationWhyCopy,
 ): string {
-  const skipKind = answers.mainKind === "other";
-  const kind =
-    !skipKind && answers.mainKind ? copy.group.kind[answers.mainKind] : "";
-  const size = answers.size ? copy.group.size[answers.size] : "";
-  if (kind && size) {
-    return copy.group.kindAndSize
-      .replace("{kind}", kind)
-      .replace("{size}", size);
-  }
-  if (kind) return copy.group.kindOnly.replace("{kind}", kind);
-  if (size) {
-    const sizeOnly =
-      skipKind && copy.group.communitySizeOnly
-        ? copy.group.communitySizeOnly
-        : copy.group.sizeOnly;
-    return sizeOnly.replace("{size}", size);
-  }
-  return "";
+  const ownLine: Partial<Record<string, string>> = copy.alternativeReason;
+  return (
+    ownLine[answer] ??
+    copy.why.opened.replace("{answer}", copy.answerYouSaid[answer])
+  );
 }
 
-function answerPhrase(key: TraitKey, phrases: Record<string, string>): string {
-  return phrases[key] ?? key;
-}
-
-/**
- * Why line for a recommended card in the compact seven.
- * Near-universal cards keep their catalog description instead.
- */
+/** Why line inside an agreement with the Recommended tag. */
 export function formatRecommendationWhyLine(
   reason: RecommendationReason,
   answers: GroupAnswers,
@@ -65,30 +69,28 @@ export function formatRecommendationWhyLine(
   if (reason.kind === "added") {
     return copy.why.added.replace(
       "{answer}",
-      answerPhrase(reason.answer, copy.answerYouSaid),
+      copy.answerYouSaid[reason.answer],
     );
   }
-  if (reason.kind === "opened") {
-    return copy.why.opened.replace(
-      "{answer}",
-      answerPhrase(reason.answer, copy.answerYouSaid),
-    );
-  }
-  const group = formatGroupPhrase(answers, copy);
-  if (!group) return "";
-  if (reason.answer) {
-    return copy.why.fitWithAnswer
-      .replace("{group}", group)
-      .replace("{answer}", answerPhrase(reason.answer, copy.answerThirdPerson));
-  }
-  return copy.why.fit.replace("{group}", group);
+  if (reason.kind === "opened") return suggestedBecause(reason.answer, copy);
+  const group = formatGroupPhrase(reason, answers, copy);
+  return group ? copy.why.fit.replace("{group}", group) : copy.why.plain;
 }
 
 /** Reason line under an alternative the community's answers chose. */
 export function formatAlternativeReasonLine(
-  answer: AlternativeAnswerKey | undefined,
+  answer: SecondPickAnswer | SuggestingAnswer | undefined,
   copy: RecommendationWhyCopy,
 ): string {
-  if (!answer) return "";
-  return copy.alternativeReason[answer] ?? "";
+  return answer ? suggestedBecause(answer, copy) : "";
+}
+
+/** Why an agreement does not suit the group. */
+export function formatReasonAgainstLine(
+  cardId: string,
+  side: ReasonAgainst,
+  copy: RecommendationWhyCopy,
+): string {
+  const reason = copy.whyNot.reasons[cardId]?.[side];
+  return reason ? copy.whyNot.line.replace("{reason}", reason) : "";
 }

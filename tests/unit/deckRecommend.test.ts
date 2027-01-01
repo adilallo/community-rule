@@ -1,138 +1,193 @@
 import { describe, expect, it } from "vitest";
-import { deckData, recommendDeck } from "../../lib/create/deckRecommend";
+import { deckData, deckOrder } from "../../lib/create/deckData";
+import { recommendDeck } from "../../lib/create/deckRecommend";
 import {
   KINDS,
+  SIZE_BANDS,
   type DeckId,
   type GroupAnswers,
   type Kind,
 } from "../../lib/create/deckTypes";
 
-const { sizeAnswers } = deckData("decisionApproaches").config;
+const recommend = (deck: DeckId, answers: GroupAnswers) =>
+  recommendDeck(deckData(deck), answers);
 
-describe("recommendDeck typed main kind", () => {
-  const sizeOnly = {
-    size: "sixToTwelve",
-    mainKind: null,
-  };
+const pickFor = (deck: DeckId, job: string, answers: GroupAnswers) =>
+  recommend(deck, answers).recommended.find(
+    (card) => card.job === job && card.tier !== "answers",
+  );
 
-  it("treats a typed main kind as no kind so eligibility falls back to size", () => {
-    const typed = recommendDeck(deckData("decisionApproaches"), {
-      size: "sixToTwelve",
-      mainKind: "streetMedicCrew" as Kind,
-    });
-    const none = recommendDeck(deckData("decisionApproaches"), sizeOnly);
-    const coop = recommendDeck(deckData("decisionApproaches"), {
-      size: "sixToTwelve",
-      mainKind: "workersCoop",
-    });
+const idsIn = (deck: DeckId, answers: GroupAnswers) =>
+  recommend(deck, answers).recommended.flatMap(({ id, alternative }) => [
+    id,
+    alternative,
+  ]);
 
-    expect(typed.fallback).toBe(false);
-    expect(typed.recommended.map((card) => card.id)).toEqual(
-      none.recommended.map((card) => card.id),
-    );
-    expect(
-      typed.recommended.some(
-        (card) =>
-          (card.reason.kind === "fit" || card.reason.kind === "opened") &&
-          card.reason.matched.includes("kind"),
-      ),
-    ).toBe(false);
-    expect(
-      coop.recommended.some(
-        (card) =>
-          (card.reason.kind === "fit" || card.reason.kind === "opened") &&
-          card.reason.matched.includes("kind"),
-      ),
-    ).toBe(true);
-  });
-
-  it("lets a worker co-op kind default beat other-kind ties for big decisions", () => {
-    const result = recommendDeck(deckData("decisionApproaches"), {
-      size: "thirteenToOneHundred",
-      mainKind: "workersCoop",
-      otherKinds: ["forProfit"],
-      scale: ["local"],
-      stage: "established",
-    });
-    expect(result.recommended.find((card) => card.job === "big")?.id).toBe(
-      "modified-consensus",
-    );
-  });
-
-  it("keeps other catalog kinds as ranking hints, not as the main kind", () => {
-    const typedWithOther = recommendDeck(deckData("decisionApproaches"), {
-      size: "sixToTwelve",
-      mainKind: null,
-      otherKinds: ["workersCoop"],
-    });
-    const none = recommendDeck(deckData("decisionApproaches"), sizeOnly);
-
-    expect(typedWithOther.fallback).toBe(false);
-    expect(new Set(typedWithOther.recommended.map((card) => card.job))).toEqual(
-      new Set(none.recommended.map((card) => card.job)),
-    );
-    expect(
-      typedWithOther.recommended.some(
-        (card) =>
-          (card.reason.kind === "fit" || card.reason.kind === "opened") &&
-          card.reason.matched.includes("kind"),
-      ),
-    ).toBe(false);
+describe("recommendDeck without a size or a main kind", () => {
+  it.each<GroupAnswers>([
+    {},
+    { size: "sixToFifteen" },
+    { mainKind: "workersCoop" },
+    { size: "sixToTwelve", mainKind: "workersCoop" },
+  ])("recommends nothing for %o", (answers) => {
+    const result = recommend("decisionApproaches", answers);
+    expect(result.fallback).toBe(true);
+    expect(result.recommended).toEqual([]);
+    expect(result.against).toEqual({});
+    expect(result.seeAll).toEqual(deckOrder(deckData("decisionApproaches")));
   });
 });
 
-describe("the first agreement of a job", () => {
-  const pick = (deck: DeckId, job: string, answers: GroupAnswers) =>
-    recommendDeck(deckData(deck), answers).recommended.find(
-      (card) => card.job === job && card.tier !== "answers",
-    )?.id;
+describe("big decisions", () => {
+  const big = (answers: GroupAnswers) => {
+    const card = pickFor("decisionApproaches", "big", answers);
+    return [card?.id, card?.alternative];
+  };
 
-  it.each<[Kind | null, string]>([
-    ["nonprofit", "elected-board-of-directors"],
-    ["workersCoop", "elected-board-of-directors"],
-    ["tenantUnion", "elected-board-of-directors"],
-    ["mutualAid", "delegated-decision-making"],
-    ["forProfit", "delegated-decision-making"],
-    ["openSource", "delegated-decision-making"],
-    ["dao", "delegated-decision-making"],
-    ["other", "delegated-decision-making"],
-    [null, "delegated-decision-making"],
-  ])("for roles and %s is %s", (mainKind, id) => {
-    for (const size of [null, "thirteenToOneHundred"]) {
-      const answers = { size, mainKind, stage: "established" as const };
-      expect(pick("decisionApproaches", "roles", answers)).toBe(id);
-      expect(
-        pick("decisionApproaches", "roles", {
-          ...answers,
-          otherKinds: ["forProfit"],
-        }),
-      ).toBe(id);
-    }
+  it("are Modified consensus and then Consensus for a local worker co-op of 2 to 5", () => {
+    expect(
+      big({ size: "twoToFive", mainKind: "workersCoop", scale: ["local"] }),
+    ).toEqual(["modified-consensus", "consensus-decision-making"]);
   });
 
-  it("for serious cases is Mediation before Conflict working group", () => {
-    const answers = { mainKind: "mutualAid" as const };
-    expect(pick("conflictManagement", "formal", answers)).toBe("mediation");
-  });
-
-  it("is a token vote for a DAO and for no other kind", () => {
-    for (const mainKind of [...KINDS, null]) {
-      for (const size of [null, ...Object.keys(sizeAnswers)]) {
-        const { recommended } = recommendDeck(deckData("decisionApproaches"), {
-          size,
-          mainKind,
-          stage: "growthStage",
-        });
-        const tokenCards = recommended.filter((card) =>
-          card.id.startsWith("token-votes"),
-        );
-        if (mainKind !== "dao") expect(tokenCards).toEqual([]);
-        else if (size === "thirteenToOneHundred") {
-          expect(tokenCards.map((card) => card.id)).toContain(
-            "token-votes-for-big-decisions",
-          );
+  it("are never full consensus from 51 people, whatever else is ticked", () => {
+    for (const size of SIZE_BANDS.slice(4)) {
+      for (const mainKind of KINDS) {
+        for (const scale of ["local", "regional", "global"] as const) {
+          expect(
+            idsIn("decisionApproaches", {
+              size,
+              mainKind,
+              otherKinds: [...KINDS],
+              scale: [scale],
+              stage: "earlyStage",
+            }),
+          ).not.toContain("consensus-decision-making");
         }
       }
     }
+  });
+
+  it("use tokens in a DAO and in no other kind", () => {
+    for (const mainKind of KINDS) {
+      for (const size of SIZE_BANDS.slice(2)) {
+        const ids = idsIn("decisionApproaches", {
+          size,
+          mainKind,
+          otherKinds: ["dao"],
+        });
+        expect(ids.includes("token-votes-for-big-decisions")).toBe(
+          mainKind === "dao",
+        );
+      }
+    }
+  });
+});
+
+describe("an elected board", () => {
+  const roles = (answers: GroupAnswers) =>
+    pickFor("decisionApproaches", "roles", answers)?.id;
+
+  it.each<Kind>(["nonprofit", "workersCoop", "creditUnion", "tenantUnion"])(
+    "leads for %s from 16 people, also when it is just starting",
+    (mainKind) => {
+      for (const stage of ["earlyStage", "established"] as const) {
+        for (const size of SIZE_BANDS.slice(3)) {
+          expect(roles({ size, mainKind, stage })).toBe(
+            "elected-board-of-directors",
+          );
+        }
+        for (const size of SIZE_BANDS.slice(0, 3)) {
+          expect(roles({ size, mainKind, stage })).not.toBe(
+            "elected-board-of-directors",
+          );
+        }
+      }
+    },
+  );
+
+  it("leads for no other kind", () => {
+    for (const mainKind of ["mutualAid", "collective", "forProfit"] as const) {
+      expect(roles({ size: "overFiveHundred", mainKind })).not.toBe(
+        "elected-board-of-directors",
+      );
+    }
+  });
+});
+
+describe("the other kinds a group ticked", () => {
+  const reason = (answers: GroupAnswers, job: string) =>
+    pickFor("decisionApproaches", job, answers)?.reason;
+
+  it("never replace the main kind in the reason", () => {
+    expect(
+      reason(
+        {
+          size: "sixteenToFifty",
+          mainKind: "workersCoop",
+          otherKinds: ["forProfit"],
+        },
+        "roles",
+      ),
+    ).toEqual({ kind: "fit", matched: ["kind", "size"] });
+  });
+
+  it("leave Other unnamed", () => {
+    for (const job of ["big", "roles"]) {
+      expect(
+        reason({ size: "sixteenToFifty", mainKind: "other" }, job),
+      ).toEqual({ kind: "fit", matched: ["size"] });
+    }
+  });
+});
+
+describe("reasons against an agreement", () => {
+  const mutualAid: GroupAnswers = {
+    size: "sixteenToFifty",
+    mainKind: "mutualAid",
+    scale: ["local"],
+  };
+  const against = (deck: DeckId, answers: GroupAnswers) =>
+    recommend(deck, answers).against;
+
+  it("say that Hierarchical decision-making is for a business", () => {
+    expect(
+      against("decisionApproaches", mutualAid)["hierarchical-decision-making"],
+    ).toBe("kind");
+  });
+
+  it("leave out a low score the group's own kind and size do not explain", () => {
+    expect(against("membership", mutualAid)).not.toHaveProperty(
+      "one-person-one-account",
+    );
+  });
+
+  it("tell people they live far apart only when they may", () => {
+    const meetings = (scale: GroupAnswers["scale"]) =>
+      against("communication", {
+        size: "twoToFive",
+        mainKind: "dao",
+        scale,
+      })["in-person-meetings"];
+    expect(meetings(["local"])).toBeUndefined();
+    expect(meetings(["global"])).toBe("kind");
+  });
+
+  it("do not say the owners decide in a business that is also a co-op", () => {
+    const board = (otherKinds: Kind[]) =>
+      against("decisionApproaches", {
+        size: "sixteenToFifty",
+        mainKind: "forProfit",
+        otherKinds,
+      })["elected-board-of-directors"];
+    expect(board([])).toBe("kind");
+    expect(board(["workersCoop"])).toBeUndefined();
+    expect(board(["creditUnion"])).toBeUndefined();
+  });
+
+  it("are not given to one person alone", () => {
+    expect(
+      against("decisionApproaches", { ...mutualAid, size: "oneMember" }),
+    ).toEqual({});
   });
 });

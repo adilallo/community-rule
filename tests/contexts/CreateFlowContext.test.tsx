@@ -25,7 +25,8 @@ import { CreateFlowTextFieldScreen } from "../../app/(app)/create/screens/text/C
 import { MessagesProvider } from "../../app/contexts/MessagesContext";
 import messages from "../../messages/en/index";
 import type { CreateFlowState } from "../../app/(app)/create/types";
-import { deckData, recommendDeck } from "../../lib/create/deckRecommend";
+import { deckData } from "../../lib/create/deckData";
+import { recommendDeck } from "../../lib/create/deckRecommend";
 import { groupAnswersFromCreateFlowState } from "../../lib/create/groupAnswers";
 import { setupTraitsFromTickedIds } from "../../lib/create/setupTraits";
 
@@ -209,7 +210,7 @@ describe("CreateFlowContext — draft hydration after Save your progress", () =>
       CREATE_FLOW_ANONYMOUS_KEY,
       JSON.stringify({
         title: "Juniper Street Tenants",
-        selectedCommunitySizeIds: ["thirteenToOneHundred"],
+        selectedCommunitySizeIds: ["sixteenToFifty"],
         selectedOrganizationTypeIds: ["housing"],
         selectedMaturityIds: ["forming"],
       }),
@@ -232,7 +233,7 @@ describe("CreateFlowContext — draft hydration after Save your progress", () =>
         "Juniper Street Tenants",
       );
     });
-    expect(screen.getByTestId("size").textContent).toBe("thirteenToOneHundred");
+    expect(screen.getByTestId("size").textContent).toBe("sixteenToFifty");
     expect(screen.getByTestId("kind").textContent).toBe("housing");
     expect(screen.getByTestId("maturity").textContent).toBe("forming");
 
@@ -245,7 +246,7 @@ describe("CreateFlowContext — draft hydration after Save your progress", () =>
         window.localStorage.getItem(CREATE_FLOW_ANONYMOUS_KEY) ?? "{}",
       ) as Record<string, unknown>;
       expect(stored.title).toBe("Juniper Street Tenants Union");
-      expect(stored.selectedCommunitySizeIds).toEqual(["thirteenToOneHundred"]);
+      expect(stored.selectedCommunitySizeIds).toEqual(["sixteenToFifty"]);
       expect(stored.selectedOrganizationTypeIds).toEqual(["housing"]);
       expect(stored.selectedMaturityIds).toEqual(["forming"]);
     });
@@ -614,7 +615,7 @@ describe("CreateFlowContext — another tab’s draft", () => {
         title: "River",
         selectedOrganizationTypeIds: ["workersCoop", "mutualAid"],
         selectedScaleIds: ["regional"],
-        selectedCommunitySizeIds: ["thirteenToOneHundred"],
+        selectedCommunitySizeIds: ["sixteenToFifty"],
         selectedMaturityIds: ["established"],
         setupTraits: setupTraitsFromTickedIds(["employer", "risky"]),
       });
