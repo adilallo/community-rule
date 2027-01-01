@@ -244,17 +244,21 @@ const earlierAgreementsRules = earlier.fairPayMeanings.map((meaning) =>
   finished(earlierAgreementsDraft(meaning)),
 );
 
-/** Agreements as they stood before the library changed its words on a recall. */
-function beforeRecall(
+/** Agreements as they stood before the library changed their words. */
+function withEarlierWords(
   library: Partial<
     Record<
-      "communication" | "decisionApproaches" | "membership",
+      | "communication"
+      | "conflictManagement"
+      | "decisionApproaches"
+      | "membership",
       Record<string, object>
     >
   >,
 ) {
   const {
     communication: channels,
+    conflictManagement: conflicts,
     decisionApproaches: decisions = {},
     membership: members = {},
   } = library;
@@ -275,6 +279,11 @@ function beforeRecall(
         { ...presetFor(id), ...words },
       ]),
     );
+  // As the step stores an agreement that was added.
+  const withScopesTicked = (preset: { applicableScope: string[] }) => ({
+    ...preset,
+    selectedApplicableScope: preset.applicableScope,
+  });
   const draft = {
     ...ownState,
     ...(channels && {
@@ -285,13 +294,17 @@ function beforeRecall(
       ),
     }),
     selectedDecisionApproachIds: Object.keys(decisions),
-    decisionApproachDetailsById: withWords(decisions, (id) => {
-      const preset = decisionApproachPresetFor(id);
-      // As the step stores an agreement that was added.
-      return { ...preset, selectedApplicableScope: preset.applicableScope };
-    }),
+    decisionApproachDetailsById: withWords(decisions, (id) =>
+      withScopesTicked(decisionApproachPresetFor(id)),
+    ),
     selectedMembershipMethodIds: Object.keys(members),
     membershipMethodDetailsById: withWords(members, membershipPresetFor),
+    ...(conflicts && {
+      selectedConflictManagementIds: Object.keys(conflicts),
+      conflictManagementDetailsById: withWords(conflicts, (id) =>
+        withScopesTicked(conflictManagementPresetFor(id)),
+      ),
+    }),
   } as CreateFlowState;
   /** Opens those agreements in the dialog and saves each with nothing changed. */
   const saveEachCard = (state: CreateFlowState) =>
@@ -304,8 +317,18 @@ function beforeRecall(
     );
   return { cards, draft, rule: finished(draft), saveEachCard };
 }
-const beforeRecallShare = beforeRecall(earlier.beforeRecallShare);
-const beforeRecallSteps = beforeRecall(earlier.beforeRecallSteps);
+const beforeRecallShare = withEarlierWords(earlier.beforeRecallShare);
+const beforeRecallSteps = withEarlierWords(earlier.beforeRecallSteps);
+const { "legal-action": legalAction, ...otherConflicts } =
+  earlier.beforeLargeGroups.conflictManagement;
+const beforeLargeGroups = withEarlierWords({
+  ...earlier.beforeLargeGroups,
+  conflictManagement: {
+    ...otherConflicts,
+    // Its short text is not one of the sections a Rule stores.
+    "legal-action": { processProtocol: legalAction.processProtocol },
+  },
+});
 
 const copies: Array<[string, Rule]> = [
   ["A Profile copy", { ...own, title: `${own.title} 2` }],
@@ -314,6 +337,7 @@ const copies: Array<[string, Rule]> = [
   ["earlier agreements and the second Fair pay", earlierAgreementsRules[1]],
   ["agreements that named no share for a recall", beforeRecallShare.rule],
   ["agreements with the shorter words on a recall", beforeRecallSteps.rule],
+  ["agreements without words for large groups", beforeLargeGroups.rule],
   ["An older Profile copy", { ...own, title: `${own.title} (Copy)` }],
   [
     "Make a copy",
@@ -816,6 +840,7 @@ describe("publishedRuleSaveIsEdit", () => {
   it.each([
     ["the share for a recall", beforeRecallShare, 9],
     ["the later words on a recall", beforeRecallSteps, 5],
+    ["the words for large groups", beforeLargeGroups, 10],
   ])(
     "keeps the words from before %s, in a draft and a finished Rule",
     (_, before, count) => {
@@ -832,6 +857,7 @@ describe("publishedRuleSaveIsEdit", () => {
       ];
       const library = {
         communication: communication.methods,
+        conflictManagement: conflictManagement.methods,
         decisionApproaches: decisionApproaches.methods,
         membership: membership.methods,
       };
