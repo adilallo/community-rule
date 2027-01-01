@@ -79,6 +79,7 @@ function TemplatesGrid({
     <GovernanceTemplateGrid
       entries={entries}
       titleAs="h2"
+      prefetchOnReach
       className="max-md:gap-[var(--space-200)]"
       hrefForTemplate={(slug) =>
         buildTemplateReviewHref(slug, { fromCreateWizard: fromFlow })

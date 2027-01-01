@@ -13,6 +13,8 @@ export interface GovernanceTemplateGridProps {
    * keyboard-focusable and work in a new tab.
    */
   hrefForTemplate: (_slug: string) => string;
+  /** Fetch a template's page only when its card is reached. */
+  prefetchOnReach?: RuleProps["prefetchOnReach"];
   /** Optional side effects on activate (analytics, draft reset). */
   onTemplateClick?: (_slug: string) => void;
   /** `h2` on a page where the cards come right under its title. */
@@ -29,6 +31,7 @@ export interface GovernanceTemplateGridProps {
 export function GovernanceTemplateGrid({
   entries,
   hrefForTemplate,
+  prefetchOnReach,
   onTemplateClick,
   titleAs,
   hasSize = true,
@@ -60,6 +63,7 @@ export function GovernanceTemplateGrid({
           }
           backgroundColor={card.backgroundColor}
           href={hrefForTemplate(card.slug)}
+          prefetchOnReach={prefetchOnReach}
           onClick={
             onTemplateClick ? () => onTemplateClick(card.slug) : undefined
           }

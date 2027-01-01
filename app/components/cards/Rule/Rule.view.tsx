@@ -9,6 +9,7 @@ import MultiSelect from "../../controls/MultiSelect";
 import TextArea from "../../controls/TextArea";
 import TextInput from "../../controls/TextInput";
 import NavigationLink from "../../navigation/Link";
+import PrefetchOnReachLink from "../../navigation/PrefetchOnReachLink";
 import InputLabel from "../../type/InputLabel";
 import Tag from "../../utility/Tag";
 import type { RuleBottomLink, RuleViewProps } from "./Rule.types";
@@ -40,6 +41,7 @@ export function RuleView({
   className,
   onClick,
   href,
+  prefetchOnReach = false,
   onKeyDown,
   expanded,
   size,
@@ -416,15 +418,16 @@ export function RuleView({
   );
 
   if (isLinkCard && href) {
+    const CardLink = prefetchOnReach ? PrefetchOnReachLink : NextLink;
     return (
-      <NextLink
+      <CardLink
         {...cardProps}
         href={href}
         aria-label={cardAriaLabel}
         onClick={onClick}
       >
         {cardBody}
-      </NextLink>
+      </CardLink>
     );
   }
 
