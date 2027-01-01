@@ -154,7 +154,10 @@ for (const [name, height, isDouble] of [
 ] as const) {
   test(`the maker reaches everything beside the Rule ${name}`, async ({
     page,
+    browserName,
+    isMobile,
   }) => {
+    test.skip(isMobile, "A phone has no Tab and no wheel.");
     await page.setViewportSize({ width: 1024, height });
     await openMakersRule(page, { isGuest: true });
     if (isDouble) await doubleText(page.locator(".title-column"));
@@ -168,7 +171,8 @@ for (const [name, height, isDouble] of [
 
     await addDate.focus();
     await expect(addDate).toBeInViewport({ ratio: 1 });
-    await page.keyboard.press("Tab");
+    // Safari's Tab passes over buttons unless Option is held.
+    await page.keyboard.press(browserName === "webkit" ? "Alt+Tab" : "Tab");
     await expect(canRead).toBeFocused();
     await expect(canRead).toBeInViewport({ ratio: 1 });
 
@@ -177,8 +181,11 @@ for (const [name, height, isDouble] of [
       ratio: 1,
     });
     await column.hover();
-    await page.mouse.wheel(0, 3000);
-    await expect(canRead).toBeInViewport({ ratio: 1 });
+    // One turn moves Firefox by at most the height of the column.
+    await expect(async () => {
+      await page.mouse.wheel(0, 3000);
+      await expect(canRead).toBeInViewport({ ratio: 1, timeout: 1000 });
+    }).toPass({ timeout: 10_000 });
     expect(await page.evaluate(() => scrollY)).toBe(0);
   });
 }
