@@ -104,6 +104,14 @@ const HEIGHT = 900;
 const BELONG_TO = "#profile-belong-to-heading";
 const CARD = '[role="article"]';
 
+const addDraft = () =>
+  prisma.ruleDraft.create({
+    data: {
+      userId: account.id,
+      payload: { title: TITLE, communityContext: summary },
+    },
+  });
+
 /** `also` are more shapes and what comes in their place. */
 const ACCOUNTS: Record<
   string,
@@ -118,13 +126,14 @@ const ACCOUNTS: Record<
   "only a draft": {
     shapes: OTHER_SHAPES + 1,
     cards: 1,
-    add: () =>
-      prisma.ruleDraft.create({
-        data: {
-          userId: account.id,
-          payload: { title: TITLE, communityContext: summary },
-        },
-      }),
+    add: addDraft,
+  },
+  // The draft comes first and has fewer links.
+  "a draft and a Rule": {
+    shapes: OTHER_SHAPES + 2,
+    cards: 2,
+    also: [[3, CARD, 1]],
+    add: () => Promise.all([addDraft(), addRule(account.id)]),
   },
   "three Rules": {
     shapes: OTHER_SHAPES + 3,

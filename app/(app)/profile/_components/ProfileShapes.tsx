@@ -88,21 +88,45 @@ export const MOST_RULE_SHAPES = 4;
 
 type RuleShapesProps = {
   count: number;
+  /** The draft comes first. */
+  hasDraft?: boolean;
   /** A Rule the person only belongs to has no row of links. */
   hasLinks?: boolean;
 };
 
-export function ProfileRuleShapes({ count, hasLinks = true }: RuleShapesProps) {
+export function ProfileRuleShapes({
+  count,
+  hasDraft = false,
+  hasLinks = true,
+}: RuleShapesProps) {
   return (
     <div className="flex flex-col gap-4 md:gap-6">
       {Array.from({ length: Math.min(count, MOST_RULE_SHAPES) }, (_, index) => (
-        <ProfileRuleShape key={index} hasLinks={hasLinks} />
+        <ProfileRuleShape
+          key={index}
+          links={
+            !hasLinks ? "none" : hasDraft && index === 0 ? "draft" : "finished"
+          }
+        />
       ))}
     </div>
   );
 }
 
-function ProfileRuleShape({ hasLinks }: { hasLinks: boolean }) {
+/**
+ * As wide as the real words: a finished Rule's links go under its label where
+ * both do not fit one row.
+ */
+const LINKS_WIDTH_CLASS = {
+  draft: "w-[140px]",
+  finished: "w-[247px] md:w-[329px]",
+};
+
+function ProfileRuleShape({
+  links,
+}: {
+  links: "none" | keyof typeof LINKS_WIDTH_CLASS;
+}) {
   return (
     <div
       aria-hidden="true"
@@ -121,10 +145,14 @@ function ProfileRuleShape({ hasLinks }: { hasLinks: boolean }) {
           <div className="flex h-[var(--rule-text-line)] items-center">
             <div className={`h-3 w-[320px] ${BAR_CLASS}`} />
           </div>
-          {hasLinks ? (
-            <div className="flex h-4 items-center justify-between md:h-[18px]">
-              <div className={`h-4 w-[60px] ${BAR_CLASS}`} />
-              <div className={`h-3 w-[140px] ${BAR_CLASS}`} />
+          {links !== "none" ? (
+            <div className="flex flex-wrap items-center justify-between gap-[var(--space-250)]">
+              <div className={`h-4 w-[56px] ${BAR_CLASS}`} />
+              <div
+                className={`flex h-[14px] max-w-full items-center md:h-[18px] ${LINKS_WIDTH_CLASS[links]}`}
+              >
+                <div className={`h-3 w-full ${BAR_CLASS}`} />
+              </div>
             </div>
           ) : null}
         </div>

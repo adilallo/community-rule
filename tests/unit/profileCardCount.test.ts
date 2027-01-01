@@ -43,7 +43,11 @@ describe("getProfileCardCount", () => {
     ["two invited Rules", { listed: 2, owned: 0, drafts: 0 }, 0, 2],
   ])("counts %s", async (_name, rows, own, belongTo) => {
     account(rows);
-    await expect(getProfileCardCount()).resolves.toEqual({ own, belongTo });
+    await expect(getProfileCardCount()).resolves.toEqual({
+      own,
+      hasDraft: rows.drafts > 0,
+      belongTo,
+    });
     expect(vi.getTimerCount()).toBe(0);
   });
 

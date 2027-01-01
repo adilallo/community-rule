@@ -223,7 +223,7 @@ export function ProfilePageSignedOutView({
  */
 export function ProfilePageView({
   waitingFor = null,
-  expectedCards = { own: 1, belongTo: 0 },
+  expectedCards = { own: 1, hasDraft: true, belongTo: 0 },
   greeting,
   hadRule,
   hasKit,
@@ -450,7 +450,10 @@ export function ProfilePageView({
                 {expectsNoRules ? (
                   <ProfileNoRulesShapes />
                 ) : waitingFor ? (
-                  <ProfileRuleShapes count={expectedCards.own} />
+                  <ProfileRuleShapes
+                    count={expectedCards.own}
+                    hasDraft={expectedCards.hasDraft}
+                  />
                 ) : showEmptyYourRules ? (
                   <NoRules
                     title={t(

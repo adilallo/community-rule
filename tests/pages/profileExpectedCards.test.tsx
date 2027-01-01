@@ -39,7 +39,7 @@ afterEach(() => {
 
 const session = { user: { id: "user-1", email: "dani@example.org" } };
 /** An account that was invited to no Rule. */
-const own = (count: number) => ({ own: count, belongTo: 0 });
+const own = (count: number) => ({ own: count, hasDraft: false, belongTo: 0 });
 const rule = (id: string, role = "owner") => ({
   id,
   title: `Fern Street Garden ${id}`,
@@ -110,14 +110,17 @@ describe("The gray shapes of Profile", () => {
 
   // Each list counts from the top, and the second one has a heading too.
   test.each([
-    [{ own: 0, belongTo: 1 }, 1, 2],
-    [{ own: 0, belongTo: 60 }, 1, 5],
-    [{ own: 1, belongTo: 2 }, 1, 3],
-    [{ own: 3, belongTo: 5 }, 3, 2],
-    [{ own: 4, belongTo: 1 }, 4, 0],
-    [{ own: 60, belongTo: 60 }, 4, 0],
-  ])("for %o are %s, then %s", async (cardCount, first, second) => {
-    const answer = openProfile(cardCount, [rule("1", "stakeholder")]);
+    [0, 1, 1, 2],
+    [0, 60, 1, 5],
+    [1, 2, 1, 3],
+    [3, 5, 3, 2],
+    [4, 1, 4, 0],
+    [60, 60, 4, 0],
+  ])("for %i own and %i others are %i, then %i", async (...numbers) => {
+    const [count, belongTo, first, second] = numbers;
+    const answer = openProfile({ ...own(count), belongTo }, [
+      rule("1", "stakeholder"),
+    ]);
     await answer.session();
     expect(shapes()).toHaveLength(1 + first + second);
     expect(screen.queryByText(copy.rulesYouBelongToHeading)).toBeNull();
