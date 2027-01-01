@@ -48,7 +48,7 @@ export function InviteRulePreview({ className = "" }: { className?: string }) {
 
   return (
     <div
-      className={`w-full min-w-0 max-w-[564px] flex-col gap-[var(--space-300)] ${className}`}
+      className={`w-full min-w-0 max-w-[564px] md:max-lg:max-w-none flex-col gap-[var(--space-300)] ${className}`}
     >
       <p className="text-small-label text-[var(--color-content-default-tertiary)]">
         {t("confirmStakeholders.previewCaption")}

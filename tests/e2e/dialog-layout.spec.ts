@@ -689,6 +689,12 @@ for (const view of [
     ];
     expect([box.height, button.height]).toEqual([44, 44]);
     expect(button.y).toBeCloseTo(box.y, 0);
+    const label = (await dialog
+      .getByText("Add people by email")
+      .boundingBox())!;
+    expect(label.height).toBeCloseTo(20, 0);
+    expect(box.y - label.y - label.height).toBeCloseTo(8, 0);
+    await expect(field).toHaveAttribute("placeholder", "name@example.org");
 
     const says = async (words: string) => {
       const line = dialog.getByText(words);

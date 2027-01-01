@@ -276,15 +276,14 @@ export const ShareView = memo(function ShareView({
         {part === "share" ? (
           <>
             <div className="w-full">
-              <div className="flex w-full items-start gap-2">
+              <div className="flex w-full items-end gap-2">
                 <div className="min-w-0 flex-1" onPasteCapture={onInvitePaste}>
                   <TextInput
                     ref={inviteFieldRef}
                     type="email"
                     inputSize="medium"
-                    hasFormHeader={false}
                     hasHelpIcon={false}
-                    label={copy.addPeoplePlaceholder}
+                    label={copy.addPeopleLabel}
                     placeholder={copy.addPeoplePlaceholder}
                     value={inviteValue}
                     error={inviteMessage?.kind === "field"}

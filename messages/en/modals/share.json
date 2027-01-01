@@ -1,7 +1,8 @@
 {
   "_comment": "Overlay / Modal / Share 24972:2094",
   "title": "Share this Rule",
-  "addPeoplePlaceholder": "Add people by email",
+  "addPeopleLabel": "Add people by email",
+  "addPeoplePlaceholder": "name@example.org",
   "invite": "Send invitations",
   "inviteShort": "Invite",
   "inviteInvalid": "Not an email address. Fix it or clear it.",

@@ -71,7 +71,7 @@ export default function NotFoundSection() {
   ).filter((e): e is NonNullable<typeof e> => e != null);
 
   return (
-    <div className="page-margins flex flex-1 flex-col items-center overflow-x-clip bg-[var(--color-surface-default-primary)] pt-8 pb-14 text-center md:justify-center md:py-16 lg:justify-start">
+    <div className="page-margins flex flex-1 flex-col items-center overflow-x-clip bg-[var(--color-surface-default-primary)] pt-8 pb-14 text-center md:pt-[min(180px,17.6dvh)] md:pb-16 lg:pt-[70px] lg:pb-8">
       <div className="flex w-full flex-col items-center md:max-w-[355px] lg:max-w-[480px]">
         <Petals
           petals={PHONE_PETALS}
@@ -100,10 +100,10 @@ export default function NotFoundSection() {
         >
           {t("pages.notFoundPage.heading")}
         </h1>
-        <p className="mt-5 body-text text-[var(--color-gray-150)] md:mt-2 lg:mt-6">
+        <p className="mt-5 body-text text-[var(--color-gray-150)] md:mt-2 lg:mt-7">
           {t("pages.notFoundPage.description")}
         </p>
-        <div className="mt-5 flex w-full flex-col gap-3 md:mt-6 md:flex-row md:justify-center lg:mt-10 lg:gap-4">
+        <div className="mt-5 flex w-full flex-col gap-3 md:mt-6 md:flex-row md:justify-center lg:mt-[50px] lg:gap-4">
           <Button
             href="/"
             size="large"
@@ -122,7 +122,7 @@ export default function NotFoundSection() {
           </Button>
         </div>
       </div>
-      <p className="mt-10 text-small-paragraph text-[var(--color-content-default-tertiary)] md:mt-9 lg:mt-12">
+      <p className="mt-10 text-small-paragraph text-[var(--color-content-default-tertiary)] md:mt-9 lg:mt-[45px]">
         {t("pages.notFoundPage.templateHint")}
       </p>
       <ul className="mt-5 flex flex-wrap items-center justify-center gap-3 md:mt-[15px] lg:mt-5 lg:gap-x-4">
@@ -130,7 +130,7 @@ export default function NotFoundSection() {
           <li key={entry.slug}>
             <PrefetchOnReachLink
               href={`/create/review-template/${entry.slug}`}
-              className={`${entry.backgroundColor} inline-flex min-h-[37px] items-center rounded-full px-[15px] text-medium-label text-[var(--color-content-invert-primary)] lg:font-display lg:[font-variation-settings:'opsz'_14,'wdth'_100] lg:text-xx-small-heading motion-control hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-border-invert-primary)] md:max-lg:min-h-7 md:max-lg:px-3`}
+              className={`${entry.backgroundColor} inline-flex min-h-[37px] items-center rounded-full px-[15px] text-medium-label text-[var(--color-content-invert-primary)] motion-control hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-border-invert-primary)] md:max-lg:min-h-7 md:max-lg:px-3`}
             >
               {entry.title}
             </PrefetchOnReachLink>

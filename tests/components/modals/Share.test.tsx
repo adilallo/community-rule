@@ -602,6 +602,14 @@ describe("Share modal", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("shows what the email field is for above it and an example in it", () => {
+    openShare();
+    expect(screen.getByText("Add people by email")).not.toHaveClass("sr-only");
+    expect(
+      screen.getByRole("textbox", { name: "Add people by email" }),
+    ).toHaveAttribute("placeholder", "name@example.org");
+  });
+
   it("fills the screen below 640 and is 560 wide from it", () => {
     openShare();
     const dialog = screen.getByRole("dialog");

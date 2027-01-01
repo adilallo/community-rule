@@ -30,6 +30,7 @@ export type ShareInviteMessage = {
 
 export type ShareCopy = {
   title: string;
+  addPeopleLabel: string;
   addPeoplePlaceholder: string;
   invite: string;
   inviteShort: string;

@@ -192,7 +192,7 @@ function MessageField({ id, className }: { id: string; className: string }) {
 
   return (
     <div
-      className={`flex w-full min-w-0 max-w-[564px] flex-col gap-[var(--space-200)] ${className}`}
+      className={`flex w-full min-w-0 max-w-[564px] md:max-lg:max-w-none flex-col gap-[var(--space-200)] ${className}`}
     >
       <label htmlFor={id} className={FIELD_LABEL_CLASS}>
         {t("messageLabel")}{" "}
@@ -661,7 +661,7 @@ export function ConfirmStakeholdersScreen() {
           push the email field under the footer at 640 by 800. */}
       <InviteRulePreview className="flex -mb-[var(--space-600)] md:-mt-[var(--space-100)] lg:-mt-[var(--space-400)]" />
       <div
-        className={`flex w-full max-w-[564px] shrink-0 min-w-0 flex-col gap-[var(--space-600)] ${LIST_PART_CLASS}`}
+        className={`flex w-full max-w-[564px] md:max-lg:max-w-none shrink-0 min-w-0 flex-col gap-[var(--space-600)] ${LIST_PART_CLASS}`}
       >
         <div
           className={`-mb-[var(--space-400)] flex w-full flex-col gap-[var(--space-400)] py-[var(--space-400)] ${PINNED_FIELD_CLASS}`}
