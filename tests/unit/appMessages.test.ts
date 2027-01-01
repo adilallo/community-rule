@@ -1,8 +1,9 @@
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 import appMessages from "../../messages/en/app";
 import createFlowMessages from "../../messages/en/createFlow";
 import messages from "../../messages/en/index";
-import { browserFiles, routeFiles } from "../utils/sourceFiles";
+import { browserFiles, routeFiles, withImports } from "../utils/sourceFiles";
 import { setsIn, wordsAt, wordsRead } from "../utils/wordsRead";
 
 const CREATE_FLOW = "app/(app)/create/";
@@ -34,6 +35,19 @@ describe("the words of the create flow", () => {
   it("leave out what other pages read", () => {
     const { create: _all, ...rest } = createFlowMessages;
     expect(unreadIn(rest, read)).toEqual([]);
+  });
+
+  it("are all it loads, also in a step that loads later", () => {
+    const loaded = withImports(browserFiles([LAYOUT, ...createFlowFiles])).map(
+      ({ fileName }) => path.relative(process.cwd(), fileName),
+    );
+    expect(loaded).toEqual(
+      expect.arrayContaining([
+        "messages/en/createFlow.ts",
+        `${CREATE_FLOW}screens/completed/CompletedScreen.tsx`,
+      ]),
+    );
+    expect(loaded).not.toContain("messages/en/index.ts");
   });
 });
 

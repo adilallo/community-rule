@@ -68,7 +68,7 @@ import {
   CREATE_FLOW_COPIED_VALUE,
 } from "../../../../../lib/create/invitePaths";
 import { communityPossessive } from "../../../../../lib/create/ruleInviteCardMeta";
-import messages from "../../../../../messages/en/index";
+import metadata from "../../../../../messages/en/metadata.json";
 import { RuleDocumentScrollRegion } from "../../../../components/type/CommunityRule/RuleDocumentScrollRegion";
 import { CompletedRuleSkeleton } from "./CompletedRuleSkeleton";
 
@@ -131,7 +131,7 @@ export function CompletedScreen() {
     ? completed.noRuleTitle
     : headerTitle
       ? `${communityPossessive(headerTitle)} Rule`
-      : messages.metadata.create.title;
+      : metadata.create.title;
 
   const hasLeftRef = useHasLeft();
   const [recordOpen, setRecordOpen] = useState(false);
@@ -316,7 +316,7 @@ export function CompletedScreen() {
   return (
     <>
       {/* The route sends no title, so there must always be one here. */}
-      <title>{messages.metadata.titleTemplate.replace("%s", tabTitle)}</title>
+      <title>{metadata.titleTemplate.replace("%s", tabTitle)}</title>
       <div
         className="section-tint flex w-full flex-1 flex-col tall:lg:h-full tall:lg:min-h-0 tall:lg:overflow-hidden"
         style={{ "--section-surface": surface } as CSSProperties}

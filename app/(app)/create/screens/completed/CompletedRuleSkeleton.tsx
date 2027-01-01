@@ -1,4 +1,4 @@
-import messages from "../../../../../messages/en/index";
+import messages from "../../../../../messages/en/createFlow";
 
 /** See-through, so the shapes stand out the same on every Rule color. */
 const SHAPE_CLASS = "bg-[var(--color-content-invert-primary)]/15";
