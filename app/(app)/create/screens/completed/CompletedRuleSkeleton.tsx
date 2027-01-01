@@ -32,20 +32,22 @@ export function CompletedRuleSkeleton() {
       </p>
       <div
         aria-hidden="true"
-        className="motion-late page-container flex flex-1 flex-col gap-[var(--space-800)] py-[var(--space-800)] lg:grid lg:grid-cols-2 lg:gap-[var(--space-600)] lg:py-0 tall:lg:min-h-0 tall:lg:overflow-hidden"
+        className="motion-late page-container flex flex-1 flex-col gap-[var(--space-1000)] py-[var(--space-800)] lg:grid lg:grid-cols-2 lg:gap-[var(--space-600)] lg:py-0 tall:lg:min-h-0 tall:lg:overflow-hidden"
       >
-        <div className="title-column motion-breath flex min-w-0 shrink-0 flex-col gap-[var(--space-600)] lg:justify-center lg:pb-[var(--space-800)]">
-          <div className={`size-[72px] shrink-0 rounded-full ${SHAPE_CLASS}`} />
-          <div className="flex flex-col gap-[var(--space-200)]">
-            <Row className="h-9 md:h-11" width={300} />
-            <div>
-              <Row className="h-6 md:hidden" width={500} />
-              <Row className="h-6" width={500} />
-              <Row className="h-6" width={280} />
+        <div className="title-column motion-breath flex min-w-0 shrink-0 flex-col gap-[var(--space-600)] lg:pt-[var(--space-800)]">
+          <div className="flex flex-col gap-[var(--space-400)] lg:gap-[var(--space-600)]">
+            <div
+              className={`size-[72px] shrink-0 rounded-full ${SHAPE_CLASS}`}
+            />
+            <div className="flex flex-col gap-[var(--space-300)]">
+              <Row className="h-9 md:h-11" width={300} />
+              <div>
+                <Row className="h-6 md:hidden" width={500} />
+                <Row className="h-6" width={500} />
+                <Row className="h-6" width={280} />
+              </div>
             </div>
           </div>
-        </div>
-        <div className="motion-breath flex min-w-0 flex-col gap-[var(--space-800)] tall:lg:min-h-0 tall:lg:pt-[var(--space-500)]">
           <div className="flex flex-col gap-[var(--space-400)] rounded-[var(--radius-200)] border border-[var(--color-content-invert-primary)]/15 p-[var(--space-500)]">
             <div className="flex flex-col gap-[var(--space-100)]">
               <Row className="h-5" width={120} />
@@ -63,31 +65,31 @@ export function CompletedRuleSkeleton() {
               <Row className="h-5" width={220} />
             </div>
           </div>
-          <div className="flex flex-col gap-[var(--space-1800)]">
-            {SECTIONS.map(({ name, entries }) => (
-              <div key={name} className="flex gap-[var(--space-300)]">
-                <div className={`w-px shrink-0 ${SHAPE_CLASS}`} />
-                <div className="flex min-w-0 flex-1 flex-col gap-[var(--space-400)]">
-                  <Row className="h-7" width={name} />
-                  <div className="flex flex-col gap-[var(--space-600)]">
-                    {entries.map((width) => (
-                      <div
-                        key={width}
-                        className="flex flex-col gap-[var(--space-200)]"
-                      >
-                        <Row className="h-5" width={width} />
-                        <div>
-                          <Row className="h-6" width={540} />
-                          <Row className="h-6" width={510} />
-                          <Row className="h-6" width={320} />
-                        </div>
+        </div>
+        <div className="motion-breath flex min-w-0 flex-col gap-[var(--space-1800)] lg:pt-[var(--space-800)] tall:lg:min-h-0">
+          {SECTIONS.map(({ name, entries }) => (
+            <div key={name} className="flex gap-[var(--space-300)]">
+              <div className={`w-px shrink-0 ${SHAPE_CLASS}`} />
+              <div className="flex min-w-0 flex-1 flex-col gap-[var(--space-400)]">
+                <Row className="h-7" width={name} />
+                <div className="flex flex-col gap-[var(--space-600)]">
+                  {entries.map((width) => (
+                    <div
+                      key={width}
+                      className="flex flex-col gap-[var(--space-200)]"
+                    >
+                      <Row className="h-5" width={width} />
+                      <div>
+                        <Row className="h-6" width={540} />
+                        <Row className="h-6" width={510} />
+                        <Row className="h-6" width={320} />
                       </div>
-                    ))}
-                  </div>
+                    </div>
+                  ))}
                 </div>
               </div>
-            ))}
-          </div>
+            </div>
+          ))}
         </div>
       </div>
     </>

@@ -78,6 +78,7 @@ import {
   profileRuleCardId,
   type ProfileMessage,
 } from "./_components/ProfilePage.view";
+import type { ProfileCardCount } from "../../../lib/server/profileCardCount";
 import { leaveAccountDeletedMessage } from "../../../lib/accountDeletedMessage";
 import { draftSavedMessage } from "../../../lib/create/exitMessages";
 import {
@@ -110,7 +111,12 @@ function focusOnProfile(id: string): void {
   heading.focus();
 }
 
-export default function ProfilePageClient() {
+export default function ProfilePageClient({
+  cardCount,
+}: {
+  /** How many cards the server expects here. Left out when it does not know. */
+  cardCount?: ProfileCardCount;
+}) {
   const t = useTranslation("pages.profile");
   const tLogin = useTranslation("pages.login");
   const { kit: hasKit } = useEnabledPages();
@@ -119,6 +125,7 @@ export default function ProfilePageClient() {
   const { requestConfirm, confirmDialog } = useAsyncConfirm();
   const { openCreateRule } = useCreateRuleLink();
   const [sessionLoaded, setSessionLoaded] = useState(false);
+  const [expectedCards, setExpectedCards] = useState(cardCount);
   const [sessionFailed, setSessionFailed] = useState(false);
   const [loggedOut, setLoggedOut] = useState(false);
   const [user, setUser] = useState<{ id: string; email: string } | null>(null);
@@ -377,6 +384,8 @@ export default function ProfilePageClient() {
 
   const handleRetryLoad = useCallback(() => {
     setSessionLoaded(false);
+    // The number was for the page as it was opened.
+    setExpectedCards(undefined);
     setFocusRequest({ id: PROFILE_TITLE_ID });
     return load().then((loaded) => {
       setFocusRequest({ id: PROFILE_TITLE_ID });
@@ -915,6 +924,7 @@ export default function ProfilePageClient() {
         waitingFor={
           !sessionLoaded ? "session" : waitingForLists ? "lists" : null
         }
+        expectedCards={expectedCards}
         guestClaims={
           <PendingGuestClaimsPrompt
             rules={pendingGuestRules}

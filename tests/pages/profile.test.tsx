@@ -113,15 +113,12 @@ describe("ProfilePageView", () => {
     );
   });
 
-  test("offers starting a Rule in the list only without the No Rules card", () => {
+  test("offers templates in the list only without the No Rules card", () => {
     const { rerender } = render(<ProfilePageView {...viewProps()} />);
     const options = screen.getByRole("navigation", {
       name: copy.yourOptionsHeading,
     });
     expect(within(options).getAllByRole("listitem")).toHaveLength(3);
-    expect(
-      within(options).queryByText(copy.optionCreateCustom),
-    ).not.toBeInTheDocument();
     expect(
       within(options).queryByText(copy.optionCreateTemplate),
     ).not.toBeInTheDocument();
@@ -144,12 +141,10 @@ describe("ProfilePageView", () => {
         })}
       />,
     );
-    expect(within(options).getAllByRole("listitem")).toHaveLength(5);
+    const rows = within(options).getAllByRole("listitem");
+    expect(rows).toHaveLength(4);
     expect(
-      within(options).getByRole("button", { name: copy.optionCreateCustom }),
-    ).toBeInTheDocument();
-    expect(
-      within(options).getByRole("link", { name: copy.optionCreateTemplate }),
+      within(rows[0]!).getByRole("link", { name: copy.optionCreateTemplate }),
     ).toHaveAttribute("href", "/templates");
   });
 

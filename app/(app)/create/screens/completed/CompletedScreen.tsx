@@ -69,6 +69,10 @@ import {
 } from "../../../../../lib/create/invitePaths";
 import { communityPossessive } from "../../../../../lib/create/ruleInviteCardMeta";
 import metadata from "../../../../../messages/en/metadata.json";
+import {
+  RULE_STACK_GAP_CLASS,
+  RuleTitleColumn,
+} from "../../../../components/type/CommunityRule/RuleColumns";
 import { RuleDocumentScrollRegion } from "../../../../components/type/CommunityRule/RuleDocumentScrollRegion";
 import { CompletedRuleSkeleton } from "./CompletedRuleSkeleton";
 
@@ -337,23 +341,19 @@ export function CompletedScreen() {
         {!rule && !showNoRule ? <CompletedRuleSkeleton /> : null}
         {rule ? (
           <div
-            className={`page-container flex flex-1 flex-col ${isCopy ? "gap-[var(--space-600)] lg:grid-cols-12" : "gap-[var(--space-800)] lg:grid-cols-2 lg:gap-[var(--space-600)]"} py-[var(--space-800)] lg:grid lg:py-0 tall:lg:min-h-0 tall:lg:overflow-hidden`}
+            className={`page-container flex flex-1 flex-col ${RULE_STACK_GAP_CLASS} py-[var(--space-800)] lg:grid lg:gap-[var(--space-600)] lg:py-0 ${isCopy ? "lg:grid-cols-12" : "lg:grid-cols-2"} tall:lg:min-h-0 tall:lg:overflow-hidden`}
           >
-            <div
-              className={`title-column flex min-w-0 shrink-0 flex-col gap-[var(--space-600)] lg:pb-[var(--space-800)] ${isCopy ? `lg:col-span-5 lg:pt-[var(--space-1000)] tall:lg:-ml-[var(--space-100)] tall:lg:min-h-0 tall:lg:overflow-y-auto tall:lg:pl-[var(--space-100)] ${CREATE_FLOW_SCROLL_REGION_CLASS}` : "lg:justify-center"}`}
+            <RuleTitleColumn
+              title={headerTitle}
+              description={headerDescription}
+              logo={
+                <CommunityLogo
+                  name={rule.title}
+                  src={communityLogoUrl(rule.document.communityAvatarUrl)}
+                />
+              }
+              className={`lg:pt-[var(--space-800)] ${isCopy ? "lg:col-span-5" : ""}`.trimEnd()}
             >
-              <CommunityLogo
-                name={rule.title}
-                src={communityLogoUrl(rule.document.communityAvatarUrl)}
-              />
-              <CreateFlowHeaderLockup
-                title={headerTitle}
-                description={headerDescription}
-                justification="left"
-                size="M"
-                palette="inverse"
-                className="md:lockup-l md:[&>p]:measure-large"
-              />
               {isCopy && !headerDescription ? (
                 <Button
                   buttonType="outline"
@@ -368,44 +368,9 @@ export function CompletedScreen() {
                   </span>
                 </Button>
               ) : null}
-              {isCopy ? (
-                <>
-                  <CopyInviteCard onInvite={() => void handleInviteMembers()} />
-                  <CopyFacts
-                    className="max-lg:hidden"
-                    lastChanged={rule.finishedAt}
-                  />
-                </>
-              ) : null}
-            </div>
-            <div
-              className={`min-w-0 tall:lg:min-h-0 ${isCopy ? "lg:col-span-7" : ""}`}
-            >
-              <RuleDocumentScrollRegion
-                label={`${communityPossessive(headerTitle)} Rule`}
-                data-create-flow-rule-column
-                className={`relative flex min-w-0 flex-col lg:-mx-[var(--space-400)] lg:px-[var(--space-400)] tall:lg:h-full tall:lg:overflow-y-auto tall:lg:overflow-x-hidden ${CREATE_FLOW_SCROLL_REGION_CLASS}`}
-              >
-                <div
-                  className="pointer-events-none sticky top-0 z-10 hidden h-5 shrink-0 bg-[var(--section-surface)] [mask-image:linear-gradient(rgb(0_0_0/55%),rgb(0_0_0/20%)_50%,transparent)] tall:lg:block"
-                  aria-hidden
-                />
-                <div
-                  className={`flex w-full min-w-0 flex-col lg:pb-[var(--space-2400)] ${isCopy ? "gap-[var(--space-600)] lg:gap-[var(--space-1000)] lg:pt-[var(--space-1000)] tall:lg:pt-[var(--space-500)]" : "gap-[var(--space-800)]"}`}
-                >
+              {guestNotice || !isCopy ? (
+                <div className="flex flex-col gap-[var(--space-400)]">
                   {guestNotice}
-                  {copiedNameHit && copiedFromTitle ? (
-                    <Alert
-                      status="neutral"
-                      {...copiedNameNotice(
-                        copiedNameHit,
-                        copiedFromTitle,
-                        completed,
-                      )}
-                      hasTrailingIcon={false}
-                      className="w-full"
-                    />
-                  ) : null}
                   {isCopy ? null : (
                     <RuleAgreementStatus
                       agreement={agreement}
@@ -452,6 +417,45 @@ export function CompletedScreen() {
                       }}
                     />
                   )}
+                </div>
+              ) : null}
+              {isCopy ? (
+                <>
+                  <CopyInviteCard onInvite={() => void handleInviteMembers()} />
+                  <CopyFacts
+                    className="max-lg:hidden"
+                    lastChanged={rule.finishedAt}
+                  />
+                </>
+              ) : null}
+            </RuleTitleColumn>
+            <div
+              className={`min-w-0 tall:lg:min-h-0 ${isCopy ? "lg:col-span-7" : ""}`}
+            >
+              <RuleDocumentScrollRegion
+                label={`${communityPossessive(headerTitle)} Rule`}
+                data-create-flow-rule-column
+                className={`relative flex min-w-0 flex-col lg:-mx-[var(--space-400)] lg:px-[var(--space-400)] tall:lg:h-full tall:lg:overflow-y-auto tall:lg:overflow-x-hidden ${CREATE_FLOW_SCROLL_REGION_CLASS}`}
+              >
+                <div
+                  className="pointer-events-none sticky top-0 z-10 hidden h-5 shrink-0 bg-[var(--section-surface)] [mask-image:linear-gradient(rgb(0_0_0/55%),rgb(0_0_0/20%)_50%,transparent)] tall:lg:block"
+                  aria-hidden
+                />
+                <div
+                  className={`flex w-full min-w-0 flex-col lg:pt-[var(--space-800)] lg:pb-[var(--space-2400)] tall:lg:pt-[var(--space-300)] ${isCopy ? "gap-[var(--space-600)] lg:gap-[var(--space-1000)]" : "gap-[var(--space-800)]"}`}
+                >
+                  {copiedNameHit && copiedFromTitle ? (
+                    <Alert
+                      status="neutral"
+                      {...copiedNameNotice(
+                        copiedNameHit,
+                        copiedFromTitle,
+                        completed,
+                      )}
+                      hasTrailingIcon={false}
+                      className="w-full"
+                    />
+                  ) : null}
                   <CommunityRule sections={documentSections} hasSectionMenu />
                   {isCopy ? (
                     <>
