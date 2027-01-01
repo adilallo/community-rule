@@ -144,6 +144,67 @@ for (const [width, height] of [
   });
 }
 
+for (const [width, height] of [
+  [1280, 800],
+  [1024, 768],
+  [768, 1024],
+  [390, 844],
+]) {
+  test(`Turn on link is off until the box is checked at ${width}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await openFinishedRule(page, { isGuest: false });
+    await line(page, INVITED).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByRole("button", { name: "Share by link" }).click();
+    const button = dialog.getByRole("button", { name: "Turn on link" });
+    const box = dialog.getByRole("checkbox");
+    const place = async () => {
+      const { x, y, width: wide, height: tall } = (await button.boundingBox())!;
+      return [x, y, wide, tall];
+    };
+    const fill = () =>
+      button.evaluate((el) => getComputedStyle(el).backgroundColor);
+
+    await expect(button).toBeDisabled();
+    const gray = await fill();
+    // The dialog rises as it opens. `finished` would throw for a motion cut short.
+    await expect
+      .poll(() =>
+        dialog.evaluate(
+          (el) =>
+            el
+              .getAnimations({ subtree: true })
+              .filter(({ playState }) => playState === "running").length,
+        ),
+      )
+      .toBe(0);
+    const before = await place();
+    await box.focus();
+    await page.keyboard.press("Space");
+    await expect(button).toBeEnabled();
+    await expect(box).toBeFocused();
+    await expect.poll(fill).not.toBe(gray);
+    for (const [index, value] of (await place()).entries())
+      expect(value).toBeCloseTo(before[index], 1);
+
+    await page.keyboard.press("Space");
+    await expect(button).toBeDisabled();
+    await expect(box).toBeFocused();
+    await expect(dialog.getByText("Check the box above first.")).toHaveCount(0);
+
+    await page.keyboard.press("Space");
+    await button.press("Enter");
+    await expect(
+      dialog.getByRole("button", { name: "Turn off link" }),
+    ).toBeVisible();
+    expect(
+      await dialog.evaluate((el) => el.contains(document.activeElement)),
+    ).toBe(true);
+  });
+}
+
 /**
  * What everyone else sees. Skipped unless TEST_DATABASE_URL is the one the app
  * under test runs with (docs/testing-guide.md). It adds rows, and removes the

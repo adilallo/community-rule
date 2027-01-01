@@ -240,6 +240,7 @@ describe("Closing Ask an organizer", () => {
       name: copy.closeAfterSuccess,
     });
     expect(buttons).toHaveLength(2);
+    expect(buttons[1]).toBeEnabled();
     fireEvent.click(buttons[1]);
     await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
   });

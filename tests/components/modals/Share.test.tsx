@@ -185,19 +185,50 @@ describe("Share modal", () => {
     ).not.toBeInTheDocument();
 
     const turnOn = screen.getByRole("button", { name: "Turn on link" });
+    expect(turnOn).toBeDisabled();
+    expect(turnOn).not.toHaveAccessibleDescription();
+    const agreed = screen.getByRole("checkbox", {
+      name: "Our community agreed to share this Rule",
+    });
+    await user.click(agreed);
+    expect(turnOn).toBeEnabled();
+    expect(agreed).toHaveFocus();
+    await user.keyboard(" ");
+    expect(turnOn).toBeDisabled();
+    expect(agreed).toHaveFocus();
     await user.click(turnOn);
-    expect(turnOn).toHaveAccessibleDescription("Check the box above first.");
-    expect(turnOn).toHaveFocus();
-    expect(patchRuleShare).not.toHaveBeenCalled();
-
-    await user.click(
-      screen.getByRole("checkbox", {
-        name: "Our community agreed to share this Rule",
-      }),
-    );
     expect(
       screen.queryByText("Check the box above first."),
     ).not.toBeInTheDocument();
+    expect(patchRuleShare).not.toHaveBeenCalled();
+  });
+
+  it("keeps Turn on link on, with its focus, while it works", async () => {
+    let finish: (_value: { ok: false; status: number; error: string }) => void =
+      () => undefined;
+    vi.mocked(patchRuleShare).mockImplementationOnce(
+      () => new Promise((resolve) => (finish = resolve)),
+    );
+    const user = userEvent.setup();
+    render(
+      <Share
+        isOpen
+        onClose={vi.fn()}
+        ruleId="rule-1"
+        previewSettings={previewSettings}
+      />,
+    );
+    await user.click(screen.getByRole("button", { name: "Share by link" }));
+    const agreed = screen.getByRole("checkbox");
+    await user.click(agreed);
+    const turnOn = screen.getByRole("button", { name: "Turn on link" });
+    await user.click(turnOn);
+    fireEvent.click(agreed);
+    expect(agreed).not.toBeChecked();
+    expect(turnOn).toBeEnabled();
+    expect(turnOn).toHaveFocus();
+    await act(async () => finish({ ok: false, status: 500, error: "nope" }));
+    expect(turnOn).toBeDisabled();
   });
 
   it("turns the preview link on after community agreement", async () => {

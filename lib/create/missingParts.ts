@@ -1,5 +1,8 @@
 import jobsFile from "../../data/create/customRule/_jobs.json";
-import { CHANGING_THIS_RULE_SCOPE } from "./decisionApproachKeyResources";
+import {
+  CHANGING_THIS_RULE_SCOPE,
+  SPENDING_OVER_500_SCOPE,
+} from "./decisionApproachKeyResources";
 import type { DeckId, JobsFile } from "./deckTypes";
 
 /**
@@ -63,18 +66,22 @@ export type DetailsWithScopes = Readonly<
   Record<string, { selectedApplicableScope?: readonly string[] } | undefined>
 >;
 
-/**
- * Only what is ticked counts: a finished Rule leaves this scope out of a
- * card's own unticked list.
- */
-function isRuleChangeTicked(
+/** The jobs a decision agreement also covers with one of these scopes ticked. */
+const SCOPE_JOBS = [
+  [CHANGING_THIS_RULE_SCOPE, "rule-change"],
+  [SPENDING_OVER_500_SCOPE, "spending"],
+] as const;
+
+/** Only what is ticked counts, not what a card's own list offers. */
+function tickedScopeJobs(
   cardIds: readonly string[],
   detailsById: DetailsWithScopes,
-): boolean {
-  return cardIds.some((id) =>
-    detailsById[id]?.selectedApplicableScope?.includes(
-      CHANGING_THIS_RULE_SCOPE,
-    ),
+): string[] {
+  const ticked = cardIds.flatMap(
+    (id) => detailsById[id]?.selectedApplicableScope ?? [],
+  );
+  return SCOPE_JOBS.filter(([scope]) => ticked.includes(scope)).map(
+    ([, job]) => job,
   );
 }
 
@@ -91,11 +98,10 @@ export function missingPartsFor(
         : [],
     ),
   );
-  if (
-    deck === "decisionApproaches" &&
-    isRuleChangeTicked(cardIds, decisionDetailsById)
-  ) {
-    covered.add("rule-change");
+  if (deck === "decisionApproaches") {
+    for (const job of tickedScopeJobs(cardIds, decisionDetailsById)) {
+      covered.add(job);
+    }
   }
   return PARTS[deck]
     .filter(([, partJobs]) => !partJobs.some((job) => covered.has(job)))

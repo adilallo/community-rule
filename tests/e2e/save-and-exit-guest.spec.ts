@@ -126,6 +126,8 @@ for (const { width, height } of [
 
     // Safari tabs past buttons unless a system setting is on.
     if (browserName === "webkit") return;
+    // Without an address Send is off, and Tab goes past it.
+    await dialog.locator('input[type="email"]').fill(EMAIL);
     await leave.focus();
     await page.keyboard.press("Shift+Tab");
     await page.keyboard.press("Tab");

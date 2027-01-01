@@ -152,6 +152,42 @@ for (const [width, height] of [
   [1024, 768],
   [1280, 800],
 ]) {
+  test(`Skip is an outline and Confirm place is filled, in one place, at ${width}`, async ({
+    page,
+  }) => {
+    await open(page, { width, height });
+    const look = (name: string) =>
+      button(page, name).evaluate((el) => {
+        const style = getComputedStyle(el);
+        const { right, top, height: tall } = el.getBoundingClientRect();
+        return {
+          fill: style.backgroundColor,
+          edge: style.outlineColor,
+          at: [right, top, tall],
+        };
+      });
+    // A color change can still be running.
+    await expect
+      .poll(async () => (await look("Skip")).fill)
+      .toBe("rgba(0, 0, 0, 0)");
+    const skip = await look("Skip");
+    expect(skip.edge).not.toBe("rgba(0, 0, 0, 0)");
+
+    await field(page).fill("Lee");
+    await button(page, "Leeds, United Kingdom").click();
+    await expect
+      .poll(async () => (await look("Confirm place")).fill)
+      .toBe("rgb(255, 255, 255)");
+    const confirm = await look("Confirm place");
+    for (const [index, value] of skip.at.entries())
+      expect(confirm.at[index]).toBeCloseTo(value, 1);
+
+    await field(page).fill("Den");
+    await button(page, "Skip").press("Enter");
+    await expect(page).toHaveURL(/\/create\/community-size$/);
+    await expect.poll(() => saved(page)).toEqual([null, null]);
+  });
+
   test(`the matches move nothing and are 44 tall to press at ${width}`, async ({
     page,
   }) => {
