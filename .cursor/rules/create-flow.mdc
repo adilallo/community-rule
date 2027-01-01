@@ -20,7 +20,8 @@ alwaysApply: false
   `Selection` tiles; Decisions uses horizontal rows in the two-column
   shell until See all.
 - `CreateFlowStepShell` sets where a title starts: in the middle of the step for
-  the eight questions (`titleStart="centered"`), at a fixed height for the rest.
+  the eight questions (`titleStart="centered"`), at a fixed height for the rest
+  and for a question too long for the middle.
   Never add space above a title or under the last line of a question. A lockup in
   a shell has no top padding of its own (`pt-0`). On a question, words that come
   in later go under the content, never above the title.

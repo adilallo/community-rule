@@ -6,10 +6,10 @@ import { baseline, recordPaintedTops } from "./helpers";
 /**
  * Where the title of each step starts, from the top of the screen. A question
  * stands in the middle between the two bars. Every other title has one height
- * for a width, also in a short window and with larger text, and no question
- * starts above it. Nothing a person does on a step moves its title. What stands
- * beside and under it is in `wizard-centering`, `deck-layout` and
- * `final-review-layout`.
+ * for a width, also in a short window and with larger text, and so has a
+ * question too long for the middle. Nothing a person does on a step moves its
+ * title. What stands beside and under it is in `wizard-centering`,
+ * `deck-layout` and `final-review-layout`.
  */
 const DRAFT = {
   title: "Fern Street Garden",
@@ -130,20 +130,27 @@ async function open(page: Page, path: string, draft: object = DRAFT) {
 const topOf = async (title: Locator) =>
   Math.round((await title.boundingBox())!.y);
 
+/** What a question needs above and below it to stand in the middle. */
+const LEAST_SPACE = 20;
+
 /**
- * Where the title of a question belongs: as far under the top bar as its last
- * line is above the footer, but never above `highest`. What takes no height is
- * left out, such as an error or the places under the field.
+ * The room between the bars and the height of the question in it, from the title
+ * to the last line. What takes no height is left out, such as an error or the
+ * places under the field.
  */
-const middleOf = (page: Page, highest: number) =>
-  page.getByRole("main").evaluate((main, least) => {
+const sizeOf = (page: Page) =>
+  page.getByRole("main").evaluate((main) => {
     const takesNoHeight = (part: Element) => {
       for (
         let box = part.parentElement;
         box && box !== main;
         box = box.parentElement
       )
-        if (box.getBoundingClientRect().height <= 1) return true;
+        if (
+          getComputedStyle(box).display !== "contents" &&
+          box.getBoundingClientRect().height <= 1
+        )
+          return true;
       return false;
     };
     const ends = [...main.querySelectorAll("*")]
@@ -161,16 +168,34 @@ const middleOf = (page: Page, highest: number) =>
         );
       })
       .map((part) => part.getBoundingClientRect().bottom);
-    const title = main.querySelector("h1")!.getBoundingClientRect().top;
-    const { top, height } = main.getBoundingClientRect();
-    const middle = top + (height - (Math.max(...ends) - title)) / 2;
-    return Math.max(least, middle);
-  }, highest);
+    if (!ends.length) throw new Error("No part of the step has a height.");
+    const { top } = main.getBoundingClientRect();
+    const footer = document.querySelector("footer")!.getBoundingClientRect();
+    return {
+      top,
+      // A short window scrolls as one page, and `main` is as long as the step.
+      room: window.innerHeight - footer.height - top,
+      length:
+        Math.max(...ends) -
+        main.querySelector("h1")!.getBoundingClientRect().top,
+    };
+  });
+
+/**
+ * Where the title of a question belongs: as far under the top bar as its last
+ * line is above the footer, or at the height of the other titles when that
+ * leaves too little space.
+ */
+async function placeOfQuestion(page: Page, width: number) {
+  const { top, room, length } = await sizeOf(page);
+  const space = (room - length) / 2;
+  return space < LEAST_SPACE ? standard(width) : top + space;
+}
 
 /** The height `title` belongs at on a step that opens as it is. */
 const placeOn = (page: Page, step: string, width: number) =>
   QUESTIONS.includes(step)
-    ? middleOf(page, standard(width))
+    ? placeOfQuestion(page, width)
     : Promise.resolve(standard(width));
 
 /**
@@ -229,7 +254,7 @@ for (const { width, height, text } of [
           // The place is kept until the window changes, also from larger text.
           await page.evaluate(() => window.dispatchEvent(new Event("resize")));
         }
-        const place = await middleOf(page, standard(width));
+        const place = await placeOfQuestion(page, width);
         const { y } = (await titleOf(page).boundingBox())!;
         // Half a pixel off makes the spaces above and below differ by one.
         expect(Math.abs(y - place), path).toBeLessThanOrEqual(0.5);
@@ -254,8 +279,8 @@ for (const { width, height, text } of [
 }
 
 /**
- * From the designs. They draw the logo step, and size on a phone, 3 or 4 above
- * the middle; the middle wins.
+ * From the designs. They draw the logo step, setup, and size on a phone, 2 to 4
+ * above the middle; the middle wins.
  */
 for (const [step, width, height, top] of [
   ["community-name", 390, 844, 309],
@@ -266,8 +291,11 @@ for (const [step, width, height, top] of [
   ["community-upload", 1280, 800, 256],
   ["community-size", 390, 844, 267],
   ["community-size", 1280, 800, 305],
+  ["setup-questions", 768, 1024, 131],
+  ["setup-questions", 1280, 800, 113],
+  // Too long for the middle.
+  ["setup-questions", 390, 844, 93],
   ["community-structure", 390, 844, 93],
-  ["community-structure", 1280, 800, 183],
   ["final-review", 390, 844, 93],
 ] as const) {
   test(`the title on ${step} starts at ${top} at ${width} by ${height}`, async ({
@@ -291,6 +319,8 @@ const LARGE_TEXT = `
 
 for (const [width, height] of [
   [390, 844],
+  // Too short for a pinned footer.
+  [844, 390],
   [768, 1024],
   [1280, 800],
 ] as const) {
@@ -608,6 +638,34 @@ for (const [width, height] of [
     });
   }
 }
+
+test("a question that gets too long for the middle keeps its title and scrolls", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await open(page, "community-structure", NO_ANSWERS);
+  const { room, length } = await sizeOf(page);
+  await page.setViewportSize({
+    width: 1280,
+    height: Math.ceil(800 - room + length + 2 * LEAST_SPACE),
+  });
+  await open(page, "community-structure", NO_ANSWERS);
+  const place = await placeOfQuestion(page, 1280);
+  expect(place).toBeLessThan(standard(1280));
+  const step = page.locator("main [data-create-flow-keep-place-scroll]");
+  const hidden = () =>
+    step.evaluate((part) => part.scrollHeight - part.clientHeight);
+  expect(await hidden()).toBe(0);
+
+  const paintedTops = await recordPaintedTops(page, "main h1");
+  await button(page, "Next").click();
+  await shown(page, "Pick one to continue.");
+  expect(await hidden()).toBeGreaterThan(0);
+  await step.evaluate((part) => part.scrollTo(0, part.scrollHeight));
+  const tops = await paintedTops();
+  expect(tops.length).toBeGreaterThan(5);
+  expect(tops.filter((top) => Math.abs(top - place) > 1)).toEqual([]);
+});
 
 for (const [width, height] of [
   [1024, 768],

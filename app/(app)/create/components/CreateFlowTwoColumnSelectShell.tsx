@@ -99,7 +99,8 @@ function TwoColumnsFromTop({
 
 /**
  * From `lg` title and options scroll as one, or they could not share a line and
- * a middle. The title stops at its height and the options go by it.
+ * a middle. The title stops where it stood as the step opened and the options go
+ * by it. Until the shell has set that place, a stop would push the title down.
  */
 function CenteredColumns({
   header,
@@ -115,7 +116,7 @@ function CenteredColumns({
         <div
           className={`${COLUMNS_CLASS} ${gapClass(hasWideGap)} lg:items-baseline`}
         >
-          <div className="w-full min-w-0 shrink-0 lg:flex-1 tall:lg:sticky tall:lg:top-[111px]">
+          <div className="w-full min-w-0 shrink-0 lg:flex-1 tall:lg:sticky tall:lg:top-[var(--create-flow-title-space,auto)]">
             <div className={`${TITLE_COLUMN_CLASS} lg:[&_:has(>h1)]:pb-0`}>
               {header}
             </div>

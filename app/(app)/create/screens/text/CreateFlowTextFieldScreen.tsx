@@ -202,8 +202,10 @@ export function CreateFlowTextFieldScreen({
     <CreateFlowStepShell titleStart="centered">
       <div
         className={`page-measure flex flex-col ${
-          isEmail ? "gap-[var(--space-300)]" : "gap-[var(--space-200)]"
-        } md:gap-[18px] ${mainItems}`}
+          isEmail
+            ? "gap-[var(--space-300)] md:gap-[18px]"
+            : "gap-[var(--space-200)] md:gap-[30px]"
+        } ${mainItems}`}
       >
         <div className="w-full">
           <CreateFlowHeaderLockup

@@ -39,29 +39,30 @@ describe("CreateFlowStepShell", () => {
   });
 });
 
-/** Stands in for the browser: the space the middle leaves above the content. */
-function middleOf(spaces: { free: number; withNotices?: number }) {
+/** Stands in for the browser: the space the stylesheet leaves above the content. */
+function spaceFrom(spaces: { free: number; withNotices?: number }) {
   vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
     // eslint-disable-next-line no-unused-vars -- `this` is the element measured
     function (this: HTMLElement) {
-      const step = this.parentElement;
+      const step = this.parentElement?.parentElement;
       if (this.tagName !== "SECTION" || !step) return { top: 50 } as DOMRect;
       const held = step.style.getPropertyValue("--create-flow-title-space");
       const notices = step.style.getPropertyValue(
         "--create-flow-notices-height",
       );
-      const space = held
-        ? parseFloat(held.split(" ")[2])
-        : notices === "60px"
-          ? spaces.withNotices!
-          : spaces.free;
+      const space =
+        held && step.hasAttribute("data-held")
+          ? parseFloat(held)
+          : notices === "60px"
+            ? spaces.withNotices!
+            : spaces.free;
       return { top: 50 + space } as DOMRect;
     },
   );
 }
 
 const spaceAbove = (container: HTMLElement) =>
-  (container.querySelector("section")!.parentElement as HTMLElement).style;
+  (container.firstElementChild as HTMLElement).style;
 
 describe("a centered step", () => {
   afterEach(() => vi.restoreAllMocks());
@@ -75,45 +76,51 @@ describe("a centered step", () => {
     </CreateFlowStepShell>
   );
 
-  it("never starts its title above the fixed height", () => {
+  it("holds the fixed height ready for a step too long for the middle", () => {
     const { container } = render(step());
-    const classes = [...container.firstElementChild!.classList];
-    expect(classes.filter((name) => /(^|:)p[tb]-/.test(name))).toEqual([]);
-    expect(classes).toEqual(
+    const shell = container.firstElementChild!;
+    expect([...shell.classList]).toEqual(
       expect.arrayContaining([
-        "before:min-h-[39px]",
-        "md:before:min-h-[136px]",
-        "lg:before:min-h-[111px]",
+        "[--standard-start:39px]",
+        "md:[--standard-start:136px]",
+        "lg:[--standard-start:111px]",
+        "flex-wrap",
       ]),
     );
+    expect(shell.firstElementChild).toHaveClass(
+      "pt-[var(--create-flow-title-space,var(--standard-start))]",
+      "pb-[var(--least-space)]",
+    );
+  });
+
+  it("no longer wraps once its place is set, or a longer step would jump", () => {
+    const { container } = render(step());
+    expect(container.firstElementChild).toHaveAttribute("data-held");
+    expect(container.firstElementChild).toHaveClass("data-held:flex-nowrap");
   });
 
   it("keeps its place when the step gets longer", () => {
     const spaces = { free: 238.5 };
-    middleOf(spaces);
+    spaceFrom(spaces);
     const { container, rerender } = render(step());
     const style = spaceAbove(container);
-    expect(style.getPropertyValue("--create-flow-title-space")).toBe(
-      "0 0 238.5px",
-    );
+    expect(style.getPropertyValue("--create-flow-title-space")).toBe("238.5px");
 
     spaces.free = 220;
     rerender(step("Enter a name."));
-    expect(style.getPropertyValue("--create-flow-title-space")).toBe(
-      "0 0 238.5px",
-    );
+    expect(style.getPropertyValue("--create-flow-title-space")).toBe("238.5px");
   });
 
   it("finds the middle again when the window changes size", () => {
     const spaces = { free: 238.5 };
-    middleOf(spaces);
+    spaceFrom(spaces);
     const { container } = render(step());
 
     spaces.free = 180;
     window.dispatchEvent(new Event("resize"));
     expect(
       spaceAbove(container).getPropertyValue("--create-flow-title-space"),
-    ).toBe("0 0 180px");
+    ).toBe("180px");
   });
 
   it("does not count a message above the footer", () => {
@@ -121,12 +128,10 @@ describe("a centered step", () => {
     notices.id = "create-flow-notices";
     Object.defineProperty(notices, "offsetHeight", { value: 60 });
     document.body.append(notices);
-    middleOf({ free: 208.5, withNotices: 238.5 });
+    spaceFrom({ free: 208.5, withNotices: 238.5 });
     const { container } = render(step());
     const style = spaceAbove(container);
-    expect(style.getPropertyValue("--create-flow-title-space")).toBe(
-      "0 0 238.5px",
-    );
+    expect(style.getPropertyValue("--create-flow-title-space")).toBe("238.5px");
     expect(style.getPropertyValue("--create-flow-notices-height")).toBe("");
     notices.remove();
   });
