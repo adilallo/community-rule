@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { useState } from "react";
+import { useLayoutEffect, useState } from "react";
+import { flushSync } from "react-dom";
 import userEvent from "@testing-library/user-event";
 import "@testing-library/jest-dom/vitest";
 import { useCreateFlowDialogHistory } from "../../../app/(app)/create/hooks/useCreateFlowDialogHistory";
@@ -150,6 +151,30 @@ function TwoProbe() {
         </div>
       ) : null}
     </div>
+  );
+}
+
+/** The router: it shows the page gone back to before the hook hears of the Back. */
+function ComeBackProbe() {
+  const [onPage, setOnPage] = useState(true);
+  const [asked, setAsked] = useState(0);
+  useCreateFlowDialogHistory(onPage, () => setAsked((times) => times + 1));
+  useLayoutEffect(() => {
+    const show = () => flushSync(() => setOnPage(true));
+    window.addEventListener("popstate", show, { capture: true });
+    return () =>
+      window.removeEventListener("popstate", show, { capture: true });
+  }, []);
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        window.history.pushState({ nameOfPage: "next page" }, "");
+        setOnPage(false);
+      }}
+    >
+      Next page {asked}
+    </button>
   );
 }
 
@@ -423,6 +448,17 @@ describe("useCreateFlowDialogHistory", () => {
       await back();
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
       expect(isOnPage()).toBe(true);
+    });
+
+    it("does not ask on the Back that opens the page again, only on the next one", async () => {
+      const { back } = mockHistory();
+      render(<ComeBackProbe />);
+      await press("Next page 0");
+      await back();
+      expect(screen.getByRole("button")).toHaveTextContent("Next page 0");
+
+      await back();
+      expect(screen.getByRole("button")).toHaveTextContent("Next page 1");
     });
 
     it("does not count an entry it left on another step", async () => {
