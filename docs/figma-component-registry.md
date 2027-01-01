@@ -56,7 +56,7 @@ Inventory aligns with [**CR-104**](https://linear.app/community-rule/issue/CR-10
 | `.utility` / Segmented Picker | — | Prototype 3.1 only. Do not build. |
 | Add Custom Field | **`AddCustomField/`** | |
 | Field + counter | **`InputWithCounter/`** | Composite. |
-| Deck Tools (27622:415884) | **`DeckTools/`** | Row above a long list: its name, and a Search that opens its field in the same row. |
+| Deck Tools (27622:415884) | **`DeckTools/`** | Row above a long list: its name, and a Search that opens its field beside that name, or over the full row under 640. |
 | Help Tip (27214:564184) | **`HelpTip/`** | Icon after the last word of a field's name, and the short tip it opens. |
 | Consensus level picker (26791:392326) | **`app/(app)/create/components/ConsensusLevelPicker/`** | An arc and one number field that move each other. The sentence a Rule prints is written in **`lib/create/consensusShare.ts`**. |
 | Info / guidance strip | **`InfoMessageBox/`** | May be nested under Utility in the file; **code home** is **`controls/`**. |
@@ -95,7 +95,7 @@ Inventory aligns with [**CR-104**](https://linear.app/community-rule/issue/CR-10
 | Overlay / Tooltip | **`Tooltip/`** | No instance in any frame and no route renders it. |
 | Dialog (short confirm) | **`Dialog/`** | Reuses **`CreateModalFrame`** and **`useCreateModalA11y`**. |
 | Context menu | **`Popover/`** | Rows are **`layout/ListItem`**. |
-| Headers / footers (often under Utility in Figma) | **`ModalHeader/`**, **`ModalFooter/`** | Composed chrome; **canonical code** is under **`modals/`**. **`ModalFooter`** is the only button row a dialog has: `changed` turns Cancel into the main button, `error` holds the red words. **`Create`** and **`Dialog`** take the same props. |
+| Headers / footers (often under Utility in Figma) | **`ModalHeader/`**, **`ModalFooter/`** | Composed chrome; **canonical code** is under **`modals/`**. **`ModalFooter`** is the only button row a dialog has: `changed` turns Cancel into the main button, `error` holds the red words. **`Create`** and **`Dialog`** take the same props. **`ModalHeader`** has room for one button at the right, `action` (`headerAction` on **`Create`**). |
 | Overlay / Modal / Share | **`Share/`** | Share modal; icons via `shareIconPath()` in `lib/assetUtils.ts`. |
 
 - **Pattern:** **`container` / `view` / `types`** for **`Alert`**, **`Create`**, **`Dialog`**, **`Login`**, **`Tooltip`**, **`ModalHeader`**, **`ModalFooter`**.
@@ -114,6 +114,8 @@ Inventory aligns with [**CR-104**](https://linear.app/community-rule/issue/CR-10
 | Navigation / **Menu**; Figma **`.utility/Menu Item`** | **`Menu.tsx`** + **`MenuItem/`** | **`Menu`** — plain wrapper; the surrounding **`nav`** carries the name and there are no menu roles. **`MenuItem/`** — a link with **`palette`**, **`size`**, **`selected`**; hover and focus are CSS. Sizes are the **`menu-item-xs…xl`** utilities, so one item can change size per viewport. |
 | (same Figma family; composable row) | **`NavigationItem/`** | Split package; rows inside **`Top`** and related shells. Overlap with “menu item” frames is **document-only** — do not assume 1:1 Figma node ↔ file without design. |
 | **Link** matrix | **`Link/`** | Figma 21861:21428. Next.js **`Link`** wrapper; `palette` `default` is for light surfaces and `inverse` for dark; used in nav and content (e.g. **`Rule`**). |
+| — | **`PrefetchAfterLoad.tsx`** | No Figma part, draws nothing. Fetches one page early once the current page has finished loading, and not when the browser asks to save data. Beside a list of `PrefetchOnReachLink`s on the templates page and the site map. |
+| — | **`PrefetchOnReachLink.tsx`** | No Figma part. A plain link that fetches its page only when a pointer, finger or the focus is on it; for links into the create flow from pages outside it, and for Read the whole Rule on Review. |
 | Section name menu, F8 choice A (28771:579938) | **`SectionBar/`** + **`SectionMenu/`** | One way to move around a long page. **`SectionBar`** is the 48px **`nav`** that sticks at the top with the name of the section being read; **`align`** and **`palette`** fit it to the page. **`SectionMenu`** is the name as a button and its dark menu, also used in each heading by **`CommunityRule`** with **`hasSectionMenu`**. On the finished Rule, the whole Rule read from Review, the invited view, the example Rules, Press, Privacy, Terms and The kit. |
 | Create-flow top chrome (often **Utility** in Figma) | **`CreateFlowTopNav/`** | Wizard header; **`CreateFlowLayoutClient`**. |
 | Create-flow bottom chrome (often **Utility** in Figma) | **`CreateFlowFooter/`** | Wizard footer + **`ProportionBar`**; **`CreateFlowLayoutClient`**. |
@@ -214,7 +216,7 @@ Inventory aligns with [**CR-104**](https://linear.app/community-rule/issue/CR-10
 - **`Stat/`** — Figma **Card / Stat** (metric tile + decorative shape). Composed by **`sections/Stats`**.
 - **`Step/`** — Figma **Card / Step** (numbered step tile + text). Shipped on the home page via **`sections/CardSteps`**. Not the **Progress / Stepper** wizard control.
 - **Flow - Invite** is a screen, **`ConfirmStakeholdersScreen.tsx`**. **Asset / Group Type Icon** and **Asset / Image** have no package; pages place images themselves.
-- **`CardStack/`** — the deck of selectable cards in the create flow. Compact shows the suggested cards, See all adds the rest under a **`controls/DeckTools`** row (its name and a quiet search), and both end on a tile for the community's own card (**Figma may still say “Utility / CardStack”;** code lives here).
+- **`CardStack/`** — the deck of selectable cards in the create flow. Compact shows the suggested cards, See all adds the rest under a **`controls/DeckTools`** row (its name and a quiet search), and both end on a tile for the community's own card. A search that finds nothing shows Section / No match (30744:587655) in place of the cards (**Figma may still say “Utility / CardStack”;** code lives here).
 - **`CaseStudy/`** — Figma **Card / CaseStudy** ([21993-32352](https://www.figma.com/design/agv0VBLiBlcnSAaiAORgPR/Community-Rule-System?node-id=21993-32352)). Square org tile with **`lavender` \| `neutral` \| `rose`** surfaces; optional **`visual`** slot. Composed by **`sections/UseCasesOrgs`** on **`/use-cases`**.
 - **`TemplateReviewCard/`** — template review grid + chip detail modal (**`TemplateChipDetailModal`** colocated in the package).
 

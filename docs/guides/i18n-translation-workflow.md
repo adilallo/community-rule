@@ -42,7 +42,8 @@ ping a developer; do not change the component file directly.
 
 1. Decide which bundle owns the copy (page vs component vs common).
 2. Add a descriptive camelCase key. Group related copy in nested objects.
-3. If you created a new JSON file, register it in [messages/en/index.ts](../../messages/en/index.ts)
+3. If you created a new JSON file, register it in [messages/en/index.ts](../../messages/en/index.ts),
+   or in [messages/en/create/index.ts](../../messages/en/create/index.ts) for the wizard
    (a developer will help if you're unsure).
 4. Reference the key from the component using `useMessages()` (see the
    localization rule for the snippet).

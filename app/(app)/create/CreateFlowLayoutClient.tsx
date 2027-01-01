@@ -146,7 +146,7 @@ import { hasCardWordsOf } from "./utils/openCardStorage";
 import { setComingBack } from "./utils/stepPlace";
 import { runCompletedStepExit } from "./utils/runCompletedStepExit";
 import { isAccountDraftUnread } from "./utils/unreadAccountDraft";
-import messages from "../../../messages/en/index";
+import messages from "../../../messages/en/createFlow";
 import { isPlainClick } from "../../../lib/isPlainClick";
 import { MAIN_CONTENT_ID } from "../../../lib/mainContent";
 import {

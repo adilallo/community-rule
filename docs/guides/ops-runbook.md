@@ -476,7 +476,7 @@ persist across image updates unless changed:
 | `RULE_FOLLOW_UP_FROM` | Sets From and Reply-To for print follow-ups and replies to workshop forms. It never controls the pause. Unset uses the usual sender without an explicit Reply-To. Set it only once the mailbox exists. |
 | `ENABLE_PRIVACY_POLICY` | `true` on staging so `/privacy` is reachable. Unset in production until counsel has read the policy (404, no public links). |
 | `ENABLE_TERMS`, `ENABLE_KIT` | The same for `/terms` and `/kit`. `true` on staging. In production, set each one the day its words are approved (§7.1). |
-| `ENABLE_PRESS` | Turns on `/press`. `true` on staging, for testing the page. In production, leave it unset until all three conditions in §7.1 are true. Approved words alone are not enough. |
+| `ENABLE_PRESS` | Turns on `/press`. Leave it unset on staging and production until launch, and test the page locally. In production, all three conditions in §7.1 must be true first. Approved words alone are not enough. |
 | `PRIVACY_POLICY_LIVE_DATE`, `TERMS_LIVE_DATE`, `KIT_LIVE_DATE` | The day the page went live, as `YYYY-MM-DD`, for its "Last updated" line. Unset or not a day: no date is shown (§7.1). |
 | `NEXT_PUBLIC_ENABLE_BACKEND_SYNC` | `true` in staging/production — Postgres draft persistence. |
 | `UPLOAD_ROOT` | `/app/data/uploads` on Cloudron — required for file uploads. |
@@ -506,8 +506,9 @@ dialogs, the emails or any other page.
 
 `/press` has rules of its own:
 
-- **Staging:** set `ENABLE_PRESS=true` for testing the page, at a staging
-  deploy that was approved separately. Without it, `/press` is off there.
+- **Until launch:** leave `ENABLE_PRESS` unset on staging and production.
+  Test the page locally, with `ENABLE_PRESS=true` in your own `.env`. The
+  Press page's pictures and ZIP are added when the page goes live.
 - **Production:** leave `ENABLE_PRESS` unset until all three are true:
   1. `hello@communityrule.info`, the address on the page, receives mail.
   2. The words of the page are approved.

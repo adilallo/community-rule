@@ -27,23 +27,17 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => navMock.searchParams,
 }));
 
-vi.mock("../../lib/create/api", () => ({
+vi.mock("../../lib/create/loginRequests", () => ({
   requestMagicLink: vi.fn(),
 }));
 
-vi.mock("../../app/(app)/create/utils/anonymousDraftStorage", async (importOriginal) => {
-  const actual =
-    await importOriginal<
-      typeof import("../../app/(app)/create/utils/anonymousDraftStorage")
-    >();
-  return {
-    ...actual,
-    setTransferPendingFlag: vi.fn(),
-  };
-});
+vi.mock("../../app/(app)/create/utils/transferPendingFlag", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  setTransferPendingFlag: vi.fn(),
+}));
 
-import { requestMagicLink } from "../../lib/create/api";
-import { setTransferPendingFlag } from "../../app/(app)/create/utils/anonymousDraftStorage";
+import { requestMagicLink } from "../../lib/create/loginRequests";
+import { setTransferPendingFlag } from "../../app/(app)/create/utils/transferPendingFlag";
 
 function LoginTrigger() {
   const { openLogin, closeLogin } = useAuthModal();

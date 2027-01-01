@@ -33,8 +33,6 @@ const SAMPLE_CARDS = [
 const OWN_CARD = {
   label: "Write your own agreement",
   hint: "Start with a name.",
-  noMatchLabel: "Write “{name}” as your own agreement",
-  noMatchHint: "We keep the name you typed.",
 };
 
 const SEARCH = {
@@ -45,7 +43,8 @@ const SEARCH = {
     close: "Close search",
     found: "{count} agreements",
     foundOne: "1 agreement",
-    none: "No matches",
+    none: "No agreement matches “{name}”",
+    noneHint: "Write your own and start with that name.",
   },
 };
 
@@ -166,7 +165,7 @@ describe("CardStack Component", () => {
     expect(onWriteOwnCard).toHaveBeenCalledWith("");
   });
 
-  test("a search with no match offers a card with the typed name", () => {
+  test("a search with no match shows a message and a button, and no card", () => {
     const onWriteOwnCard = vi.fn();
     render(
       <CardStack
@@ -181,14 +180,25 @@ describe("CardStack Component", () => {
     openSearch();
     type(" Potluck $& ");
 
-    expect(screen.getByText("No matches")).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", {
+        name: "No agreement matches “Potluck $&”",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Write your own and start with that name."),
+    ).toBeInTheDocument();
+    expect(
+      screen.getAllByRole("button").map((button) => button.textContent),
+    ).toEqual(["", "Write your own agreement"]);
     fireEvent.click(
-      screen.getByRole("button", { name: /Write “Potluck \$&” as your own/ }),
+      screen.getByRole("button", { name: "Write your own agreement" }),
     );
     expect(onWriteOwnCard).toHaveBeenCalledWith("Potluck $&");
 
     type("Option B");
     expect(screen.getByText("1 agreement")).toBeInTheDocument();
+    expect(screen.queryByText(/No agreement matches/)).toBeNull();
     fireEvent.click(
       screen.getByRole("button", { name: /^Write your own agreement/ }),
     );

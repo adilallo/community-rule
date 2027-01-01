@@ -6,14 +6,12 @@ import Rule from "../Rule";
 import type { Category, RuleProps } from "../Rule";
 import { getAssetPath } from "../../../../lib/assetUtils";
 import type { RuleTemplateDto } from "../../../../lib/create/fetchTemplates";
-import {
-  templateReviewDataForSlug,
-  templateSummaryFromBody,
-} from "../../../../lib/create/templateReviewMapping";
+import { templateReviewDataForSlug } from "../../../../lib/create/templateReviewMapping";
 import {
   getGovernanceTemplateCatalogEntry,
 } from "../../../../lib/templates/governanceTemplateCatalog";
 import { TEMPLATE_GRID_FALLBACK_PRESENTATION } from "../../../../lib/templates/templateGridPresentation";
+import { templateSummaryFromBody } from "../../../../lib/templates/templateSummary";
 import { TemplateChipDetailModal } from "./TemplateChipDetailModal";
 
 export interface TemplateReviewCardProps {

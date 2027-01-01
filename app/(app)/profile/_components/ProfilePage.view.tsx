@@ -12,13 +12,13 @@ import DeleteAccount, {
 } from "../../../components/modals/DeleteAccount";
 import Alert from "../../../components/modals/Alert";
 import { useTranslation } from "../../../contexts/MessagesContext";
-import type { CreateFlowState } from "../../create/types";
 import { createCompletedPath } from "../../create/utils/createFlowPaths";
 import type {
   MyPublishedRule,
   ServerDraftForProfile,
 } from "../../../../lib/create/api";
 import { communityLogoUrl } from "../../../../lib/create/communityLogoUrl";
+import { draftDescription } from "../../../../lib/create/draftDescription";
 import { readableSurfaceColor } from "../../../../lib/create/previewSurfaceColor";
 import type { ProfileCardCount } from "../../../../lib/server/profileCardCount";
 import type { ProfileGreeting } from "../utils/profileGreeting";
@@ -32,16 +32,6 @@ import {
   ProfileRuleShapes,
   ProfileSectionHeadingShape,
 } from "./ProfileShapes";
-
-function draftBodyTextFromState(
-  state: CreateFlowState,
-): string | undefined {
-  const ctx = state.communityContext?.trim();
-  if (ctx) return ctx;
-  const summary = state.summary?.trim();
-  if (summary) return summary;
-  return undefined;
-}
 
 /** A function, so a "$&" in a Rule's title is not read as a replacement pattern. */
 function fillTitle(template: string, title: string): string {
@@ -478,7 +468,7 @@ export function ProfilePageView({
                       <Rule
                         title={draftTitle || t("draftHeading")}
                         onTitleClick={onContinueDraft}
-                        description={draftBodyTextFromState(draft.state)}
+                        description={draftDescription(draft.state)}
                         size="M"
                         hasBottomLinks
                         bottomStatusLabel={t("draftInProgressBadge")}

@@ -10,6 +10,7 @@ const iconButtonClass =
 export function ModalHeaderView({
   onClose,
   onBack,
+  action,
   onMoreOptions,
   showCloseButton = true,
   showMoreOptionsButton = true,
@@ -49,6 +50,8 @@ export function ModalHeaderView({
           <Icon name="close" size={12} />
         </button>
       ) : null}
+
+      {action ? <div className="ml-auto flex">{action}</div> : null}
 
       {showMoreOptionsButton && (
         <button

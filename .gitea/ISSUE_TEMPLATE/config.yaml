@@ -1,5 +1,8 @@
 blank_issues_enabled: false
 contact_links:
+  - name: Security and privacy guidance
+    url: https://git.medlab.host/CommunityRule/community-rule/src/branch/main/SECURITY.md
+    about: Keep sensitive problems out of public issues. Learn what to do if you shared private information.
   - name: What is safe to post in a public issue?
     url: https://git.medlab.host/CommunityRule/community-rule/src/branch/main/CONTRIBUTING.md#public-reports
     about: Use fictional examples. Keep sensitive problems, private links and personal details out of public reports.

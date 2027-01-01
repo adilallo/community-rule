@@ -12,6 +12,7 @@ export function CreateView({
   onClose,
   onHeaderBack,
   backAriaLabel,
+  headerAction,
   title,
   description,
   headerContent,
@@ -46,6 +47,7 @@ export function CreateView({
         onClose={onClose}
         onBack={onHeaderBack}
         backAriaLabel={backAriaLabel}
+        action={headerAction}
         moreOptionsAriaLabel={kebabTriggerAriaLabel}
         menuAriaLabel={kebabMenuAriaLabel}
         menuItems={kebabMenuItems}

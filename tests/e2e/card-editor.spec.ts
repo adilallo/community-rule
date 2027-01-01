@@ -341,12 +341,114 @@ for (const viewport of windows) {
       };
       const add = button(page, "Add your own section");
       expect((await add.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await takesPress(button(page, "Edit name and summary"));
       if (viewport.width < 640) {
         await takesPress(button(page, "Close"));
-        await takesPress(button(page, "Edit name and summary"));
         await button(page, "Norms").click();
         await takesPress(button(page, `Back to ${CARD}`));
       }
+    });
+
+    test("Edit name and summary stands in the top bar, and the title has the whole width", async ({
+      page,
+    }) => {
+      const side = viewport.width < 640 ? 20 : 24;
+      /** From the edges of the dialog, without its border. */
+      const read = () =>
+        dialogOf(page).evaluate((dialog) => {
+          const box = dialog.getBoundingClientRect();
+          const left = box.left + dialog.clientLeft;
+          const right = left + dialog.clientWidth;
+          const words = document.createRange();
+          words.selectNodeContents(dialog.querySelector("#card-edit-name")!);
+          const edit = words.getBoundingClientRect();
+          const title = dialog.querySelector("h1")!.getBoundingClientRect();
+          const close = dialog.querySelector("button")!.getBoundingClientRect();
+          const head = dialog.querySelector("h1")!.parentElement!;
+          const last = head.lastElementChild!;
+          const row = dialog.querySelector('[id^="card-part-"]')!;
+          return {
+            editFromRight: right - edit.right,
+            offMiddle:
+              edit.top + edit.height / 2 - (close.top + close.height / 2),
+            title: [title.left - left, right - title.right],
+            toSections:
+              row.getBoundingClientRect().top -
+              last.getBoundingClientRect().bottom,
+            last: last.textContent,
+          };
+        });
+      const expectPlaces = async () => {
+        const places = await read();
+        expect(places.editFromRight).toBeCloseTo(side, 0);
+        expect(Math.abs(places.offMiddle)).toBeLessThan(1);
+        for (const edge of places.title) expect(edge).toBeCloseTo(side, 0);
+        expect(places.toSections).toBeCloseTo(24, 0);
+        return places.last;
+      };
+
+      await openDeck(page, byMouse);
+      await cardOnDeck(page).click();
+      expect(await expectPlaces()).not.toMatch(/^Recommended/);
+
+      await button(page, "Edit name and summary").click();
+      const name = dialogOf(page).getByRole("textbox", {
+        name: "Name",
+        exact: true,
+      });
+      // As long as a name can be.
+      const long = "Who holds our accounts and who steps in for them";
+      await name.fill(long);
+      await button(page, "Done").click();
+      await expect(
+        dialogOf(page).getByRole("heading", { level: 1 }),
+      ).toHaveText(long);
+      await expect(button(page, "Edit name and summary")).toBeFocused();
+      await expectPlaces();
+      await pressTab(page);
+      // The box around the sections is a stop of its own while it scrolls.
+      if (
+        !(await page.evaluate(() => document.activeElement!.matches("button")))
+      )
+        await pressTab(page);
+      await expect(button(page, "Core principle and scope")).toBeFocused();
+    });
+
+    test("the line on why it is recommended stands 12 under the summary and 24 over the sections", async ({
+      page,
+    }) => {
+      await page.addInitScript(
+        (draft) => localStorage.setItem("create-flow-anonymous", draft),
+        JSON.stringify({
+          selectedOrganizationTypeIds: ["mutualAid"],
+          selectedMaturityIds: ["growthStage"],
+          selectedCommunitySizeIds: ["thirteenToOneHundred"],
+        }),
+      );
+      await page.goto("/create/communication-methods", {
+        waitUntil: "networkidle",
+      });
+      await page
+        .locator("[data-card-id]")
+        .filter({ hasText: "RECOMMENDED" })
+        .first()
+        .click();
+      const line = dialogOf(page).getByText(/^Recommended\. /);
+      await expect(line).toHaveCSS("font-size", "12px");
+      await expect(line).toHaveCSS("line-height", "16px");
+      const [over, under] = await line.evaluate((element) => {
+        const { top, bottom } = element.getBoundingClientRect();
+        const summary = element.previousElementSibling!;
+        const row = element
+          .closest("[role=dialog]")!
+          .querySelector('[id^="card-part-"]')!;
+        return [
+          top - summary.getBoundingClientRect().bottom,
+          row.getBoundingClientRect().top - bottom,
+        ];
+      });
+      expect(over).toBeCloseTo(12, 0);
+      expect(under).toBeCloseTo(24, 0);
     });
   });
 }

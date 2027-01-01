@@ -12,10 +12,10 @@ const FAILURES = [
   { what: "a failed send", address: "maya@example.org", error: copy.sendError },
 ];
 const WINDOWS = [
-  { width: 320, height: 640, fieldTop: null },
-  // Where the design has the field.
-  { width: 390, height: 844, fieldTop: 221 },
-  { width: 1280, height: 800, fieldTop: 300 },
+  { width: 320, height: 640, underTitle: null },
+  // How far under the top of the title the design has the field.
+  { width: 390, height: 844, underTitle: 128 },
+  { width: 1280, height: 800, underTitle: 117 },
 ];
 
 const field = (page: Page) =>
@@ -52,7 +52,7 @@ async function send(page: Page, address: string) {
   await page.getByRole("button", { name: "Send the link" }).click();
 }
 
-for (const { width, height, fieldTop } of WINDOWS) {
+for (const { width, height, underTitle } of WINDOWS) {
   for (const { what, address, error } of FAILURES) {
     test(`${what} keeps the line and the hint at ${width}`, async ({
       page,
@@ -67,9 +67,10 @@ for (const { width, height, fieldTop } of WINDOWS) {
       ];
       const before = await above();
       const hintBefore = await place(page, copy.skipHint);
-      if (fieldTop !== null) {
+      if (underTitle !== null) {
         const { y } = (await field(page).boundingBox())!;
-        expect(Math.abs(y - fieldTop)).toBeLessThanOrEqual(1);
+        const space = y - (await title.boundingBox())!.y;
+        expect(Math.abs(space - underTitle)).toBeLessThanOrEqual(1);
       }
 
       await send(page, address);

@@ -19,6 +19,8 @@ for the deployment handoff.
    [sign-in without sending mail](CONTRIBUTING.md#try-sign-in-and-drafts).
 
 Before posting an issue, [check what is safe to share](CONTRIBUTING.md#public-reports).
+For security concerns or information shared by mistake, see the
+[security and privacy guidance](SECURITY.md).
 
 ## Scripts
 
@@ -33,6 +35,7 @@ Before posting an issue, [check what is safe to share](CONTRIBUTING.md#public-re
 | `npm run storybook` | Storybook on port 6006. |
 | `npm run knip` | Detect unused files / exports. |
 | `npm run lhci` | Lighthouse CI performance pass. |
+| `npm run performance:budget` | Hold a local production build (`npm run start:e2e`) to `performance-budgets.json`. |
 
 See [`package.json`](package.json) for the full list (visual regression,
 bundle analysis, seeding, etc.).

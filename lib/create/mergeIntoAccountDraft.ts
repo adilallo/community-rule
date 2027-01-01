@@ -3,6 +3,7 @@ import type {
   CreateFlowState,
 } from "../../app/(app)/create/types";
 import { MAX_SELECTED_CORE_VALUES } from "./coreValueChipFacet";
+import { draftDescription } from "./draftDescription";
 import { invitedPeople } from "./parseInviteEmails";
 import {
   MAX_STAKEHOLDER_EMAILS,
@@ -188,6 +189,12 @@ export function mergeIntoAccountDraft(
       account.stakeholderEmails,
       ownerEmail,
     );
+  }
+  // The account's words can be in `summary` alone, and an emptied
+  // `communityContext` beside them would count as the description.
+  if (page.communityContext?.trim() === "" && draftDescription(account)) {
+    merged.communityContext = account.communityContext;
+    merged.summary = account.summary;
   }
   mergeCommunityKinds(account, page, merged);
   mergeCoreValues(account, page, merged);

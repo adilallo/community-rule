@@ -50,4 +50,30 @@ describe("CreateFlowTwoColumnSelectShell", () => {
     expect(container.querySelector("[tabindex]")).toBeNull();
     expect(container.querySelector('[role="group"]')).toBeNull();
   });
+
+  it("scrolls a question and its options as one", () => {
+    windowThatFits(false);
+    const { container } = render(
+      <CreateFlowTwoColumnSelectShell header={<h1>Heading</h1>}>
+        <p>Options</p>
+      </CreateFlowTwoColumnSelectShell>,
+    );
+    const scrollers = container.querySelectorAll(
+      "[data-create-flow-keep-place-scroll]",
+    );
+    expect(scrollers).toHaveLength(1);
+    expect(scrollers[0]).toContainElement(screen.getByText("Heading"));
+    expect(scrollers[0]).toContainElement(screen.getByText("Options"));
+    expect(container.querySelector("[tabindex]")).toBeNull();
+  });
+
+  it("leaves the heading out of the scroll of a long list", () => {
+    windowThatFits(true);
+    const { container } = render(shell);
+    const scroller = container.querySelector(
+      "[data-create-flow-keep-place-scroll]",
+    );
+    expect(scroller).toContainElement(screen.getByText("Options"));
+    expect(scroller).not.toContainElement(screen.getByText("Heading"));
+  });
 });

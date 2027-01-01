@@ -10,12 +10,10 @@ export interface CardStackItem {
   part?: string;
 }
 
-/** Words of the tile that ends every deck. `{name}` is what was searched for. */
+/** Words of the tile that ends every deck. */
 export interface CardStackOwnCardCopy {
   label: string;
   hint: string;
-  noMatchLabel: string;
-  noMatchHint: string;
 }
 
 export interface CardStackProps {
