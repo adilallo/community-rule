@@ -9,6 +9,7 @@ import {
 } from "react";
 import { useMessages } from "../../../contexts/MessagesContext";
 import { useBeforeUnloadGuard } from "../../../hooks/useBeforeUnloadGuard";
+import { announce } from "../../../../lib/announce";
 import { clampCreateFlowField } from "../../../../lib/create/createFlowFieldLimits";
 import {
   CUSTOM_RULE_FACET_BY_GROUP,
@@ -51,8 +52,10 @@ type Session = {
   draftSaved: boolean;
 };
 
-export type MethodCardAdvice = {
-  reason?: string;
+export type MethodCardAdvice = Pick<
+  MethodCardEditorProps,
+  "against" | "reason"
+> & {
   alternative?: { cardId: string; label: string; name: string; reason: string };
 };
 
@@ -117,7 +120,7 @@ export function findCard(
  * the Rule, taking it out again and asking whether to keep its words.
  *
  * @param place - Names the screen, so a reload opens the card there again.
- * @param adviceFor - Why a card is recommended and what else would work.
+ * @param adviceFor - Why a card is recommended or not, and what else would work.
  */
 export function useMethodCardEditor(
   place: string,
@@ -236,6 +239,7 @@ export function useMethodCardEditor(
     clearOpenCardOf({ place, ruleId, copy: current.copy });
     forgetKeptCopy(ruleId, current.copy);
     show(null);
+    if (!inRule) announce(words.added);
   };
 
   const deselect = () => {
@@ -284,7 +288,8 @@ export function useMethodCardEditor(
     nextCardIdRef.current = null;
   };
 
-  const { reason, alternative } = (cardId && adviceFor?.(cardId)) || {};
+  const { against, reason, alternative } =
+    (cardId && adviceFor?.(cardId)) || {};
 
   return {
     isOpen: session !== null,
@@ -327,6 +332,7 @@ export function useMethodCardEditor(
             onClose={requestClose}
             onSave={save}
             onDeselect={deselect}
+            against={against}
             reason={reason}
             alternative={
               alternative && {

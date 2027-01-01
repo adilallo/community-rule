@@ -3,7 +3,13 @@ import {
   CATALOG_SECTION_IDS,
   METHOD_FACET_API_SECTION_IDS,
 } from "../../create/customRuleFacets";
-import { TYPED_ORG_TYPE_MARKER } from "../../create/deckTypes";
+import { resolveSizeChipId } from "../../create/communityChipIds";
+import {
+  KINDS,
+  SIZE_BANDS,
+  TYPED_ORG_TYPE_MARKER,
+  type SizeBand,
+} from "../../create/deckTypes";
 
 /**
  * Zod schemas for the recommendation matrix (CR-88).
@@ -11,9 +17,8 @@ import { TYPED_ORG_TYPE_MARKER } from "../../create/deckTypes";
  * Source of truth at runtime is `data/create/customRule/<section>.json` plus
  * `data/create/customRule/_facetGroups.json`. These schemas validate those
  * files at seed time and in the parity test (`tests/unit/methodFacets.test.ts`).
- * They are also reused by the API request shapes for `/api/templates` and
- * `/api/create-flow/methods` so a single set of canonical ids drives both
- * the on-disk JSON and the query-string contract.
+ * `/api/templates` and `/api/create-flow/methods` take the sizes and kinds a
+ * group can pick, which are not the ones in those files (`storedFacetPairs`).
  *
  * See `docs/guides/template-recommendation-matrix.md` §2 (canonical 19
  * facet values), §6 (JSON shape), §7 (`MethodFacet` schema), §9 (API).
@@ -78,12 +83,8 @@ export const FACET_VALUE_IDS_BY_GROUP: Record<FacetGroupId, readonly string[]> =
     maturity: MATURITY_VALUE_IDS,
   };
 
-const sizeValueIdSchema = z.enum(SIZE_VALUE_IDS);
-const orgTypeValueIdSchema = z.enum(ORG_TYPE_VALUE_IDS);
-const orgTypeRequestValueSchema = z.union([
-  orgTypeValueIdSchema,
-  z.literal(TYPED_ORG_TYPE_MARKER),
-]);
+const sizeRequestValueSchema = z.enum(SIZE_BANDS);
+const orgTypeRequestValueSchema = z.enum([...KINDS, TYPED_ORG_TYPE_MARKER]);
 const scaleValueIdSchema = z.enum(SCALE_VALUE_IDS);
 const maturityValueIdSchema = z.enum(MATURITY_VALUE_IDS);
 
@@ -217,10 +218,10 @@ export function resolveFacetMatch(v: FacetMatch | undefined): {
  */
 export const requestedFacetsSchema = z
   .object({
-    size: z.array(sizeValueIdSchema).max(SIZE_VALUE_IDS.length).optional(),
+    size: z.array(sizeRequestValueSchema).max(SIZE_BANDS.length).optional(),
     orgType: z
       .array(orgTypeRequestValueSchema)
-      .max(ORG_TYPE_VALUE_IDS.length + 1)
+      .max(KINDS.length + 1)
       .optional(),
     scale: z.array(scaleValueIdSchema).max(SCALE_VALUE_IDS.length).optional(),
     maturity: z
@@ -230,6 +231,13 @@ export const requestedFacetsSchema = z
   })
   .strict();
 export type RequestedFacets = z.infer<typeof requestedFacetsSchema>;
+
+const REQUEST_VALUE_IDS_BY_GROUP: Record<FacetGroupId, readonly string[]> = {
+  size: SIZE_BANDS,
+  orgType: [...KINDS, TYPED_ORG_TYPE_MARKER],
+  scale: SCALE_VALUE_IDS,
+  maturity: MATURITY_VALUE_IDS,
+};
 
 /** Flattened `(group, value)` tuple for scoring. */
 export type RequestedFacetPair = { group: FacetGroupId; value: string };
@@ -247,6 +255,30 @@ export function flattenRequestedFacets(
     }
   }
   return out;
+}
+
+/** The marks on templates were made for five wider sizes and stay as they are. */
+const STORED_SIZE: Record<SizeBand, SizeValueId> = {
+  oneMember: "oneMember",
+  twoToFive: "twoToFive",
+  sixToFifteen: "sixToTwelve",
+  sixteenToFifty: "thirteenToOneHundred",
+  fiftyOneToOneHundred: "thirteenToOneHundred",
+  oneHundredOneToFiveHundred: "oneHundredToOneHundredK",
+  overFiveHundred: "oneHundredToOneHundredK",
+};
+
+/** What was asked for, in the values the template marks are stored with. */
+export function storedFacetPairs(
+  facets: RequestedFacets,
+): RequestedFacetPair[] {
+  const sizes = new Set(facets.size?.map((size) => STORED_SIZE[size]));
+  return [
+    ...[...sizes].map((value) => ({ group: "size" as const, value })),
+    ...flattenRequestedFacets({ ...facets, size: undefined }).filter(
+      ({ group, value }) => FACET_VALUE_IDS_BY_GROUP[group].includes(value),
+    ),
+  ];
 }
 
 /**
@@ -271,15 +303,15 @@ export function parseRequestedFacetsFromSearchParams(
     scale: new Set(),
     maturity: new Set(),
   };
-  for (const [rawKey, rawVal] of search.entries()) {
+  for (const [rawKey, sentValue] of search.entries()) {
     if (!rawKey.startsWith("facet.")) continue;
     const group = rawKey.slice("facet.".length) as FacetGroupId;
     if (!FACET_GROUP_IDS.includes(group)) continue;
-    const allowed = FACET_VALUE_IDS_BY_GROUP[group].includes(rawVal);
-    const typedMain = group === "orgType" && rawVal === TYPED_ORG_TYPE_MARKER;
-    if ((!allowed && !typedMain) || seen[group].has(rawVal)) continue;
-    seen[group].add(rawVal);
-    collected[group].push(rawVal);
+    const value = group === "size" ? resolveSizeChipId(sentValue) : sentValue;
+    const allowed = REQUEST_VALUE_IDS_BY_GROUP[group].includes(value);
+    if (!allowed || seen[group].has(value)) continue;
+    seen[group].add(value);
+    collected[group].push(value);
   }
   const out: RequestedFacets = {};
   for (const group of FACET_GROUP_IDS) {

@@ -453,6 +453,35 @@ for (const width of [1280, 390]) {
 }
 
 for (const width of [1280, 390]) {
+  test(`an agreement of a template has the spaces of the editor at ${width}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 800 });
+    await page.goto("/create/review-template/consensus", {
+      waitUntil: "networkidle",
+    });
+    await page.getByRole("button", { name: "Vouching", exact: true }).click();
+    const title = page.getByRole("dialog").getByRole("heading", { level: 1 });
+    await expect(title).toHaveText("Vouching");
+    await expect(title).toHaveCSS("font-size", "28px");
+    await expect(title).toHaveCSS("line-height", "36px");
+    const [toText, toSections] = await title.evaluate((heading) => {
+      const text = heading.nextElementSibling!.getBoundingClientRect();
+      const sections = heading
+        .closest("[role=dialog]")!
+        .querySelector("dl")!
+        .getBoundingClientRect();
+      return [
+        text.top - heading.getBoundingClientRect().bottom,
+        sections.top - text.bottom,
+      ];
+    });
+    expect(toText).toBeCloseTo(8, 0);
+    expect(toSections).toBeCloseTo(24, 0);
+  });
+}
+
+for (const width of [1280, 390]) {
   test(`one-line fields are 44 tall at ${width}`, async ({ page }) => {
     await page.setViewportSize({ width, height: width === 390 ? 844 : 800 });
     await page.goto("/create/community-name", { waitUntil: "networkidle" });

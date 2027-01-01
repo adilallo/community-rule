@@ -6,6 +6,7 @@ import {
   assignTemplateMethodSlugsToPrefill,
   templateCategoryToFacetGroupKey,
 } from "./customRuleFacets";
+import { withBusinessOrNonprofit } from "./businessOrNonprofit";
 import { placeOf } from "./communityPlace";
 import { decisionApproachScopeForPublish } from "./decisionApproachKeyResources";
 import type { DeckId } from "./deckTypes";
@@ -269,8 +270,9 @@ export type TemplateApplyIdentity = {
 
 /** What a draft says about the community, as opposed to its agreements. */
 export function communityAnswersFromState(
-  state: CreateFlowState,
+  from: CreateFlowState,
 ): TemplateApplyIdentity {
+  const state = withBusinessOrNonprofit(from);
   return {
     title: state.title,
     communityContext: state.communityContext,

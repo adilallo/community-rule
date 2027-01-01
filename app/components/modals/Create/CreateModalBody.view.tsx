@@ -17,6 +17,7 @@ export function CreateModalBodyView({
   fadesIn,
   hasMore,
   scrolls,
+  titleScrolls,
   endRef,
 }: CreateModalBodyViewProps) {
   const heading =
@@ -28,7 +29,7 @@ export function CreateModalBodyView({
         justification="left"
         size="M"
         titleId={titleId}
-        className="pt-0 pb-0 [&_h1]:text-balance"
+        className="pt-0 pb-0 [&_h1]:text-balance [&_h1]:[overflow-wrap:anywhere]"
       />
     ) : null);
 
@@ -37,7 +38,7 @@ export function CreateModalBodyView({
   return (
     <div
       data-dialog-body
-      className={`peer/body relative flex min-h-0 flex-1 flex-col last:pb-4 md:last:pb-5 group-data-short/dialog:shrink-0 group-data-short/dialog:basis-auto ${TEXT_WIDTHS}`}
+      className={`peer/body relative flex min-h-0 flex-1 flex-col last:pb-4 md:last:pb-5 group-data-short/dialog:shrink-0 group-data-short/dialog:basis-auto ${titleScrolls ? "scrollbar-design overflow-x-clip overflow-y-auto" : ""} ${TEXT_WIDTHS}`}
       data-more={hasMore ? "" : undefined}
     >
       {heading ? (
@@ -54,7 +55,11 @@ export function CreateModalBodyView({
         // keys reach text that no field or button brings into view.
         <div
           key={`content-${section}`}
-          className={`${fade} scrollbar-design flex min-h-0 flex-1 flex-col overflow-x-clip overflow-y-auto px-5 py-1 outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--color-border-invert-primary)] group-data-short/dialog:shrink-0 group-data-short/dialog:basis-auto group-data-short/dialog:overflow-visible md:px-6`}
+          className={`${fade} scrollbar-design flex flex-col px-5 py-1 outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--color-border-invert-primary)] md:px-6 ${
+            titleScrolls
+              ? "shrink-0"
+              : "min-h-0 flex-1 overflow-x-clip overflow-y-auto group-data-short/dialog:shrink-0 group-data-short/dialog:basis-auto group-data-short/dialog:overflow-visible"
+          }`}
           {...(scrolls
             ? { tabIndex: 0, role: "group", "aria-labelledby": titleId }
             : {})}

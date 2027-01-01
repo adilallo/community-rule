@@ -1,427 +1,317 @@
 import { describe, expect, it } from "vitest";
-import jobsFile from "../../data/create/customRule/_jobs.json";
+import weightsFile from "../../data/create/customRule/_weights.json";
+import { deckData } from "../../lib/create/deckData";
+import { recommendDeck } from "../../lib/create/deckRecommend";
 import {
-  deckData,
-  isJobSkipped,
-  missingJobs,
-  recommendDeck,
-} from "../../lib/create/deckRecommend";
-import {
-  CATALOG_KINDS,
-  COLUMN_KINDS,
   DECK_IDS,
   KINDS,
   SCALES,
   SIZE_BANDS,
-  STAGES,
   TRAIT_KEYS,
-  type AlternativeAnswerKey,
-  type CatalogKind,
+  type DeckId,
+  type DeckRecommendation,
   type GroupAnswers,
-  type JobsFile,
   type Kind,
-  type SizeBand,
+  type RecommendedCard,
+  type Scale,
+  type SecondPickAnswer,
+  type Stage,
+  type SuggestingAnswer,
   type TraitKey,
+  type WeightsFile,
 } from "../../lib/create/deckTypes";
-import { formatAlternativeReasonLine } from "../../lib/create/formatRecommendationWhyLine";
+import {
+  formatAlternativeReasonLine,
+  formatReasonAgainstLine,
+} from "../../lib/create/formatRecommendationWhyLine";
 import messages from "../../messages/en/index";
 
-const jobs = jobsFile as JobsFile;
+const weights = weightsFile as WeightsFile;
 const copy = messages.create.customRule.recommendations;
 
-function* everySetup(): Generator<GroupAnswers> {
-  const traitCount = 1 << TRAIT_KEYS.length;
-  for (const size of SIZE_BANDS) {
-    for (const mainKind of KINDS) {
-      for (const scale of SCALES) {
-        for (const stage of STAGES) {
-          for (let mask = 0; mask < traitCount; mask++) {
-            const traits: Partial<Record<TraitKey, boolean>> = {};
-            TRAIT_KEYS.forEach((key, i) => {
-              traits[key] = Boolean(mask & (1 << i));
-            });
-            yield { size, mainKind, scale: [scale], stage, traits };
-          }
-        }
-      }
-    }
-  }
-}
+type Setup = Required<GroupAnswers> & { mainKind: Kind };
 
-function smallestSize(
-  cardId: string,
-  deck: (typeof DECK_IDS)[number],
-): SizeBand | null {
-  const facets = deckData(deck).facets[cardId];
-  if (!facets) return null;
-  return SIZE_BANDS.find((band) => facets.size[band]) ?? null;
-}
+const WHERE: Scale[][] = [["local"], ["regional"], ["national", "global"]];
+const WHEN: Stage[] = ["earlyStage", "growthStage", "established"];
+const ticked = (keys: readonly TraitKey[]): Setup["traits"] =>
+  Object.fromEntries(keys.map((key) => [key, true]));
+const TICKED = [[], ...TRAIT_KEYS.map((key) => [key]), TRAIT_KEYS].map(ticked);
 
-function kindColumn(kind: Kind): string[] {
-  const listed = jobs.kindColumns?.[kind];
-  if (listed) return [...listed].sort();
-  if (kind === "other") return [];
-  const marked: string[] = [];
-  for (const deck of DECK_IDS) {
-    const data = deckData(deck);
-    for (const id of Object.keys(data.engine.cards)) {
-      const f = data.facets[id];
-      if (f && kind in f.orgType && f.orgType[kind as keyof typeof f.orgType]) {
-        marked.push(id);
-      }
-    }
-  }
-  return marked.sort();
-}
+/** The kind a group may also be that lends the most agreements a point. */
+const ALSO: Kind[][] = [[], ["workersCoop"], ["forProfit", "openSource"]];
 
-function withoutAlternativeAnswer(
-  answers: GroupAnswers,
-  key: AlternativeAnswerKey,
-): GroupAnswers {
-  if (key === "risky") {
-    return { ...answers, traits: { ...answers.traits, risky: false } };
-  }
-  if (key === "nationalOrGlobal") {
-    return {
-      ...answers,
-      scale: (answers.scale ?? []).filter(
-        (s) => s !== "national" && s !== "global",
+const SETUPS: Setup[] = SIZE_BANDS.flatMap((size) =>
+  KINDS.flatMap((mainKind) =>
+    WHERE.flatMap((scale) =>
+      WHEN.flatMap((stage) =>
+        TICKED.flatMap((traits) =>
+          ALSO.map((otherKinds) => ({
+            size,
+            mainKind,
+            otherKinds,
+            scale,
+            stage,
+            traits,
+          })),
+        ),
       ),
-    };
-  }
-  if (key === "localOnly") {
-    return { ...answers, scale: ["regional"] };
-  }
-  return { ...answers, stage: null };
+    ),
+  ),
+);
+
+interface Result extends DeckRecommendation {
+  answers: Setup;
 }
+
+const RESULTS: Result[] = SETUPS.flatMap((answers) =>
+  DECK_IDS.map((deck) => ({
+    ...recommendDeck(deckData(deck), answers),
+    answers,
+  })),
+);
+
+/** What is wrong, each thing once, so a failure stays readable. */
+function problems(
+  find: (_result: Result) => (string | false | undefined)[],
+): string[] {
+  const found = RESULTS.flatMap((result) =>
+    find(result).flatMap((problem) =>
+      problem
+        ? [`${result.answers.mainKind} ${result.answers.size}: ${problem}`]
+        : [],
+    ),
+  );
+  return [...new Set(found)].slice(0, 20);
+}
+
+const gave = (
+  answers: Setup,
+  answer: SecondPickAnswer | SuggestingAnswer,
+): boolean => {
+  if (answer === "localOnly") return answers.scale.join() === "local";
+  if (answer === "nationalOrGlobal") {
+    return answers.scale.some((s) => s === "national" || s === "global");
+  }
+  if (WHEN.some((stage) => stage === answer)) return answers.stage === answer;
+  return answers.traits[answer as TraitKey] === true;
+};
+
+const isOwnPick = (card: RecommendedCard) => card.tier !== "answers";
 
 describe("recommendation engine invariants", () => {
-  it("1. no job lacks a card unless deliberateSkips names it", () => {
-    const gaps: string[] = [];
-    for (const answers of everySetup()) {
-      for (const deck of DECK_IDS) {
-        const data = deckData(deck);
-        const result = recommendDeck(data, answers);
-        if (result.fallback) continue;
-        for (const job of missingJobs(data, answers, result.recommended)) {
-          gaps.push(`${answers.mainKind} ${answers.size} ${job}`);
-        }
-      }
-    }
-    expect(gaps.slice(0, 20)).toEqual([]);
-    expect(gaps).toHaveLength(0);
+  it("leaves no question without an agreement unless it is skipped", () => {
+    expect(
+      problems(({ deck, answers, recommended }) => {
+        const answered = new Set(
+          recommended.filter(isOwnPick).map(({ job }) => job),
+        );
+        return deckData(deck).engine.jobs.map(({ id, displayTier }) => {
+          const isSkipped = weights.skips.some(
+            ({ jobs, kinds, sizes }) =>
+              jobs.includes(id) &&
+              (kinds?.includes(answers.mainKind) ?? true) &&
+              (sizes?.some((size) => size === answers.size) ?? true),
+          );
+          const needsRecords =
+            id === "people" &&
+            !answers.traits.records &&
+            ["forProfit", "openSource", "dao", "other"].includes(
+              answers.mainKind,
+            );
+          const isAsked = displayTier !== "none" && !isSkipped && !needsRecords;
+          return answered.has(id) !== isAsked && id;
+        });
+      }),
+    ).toEqual([]);
   });
 
-  it("2. no card is recommended below its smallest size", () => {
-    const bad: string[] = [];
-    for (const answers of everySetup()) {
-      const band = answers.size as SizeBand;
-      const bandIndex = SIZE_BANDS.indexOf(band);
-      for (const deck of DECK_IDS) {
-        const result = recommendDeck(deckData(deck), answers);
-        for (const card of result.recommended) {
-          if (card.tier === "answers") continue;
-          const min = smallestSize(card.id, deck);
-          if (min && SIZE_BANDS.indexOf(min) > bandIndex) {
-            bad.push(`${card.id} at ${band}`);
-          }
-        }
-      }
-    }
-    expect(bad.slice(0, 10)).toEqual([]);
-    expect(bad).toHaveLength(0);
+  it("names each agreement once in a deck", () => {
+    expect(
+      problems(({ recommended }) => {
+        const ids = recommended.flatMap(({ id, alternative }) =>
+          alternative ? [id, alternative] : [id],
+        );
+        return ids.filter((id, index) => ids.indexOf(id) !== index);
+      }),
+    ).toEqual([]);
   });
 
-  it("3. every Every Rule has card reaches every kind or names its replacement", () => {
-    const missing: string[] = [];
+  it("shows seven at most, two of them added by answers", () => {
+    expect(
+      problems(({ recommended, shown, waiting }) => [
+        shown.length !== Math.min(7, recommended.length) &&
+          shown.filter(isOwnPick).length !==
+            recommended.filter(isOwnPick).length &&
+          `${shown.length} shown`,
+        shown.length > 7 && "more than seven",
+        shown.filter((card) => !isOwnPick(card)).length > 2 &&
+          "more than two added",
+        shown.length + waiting.length !== recommended.length && "one is lost",
+      ]),
+    ).toEqual([]);
+  });
+
+  it("shows everyday and big decisions in the first seven", () => {
+    expect(
+      problems(({ deck, answers, shown }) => {
+        if (deck !== "decisionApproaches" || answers.size === "oneMember") {
+          return [];
+        }
+        return ["everyday", "big"].filter(
+          (job) => !shown.some((card) => card.job === job),
+        );
+      }),
+    ).toEqual([]);
+  });
+
+  it("gives the thirteen agreements every Rule has no Recommended tag", () => {
+    const everyRuleHas = DECK_IDS.flatMap((deck) =>
+      Object.entries(deckData(deck).engine.cards).flatMap(([id, card]) =>
+        card.everyRuleHas ? [id] : [],
+      ),
+    );
+    expect(everyRuleHas).toHaveLength(13);
+    const tagged = (tag: RecommendedCard["tag"]) =>
+      new Set(
+        RESULTS.flatMap(({ recommended }) =>
+          recommended.filter((card) => card.tag === tag).map(({ id }) => id),
+        ),
+      );
+    expect([...tagged("everyRuleHas")].sort()).toEqual(everyRuleHas.sort());
+    const recommended = tagged("recommended");
+    expect(everyRuleHas.filter((id) => recommended.has(id))).toEqual([]);
+  });
+
+  it("names a kind and a size only when their weights speak for it", () => {
+    expect(
+      problems(({ answers, recommended }) =>
+        recommended.filter(isOwnPick).map(({ id, job, reason }) => {
+          const row = weights.scores[job]?.find((entry) => entry.id === id);
+          if (!row || reason.kind !== "fit") return false;
+          const size =
+            row.sizeForKind?.[answers.mainKind]?.[
+              answers.size as (typeof SIZE_BANDS)[number]
+            ] ?? row.size[weights.sizes.findIndex((s) => s === answers.size)];
+          const kind = row.kind[weights.kinds.indexOf(answers.mainKind)];
+          const isRight =
+            reason.matched.includes("size") === (size ?? 0) >= 1 &&
+            reason.matched.includes("kind") ===
+              (answers.mainKind !== "other" && (kind ?? 0) >= 1);
+          return !isRight && `${job} ${id}`;
+        }),
+      ),
+    ).toEqual([]);
+  });
+
+  it("names only answers the community gave", () => {
+    expect(
+      problems(({ answers, recommended }) =>
+        recommended.flatMap(
+          ({ id, reason, alternative, alternativeAnswer }) => [
+            reason.kind !== "fit" && !gave(answers, reason.answer) && id,
+            reason.kind === "fit" &&
+              reason.otherKind !== undefined &&
+              !answers.otherKinds.includes(reason.otherKind) &&
+              id,
+            alternativeAnswer &&
+              (!gave(answers, alternativeAnswer) ||
+                !formatAlternativeReasonLine(alternativeAnswer, copy)) &&
+              alternative,
+          ],
+        ),
+      ),
+    ).toEqual([]);
+  });
+
+  it("gives no agreement both a pick and a reason against it", () => {
+    expect(
+      problems(({ recommended, against }) =>
+        recommended.flatMap(({ id, alternative }) => [
+          id in against && id,
+          alternative && alternative in against && alternative,
+        ]),
+      ),
+    ).toEqual([]);
+  });
+
+  it("has a sentence for every reason against an agreement", () => {
+    expect(
+      problems(({ against }) =>
+        Object.entries(against).map(
+          ([id, side]) =>
+            !formatReasonAgainstLine(id, side, copy) && `${id} ${side}`,
+        ),
+      ),
+    ).toEqual([]);
+    for (const [id, { says }] of Object.entries(weights.reasonsAgainst)) {
+      const sentences: Partial<Record<string, string>> | undefined = (
+        copy.whyNot.reasons as Record<string, Record<string, string>>
+      )[id];
+      expect(Object.keys(sentences ?? {}).sort(), id).toEqual([...says].sort());
+    }
+  });
+
+  it("weighs only agreements of that question's deck", () => {
+    const decks = new Map<string, DeckId[]>();
     for (const deck of DECK_IDS) {
-      const data = deckData(deck);
-      for (const [id, entry] of Object.entries(data.engine.cards)) {
-        if (!entry.everyRuleHas) continue;
-        for (const kind of KINDS) {
-          const replacement = jobs.everyRuleHasReplaces?.[id]?.[kind];
-          if (replacement) {
-            expect(data.engine.cards[replacement], replacement).toBeTruthy();
-            continue;
-          }
-          const f = data.facets[id];
-          const column = jobs.kindColumns?.[kind];
-          const reaches =
-            kind === "other" ||
-            (column
-              ? column.includes(id)
-              : Boolean(f.orgType[kind as CatalogKind]));
-          if (!reaches) missing.push(`${id} ${kind}`);
-        }
+      for (const { id } of deckData(deck).engine.jobs) {
+        decks.set(id, [...(decks.get(id) ?? []), deck]);
       }
     }
-    expect(missing).toEqual([]);
-  });
-
-  it("4. no two kind columns are equal", () => {
-    const columns = [...COLUMN_KINDS, ...CATALOG_KINDS].map((kind) => ({
-      kind,
-      cards: kindColumn(kind).join(","),
-    }));
-    const seen = new Map<string, Kind>();
-    for (const row of columns) {
-      const prev = seen.get(row.cards);
-      expect(prev, `${row.kind} equals ${prev}`).toBeUndefined();
-      seen.set(row.cards, row.kind);
+    const isIn = (job: string, id: string) =>
+      decks.get(job)?.some((deck) => id in deckData(deck).engine.cards);
+    for (const [job, rows] of Object.entries(weights.scores)) {
+      for (const { id, size, kind } of rows) {
+        expect(isIn(job, id), `${job} ${id}`).toBe(true);
+        expect(size).toHaveLength(SIZE_BANDS.length);
+        expect(kind).toHaveLength(KINDS.length);
+      }
     }
-    expect(jobs.kindColumns?.other).toBeUndefined();
+    for (const { job, id } of [...weights.leads, ...weights.added]) {
+      expect(isIn(job, id), `${job} ${id}`).toBe(true);
+    }
+    expect(weights.sizes).toEqual([...SIZE_BANDS]);
+    expect([...weights.kinds].sort()).toEqual([...KINDS].sort());
   });
 
-  it("5. each setup answer changes a pick or an alternative in at least one setup", () => {
-    const none: Partial<Record<TraitKey, boolean>> = {
-      network: false,
-      nonvoters: false,
-      employer: false,
-      sponsor: false,
-      records: false,
-      risky: false,
+  it("lets every setup question change an agreement", () => {
+    const base: GroupAnswers = {
+      size: "sixteenToFifty",
+      mainKind: "workersCoop",
+      scale: ["local"],
+      stage: "established",
+      traits: {},
     };
     const signature = (answers: GroupAnswers) =>
       DECK_IDS.flatMap((deck) =>
         recommendDeck(deckData(deck), answers).recommended.map(
-          (card) => `${deck}:${card.job}:${card.id}:${card.alternative ?? ""}`,
+          ({ job, id, alternative }) => `${job}:${id}:${alternative}`,
         ),
-      ).join("|");
-    const probes: GroupAnswers[] = [
-      {
-        size: "sixToTwelve",
-        mainKind: "mutualAid",
-        scale: ["local"],
-        stage: "established",
-        traits: none,
-      },
-      {
-        size: "sixToTwelve",
-        mainKind: "openSource",
-        scale: ["global"],
-        stage: "growthStage",
-        traits: none,
-      },
-      {
-        size: "thirteenToOneHundred",
-        mainKind: "forProfit",
-        scale: ["national"],
-        stage: "earlyStage",
-        traits: none,
-      },
-      {
-        size: "twoToFive",
-        mainKind: "other",
-        scale: ["local"],
-        stage: "earlyStage",
-        traits: none,
-      },
-      {
-        size: "thirteenToOneHundred",
-        mainKind: "workersCoop",
-        scale: ["local"],
-        stage: "established",
-        traits: none,
-      },
-    ];
-    const found: Record<string, boolean> = {};
-    const mark = (key: string, a: GroupAnswers, b: GroupAnswers) => {
-      if (signature(a) !== signature(b)) found[key] = true;
-    };
-    for (const base of probes) {
-      for (const size of SIZE_BANDS) mark("size", base, { ...base, size });
-      for (const mainKind of KINDS) mark("kind", base, { ...base, mainKind });
-      for (const scale of SCALES)
-        mark("scale", base, { ...base, scale: [scale] });
-      for (const stage of STAGES) mark("stage", base, { ...base, stage });
-      for (const key of TRAIT_KEYS) {
-        mark(key, base, { ...base, traits: { ...base.traits, [key]: true } });
-      }
-    }
-    expect(found).toMatchObject({
-      size: true,
-      kind: true,
-      scale: true,
-      stage: true,
-      network: true,
-      nonvoters: true,
-      employer: true,
-      sponsor: true,
-      records: true,
-      risky: true,
-    });
-  });
+      ).join();
+    const before = signature(base);
+    const changes = (next: GroupAnswers[]) =>
+      next.some((answers) => signature(answers) !== before);
 
-  it("6. everyday and big decisions show in the first seven", () => {
-    const missing: string[] = [];
-    for (const answers of everySetup()) {
-      if (answers.size === "oneMember") continue;
-      const result = recommendDeck(deckData("decisionApproaches"), answers);
-      if (result.fallback) continue;
-      const shownJobs = new Set(result.shown.map((card) => card.job));
-      if (!shownJobs.has("everyday") || !shownJobs.has("big")) {
-        missing.push(`${answers.mainKind} ${answers.size} ${answers.stage}`);
-      }
+    expect(changes(SIZE_BANDS.map((size) => ({ ...base, size })))).toBe(true);
+    expect(changes(KINDS.map((mainKind) => ({ ...base, mainKind })))).toBe(
+      true,
+    );
+    expect(changes(SCALES.map((s) => ({ ...base, scale: [s] })))).toBe(true);
+    expect(changes(WHEN.map((stage) => ({ ...base, stage })))).toBe(true);
+    for (const key of TRAIT_KEYS) {
+      // A worker co-op keeps records about people either way.
+      const group: GroupAnswers =
+        key === "records" ? { ...base, mainKind: "other" } : base;
+      expect(
+        signature({ ...group, traits: { [key]: true } }) !== signature(group),
+        key,
+      ).toBe(true);
     }
-    expect(missing.slice(0, 10)).toEqual([]);
-    expect(missing).toHaveLength(0);
-  });
-
-  it("7. no more than two cards added by answers count toward the seven", () => {
-    for (const answers of everySetup()) {
-      for (const deck of DECK_IDS) {
-        const shown = recommendDeck(deckData(deck), answers).shown.filter(
-          (card) => card.tier === "answers",
-        );
-        expect(shown.length).toBeLessThanOrEqual(2);
-      }
-    }
-  });
-
-  it("8. every reason line names an answer the community gave", () => {
-    const bad: string[] = [];
-    for (const answers of everySetup()) {
-      for (const deck of DECK_IDS) {
-        for (const card of recommendDeck(deckData(deck), answers).recommended) {
-          if (card.reason.kind === "added" || card.reason.kind === "opened") {
-            if (answers.traits?.[card.reason.answer] !== true) {
-              bad.push(`${card.id} ${card.reason.answer}`);
-            }
-          }
-          if (card.reason.kind === "fit" && card.reason.answer) {
-            if (answers.traits?.[card.reason.answer] !== true) {
-              bad.push(`${card.id} fit ${card.reason.answer}`);
-            }
-          }
-          if (!card.alternativeAnswer) continue;
-          const line = formatAlternativeReasonLine(
-            card.alternativeAnswer,
-            copy,
-          );
-          expect(line.length).toBeGreaterThan(0);
-          if (
-            card.alternativeAnswer === "risky" &&
-            answers.traits?.risky !== true
-          ) {
-            bad.push(`${card.id} risky`);
-          }
-          if (
-            card.alternativeAnswer === "nationalOrGlobal" &&
-            !answers.scale?.some((s) => s === "national" || s === "global")
-          ) {
-            bad.push(`${card.id} nationalOrGlobal`);
-          }
-          if (
-            card.alternativeAnswer === "localOnly" &&
-            !(
-              answers.scale?.length && answers.scale.every((s) => s === "local")
-            )
-          ) {
-            bad.push(`${card.id} localOnly`);
-          }
-          if (
-            (card.alternativeAnswer === "earlyStage" ||
-              card.alternativeAnswer === "growthStage" ||
-              card.alternativeAnswer === "established") &&
-            answers.stage !== card.alternativeAnswer
-          ) {
-            bad.push(`${card.id} ${card.alternativeAnswer}`);
-          }
-        }
-      }
-    }
-    expect(bad.slice(0, 10)).toEqual([]);
-    expect(bad).toHaveLength(0);
-  });
-
-  it("9. no alternative fails scale or stage when its pick passes both", () => {
-    const bad: string[] = [];
-    for (const answers of everySetup()) {
-      for (const deck of DECK_IDS) {
-        const data = deckData(deck);
-        const result = recommendDeck(data, answers);
-        for (const card of result.recommended) {
-          if (!card.alternative || card.tier === "answers") continue;
-          const pick = data.facets[card.id];
-          const alt = data.facets[card.alternative];
-          const scale = answers.scale ?? [];
-          const pickFits =
-            scale.length > 0 &&
-            scale.every((s) => pick.scale[s]) &&
-            answers.stage != null &&
-            pick.maturity[answers.stage];
-          if (!pickFits) continue;
-          const altFits =
-            scale.every((s) => alt.scale[s]) &&
-            answers.stage != null &&
-            alt.maturity[answers.stage];
-          if (!altFits) bad.push(`${card.id} -> ${card.alternative}`);
-        }
-      }
-    }
-    expect(bad.slice(0, 10)).toEqual([]);
-    expect(bad).toHaveLength(0);
-  });
-
-  it("10. removing the answer a reason line names changes the alternative", () => {
-    const bad: string[] = [];
-    for (const answers of everySetup()) {
-      for (const deck of DECK_IDS) {
-        const result = recommendDeck(deckData(deck), answers);
-        for (const card of result.recommended) {
-          if (!card.alternativeAnswer) continue;
-          const stripped = recommendDeck(
-            deckData(deck),
-            withoutAlternativeAnswer(answers, card.alternativeAnswer),
-          );
-          const next = stripped.recommended.find(
-            (row) => row.job === card.job && row.tier !== "answers",
-          );
-          if (next?.alternative === card.alternative) {
-            bad.push(`${deck} ${card.job} ${card.id} ${card.alternative}`);
-          }
-        }
-      }
-    }
-    expect(bad.slice(0, 10)).toEqual([]);
-    expect(bad).toHaveLength(0);
   });
 
   it("keeps the setup help line next to the why lines", () => {
     expect(copy.setupHelp).toBe(
       "Choose any that are true. Each one can add or change a suggested agreement. We keep your answers with your draft and never publish them.",
     );
-  });
-});
-
-describe("version 4 acceptance", () => {
-  it("shows Consent with no alternative for a global worker co-op of 2 to 5", () => {
-    const result = recommendDeck(deckData("decisionApproaches"), {
-      size: "twoToFive",
-      mainKind: "workersCoop",
-      scale: ["global"],
-      stage: "earlyStage",
-    });
-    const big = result.recommended.find((card) => card.job === "big");
-    expect(big?.id).toBe("consent-sociocracy");
-    expect(big?.alternative).toBeUndefined();
-  });
-
-  it("treats Annual budget as covering spending above 100", () => {
-    const answers: GroupAnswers = {
-      size: "oneHundredToOneHundredK",
-      mainKind: "mutualAid",
-      scale: ["local"],
-      stage: "established",
-    };
-    const data = deckData("decisionApproaches");
-    const result = recommendDeck(data, answers);
-    expect(result.recommended.some((card) => card.id === "annual-budget")).toBe(
-      true,
-    );
-    expect(missingJobs(data, answers, result.recommended)).not.toContain(
-      "spending",
-    );
-    expect(isJobSkipped(data, answers, "spending")).toBe(false);
   });
 });

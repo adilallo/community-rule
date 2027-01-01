@@ -93,7 +93,11 @@ function MultiSelectView({
       ) : null}
       {/* Label using InputLabel component */}
       {hasFormHeader && label && (
-        <div className="flex w-full min-w-0 flex-col gap-x-[var(--space-200)] gap-y-[var(--space-050)] md:flex-row md:items-baseline">
+        <div
+          className={`flex w-full min-w-0 flex-col gap-x-[var(--space-200)] gap-y-[var(--space-050)] md:flex-row md:items-baseline ${
+            labelSize === "m" ? "md:min-h-[var(--space-600)]" : ""
+          }`}
+        >
           <InputLabel
             label={label}
             hasHelpIcon={hasHelpIcon}
@@ -135,6 +139,7 @@ function MultiSelectView({
           const isCustom = option.state === "custom";
           const isSelected = option.state === "selected";
           const chipDisabled = !isCustom && !isSelected && atLimit;
+          const isUnavailable = option.state === "disabled";
           return (
             <Chip
               key={option.id}
@@ -144,7 +149,9 @@ function MultiSelectView({
               palette={palette}
               size={size}
               className={isCustom ? "" : pressAreaClass}
-              disabled={chipDisabled || option.state === "disabled"}
+              disabled={chipDisabled || isUnavailable}
+              // Tab has to reach it, or nobody hears that it is unavailable.
+              pressableWhenDisabled={isUnavailable}
               hasWarning={option.hasWarning}
               role={isRadioGroup && !isCustom ? "radio" : undefined}
               isToggle={chipAriaMode === "toggle"}
@@ -166,7 +173,12 @@ function MultiSelectView({
                           ).replace("{label}", option.label)
               }
               onClick={() => {
-                if (!isCustom && !chipDisabled && onChipClick) {
+                if (
+                  !isCustom &&
+                  !chipDisabled &&
+                  !isUnavailable &&
+                  onChipClick
+                ) {
                   onChipClick(option.id);
                 }
               }}

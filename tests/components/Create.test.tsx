@@ -464,4 +464,53 @@ describe("Create", () => {
     await user.keyboard("{Escape}");
     expect(onCloseLower).toHaveBeenCalledTimes(1);
   });
+
+  it("scrolls the title with the content once the title leaves no room for it", () => {
+    let measure = () => {};
+    const heights = { body: 400, title: 360, content: 500 };
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(callback: () => void) {
+          measure = () => act(callback);
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
+    renderWithProviders(
+      <Create {...defaultProps}>
+        <button type="button">A section</button>
+      </Create>,
+    );
+    const section = screen.getByRole("button", { name: "A section" });
+    const content = section.parentElement!;
+    const body = section.closest("[data-dialog-body]")!;
+    const title = content.parentElement!.previousElementSibling!;
+    Object.defineProperties(body, {
+      clientHeight: { get: () => heights.body },
+    });
+    Object.defineProperties(content, {
+      offsetHeight: { get: () => heights.content },
+    });
+    title.getBoundingClientRect = () => new DOMRect(0, 0, 320, heights.title);
+    section.scrollIntoView = vi.fn();
+    section.focus();
+
+    measure();
+    expect(body).toHaveClass("overflow-y-auto");
+    expect(content.parentElement).not.toHaveClass("overflow-y-auto");
+    expect(content.parentElement).toHaveAttribute("tabindex", "0");
+    expect(section.scrollIntoView).toHaveBeenCalledWith({ block: "nearest" });
+
+    heights.title = 100;
+    measure();
+    expect(body).not.toHaveClass("overflow-y-auto");
+    expect(content.parentElement).toHaveClass("overflow-y-auto");
+
+    Object.assign(heights, { title: 360, content: 30 });
+    measure();
+    expect(body).not.toHaveClass("overflow-y-auto");
+    vi.unstubAllGlobals();
+  });
 });

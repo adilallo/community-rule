@@ -65,6 +65,8 @@ export interface ModalFooterProps {
   nextButtonForm?: string;
   /** Focuses the main button when it appears (e.g. Close after a form is sent). */
   nextButtonAutoFocus?: boolean;
+  /** Id of words a screen reader reads after the main button's name. */
+  nextButtonDescribedBy?: string;
   /** Draws the main button as an outlined danger action (Delete, Remove). */
   danger?: boolean;
   /**

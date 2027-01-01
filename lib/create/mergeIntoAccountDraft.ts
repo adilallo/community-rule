@@ -2,6 +2,7 @@ import type {
   CommunityStructureChipSnapshotRow,
   CreateFlowState,
 } from "../../app/(app)/create/types";
+import { withBusinessOrNonprofit } from "./businessOrNonprofit";
 import { MAX_SELECTED_CORE_VALUES } from "./coreValueChipFacet";
 import { draftDescription } from "./draftDescription";
 import { invitedPeople } from "./parseInviteEmails";
@@ -207,5 +208,8 @@ export function mergeIntoAccountDraft(
   if (page.communityAvatarFileName && !page.communityAvatarUrl) {
     delete merged.communityAvatarUrl;
   }
-  return merged;
+  // Only a finished Rule can hold both kinds still, and it keeps them.
+  return [account, page].some((side) => withBusinessOrNonprofit(side) !== side)
+    ? merged
+    : withBusinessOrNonprofit(merged);
 }

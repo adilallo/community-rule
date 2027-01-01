@@ -22,7 +22,7 @@ const VISIT_KEY = "create-flow-community-card-visit";
 const DRAFT = {
   title: "Fern Street Garden",
   communityContext: "We share tools.",
-  selectedCommunitySizeIds: ["thirteenToOneHundred"],
+  selectedCommunitySizeIds: ["sixteenToFifty"],
   selectedScaleIds: ["local"],
 };
 
@@ -98,11 +98,9 @@ afterEach(() => {
 describe("a step opened from the community card", () => {
   it("keeps the new answer and goes back to the card", async () => {
     await openStep("community-size");
-    act(() =>
-      change({ selectedCommunitySizeIds: ["oneHundredToOneHundredK"] }),
-    );
+    act(() => change({ selectedCommunitySizeIds: ["overFiveHundred"] }));
     act(() => returnToCard!({ keep: true }));
-    expect(text("size")).toBe("oneHundredToOneHundredK");
+    expect(text("size")).toBe("overFiveHundred");
     expect(testRouter.push.mock.calls).toEqual([["/create/review"]]);
   });
 
@@ -129,33 +127,27 @@ describe("a step opened from the community card", () => {
 
   it("does the same for the browser's Back as for its own", async () => {
     const browserBack = await openStep("community-size");
-    act(() =>
-      change({ selectedCommunitySizeIds: ["oneHundredToOneHundredK"] }),
-    );
+    act(() => change({ selectedCommunitySizeIds: ["overFiveHundred"] }));
     browserBack();
-    expect(text("size")).toBe("thirteenToOneHundred");
+    expect(text("size")).toBe("sixteenToFifty");
     expect(visit.takeReturnedCommunityCardPart()).toBe("size");
     expect(testRouter.push).not.toHaveBeenCalled();
   });
 
   it("leaves a confirmed answer alone once the card is there", async () => {
     const showCard = await openStep("community-size");
-    act(() =>
-      change({ selectedCommunitySizeIds: ["oneHundredToOneHundredK"] }),
-    );
+    act(() => change({ selectedCommunitySizeIds: ["overFiveHundred"] }));
     act(() => returnToCard!({ keep: true }));
     showCard();
-    expect(text("size")).toBe("oneHundredToOneHundredK");
+    expect(text("size")).toBe("overFiveHundred");
   });
 
   it("keeps the new answer when the person leaves to save", async () => {
     const show = await openStep("community-size");
-    act(() =>
-      change({ selectedCommunitySizeIds: ["oneHundredToOneHundredK"] }),
-    );
+    act(() => change({ selectedCommunitySizeIds: ["overFiveHundred"] }));
     show("community-save");
     show("review");
-    expect(text("size")).toBe("oneHundredToOneHundredK");
+    expect(text("size")).toBe("overFiveHundred");
   });
 
   it("never puts an empty draft back over the one from the account", async () => {
@@ -168,17 +160,15 @@ describe("a step opened from the community card", () => {
     const { rerender } = renderWithProviders(at("community-size"));
     act(() => change(DRAFT));
     rerender(at("review"));
-    expect(text("size")).toBe("thirteenToOneHundred");
+    expect(text("size")).toBe("sixteenToFifty");
   });
 
   it("still knows the earlier answer after a reload", async () => {
     await openStep("community-size");
-    act(() =>
-      change({ selectedCommunitySizeIds: ["oneHundredToOneHundredK"] }),
-    );
+    act(() => change({ selectedCommunitySizeIds: ["overFiveHundred"] }));
     await waitFor(() =>
       expect(localStorage.getItem(CREATE_FLOW_ANONYMOUS_KEY)).toContain(
-        "oneHundredToOneHundredK",
+        "overFiveHundred",
       ),
     );
     unload();
@@ -186,26 +176,24 @@ describe("a step opened from the community card", () => {
     visit = await import("../../app/(app)/create/utils/communityCardVisit");
     expect(visit.readCommunityCardVisit()).toMatchObject({
       step: "community-size",
-      before: { selectedCommunitySizeIds: ["thirteenToOneHundred"] },
+      before: { selectedCommunitySizeIds: ["sixteenToFifty"] },
     });
   });
 
   it("starts over from the confirmed answer when it is opened again", async () => {
     await openStep("community-size");
-    act(() =>
-      change({ selectedCommunitySizeIds: ["oneHundredToOneHundredK"] }),
-    );
+    act(() => change({ selectedCommunitySizeIds: ["overFiveHundred"] }));
     act(() => returnToCard!({ keep: true }));
     await waitFor(() =>
       expect(localStorage.getItem(CREATE_FLOW_ANONYMOUS_KEY)).toContain(
-        "oneHundredToOneHundredK",
+        "overFiveHundred",
       ),
     );
     cleanup();
     resetAnonymousDraftWriteTracking();
     await openStep("community-size");
     act(() => returnToCard!({ keep: false }));
-    expect(text("size")).toBe("oneHundredToOneHundredK");
+    expect(text("size")).toBe("overFiveHundred");
   });
 
   it("is an ordinary step when the card did not open it", () => {

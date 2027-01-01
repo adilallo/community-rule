@@ -3,7 +3,7 @@ import {
   CUSTOM_RULE_FACET_BY_GROUP,
   type MethodFacetApiSectionId,
 } from "./customRuleFacets";
-import { deckData, templateDeck } from "./deckRecommend";
+import { deckData, templateDeck } from "./deckData";
 import { templateCardIdsForDeck, templatePathFromState } from "./templatePath";
 
 /**

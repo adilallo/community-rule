@@ -19,12 +19,12 @@ describe("maturity and chip aliases", () => {
     expect(answers.mainKind).toBe("workersCoop");
   });
 
-  it("treats a typed main kind as no kind and keeps catalog kinds as other kinds", () => {
+  it("counts a typed main kind as Other and keeps listed kinds as other kinds", () => {
     const answers = groupAnswersFromCreateFlowState({
-      selectedCommunitySizeIds: ["sixToTwelve"],
+      selectedCommunitySizeIds: ["sixToFifteen"],
       selectedOrganizationTypeIds: ["custom-tenants-union", "workersCoop"],
     });
-    expect(answers.mainKind).toBeNull();
+    expect(answers.mainKind).toBe("other");
     expect(answers.otherKinds).toEqual(["workersCoop"]);
   });
 

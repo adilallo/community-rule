@@ -1,11 +1,13 @@
 import { groupAnswersFromRequestedFacets } from "../create/groupAnswers";
-import { deckData, recommendDeck } from "../create/deckRecommend";
+import { deckData } from "../create/deckData";
+import { recommendDeck } from "../create/deckRecommend";
 import { prisma } from "./db";
 import { isDatabaseConfigured } from "./env";
 import {
   type RequestedFacets,
   type SectionId,
   flattenRequestedFacets,
+  storedFacetPairs,
 } from "./validation/methodFacetsSchemas";
 
 /**
@@ -53,10 +55,7 @@ export async function listMethodRecommendations(args: {
   const matchesBySlug: Record<string, MethodRanking["matches"]> = {};
   orderedIds.forEach((id, index) => {
     const card = recommendation.recommended.find((row) => row.id === id);
-    const matched =
-      card?.reason.kind === "fit" || card?.reason.kind === "opened"
-        ? card.reason.matched
-        : [];
+    const matched = card?.reason.kind === "fit" ? card.reason.matched : [];
     matchesBySlug[id] = {
       score: orderedIds.length - index,
       matchedFacets: matched,
@@ -87,7 +86,7 @@ export async function scoreTemplatesByFacets(args: {
   facets: RequestedFacets;
 }): Promise<TemplateRanking[] | null> {
   if (!isDatabaseConfigured()) return null;
-  const requested = flattenRequestedFacets(args.facets);
+  const requested = storedFacetPairs(args.facets);
   if (requested.length === 0) {
     return args.templateMethods.map((t) => ({
       templateSlug: t.templateSlug,
@@ -184,7 +183,7 @@ export async function scoreTemplatesByTemplateFacets(args: {
   facets: RequestedFacets;
 }): Promise<TemplateRanking[] | null> {
   if (!isDatabaseConfigured()) return null;
-  const requested = flattenRequestedFacets(args.facets);
+  const requested = storedFacetPairs(args.facets);
   if (requested.length === 0) {
     return args.templateSlugs.map((templateSlug) => ({
       templateSlug,

@@ -1,16 +1,12 @@
 import { describe, expect, it } from "vitest";
 import conflictsFile from "../../data/create/customRule/_cardConflicts.json";
 import templateChips from "../../data/templates/templateChips.json";
-import { deckData, recommendDeck } from "../../lib/create/deckRecommend";
-import {
-  DECK_IDS,
-  KINDS,
-  SMALLEST_IN_BAND,
-  type DeckId,
-  type SizeBand,
-} from "../../lib/create/deckTypes";
+import { deckData } from "../../lib/create/deckData";
+import { recommendDeck } from "../../lib/create/deckRecommend";
+import { DECK_IDS, KINDS, type DeckId } from "../../lib/create/deckTypes";
 import { GOVERNANCE_TEMPLATE_CATALOG } from "../../lib/templates/governanceTemplateCatalog";
 
+/** How many members an agreement needs before its steps can work. */
 const SMALLEST_SIZE: Record<string, number> = {
   "hearing-panel": 13,
   "panel-drawn-by-lot": 13,
@@ -31,80 +27,32 @@ const SMALLEST_SIZE: Record<string, number> = {
   "formal-motions": 3,
 };
 
-const cardsWithASize = DECK_IDS.flatMap((deck) =>
-  Object.entries(deckData(deck).engine.cards).flatMap(([id, card]) =>
-    card.smallestSize ? [{ deck, id, smallestSize: card.smallestSize }] : [],
-  ),
-);
-
-describe("cards that need a minimum number of members", () => {
-  it("names the decided size for each card and none for the rest", () => {
-    expect(
-      Object.fromEntries(cardsWithASize.map((c) => [c.id, c.smallestSize])),
-    ).toEqual(SMALLEST_SIZE);
-  });
-
-  it.each(["oneMember", "twoToFive", "sixToTwelve"] as SizeBand[])(
-    "are not recommended to a %s community that cannot run them",
-    (size) => {
-      for (const mainKind of KINDS) {
-        for (const deck of DECK_IDS) {
-          const picked = recommendDeck(deckData(deck), {
-            size,
-            mainKind,
-          }).recommended.map((card) => card.id);
-          const tooBig = cardsWithASize.filter(
-            (card) =>
-              card.deck === deck && card.smallestSize > SMALLEST_IN_BAND[size],
-          );
-          for (const card of tooBig) expect(picked).not.toContain(card.id);
+describe("agreements that need a minimum number of members", () => {
+  it.each([
+    ["oneMember", 1],
+    ["twoToFive", 2],
+    ["sixToFifteen", 6],
+  ])("are not recommended at %s when they need more", (size, smallest) => {
+    for (const mainKind of KINDS) {
+      for (const deck of DECK_IDS) {
+        const { recommended } = recommendDeck(deckData(deck), {
+          size,
+          mainKind,
+        });
+        for (const { id, alternative } of recommended) {
+          for (const pick of [id, alternative ?? ""]) {
+            expect(SMALLEST_SIZE[pick] ?? 1, pick).toBeLessThanOrEqual(
+              smallest,
+            );
+          }
         }
       }
-    },
-  );
-
-  it("are held back by the size alone, even where the facets allow them", () => {
-    const data = deckData("conflictManagement");
-    const facets = structuredClone(data.facets);
-    facets["hearing-panel"].size.twoToFive = true;
-    for (const kind of Object.keys(facets["hearing-panel"].orgType)) {
-      (facets["hearing-panel"].orgType as Record<string, boolean>)[kind] = true;
     }
-    const picks = (smallestSize?: number) => {
-      const engine = structuredClone(data.engine);
-      engine.cards["hearing-panel"].smallestSize = smallestSize;
-      engine.cards["hearing-panel"].priority = 0;
-      return recommendDeck(
-        { ...data, facets, engine },
-        { size: "twoToFive", mainKind: "workersCoop" },
-        { limit: 50 },
-      ).recommended.map((card) => card.id);
-    };
-    expect(picks(undefined)).toContain("hearing-panel");
-    expect(picks(13)).not.toContain("hearing-panel");
   });
-
-  it.each([...KINDS])(
-    "leave a %s of 2 to 5 with a card for its big decisions",
-    (mainKind) => {
-      const data = deckData("decisionApproaches");
-      const picked = recommendDeck(data, { size: "twoToFive", mainKind });
-      expect(
-        picked.recommended.some(
-          (card) =>
-            data.engine.cards[card.id].job === "big" ||
-            data.config.covers?.[card.id]?.includes("big"),
-        ),
-      ).toBe(true);
-    },
-  );
 });
 
 describe("starting templates", () => {
   it("hold no card that needs more members than the template asks for", () => {
-    const sizes = Object.fromEntries(
-      cardsWithASize.map((card) => [card.id, card.smallestSize]),
-    );
     for (const template of GOVERNANCE_TEMPLATE_CATALOG) {
       const smallest = Number(/\d+/.exec(template.size)?.[0] ?? 1);
       const chips = Object.values(
@@ -113,9 +61,10 @@ describe("starting templates", () => {
         ],
       ).flat() as string[];
       for (const id of chips) {
-        expect(sizes[id] ?? 1, `${template.slug}: ${id}`).toBeLessThanOrEqual(
-          smallest,
-        );
+        expect(
+          SMALLEST_SIZE[id] ?? 1,
+          `${template.slug}: ${id}`,
+        ).toBeLessThanOrEqual(smallest);
       }
     }
   });
