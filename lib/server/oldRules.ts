@@ -165,7 +165,11 @@ export function readOldRules(file: Uint8Array): OldRules {
     try {
       const row: unknown = JSON.parse(line);
       if (!isRecord(row) || !("rule_id" in row)) throw new Error();
-      const id = String(row.rule_id);
+      const number = row.rule_id;
+      const id =
+        typeof number === "string" || typeof number === "number"
+          ? String(number)
+          : "";
       if ((row.deleted !== 0 && row.deleted !== "0") || !isArchivedRuleId(id)) {
         leftOut += 1;
         return;

@@ -41,9 +41,13 @@ describe("which Rules are kept", () => {
       row({ rule_id: "7", deleted: "1" }),
       row({ rule_id: "", deleted: 0 }),
       row({ rule_id: "a/b", deleted: 0 }),
+      row({ rule_id: null }),
+      row({ rule_id: true }),
+      row({ rule_id: ["8"] }),
+      row({ rule_id: {} }),
     );
     expect(rules.map((rule) => rule.id)).toEqual(["1", "2"]);
-    expect(leftOut).toBe(7);
+    expect(leftOut).toBe(11);
   });
 
   it("keeps a number written as a number, and a name as a number", () => {
