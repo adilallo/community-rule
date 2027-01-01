@@ -33,6 +33,7 @@ const rateLimitHitsMock = vi.fn(
 const anonymousPublishBrowserIdMock = vi.fn(async () => "browser-1");
 const issueGuestRuleClaimCookieMock = vi.fn();
 const uploadFindUniqueMock = vi.fn();
+const uploadFindManyMock = vi.fn();
 
 vi.mock("../../lib/server/env", () => ({
   isDatabaseConfigured: () => true,
@@ -109,6 +110,7 @@ vi.mock("../../lib/server/db", () => ({
     },
     upload: {
       findUnique: (...args: unknown[]) => uploadFindUniqueMock(...args),
+      findMany: (...args: unknown[]) => uploadFindManyMock(...args),
     },
   },
 }));
@@ -132,7 +134,10 @@ const tx = {
     updateMany: stakeholderUpdateManyMock,
     deleteMany: stakeholderDeleteManyMock,
   },
-  upload: { findUnique: uploadFindUniqueMock },
+  upload: {
+    findUnique: uploadFindUniqueMock,
+    findMany: uploadFindManyMock,
+  },
 };
 
 beforeEach(() => {
@@ -368,6 +373,134 @@ describe("POST /api/rules", () => {
       uploadFindUniqueMock.mockResolvedValue({ id: ID });
       expect(await finishWithLogo()).not.toHaveProperty("logoRemoved");
       expect(savedDocument()).toEqual(withLogo);
+    });
+  });
+
+  describe("with a file in an agreement", () => {
+    const ID = "22222222-2222-4222-8222-222222222222";
+    const fileUrl = `/api/uploads/${ID}`;
+    const document = {
+      sections: [
+        {
+          categoryName: "Membership",
+          entries: [
+            {
+              title: "Open Access",
+              body: "",
+              blocks: [{ label: "Form", body: "form.pdf", fileUrl }],
+            },
+          ],
+        },
+      ],
+    };
+    const account = { id: "user-1", email: "owner@example.com" };
+    const press = { finishId: "a".repeat(64), finishPressedAt: 2 };
+    const refusal = {
+      error: { code: "file_missing" },
+      details: { missingFiles: [fileUrl] },
+    };
+
+    const finish = (over: object = {}) =>
+      POST(
+        new NextRequest("https://x.test/api/rules", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            title: "T",
+            summary: null,
+            document,
+            ...over,
+          }),
+        }),
+        undefined,
+      );
+    const savedRule = (over: object = {}) => ({
+      id: `rule-of-${press.finishId}`,
+      title: "T",
+      summary: null,
+      document,
+      communityPlace: null,
+      claimTokenHash: `claim-finish-${press.finishId}`,
+      agreementRecordedAt: null,
+      createdAt: new Date("2026-01-01T00:00:00.000Z"),
+      finishPressedAt: new Date(1),
+      ...over,
+    });
+
+    beforeEach(() => {
+      uploadFindManyMock.mockReset().mockResolvedValue([]);
+      publishedRuleCreateMock.mockResolvedValue(savedRule());
+    });
+
+    it.each([
+      ["an account", account],
+      ["a guest", null],
+    ])(
+      "saves nothing for %s when it is gone, and names it",
+      async (_w, user) => {
+        getSessionUserMock.mockResolvedValue(user);
+        const res = await finish({
+          ...(user ? { stakeholderEmails: ["rosa@example.org"] } : press),
+        });
+        expect(res.status).toBe(422);
+        expect(await res.json()).toMatchObject(refusal);
+        expect(publishedRuleCreateMock).not.toHaveBeenCalled();
+        expect(deleteRuleDraftForUserMock).not.toHaveBeenCalled();
+        expect(sendInviteMock).not.toHaveBeenCalled();
+        // The same press with the file added again must not have to wait.
+        expect(rateLimitKeyMock).not.toHaveBeenCalled();
+        expect(rateLimitHitsMock).not.toHaveBeenCalled();
+        expect(rateLimitHitsConsumeMock).not.toHaveBeenCalled();
+      },
+    );
+
+    it("looks again right before the save", async () => {
+      getSessionUserMock.mockResolvedValue(account);
+      uploadFindManyMock.mockResolvedValueOnce([{ id: ID }]);
+      const res = await finish();
+      expect(res.status).toBe(422);
+      expect(await res.json()).toMatchObject(refusal);
+      expect(publishedRuleCreateMock).not.toHaveBeenCalled();
+      expect(deleteRuleDraftForUserMock).not.toHaveBeenCalled();
+    });
+
+    it("saves it when the file is there", async () => {
+      getSessionUserMock.mockResolvedValue(account);
+      uploadFindManyMock.mockResolvedValue([{ id: ID }]);
+      expect((await finish()).status).toBe(200);
+      expect(publishedRuleCreateMock.mock.calls[0][0].data.document).toEqual(
+        document,
+      );
+    });
+
+    it("still finds the Rule an account saved before", async () => {
+      getSessionUserMock.mockResolvedValue(account);
+      publishedRuleFindManyMock.mockResolvedValue([savedRule()]);
+      const res = await finish();
+      expect(res.status).toBe(200);
+      expect(await res.json()).toMatchObject({ alreadySaved: true });
+    });
+
+    it.each([
+      [
+        "answers the same press of a guest as before",
+        200,
+        { finishPressedAt: new Date(2) },
+      ],
+      ["leaves a guest's saved Rule alone on a later press", 422, {}],
+      ["says when the Rule is in an account", 409, { claimTokenHash: null }],
+    ])("%s", async (_name, status, over) => {
+      getSessionUserMock.mockResolvedValue(null);
+      publishedRuleFindUniqueMock.mockResolvedValue(savedRule(over));
+      publishedRuleFindUniqueOrThrowMock.mockResolvedValue(savedRule(over));
+      publishedRuleUpdateManyMock.mockResolvedValue({
+        count: status === 422 ? 1 : 0,
+      });
+      expect((await finish(press)).status).toBe(status);
+      expect(publishedRuleCreateMock).not.toHaveBeenCalled();
+      if (status === 422) {
+        expect(publishedRuleUpdateManyMock).not.toHaveBeenCalled();
+      }
     });
   });
 

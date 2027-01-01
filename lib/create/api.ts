@@ -16,6 +16,7 @@ import {
 import {
   DRAFT_SAVE_NETWORK_ERROR,
   jsonHeaders,
+  missingFilesFromResponse,
   namesOtherAccount,
   parseJson,
   PUBLISH_FAILED_FALLBACK,
@@ -308,6 +309,8 @@ export async function publishRule(
       retryAfterMs?: number;
       /** The account named in the request is not the one logged in. */
       isOtherAccount?: true;
+      /** Files in the Rule that are gone. It was not saved because of them. */
+      missingFiles?: string[];
     }
 > {
   const limit = timeLimit(
@@ -368,9 +371,11 @@ export async function publishRule(
         fromBody && fromBody !== "Request failed"
           ? fromBody
           : res.statusText?.trim() || PUBLISH_FAILED_FALLBACK;
+      const missingFiles = missingFilesFromResponse(data);
       return {
         ok: false as const,
         error: msg,
+        ...(missingFiles.length > 0 ? { missingFiles } : {}),
         ...(res.ok ? {} : { status: res.status }),
         retryAfterMs: retryAfterFromResponse(res, data),
         ...(namesOtherAccount(data) ? { isOtherAccount: true as const } : {}),
@@ -423,7 +428,7 @@ export async function updatePublishedRule(
   },
 ): Promise<
   | { ok: true; agreementChanged?: true; logoRemoved?: true }
-  | { ok: false; error: string; status?: number }
+  | { ok: false; error: string; status?: number; missingFiles?: string[] }
 > {
   const limit = timeLimit(REQUEST_TIMEOUT_MS);
   try {
@@ -447,10 +452,12 @@ export async function updatePublishedRule(
         fromBody && fromBody !== "Request failed"
           ? fromBody
           : res.statusText?.trim() || PUBLISH_FAILED_FALLBACK;
+      const missingFiles = missingFilesFromResponse(data);
       return {
         ok: false as const,
         error: msg,
         status: res.status,
+        ...(missingFiles.length > 0 ? { missingFiles } : {}),
       };
     }
     const { agreementChanged, logoRemoved } = (data ?? {}) as {
