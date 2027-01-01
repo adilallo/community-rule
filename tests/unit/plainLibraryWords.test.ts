@@ -7,12 +7,15 @@ import {
   exportStoredRuleAsMarkdown,
 } from "../../lib/create/ruleExport";
 import { buildRuleExportDocument } from "../../lib/create/ruleExportModel";
+import { buildAdoptedTeamRule } from "../../lib/create/teamRule";
 import communication from "../../messages/en/create/customRule/communication.json";
 import conflictManagement from "../../messages/en/create/customRule/conflictManagement.json";
 import coreValues from "../../messages/en/create/customRule/coreValues.json";
 import decisionApproaches from "../../messages/en/create/customRule/decisionApproaches.json";
 import membership from "../../messages/en/create/customRule/membership.json";
+import useCases from "../../messages/en/pages/useCasesCompletedRules.json";
 import templateChips from "../../data/templates/templateChips.json";
+import earlier from "../fixtures/earlierLibraryWords.json";
 
 const RETIRED =
   /it breaks when|it pulls against|to us, this means|legal hold|a decision of the whole group/i;
@@ -124,3 +127,93 @@ describe.each(Object.keys(templateChips.templates))(
     });
   },
 );
+
+describe("the sentences changed for large groups, owners and a group of one", () => {
+  const sentencesOf = (text: string) => text.split(/(?<=[.?!])\s+/);
+  const decks = {
+    communication,
+    conflictManagement,
+    decisionApproaches,
+    membership,
+  };
+  const changed = Object.entries(earlier.beforeLargeGroups).flatMap(
+    ([group, cards]) =>
+      Object.entries(cards as Record<string, Record<string, string>>).flatMap(
+        ([id, parts]) => {
+          const method = decks[group as keyof typeof decks].methods.find(
+            (entry) => entry.id === id,
+          )!;
+          const today: Record<string, unknown> = {
+            supportText: method.supportText,
+            ...method.sections,
+          };
+          return Object.entries(parts).map(([field, before]) => {
+            const now = sentencesOf(String(today[field]));
+            return {
+              group,
+              id,
+              field,
+              added: now.filter((one) => !before.includes(one)),
+              gone: sentencesOf(before).filter((one) => !now.includes(one)),
+            };
+          });
+        },
+      ),
+  );
+
+  it("are in every template that has the agreement", () => {
+    const seen = new Set<string>();
+    for (const slug of Object.keys(templateChips.templates)) {
+      const published = buildPublishPayload(
+        buildAppliedTemplateCreateFlowState({
+          slug,
+          body: { sections: [] },
+          mode: "useWithoutChanges",
+          identity: { title: "Oak Park Commons" },
+        }),
+      );
+      if (published.ok === false) throw new Error(published.error);
+      const printed = texts(
+        parsePublishedDocumentForCommunityRuleDisplay(published.document),
+      ).join("\n");
+      const { methodSelections } = published.document as {
+        methodSelections: Record<
+          string,
+          { id: string; sections: Record<string, string> }[] | undefined
+        >;
+      };
+      for (const { group, id, field, added, gone } of changed) {
+        const card = methodSelections[group]?.find((one) => one.id === id);
+        if (!card || field === "supportText") continue;
+        seen.add(id);
+        expect(added, id).not.toHaveLength(0);
+        for (const sentence of added) expect(printed, slug).toContain(sentence);
+        for (const sentence of gone)
+          expect(sentencesOf(card.sections[field]), slug).not.toContain(
+            sentence,
+          );
+      }
+    }
+    expect([...seen].sort()).toEqual([
+      "consensus-seeking-with-delegates",
+      "how-we-run-meetings",
+      "legal-action",
+      "one-person-decides",
+      "orientation",
+      "when-to-ask-the-group",
+    ]);
+  });
+
+  it("left no older sentence in a sample Rule", () => {
+    const samples = [
+      ...Object.values(useCases).map(({ document }) => document),
+      buildAdoptedTeamRule().document,
+    ];
+    for (const sample of samples) {
+      const words = texts(sample).join("\n");
+      expect(words.length).toBeGreaterThan(1000);
+      for (const { gone } of changed)
+        for (const sentence of gone) expect(words).not.toContain(sentence);
+    }
+  });
+});
