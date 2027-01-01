@@ -74,7 +74,7 @@ describe("ContentBanner", () => {
     expect(screen.getByText("Test description")).toBeInTheDocument();
   });
 
-  it("renders article banner with the phone art under the text and the section art behind it from sm2", () => {
+  it("renders article banner with one picture: the phone art under the text, the section art behind it from sm2", () => {
     const { container } = render(
       <ContentBanner
         post={{
@@ -94,30 +94,24 @@ describe("ContentBanner", () => {
     const banner = container.querySelector('[data-node-id="19189:9053"]');
     expect(banner).toBeInTheDocument();
 
-    const horizontalBackground = container.querySelector(
-      '[data-name="ContentBannerBackgroundHorizontal"]',
+    const background = container.querySelector(
+      '[data-name="ContentBannerBackground"]',
     );
-    expect(horizontalBackground).toHaveClass(
+    expect(background).toHaveClass(
       "relative",
       "order-last",
-      "sm2:hidden",
+      "sm2:absolute",
+      "sm2:inset-0",
     );
-    expect(horizontalBackground?.querySelector("img")).toHaveAttribute(
+    expect(background?.querySelectorAll("img")).toHaveLength(1);
+    expect(background?.querySelector("picture > img")).toHaveAttribute(
       "src",
       "/content/blog/sample-article-horizontal.svg",
     );
-
-    const sectionBackground = container.querySelector(
-      '[data-name="ContentBannerBackgroundSection"]',
-    );
-    expect(sectionBackground).toHaveClass(
-      "absolute",
-      "inset-0",
-      "hidden",
-      "sm2:block",
-    );
-    expect(sectionBackground?.querySelector("img")).toHaveAttribute(
-      "src",
+    const wide = background?.querySelector("picture > source");
+    expect(wide).toHaveAttribute("media", "(min-width: 440px)");
+    expect(wide).toHaveAttribute(
+      "srcset",
       "/content/blog/sample-article-section.svg",
     );
 
