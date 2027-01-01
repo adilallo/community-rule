@@ -44,6 +44,8 @@ const cards = [conflictManagement, decisionApproaches, membership].flatMap(
 const TURNOUTS: Record<string, number> = {
   // Also says how many must take part in the token vote itself.
   "token-votes-for-big-decisions": 2,
+  // A quarter, or a tenth in a group of more than a hundred.
+  "emergency-decisions": 2,
   // One for the delegates' own vote, one for the group's vote on a recall.
   "consensus-seeking-with-delegates": 2,
   // Those who vote here are not members, so there is no count to take a share of.

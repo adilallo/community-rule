@@ -30,6 +30,7 @@ const EARLIER: [group: Group, id: string, field: string, words: Words][] = [
     libraryBeforePlainWords,
     earlier.beforeRecallShare,
     earlier.beforeRecallSteps,
+    earlier.beforeLargeGroups,
   ]
     .flatMap((library) => Object.entries(library))
     .flatMap(([group, cards]) =>
@@ -138,6 +139,12 @@ describe("the library's earlier texts", () => {
       "safety-lead",
       "corePrinciple",
       earlier.safetyLeadCorePrinciple,
+    ],
+    [
+      "conflictManagement",
+      "legal-action",
+      "supportText",
+      earlier.beforeLargeGroups.conflictManagement["legal-action"].supportText,
     ],
   ] as const)(
     "in %s, %s, %s count only whole and in their own place",
