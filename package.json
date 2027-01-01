@@ -14,7 +14,7 @@
     "dev": "next dev --turbopack",
     "build": "next build",
     "start": "next start",
-    "start:e2e": "PORT=3010 HOSTNAME=127.0.0.1 node .next/standalone/server.js",
+    "start:e2e": "cp -R public .next/standalone/ && cp -R .next/static .next/standalone/.next/ && PORT=3010 HOSTNAME=127.0.0.1 node .next/standalone/server.js",
     "lint": "eslint . --ext .js,.jsx,.ts,.tsx --max-warnings 9999",
     "postinstall": "prisma generate",
     "storybook": "storybook dev -p 6006",
