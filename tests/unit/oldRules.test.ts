@@ -221,6 +221,50 @@ describe("email addresses", () => {
     "robin@exam\u00adple.org",
     "jörg@bücher.example",
     "r@1.example",
+    '"robin fern"@example.org',
+    '"robin.fern"@example.org',
+    '"robin\\"fern"@example.org',
+    '"robin\\\\"@example.org',
+    '"robin@fern"@example.org',
+    '"robin (x) fern" (at) example (dot) org',
+    "&quot;robin fern&quot;@example.org",
+    "&#34;robin fern&#x22;&commat;example&period;org",
+    "&amp;quot;robin fern&amp;quot;@example.org",
+    "robin&amp;#64;example.org",
+    "robin&#64example.org",
+    "robin&#x40garden.example",
+    "&#34robin fern&#34&#0000000064example.org",
+    "&ldquo;robin fern&rdquo;@example.org",
+    "“robin fern”@example.org",
+    "„robin fern“@example.org",
+    '“robin fern"@example.org',
+    '"robin fern”@example.org',
+    '"robin “r” fern"@example.org',
+    '\\"robin fern\\"@example.org',
+    '\\"robin\\\\\\"fern\\"@example.org',
+    "'robin fern'@example.org",
+    "‘robin fern’@example.org",
+    "«robin fern»@example.org",
+    'robin."fern street"@example.org',
+    '"robin fern".garden@example.org',
+    "+robin@example.org",
+    "/robin@example.org",
+    "robin/@example.org",
+    "ro/b%i`n@example.org",
+    "!#$%&'*+-/=?^_`{|}~@example.org",
+    "o’robin@example.org",
+    "jo\u0308rg@bu\u0308cher.example",
+    "robin\u{1f33f}@example.org",
+    "robin\u200e@example.org",
+    "robin(home)@example.org",
+    "robin@(home)example.org",
+    "robin @ example.org",
+    '"robin fern" @ example.org',
+    "robin@[192.0.2.1]",
+    "robin@[IPv6:2001:db8::1]",
+    '"robin fern"@[192.0.2.1]',
+    "robin@my_garden.example.org",
+    "robin@example。org",
   ])("are masked when written as %j", (written) => {
     expect(read(row({ summary: written })).rules[0].summary).toBe(MASKED_EMAIL);
   });
@@ -231,12 +275,99 @@ describe("email addresses", () => {
     "a@b",
     "We vote at example.org.",
     "3 @ 2.50",
+    'He said "meet" @ 5.30 pm',
+    'He said "meet"@ noon, then "stay".',
+    "Follow us @garden.example",
+    "https://video.example/@fern.street",
+    "https://maps.example/place/Fern+Street/@40.01,-105.27,15z",
+    "Write to yourname@[your group]",
   ])("are not seen in %j", (written) => {
     expect(read(row({ summary: written })).rules[0].summary).toBe(written);
   });
 
-  it("are looked for quickly in a long text", () => {
-    const long = `${"a.".repeat(200_000)} ${"x@".repeat(50_000)}`;
+  it.each(['"robin fern"@example.org', '"robin\\"fern"@example.org'])(
+    "are masked with all of the name in every part of a Rule when written as %s",
+    (written) => {
+      const encoded = written.replaceAll('"', "&quot;");
+      const { rules } = read(
+        row({
+          name: `Ask ${written}.`,
+          summary: `He said "yes" to ${written}, and "no" to <${encoded}>.`,
+          modules: [
+            {
+              name: written,
+              summary: `"One" ${written} "two"`,
+              config: {
+                [written]: [written, { [written]: { to: [written] } }],
+              },
+            },
+          ],
+          rulewriter: `<p>"One" <b>${encoded}</b> "two"</p>`,
+        }),
+        row({
+          rule_id: "2",
+          modules: `<span class="module"><span id="module-name" title="Ask ${encoded}">${written}</span></span>`,
+        }),
+      );
+      expect(JSON.stringify(rules)).not.toMatch(/robin|fern"|example\.org/);
+      expect(rules[0].title).toBe(`Ask ${MASKED_EMAIL}.`);
+      expect(rules[0].summary).toBe(
+        `He said "yes" to ${MASKED_EMAIL}, and "no" to <${MASKED_EMAIL}>.`,
+      );
+      expect(rules[0].modules).toEqual([
+        part({
+          name: MASKED_EMAIL,
+          text: `"One" ${MASKED_EMAIL} "two"`,
+          settings: [
+            {
+              name: MASKED_EMAIL,
+              value: `${MASKED_EMAIL}, {"${MASKED_EMAIL}":{"to":["${MASKED_EMAIL}"]}}`,
+            },
+          ],
+        }),
+        part({ text: `"One" ${MASKED_EMAIL} "two"` }),
+      ]);
+      expect(rules[1].modules).toEqual([
+        part({ name: MASKED_EMAIL, text: `Ask ${MASKED_EMAIL}` }),
+      ]);
+    },
+  );
+
+  it("take no other words along when two name a setting's parts", () => {
+    const shifts = { "robin@example.org": "Monday", "fern@example.org": 2 };
+    const { rules } = read(
+      row({ modules: [{ name: "Garden", config: { shifts } }] }),
+    );
+    expect(rules[0].modules[0].settings[0].value).toBe(
+      `{"${MASKED_EMAIL}":"Monday","${MASKED_EMAIL}":2}`,
+    );
+  });
+
+  it.each([
+    ["words and @", `${"a.".repeat(200_000)} ${"x@".repeat(50_000)}`],
+    ["opening quotes", '"'.repeat(400_000)],
+    ["opening quotes before words", '"robin fern '.repeat(40_000)],
+    ["curly quotes", "“robin”".repeat(50_000)],
+    ["quotes before @", '"robin"@'.repeat(50_000)],
+    ["bare quotes before @", '"@'.repeat(200_000)],
+    ["escaped quotes", '\\"'.repeat(200_000)],
+    ["one quote, then escaped ones", `"${'\\"'.repeat(200_000)}@`],
+    ["backslashes", "\\".repeat(400_000)],
+    ["quotes and dots", '".'.repeat(200_000)],
+    ["escaped quotes and dots", '\\".'.repeat(130_000)],
+    ["mixed quotes and dots", '"a”."a".'.repeat(50_000)],
+    ["single quotes", "'a".repeat(200_000)],
+    ["single quotes and dots", "'.".repeat(200_000)],
+    ["spaces", " ".repeat(100_000)],
+    ["symbols", "/%`+".repeat(100_000)],
+    ["spaces around @", "robin @ 1.".repeat(40_000)],
+    ["comments", "a(".repeat(200_000)],
+    ["brackets", "a@[1.".repeat(80_000)],
+    ["web addresses", "https://a/".repeat(40_000)],
+    ["encoded numbers", "&#64".repeat(100_000)],
+    ["one long encoded number", `&#${"6".repeat(400_000)}`],
+    ["encoded text", `&${"amp;".repeat(100_000)}`],
+  ])("are looked for quickly in a long text of %s", (_, long) => {
     const start = performance.now();
     read(row({ summary: long }));
     expect(performance.now() - start).toBeLessThan(5_000);

@@ -17,6 +17,7 @@ vi.mock("../../lib/server/db", () => ({
 import ArchivedRulePage, {
   generateMetadata,
 } from "../../app/(marketing)/archive/[id]/page";
+import { MASKED_EMAIL, readOldRules } from "../../lib/server/oldRules";
 import { NOT_FOUND_METADATA } from "../../lib/siteMetadata";
 
 const RULE = {
@@ -107,6 +108,32 @@ describe("a Rule from the earlier site", () => {
       robots: { index: false, follow: false },
     });
   });
+
+  it.each(['"robin fern"@example.org', '"robin\\"fern"@example.org'])(
+    "shows no part of %s after an import, on the page or about it",
+    async (address) => {
+      const line = JSON.stringify({
+        rule_id: RULE.id,
+        deleted: 0,
+        name: `Garden of ${address}`,
+        summary: `Questions go to ${address}.`,
+        modules: [{ name: "Council", summary: `Ask ${address}.` }],
+      });
+      const [rule] = readOldRules(new TextEncoder().encode(line)).rules;
+      findFirst.mockResolvedValue(rule);
+
+      const metadata = await generateMetadata(props(RULE.id));
+      expect(metadata.description).toBe(`Questions go to ${MASKED_EMAIL}.`);
+      expect(JSON.stringify(metadata)).not.toMatch(/robin|fern|example\.org/);
+
+      renderWithProviders(await ArchivedRulePage(props(RULE.id)));
+      const [page] = screen.getAllByRole("article");
+      expect(
+        within(page).getByText(`Ask ${MASKED_EMAIL}.`),
+      ).toBeInTheDocument();
+      expect(page.outerHTML).not.toMatch(/robin|fern|example\.org/);
+    },
+  );
 
   it("asks only for Rules that were not removed", async () => {
     await ArchivedRulePage(props(RULE.id));

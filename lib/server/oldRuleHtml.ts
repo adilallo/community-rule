@@ -17,15 +17,22 @@ const MAX_DEPTH = 200;
 const ENTITIES: Record<string, string> = {
   amp: "&",
   apos: "'",
+  bdquo: "\u201e",
+  commat: "@",
   gt: ">",
+  ldquo: "\u201c",
   lt: "<",
   nbsp: " ",
+  period: ".",
   quot: '"',
+  rdquo: "\u201d",
+  shy: "\u00ad",
 };
 
+/** Browsers read a number without its semicolon too. */
 export function decodeEntities(text: string): string {
   return text.replace(
-    /&(?:#x([0-9a-f]{1,6})|#(\d{1,7})|([a-z]{2,4}));/gi,
+    /&(?:#x([0-9a-f]{1,32});?|#(\d{1,32});?|([a-z]{2,6});)/gi,
     (whole, hex?: string, decimal?: string, name?: string) => {
       if (name) return ENTITIES[name.toLowerCase()] ?? whole;
       const code = hex ? parseInt(hex, 16) : Number(decimal);

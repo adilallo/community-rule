@@ -9,17 +9,52 @@ import { decodeEntities, htmlWords, readHtmlModules } from "./oldRuleHtml";
 /** Stands where an email address was written inside a Rule. */
 export const MASKED_EMAIL = "[email address removed]";
 
-const AT = String.raw`(?:@|＠|%40|\s{0,3}(?:\(at\)|\[at\]|\{at\})\s{0,3})`;
-const DOT = String.raw`(?:\.|\s{0,3}(?:\(dot\)|\[dot\]|\{dot\})\s{0,3})`;
-const EMAIL = new RegExp(
-  String.raw`[\p{L}\p{N}_][\p{L}\p{N}.!#$&'*+=?^_{|}~-]{0,63}${AT}[\p{L}\p{N}][\p{L}\p{N}-]{0,62}(?:${DOT}[\p{L}\p{N}][\p{L}\p{N}-]{0,62})+`,
-  "giu",
-);
+// Every repeat has an upper limit, so a long text cannot slow the search down.
+const AT_SIGN = "[@\uff20\ufe6b]";
+const AT = String.raw`(?:${AT_SIGN}|%40|\s{0,3}(?:\(at\)|\[at\]|\{at\})\s{0,3})`;
+const DOT = String.raw`(?:[.\u3002\uff0e\uff61]|\s{0,3}(?:\(dot\)|\[dot\]|\{dot\})\s{0,3})`;
+/** Letters with their accents and joiners. */
+const WORD = String.raw`\p{L}\p{M}\p{N}_\p{Join_Control}`;
+const SYMBOLS = String.raw`\p{So}!#$%&'*+\/=?^${"`"}{|}~\-`;
+
+const ESCAPED = String.raw`\\[\s\S]`;
+const CURLY = "\u201c\u201d\u201e\u201f\uff02";
+const QUOTED = [
+  String.raw`"(?:[^"\\]|${ESCAPED}){0,128}"`,
+  String.raw`"(?:[^"${CURLY}\\]|${ESCAPED}){0,128}[${CURLY}]`,
+  String.raw`[${CURLY}](?:[^"${CURLY}\\]|${ESCAPED}){0,128}["${CURLY}]`,
+].join("|");
+/** Not in the standard, but people write them. */
+const OTHER_QUOTES = [
+  String.raw`'(?:[^'\\]|${ESCAPED}){0,128}'`,
+  String.raw`\u2018(?:[^\u2018\u2019\\]|${ESCAPED}){0,128}\u2019`,
+  String.raw`\u00ab[^\u00ab\u00bb]{0,128}\u00bb`,
+].join("|");
+/** The same where the quotes that hold the name have a backslash themselves. */
+const QUOTED_TWICE = String.raw`\\"(?:[^"\\]|\\\\\\"|\\[^"]){0,128}\\"`;
+const NAME = [
+  String.raw`(?:[${WORD}${SYMBOLS}][${WORD}${SYMBOLS}.\u2019]{0,62}\.)?(?:${QUOTED})(?:\.(?:[${WORD}${SYMBOLS}]{1,64}|${QUOTED})){0,8}`,
+  QUOTED_TWICE,
+  OTHER_QUOTES,
+  String.raw`[${WORD}${SYMBOLS}][${WORD}${SYMBOLS}.\u2019]{0,63}`,
+].join("|");
+
+const LABEL = String.raw`[\p{L}\p{N}][${WORD}-]{0,62}`;
+const DOMAIN = `${LABEL}(?:${DOT}${LABEL})+`;
+const LETTERS_LAST = String.raw`${LABEL}(?:${DOT}${LABEL})*${DOT}(?:\p{L}[\p{L}\p{M}]{1,62}|xn--[a-z0-9-]{1,59})(?![${WORD}-])`;
+const BRACKETED = String.raw`\[\s{0,3}[^\[\]\s.:]{0,63}[.:][^\[\]\s]{1,255}\s{0,3}\]`;
+const COMMENT = String.raw`(?:\([^()]{0,64}\))?`;
+/** "robin @ example.org" is an address, "Meet @ 5.30 pm" is not. */
+const REST = String.raw`${COMMENT}(?:${AT}${COMMENT}(?:${DOMAIN}|${BRACKETED})|\s{0,3}${AT_SIGN}\s{1,3}(?:${LETTERS_LAST}|${BRACKETED}))`;
+
+/** The start of a web address, with an @ that a page's own name begins with. */
+const LINK_START = String.raw`(?:https?:\/\/|www\.)(?:[^\s@?#&="<>]{0,300}\/@)?`;
+const EMAIL = new RegExp(`(${LINK_START})|(?:${NAME})${REST}`, "giu");
 
 /** Postgres refuses NUL. The others are invisible or turn the text around. */
 const HIDDEN_CHARACTERS =
   // eslint-disable-next-line no-control-regex
-  /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f\u00ad\u200b\u2060\u202a-\u202e\u2066-\u2069\ufeff]/g;
+  /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f\u00ad\u061c\u200b\u200e\u200f\u2060-\u2064\u202a-\u202e\u2066-\u2069\ufeff]/g;
 
 const MAX_DEPTH = 200;
 
@@ -37,17 +72,31 @@ export type OldRules = {
 /** Keeps what one file's texts had taken out of them. */
 function textCleaner() {
   let masked = 0;
-  const clean = (value: unknown): string => {
-    if (typeof value !== "string" && typeof value !== "number") return "";
-    return String(value)
+  const mask = (text: string) =>
+    text
       .toWellFormed()
       .replace(HIDDEN_CHARACTERS, "")
-      .replace(EMAIL, () => {
+      .replace(EMAIL, (found, linkStart?: string) => {
+        if (linkStart) return found;
         masked += 1;
         return MASKED_EMAIL;
-      })
+      });
+  /** Some texts were encoded more than once: "robin&amp;#64;example.org". */
+  const maskEncoded = (text: string) => {
+    let result = mask(text);
+    let plain = result;
+    for (let round = 0; round < 3 && plain.includes("&"); round += 1) {
+      const before = masked;
+      plain = mask(decodeEntities(plain));
+      if (masked > before) result = plain;
+    }
+    return result;
+  };
+  const clean = (value: unknown): string => {
+    if (typeof value !== "string" && typeof value !== "number") return "";
+    return maskEncoded(String(value))
       .replace(/\r\n?/g, "\n")
-      .replace(/[^\S\n]+\n/g, "\n")
+      .replace(/(?<![^\S\n])[^\S\n]+\n/g, "\n")
       .replace(/\n{3,}/g, "\n\n")
       .trim();
   };
@@ -70,10 +119,28 @@ const hasWords = (module: ArchivedModule) =>
     module.modules.length,
   );
 
-function settingValue(value: unknown): unknown {
-  if (Array.isArray(value)) return value.map(settingValue).join(", ");
+function settingValue(value: unknown, clean: Clean): unknown {
+  if (Array.isArray(value)) {
+    return value.map((item) => settingValue(item, clean)).join(", ");
+  }
   if (typeof value === "boolean") return String(value);
-  return isRecord(value) ? JSON.stringify(value) : decoded(value);
+  return isRecord(value) ? writtenOut(value, clean) : decoded(value);
+}
+
+/**
+ * As JSON. The words are cleaned first, because JSON puts a backslash before
+ * each quote. Two names that become the same both stay.
+ */
+function writtenOut(value: unknown, clean: Clean): string {
+  if (typeof value === "string") return JSON.stringify(clean(decoded(value)));
+  if (Array.isArray(value)) {
+    return `[${value.map((item) => writtenOut(item, clean)).join(",")}]`;
+  }
+  if (!isRecord(value)) return JSON.stringify(value);
+  const entries = Object.entries(value).map(
+    ([name, inner]) => `${writtenOut(name, clean)}:${writtenOut(inner, clean)}`,
+  );
+  return `{${entries.join(",")}}`;
 }
 
 function fromJson(list: unknown, clean: Clean, depth = 0): ArchivedModule[] {
@@ -88,7 +155,7 @@ function fromJson(list: unknown, clean: Clean, depth = 0): ArchivedModule[] {
       settings: Object.entries(isRecord(module.config) ? module.config : {})
         .map(([name, value]) => ({
           name: clean(decoded(name)),
-          value: clean(settingValue(value)),
+          value: clean(settingValue(value, clean)),
         }))
         .filter(({ value }) => value),
       modules: fromJson(module.modules, clean, depth + 1),
