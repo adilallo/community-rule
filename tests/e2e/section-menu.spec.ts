@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { buildAppliedTemplateCreateFlowState } from "../../lib/create/applyTemplatePrefill";
 import { TEAM_RULE_SECTIONS, TEAM_RULE_TITLE } from "../../lib/create/teamRule";
 import { USE_CASE_DETAIL_SLUGS } from "../../lib/useCaseSyntheticPost";
 import { doubleText, stubDestructiveApis } from "./helpers";
@@ -44,6 +45,14 @@ const TEAM_SECTIONS = TEAM_RULE_SECTIONS.map(
   ({ categoryName }) => categoryName,
 );
 
+/** A Rule from a template, which Review can open to read. */
+const DRAFT = buildAppliedTemplateCreateFlowState({
+  slug: "consensus",
+  body: null,
+  mode: "customize",
+  identity: { title: "Juniper Street Food Share" },
+});
+
 const PAGES: {
   path: string;
   first: string | null;
@@ -51,6 +60,12 @@ const PAGES: {
   all?: string[];
 }[] = [
   { path: "/create/completed", first: NAMES[0], last: NAMES.at(-1)! },
+  {
+    path: "/create/read",
+    first: RULE_SECTIONS[0],
+    last: RULE_SECTIONS.at(-1)!,
+    all: RULE_SECTIONS,
+  },
   ...USE_CASE_DETAIL_SLUGS.map((slug) => ({
     path: `/use-cases/${slug}/rule`,
     first: RULE_SECTIONS[0],
@@ -85,6 +100,12 @@ async function openPage(page: Page, path: string, names = NAMES) {
       ),
     rule(names),
   );
+  if (path === "/create/read") {
+    await page.addInitScript(
+      (draft) => localStorage.setItem("create-flow-anonymous", draft),
+      JSON.stringify(DRAFT),
+    );
+  }
   const response = await page.goto(path);
   test.skip(
     ["/press", "/kit"].includes(path) && response?.status() === 404,

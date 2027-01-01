@@ -106,20 +106,26 @@ test.describe("Final review layout", () => {
     });
   }
 
-  test("a chip reached by keyboard is not behind the heading at 640", async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width: 640, height: 640 });
-    await page.goto("/create/final-review");
-    await page.getByRole("button", { name: "Mediation" }).waitFor();
-    await scrollToEnd(page);
+  for (const width of [640, 768, 1023]) {
+    test(`a chip reached by keyboard is not behind the heading at ${width}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 640 });
+      await page.goto("/create/final-review");
+      await page.getByRole("button", { name: "Mediation" }).waitFor();
+      await scrollToEnd(page);
 
-    const first = page.getByRole("button", { name: "In-person meetings" });
-    await first.focus();
-    const heading = await page.locator("h1 + p").first().boundingBox();
-    const chip = await first.boundingBox();
-    expect(chip!.y).toBeGreaterThanOrEqual(heading!.y + heading!.height);
-  });
+      const first = page.getByRole("button", { name: "In-person meetings" });
+      await first.focus();
+      const headingEnd = await page
+        .getByRole("link", { name: "Read the whole Rule" })
+        .boundingBox();
+      const chip = await first.boundingBox();
+      expect(chip!.y).toBeGreaterThanOrEqual(
+        headingEnd!.y + headingEnd!.height,
+      );
+    });
+  }
 
   test("a short Rule sits in the middle beside its heading", async ({
     page,
