@@ -2,8 +2,10 @@
 
 import {
   memo,
+  useEffect,
   useImperativeHandle,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   type Ref,
@@ -76,6 +78,8 @@ function WizardSession({
   onKeep,
   onPersistCustomUploadFile,
   initialValues,
+  changedValues,
+  onChange,
   backRef,
 }: Omit<CustomMethodCardWizardProps, "isOpen"> & {
   backRef: Ref<(() => void | Promise<void>) | null>;
@@ -92,9 +96,13 @@ function WizardSession({
   }));
   const [wizardStep, setWizardStep] = useState<1 | 2 | 3>(1);
   const [place, setPlace] = useState(STEPS);
-  const [title, setTitle] = useState(opened.title);
-  const [description, setDescription] = useState(opened.description);
-  const [blocks, setBlocks] = useState(opened.blocks);
+  const [title, setTitle] = useState(changedValues?.title ?? opened.title);
+  const [description, setDescription] = useState(
+    changedValues?.description ?? opened.description,
+  );
+  const [blocks, setBlocks] = useState(
+    changedValues?.fieldBlocks ?? opened.blocks,
+  );
   const [spoken, setSpoken] = useState("");
   /** The sections that had a tick when the list last showed. */
   const [finishedBefore, setFinishedBefore] = useState<string[] | null>(null);
@@ -109,14 +117,21 @@ function WizardSession({
     title !== opened.title ||
     description !== opened.description ||
     JSON.stringify(blocks) !== JSON.stringify(opened.blocks);
-  // A cleared name goes back to the one it had: a value needs one.
-  const payload = {
-    title: title.trim() || opened.title,
-    description: description.trim(),
-    fieldBlocks: blocks.filter(
-      (block) => isValueOwnSectionId(block.id) || !isBlankMethodCardPart(block),
-    ),
-  };
+  const payload = useMemo(
+    () => ({
+      // A cleared name goes back to the one it had: a value needs one.
+      title: title.trim() || opened.title,
+      description: description.trim(),
+      fieldBlocks: blocks.filter(
+        (block) =>
+          isValueOwnSectionId(block.id) || !isBlankMethodCardPart(block),
+      ),
+    }),
+    [blocks, description, opened, title],
+  );
+  useEffect(() => {
+    onChange?.(changed ? payload : null);
+  }, [changed, onChange, payload]);
   const { requestClose, keepDialog } = useAskToKeep({
     changed,
     question: words.leave.value,
@@ -124,7 +139,10 @@ function WizardSession({
       onKeep(payload);
       onClose();
     },
-    onLeave: onClose,
+    onLeave: () => {
+      onChange?.(null);
+      onClose();
+    },
   });
   useBeforeUnloadGuard(changed);
 

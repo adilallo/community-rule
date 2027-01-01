@@ -203,9 +203,10 @@ export function followMovedDraft(): void {
   followDraftCopy((copy) => withDraftCopy(copy, readStoredRev) === rev);
 }
 
+/** `refused`: the browser has no room, or lets no site store anything. */
 export type AnonymousDraftWriteResult =
   | { ok: true }
-  | { ok: false; reason: "stale" | "emptier" };
+  | { ok: false; reason: "stale" | "emptier" | "refused" };
 
 export function writeAnonymousCreateFlowState(
   value: CreateFlowState,
@@ -214,6 +215,7 @@ export function writeAnonymousCreateFlowState(
   if (typeof window === "undefined") return { ok: true };
   followMovedDraft();
   const known = seenNow();
+  let areAnswersStored = false;
   try {
     const current = readStoredAsItIs();
     const storedRev = readStoredRev();
@@ -221,6 +223,7 @@ export function writeAnonymousCreateFlowState(
       createFlowStateHasProgress(current) &&
       sameCreateFlowDraftSnapshot(value, current)
     ) {
+      areAnswersStored = true;
       known.rev = Math.max(known.rev, storedRev);
       const {
         previewSurfaceColor,
@@ -268,13 +271,15 @@ export function writeAnonymousCreateFlowState(
       CREATE_FLOW_ANONYMOUS_KEY,
       JSON.stringify(isMarkKept ? { ...value, startCounted: true } : value),
     );
+    areAnswersStored = true;
     draftStorage.setItem(CREATE_FLOW_ANONYMOUS_REV_KEY, String(rev));
     known.rev = rev;
     known.step = value.currentStep;
     keepLastAccount();
     return { ok: true };
   } catch {
-    return { ok: true };
+    // What is written beside the answers may fail unnoticed.
+    return areAnswersStored ? { ok: true } : { ok: false, reason: "refused" };
   }
 }
 

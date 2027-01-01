@@ -11,6 +11,10 @@ import React from "react";
 import Page from "../../app/(marketing)/page";
 import Footer from "../../app/components/navigation/Footer";
 
+vi.mock("../../lib/server/ruleInThisBrowser", () => ({
+  loadRuleInThisBrowser: async () => null,
+}));
+
 vi.mock("next/dynamic", async () => {
   const { default: syncDynamic } = await import("../utils/mockNextDynamicSync.js");
   return { default: syncDynamic };
@@ -21,7 +25,7 @@ function renderPageWithFooter() {
   return act(async () => {
     render(
       <>
-        <Page />
+        {await Page()}
         <Footer />
       </>,
     );
@@ -30,7 +34,7 @@ function renderPageWithFooter() {
 
 function renderPage() {
   return act(async () => {
-    render(<Page />);
+    render(await Page());
   });
 }
 

@@ -22,7 +22,15 @@ import { openRuleForEdit } from "../../../../lib/create/openRuleForEdit";
 import { publishedRuleVersion } from "../../../../lib/create/publishedRuleVersion";
 import { useCreateFlow } from "../context/CreateFlowContext";
 import type { CreateFlowStep } from "../types";
-import { CREATE_ROUTES, createFlowStepPath } from "../utils/createFlowPaths";
+import {
+  CREATE_ROUTES,
+  createCompletedPath,
+  createFlowStepPath,
+} from "../utils/createFlowPaths";
+import {
+  CREATE_FLOW_COMPLETED_CLOSED_QUERY,
+  CREATE_FLOW_COMPLETED_CLOSED_VALUE,
+} from "../utils/flowSteps";
 
 /** `ready` is the only one in which the page may save to the Rule. */
 export type ReopenedRuleEditStatus =
@@ -208,7 +216,12 @@ export function useReopenedRuleEdit({
       if (result.outcome === "closed") {
         if (!editingId) {
           clearLastPublishedRule();
-          latestRef.current.router.replace(CREATE_ROUTES.completed);
+          latestRef.current.router.replace(
+            createCompletedPath({
+              [CREATE_FLOW_COMPLETED_CLOSED_QUERY]:
+                CREATE_FLOW_COMPLETED_CLOSED_VALUE,
+            }),
+          );
           return;
         }
         closedRuleRef.current = { id: ruleId, document: result.document };

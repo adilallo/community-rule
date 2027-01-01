@@ -302,6 +302,21 @@ describe("a saved edit opened in a tab that does not hold its Rule", () => {
     openPage();
     await waitFor(() => expect(wentTo()).toContain("/create/completed"));
   });
+
+  it("asks for no other Rule when the one to edit is gone", async () => {
+    localStorage.clear();
+    writeLastPublishedRule(RULE);
+    vi.mocked(loadServerDraft).mockResolvedValue({ ok: true, draft: null });
+    vi.mocked(loadPublishedRuleDetail).mockResolvedValue({
+      ok: true,
+      detail: { viewerIsOwner: false, rule: RULE },
+    } as unknown as Loaded);
+    openPage();
+    await waitFor(() =>
+      expect(wentTo()).toEqual(["/create/completed?closed=1"]),
+    );
+    expect(readLastPublishedRule()).toBeNull();
+  });
 });
 
 describe("the tab the edit was started in", () => {

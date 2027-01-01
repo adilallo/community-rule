@@ -24,17 +24,20 @@ export function AlertView({
   closeAlertAriaLabel,
   actionLabel,
   onAction,
+  actionHref,
+  quiet,
 }: AlertViewProps) {
   const action =
-    actionLabel && onAction ? (
+    actionLabel && (onAction || actionHref) ? (
       isActionButton ? (
         <Button
           buttonType="outline"
           size="xsmall"
           palette={closePalette}
           onClick={onAction}
+          href={actionHref}
           // One lower than the middle, so its words stand on the title's line.
-          className="relative top-px md:button-s"
+          className={`${actionHref ? "" : "relative top-px"} md:button-s`}
         >
           {actionLabel}
         </Button>
@@ -52,7 +55,7 @@ export function AlertView({
   return (
     <div
       className={`${surfaceClasses} ${className}`}
-      role="alert"
+      role={quiet ? undefined : "alert"}
       data-figma-node="6351:14646"
     >
       <div className={contentClasses}>

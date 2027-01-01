@@ -16,6 +16,7 @@ import {
 import {
   DRAFT_SAVE_NETWORK_ERROR,
   jsonHeaders,
+  missingFilesFromResponse,
   namesOtherAccount,
   parseJson,
   PUBLISH_FAILED_FALLBACK,
@@ -308,6 +309,8 @@ export async function publishRule(
       retryAfterMs?: number;
       /** The account named in the request is not the one logged in. */
       isOtherAccount?: true;
+      /** Files in the Rule that are gone. It was not saved because of them. */
+      missingFiles?: string[];
     }
 > {
   const limit = timeLimit(
@@ -368,9 +371,11 @@ export async function publishRule(
         fromBody && fromBody !== "Request failed"
           ? fromBody
           : res.statusText?.trim() || PUBLISH_FAILED_FALLBACK;
+      const missingFiles = missingFilesFromResponse(data);
       return {
         ok: false as const,
         error: msg,
+        ...(missingFiles.length > 0 ? { missingFiles } : {}),
         ...(res.ok ? {} : { status: res.status }),
         retryAfterMs: retryAfterFromResponse(res, data),
         ...(namesOtherAccount(data) ? { isOtherAccount: true as const } : {}),
@@ -423,7 +428,7 @@ export async function updatePublishedRule(
   },
 ): Promise<
   | { ok: true; agreementChanged?: true; logoRemoved?: true }
-  | { ok: false; error: string; status?: number }
+  | { ok: false; error: string; status?: number; missingFiles?: string[] }
 > {
   const limit = timeLimit(REQUEST_TIMEOUT_MS);
   try {
@@ -447,10 +452,12 @@ export async function updatePublishedRule(
         fromBody && fromBody !== "Request failed"
           ? fromBody
           : res.statusText?.trim() || PUBLISH_FAILED_FALLBACK;
+      const missingFiles = missingFilesFromResponse(data);
       return {
         ok: false as const,
         error: msg,
         status: res.status,
+        ...(missingFiles.length > 0 ? { missingFiles } : {}),
       };
     }
     const { agreementChanged, logoRemoved } = (data ?? {}) as {
@@ -601,6 +608,31 @@ export async function fetchPublishedRuleDetail(
 ): Promise<FetchPublishedRuleDetailResult | null> {
   const loaded = await loadPublishedRuleDetail(id);
   return loaded.ok ? loaded.detail : null;
+}
+
+/** The Rule finished last in this browser. `ruleId` is null when there is none. */
+export async function fetchRuleInThisBrowser(): Promise<
+  { ok: true; ruleId: string | null } | { ok: false }
+> {
+  const limit = timeLimit(REQUEST_TIMEOUT_MS);
+  try {
+    const res = await fetch("/api/rules/in-this-browser", {
+      credentials: "include",
+      cache: "no-store",
+      signal: limit.signal,
+    });
+    if (!res.ok) return { ok: false };
+    const data = (await safeParseJsonResponse(res)) as {
+      ruleId?: unknown;
+    } | null;
+    const ruleId = data?.ruleId;
+    if (typeof ruleId === "string") return { ok: true, ruleId };
+    return ruleId === null ? { ok: true, ruleId: null } : { ok: false };
+  } catch {
+    return { ok: false };
+  } finally {
+    limit.clear();
+  }
 }
 
 /** `unsent`: the server stopped before the mail went out. */

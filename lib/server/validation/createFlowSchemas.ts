@@ -20,6 +20,7 @@ import {
   tidyInviteMessage,
 } from "../../../lib/create/inviteMessage";
 import { EMAIL_MAX_LEN } from "../../../lib/create/isValidCreateFlowSaveEmail";
+import { emailAddressSchema } from "../../emailAddress";
 import { withoutPickedPlace } from "../../../lib/create/publishedRuleAnalytics";
 import { MAX_LISTED_EMAILS } from "../../../lib/create/stakeholderLimits";
 import { withoutExtraSections } from "../../../lib/create/withoutExtraSections";
@@ -91,13 +92,6 @@ const customMethodCardMetaEntrySchema = z.object({
   label: z.string().max(CUSTOM_METHOD_CARD_WIZARD_MAX_FIELD_CHARS),
   supportText: z.string().max(CUSTOM_METHOD_CARD_WIZARD_MAX_DESCRIPTION_CHARS),
 });
-
-/** One invitation at a time: trimmed, lowercased, and refused when it is no address. */
-const stakeholderEmailSchema = z
-  .string()
-  .max(320)
-  .transform((s) => s.trim().toLowerCase())
-  .pipe(z.string().email());
 
 /**
  * Any text, or one bad address would refuse the whole Rule or draft. Publishing
@@ -342,7 +336,7 @@ export const patchRuleAgreementBodySchema = z.object({
 export type PatchRuleAgreementBody = z.infer<typeof patchRuleAgreementBodySchema>;
 
 export const postRuleStakeholderBodySchema = z.object({
-  email: stakeholderEmailSchema,
+  email: emailAddressSchema,
   message: inviteMessageSchema.optional(),
 });
 
@@ -369,7 +363,7 @@ export type MakeCopyRuleBody = z.infer<typeof makeCopyRuleBodySchema>;
 
 export const resendExpiredStakeholderInviteBodySchema = z.object({
   token: z.string().min(10).max(200),
-  email: stakeholderEmailSchema,
+  email: emailAddressSchema,
 });
 
 export type ResendExpiredStakeholderInviteBody = z.infer<

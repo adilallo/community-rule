@@ -36,6 +36,7 @@ import {
 } from "../../../../../lib/server/loginLinkLimits";
 import { logRouteError } from "../../../../../lib/server/requestId";
 import { apiRoute } from "../../../../../lib/server/apiRoute";
+import { emailAddressSchema } from "../../../../../lib/emailAddress";
 import { SHOWN_ACCOUNT_HEADER } from "../../../../../lib/shownAccountHeader";
 import { safeInternalPath } from "../../../../../lib/safeInternalPath";
 import { getPublicOrigin } from "../../../../../lib/server/publicOrigin";
@@ -59,11 +60,8 @@ const SAVE_RESEND_MIN_INTERVAL_MS = 30 * 1000;
 const EARLY_SAVE_RESEND_WINDOW_MS = 15 * 60 * 1000;
 const SCOPE = "auth.magicLink.request";
 
-function normalizeEmail(raw: unknown): string | null {
-  if (typeof raw !== "string") return null;
-  const email = raw.trim().toLowerCase();
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return null;
-  return email;
+function tidyEmail(raw: unknown): string | null {
+  return typeof raw === "string" ? raw.trim().toLowerCase() : null;
 }
 
 /**
@@ -78,7 +76,7 @@ function isSaveProgressRequest(
   return (
     nextPath != null &&
     isDraftReturnPath(nextPath) &&
-    normalizeEmail(draft?.communitySaveEmail) === email
+    tidyEmail(draft?.communitySaveEmail) === email
   );
 }
 
@@ -96,7 +94,7 @@ async function goesToOwnAddress(
     where: { id: account },
     select: { email: true },
   });
-  return normalizeEmail(owner?.email) === email;
+  return tidyEmail(owner?.email) === email;
 }
 
 /** Each has its own key, because a window forgets every hit older than itself. */
@@ -144,10 +142,13 @@ export const POST = apiRoute(SCOPE, async (request: NextRequest, _ctx, { request
     return jsonFromZodError(parsed.error);
   }
 
-  const email = normalizeEmail(parsed.data.email);
-  if (!email) {
-    return errorJson("validation_error", "Valid email required", 400);
+  const checked = emailAddressSchema.safeParse(parsed.data.email);
+  if (!checked.success) {
+    return errorJson("validation_error", "Valid email required", 400, {
+      details: { field: "email" },
+    });
   }
+  const email = checked.data;
   if (overReaderCap(parsed.data.draft?.stakeholderEmails, email)) {
     return readerCapReached();
   }

@@ -78,6 +78,7 @@ afterEach(() => {
   mockReducedMotion(true);
   cleanup();
   localStorage.clear();
+  sessionStorage.clear();
   resetAnonymousDraftWriteTracking();
 });
 

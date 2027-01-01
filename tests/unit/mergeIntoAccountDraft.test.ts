@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { CreateFlowState } from "../../app/(app)/create/types";
+import { buildPublishPayload } from "../../lib/create/buildPublishPayload";
 import { MAX_SELECTED_CORE_VALUES } from "../../lib/create/coreValueChipFacet";
 import { mergeIntoAccountDraft } from "../../lib/create/mergeIntoAccountDraft";
 import { MAX_STAKEHOLDER_EMAILS } from "../../lib/create/stakeholderLimits";
@@ -34,6 +35,30 @@ describe("mergeIntoAccountDraft", () => {
         communityLocation: " ",
       }),
     ).toEqual({ ...account, title: "River" });
+  });
+
+  it.each<[string, CreateFlowState]>([
+    ["nothing else", {}],
+    ["a leftover summary", { summary: "We mend bikes." }],
+  ])(
+    "keeps a description the account has only as summary beside an emptied box with %s",
+    (_, rest) => {
+      const merged = mergeIntoAccountDraft(
+        { title: "Garden coop", summary: "We tend a shared garden." },
+        { communityContext: "", ...rest },
+      );
+      expect(buildPublishPayload(merged)).toMatchObject({
+        summary: "We tend a shared garden.",
+      });
+    },
+  );
+
+  it("keeps an emptied description empty when the account has none", () => {
+    const merged = mergeIntoAccountDraft(
+      { title: "Garden coop" },
+      { communityContext: "", summary: "We mend bikes." },
+    );
+    expect(merged.communityContext).toBe("");
   });
 
   it("replaces a single pick and adds to a list of picks", () => {

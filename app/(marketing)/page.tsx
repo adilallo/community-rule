@@ -1,14 +1,18 @@
+import { randomUUID } from "node:crypto";
 import type { Metadata } from "next";
 import dynamic from "next/dynamic";
 import { Suspense } from "react";
 import messages from "../../messages/en/index";
 import { getTranslation } from "../../lib/i18n/getTranslation";
+import { loadRuleInThisBrowser } from "../../lib/server/ruleInThisBrowser";
 import { loadStoredTeamRuleSections } from "../../lib/server/teamRule";
 import { routeMetadata } from "../../lib/siteMetadata";
 import HeroBanner from "../components/sections/HeroBanner";
 import AskOrganizer from "../components/sections/AskOrganizer";
 import { AccountDeletedMessage } from "./_components/AccountDeletedMessage";
 import { MarketingRuleStackSection } from "./_components/MarketingRuleStackSection";
+import { RuleInThisBrowser } from "./_components/RuleInThisBrowser";
+import { RuleInThisBrowserRefresh } from "./_components/RuleInThisBrowserRefresh";
 import { SaveLinkSentMessage } from "./_components/SaveLinkSentMessage";
 
 export const metadata: Metadata = routeMetadata("/", {
@@ -48,7 +52,9 @@ const QuoteBlock = dynamic(() => import("../components/sections/QuoteBlock"), {
   ssr: true,
 });
 
-export default function Page() {
+export default async function Page() {
+  const rule = await loadRuleInThisBrowser();
+
   // Use direct message access for server components
   // This maintains type safety without requiring external i18n libraries
   const t = (key: string) => getTranslation(messages, key);
@@ -92,6 +98,15 @@ export default function Page() {
       <HeroBanner
         {...heroBannerData}
         storedRuleSections={loadStoredTeamRuleSections()}
+        notice={
+          rule ? (
+            <RuleInThisBrowser
+              rule={rule}
+              description={t("pages.home.ruleInThisBrowser.description")}
+              openLabel={t("pages.home.ruleInThisBrowser.openButton")}
+            />
+          ) : null
+        }
       />
       <LogoWall />
       <CardSteps {...cardStepsData} />
@@ -101,6 +116,10 @@ export default function Page() {
       <FeatureGrid {...featureGridData} />
       <QuoteBlock />
       <AskOrganizer {...askOrganizerData} />
+      <RuleInThisBrowserRefresh
+        answerId={randomUUID()}
+        isShown={rule !== null}
+      />
       <AccountDeletedMessage />
       <SaveLinkSentMessage
         title={t("create.community.communitySave.message.checkTitle")}

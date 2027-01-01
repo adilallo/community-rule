@@ -1,3 +1,9 @@
+import {
+  readPageSession,
+  removePageSession,
+  writePageSession,
+} from "./pageSession";
+
 /**
  * Guest publish → `/create/completed` keep-this-rule login. Stored in
  * sessionStorage so the prompt survives create-layout remounts and is not
@@ -7,16 +13,13 @@ export const CREATE_FLOW_PENDING_KEEP_RULE_LOGIN_KEY =
   "createFlow.pendingKeepRuleLogin";
 
 export function writePendingKeepRuleLogin(): void {
-  if (typeof sessionStorage === "undefined") return;
-  sessionStorage.setItem(CREATE_FLOW_PENDING_KEEP_RULE_LOGIN_KEY, "1");
+  writePageSession(CREATE_FLOW_PENDING_KEEP_RULE_LOGIN_KEY, "1");
 }
 
 export function hasPendingKeepRuleLogin(): boolean {
-  if (typeof sessionStorage === "undefined") return false;
-  return sessionStorage.getItem(CREATE_FLOW_PENDING_KEEP_RULE_LOGIN_KEY) === "1";
+  return readPageSession(CREATE_FLOW_PENDING_KEEP_RULE_LOGIN_KEY) === "1";
 }
 
 export function clearPendingKeepRuleLogin(): void {
-  if (typeof sessionStorage === "undefined") return;
-  sessionStorage.removeItem(CREATE_FLOW_PENDING_KEEP_RULE_LOGIN_KEY);
+  removePageSession(CREATE_FLOW_PENDING_KEEP_RULE_LOGIN_KEY);
 }
