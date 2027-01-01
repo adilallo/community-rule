@@ -47,7 +47,7 @@ function CardHeader({
   /** The summary of a card, or the card a section is part of. */
   text: string;
   reasonId?: string;
-} & Pick<MethodCardEditorViewProps, "against" | "reason">) {
+} & Partial<Pick<MethodCardEditorViewProps, "against" | "reason">>) {
   return (
     <div className="flex w-full min-w-0 flex-col gap-[var(--space-200)] text-left">
       <h1
