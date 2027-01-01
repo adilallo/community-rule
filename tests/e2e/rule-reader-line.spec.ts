@@ -118,6 +118,45 @@ for (const isGuest of [false, true]) {
   });
 }
 
+test("the words on Turn on link keep the button's color while it changes", async ({
+  page,
+}) => {
+  await openFinishedRule(page, { isGuest: false });
+  await line(page, INVITED).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: "Share by link" }).click();
+  const turnOnLink = dialog.getByRole("button", { name: "Turn on link" });
+  await expect(turnOnLink).toBeDisabled();
+
+  const box = dialog.getByRole("checkbox");
+  for (const checked of [true, false]) {
+    const recorder = await turnOnLink.evaluateHandle((button) => {
+      const record = { frames: [] as string[][], stop: () => {} };
+      const onFrame = () => {
+        record.frames.push(
+          [button, ...button.querySelectorAll("span span")].map(
+            (part) => getComputedStyle(part).color,
+          ),
+        );
+        const frame = requestAnimationFrame(onFrame);
+        record.stop = () => cancelAnimationFrame(frame);
+      };
+      onFrame();
+      return record;
+    });
+    await box.setChecked(checked);
+    const frames = await recorder.evaluate(async (record) => {
+      await new Promise((done) => setTimeout(done, 500));
+      record.stop();
+      return record.frames;
+    });
+    // Two words, and more than the first and last color, so the change was seen.
+    expect(frames[0]).toHaveLength(3);
+    expect(new Set(frames.map(([own]) => own)).size).toBeGreaterThan(2);
+    expect(frames.filter((colors) => new Set(colors).size > 1)).toEqual([]);
+  }
+});
+
 for (const [width, height] of [
   [1280, 800],
   [1024, 768],

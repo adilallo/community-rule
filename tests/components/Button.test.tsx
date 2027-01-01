@@ -106,6 +106,18 @@ describe("Button (behavioral tests)", () => {
     vi.useRealTimers();
   });
 
+  it("fades only the change of word and leaves the color to the button", () => {
+    render(<Button loadingText="Sending">Send</Button>);
+    for (const word of ["Send", "Sending"]) {
+      expect(screen.getByText(word)).toHaveClass(
+        "motion-change",
+        "[transition-property:opacity]",
+      );
+    }
+    expect(screen.getByText("Send")).not.toHaveClass("opacity-0");
+    expect(screen.getByText("Sending")).toHaveClass("opacity-0");
+  });
+
   it("does not submit its form while loading", async () => {
     const user = userEvent.setup();
     const handleSubmit = vi.fn((event: React.FormEvent) =>
