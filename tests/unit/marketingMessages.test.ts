@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import messages from "../../messages/en/index";
 import marketingMessages from "../../messages/en/marketing";
-import { routeFiles, setsIn, wordsAt, wordsRead } from "../utils/wordsRead";
+import { routeFiles } from "../utils/sourceFiles";
+import { setsIn, wordsAt, wordsRead } from "../utils/wordsRead";
 
 const read = wordsRead([
   ...routeFiles("app/(marketing)"),

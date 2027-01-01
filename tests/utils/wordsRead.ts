@@ -1,18 +1,7 @@
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import ts from "typescript";
 import messages from "../../messages/en/index";
-
-const ROUTE_FILE =
-  /(^|\/)(page|layout|template|loading|error|not-found|default)\.tsx$/;
-const ENDINGS = ["", ".ts", ".tsx", "/index.ts", "/index.tsx"];
-
-/** Every file under `folder` that Next.js draws an address from. */
-export function routeFiles(folder: string): string[] {
-  return readdirSync(folder, { recursive: true, encoding: "utf8" })
-    .filter((file) => ROUTE_FILE.test(file))
-    .map((file) => path.join(folder, file));
-}
+import { visit, withImports } from "./sourceFiles";
 
 /** The words at a dotted path, or `undefined`. */
 export function wordsAt(bundle: unknown, key: string): unknown {
@@ -40,61 +29,6 @@ export function setsIn(bundle: object, at = ""): string[] {
     const key = join(at, name);
     return FOLDERS.includes(key) ? setsIn(value as object, key) : [key];
   });
-}
-
-function parse(file: string): ts.SourceFile {
-  return ts.createSourceFile(
-    file,
-    readFileSync(file, "utf8"),
-    ts.ScriptTarget.Latest,
-    true,
-    file.endsWith("x") ? ts.ScriptKind.TSX : ts.ScriptKind.TS,
-  );
-}
-
-function visit(node: ts.Node, each: (_node: ts.Node) => void): void {
-  each(node);
-  node.forEachChild((child) => visit(child, each));
-}
-
-function importedFiles(source: ts.SourceFile): string[] {
-  const names: string[] = [];
-  visit(source, (node) => {
-    if (ts.isImportDeclaration(node) && !node.importClause?.isTypeOnly) {
-      names.push((node.moduleSpecifier as ts.StringLiteral).text);
-    } else if (ts.isExportDeclaration(node) && !node.isTypeOnly) {
-      if (node.moduleSpecifier) {
-        names.push((node.moduleSpecifier as ts.StringLiteral).text);
-      }
-    } else if (
-      ts.isCallExpression(node) &&
-      node.expression.kind === ts.SyntaxKind.ImportKeyword &&
-      ts.isStringLiteralLike(node.arguments[0])
-    ) {
-      names.push(node.arguments[0].text);
-    }
-  });
-  return names.flatMap((name) => {
-    if (!name.startsWith(".")) return [];
-    const base = path.resolve(path.dirname(source.fileName), name);
-    const file = ENDINGS.map((ending) => base + ending).find(
-      (each) => existsSync(each) && statSync(each).isFile(),
-    );
-    return file && /\.tsx?$/.test(file) ? [file] : [];
-  });
-}
-
-/** `entries` and every file they import, also the ones loaded later. */
-function withImports(entries: string[]): ts.SourceFile[] {
-  const seen = new Map<string, ts.SourceFile>();
-  const waiting = entries.map((file) => path.resolve(file));
-  for (let file = waiting.pop(); file; file = waiting.pop()) {
-    if (seen.has(file)) continue;
-    const source = parse(file);
-    seen.set(file, source);
-    waiting.push(...importedFiles(source));
-  }
-  return [...seen.values()];
 }
 
 const join = (...steps: string[]): string => steps.filter(Boolean).join(".");

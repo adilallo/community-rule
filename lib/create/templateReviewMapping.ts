@@ -1,24 +1,15 @@
 import type { Category } from "../../app/components/cards/Rule";
 import type { ChipOption } from "../../app/components/controls/MultiSelect/MultiSelect.types";
-import type { CommunityRuleSection } from "../../app/components/type/CommunityRule/CommunityRule.types";
 import type { TemplateFacetGroupKey } from "./customRuleFacets";
 import {
   readMethodPresetsForFacetGroup,
   templateCategoryToFacetGroupKey,
 } from "./customRuleFacets";
-import { isDocumentEntry } from "./documentEntryGuards";
+import { isDocumentSection } from "./documentSections";
 import { SAVED_CORE_VALUES } from "./savedCoreValues";
 import { templateChipsForSlug, type TemplateChipSet } from "./templatePath";
 
 export type { TemplateFacetGroupKey } from "./customRuleFacets";
-
-function isDocumentSection(x: unknown): x is CommunityRuleSection {
-  if (!x || typeof x !== "object") return false;
-  const o = x as Record<string, unknown>;
-  if (typeof o.categoryName !== "string") return false;
-  if (!Array.isArray(o.entries)) return false;
-  return o.entries.every(isDocumentEntry);
-}
 
 /**
  * Normalize a section `categoryName` (as it appears in a template's `body`)
@@ -214,30 +205,4 @@ export function templateReviewDataForSlug(
   body: unknown,
 ): ReviewData {
   return templateChipsToReviewData(slug) ?? templateBodyToReviewData(body);
-}
-
-/**
- * Summary line under tag rows: prefer API description; else first entry bodies (short).
- */
-export function templateSummaryFromBody(
-  description: string | null | undefined,
-  body: unknown,
-): string {
-  const d = typeof description === "string" ? description.trim() : "";
-  if (d.length > 0) return d;
-
-  if (!body || typeof body !== "object") return "";
-  const sections = (body as Record<string, unknown>).sections;
-  if (!Array.isArray(sections)) return "";
-  for (const s of sections) {
-    if (!isDocumentSection(s)) continue;
-    const first = s.entries[0];
-    if (isDocumentEntry(first)) {
-      const main = first.body.trim();
-      if (main.length > 0) return main;
-      const fromBlock = first.blocks?.[0]?.body?.trim();
-      if (fromBlock && fromBlock.length > 0) return fromBlock;
-    }
-  }
-  return "";
 }
