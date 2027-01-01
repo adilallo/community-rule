@@ -257,6 +257,55 @@ describe("useCreateFlowExit", () => {
     expect(router.push).toHaveBeenCalledTimes(isSaved ? 1 : 0);
   });
 
+  it("stays and names the agreement whose file is gone", async () => {
+    const { buildPublishPayload } =
+      await import("../../../lib/create/buildPublishPayload");
+    const address = "/api/uploads/22222222-2222-4222-8222-222222222222";
+    vi.mocked(buildPublishPayload).mockReturnValueOnce({
+      ok: true,
+      title: "T",
+      document: {
+        methodSelections: {
+          membership: [{ id: "own", label: "Shared shelf" }],
+        },
+        customMethodCardFieldBlocksById: { own: [{ assetUrl: address }] },
+      },
+    });
+    updatePublishedRule.mockResolvedValue({
+      ok: false,
+      error: "x",
+      status: 422,
+      missingFiles: [address],
+    });
+    const setDraftSaveBannerMessage = vi.fn();
+    const { useCreateFlowExit } = await loadExitHook();
+    const { result } = renderHook(() =>
+      useCreateFlowExit({
+        checkBeforeSave: ruleIsUnchanged,
+        state: {
+          editingPublishedRuleId: "rule-1",
+          cardsKeepingStoredWords: {},
+        },
+        currentStep: "edit-rule",
+        clearState,
+        updateState,
+        requestConfirm,
+        router,
+        user,
+        setDraftSaveBannerMessage,
+      }),
+    );
+    await act(async () => {
+      await result.current();
+    });
+
+    expect(setDraftSaveBannerMessage).toHaveBeenCalledWith(
+      "A file in Shared shelf is no longer here. Add it again.",
+    );
+    expect(clearState).not.toHaveBeenCalled();
+    expect(router.push).not.toHaveBeenCalled();
+  });
+
   it("does not PUT an empty remnant over a saved server draft", async () => {
     saveDraftToServer.mockResolvedValue({ ok: true as const });
 

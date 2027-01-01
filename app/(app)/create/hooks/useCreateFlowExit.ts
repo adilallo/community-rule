@@ -28,6 +28,7 @@ import { draftSavedMessage } from "../../../../lib/create/exitMessages";
 import { takenOffInviteList } from "../../../../lib/create/inviteList";
 import { syncRuleInvites } from "../../../../lib/create/inviteSync";
 import { mergeIntoAccountDraft } from "../../../../lib/create/mergeIntoAccountDraft";
+import { missingFilesMessage } from "../../../../lib/create/missingFilesMessage";
 import {
   isEarlierEditDraft,
   readStoredWords,
@@ -247,7 +248,13 @@ export function useCreateFlowExit({
             return "refused";
           }
           if (updateResult.status === 401) return stay("loggedOut", null);
-          return stay("failed", saveFailed);
+          const { missingFiles } = updateResult;
+          return stay(
+            "failed",
+            missingFiles
+              ? missingFilesMessage(document, missingFiles)
+              : saveFailed,
+          );
         }
         const last = readLastPublishedRule();
         const kept = last?.id === editingId ? last : null;

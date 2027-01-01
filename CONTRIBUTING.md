@@ -9,10 +9,9 @@ examples. Leave out names, addresses, account details, private Rule content
 and sign-in, invite or share links. Check the title too. Crop the address bar
 and redact screenshots **before** uploading. Skip attachments if unsure.
 
-Keep security flaws and sensitive problems out of public reports. If you
-posted private information by mistake, edit or remove it and the affected
-attachments immediately. Treat exposed links as compromised. Copies may
-remain in notifications or history, so don't repeat the details in a reply.
+Keep security flaws and sensitive problems out of public reports. See the
+[security and privacy guidance](SECURITY.md) for private reports and what
+to do if you posted sensitive information by mistake.
 
 ## Local setup
 

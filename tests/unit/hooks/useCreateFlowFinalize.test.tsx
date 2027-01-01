@@ -2568,6 +2568,67 @@ describe("useCreateFlowFinalize", () => {
       });
       expect(shown.publishBannerMessage).toBe(publishCopy[key]);
     });
+
+    it.each([
+      ["a new Rule", {}],
+      [
+        "a change to a finished Rule",
+        { editingPublishedRuleId: "rule-1", cardsKeepingStoredWords: {} },
+      ],
+    ])("names the agreement whose file is gone: %s", async (_name, editing) => {
+      const address = "/api/uploads/22222222-2222-4222-8222-222222222222";
+      vi.mocked(buildPublishPayload).mockReturnValueOnce({
+        ok: true,
+        title: "Juniper Street Food Share",
+        document: {
+          methodSelections: {
+            membership: [{ id: "own", label: "Shared shelf" }],
+          },
+          customMethodCardFieldBlocksById: { own: [{ assetUrl: address }] },
+        },
+      });
+      const refused = {
+        ok: false as const,
+        status: 422,
+        error: "x",
+        missingFiles: [address],
+      };
+      vi.mocked(publishRule).mockResolvedValue(refused);
+      vi.mocked(updatePublishedRule).mockResolvedValue(refused);
+      const { result } = renderHook(() =>
+        useCreateFlowFinalize({
+          checkBeforeSave: ruleIsUnchanged,
+          state: {
+            ...editing,
+            stakeholderEmails: ["rosa@example.org"],
+          } as CreateFlowState,
+          router,
+          openLogin,
+          updateState,
+          loginReturnPath: "/create/final-review",
+          sessionUser: signedIn,
+        }),
+      );
+      await act(async () => {
+        await result.current.finalize({ skipInvites: false });
+      });
+
+      expect(result.current.publishBannerTitle).toBe(
+        publishCopy.publishBannerTitle,
+      );
+      expect(result.current.publishBannerMessage).toBe(
+        "A file in Shared shelf is no longer here. Add it again.",
+      );
+      expect(result.current.isPublishing).toBe(false);
+      expect(router.push).not.toHaveBeenCalled();
+      // Nothing but the note of which answers this press sent.
+      expect(
+        updateState.mock.calls.flatMap(([patch]) => Object.keys(patch)),
+      ).toEqual("editingPublishedRuleId" in editing ? [] : ["lastFinish"]);
+      expect(addRuleStakeholder).not.toHaveBeenCalled();
+      expect(deleteServerDraft).not.toHaveBeenCalled();
+      expect(writeLastPublishedRule).not.toHaveBeenCalled();
+    });
   });
 
   describe("when the answer comes after the person went on", () => {

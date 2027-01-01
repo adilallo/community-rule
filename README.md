@@ -19,6 +19,8 @@ for the deployment handoff.
    [sign-in without sending mail](CONTRIBUTING.md#try-sign-in-and-drafts).
 
 Before posting an issue, [check what is safe to share](CONTRIBUTING.md#public-reports).
+For security concerns or information shared by mistake, see the
+[security and privacy guidance](SECURITY.md).
 
 ## Scripts
 

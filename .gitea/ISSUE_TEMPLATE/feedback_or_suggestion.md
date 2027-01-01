@@ -7,6 +7,7 @@ title: "[Feedback] "
 **This report is public.** Use made-up examples, including in the title.
 Leave out names, email addresses, passwords, private Rule text and links.
 If the problem is sensitive or involves a security flaw, don't post it here.
+Read the [security and privacy guidance](https://git.medlab.host/CommunityRule/community-rule/src/branch/main/SECURITY.md) first.
 
 Describe one idea. If a feature broke, use “Something isn't working” instead.
 

@@ -658,6 +658,111 @@ describe.skipIf(databaseUrl === "")("The upload cleanup on Postgres", () => {
     });
   });
 
+  describe("a Rule is saved with a file in an agreement that was deleted", () => {
+    const withFile = (id: string) => ({
+      sections: [
+        {
+          categoryName: "Membership",
+          entries: [
+            {
+              title: "Open Access",
+              body: "",
+              blocks: [{ label: "Form", body: "form.pdf", fileUrl: urlOf(id) }],
+            },
+          ],
+        },
+      ],
+    });
+    const named = () =>
+      prisma.publishedRule.findMany({ where: { title: `Finished ${mark}` } });
+
+    async function deletedFile(browser: Browser) {
+      const id = await logo(browser);
+      await prisma.upload.delete({ where: { id } });
+      return id;
+    }
+
+    function send(browser: Browser, id: string, over: object = {}) {
+      jar = browser;
+      return FINISH(
+        request("POST", "/api/rules", {
+          title: `Finished ${mark}`,
+          summary: null,
+          document: withFile(id),
+          ...over,
+        }),
+        undefined,
+      );
+    }
+
+    async function expectRefused(response: Response, id: string) {
+      expect(response.status).toBe(422);
+      expect(await response.json()).toMatchObject({
+        error: { code: "file_missing" },
+        details: { missingFiles: [urlOf(id)] },
+      });
+    }
+
+    beforeEach(async () => {
+      await openLink(account, await askForLink(account, await logo(account)));
+    });
+
+    it("saves no Rule, and keeps the account's draft", async () => {
+      const before = await draftOf();
+      for (const browser of [guest, account]) {
+        const gone = await deletedFile(browser);
+        await expectRefused(await send(browser, gone), gone);
+      }
+      expect(await named()).toEqual([]);
+      expect(await draftOf()).toEqual(before);
+    });
+
+    it("finishes once the file was added again", async () => {
+      const finishId = newFinishId();
+      const gone = await deletedFile(guest);
+      await expectRefused(
+        await send(guest, gone, { finishId, finishPressedAt: 1 }),
+        gone,
+      );
+      const added = await logo(guest);
+      const response = await send(guest, added, {
+        finishId,
+        finishPressedAt: 2,
+      });
+      expect(response.status).toBe(200);
+      const [rule, ...others] = await named();
+      expect(others).toEqual([]);
+      expect(rule.document).toEqual(withFile(added));
+    });
+
+    it("leaves a finished Rule as it was", async () => {
+      const kept = await ruleWith(
+        { sections: [] },
+        { userId: await accountId() },
+      );
+      const gone = await deletedFile(account);
+      const response = await SAVE_RULE(
+        request("PATCH", `/api/rules/${kept.id}`, {
+          title: `Edited ${mark}`,
+          summary: null,
+          document: withFile(gone),
+        }),
+        params(kept.id),
+      );
+      await expectRefused(response, gone);
+      expect(
+        await prisma.publishedRule.findUniqueOrThrow({
+          where: { id: kept.id },
+        }),
+      ).toEqual(kept);
+    });
+
+    it("keeps a file that is there but belongs to somebody else", async () => {
+      const others = await logo(guest);
+      expect((await send(account, others)).status).toBe(200);
+    });
+  });
+
   describe("a Rule or an account is deleted", () => {
     const rowOf = (id: string) => prisma.upload.findUnique({ where: { id } });
     const free = { userId: null, draftId: null, ruleId: null };

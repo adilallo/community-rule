@@ -22,6 +22,7 @@ import {
   writeLastPublishedRule,
   type GuestCompletedBanner,
 } from "../../../../lib/create/lastPublishedRule";
+import { missingFilesMessage } from "../../../../lib/create/missingFilesMessage";
 import { publishedRuleVersion } from "../../../../lib/create/publishedRuleVersion";
 import {
   isEarlierEditDraft,
@@ -66,19 +67,33 @@ function clearFinishedAnswersFromBrowser(finished: string[]): boolean {
   return true;
 }
 
-type SaveRefusal = { error: string; status?: number; retryAfterMs?: number };
+type SaveRefusal = {
+  error: string;
+  status?: number;
+  retryAfterMs?: number;
+  missingFiles?: string[];
+};
 
 /** No answer, or a gateway's: the save may still have gone through. */
 function saveOutcomeUnknown({ status }: SaveRefusal): boolean {
   return !status || status === 502 || status === 504;
 }
 
-function saveRefusalCopy(refusal: SaveRefusal): {
+function saveRefusalCopy(
+  refusal: SaveRefusal,
+  ruleDocument: Record<string, unknown>,
+): {
   title: string;
   message: string;
 } {
   const copy = messages.create.reviewAndComplete.publish;
-  const { status, retryAfterMs, error } = refusal;
+  const { status, retryAfterMs, error, missingFiles } = refusal;
+  if (missingFiles) {
+    return {
+      title: copy.publishBannerTitle,
+      message: missingFilesMessage(ruleDocument, missingFiles),
+    };
+  }
   if (status === 429) {
     return {
       title: copy.notSavedTitle,
@@ -632,7 +647,7 @@ export function useCreateFlowFinalize({
             });
             return;
           }
-          const copy = saveRefusalCopy(updateResult);
+          const copy = saveRefusalCopy(updateResult, ruleDocument);
           showBanner(copy.title, copy.message);
           return;
         }
@@ -743,7 +758,7 @@ export function useCreateFlowFinalize({
           },
         });
       }
-      const copy = saveRefusalCopy(publishResult);
+      const copy = saveRefusalCopy(publishResult, ruleDocument);
       showBanner(copy.title, copy.message);
     },
     [
