@@ -189,12 +189,4 @@ describe("LearnPage", () => {
     );
     expect(sources.length).toBe(mockPosts.length);
   });
-
-  it("loads only the Food Not Bombs drawing with the page", () => {
-    render(<LearnPage />);
-    const drawings = document.querySelectorAll('img[src^="/assets/case-study/"]');
-    expect(
-      [...drawings].map((drawing) => drawing.getAttribute("loading")),
-    ).toEqual(["lazy", "eager", "lazy"]);
-  });
 });

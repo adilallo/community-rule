@@ -12,10 +12,5 @@ export interface CaseStudyProps {
   imageAlt?: string;
   /** Overrides built-in artwork with custom slot content when provided. */
   visual?: ReactNode;
-  /**
-   * Load the built-in artwork with the page instead of once it comes near. For
-   * the tile that is the largest thing on a phone's first screen.
-   */
-  isLoadedAtOnce?: boolean;
   className?: string;
 }
