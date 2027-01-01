@@ -83,7 +83,8 @@ shared database.** Use the pre-release command to give them a fresh one.
 - `uploadCleanupDatabase` checks that the daily cleanup keeps a logo or a
   guest Rule that is saved or claimed while it runs. It also bundles
   `scripts/prune-sessions.ts` and runs it with a temporary upload folder,
-  without one, and with a file that cannot be deleted.
+  without one, with a file that cannot be deleted, and paused. It compares
+  what `--list` prints with what the next run deletes.
   It deletes a Rule and an account with such a file, and runs
   `scripts/list-files-without-record.ts`.
   It needs a loopback host, an explicit port and a matching database name.

@@ -60,6 +60,23 @@ export async function deleteInvitesOfDeletedRule(
   await tx.ruleStakeholder.deleteMany({ where });
 }
 
+const hasOldCode = (before: Date) => ({
+  rule: { deletingSince: { lt: before } },
+  inviteTokenHash: { not: null },
+});
+
+/** How many codes {@link forgetOldInviteCodes} would delete. */
+export async function countOldInviteCodes(
+  db: Pick<Prisma.TransactionClient, "deletedRuleInvite" | "ruleStakeholder">,
+  now: Date,
+): Promise<number> {
+  const before = oldestKept(now);
+  const kept = await db.deletedRuleInvite.count({
+    where: { deletedAt: { lt: before } },
+  });
+  return kept + (await db.ruleStakeholder.count({ where: hasOldCode(before) }));
+}
+
 /**
  * For the daily job. Whoever still waits for their PDF stays on the list and
  * loses only the code. Gives how many codes went.
@@ -85,11 +102,7 @@ export async function forgetOldInviteCodes(
   for (const { id } of rules) {
     const cleared = await changeInvitations(db, id, (tx) =>
       tx.ruleStakeholder.updateMany({
-        where: {
-          ruleId: id,
-          rule: { deletingSince: { lt: before } },
-          inviteTokenHash: { not: null },
-        },
+        where: { ruleId: id, ...hasOldCode(before) },
         data: { inviteTokenHash: null },
       }),
     );
