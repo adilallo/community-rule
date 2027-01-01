@@ -6,8 +6,8 @@ import {
   templateBodyToReviewData,
   templateCategoryToGroupKey,
   templateReviewDataForSlug,
-  templateSummaryFromBody,
 } from "../../lib/create/templateReviewMapping";
+import { templateSummaryFromBody } from "../../lib/templates/templateSummary";
 import templateChipsFile from "../../data/templates/templateChips.json";
 import templateReviewMessages from "../../messages/en/create/templateReview.json";
 

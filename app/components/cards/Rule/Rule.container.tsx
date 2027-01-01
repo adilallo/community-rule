@@ -36,6 +36,7 @@ const RuleContainer = memo<RuleProps>(
     className = "",
     onClick,
     href,
+    prefetchOnReach = false,
     ariaLabel: ariaLabelProp,
     expanded = false,
     size: sizeProp,
@@ -116,6 +117,7 @@ const RuleContainer = memo<RuleProps>(
         backgroundColor={backgroundColor}
         className={className}
         href={href}
+        prefetchOnReach={prefetchOnReach}
         onClick={isInteractive && !hasBottomLinks ? handleClick : undefined}
         onKeyDown={
           isInteractive && !hasBottomLinks && !href ? handleKeyDown : undefined

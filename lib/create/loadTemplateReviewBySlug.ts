@@ -1,4 +1,4 @@
-import messages from "../../messages/en/index";
+import templateReview from "../../messages/en/create/templateReview.json";
 import {
   fetchTemplateBySlug,
   type RuleTemplateDto,
@@ -28,7 +28,7 @@ export type LoadTemplateReviewResult =
 export async function loadTemplateReviewBySlug(
   slug: string,
 ): Promise<LoadTemplateReviewResult> {
-  const errors = messages.create.templateReview.errors;
+  const errors = templateReview.errors;
   const result = await fetchTemplateBySlug(slug);
   if (result === null) {
     return { ok: false, message: errors.notFound };

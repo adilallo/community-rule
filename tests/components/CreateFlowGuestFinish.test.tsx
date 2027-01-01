@@ -8,11 +8,8 @@ import {
   CREATE_FLOW_SYNC_DRAFT_QUERY,
   CREATE_FLOW_SYNC_DRAFT_VALUE,
 } from "../../app/(app)/create/utils/createFlowPaths";
-import {
-  fetchAuthSession,
-  publishRule,
-  requestMagicLink,
-} from "../../lib/create/api";
+import { fetchAuthSession, publishRule } from "../../lib/create/api";
+import { requestMagicLink } from "../../lib/create/loginRequests";
 import { CREATE_FLOW_PENDING_KEEP_RULE_LOGIN_KEY } from "../../lib/create/pendingKeepRuleLogin";
 import type { CreateFlowState } from "../../app/(app)/create/types";
 import {
@@ -39,6 +36,11 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(),
 }));
 
+vi.mock("../../lib/create/loginRequests", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  requestMagicLink: vi.fn(async () => ({ ok: true })),
+}));
+
 vi.mock("../../lib/create/api", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../../lib/create/api")>();
   return {
@@ -49,7 +51,6 @@ vi.mock("../../lib/create/api", async (importOriginal) => {
       id: "guest-rule-1",
       title: "Oak Park Commons",
     })),
-    requestMagicLink: vi.fn(async () => ({ ok: true as const })),
   };
 });
 
