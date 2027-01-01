@@ -34,7 +34,13 @@ const APPROVED: Record<string, string[]> = {
   "requirements-for-some-roles": [
     "Until we list our own, the only such roles are medical care beyond basic first aid and any role the law limits to adults, and members under eighteen do not take them.",
   ],
-  "ending-a-membership": ["Nobody there is locked out or has utilities cut."],
+  "ending-a-membership": [
+    "Nobody there is locked out or has utilities cut.",
+    "This does not apply to anyone who holds an account, a member share or a token with us.",
+  ],
+  "leave-and-return": [
+    "This does not apply to anyone who holds an account, a member share or a token with us.",
+  ],
   "paid-staff": [
     "Some member-run groups hire a coordinator or a few workers so the work does not rest on volunteers alone.",
   ],

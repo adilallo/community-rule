@@ -31,6 +31,7 @@ const EARLIER: [group: Group, id: string, field: string, words: Words][] = [
     earlier.beforeRecallShare,
     earlier.beforeRecallSteps,
     earlier.beforeLargeGroups,
+    earlier.beforeEightAgreements,
   ]
     .flatMap((library) => Object.entries(library))
     .flatMap(([group, cards]) =>
