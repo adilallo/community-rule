@@ -112,6 +112,7 @@ function MethodCardEditorContainer({
   onClose,
   onSave,
   onDeselect,
+  against,
   reason = "",
   alternative,
 }: MethodCardEditorProps) {
@@ -317,6 +318,7 @@ function MethodCardEditorContainer({
             ? "changed"
             : null
       }
+      against={against}
       reason={reason}
       alternative={alternative}
       bodyRef={bodyRef}

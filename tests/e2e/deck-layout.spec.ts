@@ -260,7 +260,7 @@ for (const { size, ...viewport } of [
 const ANSWERS = {
   selectedOrganizationTypeIds: ["mutualAid"],
   selectedMaturityIds: ["growthStage"],
-  selectedCommunitySizeIds: ["thirteenToOneHundred"],
+  selectedCommunitySizeIds: ["sixteenToFifty"],
 };
 
 for (const viewport of [
@@ -1552,7 +1552,7 @@ const LOADING_DRAFTS = [
       title: "Tern Street Tool Library",
       selectedOrganizationTypeIds: ["workersCoop"],
       selectedScaleIds: ["regional"],
-      selectedCommunitySizeIds: ["thirteenToOneHundred"],
+      selectedCommunitySizeIds: ["sixteenToFifty"],
       selectedMaturityIds: ["established"],
     },
   },

@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { CreateFlowState } from "../../app/(app)/create/types";
 import { buildFacetQueryString } from "../../lib/create/buildFacetQueryString";
-import { deckData, recommendDeck } from "../../lib/create/deckRecommend";
+import { deckData } from "../../lib/create/deckData";
+import { recommendDeck } from "../../lib/create/deckRecommend";
 import {
   DECK_IDS,
   KINDS,
@@ -25,10 +26,12 @@ function answersAfterReload(state: CreateFlowState) {
   return groupAnswersFromCreateFlowState(saveAndReload(state));
 }
 
-function recommendations(state: CreateFlowState): string[][] {
+function recommendations(state: CreateFlowState) {
   const answers = groupAnswersFromCreateFlowState(state);
   return DECK_IDS.map((deck) =>
-    recommendDeck(deckData(deck), answers).shown.map((card) => card.id),
+    recommendDeck(deckData(deck), answers).shown.map(
+      ({ id, alternative }) => [id, alternative],
+    ),
   );
 }
 
@@ -38,7 +41,7 @@ const answered: CreateFlowState = {
   communityLocation: "Boulder, Colorado",
   selectedOrganizationTypeIds: ["mutualAid", "nonprofit"],
   selectedScaleIds: ["local"],
-  selectedCommunitySizeIds: ["sixToTwelve"],
+  selectedCommunitySizeIds: ["sixToFifteen"],
   selectedMaturityIds: ["earlyStage"],
   setupTraits: setupTraitsFromTickedIds([]),
 };
@@ -87,7 +90,7 @@ describe("community answers after a save and reload", () => {
   it.each<[string, Partial<CreateFlowState>]>([
     ["kind", { selectedOrganizationTypeIds: ["workersCoop"] }],
     ["scale", { selectedScaleIds: ["global"] }],
-    ["size", { selectedCommunitySizeIds: ["oneHundredToOneHundredK"] }],
+    ["size", { selectedCommunitySizeIds: ["overFiveHundred"] }],
     ["maturity", { selectedMaturityIds: ["established"] }],
     ["setup answer", { setupTraits: setupTraitsFromTickedIds(["risky"]) }],
   ])("recommends other cards after the %s changes", (_answer, change) => {

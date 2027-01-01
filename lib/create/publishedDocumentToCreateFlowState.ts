@@ -256,11 +256,12 @@ function openPublishedRule(
     );
   }
   if (Array.isArray(ms.membership) && ms.membership.length > 0) {
-    out.selectedMembershipMethodIds = ms.membership.map((x) => x.id);
+    const membershipIds = ms.membership.map((x) => x.id);
+    out.selectedMembershipMethodIds = membershipIds;
     out.membershipMethodDetailsById = Object.fromEntries(
       ms.membership.map((x) => [
         x.id,
-        withLibraryMembershipSentences(x.id, x.sections, doc),
+        withLibraryMembershipSentences(x.id, x.sections, doc, membershipIds),
       ]),
     );
   }

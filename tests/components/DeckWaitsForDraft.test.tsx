@@ -35,7 +35,7 @@ const DRAFT: CreateFlowState = {
   currentStep: "communication-methods",
   selectedOrganizationTypeIds: ["workersCoop"],
   selectedScaleIds: ["regional"],
-  selectedCommunitySizeIds: ["thirteenToOneHundred"],
+  selectedCommunitySizeIds: ["sixteenToFifty"],
   selectedMaturityIds: ["established"],
 };
 const LOADING = messages.create.customRule.recommendations.loading;

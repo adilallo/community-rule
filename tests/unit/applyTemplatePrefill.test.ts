@@ -369,13 +369,13 @@ describe("buildAppliedTemplateCreateFlowState", () => {
         title: "Neighborhood",
         selectedOrganizationTypeIds: ["housing"],
         selectedMaturityIds: ["forming"],
-        selectedCommunitySizeIds: ["thirteenToOneHundred"],
+        selectedCommunitySizeIds: ["sixteenToFifty"],
         setupTraits: { employer: true },
       },
     });
     expect(seeded.selectedOrganizationTypeIds).toEqual(["housing"]);
     expect(seeded.selectedMaturityIds).toEqual(["forming"]);
-    expect(seeded.selectedCommunitySizeIds).toEqual(["thirteenToOneHundred"]);
+    expect(seeded.selectedCommunitySizeIds).toEqual(["sixteenToFifty"]);
     expect(seeded.setupTraits).toEqual({ employer: true });
   });
 
@@ -392,6 +392,15 @@ describe("buildAppliedTemplateCreateFlowState", () => {
         identity: communityAnswersFromState(answers),
       }),
     ).toMatchObject(answers);
+  });
+
+  it("starts as a business or a nonprofit when an edited Rule held both", () => {
+    expect(
+      communityAnswersFromState({
+        editingPublishedRuleId: "rule-1",
+        selectedOrganizationTypeIds: ["nonprofit", "forProfit"],
+      }).selectedOrganizationTypeIds,
+    ).toEqual(["nonprofit"]);
   });
 });
 

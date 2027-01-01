@@ -21,6 +21,8 @@ export interface CreateModalBodyViewProps extends CreateModalBodyProps {
   hasMore: boolean;
   /** True while the body is taller than its visible area. */
   scrolls: boolean;
+  /** True while the title is so tall that it scrolls with the content. */
+  titleScrolls: boolean;
   /** Placed at the very end of the body, to see whether it is in view. */
   endRef: RefCallback<HTMLDivElement>;
 }

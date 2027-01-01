@@ -68,6 +68,10 @@ RUN ./node_modules/.bin/esbuild scripts/match-places.ts \
   --bundle --platform=node --format=cjs \
   --outfile=match-places.bundle.cjs \
   --external:@prisma/client
+RUN ./node_modules/.bin/esbuild scripts/import-old-rules.ts \
+  --bundle --platform=node --format=cjs \
+  --outfile=import-old-rules.bundle.cjs \
+  --external:@prisma/client
 
 FROM base AS runner
 # openssl: Prisma engines. gosu: privilege drop in start.sh after chown.
@@ -96,6 +100,7 @@ COPY --from=builder --chown=node:node /app/follow-up-mail.bundle.cjs ./follow-up
 COPY --from=builder --chown=node:node /app/team-rule.bundle.cjs ./team-rule.bundle.cjs
 COPY --from=builder --chown=node:node /app/load-places.bundle.cjs ./load-places.bundle.cjs
 COPY --from=builder --chown=node:node /app/match-places.bundle.cjs ./match-places.bundle.cjs
+COPY --from=builder --chown=node:node /app/import-old-rules.bundle.cjs ./import-old-rules.bundle.cjs
 # Facet/template seed JSON — NOT under /app/data (localstorage mount overlays that).
 COPY --from=builder --chown=node:node /app/data ./seed-data
 ENV SEED_DATA_DIR=/app/seed-data

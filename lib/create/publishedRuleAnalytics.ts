@@ -1,6 +1,6 @@
 import type { CreateFlowState } from "../../app/(app)/create/types";
+import { resolveOrgChipId } from "./communityChipIds";
 import { KINDS, type Kind } from "./deckTypes";
-import { groupAnswersFromCreateFlowState } from "./groupAnswers";
 
 const LOCATION_MAX = 200;
 
@@ -21,8 +21,9 @@ export function publishedRuleAnalyticsFromState(state: CreateFlowState): {
   orgType?: Kind;
 } {
   const communityLocation = trimmedLocation(state.communityLocation);
-  const answers = groupAnswersFromCreateFlowState(state);
-  const orgType = answers.mainKind ?? answers.otherKinds?.[0];
+  const orgType = state.selectedOrganizationTypeIds
+    ?.map((id) => resolveOrgChipId(id))
+    .find(isKind);
   return {
     ...(communityLocation ? { communityLocation } : {}),
     ...(orgType ? { orgType } : {}),

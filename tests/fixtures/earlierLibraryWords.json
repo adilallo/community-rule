@@ -185,5 +185,35 @@
         "joiningProcess": "Two members run orientation once a month, or whenever three newcomers are waiting, for about an hour and a half. They read this Rule aloud and pause after each part for questions. For each rule they give the reason, what we tried before and what it cost, and they leave the gossip out. They show where our records live and how to reach the members who hold each role. Newcomers who cannot come get the same walkthrough one on one or on a call. When a newcomer asks a question this Rule cannot answer, the members running orientation bring it to the next meeting."
       }
     }
+  },
+  "beforeEightAgreements": {
+    "decisionApproaches": {
+      "elected-board-of-directors": {
+        "stepByStepInstructions": "Members elect directors at the general meeting for two-year terms, with half the seats up each year. Until we have more than seven members, every member sits on the board. Any active member can run for a seat. Each member has one vote for each open seat, and the candidates with the most votes win, unless our Rule names another way to elect. The board decides what our governing documents and this Rule give it, and everything else goes to the members. It meets at least every three months, shares its agenda where every member will see it a week ahead and puts its minutes in our records within two weeks. Any member can attend, except for parts about one person’s private matters."
+      },
+      "when-to-ask-the-group": {
+        "objectionsDeadlocks": "When you are unsure, or two parts of this Rule could apply, follow the stricter one. When our Rule gives a decision to a board, a role or the owners, that part comes first. A member who thinks a decision went too fast says so where every member will see it. The decision then moves up to the next step. If a concern about a posted plan is still open after a week, the whole group decides.\n\nAny member can spend up to $50. Up to $500 needs one other member’s written agreement. A group of one writes down each cost over $50 and why instead of asking a second member. The whole group decides anything over $500 that our budget does not already cover. If our Rule gives a board, a role or the owners the say over spending, they decide instead, here and wherever else this Rule sends a cost to the whole group.\n\nWhen there is no time to ask, any member acts to keep people safe and tells every member within 24 hours."
+      },
+      "annual-budget": {
+        "stepByStepInstructions": "Each year two members draft a budget showing expected income, a short list of spending lines, who holds each line and a reserve for hard times. The draft goes where every member will see it at least two weeks before the whole group decides on it. Each line holder spends within their line without asking again and keeps receipts. Spending more than $50 outside the budget needs one other member’s written agreement. The whole group decides anything over $500. In a group of more than a hundred, the board decides it, or two line holders together if we have no board, and they tell every member within a month. Anything over a tenth of the yearly budget still goes to the whole group. Every three months the line holders post what was spent against each line where every member will see it."
+      }
+    },
+    "membership": {
+      "ending-a-membership": {
+        "eligibility": "A membership can also end in the ways our governing documents set, such as when a job ends, a member works too few hours or a member share is paid back. A member who stops taking part can first go inactive, which pauses their vote until they ask to come back. They can also abstain or name a proxy, a member who votes for them. A member away longer than six months without taking leave gets a message asking how they are. If they do not reply within a month their membership ends. We remove a member only when they have done serious harm or repeatedly broken our commitments, our conflict process has run, and repair has failed or would not keep people safe. We never remove anyone for disagreeing, for raising concerns or for who they are. We want to stay open to new people, so removal is always the last step. Our conflict process can pause someone’s access at once, and a pause is not a finding."
+      },
+      "leave-and-return": {
+        "expectations": "A member on leave keeps their place, their level and their history, and returns with the rights they had. Nobody is pressed to explain a leave or to come back early. Leave can leave work uncovered, so a member with a role hands it over before they go. A member away longer than six months without taking leave gets a message asking how they are. If they do not reply within a month their membership ends. They can return by asking. This is not removal."
+      },
+      "owners-and-staff": {
+        "eligibility": "Our business has owners and staff. The owners, named in our records, have the final say on hiring, pay, the budget, legal action and ending someone’s work, even where another part of this Rule says the whole group. Staff are everyone else who works here. They are members with every right except the ones this part of our Rule keeps for owners. This gives owners power, so we also limit that power in writing. In a worker co-op, worker-owners are the owners and candidates for ownership are staff."
+      },
+      "common-bond": {
+        "joiningProcess": "A person who wants to join tells a member that they share our bond. We take their word for it and never ask for proof such as ID, a lease or a pay stub, unless the law requires it, as for a credit union account or income-limited housing. They then join the way our Rule says. A member who moves away or leaves the trade can stay a member for a year and then becomes a former member unless the members agree to widen the bond. The whole group decides on any change to the bond. We announce it where every member will see it at least fifteen days ahead."
+      },
+      "membership-by-token": {
+        "expectations": "No holder can cast more than one tenth of the votes on any decision, and wallets we can tie to one person count as one holder. Every member can see every holding, vote and payment from shared funds and can raise a concern through our conflict process. Decisions can be undone the way they were made. Members can leave at any time by giving up their tokens. A holder we remove under our conflict process loses their roles, their votes and their access to our spaces where our token terms allow. They can sell us their tokens."
+      }
+    }
   }
 }

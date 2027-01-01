@@ -135,8 +135,8 @@ describe("the line beside Confirm", () => {
     });
     await waitFor(() => expect(line()).toBeInTheDocument());
     await expectLine(
-      "No agreement yet for everyday decisions and 3 more.",
-      "No agreement yet for everyday decisions, emergencies, shared money or roles.",
+      "No agreement yet for emergencies and 2 more.",
+      "No agreement yet for emergencies, shared money or roles.",
     );
   });
 

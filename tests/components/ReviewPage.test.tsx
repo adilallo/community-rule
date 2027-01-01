@@ -38,7 +38,7 @@ function ReviewWithAnswers() {
     updateState({
       title: "Garden Club",
       selectedOrganizationTypeIds: ["mutualAid"],
-      selectedCommunitySizeIds: ["thirteenToOneHundred"],
+      selectedCommunitySizeIds: ["sixteenToFifty"],
       selectedMaturityIds: ["established"],
     });
   }, [updateState]);
@@ -117,7 +117,7 @@ describe("CommunityReviewScreen", () => {
     render(<ReviewWithAnswers />);
     for (const name of [
       "Change kind, Mutual aid",
-      "Change size, 13 to 100 members",
+      "Change size, 16 to 50 members",
       "Change stage, Established",
     ]) {
       expect(screen.getByRole("button", { name })).toBeInTheDocument();

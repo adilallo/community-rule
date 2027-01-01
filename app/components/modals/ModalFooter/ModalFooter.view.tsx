@@ -30,6 +30,7 @@ export function ModalFooterView({
   cancelButtonLoadingText,
   nextButtonForm,
   nextButtonAutoFocus = false,
+  nextButtonDescribedBy,
   danger = false,
   error,
   errorPlace = "above",
@@ -49,7 +50,9 @@ export function ModalFooterView({
   const oneButton = changed !== undefined;
   const hasErrorLine = error !== undefined;
   const errorBeside = hasErrorLine && errorPlace === "beside";
-  const mainButtonDescribedBy = error ? errorId : undefined;
+  const mainButtonDescribedBy =
+    [error && errorId, nextButtonDescribedBy].filter(Boolean).join(" ") ||
+    undefined;
 
   return (
     <div

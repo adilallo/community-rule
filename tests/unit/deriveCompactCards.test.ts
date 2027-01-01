@@ -13,7 +13,7 @@ describe("deriveCompactCards", () => {
     const result = deriveCompactCards(
       "decisionApproaches",
       {
-        size: "thirteenToOneHundred",
+        size: "sixteenToFifty",
         mainKind: "workersCoop",
         scale: ["local"],
         stage: "established",
@@ -23,7 +23,7 @@ describe("deriveCompactCards", () => {
     );
     expect(result.compactCardIds).toEqual([
       "when-to-ask-the-group",
-      "modified-consensus",
+      "general-meeting",
       "emergency-decisions",
       "on-site-lead",
       "how-we-are-covered",
@@ -36,7 +36,7 @@ describe("deriveCompactCards", () => {
     const result = deriveCompactCards(
       "decisionApproaches",
       {
-        size: "thirteenToOneHundred",
+        size: "sixteenToFifty",
         mainKind: "workersCoop",
         scale: ["local"],
         stage: "established",
@@ -46,7 +46,7 @@ describe("deriveCompactCards", () => {
     );
     expect(result.compactCardIds).toEqual([
       "when-to-ask-the-group",
-      "modified-consensus",
+      "general-meeting",
       "changing-this-rule",
       "emergency-decisions",
       "on-site-lead",
@@ -58,5 +58,20 @@ describe("deriveCompactCards", () => {
       "spending-limits",
       "pay-and-hiring",
     ]);
+  });
+
+  it("gives each agreement its pick and the reasons against the others", () => {
+    const { recommendedById, recommendedIds, against } = deriveCompactCards(
+      "decisionApproaches",
+      { size: "sixteenToFifty", mainKind: "mutualAid", scale: ["local"] },
+      7,
+    );
+    expect(recommendedById.get("modified-consensus")?.alternative).toBe(
+      "general-meeting",
+    );
+    expect(against["hierarchical-decision-making"]).toBe("kind");
+    expect(
+      [...recommendedIds].filter((id) => against[id] !== undefined),
+    ).toEqual([]);
   });
 });

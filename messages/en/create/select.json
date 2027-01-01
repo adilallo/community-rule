@@ -10,9 +10,11 @@
   "communitySizes": [
     { "label": "1 member" },
     { "label": "2 to 5" },
-    { "label": "6 to 12" },
-    { "label": "13 to 100" },
-    { "label": "More than 100" }
+    { "label": "6 to 15" },
+    { "label": "16 to 50" },
+    { "label": "51 to 100" },
+    { "label": "101 to 500" },
+    { "label": "More than 500" }
   ],
   "organizationTypes": [
     { "label": "Non-profit" },
