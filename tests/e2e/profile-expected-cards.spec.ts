@@ -102,6 +102,7 @@ const top = async (page: Page, what: string, nth = 0) =>
 
 const HEIGHT = 900;
 const BELONG_TO = "#profile-belong-to-heading";
+const CARD = '[role="article"]';
 
 /** `also` are more shapes and what comes in their place. */
 const ACCOUNTS: Record<
@@ -128,6 +129,7 @@ const ACCOUNTS: Record<
   "three Rules": {
     shapes: OTHER_SHAPES + 3,
     cards: 3,
+    also: [[3, CARD, 1]],
     add: () => Promise.all([1, 2, 3].map(() => addRule(account.id))),
   },
   "only two Rules of others": {
@@ -136,7 +138,7 @@ const ACCOUNTS: Record<
     cards: 2,
     also: [
       [3, BELONG_TO],
-      [4, "article"],
+      [4, CARD],
     ],
     add: () =>
       Promise.all([1, 2].map(async () => addReader((await addRule(null)).id))),
@@ -146,7 +148,7 @@ const ACCOUNTS: Record<
     cards: 2,
     also: [
       [3, BELONG_TO],
-      [4, "article", 1],
+      [4, CARD, 1],
     ],
     add: async () => {
       await addReader((await addRule(account.id)).id);
