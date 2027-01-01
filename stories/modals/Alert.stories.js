@@ -146,6 +146,24 @@ export const BannerNeutral = {
     </div>
   ),
 };
+/** A message that comes with the page: not announced, and its button is a link. */
+export const BannerNeutralLink = {
+  args: {
+    title: "Oak Street Community Garden",
+    description:
+      "Your Rule is saved only in this browser. We delete it thirty days after you finish unless you log in.",
+    status: "neutral",
+    quiet: true,
+    hasLeadingIcon: false,
+    actionLabel: "Open your Rule",
+    actionHref: "/create/completed",
+  },
+  render: (args) => (
+    <div className="bg-[var(--color-surface-invert-primary)] p-8">
+      <Alert {...args} />
+    </div>
+  ),
+};
 export const TitleOnly = {
   args: {
     title: "Short alert banner message goes here",
