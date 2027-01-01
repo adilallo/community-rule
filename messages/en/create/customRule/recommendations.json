@@ -22,13 +22,13 @@
     "everyRuleHas": "Every Rule has"
   },
   "why": {
-    "plain": "Recommended",
-    "fit": "Recommended. Fits {group}",
-    "opened": "Suggested because you said {answer}",
-    "added": "Added because you said {answer}"
+    "plain": "Recommended.",
+    "fit": "Recommended. Fits {group}.",
+    "opened": "Suggested because you said {answer}.",
+    "added": "Added because you said {answer}."
   },
   "whyNot": {
-    "line": "Not recommended for your group. {reason}",
+    "line": "Not recommended for your group.",
     "reasons": {
       "do-ocracy": {
         "kind": "It lets anyone act alone, and this kind of group answers to members, donors or owners for what it does."
@@ -206,12 +206,12 @@
   },
   "setupHelp": "Choose any that are true. Each one can add or change a suggested agreement. We keep your answers with your draft and never publish them.",
   "alternativeReason": {
-    "earlyStage": "Suggested because you said your community is at an early stage",
-    "growthStage": "Suggested because you said your community is growing",
-    "established": "Suggested because you said your community is established",
-    "nationalOrGlobal": "Suggested because you said your community works across a country or the world",
-    "localOnly": "Suggested because you said your community is local",
-    "risky": "Suggested because you said your work carries physical risk, or needs a license, permit or inspection"
+    "earlyStage": "Suggested because you said your community is at an early stage.",
+    "growthStage": "Suggested because you said your community is growing.",
+    "established": "Suggested because you said your community is established.",
+    "nationalOrGlobal": "Suggested because you said your community works across a country or the world.",
+    "localOnly": "Suggested because you said your community is local.",
+    "risky": "Suggested because you said your work carries physical risk, or needs a license, permit or inspection."
   },
   "group": {
     "kindAndSize": "{kind} of {size}",

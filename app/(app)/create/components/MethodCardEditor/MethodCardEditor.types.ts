@@ -24,7 +24,9 @@ export interface MethodCardEditorProps {
   onClose: () => void | Promise<void>;
   onSave: () => void;
   onDeselect: () => void;
-  /** Why the deck recommends this card. */
+  /** Says that the card does not suit the group. `reason` then says why. */
+  against?: string;
+  /** Why the deck recommends this card, or why not. */
   reason?: string;
   alternative?: {
     label: string;

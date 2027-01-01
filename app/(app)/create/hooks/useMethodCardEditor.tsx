@@ -9,6 +9,7 @@ import {
 } from "react";
 import { useMessages } from "../../../contexts/MessagesContext";
 import { useBeforeUnloadGuard } from "../../../hooks/useBeforeUnloadGuard";
+import { announce } from "../../../../lib/announce";
 import { clampCreateFlowField } from "../../../../lib/create/createFlowFieldLimits";
 import {
   CUSTOM_RULE_FACET_BY_GROUP,
@@ -50,8 +51,10 @@ type Session = {
   draftSaved: boolean;
 };
 
-export type MethodCardAdvice = {
-  reason?: string;
+export type MethodCardAdvice = Pick<
+  MethodCardEditorProps,
+  "against" | "reason"
+> & {
   alternative?: { cardId: string; label: string; name: string; reason: string };
 };
 
@@ -232,6 +235,7 @@ export function useMethodCardEditor(
     clearOpenCard();
     forgetKeptCopy(ruleId, current.copy);
     show(null);
+    if (!inRule) announce(words.added);
   };
 
   const deselect = () => {
@@ -280,7 +284,8 @@ export function useMethodCardEditor(
     nextCardIdRef.current = null;
   };
 
-  const { reason, alternative } = (cardId && adviceFor?.(cardId)) || {};
+  const { against, reason, alternative } =
+    (cardId && adviceFor?.(cardId)) || {};
 
   return {
     isOpen: session !== null,
@@ -323,6 +328,7 @@ export function useMethodCardEditor(
             onClose={requestClose}
             onSave={save}
             onDeselect={deselect}
+            against={against}
             reason={reason}
             alternative={
               alternative && {

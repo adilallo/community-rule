@@ -150,9 +150,7 @@ export function useMethodCardDeckOrdering(
       const card = recommendedById.get(cardId);
       if (!card) {
         const side = against[cardId];
-        return side
-          ? { reason: formatReasonAgainstLine(cardId, side, copy) }
-          : {};
+        return (side && formatReasonAgainstLine(cardId, side, copy)) || {};
       }
       const other = card.alternative
         ? methodById.get(card.alternative)

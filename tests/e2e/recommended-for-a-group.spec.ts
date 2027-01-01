@@ -104,13 +104,42 @@ for (const viewport of [
       await page
         .locator('[data-card-id="hierarchical-decision-making"]')
         .click();
+      const dialog = page.getByRole("dialog");
+      const words =
+        "Not recommended for your group. It is written for a business run by its owners.";
+      const line = dialog.locator("p").filter({ hasText: words });
+      await expect(line).toBeVisible();
+      await expect(line.getByText("Not recommended for your group.")).toHaveCSS(
+        "color",
+        "rgb(255, 255, 255)",
+      );
+      const [gray, size, weight, over, under] = await line.evaluate((p) => {
+        const { top, bottom } = p.getBoundingClientRect();
+        const row = p
+          .closest("[role=dialog]")!
+          .querySelector('[id^="card-part-"]')!;
+        return [
+          getComputedStyle(p).color,
+          getComputedStyle(p).fontSize,
+          getComputedStyle(p).fontWeight,
+          top - p.previousElementSibling!.getBoundingClientRect().bottom,
+          row.getBoundingClientRect().top - bottom,
+        ];
+      });
+      expect(gray).not.toBe("rgb(255, 255, 255)");
+      expect([size, weight]).toEqual(["12px", "400"]);
+      expect(over).toBeCloseTo(12, 0);
+      expect(under).toBeCloseTo(24, 0);
+
+      const add = dialog.getByRole("button", { name: "Add to Rule" });
+      await expect(add).toHaveAccessibleDescription(words);
+      await add.click();
+      await expect(dialog).toHaveCount(0);
+      const spoken = page.locator('[aria-live="polite"] p');
+      await expect(spoken).toHaveText(["Added to your Rule"]);
       await expect(
-        page
-          .getByRole("dialog")
-          .getByText(
-            "Not recommended for your group. It is written for a business run by its owners.",
-          ),
-      ).toBeVisible();
+        page.locator('[data-card-id="hierarchical-decision-making"]'),
+      ).toBeFocused();
     });
   });
 }

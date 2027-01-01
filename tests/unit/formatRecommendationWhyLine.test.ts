@@ -33,13 +33,13 @@ describe("formatRecommendationWhyLine", () => {
     const line = (matched: MatchedFacet[]) =>
       formatRecommendationWhyLine({ kind: "fit", matched }, coop, copy);
     expect(line(["kind", "size"])).toBe(
-      "Recommended. Fits a worker co-op of 16 to 50 people",
+      "Recommended. Fits a worker co-op of 16 to 50 people.",
     );
-    expect(line(["kind"])).toBe("Recommended. Fits a worker co-op");
+    expect(line(["kind"])).toBe("Recommended. Fits a worker co-op.");
     expect(line(["size"])).toBe(
-      "Recommended. Fits a community of 16 to 50 people",
+      "Recommended. Fits a community of 16 to 50 people.",
     );
-    expect(line([])).toBe("Recommended");
+    expect(line([])).toBe("Recommended.");
   });
 
   it("names another kind that added the point", () => {
@@ -49,7 +49,7 @@ describe("formatRecommendationWhyLine", () => {
         coop,
         copy,
       ),
-    ).toBe("Recommended. Fits a credit union or consumer co-op");
+    ).toBe("Recommended. Fits a credit union or consumer co-op.");
   });
 
   it("has words for every kind but Other, and for every size", () => {
@@ -66,7 +66,7 @@ describe("formatRecommendationWhyLine", () => {
         coop,
         copy,
       ),
-    ).toBe("Suggested because you said you pay some people to do your work");
+    ).toBe("Suggested because you said you pay some people to do your work.");
     expect(
       formatRecommendationWhyLine(
         { kind: "opened", answer: "nationalOrGlobal" },
@@ -74,7 +74,7 @@ describe("formatRecommendationWhyLine", () => {
         copy,
       ),
     ).toBe(
-      "Suggested because you said your community works across a country or the world",
+      "Suggested because you said your community works across a country or the world.",
     );
   });
 
@@ -85,22 +85,39 @@ describe("formatRecommendationWhyLine", () => {
         emptyAnswers,
         copy,
       ),
-    ).toBe("Added because you said you pay some people to do your work");
+    ).toBe("Added because you said you pay some people to do your work.");
   });
 
   it("reads the alternative reason line from messages", () => {
     expect(formatAlternativeReasonLine("earlyStage", copy)).toBe(
-      "Suggested because you said your community is at an early stage",
+      "Suggested because you said your community is at an early stage.",
     );
     expect(formatAlternativeReasonLine(undefined, copy)).toBe("");
+  });
+
+  it("ends every line with one full stop", () => {
+    const { why, whyNot, alternativeReason, answerYouSaid, group } = copy;
+    const lines = [
+      ...Object.values(why),
+      ...Object.values(alternativeReason),
+      whyNot.line,
+      ...Object.values(whyNot.reasons).flatMap((sides) => Object.values(sides)),
+    ];
+    for (const line of lines) expect(line).toMatch(/[^.]\.$/);
+    const wordsInside = [answerYouSaid, group.kind, group.size];
+    for (const words of wordsInside.flatMap((all) => Object.values(all)))
+      expect(words).not.toMatch(/\.$/);
   });
 
   it("says why an agreement does not suit the group", () => {
     expect(
       formatReasonAgainstLine("hierarchical-decision-making", "kind", copy),
-    ).toBe(
-      "Not recommended for your group. It is written for a business run by its owners.",
-    );
-    expect(formatReasonAgainstLine("shared-money", "kind", copy)).toBe("");
+    ).toEqual({
+      against: "Not recommended for your group.",
+      reason: "It is written for a business run by its owners.",
+    });
+    expect(
+      formatReasonAgainstLine("shared-money", "kind", copy),
+    ).toBeUndefined();
   });
 });

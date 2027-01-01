@@ -137,6 +137,33 @@ describe("ModalFooter", () => {
     ).not.toHaveAccessibleDescription();
   });
 
+  it("ties given words to the main button, after an error", () => {
+    const footer = (error: string | null) => (
+      <>
+        <p id="why">It is for another kind of group.</p>
+        <ModalFooter
+          showCancelButton
+          showNextButton
+          nextButtonText="Add to Rule"
+          nextButtonDescribedBy="why"
+          error={error}
+        />
+      </>
+    );
+    const { rerender } = renderWithProviders(footer(null));
+    const button = screen.getByRole("button", { name: "Add to Rule" });
+    expect(button).toHaveAccessibleDescription(
+      "It is for another kind of group.",
+    );
+    rerender(footer("It was not added."));
+    expect(button).toHaveAccessibleDescription(
+      "It was not added. It is for another kind of group.",
+    );
+    expect(
+      screen.getByRole("button", { name: "Cancel" }),
+    ).not.toHaveAccessibleDescription();
+  });
+
   it("gives focus back to the main button only when it was dropped", () => {
     const footer = (error: string | null) => (
       <>

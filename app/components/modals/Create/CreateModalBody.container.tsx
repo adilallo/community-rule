@@ -14,7 +14,7 @@ import { useMoreBelow } from "./useMoreBelow";
 import type { CreateModalBodyProps } from "./CreateModalBody.types";
 
 const CreateModalBodyContainer = memo<CreateModalBodyProps>((props) => {
-  const { endRef, hasMore, scrolls } = useMoreBelow();
+  const { endRef, hasMore, scrolls, titleScrolls } = useMoreBelow();
   const fadesIn = useFadesIn(props.section);
 
   return (
@@ -23,6 +23,7 @@ const CreateModalBodyContainer = memo<CreateModalBodyProps>((props) => {
       fadesIn={fadesIn}
       hasMore={hasMore}
       scrolls={scrolls}
+      titleScrolls={titleScrolls}
       endRef={endRef}
     />
   );

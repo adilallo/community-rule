@@ -85,12 +85,12 @@ export function formatAlternativeReasonLine(
   return answer ? suggestedBecause(answer, copy) : "";
 }
 
-/** Why an agreement does not suit the group. */
+/** Says that an agreement does not suit the group, and why. */
 export function formatReasonAgainstLine(
   cardId: string,
   side: ReasonAgainst,
   copy: RecommendationWhyCopy,
-): string {
+): { against: string; reason: string } | undefined {
   const reason = copy.whyNot.reasons[cardId]?.[side];
-  return reason ? copy.whyNot.line.replace("{reason}", reason) : "";
+  return reason ? { against: copy.whyNot.line, reason } : undefined;
 }
