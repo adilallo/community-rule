@@ -406,3 +406,17 @@ model Place {
 
   @@index([search])
 }
+
+/// Public Rules of the earlier CommunityRule site, to be read at
+/// `/archive/<id>`. An operator copies them with `scripts/import-old-rules.ts`.
+model ArchivedRule {
+  /// Number in the old link.
+  id        String    @id
+  title     String
+  summary   String
+  /// `ArchivedModule[]` in `lib/archivedRule.ts`: plain text only.
+  modules   Json
+  /// Set when the Rule was taken off the site. The row stays, without its text,
+  /// because the next import would bring the Rule back.
+  removedAt DateTime?
+}

@@ -1,4 +1,9 @@
-const RULE_PAGES: ReadonlySet<string> = new Set(["invite", "r", "rules"]);
+const RULE_PAGES: ReadonlySet<string> = new Set([
+  "archive",
+  "invite",
+  "r",
+  "rules",
+]);
 
 /** "Read the whole Rule", opened from Review and closed back to it. */
 export function readsADraft(pathname: string): boolean {

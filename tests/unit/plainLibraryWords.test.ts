@@ -128,7 +128,7 @@ describe.each(Object.keys(templateChips.templates))(
   },
 );
 
-describe("the sentences changed for large groups, owners and a group of one", () => {
+describe("the sentences changed since the plain words", () => {
   const sentencesOf = (text: string) => text.split(/(?<=[.?!])\s+/);
   const decks = {
     communication,
@@ -136,8 +136,9 @@ describe("the sentences changed for large groups, owners and a group of one", ()
     decisionApproaches,
     membership,
   };
-  const changed = Object.entries(earlier.beforeLargeGroups).flatMap(
-    ([group, cards]) =>
+  const changed = [earlier.beforeLargeGroups, earlier.beforeEightAgreements]
+    .flatMap((library) => Object.entries(library))
+    .flatMap(([group, cards]) =>
       Object.entries(cards as Record<string, Record<string, string>>).flatMap(
         ([id, parts]) => {
           const method = decks[group as keyof typeof decks].methods.find(
@@ -159,7 +160,7 @@ describe("the sentences changed for large groups, owners and a group of one", ()
           });
         },
       ),
-  );
+    );
 
   it("are in every template that has the agreement", () => {
     const seen = new Set<string>();
@@ -196,6 +197,7 @@ describe("the sentences changed for large groups, owners and a group of one", ()
     }
     expect([...seen].sort()).toEqual([
       "consensus-seeking-with-delegates",
+      "elected-board-of-directors",
       "how-we-run-meetings",
       "legal-action",
       "one-person-decides",
