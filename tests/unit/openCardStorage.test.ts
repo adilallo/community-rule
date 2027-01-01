@@ -13,7 +13,9 @@ import {
   readCardWordsOf,
   readKeptCopies,
   readKeptValue,
+  readKeptValueNames,
   readOpenCard,
+  readOpenValue,
   saveCardWordsFor,
   takeBackCardWordsSavedFor,
   writeOpenCard,
@@ -44,6 +46,17 @@ const words = (meaning: string) => ({
 const openOn = (ruleId?: string) => {
   const copy = copyOf("signal", "open");
   writeOpenCard({ place: "review", ruleId, opened: copy, copy });
+};
+
+const named = (meaning: string) => ({ ...words(meaning), label: "Trust" });
+const openValueOn = (ruleId?: string, customized?: string) => {
+  const value = {
+    id: "trust",
+    opened: named(""),
+    words: named("open"),
+    customized: customized ? named(customized) : null,
+  };
+  return writeOpenCard({ place: "review", ruleId, value });
 };
 
 afterEach(() => {
@@ -218,6 +231,69 @@ describe("an open card of another draft", () => {
     openOn("rule-1");
     openOn("rule-1");
     expect(kept("rule-1")).toEqual([]);
+  });
+});
+
+describe("an open value", () => {
+  it("is read only on its own screen and for its own Rule", () => {
+    expect(openValueOn()).toBe(true);
+    expect(readOpenValue("review", undefined)?.words).toEqual(named("open"));
+    expect(readOpenValue("core-values", undefined)).toBeNull();
+    expect(readOpenValue("review", "rule-1")).toBeNull();
+    expect(readOpenCard("review", undefined)).toBeNull();
+
+    openOn();
+    expect(readOpenValue("review", undefined)).toBeNull();
+  });
+
+  it("is kept when a card of another draft opens, with what was typed last", () => {
+    openValueOn("rule-1");
+    openOn();
+    expect(readKeptValue("rule-1", "trust")).toEqual(named("open"));
+
+    openValueOn(undefined, "in Customize");
+    openOn("rule-1");
+    expect(readKeptValue(undefined, "trust")).toEqual(named("in Customize"));
+    expect(readKeptValueNames(undefined)).toEqual([
+      { id: "trust", label: "Trust" },
+    ]);
+  });
+
+  it("goes with its own draft only", () => {
+    openValueOn();
+    clearCardWordsOf("rule-1");
+    expect(hasCardWordsOf(undefined)).toBe(true);
+    clearCardWordsOf(undefined);
+    expect(hasCardWordsOf(undefined)).toBe(false);
+  });
+
+  it("waits for a saved draft, and is free once that draft is loaded", () => {
+    openValueOn();
+    saveCardWordsFor("maya");
+    expect(readOpenValue("review", undefined)).toBeNull();
+    expect(readKeptValue(undefined, "trust")).toBeUndefined();
+    takeBackCardWordsSavedFor("maya");
+    expect(readKeptValue(undefined, "trust")).toEqual(named("open"));
+  });
+
+  it("says when the browser refuses to store it", () => {
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("full");
+    });
+    expect(openValueOn()).toBe(false);
+  });
+
+  it.each([
+    [{ id: "trust", opened: named(""), words: words("x"), customized: null }],
+    [{ id: 1, opened: named(""), words: named(""), customized: null }],
+    [{ id: "trust", opened: named(""), words: named("") }],
+    [null],
+  ])("is left alone when it can't be read: %j", (value) => {
+    window.sessionStorage.setItem(
+      "create-flow-open-card",
+      JSON.stringify({ place: "review", value }),
+    );
+    expect(readOpenValue("review", undefined)).toBeNull();
   });
 });
 

@@ -20,6 +20,10 @@ export interface CustomMethodCardWizardProps {
   onClose: () => void;
   /** When set, seeds title, description, and field blocks; wizard still starts at step 1. */
   initialValues?: MethodCardWizardInitialValues | null;
+  /** What was typed before a reload. Discard goes back to `initialValues`. */
+  changedValues?: MethodCardWizardInitialValues | null;
+  /** Called with what is typed so far, or null once nothing differs. */
+  onChange?: (_payload: CustomMethodCardWizardPayload | null) => void;
   /** Called when the user completes step 3; parent assigns id and persists state. */
   onFinalize: (payload: CustomMethodCardWizardPayload) => void;
   /** Called when the user leaves the wizard early and keeps what they changed. */

@@ -1,6 +1,13 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { useMessages } from "../../../contexts/MessagesContext";
 import { useBeforeUnloadGuard } from "../../../hooks/useBeforeUnloadGuard";
 import {
@@ -23,6 +30,7 @@ import {
   type MethodCardWizardFacetPrefill,
 } from "../../../../lib/create/methodCardWizardPrefill";
 import { uploadCreateFlowFile } from "../../../../lib/create/uploadToServer";
+import { MAIN_CONTENT_ID } from "../../../../lib/mainContent";
 import CustomMethodCardModalBody from "../components/CustomMethodCardModalBody";
 import CustomMethodCardWizard from "../components/CustomMethodCardWizard";
 import type { CustomMethodCardWizardPayload } from "../components/CustomMethodCardWizard/CustomMethodCardWizard.types";
@@ -32,9 +40,13 @@ import { useCreateFlow } from "../context/CreateFlowContext";
 import { useShownAccountId } from "../context/ShownAccountContext";
 import type { CreateFlowState } from "../types";
 import {
+  clearOpenCard,
   forgetKeptValue,
   keepValue,
   readKeptValue,
+  readKeptValueNames,
+  readOpenValue,
+  writeOpenCard,
 } from "../utils/openCardStorage";
 import type { RemovedPick } from "./useRemovedNotice";
 
@@ -44,6 +56,8 @@ type Session = {
   inRule: boolean;
   opened: CoreValueWords;
   words: CoreValueWords;
+  /** Typed in Customize, and not saved or kept there yet. */
+  customized: CoreValueWords | null;
 };
 
 type OpenedValue = Pick<Session, "id" | "inRule"> & { label: string };
@@ -78,6 +92,42 @@ function hasChanged(opened: CoreValueWords, words: CoreValueWords): boolean {
   return before !== now;
 }
 
+function customizedWords(
+  words: CoreValueWords,
+  { title, description, fieldBlocks }: CustomMethodCardWizardPayload,
+): CoreValueWords {
+  const { meaning, signals } = coreValueDetailsFromWizardFieldBlocks(
+    fieldBlocks,
+    words.details,
+  );
+  return {
+    label: title,
+    details: {
+      meaning,
+      signals,
+      ...(description && { supportText: description }),
+    },
+    blocks: fieldBlocks,
+  };
+}
+
+/** Words typed for a value that no list shows are found by its name. */
+function keptValueId(
+  state: CreateFlowState,
+  { id, label }: OpenedValue,
+): string {
+  const isListed = (valueId: string) =>
+    coreValuePresetFor(valueId).meaning !== "" ||
+    (state.coreValuesChipsSnapshot ?? []).some((row) => row.id === valueId);
+  if (isListed(id)) return id;
+  const name = label.trim().toLowerCase();
+  return (
+    readKeptValueNames(state.editingPublishedRuleId).find(
+      (kept) => !isListed(kept.id) && kept.label.trim().toLowerCase() === name,
+    )?.id ?? id
+  );
+}
+
 /** The library's value it is, or was copied from under the same name. */
 function libraryValueId(id: string, label: string): string | null {
   return coreValuePresetFor(id).meaning
@@ -90,6 +140,7 @@ function libraryValueId(id: string, label: string): string | null {
  * Make a copy. Cards of the other sections open with
  * {@link useMethodCardEditor}.
  *
+ * @param place - Names the screen, so a reload opens the value there again.
  * @param showRemoved - From the screen's `useRemovedNotice`.
  * @param findValue - The value's button on this screen.
  * @param onStays - Runs once a value has been added, saved or kept.
@@ -97,12 +148,14 @@ function libraryValueId(id: string, label: string): string | null {
  * @param onUndo - Runs just before a deselected value goes back.
  */
 export function useValueEditor({
+  place = "core-values",
   showRemoved,
   findValue,
   onStays,
   onDeselect,
   onUndo,
 }: {
+  place?: string;
   showRemoved: (_pick: RemovedPick) => void;
   findValue: (_id: string, _name: string) => HTMLElement | null | undefined;
   onStays?: (_id: string) => void;
@@ -111,44 +164,118 @@ export function useValueEditor({
 }): {
   openValue: (_value: OpenedValue) => void;
   isOpen: boolean;
+  /** False while the browser refuses to store the open words. A reload loses them. */
+  areWordsStored: boolean;
   /** Render once, at the end of the screen. */
   dialogs: ReactNode;
 } {
   const customRule = useMessages().create.customRule;
   const { meaningLabel, signalsLabel } = customRule.coreValues.detailModal;
   const { modalKebabMenu } = customRule;
-  const { state, replaceState, markCreateFlowInteraction } = useCreateFlow();
+  const { state, replaceState, markCreateFlowInteraction, draftRead } =
+    useCreateFlow();
   const userId = useShownAccountId();
   const [session, setSession] = useState<Session | null>(null);
   const [isCustomizing, setIsCustomizing] = useState(false);
+  const [areWordsStored, setAreWordsStored] = useState(true);
+  const sessionRef = useRef<Session | null>(null);
+  const reopenedRef = useRef<OpenedValue | null>(null);
   const ruleId = state.editingPublishedRuleId;
   const changed = session ? hasChanged(session.opened, session.words) : false;
 
   useBeforeUnloadGuard(changed && !isCustomizing);
 
+  useLayoutEffect(() => {
+    sessionRef.current = session;
+  }, [session]);
+
+  const update = useCallback(
+    (next: Session) => {
+      const { id, opened, words, customized } = next;
+      if (customized || hasChanged(opened, words)) {
+        const value = { id, opened, words, customized };
+        setAreWordsStored(writeOpenCard({ place, ruleId, value }));
+      } else {
+        clearOpenCard();
+        forgetKeptValue(ruleId, id);
+        setAreWordsStored(true);
+      }
+      setSession(next);
+    },
+    [place, ruleId],
+  );
+
   const openValue = (value: OpenedValue) => {
     markCreateFlowInteraction();
+    const id = keptValueId(state, value);
     const opened = savedWords(state, value);
-    const kept = value.inRule ? readKeptValue(ruleId, value.id) : undefined;
-    setSession({
-      id: value.id,
-      inRule: value.inRule,
-      opened,
-      words: kept ? { ...kept, label: kept.label ?? value.label } : opened,
-    });
+    const kept = readKeptValue(ruleId, id);
+    const shown = { id, inRule: value.inRule, opened, customized: null };
+    if (kept) {
+      const label = kept.label ?? value.label;
+      update({ ...shown, words: { ...kept, label } });
+    } else {
+      setSession({ ...shown, words: opened });
+    }
   };
 
+  const pickedIds = state.selectedCoreValueIds;
+  // Saved into a draft that is not read yet, the value would be lost.
+  useEffect(() => {
+    if (!draftRead || sessionRef.current) return;
+    const stored = readOpenValue(place, ruleId);
+    if (!stored) return;
+    const inRule = pickedIds?.includes(stored.id) ?? false;
+    reopenedRef.current = {
+      id: stored.id,
+      inRule,
+      label: stored.opened.label,
+    };
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- what was open before a reload
+    setSession({ ...stored, inRule });
+    setIsCustomizing(stored.customized !== null);
+  }, [draftRead, pickedIds, place, ruleId]);
+
+  // A value that a reload opened again has no button to give the focus back
+  // to, and with the focus on nothing Safari's Tab key stays stuck.
+  useEffect(() => {
+    const reopened = reopenedRef.current;
+    if (session || !reopened) return;
+    reopenedRef.current = null;
+    if (document.activeElement !== document.body) return;
+    (
+      findValue(reopened.id, reopened.label) ??
+      document.getElementById(MAIN_CONTENT_ID)
+    )?.focus({ preventScroll: true });
+  }, [findValue, session]);
+
+  const onCustomizeChange = useCallback(
+    (payload: CustomMethodCardWizardPayload | null) => {
+      const current = sessionRef.current;
+      if (!current || (!payload && !current.customized)) return;
+      if (payload) markCreateFlowInteraction();
+      update({
+        ...current,
+        customized: payload && customizedWords(current.words, payload),
+      });
+    },
+    [markCreateFlowInteraction, update],
+  );
+
   const isOpen = session !== null;
-  if (!session) return { openValue, isOpen, dialogs: null };
+  if (!session) return { openValue, isOpen, areWordsStored, dialogs: null };
 
-  const { id, inRule, opened, words } = session;
+  const { id, inRule, opened, words, customized } = session;
 
-  const changeWords = (change: Partial<CoreValueWords>) => {
+  const changeWords = (typed: Partial<CoreValueWords>) => {
     markCreateFlowInteraction();
-    setSession(
-      (current) =>
-        current && { ...current, words: { ...current.words, ...change } },
-    );
+    update({ ...session, words: { ...words, ...typed } });
+  };
+
+  const close = () => {
+    clearOpenCard();
+    setAreWordsStored(true);
+    setSession(null);
   };
 
   const prefillFor = (
@@ -169,7 +296,9 @@ export function useValueEditor({
   const save = (now: CoreValueWords) => {
     replaceState((prev) => ({
       ...prev,
-      ...addCoreValueToDraft(prev, id, forStorage(now)),
+      // Six can be picked in another tab meanwhile. The words stay then.
+      ...(addCoreValueToDraft(prev, id, forStorage(now)) ??
+        keepCoreValueInDraft(prev, id, forStorage(now))),
     }));
     forgetKeptValue(ruleId, id);
   };
@@ -182,10 +311,9 @@ export function useValueEditor({
         ...prev,
         ...keepCoreValueInDraft(prev, id, forStorage(words)),
       }));
+      forgetKeptValue(ruleId, id);
     }
   };
-
-  const close = () => setSession(null);
 
   const deselect = () => {
     markCreateFlowInteraction();
@@ -219,11 +347,14 @@ export function useValueEditor({
         modalKebabMenu.duplicateTitleSuffix,
       ),
     };
+    clearOpenCard();
+    setAreWordsStored(true);
     setSession({
       id: crypto.randomUUID(),
       inRule: false,
       opened: copy,
       words: copy,
+      customized: null,
     });
   };
 
@@ -231,31 +362,23 @@ export function useValueEditor({
     !ruleId?.trim() &&
     (state.selectedCoreValueIds ?? []).length < MAX_SELECTED_CORE_VALUES;
 
-  const customizedWords = ({
-    title,
-    description,
-    fieldBlocks,
-  }: CustomMethodCardWizardPayload): CoreValueWords => {
-    const { meaning, signals } = coreValueDetailsFromWizardFieldBlocks(
-      fieldBlocks,
-      words.details,
-    );
-    return {
-      label: title,
-      details: {
-        meaning,
-        signals,
-        ...(description && { supportText: description }),
-      },
-      blocks: fieldBlocks,
-    };
-  };
+  const wizardValues = (now: CoreValueWords) =>
+    buildMethodCardWizardInitialValues({
+      cardId: id,
+      fallbackTitle: now.label,
+      fallbackDescription: now.details.supportText?.trim() ?? "",
+      meta: {},
+      persistedBlocks: undefined,
+      draftFieldBlocks: now.blocks,
+      facetPrefill: prefillFor(now.details),
+    });
 
   const libraryId = libraryValueId(id, words.label);
 
   return {
     openValue,
     isOpen,
+    areWordsStored,
     dialogs: (
       <>
         <ValueDialog
@@ -316,24 +439,27 @@ export function useValueEditor({
         <CustomMethodCardWizard
           isOpen={isCustomizing}
           onClose={() => setIsCustomizing(false)}
-          initialValues={buildMethodCardWizardInitialValues({
-            cardId: id,
-            fallbackTitle: words.label,
-            fallbackDescription: words.details.supportText?.trim() ?? "",
-            meta: {},
-            persistedBlocks: undefined,
-            draftFieldBlocks: words.blocks,
-            facetPrefill: prefillFor(words.details),
-          })}
-          onKeep={(payload) => changeWords(customizedWords(payload))}
+          initialValues={wizardValues(words)}
+          changedValues={customized && wizardValues(customized)}
+          onChange={onCustomizeChange}
+          onKeep={(payload) => {
+            markCreateFlowInteraction();
+            update({
+              ...session,
+              words: customizedWords(words, payload),
+              customized: null,
+            });
+          }}
           onFinalize={(payload) => {
-            const customized = customizedWords(payload);
-            changeWords(customized);
-            if (!inRule) return;
-            save(customized);
-            setSession(
-              (current) => current && { ...current, opened: customized },
-            );
+            markCreateFlowInteraction();
+            const now = customizedWords(words, payload);
+            if (inRule) save(now);
+            update({
+              ...session,
+              words: now,
+              customized: null,
+              ...(inRule && { opened: now }),
+            });
           }}
           onPersistCustomUploadFile={(file) =>
             uploadCreateFlowFile(file, "customMethodAttachment", userId)
