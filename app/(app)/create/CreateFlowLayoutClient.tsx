@@ -65,6 +65,7 @@ import {
   isDirectTemplateReviewEntry,
   createFlowStepUsesDeckLayout,
   createFlowStepUsesSelectSplitScroll,
+  isCreateFlowReadRulePath,
   isCreateFlowTemplatesPickerPath,
   TEMPLATE_REVIEW_FROM_CREATE_FLOW_QUERY,
   TEMPLATE_REVIEW_FROM_CREATE_FLOW_VALUE,
@@ -302,6 +303,7 @@ function CreateFlowLayoutContent({
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const reviewReturnTarget = parseReviewReturnSearchParam(searchParams);
+  const isReadRulePage = isCreateFlowReadRulePath(pathname);
   const { openLogin } = useAuthModal();
   const skipCommunitySave = sessionResolved && Boolean(sessionUser);
   const {
@@ -685,7 +687,7 @@ function CreateFlowLayoutContent({
     setUnsavedEditCheck(
       () =>
         editingPublishedRuleIdTrimmed !== "" &&
-        currentStep !== null &&
+        (currentStep !== null || isReadRulePage) &&
         currentStep !== FIRST_STEP &&
         currentStep !== "completed" &&
         (isPublishing ||
@@ -748,6 +750,9 @@ function CreateFlowLayoutContent({
   }, [isTemplateReviewRoute]);
 
   const mainRef = useRef<HTMLElement>(null);
+  const isCompletedStep = currentStep === "completed";
+  /** A Rule to read, on its own color and without the action bar. */
+  const isRulePage = isCompletedStep || isReadRulePage;
 
   useEffect(() => {
     if (currentStep !== "confirm-stakeholders") return;
@@ -760,16 +765,16 @@ function CreateFlowLayoutContent({
     enabled:
       createFlowStepUsesSelectSplitScroll(currentStep) ||
       createFlowStepUsesDeckLayout(currentStep) ||
-      currentStep === "completed",
+      isRulePage,
     scrollSelector:
-      currentStep === "completed"
+      isRulePage
         ? "[data-create-flow-rule-column]"
         : createFlowStepUsesDeckLayout(currentStep) ||
             currentStep === "decision-approaches"
           ? "[data-create-flow-main]"
           : "[data-create-flow-keep-place-scroll]",
     itemSelector:
-      currentStep === "completed"
+      isRulePage
         ? "h1, [data-keep-place-id]"
         : "button[aria-pressed], [data-card-id]",
   });
@@ -1413,7 +1418,6 @@ function CreateFlowLayoutContent({
     }
   }, [sessionResolved, currentStep, handleCommunitySaveMagicLinkSubmit]);
 
-  const isCompletedStep = currentStep === "completed";
   const isFinalReviewLike =
     currentStep === "final-review" || currentStep === "edit-rule";
   const isEditRuleStep = currentStep === "edit-rule";
@@ -1427,13 +1431,13 @@ function CreateFlowLayoutContent({
   );
 
   /** The shells set where a step starts. Centered from here, a tall step would lose its top. */
-  const mainContentClass = isCompletedStep
+  const mainContentClass = isRulePage
     ? "items-stretch tall:overflow-y-auto tall:lg:overflow-hidden"
     : isSelectSplitScrollStep
       ? "items-start justify-start tall:overflow-y-auto tall:lg:min-h-0 tall:lg:items-stretch tall:lg:overflow-hidden tall:lg:has-[[data-create-flow-deck]]:items-start tall:lg:has-[[data-create-flow-deck]]:overflow-y-auto"
       : "items-start justify-center tall:overflow-y-auto";
   /** A row would hold a finished Rule to one screen, and its color would end there. */
-  const mainResponsiveLayout = isCompletedStep
+  const mainResponsiveLayout = isRulePage
     ? "max-lg:flex-col max-lg:justify-start lg:flex-row lg:justify-center"
     : "max-md:flex-col max-md:items-center max-md:justify-start md:flex-row md:justify-center";
   /** Null while `?ruleId=` is still loading another Rule. */
@@ -1449,18 +1453,22 @@ function CreateFlowLayoutContent({
     (Boolean(finishedRule?.copiedFromTitle) ||
       searchParams.get(CREATE_FLOW_COPIED_QUERY) === CREATE_FLOW_COPIED_VALUE);
   const canShareFinishedRule = finishedRule !== null && !isCopyReady;
-  const completedSurfaceClass = isCompletedStep
+  const completedSurfaceClass = isRulePage
     ? "bg-[var(--section-surface)]"
     : "";
-  const completedSurfaceStyle = isCompletedStep
+  const completedSurfaceStyle = isRulePage
     ? ({
         "--section-surface": isCopyReady
           ? "var(--color-surface-invert-brand-lavender)"
-          : ruleSurfaceColor(finishedRule?.document),
+          : ruleSurfaceColor(
+              isReadRulePage
+                ? { surfaceColor: state.previewSurfaceColor }
+                : finishedRule?.document,
+            ),
       } as CSSProperties)
     : undefined;
   const hasProgressBar =
-    !isCompletedStep &&
+    !isRulePage &&
     !isTemplateReviewRoute &&
     !isCreateTemplatesPickerRoute &&
     currentStep !== "edit-rule" &&
@@ -1745,15 +1753,21 @@ function CreateFlowLayoutContent({
               }
             : undefined
         }
-        onExit={handleExit}
-        exitLabel={
-          !isCompletedStep
-            ? undefined
-            : isCopyReady
-              ? messages.create.topNav.saveAndExit
-              : create.reviewAndComplete.completed.done
+        onExit={
+          isReadRulePage
+            ? goBack(() => returnToReview(reviewReturnTarget ?? "final-review"))
+            : handleExit
         }
-        palette={isCompletedStep ? "inverse" : undefined}
+        exitLabel={
+          isReadRulePage
+            ? messages.common.buttons.back
+            : !isCompletedStep
+              ? undefined
+              : isCopyReady
+                ? messages.create.topNav.saveAndExit
+                : create.reviewAndComplete.completed.done
+        }
+        palette={isRulePage ? "inverse" : undefined}
         className={`relative z-[210] shrink-0 ${completedSurfaceClass}`.trim()}
       />
       {currentStep === "community-save" ? (
@@ -1893,7 +1907,7 @@ function CreateFlowLayoutContent({
           ) : null}
         </div>
       </div>
-      {!isCompletedStep && !templatePathRedirect && (
+      {!isRulePage && !templatePathRedirect && (
         <CreateFlowFooter
           className="shrink-0"
           hasProgressBar={hasProgressBar}

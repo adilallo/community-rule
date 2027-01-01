@@ -44,12 +44,17 @@ const SIDE_BY_SIDE_CLASS = {
 /** A focused chip must not stop behind the pinned heading. */
 const CARD_FOCUS_ROOM_CLASS =
   "tall:md:max-lg:[&_:is(a,button)]:scroll-mt-[179px]";
+/** The same with a link in the heading, which makes it 40 taller. */
+const CARD_FOCUS_ROOM_WITH_LINK_CLASS =
+  "tall:md:max-lg:[&_:is(a,button)]:scroll-mt-[219px]";
 
 type CreateFlowLockupCardStepShellProps = {
   lockupTitle?: string;
   lockupDescription?: string;
   /** Shown in place of the title and description, for a loading page. */
   lockup?: ReactNode;
+  /** One line under the title and description. */
+  lockupLink?: ReactNode;
   /**
    * Pins the heading where it sits above the card. Only for a short one: a tall
    * one would leave the card no room.
@@ -69,6 +74,7 @@ export function CreateFlowLockupCardStepShell({
   lockupTitle = "",
   lockupDescription,
   lockup,
+  lockupLink,
   pinLockup = false,
   hasProgressBar = false,
   fadeIn = false,
@@ -77,6 +83,11 @@ export function CreateFlowLockupCardStepShell({
 }: CreateFlowLockupCardStepShellProps) {
   const sideBySide =
     SIDE_BY_SIDE_CLASS[hasProgressBar ? "progressBar" : "noProgressBar"];
+  const cardFocusRoom = !pinLockup
+    ? ""
+    : lockupLink
+      ? CARD_FOCUS_ROOM_WITH_LINK_CLASS
+      : CARD_FOCUS_ROOM_CLASS;
 
   return (
     <CreateFlowStepShell hasOwnTopFromLg className={sideBySide.shell}>
@@ -94,9 +105,14 @@ export function CreateFlowLockupCardStepShell({
               className="pt-0"
             />
           )}
+          {lockupLink ? (
+            <div className="flex pt-[var(--space-100)] pb-[var(--space-300)]">
+              {lockupLink}
+            </div>
+          ) : null}
         </div>
         <div
-          className={`flex min-w-0 flex-col items-stretch lg:pt-[43px] tall:lg:min-h-[calc(100dvh-144px)] tall:lg:pt-0 ${sideBySide.card} ${pinLockup ? CARD_FOCUS_ROOM_CLASS : ""}`}
+          className={`flex min-w-0 flex-col items-stretch lg:pt-[43px] tall:lg:min-h-[calc(100dvh-144px)] tall:lg:pt-0 ${sideBySide.card} ${cardFocusRoom}`}
         >
           {/* Equal room above and below centers the card; notices fill the room above first. */}
           <div className="flex min-w-0 flex-col justify-end tall:lg:flex-[1_0_0px]">
