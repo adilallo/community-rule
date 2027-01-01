@@ -69,8 +69,8 @@ language or place. See `lib/server/visitCounts.ts`.
   address. The list is `publicPagePaths()` in `lib/publicPages.ts`, and the
   server checks it. Every other page counts under its kind: `/create/`,
   `/login/`, `/profile/`, `/email-change/` or `/other/`.
-- **Pages that show a Rule** (`/r/`, `/rules/`, `/invite/`) are not counted, and
-  the browser sends nothing from them.
+- **Pages that show a Rule** (`/r/`, `/rules/`, `/invite/`, `/archive/`) are not
+  counted, and the browser sends nothing from them.
 - **Outside sites** (`OutsideSiteCount`): one number for each website and week.
   Only its name, such as `example.org`, never the full address. A name can
   itself say something, for example when a group has its own website. After 100

@@ -113,6 +113,10 @@ shared database.** Use the pre-release command to give them a fresh one.
   in use. It empties the `Place` table and matches the typed place of every
   Rule. It requires a loopback host, an explicit port and a matching
   database name, and refuses port 5432.
+- `archivedRulesDatabase` checks that an import leaves out a Rule that was
+  taken down. It empties the `ArchivedRule` table. It requires a loopback
+  host, an explicit port and a matching database name, and
+  refuses port 5432.
 
 ### Local browser tests
 
