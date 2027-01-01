@@ -32,6 +32,7 @@
   "emptyCardKit": "Get the kit",
   "draftHeading": "Saved in progress",
   "draftInProgressBadge": "Draft",
+  "draftInBrowserBadge": "Draft in this browser",
   "draftSavedTitle": "Your draft is saved",
   "draftSavedDescription": "Open it from any device with your login link.",
   "finishedBadge": "Finished",
@@ -125,6 +126,5 @@
   "rulesLoadBannerTitle": "Could not load your Rules",
   "rulesLoadBannerDescription": "Check your connection and refresh the page.",
   "draftLoadBannerTitle": "Could not load your draft",
-  "notFound": "Not found",
   "forbidden": "You do not have permission for this action."
 }

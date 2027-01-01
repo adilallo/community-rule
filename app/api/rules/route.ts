@@ -30,6 +30,7 @@ import {
 import {
   conflict,
   dbUnavailable,
+  filesMissing,
   internalError,
   rateLimited,
   serverMisconfigured,
@@ -41,6 +42,7 @@ import { getSessionUser } from "../../../lib/server/session";
 import { refuseUnlessShownAccount } from "../../../lib/server/shownAccount";
 import { issueGuestRuleClaimCookie } from "../../../lib/server/guestRuleClaim";
 import { linkUploadsToRule } from "../../../lib/server/uploads/linkUploads";
+import { missingFiles } from "../../../lib/server/uploads/missingFiles";
 import { holdUploads } from "../../../lib/server/uploads/uploadsLock";
 import { withoutMissingLogo } from "../../../lib/server/uploads/withoutMissingLogo";
 import { invitedPeople } from "../../../lib/create/parseInviteEmails";
@@ -127,6 +129,7 @@ type SavedGuestFinish =
   /** Changed or agreed since, or saved by a newer press. Left alone. */
   | { outcome: "kept"; rule: PublishedRule }
   | { outcome: "onAccount" }
+  | { outcome: "filesMissing"; files: string[] }
   | { outcome: "limited"; retryAfterMs: number };
 
 /** The same press sent twice. Nobody agreed since, or its answer must say so. */
@@ -165,11 +168,19 @@ async function saveGuestFinish(
     sent.content.document,
   );
   const content = { ...sent.content, document };
+  const files = await missingFiles(db, document);
   if (id) {
     // A press at the same moment waits here, then finds the Rule of the first.
     await db.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${id}, 0))`;
     const earlier = await db.publishedRule.findUnique({ where: { id } });
     if (earlier) {
+      if (
+        files.length > 0 &&
+        earlier.claimTokenHash === claimTokenHash &&
+        !isSamePress(earlier, { ...sent, content })
+      ) {
+        return { outcome: "filesMissing", files };
+      }
       // Every change someone makes moves `updatedAt`, so a Rule where it still
       // equals `createdAt` holds what Finish saved. Writing it back keeps that
       // true. Counting and place matching leave it alone for the same reason.
@@ -195,6 +206,8 @@ async function saveGuestFinish(
         : { outcome: "onAccount" };
     }
   }
+
+  if (files.length > 0) return { outcome: "filesMissing", files };
 
   const rlIp = rateLimitHits(
     `publish-anonymous-ip:${sent.ip}`,
@@ -351,6 +364,7 @@ export const POST = apiRoute(
       if (saved.outcome === "onAccount") {
         return conflict("This Rule is saved in an account");
       }
+      if (saved.outcome === "filesMissing") return filesMissing(saved.files);
       const { rule } = saved;
       await countFinishedRule(rule.id);
 
@@ -421,6 +435,9 @@ export const POST = apiRoute(
     });
     if (saved) return alreadySavedResponse(saved);
 
+    const files = await missingFiles(prisma, document);
+    if (files.length > 0) return filesMissing(files);
+
     // Looked at first so that a refused Rule uses up no invitations.
     if (!(await accountMayStartRule(user.id))) {
       return capReached(ACCOUNT_RULE_CAP_MESSAGE);
@@ -477,6 +494,8 @@ export const POST = apiRoute(
           document,
         });
         if (twin) return { twin };
+        const files = await missingFiles(tx, document);
+        if (files.length > 0) return { files };
 
         const created = await tx.publishedRule.create({
           data: {
@@ -508,6 +527,7 @@ export const POST = apiRoute(
       { timeout: PUBLISH_TRANSACTION_TIMEOUT_MS },
     );
     if ("twin" in stored) return alreadySavedResponse(stored.twin);
+    if ("files" in stored) return filesMissing(stored.files);
     const { rule, invites } = stored;
     await countFinishedRule(rule.id);
 

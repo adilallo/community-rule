@@ -357,6 +357,25 @@ describe("POST /api/workshop-signup", () => {
     });
   });
 
+  it("confirms to an address in its plain form only", async () => {
+    for (const email of ["<ada@example.com>", "ada@example.com,"]) {
+      const res = await postForm({ email });
+      expect(res.status).toBe(400);
+      const { form } = await readForm(res);
+      const field = form.querySelector('[name="email"]');
+      expect(field?.getAttribute("aria-invalid")).toBe("true");
+    }
+    expect(createMock).not.toHaveBeenCalled();
+    expect(sendConfirmationMock).not.toHaveBeenCalled();
+
+    expect((await postForm({ email: " Ada@Example.com " })).status).toBe(303);
+    expect(rateLimitKeyMock).toHaveBeenCalledExactlyOnceWith(
+      "workshop-signup-email:ada@example.com",
+      60_000,
+    );
+    expect(sendConfirmationMock).toHaveBeenCalledOnce();
+  });
+
   it("answers an invalid plain form with the filled-in form and sets no cookie", async () => {
     const res = await postForm({ email: "not-an-email", challenges: "" });
     expect(res.status).toBe(400);

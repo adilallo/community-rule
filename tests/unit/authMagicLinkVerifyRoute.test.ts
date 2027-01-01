@@ -47,6 +47,7 @@ vi.mock("../../lib/server/db", () => {
       upsert: (...args: unknown[]) => draftUpsertMock(...args),
     },
     $executeRaw: async () => 1,
+    $queryRaw: async () => [],
   };
   return {
     prisma: {

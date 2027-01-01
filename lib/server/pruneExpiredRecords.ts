@@ -1,7 +1,10 @@
 import { Prisma, type PrismaClient } from "@prisma/client";
 import { WORKSHOP_INQUIRY_RETENTION_MS } from "../privacyRetention";
 import { RULE_VISIBILITY } from "../ruleVisibility";
-import { forgetOldInviteCodes } from "./deletedRuleInvites";
+import {
+  countOldInviteCodes,
+  forgetOldInviteCodes,
+} from "./deletedRuleInvites";
 import { GUEST_RULE_CLAIM_MAX_AGE_MS } from "./guestRuleClaim";
 import { isNamedNowhere } from "./uploads/namedNowhere";
 import { uploadRootProblem } from "./uploads/uploadRoot";
@@ -48,13 +51,18 @@ export interface PruneExpiredResult {
   ownerlessRules: number;
 }
 
+const isExpired = (now: Date) => ({ expiresAt: { lt: now } });
+
+const isOldInquiry = (now: Date) => ({
+  createdAt: { lt: new Date(now.getTime() - WORKSHOP_INQUIRY_RETENTION_MS) },
+});
+
 export async function deleteExpiredWorkshopInquiries(
   db: Pick<PruneStore, "workshopInquiry">,
   now = new Date(),
 ): Promise<number> {
-  const cutoff = new Date(now.getTime() - WORKSHOP_INQUIRY_RETENTION_MS);
   const result = await db.workshopInquiry.deleteMany({
-    where: { createdAt: { lt: cutoff } },
+    where: isOldInquiry(now),
   });
   return result.count;
 }
@@ -87,22 +95,20 @@ export async function pruneExpiredRecords(
   opts: PruneExpiredOpts,
 ): Promise<PruneExpiredResult> {
   const sessions = await db.session.deleteMany({
-    where: { expiresAt: { lt: now } },
+    where: isExpired(now),
   });
   const magicLinkTokens = await db.magicLinkToken.deleteMany({
-    where: { expiresAt: { lt: now } },
+    where: isExpired(now),
   });
   const emailChangeTokens = await db.emailChangeToken.deleteMany({
-    where: { expiresAt: { lt: now } },
+    where: isExpired(now),
   });
   const workshopInquiries = await deleteExpiredWorkshopInquiries(db, now);
   const deletedRuleCopies = await deleteOldRuleCopies(db, now);
   const deletedRuleInviteCodes = await forgetOldInviteCodes(db, now);
 
   const problem = await uploadRootProblem();
-  if (problem) {
-    throw new Error(`${problem}, so guest Rules and uploads were kept`);
-  }
+  if (problem) throw new Error(keptWithout(problem));
   const unreachable = await deleteUnreachable(db, now, opts);
 
   return {
@@ -117,18 +123,89 @@ export async function pruneExpiredRecords(
   };
 }
 
+interface ListedRow {
+  id: string;
+  createdAt: Date;
+}
+
+interface ExpiredRecordsList {
+  /** What {@link pruneExpiredRecords} would return for the same `now`. */
+  counts: PruneExpiredResult;
+  rules: ListedRow[];
+  uploads: ListedRow[];
+  /** Seeded or featured Rules. The cleanup never deletes one, however old. */
+  keptRules: number;
+  /** Why a run would stop before guest Rules and uploads, or null. */
+  problem: string | null;
+}
+
+/**
+ * What {@link pruneExpiredRecords} would delete now. Only reads, and holds up no
+ * save. A file that cannot be deleted from the disk is listed all the same.
+ */
+export async function listExpiredRecords(
+  db: PrismaClient,
+  now = new Date(),
+): Promise<ExpiredRecordsList> {
+  const rootProblem = await uploadRootProblem();
+  return db.$transaction(
+    async (tx) => {
+      await tx.$executeRaw`SET TRANSACTION READ ONLY`;
+      const { rules, uploads } = rootProblem
+        ? { rules: [], uploads: [] }
+        : await findUnreachable(tx, now);
+      const [copies] = await tx.$queryRaw<{ count: number }[]>`
+        SELECT count(*)::int AS "count" FROM "DeletedRuleCopy" AS copy
+        WHERE ${isOldRuleCopy(now)}`;
+      const [kept] = await tx.$queryRaw<{ count: number }[]>`
+        SELECT count(*)::int AS "count" FROM "PublishedRule"
+        WHERE "deletingSince" IS NULL AND ${isSeededOrFeatured}`;
+      return {
+        counts: {
+          sessions: await tx.session.count({ where: isExpired(now) }),
+          magicLinkTokens: await tx.magicLinkToken.count({
+            where: isExpired(now),
+          }),
+          emailChangeTokens: await tx.emailChangeToken.count({
+            where: isExpired(now),
+          }),
+          workshopInquiries: await tx.workshopInquiry.count({
+            where: isOldInquiry(now),
+          }),
+          deletedRuleCopies: copies.count,
+          deletedRuleInviteCodes: await countOldInviteCodes(tx, now),
+          unlinkedUploads: uploads.length,
+          ownerlessRules: rules.length,
+        },
+        rules,
+        uploads,
+        keptRules: kept.count,
+        problem: rootProblem && keptWithout(rootProblem),
+      };
+    },
+    { isolationLevel: "RepeatableRead", timeout: 30_000 },
+  );
+}
+
+const keptWithout = (problem: string) =>
+  `${problem}, so guest Rules and uploads were kept`;
+
 /**
  * Not while someone still waits for the mail with this PDF, for example while
  * mail is down. Each mail that is taken moves `expiresAt` to the end of its
  * link.
  */
-function deleteOldRuleCopies(db: PruneStore, now: Date): Promise<number> {
-  return db.$executeRaw`
-    DELETE FROM "DeletedRuleCopy" AS copy
-    WHERE copy."expiresAt" < ${before(now, 0)} AND NOT EXISTS (
+function isOldRuleCopy(now: Date): Prisma.Sql {
+  return Prisma.sql`
+    copy."expiresAt" < ${before(now, 0)} AND NOT EXISTS (
       SELECT 1 FROM "PublishedRule" AS rule
       WHERE rule."id" = copy."ruleId" AND rule."deletingSince" IS NOT NULL
     )`;
+}
+
+function deleteOldRuleCopies(db: PruneStore, now: Date): Promise<number> {
+  return db.$executeRaw`
+    DELETE FROM "DeletedRuleCopy" AS copy WHERE ${isOldRuleCopy(now)}`;
 }
 
 type FoundRow = { id: string };
@@ -138,13 +215,15 @@ function before(now: Date, ms: number): Prisma.Sql {
   return utcTime(new Date(now.getTime() - ms));
 }
 
+const isSeededOrFeatured = Prisma.sql`
+  ("seeded" OR "visibility" = ${RULE_VISIBILITY.public_and_featured}::"RuleVisibility")`;
+
 function isOldGuestRule(now: Date): Prisma.Sql {
   return Prisma.sql`
     "userId" IS NULL
     AND "deletingSince" IS NULL
     AND "createdAt" < ${before(now, GUEST_RULE_CLAIM_MAX_AGE_MS)}
-    AND NOT "seeded"
-    AND "visibility" <> ${RULE_VISIBILITY.public_and_featured}::"RuleVisibility"`;
+    AND NOT ${isSeededOrFeatured}`;
 }
 
 /**
@@ -163,6 +242,44 @@ function isUnusedUpload(now: Date, freed: string[] = []): Prisma.Sql {
         WHERE "updatedAt" < ${before(now, REPLACED_UPLOAD_MAX_AGE_MS)})
     )
     AND ${isNamedNowhere}`;
+}
+
+/**
+ * What {@link deleteUnreachable} would delete. It runs after the expired login
+ * links and the guest Rules are gone, and both can name a file. So its condition
+ * is read here from the same tables without those rows.
+ */
+async function findUnreachable(
+  tx: Prisma.TransactionClient,
+  now: Date,
+): Promise<{ rules: ListedRow[]; uploads: ListedRow[] }> {
+  const rules = await tx.$queryRaw<ListedRow[]>`
+    SELECT "id", "createdAt" FROM "PublishedRule" WHERE ${isOldGuestRule(now)}
+    ORDER BY "createdAt", "id"`;
+  const ruleIds = rules.map((rule) => rule.id);
+  const freed = await tx.upload.findMany({
+    where: { ruleId: { in: ruleIds } },
+    select: { id: true },
+  });
+  const freedIds = freed.map((upload) => upload.id);
+  const links = await tx.magicLinkToken.findMany({
+    where: isExpired(now),
+    select: { id: true },
+  });
+  const linkIds = links.map((link) => link.id);
+  const uploads = await tx.$queryRaw<ListedRow[]>`
+    WITH "PublishedRule" AS (
+      SELECT * FROM "PublishedRule" WHERE "id" <> ALL(${ruleIds})
+    ), "MagicLinkToken" AS (
+      SELECT * FROM "MagicLinkToken" WHERE "id" <> ALL(${linkIds})
+    ), "Upload" AS (
+      SELECT "id", "draftId", "createdAt",
+        CASE WHEN "id" = ANY(${freedIds}) THEN NULL ELSE "ruleId" END AS "ruleId"
+      FROM "Upload"
+    )
+    SELECT "id", "createdAt" FROM "Upload" WHERE ${isUnusedUpload(now, freedIds)}
+    ORDER BY "createdAt", "id"`;
+  return { rules, uploads };
 }
 
 /** Guest Rules nobody can claim any more, and files nothing names. */

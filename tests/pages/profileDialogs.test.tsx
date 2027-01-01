@@ -15,6 +15,7 @@ import {
   keepWordsSavedFor,
   ownersOfKeptWords,
 } from "../utils/keptWords";
+import draftQuestion from "../../messages/en/components/draftQuestion.json";
 import messages from "../../messages/en/index";
 import ProfilePageClient from "../../app/(app)/profile/ProfilePageClient";
 import {
@@ -978,6 +979,7 @@ describe("Profile applies only to the account it shows", () => {
         ? { body: { draft: other.draft } }
         : refused;
     replies[DELETE_DRAFT] = () => refused;
+    replies["PUT /api/drafts/me"] = () => refused;
     replies[CLAIMS] = () => refused;
   }
 
@@ -1076,11 +1078,20 @@ describe("Profile applies only to the account it shows", () => {
       );
     const logOut = (user: Awaited<ReturnType<typeof openProfile>>) =>
       user.click(screen.getByRole("button", { name: copy.optionLogout }));
+    /** The account has room for one draft, so Log out asks about the second. */
+    async function logOutAnyway(user: Awaited<ReturnType<typeof openProfile>>) {
+      await logOut(user);
+      await user.click(
+        within(await screen.findByRole("dialog")).getByRole("button", {
+          name: draftQuestion.logOut.proceed,
+        }),
+      );
+    }
 
     it("clears its own drafts and leaves the other account's", async () => {
       replies[LOG_OUT] = () => ({ body: { ok: true } });
       const user = await openWithBothDrafts();
-      await logOut(user);
+      await logOutAnyway(user);
 
       await screen.findByText(copy.signInPrompt);
       expect(shownAccounts(LOG_OUT)).toEqual([OWNER.id]);
@@ -1142,7 +1153,7 @@ describe("Profile applies only to the account it shows", () => {
       const user = await openWithBothDrafts();
       replies["GET /api/auth/session"] = () => session;
       replies[LOG_OUT] = lost;
-      await logOut(user);
+      await logOutAnyway(user);
 
       expect(await screen.findByText(copy.actionError)).toBeInTheDocument();
       expect(screen.getAllByText(RULE.title)).not.toHaveLength(0);

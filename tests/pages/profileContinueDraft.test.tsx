@@ -33,6 +33,7 @@ vi.mock("../../lib/create/api", () => ({
   fetchMyPublishedRules,
   fetchPublishedRuleDetail: vi.fn(),
   fetchServerDraftForProfile,
+  loadPublishedRuleDetail: async () => ({ ok: false, reason: "failed" }),
   logout: vi.fn(),
   requestEmailChange: vi.fn(),
   respondToPendingGuestClaims: vi.fn(),

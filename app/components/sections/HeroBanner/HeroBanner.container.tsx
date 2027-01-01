@@ -78,7 +78,7 @@ function partBody(
 }
 
 const HeroBannerContainer = memo<HeroBannerProps>(
-  ({ title, subtitle, description, storedRuleSections }) => {
+  ({ title, subtitle, description, storedRuleSections, notice }) => {
     const messages = useMessages();
     const tHome = useTranslation("pages.home.heroBanner");
     const tHero = useTranslation("heroBanner");
@@ -168,6 +168,7 @@ const HeroBannerContainer = memo<HeroBannerProps>(
         onCloseFullRule={() => setFullRuleOpen(false)}
         partOverlay={partOverlay}
         onClosePart={() => setPartOverlay(null)}
+        notice={notice}
       />
     );
   },

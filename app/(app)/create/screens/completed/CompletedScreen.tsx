@@ -42,6 +42,7 @@ import { emptyRuleAgreement } from "../../../../../lib/ruleAgreement";
 import { ASK_ORGANIZER_HASH } from "../../../../../lib/sharePaths";
 import { useEditFinishedRule } from "../../hooks/useEditFinishedRule";
 import { useLastPublishedRule } from "../../hooks/useLastPublishedRule";
+import { useRuleInThisBrowser } from "../../hooks/useRuleInThisBrowser";
 import { useRuleLinkIsOn } from "../../hooks/useRuleLinkIsOn";
 import { useCompletedNotice } from "../../context/CompletedNoticeContext";
 import { CreateFlowToast } from "../../context/CreateFlowToastContext";
@@ -55,6 +56,8 @@ import {
 import {
   CREATE_FLOW_COMPLETED_CELEBRATE_QUERY,
   CREATE_FLOW_COMPLETED_CELEBRATE_VALUE,
+  CREATE_FLOW_COMPLETED_CLOSED_QUERY,
+  CREATE_FLOW_COMPLETED_CLOSED_VALUE,
   CREATE_FLOW_COMPLETED_SAVED_QUERY,
   CREATE_FLOW_COMPLETED_SAVED_VALUE,
   CREATE_FLOW_COMPLETED_SHARE_QUERY,
@@ -107,7 +110,15 @@ export function CompletedScreen() {
   /** The stored Rule is another one until `?ruleId=` has loaded. */
   const rule =
     stored && (!ruleIdParam || stored.id === ruleIdParam) ? stored : null;
-  const showNoRule = stored === null && !ruleIdParam;
+  const isEmpty = stored === null && !ruleIdParam;
+  const editedRuleIsGone =
+    searchParams.get(CREATE_FLOW_COMPLETED_CLOSED_QUERY) ===
+    CREATE_FLOW_COMPLETED_CLOSED_VALUE;
+  const inThisBrowser = useRuleInThisBrowser(isEmpty && !editedRuleIsGone);
+  const showNoRule =
+    isEmpty && (editedRuleIsGone || inThisBrowser.status === "none");
+  const showNotLoaded =
+    isEmpty && !editedRuleIsGone && inThisBrowser.status === "failed";
 
   const [toastDismissed, setToastDismissed] = useState(false);
   /** Latch: toast copy should survive `router.replace` after we strip `?celebrate=1`. */
@@ -133,9 +144,11 @@ export function CompletedScreen() {
 
   const tabTitle = showNoRule
     ? completed.noRuleTitle
-    : headerTitle
-      ? `${communityPossessive(headerTitle)} Rule`
-      : metadata.create.title;
+    : showNotLoaded
+      ? m.create.draftHydration.ruleNotLoadedTitle
+      : headerTitle
+        ? `${communityPossessive(headerTitle)} Rule`
+        : metadata.create.title;
 
   const hasLeftRef = useHasLeft();
   const [recordOpen, setRecordOpen] = useState(false);
@@ -345,7 +358,27 @@ export function CompletedScreen() {
             </CreateRuleButton>
           </div>
         ) : null}
-        {!rule && !showNoRule ? <CompletedRuleSkeleton /> : null}
+        {showNotLoaded ? (
+          <div className="page-container flex flex-1 flex-col items-start justify-center gap-[var(--space-600)] py-[var(--space-800)]">
+            <CreateFlowHeaderLockup
+              title={m.create.draftHydration.ruleNotLoadedTitle}
+              justification="left"
+              palette="inverse"
+            />
+            <Button
+              palette="inverse"
+              size="large"
+              loading={inThisBrowser.isRetrying}
+              loadingText={completed.loading}
+              onClick={inThisBrowser.retry}
+            >
+              {m.create.draftHydration.loadFailedRetry}
+            </Button>
+          </div>
+        ) : null}
+        {!rule && !showNoRule && !showNotLoaded ? (
+          <CompletedRuleSkeleton />
+        ) : null}
         {rule ? (
           <div
             className={`page-container flex flex-1 flex-col ${RULE_STACK_GAP_CLASS} py-[var(--space-800)] lg:grid lg:gap-[var(--space-600)] lg:py-0 ${isCopy ? "lg:grid-cols-12" : "lg:grid-cols-2"} tall:lg:min-h-0 tall:lg:overflow-hidden`}

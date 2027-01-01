@@ -82,13 +82,15 @@ describe("Share, logged out", () => {
     await openShare();
     expect(screen.getByText("Only you, in this browser")).toBeInTheDocument();
     expect(
-      screen.getByText(/The link stops working on 22 January 2027\./),
+      screen.getByText(
+        /We delete your Rule and its link thirty days after you finish, on 22 January 2027, unless you log in and add it to your account\./,
+      ),
     ).toBeInTheDocument();
   });
 
   it("leaves the last day out when there is none", async () => {
     await openShare({ ...linkOff, stopsAt: null });
-    expect(screen.queryByText(/stops working/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/thirty days/)).not.toBeInTheDocument();
   });
 
   it("asks for the checkbox first and sends nothing until it is checked", async () => {
@@ -307,7 +309,9 @@ describe("Share, logged out", () => {
       screen.getByText("This link works until 22 January 2027"),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(/Log in to keep your Rule and its link\./),
+      screen.getByText(
+        /We delete your Rule then too, unless you log in and add it to your account\./,
+      ),
     ).toBeInTheDocument();
     expect(
       screen.queryByRole("button", {

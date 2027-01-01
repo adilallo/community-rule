@@ -304,7 +304,7 @@ function CreateFlowLayoutContent({
   const searchParams = useSearchParams();
   const reviewReturnTarget = parseReviewReturnSearchParam(searchParams);
   const isReadRulePage = isCreateFlowReadRulePath(pathname);
-  const { openLogin } = useAuthModal();
+  const { openLogin: openLoginDialog } = useAuthModal();
   const skipCommunitySave = sessionResolved && Boolean(sessionUser);
   const {
     currentStep,
@@ -326,12 +326,27 @@ function CreateFlowLayoutContent({
     draftRead,
     draftSource,
     isBesideOtherDraft,
+    isDraftRefused,
     setUnsavedEditCheck,
   } = useCreateFlow();
   const { state: storedOrShownState } = useDeckDraft();
   const onFirstStep = currentStep === FIRST_STEP;
   const hasDraft = createFlowStateHasAnswers(state);
   const draftStep = onFirstStep && hasDraft ? draftStepToContinue(state) : null;
+  const shownStateRef = useRef(state);
+  useLayoutEffect(() => {
+    shownStateRef.current = state;
+  });
+  /** A login link takes the stored draft along, and the page's when that is newer. */
+  const openLogin = useCallback<typeof openLoginDialog>(
+    (opts) =>
+      openLoginDialog(
+        isDraftRefused
+          ? { ...opts, unstoredDraft: () => shownStateRef.current }
+          : opts,
+      ),
+    [openLoginDialog, isDraftRefused],
+  );
   /** Going on would start a second draft over one nobody could read. */
   const isDraftUnread = onFirstStep && !hasDraft && draftSource === "unread";
   const [isOpening, , openPage] = useWorking();
@@ -786,6 +801,7 @@ function CreateFlowLayoutContent({
     uploadBusy,
     uploadFailure,
     isBesideOtherDraft,
+    isDraftRefused,
   };
   const latestRef = useRef(latest);
   useLayoutEffect(() => {
@@ -808,6 +824,7 @@ function CreateFlowLayoutContent({
     router,
     user: sessionUser ?? null,
     isUploading: uploadBusy,
+    isDraftRefused,
     hasUploadFailed,
     requestConfirm,
     checkBeforeSave: checkRuleBeforeSave,
@@ -819,6 +836,7 @@ function CreateFlowLayoutContent({
       error: string;
       retryAfterMs?: number;
       isNetworkFull?: boolean;
+      isRefusedAddress?: boolean;
     }) =>
       failure.retryAfterMs != null && failure.retryAfterMs > 0
         ? loginLinkWaitMessage(
@@ -828,9 +846,11 @@ function CreateFlowLayoutContent({
             },
             tLogin,
           )
-        : DRAFT_TOO_LONG.test(failure.error)
-          ? communitySaveMessages.lengthError
-          : communitySaveMessages.sendError,
+        : failure.isRefusedAddress
+          ? tLogin("errors.emailInvalid")
+          : DRAFT_TOO_LONG.test(failure.error)
+            ? communitySaveMessages.lengthError
+            : communitySaveMessages.sendError,
     [
       tLogin,
       communitySaveMessages.lengthError,
@@ -865,8 +885,13 @@ function CreateFlowLayoutContent({
       },
     );
     // The new link replaces the first one, which no longer works. Its return
-    // would take the other tab's draft for the one that was sent.
-    if (result.ok && takesDraft && !latestRef.current.isBesideOtherDraft) {
+    // would take the other tab's draft for the one that was sent, or an older one.
+    if (
+      result.ok &&
+      takesDraft &&
+      !latestRef.current.isBesideOtherDraft &&
+      !latestRef.current.isDraftRefused
+    ) {
       setTransferPendingFlag(saveId);
     }
     return result;
@@ -899,6 +924,10 @@ function CreateFlowLayoutContent({
   /** Saving empties the page before the next one opens. Keep the label. */
   const [isLeaving, setIsLeaving] = useState(false);
 
+  /** Until the browser takes an answer again. */
+  const [isNoRoomClosed, setIsNoRoomClosed] = useState(false);
+  if (isNoRoomClosed && !isDraftRefused) setIsNoRoomClosed(false);
+
   const leaveToHome = () => router.push(CREATE_ROUTES.root);
 
   /** Set while leaving, so a second press does not open Home over Profile. */
@@ -927,6 +956,10 @@ function CreateFlowLayoutContent({
         ? createFlowStepPathWithSyncDraft("review")
         : `${pathname || CREATE_ROUTES.createRoot}?${CREATE_FLOW_SYNC_DRAFT_QUERY}=${CREATE_FLOW_SYNC_DRAFT_VALUE}`;
 
+  const keepSaveEmail = (sentTo: string) => {
+    if (draftGoesTo(sentTo)) updateState({ communitySaveEmail: sentTo });
+  };
+
   /** @returns False when the person is still on the step. */
   const saveGuestDraftAndLeave = async (): Promise<boolean> => {
     if (isKeptByPicture()) return false;
@@ -941,9 +974,7 @@ function CreateFlowLayoutContent({
         variant: "saveProgress",
         nextPath: returnPath,
         onDismiss: leaveToHome,
-        onSent: (sentTo) => {
-          if (draftGoesTo(sentTo)) updateState({ communitySaveEmail: sentTo });
-        },
+        onSent: keepSaveEmail,
       });
       return false;
     }
@@ -953,8 +984,12 @@ function CreateFlowLayoutContent({
       returnPath,
       returnToCard ? "review" : currentStep,
     );
-    // Too soon, not failed. The earlier email's link still works.
-    if (result.ok === false && !result.retryAfterMs) {
+    // Too soon, not failed. The earlier email's link still works, but what was
+    // written since is nowhere when the browser has no room for it.
+    if (
+      result.ok === false &&
+      (!result.retryAfterMs || latestRef.current.isDraftRefused)
+    ) {
       setDraftSaveBannerMessage(saveLinkErrorCopy(result));
       return false;
     }
@@ -1028,8 +1063,10 @@ function CreateFlowLayoutContent({
         // Answers given before the account's draft was read are laid over it
         // when the step loads again. Sent along, they would count as another draft.
         // Changes to a finished Rule are never laid over it, so they go along.
+        // What the browser did not store has no other way to come back.
         const isUnread =
           sessionUser &&
+          !isDraftRefused &&
           !state.editingPublishedRuleId?.trim() &&
           isAccountDraftUnread(sessionUser.id);
         openLogin({
@@ -1044,7 +1081,9 @@ function CreateFlowLayoutContent({
         (outcome === "refused" && (await saveGuestDraftAndLeave()));
     } catch {
       setDraftSaveBannerMessage(
-        messages.create.topNav.draftSaveBannerDescription,
+        isDraftRefused
+          ? messages.create.topNav.draftSaveNoRoomDescription
+          : messages.create.topNav.draftSaveBannerDescription,
       );
     } finally {
       if (!hasLeft) {
@@ -1384,7 +1423,11 @@ function CreateFlowLayoutContent({
         setCommunitySaveMagicLinkError(saveLinkErrorCopy(result));
         return;
       }
-      if (takesDraft && !latestRef.current.isBesideOtherDraft) {
+      if (
+        takesDraft &&
+        !latestRef.current.isBesideOtherDraft &&
+        !latestRef.current.isDraftRefused
+      ) {
         setTransferPendingFlag(saveId);
       }
       updateState({ communitySaveEmail: trimmed });
@@ -1510,6 +1553,21 @@ function CreateFlowLayoutContent({
     ? CREATE_FLOW_FOOTER_MESSAGE_ID
     : undefined;
 
+  const noRoomWayOut = isEditRuleStep
+    ? { description: create.topNav.noRoomEditDescription }
+    : sessionUser !== null || editingPublishedRuleIdTrimmed !== ""
+      ? { description: create.topNav.noRoomExitDescription }
+      : {
+          description: create.topNav.noRoomLogInDescription,
+          actionLabel: create.topNav.noRoomLogIn,
+          onAction: () =>
+            openLogin({
+              variant: "saveProgress",
+              nextPath: returnPath,
+              onSent: keepSaveEmail,
+            }),
+        };
+
   /** Only the newest is on screen (`CreateFlowToast`). */
   const toasts: Array<{
     key: string;
@@ -1521,6 +1579,15 @@ function CreateFlowLayoutContent({
     /** Missing on what stays until it is solved. */
     onClose?: () => void;
   }> = [
+    isDraftRefused && !isNoRoomClosed && hasSomethingToSave
+      ? {
+          key: "noRoom",
+          status: "danger" as const,
+          title: create.topNav.noRoomTitle,
+          ...noRoomWayOut,
+          onClose: () => setIsNoRoomClosed(true),
+        }
+      : null,
     reopenedStatus === "failed" || reopenedStatus === "loggedOut"
       ? {
           key: `reopenRule-${isSaveStopped ? "save" : reopenedStatus}`,
@@ -1529,7 +1596,9 @@ function CreateFlowLayoutContent({
             ? create.topNav.draftSaveBannerTitle
             : create.draftHydration.ruleNotLoadedTitle,
           description: isSaveStopped
-            ? create.topNav.draftSaveBannerDescription
+            ? isDraftRefused
+              ? create.topNav.draftSaveNoRoomDescription
+              : create.topNav.draftSaveBannerDescription
             : create.draftHydration.ruleNotLoadedDescription,
           ...(reopenedStatus === "failed"
             ? {
@@ -1621,7 +1690,9 @@ function CreateFlowLayoutContent({
           key: "offline",
           status: "warning" as const,
           title: messages.create.topNav.offlineTitle,
-          description: messages.create.topNav.offlineDescription,
+          description: isDraftRefused
+            ? undefined
+            : messages.create.topNav.offlineDescription,
           onClose: () => setConnection(null),
         }
       : null,
@@ -1630,7 +1701,9 @@ function CreateFlowLayoutContent({
           key: "backOnline",
           status: "positive" as const,
           title: messages.create.topNav.backOnlineTitle,
-          description: messages.create.topNav.backOnlineDescription,
+          description: isDraftRefused
+            ? undefined
+            : messages.create.topNav.backOnlineDescription,
           onClose: () => setConnection(null),
         }
       : null,

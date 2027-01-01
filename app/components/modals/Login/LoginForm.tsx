@@ -11,6 +11,7 @@ import TextInput from "../../controls/TextInput";
 import CreateModalBody from "../Create/CreateModalBody.container";
 import { useFadesIn } from "../Create/useFadesIn";
 import ModalFooter from "../ModalFooter";
+import type { AsyncConfirmOptions } from "../../../hooks/useAsyncConfirm";
 import { useResendWait } from "../../../hooks/useResendWait";
 import { useWorking } from "../../../hooks/useWorking";
 import { LoginBackLink } from "./LoginBackLink";
@@ -21,7 +22,11 @@ import {
   logout,
   requestMagicLink,
 } from "../../../../lib/create/loginRequests";
-import { draftGoesTo } from "../../../../lib/create/draftAccount";
+import {
+  draftGoesTo,
+  lastAccountId,
+  leaveDraftCopy,
+} from "../../../../lib/create/draftAccount";
 import { EMAIL_MAX_LEN } from "../../../../lib/create/isValidCreateFlowSaveEmail";
 import { loginLinkWaitMessage } from "../../../../lib/create/loginLinkWait";
 import { buildCreateFlowDraftPayload } from "../../../../lib/create/buildCreateFlowDraftPayload";
@@ -53,8 +58,21 @@ async function readDraftHere(): Promise<CreateFlowState> {
   return readAnonymousCreateFlowState();
 }
 
+const loadLogoutSteps = async () => {
+  const [{ keepAnswersBeforeLogout }, { openDraftCopy }, cleared] =
+    await Promise.all([
+      import("../../../(app)/create/utils/keepAnswersBeforeLogout"),
+      import("../../../(app)/create/utils/openDraftCopy"),
+      import("../../../(app)/create/utils/clearBrowserRuleData"),
+    ]);
+  return { keepAnswersBeforeLogout, openDraftCopy, ...cleared };
+};
+
+type LogoutQuestion = AsyncConfirmOptions & {
+  answer: (_logOut: boolean) => void;
+};
+
 function readLastLoginEmail(): string {
-  if (typeof sessionStorage === "undefined") return "";
   try {
     return sessionStorage.getItem(LAST_LOGIN_EMAIL_KEY) ?? "";
   } catch {
@@ -86,6 +104,7 @@ function loginFormHeading(
   sent: boolean,
   linkExpired: boolean,
   email: string,
+  isUnstored: boolean,
   t: (_key: string) => string,
 ): { title: string; description: string } {
   if (sent) {
@@ -102,7 +121,9 @@ function loginFormHeading(
   if (variant === "saveProgress") {
     return {
       title: t("saveProgressTitle"),
-      description: t("saveProgressSubtitle"),
+      description: t(
+        isUnstored ? "saveProgressNoRoomSubtitle" : "saveProgressSubtitle",
+      ),
     };
   }
   if (variant === "keepRule") {
@@ -146,6 +167,8 @@ export type LoginFormProps = {
   initialEmail?: string;
   /** Without it the wrong account page gives general advice and names nobody. */
   wrongAccount?: WrongInviteAccount | null;
+  /** Sent with the link instead of the stored draft, which is an older one. */
+  unstoredDraft?: () => CreateFlowState;
   /** The way on without an email. Its button shows only when this is given. */
   onDismiss?: () => void;
   /** A link went to this address, and carried this draft if there was one. */
@@ -161,6 +184,7 @@ export default function LoginForm({
   magicLinkNextPath,
   initialEmail,
   wrongAccount = null,
+  unstoredDraft,
   onDismiss,
   onSent,
   onClose,
@@ -195,25 +219,38 @@ export default function LoginForm({
   );
   const [loggedInOnSpentLink, setLoggedInOnSpentLink] = useState(false);
 
+  /** Takes the place of the wrong account page until it is answered. */
+  const [question, setQuestion] = useState<LogoutQuestion | null>(null);
+  const [hasAsked, setHasAsked] = useState(false);
+
   const nextParam = searchParams.get("next");
   const errorParam = searchParams.get("error");
   const isWrongAccount = errorParam === "stakeholder_wrong_account";
 
-  const heading = loggedInOnSpentLink
-    ? {
-        title: t("spentLoggedInTitle"),
-        description: t("spentLoggedInDescription"),
-      }
-    : isWrongAccount
+  const heading = question
+    ? { title: question.title, description: question.description ?? "" }
+    : loggedInOnSpentLink
       ? {
-          title: t("wrongAccountTitle"),
-          description: wrongAccount
-            ? t("wrongAccountBody")
-                .replace("{invited}", () => wrongAccount.invitedEmail)
-                .replace("{signedIn}", () => wrongAccount.signedInEmail)
-            : t("errors.stakeholderWrongAccount"),
+          title: t("spentLoggedInTitle"),
+          description: t("spentLoggedInDescription"),
         }
-      : loginFormHeading(variant, sent, linkExpired, email, t);
+      : isWrongAccount
+        ? {
+            title: t("wrongAccountTitle"),
+            description: wrongAccount
+              ? t("wrongAccountBody")
+                  .replace("{invited}", () => wrongAccount.invitedEmail)
+                  .replace("{signedIn}", () => wrongAccount.signedInEmail)
+              : t("errors.stakeholderWrongAccount"),
+          }
+        : loginFormHeading(
+            variant,
+            sent,
+            linkExpired,
+            email,
+            unstoredDraft !== undefined,
+            t,
+          );
 
   const fade = useFadesIn(heading.title) ? "motion-fade" : "";
 
@@ -250,7 +287,11 @@ export default function LoginForm({
       const saveId = crypto.randomUUID();
       const nextPath = withDraftSaveId(safeInternalPath(rawNext), saveId);
       const shouldAttachDraft = shouldAttachCreateFlowDraft(variant, nextPath);
-      const localDraft = shouldAttachDraft ? await readDraftHere() : {};
+      const localDraft = !shouldAttachDraft
+        ? {}
+        : unstoredDraft
+          ? unstoredDraft()
+          : await readDraftHere();
       const draft =
         Object.keys(localDraft).length > 0
           ? {
@@ -276,6 +317,8 @@ export default function LoginForm({
               t,
             ),
           );
+        } else if (result.isRefusedAddress) {
+          setEmailError(t("errors.emailInvalid"));
         } else {
           setFormError(
             result.status === undefined
@@ -285,7 +328,8 @@ export default function LoginForm({
         }
         return;
       }
-      if (shouldAttachDraft && takesDraft) {
+      // With the mark, the older draft in the browser would replace this one.
+      if (shouldAttachDraft && takesDraft && !unstoredDraft) {
         setTransferPendingFlag(saveId);
       }
       setEmail(trimmed);
@@ -309,6 +353,7 @@ export default function LoginForm({
     startResendWait,
     stripErrorQuery,
     t,
+    unstoredDraft,
     variant,
   ]);
 
@@ -353,14 +398,46 @@ export default function LoginForm({
   const urlErrorMessage =
     errorParam === "server" ? t("errors.serverError") : "";
 
+  const askBeforeLogout = (options: AsyncConfirmOptions) =>
+    new Promise<boolean>((resolve) => {
+      setHasAsked(true);
+      setQuestion({
+        ...options,
+        answer: (logOut) => {
+          setQuestion(null);
+          resolve(logOut);
+        },
+      });
+    });
+
   const handleLogoutAndContinue = () =>
     runLogout(async () => {
       setFormError("");
       try {
-        const result = await logout();
+        const { user, failed } = await fetchAuthSession();
+        if (failed) {
+          setFormError(t("errors.generic"));
+          return;
+        }
+        const steps = user ? await loadLogoutSteps() : null;
+        if (user && steps) {
+          steps.openDraftCopy(user.id, "profile");
+          if (!(await steps.keepAnswersBeforeLogout(user.id, askBeforeLogout)))
+            return;
+        }
+        const result = await logout(user?.id);
         if (!result.ok) {
           setFormError(t("errors.generic"));
           return;
+        }
+        if (user && steps) {
+          const last = lastAccountId();
+          if (last === null || last === user.id) {
+            steps.clearBrowserRuleData(user.id);
+          } else {
+            steps.clearTabRuleData();
+          }
+          leaveDraftCopy();
         }
         openPage(() => {
           router.push(safeInternalPath(nextParam));
@@ -479,7 +556,7 @@ export default function LoginForm({
             {t("leaveWithoutEmail")}
           </button>
         ) : null}
-        {loggedInOnSpentLink ? null : <LoginBackLink />}
+        {loggedInOnSpentLink || question ? null : <LoginBackLink />}
       </CreateModalBody>
 
       {sent ? (
@@ -491,8 +568,32 @@ export default function LoginForm({
           nextButtonAutoFocus
           onNext={onClose}
         />
+      ) : question ? (
+        <ModalFooter
+          key="question"
+          footerContent={
+            <>
+              <Button
+                size="medium"
+                autoFocus
+                onClick={() => question.answer(false)}
+              >
+                {question.cancelText}
+              </Button>
+              <Button
+                buttonType="outline"
+                size="medium"
+                onClick={() => question.answer(true)}
+              >
+                {question.proceedText}
+              </Button>
+            </>
+          }
+        />
       ) : isWrongAccount ? (
         <ModalFooter
+          key="wrong-account"
+          nextButtonAutoFocus={hasAsked}
           showNextButton
           nextButtonText={t("logoutAndContinue")}
           nextButtonLoading={loggingOut}

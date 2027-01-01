@@ -52,6 +52,7 @@ vi.mock("../../lib/server/mail", async (importOriginal) => ({
   sendEmailChangeNoticeToCurrentAddress: mails.notice,
 }));
 
+import { deleteAccount } from "../../lib/server/accountDeletion";
 import { prisma } from "../../lib/server/db";
 import { hashSessionToken } from "../../lib/server/hash";
 import { draftQuestionForLoginLink } from "../../lib/server/loginLinkDraft";
@@ -381,6 +382,112 @@ describe.skipIf(databaseUrl === "")("Emailed links on Postgres", () => {
     );
     expect(await draftQuestionForLoginLink(token)).toBeNull();
     expect(await draftQuestionForLoginLink(`login-${randomUUID()}`)).toBeNull();
+  });
+
+  describe("when the account is deleted", () => {
+    const expiredPage = "https://x.test/login?error=invalid_link";
+    const remove = () =>
+      deleteAccount(prisma, { userId, origin: "https://x.test" });
+    const left = async () => ({
+      accounts: await prisma.user.count({ where: { email } }),
+      links: await prisma.magicLinkToken.count({ where: { email } }),
+      drafts: await prisma.ruleDraft.count({ where: { user: { email } } }),
+    });
+    const nothing = { accounts: 0, links: 0, drafts: 0 };
+
+    /** Waits until so many others stand in line behind this transaction. */
+    async function untilWaiting(tx: Prisma.TransactionClient, count: number) {
+      const [{ pid }] = await tx.$queryRaw<{ pid: number }[]>`
+        SELECT pg_backend_pid() AS pid`;
+      await vi.waitFor(async () => {
+        const [{ waiting }] = await prisma.$queryRaw<{ waiting: number }[]>`
+          WITH RECURSIVE line(pid) AS (
+            SELECT ${pid}::int
+            UNION
+            SELECT other.pid FROM pg_stat_activity AS other
+            JOIN line ON line.pid = ANY(pg_blocking_pids(other.pid)))
+          SELECT count(*)::int - 1 AS waiting FROM line`;
+        expect(waiting).toBe(count);
+      }, 4000);
+    }
+
+    it("takes its unused login links and their drafts along", async () => {
+      const tokens = [await loginLink(), await loginLink()];
+      const neighbor = `login-${randomUUID()}`;
+      const neighborEmail = `neighbor-${suffix}@example.org`;
+      await onThrowawayDatabase(prisma, databaseUrl, (tx) =>
+        tx.magicLinkToken.create({
+          data: {
+            email: neighborEmail,
+            tokenHash: hashSessionToken(neighbor, PEPPER),
+            expiresAt: new Date(Date.now() + 60_000),
+          },
+        }),
+      );
+
+      await remove();
+
+      expect(await left()).toEqual(nothing);
+      for (const token of tokens) {
+        expect(await openLoginLink(token)).toBe(expiredPage);
+      }
+      expect(await left()).toEqual(nothing);
+      const kept = await onThrowawayDatabase(prisma, databaseUrl, (tx) =>
+        tx.magicLinkToken.deleteMany({ where: { email: neighborEmail } }),
+      );
+      expect(kept.count).toBe(1);
+    });
+
+    it("keeps the links when the account cannot be deleted", async () => {
+      const token = await loginLink();
+      await failWrites("User", "DELETE", `OLD."id" = '${userId}'`);
+      await expect(remove()).rejects.toThrow();
+      await allowWrites();
+      expect(await openLoginLink(token)).toBe(
+        "https://x.test/create/review?syncDraft=1",
+      );
+    });
+
+    it("opens no link that was pressed while the deletion ran", async () => {
+      const token = await loginLink();
+      await onThrowawayDatabase(prisma, databaseUrl, (tx) =>
+        tx.ruleDraft.create({ data: { userId, payload: draft } }),
+      );
+
+      let removal!: Promise<void>;
+      let opening!: Promise<string>;
+      await onThrowawayDatabase(prisma, databaseUrl, async (tx) => {
+        // The deletion has locked the account when it comes to this row.
+        await tx.$queryRaw`SELECT "id" FROM "RuleDraft" WHERE "userId" = ${userId} FOR UPDATE`;
+        removal = remove();
+        await untilWaiting(tx, 1);
+        opening = openLoginLink(token);
+        await untilWaiting(tx, 2);
+      });
+
+      await expect(removal).resolves.toBeUndefined();
+      expect(await opening).toBe(expiredPage);
+      expect(await left()).toEqual(nothing);
+    });
+
+    it("also deletes what a link brought in just before", async () => {
+      const token = await loginLink();
+
+      let removal!: Promise<void>;
+      let opening!: Promise<string>;
+      await onThrowawayDatabase(prisma, databaseUrl, async (tx) => {
+        // The link is spent, and its draft not yet saved, at this lock.
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${userId}, 1))`;
+        opening = openLoginLink(token).catch(() => "");
+        await untilWaiting(tx, 1);
+        removal = remove();
+        await untilWaiting(tx, 2);
+      });
+
+      await expect(removal).resolves.toBeUndefined();
+      await opening;
+      expect(await left()).toEqual(nothing);
+    });
   });
 
   it("keeps the email-change link when the new address cannot be saved", async () => {
