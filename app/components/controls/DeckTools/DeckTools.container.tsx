@@ -39,21 +39,22 @@ const DeckToolsContainer = memo<DeckToolsProps>(
       target?.focus({ preventScroll: true });
     }, [open, searchButtonRef]);
 
-    const countLabel = !query.trim()
-      ? ""
-      : count === 0
-        ? copy.none
+    const searched = query.trim();
+    const countLabel =
+      !searched || count === 0
+        ? ""
         : count === 1
           ? copy.foundOne
           : copy.found.replace("{count}", String(count));
+    const found =
+      searched && count === 0
+        ? copy.none.replace("{name}", () => searched)
+        : countLabel;
 
     useEffect(() => {
-      const timer = setTimeout(
-        () => setAnnouncement(countLabel),
-        TYPING_PAUSE_MS,
-      );
+      const timer = setTimeout(() => setAnnouncement(found), TYPING_PAUSE_MS);
       return () => clearTimeout(timer);
-    }, [countLabel, query]);
+    }, [found, query]);
 
     return (
       <DeckToolsView

@@ -17,6 +17,8 @@ export interface CreateProps extends ModalFooterProps {
   onHeaderBack?: () => void;
   /** @default "Back" */
   backAriaLabel?: string;
+  /** One button in the top bar, across from Close or the arrow. */
+  headerAction?: ReactNode;
   /** Default header: title + description. Omit to use title/description. */
   title?: string;
   description?: ReactNode;

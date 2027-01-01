@@ -72,7 +72,6 @@ describe("DeckTools", () => {
   it.each([
     [12, "12 agreements"],
     [1, "1 agreement"],
-    [0, "No matches"],
   ])("shows a count of %i once something is typed", (count, words) => {
     render(<Tools count={count} />);
     press("Search");
@@ -80,6 +79,19 @@ describe("DeckTools", () => {
 
     type("chat");
     expect(screen.getByText(words)).toBeInTheDocument();
+  });
+
+  it("leaves the field without a count when nothing matches, and says so", () => {
+    vi.useFakeTimers();
+    render(<Tools count={0} />);
+    press("Search");
+    type(" closing $& ");
+    const status = screen.getByRole("status");
+    expect(status).toBeEmptyDOMElement();
+    expect(screen.getByRole("searchbox").parentElement).toHaveTextContent(/^$/);
+
+    act(() => vi.advanceTimersByTime(700));
+    expect(status).toHaveTextContent("No agreement matches “closing $&”");
   });
 
   it("says the count only when typing pauses", () => {
@@ -94,6 +106,14 @@ describe("DeckTools", () => {
 
     act(() => vi.advanceTimersByTime(300));
     expect(screen.getByRole("status")).toHaveTextContent("12 agreements");
+  });
+
+  it("keeps the list's name while the field is open", () => {
+    render(<Tools />);
+    press("Search");
+    expect(
+      screen.getByRole("heading", { name: /All conflict agreements/ }),
+    ).toBeInTheDocument();
   });
 
   it("has Write one after Search, except while a search is open", () => {
