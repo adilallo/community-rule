@@ -51,15 +51,17 @@ export function DeckToolsView({
 }: DeckToolsViewProps) {
   return (
     <div
-      className="flex h-11 w-full min-w-0 items-center justify-between gap-[var(--space-400)]"
+      className="flex h-11 w-full min-w-0 items-center justify-between gap-[var(--space-200)] smd:gap-[var(--space-400)]"
       data-figma-node="27622:415884"
     >
-      {open ? null : (
-        <h2 className="min-w-0 text-small-paragraph text-[color:var(--color-content-default-tertiary)]">
-          <span className="max-sm:hidden">{name}</span>
-          <span className="sm:hidden">{copy.shortName}</span>
-        </h2>
-      )}
+      <h2
+        className={`min-w-0 text-medium-paragraph text-[color:var(--color-content-default-tertiary)] ${
+          open ? "max-md:hidden" : ""
+        }`}
+      >
+        <span className="max-smd:hidden">{name}</span>
+        <span className="smd:hidden">{copy.shortName}</span>
+      </h2>
       {open ? (
         <div
           className={`relative flex h-11 min-w-0 flex-1 items-center rounded-full bg-[var(--color-surface-default-secondary)] pl-[var(--space-400)] md:h-[30px] ${
@@ -89,7 +91,7 @@ export function DeckToolsView({
           {countLabel ? (
             <span
               aria-hidden="true"
-              className="shrink-0 text-small-paragraph text-[color:var(--color-content-default-tertiary)]"
+              className="shrink-0 text-medium-paragraph text-[color:var(--color-content-default-tertiary)]"
             >
               {countLabel}
             </span>

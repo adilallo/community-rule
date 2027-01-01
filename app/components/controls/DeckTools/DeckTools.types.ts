@@ -12,7 +12,10 @@ export interface DeckToolsCopy {
   /** `{count}` is how many were found. */
   found: string;
   foundOne: string;
+  /** Said when nothing was found. `{name}` is what was searched for. */
   none: string;
+  /** Stands under `none` where the list was. */
+  noneHint: string;
 }
 
 export interface DeckToolsProps {

@@ -90,7 +90,7 @@ describe("Create flow decision-approaches page", () => {
     await user.type(screen.getByRole("searchbox"), "Coin toss");
     await user.click(
       screen.getByRole("button", {
-        name: /^Write “Coin toss” as your own agreement/,
+        name: "Write your own agreement",
       }),
     );
 

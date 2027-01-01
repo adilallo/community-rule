@@ -1,7 +1,7 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { templateChipsForSlug } from "../../lib/create/templatePath";
 import { missingPartsCases, OWN_CARD } from "../fixtures/missingPartsCases";
-import { recordPaintedTops } from "./helpers";
+import { baseline, recordPaintedTops } from "./helpers";
 
 /**
  * The four card decks at each window size, on their own path and on a
@@ -989,30 +989,190 @@ test.describe("opening Search at 1280 by 800", () => {
       expect((await readSearch(page)).cards).toEqual(before.cards);
     });
   }
-
-  test("the field takes the whole row, with words of 16 and a count of 14", async ({
-    page,
-  }) => {
-    await openDeck(page, DECKS[0], null);
-    await seeAll(page);
-    const row = page.locator('[data-figma-node="27622:415884"]');
-    const size = (el: Element) => getComputedStyle(el).fontSize;
-    const name = row.getByRole("heading", { name: DECKS[0].name });
-    expect(await name.evaluate(size)).toBe("14px");
-    await openSearch(page);
-    await expect(name).toHaveCount(0);
-    const field = page.getByRole("searchbox");
-    await field.fill("meet");
-    expect(await field.evaluate(size)).toBe("16px");
-    const count = row.locator("span[aria-hidden]", {
-      hasText: /^\d+ agreements$/,
-    });
-    expect(await count.evaluate(size)).toBe("14px");
-    const whole = (await row.boundingBox())!;
-    const box = (await field.locator("..").boundingBox())!;
-    expect([box.x, box.width]).toEqual([whole.x, whole.width]);
-  });
 });
+
+/** Where the letters typed in a field stand, from the top of the screen. */
+const typedBaseline = (field: Locator) =>
+  field.evaluate((element) => {
+    const input = element as HTMLInputElement;
+    const { font, paddingTop, paddingBottom } = getComputedStyle(input);
+    const pen = document.createElement("canvas").getContext("2d")!;
+    pen.font = font;
+    const { fontBoundingBoxAscent: up, fontBoundingBoxDescent: down } =
+      pen.measureText(input.value);
+    const { top, height } = input.getBoundingClientRect();
+    const room = height - parseFloat(paddingTop) - parseFloat(paddingBottom);
+    return top + parseFloat(paddingTop) + (room + up - down) / 2;
+  });
+
+for (const viewport of [
+  { width: 320, height: 640 },
+  { width: 390, height: 844 },
+  { width: 430, height: 932 },
+  { width: 530, height: 900 },
+  { width: 639, height: 900 },
+  { width: 640, height: 900 },
+  { width: 768, height: 1024 },
+  { width: 1024, height: 768 },
+  { width: 1280, height: 800 },
+]) {
+  test.describe(`the words of the search row at ${viewport.width}`, () => {
+    test.use({ viewport });
+
+    for (const deck of DECKS) {
+      test(`${deck.step} keeps them 16 high, on one line and in place`, async ({
+        page,
+      }) => {
+        await openDeck(page, deck, null);
+        await seeAll(page);
+        const row = page.locator('[data-figma-node="27622:415884"]');
+        const name = row.getByRole("heading").locator("span:visible");
+        const field = page.getByRole("searchbox");
+        const box = async (part: Locator) => (await part.boundingBox())!;
+        const expectWords = async (part: Locator) => {
+          await expect(part).toHaveCSS("font-size", "16px");
+          expect((await box(part)).height).toBeLessThan(25);
+        };
+        await expect(name).toHaveText(
+          viewport.width < 530 ? "All agreements" : deck.name,
+        );
+        await expectWords(name);
+        const atRest = await box(name);
+        const search = await box(
+          page.getByRole("button", { name: "Search", exact: true }),
+        );
+        expect(search.x).toBeGreaterThanOrEqual(atRest.x + atRest.width);
+
+        await openSearch(page);
+        const isBeside = viewport.width >= 640;
+        for (const words of ["", "meet", "zzz"]) {
+          await field.fill(words);
+          const whole = await box(row);
+          const pill = await box(field.locator(".."));
+          expect(pill.height).toBe(isBeside ? 30 : 44);
+          expect(pill.x + pill.width).toBeCloseTo(whole.x + whole.width, 1);
+          if (isBeside) {
+            const open = await box(name);
+            expect([open.x, open.width]).toEqual([atRest.x, atRest.width]);
+            expect(pill.x).toBeCloseTo(open.x + open.width + 16, 0);
+          } else {
+            await expect(row.getByRole("heading")).toBeHidden();
+            expect(pill.x).toBeCloseTo(whole.x, 1);
+          }
+        }
+        await expect(row.locator("span[aria-hidden]")).toHaveCount(0);
+
+        await field.fill("meet");
+        await expect(field).toHaveCSS("font-size", "16px");
+        const count = row.locator("span[aria-hidden]");
+        await expect(count).toHaveText(/^\d+ agreements?$/);
+        await expectWords(count);
+        const line = await baseline(count);
+        expect(Math.abs((await typedBaseline(field)) - line)).toBeLessThan(1);
+        if (isBeside) {
+          expect(Math.abs((await baseline(name)) - line)).toBeLessThan(0.1);
+        }
+      });
+    }
+  });
+}
+
+for (const viewport of [
+  { width: 320, height: 640 },
+  { width: 390, height: 844 },
+  { width: 768, height: 1024 },
+  { width: 1280, height: 800 },
+]) {
+  test.describe(`a search with no match at ${viewport.width}`, () => {
+    test.use({ viewport });
+
+    for (const { path, draft } of PATHS) {
+      for (const deck of DECKS) {
+        test(`${deck.step} on ${path} offers to write that agreement`, async ({
+          page,
+        }) => {
+          await openDeck(page, deck, draft);
+          await seeAll(page);
+          await openSearch(page);
+          const field = page.getByRole("searchbox");
+          await field.fill("closing up");
+          const title = page.getByRole("heading", {
+            name: "No agreement matches “closing up”",
+          });
+          const line = page.getByText(
+            "Write your own and start with that name.",
+          );
+          const write = page.getByRole("button", {
+            name: "Write your own agreement",
+            exact: true,
+          });
+          await expect(title).toBeVisible();
+          await expect(page.locator("[data-card-id]")).toHaveCount(0);
+          await expect(
+            page.getByRole("status").filter({ hasText: /^No agreement/ }),
+          ).toHaveText("No agreement matches “closing up”");
+
+          const read = async () => {
+            const [pill, ...parts] = await Promise.all(
+              [field.locator(".."), title, line, write].map(
+                async (part) => (await part.boundingBox())!,
+              ),
+            );
+            const ends = [pill!, ...parts].map(({ y, height }) => y + height);
+            return {
+              // The frames leave 25 under the field on a desktop, 24 on a phone.
+              gaps: parts.map(({ y }, index) => y - ends[index]!),
+              middles: parts.map(({ x, width }) => x + width / 2),
+              parts,
+            };
+          };
+          const top = viewport.width < 640 ? 24 : 25;
+          const expectPlaces = async (titleHeight: number) => {
+            const { gaps, middles, parts } = await read();
+            for (const [index, gap] of [top, 8, 24].entries()) {
+              expect(Math.abs(gaps[index]! - gap)).toBeLessThanOrEqual(1);
+            }
+            for (const middle of middles) {
+              expect(middle).toBeCloseTo(viewport.width / 2, 0);
+            }
+            expect(parts[0]!.height).toBeGreaterThanOrEqual(titleHeight);
+            expect(parts[0]!.width).toBeLessThanOrEqual(560);
+            expect(parts[2]!.height).toBe(38);
+            expect(
+              await page.evaluate(
+                () =>
+                  document.documentElement.scrollWidth -
+                  document.documentElement.clientWidth,
+              ),
+            ).toBe(0);
+          };
+          await expectPlaces(28);
+
+          await write.click();
+          const dialog = page.locator(
+            "[role=dialog]:not([data-nextjs-dialog])",
+          );
+          await expect(
+            dialog.getByRole("textbox", { name: "Name this agreement" }),
+          ).toHaveValue("closing up");
+          await page.keyboard.press("Escape");
+          await expect(dialog).toHaveCount(0);
+          await expect(write).toBeFocused();
+
+          await field.fill("x".repeat(120));
+          await expect(line).toBeVisible();
+          await expectPlaces(56);
+
+          await field.press("Escape");
+          await expect(page.locator("[data-card-id]").first()).toBeVisible();
+          await expect(
+            page.getByRole("button", { name: "Search", exact: true }),
+          ).toBeFocused();
+        });
+      }
+    }
+  });
+}
 
 test.describe("opening Search on a phone, 390 by 844", () => {
   test.use({ viewport: { width: 390, height: 844 } });

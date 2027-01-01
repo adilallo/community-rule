@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { searchDeckCards } from "../../../../lib/create/searchDeckCards";
 import Icon from "../../asset/icon";
+import Button from "../../buttons/Button";
 import DeckTools from "../../controls/DeckTools";
 import Selection from "../Selection";
 import type { CardStackItem, CardStackViewProps } from "./CardStack.types";
@@ -46,6 +47,42 @@ function OwnCardTile({
         {hint}
       </span>
     </button>
+  );
+}
+
+/** Figma: "Section / No match" (30744:587655). It stands in place of the cards. */
+function NoMatch({
+  title,
+  hint,
+  buttonLabel,
+  onWrite,
+}: {
+  title: string;
+  hint: string;
+  buttonLabel: string;
+  onWrite?: () => void;
+}) {
+  return (
+    <div className="flex w-full min-w-0 flex-col items-center gap-[var(--space-200)] text-center md:pt-[var(--space-150)]">
+      <h3 className="w-full max-w-[560px] font-bricolage-grotesque text-x-small-heading text-[color:var(--color-content-default-primary)] [overflow-wrap:anywhere]">
+        {title}
+      </h3>
+      {onWrite ? (
+        <>
+          <p className="w-full max-w-[560px] text-medium-paragraph text-[color:var(--color-content-default-tertiary)]">
+            {hint}
+          </p>
+          <Button
+            buttonType="outline"
+            size="medium"
+            onClick={onWrite}
+            className="mt-[var(--space-200)]"
+          >
+            {buttonLabel}
+          </Button>
+        </>
+      ) : null}
+    </div>
   );
 }
 
@@ -142,16 +179,16 @@ export function CardStackView({
     ? searchDeckCards(cards, searchQuery)
     : compactCards;
 
-  const noMatch = expanded && searched.length > 0 && shownCards.length === 0;
-  const withName = (words: string) => words.replace("{name}", () => searched);
+  const hasNoMatch = expanded && searched.length > 0 && shownCards.length === 0;
+
   const ownTile =
     ownCard && onWriteOwnCard
       ? (className: string) => (
           <OwnCardTile
-            label={noMatch ? withName(ownCard.noMatchLabel) : ownCard.label}
-            hint={noMatch ? ownCard.noMatchHint : ownCard.hint}
+            label={ownCard.label}
+            hint={ownCard.hint}
             className={className}
-            onClick={() => onWriteOwnCard(noMatch ? searched : "")}
+            onClick={() => onWriteOwnCard("")}
           />
         )
       : null;
@@ -211,51 +248,64 @@ export function CardStackView({
             />
           </div>
         ) : null}
-        <div
-          // A card scrolled to shows its own edge, and stops under the row.
-          className={`grid auto-rows-fr grid-cols-1 gap-[var(--space-300)] ${columnsClass} ${
-            expanded
-              ? "[&_[data-card-id]]:scroll-mt-[60px]"
-              : "[&_[data-card-id]]:scroll-mt-[var(--space-400)]"
-          }`}
-        >
-          {shownCards.map((item, index) => {
-            const card = (className: string) => (
-              <Selection
-                key={item.id}
-                id={item.id}
-                label={item.label}
-                supportText={item.supportText}
-                hasRecommendedTag={item.recommended}
-                selected={selectedIds.includes(item.id)}
-                className={className}
-                onClick={() => onCardSelect(item.id)}
-              />
-            );
-            return isLoading ? (
+        {hasNoMatch && searchCopy ? (
+          <NoMatch
+            title={searchCopy.none.replace("{name}", () => searched)}
+            hint={searchCopy.noneHint}
+            buttonLabel={ownCard?.label ?? ""}
+            onWrite={
+              ownCard && onWriteOwnCard
+                ? () => onWriteOwnCard(searched)
+                : undefined
+            }
+          />
+        ) : (
+          <div
+            // A card scrolled to shows its own edge, and stops under the row.
+            className={`grid auto-rows-fr grid-cols-1 gap-[var(--space-300)] ${columnsClass} ${
+              expanded
+                ? "[&_[data-card-id]]:scroll-mt-[60px]"
+                : "[&_[data-card-id]]:scroll-mt-[var(--space-400)]"
+            }`}
+          >
+            {shownCards.map((item, index) => {
+              const card = (className: string) => (
+                <Selection
+                  key={item.id}
+                  id={item.id}
+                  label={item.label}
+                  supportText={item.supportText}
+                  hasRecommendedTag={item.recommended}
+                  selected={selectedIds.includes(item.id)}
+                  className={className}
+                  onClick={() => onCardSelect(item.id)}
+                />
+              );
+              return isLoading ? (
+                <LoadingTile
+                  key={item.id}
+                  lineClasses={LOADING_LINES.slice(0, index % 5 === 1 ? 2 : 3)}
+                  className={tileClass(index)}
+                >
+                  {card("")}
+                </LoadingTile>
+              ) : (
+                card(tileClass(index))
+              );
+            })}
+            {isLoading && ownTile ? (
               <LoadingTile
-                key={item.id}
-                lineClasses={LOADING_LINES.slice(0, index % 5 === 1 ? 2 : 3)}
-                className={tileClass(index)}
+                lineClasses={["w-[83%]"]}
+                isOwnCard
+                className={tileClass(shownCards.length)}
               >
-                {card("")}
+                {ownTile("")}
               </LoadingTile>
             ) : (
-              card(tileClass(index))
-            );
-          })}
-          {isLoading && ownTile ? (
-            <LoadingTile
-              lineClasses={["w-[83%]"]}
-              isOwnCard
-              className={tileClass(shownCards.length)}
-            >
-              {ownTile("")}
-            </LoadingTile>
-          ) : (
-            ownTile?.(tileClass(shownCards.length))
-          )}
-        </div>
+              ownTile?.(tileClass(shownCards.length))
+            )}
+          </div>
+        )}
       </div>
       {hasMore && !expanded ? (
         <div
