@@ -93,7 +93,11 @@ function MultiSelectView({
       ) : null}
       {/* Label using InputLabel component */}
       {hasFormHeader && label && (
-        <div className="flex w-full min-w-0 flex-col gap-x-[var(--space-200)] gap-y-[var(--space-050)] md:flex-row md:items-baseline">
+        <div
+          className={`flex w-full min-w-0 flex-col gap-x-[var(--space-200)] gap-y-[var(--space-050)] md:flex-row md:items-baseline ${
+            labelSize === "m" ? "md:min-h-[var(--space-600)]" : ""
+          }`}
+        >
           <InputLabel
             label={label}
             hasHelpIcon={hasHelpIcon}

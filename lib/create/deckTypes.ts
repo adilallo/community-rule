@@ -61,15 +61,13 @@ export const TRAIT_KEYS = [
 export type TraitKey = (typeof TRAIT_KEYS)[number];
 
 /** Answers that can change which agreement is the second pick. */
-const SECOND_PICK_ANSWERS = [
-  "earlyStage",
-  "growthStage",
-  "established",
-  "nationalOrGlobal",
-  "localOnly",
-  "risky",
-] as const;
-export type SecondPickAnswer = (typeof SECOND_PICK_ANSWERS)[number];
+export type SecondPickAnswer =
+  | "earlyStage"
+  | "growthStage"
+  | "established"
+  | "nationalOrGlobal"
+  | "localOnly"
+  | "risky";
 
 /** Answers that can add a point to an agreement. */
 export type SuggestingAnswer = TraitKey | "nationalOrGlobal";

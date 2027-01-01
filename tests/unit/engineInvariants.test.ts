@@ -72,7 +72,7 @@ const RESULTS: Result[] = SETUPS.flatMap((answers) =>
 
 /** What is wrong, each thing once, so a failure stays readable. */
 function problems(
-  find: (result: Result) => (string | false | undefined)[],
+  find: (_result: Result) => (string | false | undefined)[],
 ): string[] {
   const found = RESULTS.flatMap((result) =>
     find(result).flatMap((problem) =>
