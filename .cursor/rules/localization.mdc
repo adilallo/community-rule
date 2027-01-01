@@ -47,9 +47,9 @@ registered key, which may differ from the folder name. For example,
 
 Both marketing layouts use the smaller `messages/en/marketing.ts` bundle.
 Register any messages needed there under the same keys, including those
-used by shared components. Keep wizard-only copy out of that bundle.
-Its cast to the full type can hide missing keys, so exercise the affected
-marketing route too.
+used by shared components. Keep copy that only the server or the wizard
+reads out of that bundle. Its cast to the full type can hide missing keys;
+`tests/unit/marketingMessages.test.ts` finds them.
 
 ## Access pattern
 
