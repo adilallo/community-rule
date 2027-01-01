@@ -619,9 +619,8 @@ export async function fetchRuleInThisBrowser(): Promise<
       ruleId?: unknown;
     } | null;
     const ruleId = data?.ruleId;
-    return typeof ruleId === "string" || ruleId === null
-      ? { ok: true, ruleId }
-      : { ok: false };
+    if (typeof ruleId === "string") return { ok: true, ruleId };
+    return ruleId === null ? { ok: true, ruleId } : { ok: false };
   } catch {
     return { ok: false };
   } finally {
