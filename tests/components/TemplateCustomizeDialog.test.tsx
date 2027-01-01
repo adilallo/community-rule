@@ -221,6 +221,31 @@ describe("TemplateCustomizeDialog", () => {
     );
   });
 
+  it("puts the line on who can see the Rule right under the place hint", () => {
+    render(
+      <TemplateCustomizeDialog
+        isOpen
+        templateTitle="Consensus"
+        valuesCount={3}
+        cardsCount={10}
+        initialTitle=""
+        initialDescription=""
+        initialPlace={NO_PLACE}
+        onClose={() => undefined}
+        onContinue={() => undefined}
+      />,
+    );
+    const line = screen.getByText(/^Only you can see your Rule until/);
+    expect(line).toHaveClass("text-small-paragraph");
+    const place = line.previousElementSibling!;
+    expect(place).toContainElement(
+      screen.getByText("Optional. It does not appear on your Rule."),
+    );
+    // The dialog's class that takes the empty list's gap away counts on this.
+    expect(place.lastElementChild!.children).toHaveLength(1);
+    expect(place.lastElementChild!.firstElementChild).toHaveClass("sr-only");
+  });
+
   it("goes back to an empty name instead of continuing", async () => {
     const user = userEvent.setup();
     const onContinue = vi.fn();

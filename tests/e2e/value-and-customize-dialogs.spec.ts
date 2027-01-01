@@ -471,6 +471,69 @@ for (const width of [1280, 390]) {
   });
 }
 
+for (const { width, height, apart } of [
+  { width: 1280, height: 800, apart: 24 },
+  { width: 390, height: 844, apart: 20 },
+]) {
+  test(`Customize has its fields ${apart} apart and the line on who can see the Rule under them at ${width}`, async ({
+    page,
+  }) => {
+    await page.route("**/api/places/search", (route) =>
+      route.fulfill({
+        json: {
+          places: [
+            {
+              id: 1,
+              label: "Fernhill, Colorado",
+              name: "Fernhill",
+              county: null,
+              state: "Colorado",
+              country: "United States",
+            },
+          ],
+        },
+      }),
+    );
+    await page.setViewportSize({ width, height });
+    await page.goto("/create/review-template/consensus", {
+      waitUntil: "networkidle",
+    });
+    await page.getByRole("button", { name: "Customize", exact: true }).click();
+    const dialog = page.getByRole("dialog");
+    const box = async (part: Locator) => (await part.boundingBox())!;
+    const space = async (above: Locator, below: Locator) => {
+      const { y, height: tall } = await box(above);
+      return (await box(below)).y - y - tall;
+    };
+
+    const line = dialog.getByText(/^Only you can see your Rule until/);
+    const hint = dialog.getByText("Optional. It does not appear on your Rule.");
+    await expect(line).toHaveCSS("font-size", "14px");
+    await expect(line).toHaveCSS("line-height", "20px");
+    const parts = dialog.locator("form > *");
+    await expect(parts).toHaveCount(5);
+    for (let part = 1; part < 5; part++) {
+      expect(await space(parts.nth(part - 1), parts.nth(part))).toBeCloseTo(
+        apart,
+        0,
+      );
+    }
+    expect(await space(hint, line)).toBeCloseTo(apart, 0);
+
+    if (width === 1280) {
+      const body = await box(dialog.locator("[data-dialog-body]"));
+      const { y, height: tall } = await box(line);
+      expect(y + tall).toBeLessThanOrEqual(body.y + body.height);
+    }
+
+    await dialog.getByRole("textbox", { name: /where/i }).fill("Fern");
+    const choices = dialog.getByRole("group", { name: "Places to pick from" });
+    await expect(choices).toBeVisible();
+    expect(await space(hint, choices)).toBeCloseTo(12, 0);
+    expect(await space(choices, line)).toBeCloseTo(apart, 0);
+  });
+}
+
 for (const label of [/what is your community called/i, /where/i]) {
   test(`Enter in ${label} continues to values with focus on the step`, async ({
     page,

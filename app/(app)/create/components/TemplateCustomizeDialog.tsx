@@ -5,6 +5,7 @@
  * Name, optional logo, description, and optional place before the
  * template decks. The question before typed answers go is
  * "Leave Customize" (26166:425962; phone 26166:426026).
+ * Phone: 24991:45702.
  */
 
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
@@ -228,7 +229,7 @@ export function TemplateCustomizeDialog({
         id={formId}
         onSubmit={handleContinue}
         noValidate
-        className="flex flex-col gap-6"
+        className="flex flex-col gap-5 md:gap-6"
       >
         {hideName ? null : (
         <TextInput
@@ -288,7 +289,9 @@ export function TemplateCustomizeDialog({
         />
         )}
         {hidePlace ? null : (
-        <div className="flex flex-col gap-[var(--space-300)]">
+        // With no place to show, PlaceChoices holds only its line for screen
+        // readers, and the gap above it would push the last line down.
+        <div className="flex flex-col gap-[var(--space-300)] has-[>:last-child>:only-child]:gap-0">
           <TextInput
             {...placeInput}
             type="text"
@@ -304,7 +307,7 @@ export function TemplateCustomizeDialog({
           />
         </div>
         )}
-        <p className="text-medium-paragraph text-[color:var(--color-content-default-tertiary)]">
+        <p className="text-small-paragraph text-[color:var(--color-content-default-tertiary)]">
           {copy.privacyNote}
         </p>
       </form>
