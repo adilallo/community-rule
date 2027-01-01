@@ -27,6 +27,8 @@ import {
   inValuesStepOrder,
   isRetiredCoreValue,
 } from "../../../../../lib/create/savedCoreValues";
+import { groupAnswersFromCreateFlowState } from "../../../../../lib/create/groupAnswers";
+import { suggestedCoreValueIds } from "../../../../../lib/create/suggestedCoreValues";
 import { isTemplateCreatePath } from "../../../../../lib/create/templatePath";
 import { useFullPicks } from "../../hooks/useFullPicks";
 import { useRemovedNotice } from "../../hooks/useRemovedNotice";
@@ -164,6 +166,26 @@ export function CoreValuesSelectScreen() {
       ? matchCoreValues(shownOptions, fieldText)
       : shownOptions;
   const typedName = fieldText.trim().replace(/\s+/g, " ");
+  const suggestedIds = suggestedCoreValueIds(
+    groupAnswersFromCreateFlowState(state),
+  );
+  const isOneList =
+    suggestedIds.length === 0 || (field === "search" && typedName !== "");
+  const isSuggested = ({ id }: ChipOption) => suggestedIds.includes(id);
+  const lists = isOneList
+    ? [{ id: "all", heading: "", options: visibleOptions }]
+    : [
+        {
+          id: "suggested",
+          heading: cv.lists.suggested,
+          options: inValuesStepOrder(visibleOptions.filter(isSuggested)),
+        },
+        {
+          id: "others",
+          heading: cv.lists.others,
+          options: visibleOptions.filter((option) => !isSuggested(option)),
+        },
+      ];
   const canAddTyped =
     field === "search" &&
     typedName !== "" &&
@@ -247,50 +269,69 @@ export function CoreValuesSelectScreen() {
               : cv.tools.noMatch}
           </p>
         ) : null}
-        <ul className="flex flex-wrap gap-x-[var(--space-200)] gap-y-[14px] md:gap-y-[var(--space-200)] [&_button]:scroll-mt-[var(--space-200)]">
-          {visibleOptions.map((option) => {
-            const picked = option.state === "selected";
-            return (
-              <li
-                key={option.id}
-                id={coreValueItemId(option.id)}
-                className="flex max-w-full"
+        <div className="flex flex-col gap-[var(--space-300)]">
+          {lists.map(({ id, heading, options }) => (
+            <div key={id} className="flex flex-col gap-[var(--space-300)]">
+              {heading ? (
+                <h2
+                  id={`values-${id}`}
+                  className="text-medium-label text-[color:var(--color-content-default-primary)]"
+                >
+                  {heading}
+                </h2>
+              ) : null}
+              <ul
+                aria-labelledby={heading ? `values-${id}` : undefined}
+                className="flex flex-wrap gap-x-[var(--space-200)] gap-y-[14px] md:gap-y-[var(--space-200)] [&_button]:scroll-mt-[var(--space-200)]"
               >
-                <Chip
-                  label={option.label}
-                  selected={picked}
-                  disabled={!picked && isRestDim}
-                  pressableWhenDisabled
-                  // A value just taken out loses its fill at once.
-                  className={
-                    !picked && option.id === removedId ? "!transition-none" : ""
-                  }
-                  onClick={() => {
-                    if (!picked && atSelectionLimit) {
-                      onPressWhenFull();
-                      return;
-                    }
-                    typedNameRef.current = false;
-                    openOption(option);
-                  }}
-                />
-              </li>
-            );
-          })}
-          {canAddTyped ? (
-            <li className="flex max-w-full">
-              <Button
-                buttonType="outline"
-                size="small"
-                className="!outline-dashed enabled:text-[color:var(--color-content-default-brand-primary)] enabled:not-hover:outline-[var(--color-border-default-control)]"
-                disabled={atSelectionLimit}
-                onClick={openTypedName}
-              >
-                {cv.tools.add.replace("{name}", typedName)}
-              </Button>
-            </li>
-          ) : null}
-        </ul>
+                {options.map((option) => {
+                  const picked = option.state === "selected";
+                  return (
+                    <li
+                      key={option.id}
+                      id={coreValueItemId(option.id)}
+                      className="flex max-w-full"
+                    >
+                      <Chip
+                        label={option.label}
+                        selected={picked}
+                        disabled={!picked && isRestDim}
+                        pressableWhenDisabled
+                        // A value just taken out loses its fill at once.
+                        className={
+                          !picked && option.id === removedId
+                            ? "!transition-none"
+                            : ""
+                        }
+                        onClick={() => {
+                          if (!picked && atSelectionLimit) {
+                            onPressWhenFull();
+                            return;
+                          }
+                          typedNameRef.current = false;
+                          openOption(option);
+                        }}
+                      />
+                    </li>
+                  );
+                })}
+                {canAddTyped ? (
+                  <li className="flex max-w-full">
+                    <Button
+                      buttonType="outline"
+                      size="small"
+                      className="!outline-dashed enabled:text-[color:var(--color-content-default-brand-primary)] enabled:not-hover:outline-[var(--color-border-default-control)]"
+                      disabled={atSelectionLimit}
+                      onClick={openTypedName}
+                    >
+                      {cv.tools.add.replace("{name}", typedName)}
+                    </Button>
+                  </li>
+                ) : null}
+              </ul>
+            </div>
+          ))}
+        </div>
       </div>
     </CreateFlowTwoColumnSelectShell>
     {dialogs}

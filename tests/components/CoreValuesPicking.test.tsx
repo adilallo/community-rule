@@ -478,6 +478,100 @@ describe("Order", () => {
   });
 });
 
+describe("Values suggested for a kind of community", () => {
+  const MUTUAL_AID = {
+    selectedOrganizationTypeIds: ["mutualAid"],
+    selectedCommunitySizeIds: ["sixteenToFifty"],
+  };
+  const SUGGESTED = "Suggested for your kind of community";
+  const OTHERS = "All other values";
+  const namesIn = (list: string) =>
+    within(screen.getByRole("list", { name: list }))
+      .getAllByRole("button")
+      .map((chip) => chip.textContent);
+  const headings = () =>
+    screen.queryAllByRole("heading", { level: 2 }).map((h) => h.textContent);
+
+  it("puts six values under their own heading and every other value once below", async () => {
+    openValues(MUTUAL_AID);
+    await screen.findByRole("heading", { name: SUGGESTED });
+    expect(headings()).toEqual([SUGGESTED, OTHERS]);
+    expect(namesIn(SUGGESTED)).toEqual([
+      "Community care",
+      "Consensus",
+      "Direct action",
+      "Horizontalism",
+      "Mutual aid",
+      "Solidarity",
+    ]);
+    expect(namesIn(OTHERS)[0]).toBe("Accessibility");
+    expect(new Set(valueNames()).size).toBe(coreValues.values.length);
+    expect(valueNames()).toHaveLength(coreValues.values.length);
+  });
+
+  it("picks none of them", async () => {
+    openValues(MUTUAL_AID);
+    await screen.findByRole("heading", { name: SUGGESTED });
+    expect(screen.getByText("0 of 6 picked")).toBeInTheDocument();
+    expect(screen.queryAllByRole("button", { pressed: true })).toEqual([]);
+  });
+
+  it("leaves Consensus out from 51 members", async () => {
+    openValues({
+      ...MUTUAL_AID,
+      selectedCommunitySizeIds: ["fiftyOneToOneHundred"],
+    });
+    await screen.findByRole("heading", { name: SUGGESTED });
+    expect(namesIn(SUGGESTED)).toEqual([
+      "Community care",
+      "Direct action",
+      "Horizontalism",
+      "Mutual aid",
+      "Solidarity",
+    ]);
+    expect(namesIn(OTHERS)).toContain("Consensus");
+  });
+
+  it("suggests the values for Other when the main kind is typed", async () => {
+    openValues({
+      ...MUTUAL_AID,
+      selectedOrganizationTypeIds: ["own-kind"],
+      communityStructureChipSnapshots: {
+        organizationTypes: [
+          { id: "own-kind", label: "Bike kitchen", state: "selected" },
+        ],
+      },
+    });
+    await screen.findByRole("heading", { name: SUGGESTED });
+    expect(namesIn(SUGGESTED)).toEqual([
+      "Accountability",
+      "Inclusion",
+      "Participation",
+      "Respect",
+      "Transparency",
+      "Trust",
+    ]);
+  });
+
+  it("shows one list without headings when no kind is picked", async () => {
+    openValues();
+    await screen.findByText("0 of 6 picked");
+    expect(headings()).toEqual([]);
+    expect(valueNames()[0]).toBe("Accessibility");
+  });
+
+  it("searches both lists as one", async () => {
+    openValues(MUTUAL_AID);
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Search" }),
+    );
+    expect(headings()).toEqual([SUGGESTED, OTHERS]);
+    await userEvent.type(screen.getByRole("searchbox"), "care");
+    expect(headings()).toEqual([]);
+    expect(valueNames()).toContain("Community care");
+  });
+});
+
 describe("Undo after Deselect", () => {
   const OWN = {
     selectedCoreValueIds: ["trust", "own", "agency"],
