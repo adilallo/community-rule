@@ -72,6 +72,7 @@ export interface MethodCardEditorViewProps {
   /** Said out loud after a button that changes the page around it. */
   spoken: string;
   libraryNote: LibraryNote;
+  against?: MethodCardEditorProps["against"];
   reason: string;
   alternative?: MethodCardEditorProps["alternative"];
   bodyRef: RefObject<HTMLDivElement | null>;
