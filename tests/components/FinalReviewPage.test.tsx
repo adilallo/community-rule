@@ -113,6 +113,16 @@ describe("FinalReviewScreen", () => {
     ).toBeInTheDocument();
   });
 
+  it.each([
+    ["default", "/create/read?reviewReturn=final-review"],
+    ["editPublished", "/create/read?reviewReturn=edit-rule"],
+  ] as const)("links to the whole Rule: %s", (variant, href) => {
+    render(<FinalReviewScreen variant={variant} />);
+    expect(
+      screen.getByRole("link", { name: "Read the whole Rule" }),
+    ).toHaveAttribute("href", href);
+  });
+
   it("renders Rule with fallback title when context has no name", () => {
     render(<FinalReviewScreen />);
     expect(screen.getByText(FALLBACK_CARD_TITLE)).toBeInTheDocument();

@@ -85,6 +85,7 @@ const DECISIONS: Record<string, [address: string, counted: string | null]> = {
   "/cookies": ["/cookies", "/cookies"],
   "/create": ["/create", "/create/"],
   "/create/[screenId]": ["/create/community-name", "/create/"],
+  "/create/read": ["/create/read", null],
   "/create/review-template/[slug]": [
     "/create/review-template/consensus",
     "/create/review-template/consensus",

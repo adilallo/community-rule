@@ -268,6 +268,7 @@ describe("one draft open in two tabs", () => {
       FINAL_REVIEW,
       ["community-context", "reviewReturn=review"],
       ["review-template/consensus", "fromFlow=1"],
+      ["read", "reviewReturn=final-review"],
       ["completed", ""],
       FINISHED_RULE_INVITE,
     ] as const)(
@@ -354,6 +355,24 @@ describe("one draft open in two tabs", () => {
       },
     );
   });
+
+  it.each([
+    ["edit-rule", ""],
+    ["read", "reviewReturn=edit-rule"],
+  ] as const)(
+    "%s?%s keeps changes to a finished Rule when another draft is stored",
+    async (...place) => {
+      goTo(place);
+      writeLastPublishedRule(RULE);
+      const edit = { ...EDIT, title: "Juniper Street Kitchen" };
+      store(edit);
+      await openPage();
+      expect(onScreen().title).toBe(edit.title);
+      expect(await writesAfterOtherTabStores(DRAFT)).toEqual([]);
+      expect(onScreen().title).toBe(edit.title);
+      expect(stored()).toEqual(DRAFT);
+    },
+  );
 
   describe("words about the values", () => {
     const details = { ecology: { meaning: "We mend.", signals: "" } };
