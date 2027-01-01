@@ -64,7 +64,7 @@ export function CommunityPlaceScreen({
   }, []);
 
   return (
-    <CreateFlowStepShell>
+    <CreateFlowStepShell titleStart="centered">
       <div className="page-measure flex flex-col gap-[var(--space-200)] md:gap-[30px]">
         <CreateFlowHeaderLockup
           titleId={titleId}
@@ -87,13 +87,18 @@ export function CommunityPlaceScreen({
             placeholder={copy.placeholder}
             autoFocus
           />
-          <div className="pt-[var(--space-200)] md:pt-[var(--space-300)]">
-            <PlaceChoices
-              {...choices}
-              failedMessage={
-                fromCard ? copy.searchFailedFromCard : copy.searchFailed
-              }
-            />
+          {/* No height while the shell looks for the middle, or the step would be
+              centered around them. In a short window the page scrolls, and
+              without a height after that they would lie over the footer. */}
+          <div className="relative h-0 not-tall:in-data-held:h-auto">
+            <div className="pt-[var(--space-200)] md:pt-[var(--space-300)] tall:pb-[var(--space-600)]">
+              <PlaceChoices
+                {...choices}
+                failedMessage={
+                  fromCard ? copy.searchFailedFromCard : copy.searchFailed
+                }
+              />
+            </div>
           </div>
         </div>
       </div>
