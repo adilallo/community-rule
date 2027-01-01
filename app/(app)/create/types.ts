@@ -382,6 +382,8 @@ export interface CreateFlowContextValue {
    * to a finished Rule. Nothing on this page is stored then.
    */
   isBesideOtherDraft: boolean;
+  /** True while the browser refuses to store what this page holds. */
+  isDraftRefused: boolean;
   /** `check` says whether the page holds changes to a finished Rule that are not saved. */
   setUnsavedEditCheck: (_check: () => boolean) => void;
   /**

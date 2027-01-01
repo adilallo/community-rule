@@ -96,6 +96,7 @@ export function useCreateFlowExit({
   router,
   user,
   isUploading = false,
+  isDraftRefused = false,
   hasUploadFailed,
   requestConfirm,
   checkBeforeSave,
@@ -108,6 +109,8 @@ export function useCreateFlowExit({
   router: AppRouterLike;
   user: { id: string; email: string } | null;
   isUploading?: boolean;
+  /** The browser holds no copy of the page's answers. */
+  isDraftRefused?: boolean;
   /** Whether a picture failed since the press. Asked after the save. */
   hasUploadFailed?: () => boolean;
   requestConfirm: (_opts: AsyncConfirmOptions) => Promise<boolean>;
@@ -130,7 +133,9 @@ export function useCreateFlowExit({
   const isNoRoomSaidRef = useRef(false);
 
   return useCallback(async () => {
-    const saveFailed = messages.create.topNav.draftSaveBannerDescription;
+    const saveFailed = isDraftRefused
+      ? messages.create.topNav.draftSaveNoRoomDescription
+      : messages.create.topNav.draftSaveBannerDescription;
     let savedDraft = false;
     /** The account's draft from before this press, once it had to be fetched. */
     let accountDraft: CreateFlowState | null = null;
@@ -187,6 +192,7 @@ export function useCreateFlowExit({
 
       // Nowhere to save it, so the browser copy stays.
       if (editingId === "" && !isBackendSyncEnabled()) {
+        if (isDraftRefused) return stay("failed", saveFailed);
         router.push(CREATE_ROUTES.root);
         return "left";
       }
@@ -390,6 +396,7 @@ export function useCreateFlowExit({
     updateState,
     router,
     user,
+    isDraftRefused,
     hasUploadFailed,
     requestConfirm,
     checkBeforeSave,

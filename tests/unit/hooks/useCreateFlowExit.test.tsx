@@ -949,6 +949,33 @@ describe("useCreateFlowExit", () => {
       expect(router.push).toHaveBeenCalledWith("/");
     });
 
+    it("stays when account drafts are switched off and the browser did not take the answers", async () => {
+      vi.stubEnv("NEXT_PUBLIC_ENABLE_BACKEND_SYNC", "false");
+      const setDraftSaveBannerMessage = vi.fn();
+      const { useCreateFlowExit } = await loadExitHook();
+      const { result } = renderHook(() =>
+        useCreateFlowExit({
+          checkBeforeSave: ruleIsUnchanged,
+          state: draft,
+          currentStep: "community-name",
+          clearState,
+          updateState,
+          requestConfirm,
+          router,
+          user,
+          isDraftRefused: true,
+          setDraftSaveBannerMessage,
+        }),
+      );
+      await act(async () => {
+        await result.current();
+      });
+      expect(setDraftSaveBannerMessage).toHaveBeenCalledExactlyOnceWith(
+        messages.create.topNav.draftSaveNoRoomDescription,
+      );
+      expect(router.push).not.toHaveBeenCalled();
+    });
+
     it("still saves changes to a finished Rule when account drafts are switched off", async () => {
       vi.stubEnv("NEXT_PUBLIC_ENABLE_BACKEND_SYNC", "false");
       updatePublishedRule.mockResolvedValue({ ok: true as const });
