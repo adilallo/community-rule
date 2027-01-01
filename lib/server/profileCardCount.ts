@@ -2,11 +2,18 @@ import { prisma } from "./db";
 import { getNavAuthAccountId, NAV_AUTH_LIMIT_MS } from "./navAuth";
 import { invitedReaderWhere, ownedRuleWhere } from "./publishedRules";
 
-async function countCards(): Promise<number | undefined> {
+export type ProfileCardCount = {
+  /** The account's own Rules and its draft. */
+  own: number;
+  /** Rules the person was invited to, which have a section of their own. */
+  belongTo: number;
+};
+
+async function countCards(): Promise<ProfileCardCount | undefined> {
   const userId = await getNavAuthAccountId();
   if (!userId) return undefined;
   const [listed, owned, drafts] = await Promise.all([
-    // One count for both lists: a Rule on both has one card.
+    // One count for both lists: a Rule on both is an own one.
     prisma.publishedRule.count({
       where: {
         OR: [
@@ -18,18 +25,18 @@ async function countCards(): Promise<number | undefined> {
     prisma.publishedRule.count({ where: ownedRuleWhere(userId) }),
     prisma.ruleDraft.count({ where: { userId } }),
   ]);
-  // Above Rules the person only belongs to stands the No Rules card.
-  const hasNoRulesCard = listed > 0 && owned + drafts === 0;
-  return listed + drafts + (hasNoRulesCard ? 1 : 0);
+  return { own: owned + drafts, belongTo: listed - owned };
 }
 
 /**
- * How many cards Profile is about to show, 0 for an account with none, so that
- * its gray shapes take the same room. `undefined` for nobody, and when the
+ * How many cards Profile is about to show in each of its two lists, so that its
+ * gray shapes take the same room. `undefined` for nobody, and when the
  * answer fails or takes longer than the header may wait: the page goes out
  * without it.
  */
-export async function getProfileCardCount(): Promise<number | undefined> {
+export async function getProfileCardCount(): Promise<
+  ProfileCardCount | undefined
+> {
   let limit: ReturnType<typeof setTimeout> | undefined;
   const tooLong = new Promise<undefined>((resolve) => {
     limit = setTimeout(() => resolve(undefined), NAV_AUTH_LIMIT_MS);

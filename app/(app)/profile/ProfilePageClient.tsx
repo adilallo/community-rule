@@ -78,6 +78,7 @@ import {
   profileRuleCardId,
   type ProfileMessage,
 } from "./_components/ProfilePage.view";
+import type { ProfileCardCount } from "../../../lib/server/profileCardCount";
 import { leaveAccountDeletedMessage } from "../../../lib/accountDeletedMessage";
 import { draftSavedMessage } from "../../../lib/create/exitMessages";
 import {
@@ -114,7 +115,7 @@ export default function ProfilePageClient({
   cardCount,
 }: {
   /** How many cards the server expects here. Left out when it does not know. */
-  cardCount?: number;
+  cardCount?: ProfileCardCount;
 }) {
   const t = useTranslation("pages.profile");
   const tLogin = useTranslation("pages.login");

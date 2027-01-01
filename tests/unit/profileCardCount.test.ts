@@ -35,19 +35,15 @@ describe("getProfileCardCount", () => {
   });
 
   it.each([
-    ["nothing", { listed: 0, owned: 0, drafts: 0 }, 0],
-    ["a draft", { listed: 0, owned: 0, drafts: 1 }, 1],
-    ["two Rules and a draft", { listed: 2, owned: 2, drafts: 1 }, 3],
-    ["an own and an invited Rule", { listed: 2, owned: 1, drafts: 0 }, 2],
-    ["a draft and an invited Rule", { listed: 1, owned: 0, drafts: 1 }, 2],
-    [
-      "only an invited Rule, below the No Rules card",
-      { listed: 1, owned: 0, drafts: 0 },
-      2,
-    ],
-  ])("counts %s", async (_name, rows, cards) => {
+    ["nothing", { listed: 0, owned: 0, drafts: 0 }, 0, 0],
+    ["a draft", { listed: 0, owned: 0, drafts: 1 }, 1, 0],
+    ["two Rules and a draft", { listed: 2, owned: 2, drafts: 1 }, 3, 0],
+    ["an own and an invited Rule", { listed: 2, owned: 1, drafts: 0 }, 1, 1],
+    ["a draft and an invited Rule", { listed: 1, owned: 0, drafts: 1 }, 1, 1],
+    ["two invited Rules", { listed: 2, owned: 0, drafts: 0 }, 0, 2],
+  ])("counts %s", async (_name, rows, own, belongTo) => {
     account(rows);
-    await expect(getProfileCardCount()).resolves.toBe(cards);
+    await expect(getProfileCardCount()).resolves.toEqual({ own, belongTo });
     expect(vi.getTimerCount()).toBe(0);
   });
 

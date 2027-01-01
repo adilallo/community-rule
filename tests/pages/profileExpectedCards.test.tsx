@@ -8,6 +8,7 @@ import {
   screen,
 } from "../utils/test-utils";
 import ProfilePageClient from "../../app/(app)/profile/ProfilePageClient";
+import type { ProfileCardCount } from "../../lib/server/profileCardCount";
 import messages from "../../messages/en/index";
 
 const api = vi.hoisted(() => ({
@@ -37,13 +38,15 @@ afterEach(() => {
 });
 
 const session = { user: { id: "user-1", email: "dani@example.org" } };
-const rule = (id: string) => ({
+/** An account that was invited to no Rule. */
+const own = (count: number) => ({ own: count, belongTo: 0 });
+const rule = (id: string, role = "owner") => ({
   id,
   title: `Fern Street Garden ${id}`,
   summary: null,
   createdAt: "2026-05-01T00:00:00.000Z",
   updatedAt: "2026-05-01T00:00:00.000Z",
-  role: "owner",
+  role,
 });
 const draft = {
   hasDraft: true,
@@ -53,7 +56,7 @@ const draft = {
 
 /** Opens Profile and holds each of the two steps back until it is called. */
 function openProfile(
-  cardCount: number | undefined,
+  cardCount: ProfileCardCount | undefined,
   rules: unknown,
   savedDraft: unknown = { hasDraft: false },
 ) {
@@ -82,10 +85,10 @@ const noRulesCard = () => screen.queryByText(/no rules/i);
 describe("The gray shapes of Profile", () => {
   test.each([
     [undefined, 1],
-    [1, 1],
-    [3, 3],
-    [60, 4],
-  ])("for %s cards are %s", async (cardCount, cards) => {
+    [own(1), 1],
+    [own(3), 3],
+    [own(60), 4],
+  ])("for %o are %s", async (cardCount, cards) => {
     const answer = openProfile(cardCount, [rule("1")]);
     expect(shapes()).toHaveLength(OTHER_SHAPES + cards);
     await answer.session();
@@ -95,7 +98,7 @@ describe("The gray shapes of Profile", () => {
   });
 
   test("leave out the option that the No Rules card takes over", async () => {
-    const answer = openProfile(0, []);
+    const answer = openProfile(own(0), []);
     await answer.session();
     expect(noRulesCard()).not.toBeInTheDocument();
     expect(screen.queryByText(copy.optionCreateTemplate)).toBeNull();
@@ -105,8 +108,27 @@ describe("The gray shapes of Profile", () => {
     expect(screen.queryByText(copy.optionCreateTemplate)).toBeNull();
   });
 
+  // Each list counts from the top, and the second one has a heading too.
+  test.each([
+    [{ own: 0, belongTo: 1 }, 1, 2],
+    [{ own: 0, belongTo: 60 }, 1, 5],
+    [{ own: 1, belongTo: 2 }, 1, 3],
+    [{ own: 3, belongTo: 5 }, 3, 2],
+    [{ own: 4, belongTo: 1 }, 4, 0],
+    [{ own: 60, belongTo: 60 }, 4, 0],
+  ])("for %o are %s, then %s", async (cardCount, first, second) => {
+    const answer = openProfile(cardCount, [rule("1", "stakeholder")]);
+    await answer.session();
+    expect(shapes()).toHaveLength(1 + first + second);
+    expect(screen.queryByText(copy.rulesYouBelongToHeading)).toBeNull();
+    expect(noRulesCard()).not.toBeInTheDocument();
+    await answer.lists();
+    expect(shapes()).toHaveLength(0);
+    expect(screen.getByText(copy.rulesYouBelongToHeading)).toBeInTheDocument();
+  });
+
   test("give way to a draft the server had not counted", async () => {
-    const answer = openProfile(0, [], draft);
+    const answer = openProfile(own(0), [], draft);
     await answer.session();
     expect(noRulesCard()).not.toBeInTheDocument();
     await answer.lists();
@@ -119,14 +141,14 @@ describe("The gray shapes of Profile", () => {
   });
 
   test("give way to fewer Rules than were counted, or to none", async () => {
-    const fewer = openProfile(3, [rule("1")]);
+    const fewer = openProfile(own(3), [rule("1")]);
     await fewer.session();
     await fewer.lists();
     expect(screen.getAllByRole("article")).toHaveLength(1);
     expect(shapes()).toHaveLength(0);
     cleanup();
 
-    const none = openProfile(3, []);
+    const none = openProfile(own(3), []);
     await none.session();
     expect(noRulesCard()).not.toBeInTheDocument();
     await none.lists();
@@ -135,7 +157,7 @@ describe("The gray shapes of Profile", () => {
   });
 
   test("go when the login has ended meanwhile", async () => {
-    const answer = openProfile(3, []);
+    const answer = openProfile(own(3), []);
     await answer.session({ user: null });
     expect(screen.getByText(copy.signInCta)).toBeInTheDocument();
     expect(shapes()).toHaveLength(0);
@@ -143,7 +165,7 @@ describe("The gray shapes of Profile", () => {
 
   test("are for one card again after Try again", async () => {
     const user = userEvent.setup();
-    const answer = openProfile(3, []);
+    const answer = openProfile(own(3), []);
     await answer.session({ user: null, failed: true });
     expect(shapes()).toHaveLength(0);
     api.fetchAuthSession.mockResolvedValueOnce(session);

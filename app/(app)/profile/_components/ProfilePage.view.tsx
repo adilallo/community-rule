@@ -20,9 +20,11 @@ import type {
 } from "../../../../lib/create/api";
 import { communityLogoUrl } from "../../../../lib/create/communityLogoUrl";
 import { readableSurfaceColor } from "../../../../lib/create/previewSurfaceColor";
+import type { ProfileCardCount } from "../../../../lib/server/profileCardCount";
 import type { ProfileGreeting } from "../utils/profileGreeting";
 import { EmailChangeDialog } from "./EmailChangeDialog";
 import {
+  MOST_RULE_SHAPES,
   PROFILE_CONTENT_FADE_CLASS,
   ProfileHeadingShapes,
   ProfileNoRulesShapes,
@@ -69,8 +71,8 @@ export type ProfilePageViewProps = {
    * it before the session is known, then only for the lists.
    */
   waitingFor?: "session" | "lists" | null;
-  /** How many cards the shapes stand for, 0 for none. One while nobody knows. */
-  expectedCards?: number;
+  /** How many cards the shapes stand for. One while nobody knows. */
+  expectedCards?: ProfileCardCount;
   greeting: ProfileGreeting;
   /** A person who deleted their last Rule is not asked to write a first one. */
   hadRule: boolean;
@@ -221,7 +223,7 @@ export function ProfilePageSignedOutView({
  */
 export function ProfilePageView({
   waitingFor = null,
-  expectedCards = 1,
+  expectedCards = { own: 1, belongTo: 0 },
   greeting,
   hadRule,
   hasKit,
@@ -296,7 +298,11 @@ export function ProfilePageView({
     draft !== null &&
     !showDraftCard &&
     !rulesError;
-  const expectsNoRules = waitingFor !== null && expectedCards === 0;
+  const expectsNoRules = waitingFor !== null && expectedCards.own === 0;
+  const expectedBelongTo =
+    waitingFor === null
+      ? 0
+      : Math.min(expectedCards.belongTo, MOST_RULE_SHAPES - expectedCards.own);
   const justFinished = greeting === "finished" && ownedRules.length > 0;
   const welcomeBody =
     justFinished && !ownedRules.some((rule) => rule.hasInvitedPeople)
@@ -402,7 +408,10 @@ export function ProfilePageView({
                 <p role="status" className="sr-only">
                   {t("loadingStatus")}
                 </p>
-                <ProfileHeadingShapes isForNoRules={expectsNoRules} />
+                <ProfileHeadingShapes
+                  hasText={!expectsNoRules}
+                  isLongTitle={expectedCards.belongTo === 0}
+                />
               </>
             ) : (
               <div
@@ -441,7 +450,7 @@ export function ProfilePageView({
                 {expectsNoRules ? (
                   <ProfileNoRulesShapes />
                 ) : waitingFor ? (
-                  <ProfileRuleShapes count={expectedCards} />
+                  <ProfileRuleShapes count={expectedCards.own} />
                 ) : showEmptyYourRules ? (
                   <NoRules
                     title={t(
@@ -550,6 +559,16 @@ export function ProfilePageView({
                   </div>
                 )}
               </section>
+
+              {expectedBelongTo > 0 ? (
+                <div className="flex min-w-0 w-full flex-col gap-4 lg:gap-6">
+                  <ProfileSectionHeadingShape />
+                  <ProfileRuleShapes
+                    count={expectedBelongTo}
+                    hasLinks={false}
+                  />
+                </div>
+              ) : null}
 
               {belongToRules.length > 0 ? (
                 <section

@@ -100,11 +100,23 @@ async function openWaiting(page: Page) {
 const top = async (page: Page, what: string, nth = 0) =>
   (await page.locator(what).nth(nth).boundingBox())!.y;
 
-const ACCOUNTS = {
-  "no Rule": { cards: 1, real: 0, add: async () => {} },
+const HEIGHT = 900;
+const BELONG_TO = "#profile-belong-to-heading";
+
+/** `also` are more shapes and what comes in their place. */
+const ACCOUNTS: Record<
+  string,
+  {
+    shapes: number;
+    cards: number;
+    also?: [shape: number, place: string, nth?: number][];
+    add: () => Promise<unknown>;
+  }
+> = {
+  "no Rule": { shapes: OTHER_SHAPES + 1, cards: 0, add: async () => {} },
   "only a draft": {
+    shapes: OTHER_SHAPES + 1,
     cards: 1,
-    real: 1,
     add: () =>
       prisma.ruleDraft.create({
         data: {
@@ -114,38 +126,71 @@ const ACCOUNTS = {
       }),
   },
   "three Rules": {
+    shapes: OTHER_SHAPES + 3,
     cards: 3,
-    real: 3,
     add: () => Promise.all([1, 2, 3].map(() => addRule(account.id))),
+  },
+  "only two Rules of others": {
+    // The No Rules card, the heading of the second list and its cards.
+    shapes: OTHER_SHAPES + 4,
+    cards: 2,
+    also: [
+      [3, BELONG_TO],
+      [4, "article"],
+    ],
+    add: () =>
+      Promise.all([1, 2].map(async () => addReader((await addRule(null)).id))),
+  },
+  "an own Rule, also as a reader, and one of others": {
+    shapes: OTHER_SHAPES + 3,
+    cards: 2,
+    also: [
+      [3, BELONG_TO],
+      [4, "article", 1],
+    ],
+    add: async () => {
+      await addReader((await addRule(account.id)).id);
+      await addReader((await addRule(null)).id);
+    },
   },
 };
 
 for (const width of [390, 768, 1024, 1280]) {
-  for (const [name, { cards, real, add }] of Object.entries(ACCOUNTS)) {
+  for (const [name, { shapes, cards, also = [], add }] of Object.entries(
+    ACCOUNTS,
+  )) {
     test(`keeps the room for an account with ${name} at ${width}`, async ({
       page,
     }) => {
-      await page.setViewportSize({ width, height: 900 });
+      await page.setViewportSize({ width, height: HEIGHT });
       await add();
       const show = await openWaiting(page);
-      const shapes = '[data-testid="profile-shapes"]';
-      await expect(page.locator(shapes)).toHaveCount(OTHER_SHAPES + cards);
+      const shape = '[data-testid="profile-shapes"]';
+      await expect(page.locator(shape)).toHaveCount(shapes);
       const before = [
-        await top(page, shapes, 1),
-        await top(page, shapes, OTHER_SHAPES + cards - 2),
+        await top(page, shape, 1),
+        await top(page, shape, shapes - 2),
         await top(page, "footer"),
       ];
+      for (const [nth] of also) before.push(await top(page, shape, nth));
 
       await show();
-      await expect(page.getByRole("article")).toHaveCount(real);
+      await expect(page.getByRole("article")).toHaveCount(cards);
       const after = [
         await top(page, "#profile-rules-heading"),
         await top(page, "#profile-options-heading"),
         await top(page, "footer"),
       ];
-      after.forEach((y, index) =>
-        expect(Math.abs(y - before[index])).toBeLessThanOrEqual(2),
-      );
+      for (const [, place, nth] of also)
+        after.push(await top(page, place, nth));
+      // Nobody sees a move that begins and ends below the window.
+      const seen = after.filter((y, i) => Math.min(y, before[i]) < HEIGHT);
+      expect(seen.length).toBeGreaterThanOrEqual(2);
+      after.forEach((y, i) => {
+        if (Math.min(y, before[i]) < HEIGHT) {
+          expect(Math.abs(y - before[i])).toBeLessThanOrEqual(2);
+        }
+      });
       expect(
         await page.evaluate(
           () => (window as unknown as { moved: number }).moved,
@@ -155,30 +200,23 @@ for (const width of [390, 768, 1024, 1280]) {
   }
 }
 
-test("counts a Rule once, and one that has no owner", async ({ page }) => {
-  await addReader((await addRule(account.id)).id);
-  await addReader((await addRule(null)).id);
-  const show = await openWaiting(page);
-  await expect(page.getByTestId("profile-shapes")).toHaveCount(
-    OTHER_SHAPES + 2,
-  );
-  await show();
-  await expect(page.getByRole("article")).toHaveCount(2);
-});
-
 for (const width of [1024, 1280]) {
-  test(`stops at four cards, which fill a tall window at ${width}`, async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width, height: 1440 });
-    for (let i = 0; i < 6; i++) await addRule(account.id);
-    const show = await openWaiting(page);
-    await expect(page.getByTestId("profile-shapes")).toHaveCount(
-      OTHER_SHAPES + 4,
-    );
-    expect(await top(page, "footer")).toBeGreaterThanOrEqual(1440);
-    await show();
-    await expect(page.getByRole("article")).toHaveCount(6);
-    expect(await top(page, "footer")).toBeGreaterThanOrEqual(1440);
-  });
+  for (const own of [6, 1]) {
+    test(`stops at four cards, which fill a tall window at ${width}, ${own} of six one's own`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 1440 });
+      for (let i = 0; i < own; i++) await addRule(account.id);
+      for (let i = own; i < 6; i++) await addReader((await addRule(null)).id);
+      const show = await openWaiting(page);
+      // Rules of others have a heading of their own.
+      await expect(page.getByTestId("profile-shapes")).toHaveCount(
+        OTHER_SHAPES + 4 + (own < 6 ? 1 : 0),
+      );
+      expect(await top(page, "footer")).toBeGreaterThanOrEqual(1440);
+      await show();
+      await expect(page.getByRole("article")).toHaveCount(6);
+      expect(await top(page, "footer")).toBeGreaterThanOrEqual(1440);
+    });
+  }
 }

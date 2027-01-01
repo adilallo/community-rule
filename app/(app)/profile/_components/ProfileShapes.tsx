@@ -16,14 +16,18 @@ export const PROFILE_CONTENT_FADE_CLASS = "motion-fade";
  * the words arrive.
  */
 
-type ShapesProps = {
-  /** For an account with no Rule and no draft, whose page has other parts. */
-  isForNoRules?: boolean;
+type HeadingShapesProps = {
+  /** With no Rule and no draft of one's own, the title stands alone. */
+  hasText: boolean;
+  /** The title that asks for a first Rule takes two lines on a phone. */
+  isLongTitle: boolean;
 };
 
-export function ProfileHeadingShapes({ isForNoRules = false }: ShapesProps) {
-  if (isForNoRules) {
-    // The title alone. On a phone it takes two lines.
+export function ProfileHeadingShapes({
+  hasText,
+  isLongTitle,
+}: HeadingShapesProps) {
+  if (!hasText) {
     return (
       <div
         aria-hidden="true"
@@ -33,13 +37,17 @@ export function ProfileHeadingShapes({ isForNoRules = false }: ShapesProps) {
         <div
           className={`flex h-[var(--text-medium-heading--line-height)] items-center md:h-[var(--text-x-large-heading--line-height)] ${BREATH_CLASS}`}
         >
-          <div className={`h-6 w-[280px] md:h-8 md:w-[480px] ${BAR_CLASS}`} />
+          <div
+            className={`h-6 md:h-8 ${isLongTitle ? "w-[280px] md:w-[480px]" : "w-[130px] md:w-[170px]"} ${BAR_CLASS}`}
+          />
         </div>
-        <div
-          className={`flex h-[var(--text-medium-heading--line-height)] items-center md:hidden ${BREATH_CLASS}`}
-        >
-          <div className={`h-6 w-[160px] ${BAR_CLASS}`} />
-        </div>
+        {isLongTitle ? (
+          <div
+            className={`flex h-[var(--text-medium-heading--line-height)] items-center md:hidden ${BREATH_CLASS}`}
+          >
+            <div className={`h-6 w-[160px] ${BAR_CLASS}`} />
+          </div>
+        ) : null}
       </div>
     );
   }
@@ -76,19 +84,25 @@ export function ProfileSectionHeadingShape() {
 }
 
 /** With this many, what comes after them is below the edge of a window 1440 tall. */
-const MOST_RULE_SHAPES = 4;
+export const MOST_RULE_SHAPES = 4;
 
-export function ProfileRuleShapes({ count }: { count: number }) {
+type RuleShapesProps = {
+  count: number;
+  /** A Rule the person only belongs to has no row of links. */
+  hasLinks?: boolean;
+};
+
+export function ProfileRuleShapes({ count, hasLinks = true }: RuleShapesProps) {
   return (
     <div className="flex flex-col gap-4 md:gap-6">
       {Array.from({ length: Math.min(count, MOST_RULE_SHAPES) }, (_, index) => (
-        <ProfileRuleShape key={index} />
+        <ProfileRuleShape key={index} hasLinks={hasLinks} />
       ))}
     </div>
   );
 }
 
-function ProfileRuleShape() {
+function ProfileRuleShape({ hasLinks }: { hasLinks: boolean }) {
   return (
     <div
       aria-hidden="true"
@@ -107,10 +121,12 @@ function ProfileRuleShape() {
           <div className="flex h-[var(--rule-text-line)] items-center">
             <div className={`h-3 w-[320px] ${BAR_CLASS}`} />
           </div>
-          <div className="flex h-[17px] items-center justify-between md:h-[18px]">
-            <div className={`h-4 w-[60px] ${BAR_CLASS}`} />
-            <div className={`h-3 w-[140px] ${BAR_CLASS}`} />
-          </div>
+          {hasLinks ? (
+            <div className="flex h-4 items-center justify-between md:h-[18px]">
+              <div className={`h-4 w-[60px] ${BAR_CLASS}`} />
+              <div className={`h-3 w-[140px] ${BAR_CLASS}`} />
+            </div>
+          ) : null}
         </div>
       </div>
     </div>
@@ -160,7 +176,12 @@ export function ProfileNoRulesShapes() {
 
 const OPTION_WIDTHS = [170, 210, 200, 124];
 
-export function ProfileOptionShapes({ isForNoRules = false }: ShapesProps) {
+export function ProfileOptionShapes({
+  isForNoRules,
+}: {
+  /** The No Rules card takes over the first option. */
+  isForNoRules: boolean;
+}) {
   return (
     <div
       aria-hidden="true"
