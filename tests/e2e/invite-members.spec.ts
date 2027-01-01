@@ -151,6 +151,38 @@ test("the email field is on the first screen at 640 by 800", async ({
   await expect(address(page)).toBeInViewport({ ratio: 1 });
 });
 
+for (const [width, side, wide] of [
+  [390, 20, 350],
+  [639, 20, 564],
+  [640, 32, 576],
+  [768, 32, 704],
+  [1023, 0, 704],
+]) {
+  test(`the preview, the field with Add, the list and the message are ${wide} wide at ${width}`, async ({
+    page,
+  }) => {
+    await openInvite(page, { width, height: 1024 }, 3);
+    const add = await box(button(page, copy.add));
+    const parts: [string, number, number][] = [
+      ["field and Add", (await box(address(page))).x, add.x + add.width],
+    ];
+    const list = page.getByText("member3@example.org", { exact: true });
+    for (const [what, part] of [
+      ["preview", page.getByText(copy.previewCaption).locator("xpath=..")],
+      ["list", list.locator("xpath=../../..")],
+      ["message", page.locator("#invite-message")],
+    ] as const) {
+      const at = await box(part);
+      parts.push([what, at.x, at.x + at.width]);
+    }
+    for (const [what, left, right] of parts) {
+      expect([what, Math.round(right - left)]).toEqual([what, wide]);
+      if (side) expect([what, Math.round(left)]).toEqual([what, side]);
+      expect(Math.round(left)).toBe(Math.round(parts[0][1]));
+    }
+  });
+}
+
 test("every footer button is whole at 320", async ({ page }) => {
   await openInvite(page, { width: 320, height: 568 }, 3);
   for (const name of [
