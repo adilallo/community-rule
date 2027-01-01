@@ -11,7 +11,10 @@ interface WorkingLabelProps {
   working: boolean;
 }
 
-const WORD_CLASS = "col-start-1 row-start-1 motion-change";
+// Only the change of word fades. A color fade here would run after the button's own in Safari, and
+// leave dark words on a dark button.
+const WORD_CLASS =
+  "col-start-1 row-start-1 motion-change [transition-property:opacity]";
 
 /**
  * Both words share one place from the start, so the button is as wide as the
