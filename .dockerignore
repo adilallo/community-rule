@@ -8,3 +8,6 @@ playwright-report
 test-results
 storybook-static
 .runner
+
+# The Press page's pictures and ZIP are added when the page goes live.
+public/assets/marketing/press
