@@ -74,13 +74,16 @@ new assets are staged. Raster → SVG conversion is tracked in
 | `content/blog/*-og.png` | Article `og:image` | **Done** — 1200×630 from `{slug}-section.svg` or the zine cover (`contentBlogOgPath`) |
 | `marketing/community-rules-cover.png` | About / Book | **Done** — Community Rules (2021) cover (`ASSETS.COMMUNITY_RULES_COVER`; gitignore exception) |
 | `marketing/governance-booklet.pdf` | About / Book | **Done** — Community Rules (2021) PDF (`governanceBookletPath()`) |
-| `marketing/press/*.webp` (×18) and `communityrule-images.zip` | Press | Six screenshots and three share images in two small sizes (`pressImagePath()`) and the full-size PNGs (`pressImagesZipPath()`) |
-| `marketing/press/andy-dilallo.webp` | Press | Photo under Who we are |
+| `marketing/press/*.webp` (×18) and `communityrule-images.zip` | Press | Added when the page goes live. Six screenshots and three share images in two small sizes (`pressImagePath()`) and the full-size PNGs (`pressImagesZipPath()`) |
+| `marketing/press/andy-dilallo.webp` | Press | Added when the page goes live. Photo under Who we are |
 | `logos/community-rule.svg` | Logo + favicon (`ASSETS.LOGO`) | **Done** — SVG |
 | `share/*.svg` (×8) | Share modal | **Done** — SVG (`shareIconPath()`) |
 | `logos/gitea.svg` | Footer / social | **Done** — SVG |
 
 ### Press pictures
+
+The Press page's pictures and ZIP are added when the page goes live.
+Until then, `.gitignore` and `.dockerignore` leave their folder out.
 
 All six screenshots and the three share images are exports of the frames in the
 Figma section
