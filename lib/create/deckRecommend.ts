@@ -168,6 +168,13 @@ const weightsById = new Map(
   ),
 );
 
+function tickedAlso(
+  row: WeightsFile["leads"][number],
+  group: Group,
+): Kind | undefined {
+  return row.alsoKinds?.find((kind) => group.otherKinds.includes(kind));
+}
+
 /** Every row that leads by kind or size has weights, which then give the reason. */
 function leadReason(
   row: WeightsFile["leads"][number],
@@ -175,6 +182,7 @@ function leadReason(
 ): RecommendationReason {
   if (row.answer) return { kind: "opened", answer: row.answer };
   const agreement = weightsById.get(row.id);
+  const otherKind = tickedAlso(row, group);
   return {
     kind: "fit",
     matched: agreement
@@ -182,6 +190,7 @@ function leadReason(
       : group.mainKind === "other"
         ? ["size"]
         : ["kind", "size"],
+    ...(otherKind ? { otherKind } : {}),
   };
 }
 
@@ -193,6 +202,7 @@ function leadFor(
     (lead) =>
       lead.job === job &&
       fits(lead, group) &&
+      (!lead.alsoKinds || tickedAlso(lead, group) !== undefined) &&
       (!lead.answer || gave(lead.answer, group)),
   );
   return row && { id: row.id, reason: leadReason(row, group) };

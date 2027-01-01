@@ -140,6 +140,8 @@ export interface WeightsFile {
     job: string;
     id: string;
     kinds?: Kind[];
+    /** One of these has to be ticked below the main kind. The first one gives the reason. */
+    alsoKinds?: Kind[];
     sizes?: SizeBand[];
     answer?: TraitKey;
   }[];

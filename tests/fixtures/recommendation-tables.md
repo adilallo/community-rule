@@ -8,16 +8,16 @@ picks before an agreement that two questions share is hidden in one of them.
 
 | Kind | oneMember | twoToFive | sixToFifteen | sixteenToFifty | fiftyOneToOneHundred | oneHundredOneToFiveHundred | overFiveHundred |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| mutualAid | when-to-ask-the-group, do-ocracy | when-to-ask-the-group, lazy-consensus | when-to-ask-the-group, lazy-consensus | when-to-ask-the-group, lazy-consensus | when-to-ask-the-group, lazy-consensus | when-to-ask-the-group, lazy-consensus | when-to-ask-the-group, lazy-consensus |
-| workersCoop | when-to-ask-the-group | when-to-ask-the-group, lazy-consensus | when-to-ask-the-group, lazy-consensus | when-to-ask-the-group, lazy-consensus | when-to-ask-the-group, lazy-consensus | when-to-ask-the-group, lazy-consensus | when-to-ask-the-group, lazy-consensus |
-| creditUnion | when-to-ask-the-group | when-to-ask-the-group, lazy-consensus | when-to-ask-the-group, lazy-consensus | when-to-ask-the-group, lazy-consensus | when-to-ask-the-group, lazy-consensus | when-to-ask-the-group, lazy-consensus | when-to-ask-the-group, lazy-consensus |
+| mutualAid | when-to-ask-the-group, do-ocracy | when-to-ask-the-group, lazy-consensus | when-to-ask-the-group, lazy-consensus | when-to-ask-the-group, lazy-consensus | when-to-ask-the-group, do-ocracy | when-to-ask-the-group, do-ocracy | when-to-ask-the-group, do-ocracy |
+| workersCoop | when-to-ask-the-group | when-to-ask-the-group, lazy-consensus | when-to-ask-the-group, lazy-consensus | when-to-ask-the-group, lazy-consensus | when-to-ask-the-group, advice-process | when-to-ask-the-group, advice-process | when-to-ask-the-group, advice-process |
+| creditUnion | when-to-ask-the-group | when-to-ask-the-group, lazy-consensus | when-to-ask-the-group, lazy-consensus | when-to-ask-the-group, lazy-consensus | when-to-ask-the-group, advice-process | when-to-ask-the-group, advice-process | when-to-ask-the-group, advice-process |
 | nonprofit | when-to-ask-the-group | when-to-ask-the-group, advice-process | when-to-ask-the-group, advice-process | when-to-ask-the-group, advice-process | when-to-ask-the-group, advice-process | when-to-ask-the-group, advice-process | when-to-ask-the-group, advice-process |
-| tenantUnion | when-to-ask-the-group | when-to-ask-the-group, lazy-consensus | when-to-ask-the-group, lazy-consensus | when-to-ask-the-group, lazy-consensus | when-to-ask-the-group, lazy-consensus | when-to-ask-the-group, lazy-consensus | when-to-ask-the-group, lazy-consensus |
-| collective | when-to-ask-the-group, do-ocracy | when-to-ask-the-group, lazy-consensus | when-to-ask-the-group, lazy-consensus | when-to-ask-the-group, lazy-consensus | when-to-ask-the-group, lazy-consensus | when-to-ask-the-group, lazy-consensus | when-to-ask-the-group, lazy-consensus |
+| tenantUnion | when-to-ask-the-group | when-to-ask-the-group, lazy-consensus | when-to-ask-the-group, lazy-consensus | when-to-ask-the-group, lazy-consensus | when-to-ask-the-group | when-to-ask-the-group | when-to-ask-the-group |
+| collective | when-to-ask-the-group, do-ocracy | when-to-ask-the-group, lazy-consensus | when-to-ask-the-group, lazy-consensus | when-to-ask-the-group, lazy-consensus | when-to-ask-the-group, advice-process | when-to-ask-the-group, advice-process | when-to-ask-the-group, advice-process |
 | openSource | when-to-ask-the-group, do-ocracy | when-to-ask-the-group, lazy-consensus | when-to-ask-the-group, lazy-consensus | when-to-ask-the-group, lazy-consensus | when-to-ask-the-group, lazy-consensus | when-to-ask-the-group, lazy-consensus | when-to-ask-the-group, lazy-consensus |
-| dao | when-to-ask-the-group, do-ocracy | when-to-ask-the-group, lazy-consensus | when-to-ask-the-group, lazy-consensus | when-to-ask-the-group, lazy-consensus | when-to-ask-the-group, lazy-consensus | when-to-ask-the-group, lazy-consensus | when-to-ask-the-group, lazy-consensus |
+| dao | when-to-ask-the-group, do-ocracy | when-to-ask-the-group, lazy-consensus | when-to-ask-the-group, lazy-consensus | when-to-ask-the-group, lazy-consensus | when-to-ask-the-group, token-votes-for-everyday-decisions | when-to-ask-the-group, token-votes-for-everyday-decisions | when-to-ask-the-group, token-votes-for-everyday-decisions |
 | forProfit | when-to-ask-the-group | when-to-ask-the-group, advice-process | when-to-ask-the-group, advice-process | when-to-ask-the-group, advice-process | when-to-ask-the-group, advice-process | when-to-ask-the-group, advice-process | when-to-ask-the-group, advice-process |
-| other | when-to-ask-the-group, do-ocracy | when-to-ask-the-group, lazy-consensus | when-to-ask-the-group, lazy-consensus | when-to-ask-the-group, lazy-consensus | when-to-ask-the-group, lazy-consensus | when-to-ask-the-group, lazy-consensus | when-to-ask-the-group, lazy-consensus |
+| other | when-to-ask-the-group, do-ocracy | when-to-ask-the-group, lazy-consensus | when-to-ask-the-group, lazy-consensus | when-to-ask-the-group, lazy-consensus | when-to-ask-the-group, advice-process | when-to-ask-the-group, advice-process | when-to-ask-the-group, advice-process |
 
 ## big
 
@@ -106,7 +106,7 @@ picks before an agreement that two questions share is hidden in one of them.
 | collective | skipped | rotating-roles, follow-through | rotating-roles, delegated-decision-making | rotating-roles, delegated-decision-making | delegated-decision-making, coordinating-committee | delegated-decision-making, coordinating-committee | delegated-decision-making, coordinating-committee |
 | openSource | skipped | follow-through, rotating-roles | delegated-decision-making, follow-through | delegated-decision-making, follow-through | delegated-decision-making, coordinating-committee | delegated-decision-making, coordinating-committee | delegated-decision-making, coordinating-committee |
 | dao | skipped | follow-through, rotating-roles | delegated-decision-making, follow-through | delegated-decision-making, follow-through | delegated-decision-making, coordinating-committee | delegated-decision-making, coordinating-committee | delegated-decision-making, coordinating-committee |
-| forProfit | skipped | follow-through | delegated-decision-making, follow-through | delegated-decision-making, follow-through | delegated-decision-making, follow-through | delegated-decision-making, follow-through | delegated-decision-making, follow-through |
+| forProfit | skipped | follow-through | follow-through, delegated-decision-making | follow-through, delegated-decision-making | follow-through, delegated-decision-making | follow-through, delegated-decision-making | follow-through, delegated-decision-making |
 | other | skipped | follow-through, rotating-roles | delegated-decision-making, follow-through | delegated-decision-making, follow-through | delegated-decision-making, elected-board-of-directors | delegated-decision-making, elected-board-of-directors | delegated-decision-making, elected-board-of-directors |
 
 ## joining
@@ -115,24 +115,24 @@ picks before an agreement that two questions share is hidden in one of them.
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | mutualAid | open-admission, common-bond | open-admission, common-bond | open-admission, common-bond | open-admission, common-bond | open-admission, common-bond | open-admission, common-bond | open-admission, common-bond |
 | workersCoop | worker-owner-candidacy, member-share-or-dues | worker-owner-candidacy, member-share-or-dues | worker-owner-candidacy, member-share-or-dues | worker-owner-candidacy, member-share-or-dues | worker-owner-candidacy, member-share-or-dues | worker-owner-candidacy, member-share-or-dues | worker-owner-candidacy, member-share-or-dues |
-| creditUnion | common-bond, member-share-or-dues | common-bond, member-share-or-dues | common-bond, member-share-or-dues | common-bond, member-share-or-dues | common-bond, member-share-or-dues | common-bond, member-share-or-dues | common-bond, member-share-or-dues |
+| creditUnion | member-share-or-dues, common-bond | member-share-or-dues, common-bond | member-share-or-dues, common-bond | member-share-or-dues, common-bond | member-share-or-dues, common-bond | member-share-or-dues, common-bond | member-share-or-dues, common-bond |
 | nonprofit | open-admission, membership-agreement | open-admission, membership-agreement | open-admission, membership-agreement | open-admission, membership-agreement | open-admission, membership-agreement | open-admission, membership-agreement | open-admission, membership-agreement |
 | tenantUnion | common-bond, member-share-or-dues | common-bond, member-share-or-dues | common-bond, member-share-or-dues | common-bond, member-share-or-dues | common-bond, member-share-or-dues | common-bond, member-share-or-dues | common-bond, member-share-or-dues |
 | collective | membership-agreement, join-by-contributing | members-approve-new-members, membership-agreement | members-approve-new-members, membership-agreement | members-approve-new-members, membership-agreement | join-by-contributing, membership-agreement | join-by-contributing, membership-agreement | join-by-contributing, membership-agreement |
 | openSource | join-by-contributing | join-by-contributing, members-approve-new-members | join-by-contributing, members-approve-new-members | join-by-contributing, open-admission | join-by-contributing, open-admission | join-by-contributing, open-admission | join-by-contributing, open-admission |
 | dao | membership-by-token, join-by-contributing | membership-by-token, join-by-contributing | membership-by-token, join-by-contributing | membership-by-token, join-by-contributing | membership-by-token, join-by-contributing | membership-by-token, join-by-contributing | membership-by-token, join-by-contributing |
 | forProfit | membership-agreement | application-and-review, membership-agreement | application-and-review, membership-agreement | application-and-review, membership-agreement | application-and-review, membership-agreement | application-and-review, membership-agreement | application-and-review, membership-agreement |
-| other | join-by-contributing, membership-agreement | members-approve-new-members, join-by-contributing | members-approve-new-members, open-admission | open-admission, members-approve-new-members | open-admission, join-by-contributing | open-admission, join-by-contributing | open-admission, join-by-contributing |
+| other | join-by-contributing, membership-agreement | members-approve-new-members, join-by-contributing | members-approve-new-members, join-by-contributing | members-approve-new-members, join-by-contributing | join-by-contributing, membership-agreement | join-by-contributing, membership-agreement | join-by-contributing, membership-agreement |
 
 ## levels
 
 | Kind | oneMember | twoToFive | sixToFifteen | sixteenToFifty | fiftyOneToOneHundred | oneHundredOneToFiveHundred | overFiveHundred |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| mutualAid | starting-with-one-person | equal-membership, trial-period | volunteers-and-core-members, equal-membership | volunteers-and-core-members, equal-membership | volunteers-and-core-members, equal-membership | volunteers-and-core-members, equal-membership | volunteers-and-core-members, equal-membership |
+| mutualAid | starting-with-one-person | trial-period, equal-membership | volunteers-and-core-members, trial-period | volunteers-and-core-members, equal-membership | volunteers-and-core-members, equal-membership | volunteers-and-core-members, equal-membership | volunteers-and-core-members, equal-membership |
 | workersCoop | starting-with-one-person | equal-membership | equal-membership | equal-membership, member-classes | equal-membership, member-classes | equal-membership, member-classes | equal-membership, member-classes |
 | creditUnion | starting-with-one-person | equal-membership | equal-membership | equal-membership, member-classes | equal-membership, member-classes | equal-membership, member-classes | equal-membership, member-classes |
 | nonprofit | starting-with-one-person | trial-period | volunteers-and-core-members, trial-period | volunteers-and-core-members, trial-period | volunteers-and-core-members, trial-period | volunteers-and-core-members, trial-period | volunteers-and-core-members, trial-period |
-| tenantUnion | starting-with-one-person | equal-membership, trial-period | equal-membership, trial-period | equal-membership | equal-membership, member-classes | equal-membership, member-classes | equal-membership, member-classes |
+| tenantUnion | starting-with-one-person | equal-membership, trial-period | equal-membership, trial-period | equal-membership | equal-membership | equal-membership | equal-membership |
 | collective | starting-with-one-person | equal-membership, trial-period | equal-membership, trial-period | equal-membership, trial-period | equal-membership, trial-period | equal-membership, trial-period | equal-membership, trial-period |
 | openSource | starting-with-one-person | contributors-and-maintainers, trial-period | contributors-and-maintainers, trial-period | contributors-and-maintainers | contributors-and-maintainers | contributors-and-maintainers | contributors-and-maintainers |
 | dao | starting-with-one-person | skipped | skipped | skipped | skipped | skipped | skipped |
@@ -308,16 +308,16 @@ picks before an agreement that two questions share is hidden in one of them.
 
 | Kind | oneMember | twoToFive | sixToFifteen | sixteenToFifty | fiftyOneToOneHundred | oneHundredOneToFiveHundred | overFiveHundred |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| mutualAid | skipped | signal, whatsapp | signal, whatsapp | signal, chat-channels | signal, chat-channels | signal, chat-channels | signal, chat-channels |
-| workersCoop | skipped | signal, slack | signal, slack | signal, slack | signal, slack | signal, slack | signal, chat-channels |
+| mutualAid | skipped | signal, whatsapp | signal, whatsapp | signal, chat-channels | signal, chat-channels | signal, chat-channels | chat-channels, signal |
+| workersCoop | skipped | signal, slack | signal, slack | signal, slack | signal, slack | signal, slack | chat-channels, signal |
 | creditUnion | skipped | slack | slack | slack, chat-channels | slack, chat-channels | chat-channels | chat-channels |
-| nonprofit | skipped | slack, signal | slack, signal | slack, signal | slack, signal | slack, signal | slack, chat-channels |
-| tenantUnion | skipped | signal, whatsapp | signal, whatsapp | signal, whatsapp | signal, whatsapp | signal, whatsapp | signal, whatsapp |
-| collective | skipped | signal, whatsapp | signal, whatsapp | signal, whatsapp | signal, whatsapp | signal, whatsapp | signal, chat-channels |
+| nonprofit | skipped | slack, signal | slack, signal | slack, signal | slack, signal | slack, signal | chat-channels, slack |
+| tenantUnion | skipped | signal, whatsapp | signal, whatsapp | signal, whatsapp | signal, whatsapp | signal, whatsapp | chat-channels, signal |
+| collective | skipped | signal, whatsapp | signal, whatsapp | signal, whatsapp | signal, whatsapp | signal, whatsapp | chat-channels, signal |
 | openSource | skipped | matrix-element, zulip | matrix-element, zulip | matrix-element, zulip | matrix-element, zulip | matrix-element, zulip | matrix-element, zulip |
-| dao | skipped | discord, matrix-element | discord, matrix-element | discord, matrix-element | discord, matrix-element | discord, matrix-element | discord, matrix-element |
+| dao | skipped | discord, matrix-element | discord, matrix-element | discord, matrix-element | discord, matrix-element | discord, matrix-element | discord, chat-channels |
 | forProfit | skipped | slack | slack | slack, chat-channels | slack, chat-channels | slack, chat-channels | slack, chat-channels |
-| other | skipped | signal, slack | signal, slack | signal, slack | signal, slack | signal, slack | signal, chat-channels |
+| other | skipped | signal, slack | signal, slack | signal, slack | signal, slack | signal, slack | chat-channels, signal |
 
 ## records
 
@@ -413,13 +413,13 @@ picks before an agreement that two questions share is hidden in one of them.
 
 | Kind | oneMember | twoToFive | sixToFifteen | sixteenToFifty | fiftyOneToOneHundred | oneHundredOneToFiveHundred | overFiveHundred |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| mutualAid | skipped | approval-voting | approval-voting | approval-voting, ranked-choice-voting | approval-voting, ranked-choice-voting | approval-voting, ranked-choice-voting | ranked-choice-voting, approval-voting |
-| workersCoop | skipped | approval-voting | approval-voting, score-voting | ranked-choice-voting, approval-voting | ranked-choice-voting, approval-voting | ranked-choice-voting, score-voting | ranked-choice-voting, score-voting |
-| creditUnion | skipped | approval-voting | approval-voting | ranked-choice-voting, approval-voting | ranked-choice-voting, approval-voting | ranked-choice-voting, approval-voting | ranked-choice-voting, score-voting |
-| nonprofit | skipped | approval-voting | approval-voting | ranked-choice-voting, approval-voting | ranked-choice-voting, approval-voting | ranked-choice-voting, approval-voting | ranked-choice-voting, score-voting |
-| tenantUnion | skipped | approval-voting | approval-voting | ranked-choice-voting, approval-voting | ranked-choice-voting, approval-voting | ranked-choice-voting, approval-voting | ranked-choice-voting, score-voting |
-| collective | skipped | approval-voting | approval-voting | approval-voting, ranked-choice-voting | approval-voting, ranked-choice-voting | approval-voting, ranked-choice-voting | ranked-choice-voting, approval-voting |
-| openSource | skipped | approval-voting | approval-voting, score-voting | approval-voting, ranked-choice-voting | approval-voting, ranked-choice-voting | ranked-choice-voting, approval-voting | ranked-choice-voting, score-voting |
-| dao | skipped | approval-voting | approval-voting | approval-voting, ranked-choice-voting | approval-voting, ranked-choice-voting | ranked-choice-voting, approval-voting | ranked-choice-voting, score-voting |
-| forProfit | skipped | approval-voting | approval-voting, score-voting | approval-voting, score-voting | approval-voting, score-voting | score-voting, ranked-choice-voting | score-voting, ranked-choice-voting |
-| other | skipped | approval-voting | approval-voting | approval-voting, ranked-choice-voting | ranked-choice-voting, approval-voting | ranked-choice-voting, approval-voting | ranked-choice-voting, score-voting |
+| mutualAid | skipped | skipped | approval-voting | approval-voting, ranked-choice-voting | approval-voting, ranked-choice-voting | approval-voting, ranked-choice-voting | ranked-choice-voting, approval-voting |
+| workersCoop | skipped | skipped | approval-voting, score-voting | ranked-choice-voting, approval-voting | ranked-choice-voting, approval-voting | ranked-choice-voting, score-voting | ranked-choice-voting, score-voting |
+| creditUnion | skipped | skipped | approval-voting | ranked-choice-voting, approval-voting | ranked-choice-voting, approval-voting | ranked-choice-voting, approval-voting | ranked-choice-voting, score-voting |
+| nonprofit | skipped | skipped | approval-voting | ranked-choice-voting, approval-voting | ranked-choice-voting, approval-voting | ranked-choice-voting, approval-voting | ranked-choice-voting, score-voting |
+| tenantUnion | skipped | skipped | approval-voting | ranked-choice-voting, approval-voting | ranked-choice-voting, approval-voting | ranked-choice-voting, approval-voting | ranked-choice-voting, score-voting |
+| collective | skipped | skipped | approval-voting | approval-voting, ranked-choice-voting | approval-voting, ranked-choice-voting | approval-voting, ranked-choice-voting | ranked-choice-voting, approval-voting |
+| openSource | skipped | skipped | approval-voting, score-voting | approval-voting, ranked-choice-voting | approval-voting, ranked-choice-voting | ranked-choice-voting, approval-voting | ranked-choice-voting, score-voting |
+| dao | skipped | skipped | approval-voting | approval-voting, ranked-choice-voting | approval-voting, ranked-choice-voting | ranked-choice-voting, approval-voting | ranked-choice-voting, score-voting |
+| forProfit | skipped | skipped | approval-voting, score-voting | approval-voting, score-voting | approval-voting, score-voting | score-voting, ranked-choice-voting | score-voting, ranked-choice-voting |
+| other | skipped | skipped | approval-voting | approval-voting, ranked-choice-voting | ranked-choice-voting, approval-voting | ranked-choice-voting, approval-voting | ranked-choice-voting, score-voting |

@@ -13,6 +13,9 @@ function isKind(value: string | null | undefined): value is Kind {
   return value != null && (KINDS as readonly string[]).includes(value);
 }
 
+/** A business that is also one of these gets its agreements. The first one counts. */
+const BUSINESS_COUNTS_AS: readonly Kind[] = ["workersCoop", "creditUnion"];
+
 /** The first id is the main kind. Nothing is known about a typed one, so it counts as Other. */
 function kindsFromOrderedIds(ids: readonly string[]): {
   mainKind: Kind | null;
@@ -24,7 +27,18 @@ function kindsFromOrderedIds(ids: readonly string[]): {
     .slice(1)
     .filter(isKind)
     .filter((kind, index, all) => kind !== mainKind && all.indexOf(kind) === index);
-  return { mainKind, otherKinds };
+  const coop =
+    mainKind === "forProfit" &&
+    BUSINESS_COUNTS_AS.find((kind) => otherKinds.includes(kind));
+  return coop
+    ? {
+        mainKind: coop,
+        otherKinds: [
+          ...otherKinds.filter((kind) => kind !== coop),
+          "forProfit",
+        ],
+      }
+    : { mainKind, otherKinds };
 }
 
 function isScale(value: string): value is Scale {

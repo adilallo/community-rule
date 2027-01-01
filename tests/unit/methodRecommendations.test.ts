@@ -67,7 +67,7 @@ describe("listMethodRecommendations", () => {
   });
 
   it("takes the first kind as the main kind", async () => {
-    const shownFirst = async (orgType: ("workersCoop" | "forProfit")[]) =>
+    const shownFirst = async (orgType: ("mutualAid" | "forProfit")[]) =>
       (
         await listMethodRecommendations({
           section: "decisionApproaches",
@@ -79,12 +79,12 @@ describe("listMethodRecommendations", () => {
           },
         })
       )?.rankedSlugs.slice(0, 7);
-    const coop = await shownFirst(["workersCoop", "forProfit"]);
-    expect(coop).toContain("general-meeting");
-    expect(coop).not.toContain("hierarchical-decision-making");
-    const business = await shownFirst(["forProfit", "workersCoop"]);
+    const mutualAid = await shownFirst(["mutualAid", "forProfit"]);
+    expect(mutualAid).toContain("modified-consensus");
+    expect(mutualAid).not.toContain("hierarchical-decision-making");
+    const business = await shownFirst(["forProfit", "mutualAid"]);
     expect(business).toContain("hierarchical-decision-making");
-    expect(business).not.toContain("general-meeting");
+    expect(business).not.toContain("modified-consensus");
     expect(findManyMock).not.toHaveBeenCalled();
   });
 });
