@@ -7,6 +7,7 @@ const updateMock = vi.fn();
 const getSessionUserMock = vi.fn();
 const browserHoldsClaimForHashMock = vi.fn();
 const uploadFindUniqueMock = vi.fn();
+const uploadFindManyMock = vi.fn();
 /** The row once it is locked. The same as at first, unless a test changes it. */
 const lockedFindUniqueMock = vi.fn();
 let rowAtFirst: unknown;
@@ -18,7 +19,10 @@ const tx = {
     findUnique: () => lockedFindUniqueMock(),
     update: (...args: unknown[]) => updateMock(...args),
   },
-  upload: { findUnique: (...args: unknown[]) => uploadFindUniqueMock(...args) },
+  upload: {
+    findUnique: (...args: unknown[]) => uploadFindUniqueMock(...args),
+    findMany: (...args: unknown[]) => uploadFindManyMock(...args),
+  },
 };
 
 vi.mock("../../lib/server/env", () => ({
@@ -67,6 +71,7 @@ beforeEach(() => {
   findUniqueMock.mockReset();
   updateMock.mockReset();
   uploadFindUniqueMock.mockReset();
+  uploadFindManyMock.mockReset();
   lockedFindUniqueMock.mockReset().mockImplementation(async () => rowAtFirst);
   tx.$executeRaw.mockClear();
   tx.$queryRaw.mockClear();
@@ -191,6 +196,52 @@ describe("PATCH /api/rules/[id]", () => {
     // Without the lock first, the file can go between the look and the save.
     expect(tx.$executeRaw.mock.invocationCallOrder[0]).toBeLessThan(
       uploadFindUniqueMock.mock.invocationCallOrder[0],
+    );
+  });
+
+  it.each([
+    ["changes nothing when a file in an agreement is gone", []],
+    ["saves a Rule whose files are all there", [{ id: "file" }]],
+  ])("%s", async (_name, rows) => {
+    const id = "22222222-2222-4222-8222-222222222222";
+    const assetUrl = `/api/uploads/${id}`;
+    isDatabaseConfiguredMock.mockReturnValue(true);
+    findUniqueMock.mockResolvedValueOnce({ id: "r1", userId: "user-1" });
+    uploadFindManyMock.mockResolvedValueOnce(rows.map(() => ({ id })));
+    const res = await PATCH(
+      new NextRequest("https://x.test/api/rules/r1", {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          ...patchBody,
+          document: {
+            ...patchBody.document,
+            methodSelections: {
+              membership: [{ id: "own", label: "Own card", sections: {} }],
+            },
+            customMethodCardFieldBlocksById: {
+              own: [{ id: "b1", kind: "upload", blockTitle: "Form", assetUrl }],
+            },
+          },
+        }),
+      }),
+      makeContext("r1"),
+    );
+    if (rows.length > 0) {
+      expect(res.status).toBe(200);
+      expect(updateMock).toHaveBeenCalledTimes(1);
+      return;
+    }
+    expect(res.status).toBe(422);
+    expect(await res.json()).toMatchObject({
+      error: { code: "file_missing" },
+      details: { missingFiles: [assetUrl] },
+    });
+    expect(updateMock).not.toHaveBeenCalled();
+    expect(linkUploadsToRule).not.toHaveBeenCalled();
+    // Without the lock first, the file can go between the look and the save.
+    expect(tx.$executeRaw.mock.invocationCallOrder[0]).toBeLessThan(
+      uploadFindManyMock.mock.invocationCallOrder[0],
     );
   });
 
