@@ -69,9 +69,8 @@ describe("the team's whole Rule on Home", () => {
       screen.getByRole("heading", { level: 2, name: TEAM_RULE_TITLE }),
     ).toContainElement(name);
     await userEvent.click(name);
-    expect(
-      screen.getByRole("dialog", { name: TEAM_RULE_TITLE }),
-    ).toBeInTheDocument();
+    const dialog = screen.getByRole("dialog", { name: TEAM_RULE_TITLE });
+    expect(within(dialog).getByText(TEAM_RULE_TITLE[0])).toBeInTheDocument();
   });
 
   it("does nothing on a press between two chips", async () => {

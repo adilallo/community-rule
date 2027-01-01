@@ -247,6 +247,12 @@ describe("CompletedScreen", () => {
       screen.getByText("Fixture value title"),
     );
     expect(ruleColumn).not.toContainElement(heading);
+    const status = screen.getByText("Not yet agreed");
+    expect(ruleColumn).not.toContainElement(status);
+    expect(
+      heading.compareDocumentPosition(status) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   });
 
   it("offers Ask an organizer under the finished Rule", () => {
@@ -443,7 +449,7 @@ describe("CompletedScreen", () => {
     expect(openShare).not.toHaveBeenCalled();
   });
 
-  it("shows the guest claim hint in the Rule column above Values", () => {
+  it("shows the guest claim hint under the description, above the status box", () => {
     sessionStorage.setItem(
       CREATE_FLOW_LAST_PUBLISHED_KEY,
       JSON.stringify({
@@ -454,13 +460,17 @@ describe("CompletedScreen", () => {
     render(<CompletedScreen />);
     const banner = screen.getByText("Log in to save this Rule");
     expect(banner.closest("[class*='fixed']")).toBeNull();
-    const values = screen.getByRole("heading", { name: "Values" });
-    const ruleColumn = values.closest("div[class*='overflow-y-auto']");
-    expect(ruleColumn).toBeTruthy();
-    expect(ruleColumn?.contains(banner)).toBe(true);
-    expect(
-      banner.compareDocumentPosition(values) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
+    const heading = screen.getByRole("heading", { level: 1 });
+    const status = screen.getByText("Not yet agreed");
+    expect(heading.closest(".title-column")).toContainElement(banner);
+    for (const [first, second] of [
+      [heading, banner],
+      [banner, status],
+    ])
+      expect(
+        first.compareDocumentPosition(second) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
   });
 
   it("opens the login dialog from the guest claim hint", async () => {

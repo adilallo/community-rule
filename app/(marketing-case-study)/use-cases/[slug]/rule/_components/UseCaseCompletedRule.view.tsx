@@ -1,6 +1,7 @@
 "use client";
 
 import type { CSSProperties } from "react";
+import CommunityLogo from "../../../../../components/asset/CommunityLogo";
 import { RuleColumns } from "../../../../../components/type/CommunityRule/RuleColumns";
 import CreateFlowTopNav from "../../../../../components/navigation/CreateFlowTopNav";
 import Alert from "../../../../../components/modals/Alert";
@@ -52,6 +53,7 @@ export function UseCaseCompletedRuleView({
         <RuleColumns
           title={fixture.title}
           description={fixture.summary}
+          logo={<CommunityLogo src={null} name={fixture.title} />}
           sections={sections}
           className={textClass}
         />

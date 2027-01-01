@@ -4,7 +4,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { PrismaClient, type Prisma } from "@prisma/client";
 import { hashSessionToken } from "../../lib/server/hash";
 import { onThrowawayDatabase } from "../utils/throwawayDatabase";
-import { baseline } from "./helpers";
+import { baseline, expectRuleTop, ruleTop } from "./helpers";
 
 /**
  * One browser with an opened invitation and no login. Skipped unless
@@ -126,7 +126,10 @@ async function makeCopy(page: Page, logo?: string) {
 }
 
 async function downloaded(page: Page, start: () => Promise<void>) {
-  const [download] = await Promise.all([page.waitForEvent("download"), start()]);
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    start(),
+  ]);
   return {
     name: download.suggestedFilename(),
     content: (await readFile(await download.path())).toString("latin1"),
@@ -204,6 +207,54 @@ test("the Rule, Print, Download PDF and Make a copy work without a login", async
 
   await makeCopy(page);
   await expect(loginDialog(page)).toBeHidden();
+});
+
+test("the top stands as on every finished Rule, with the notice and without", async ({
+  page,
+}) => {
+  const windows = [
+    [390, 844],
+    [768, 1024],
+    [1024, 768],
+    [1280, 800],
+  ];
+  const download = page.getByRole("button", { name: "Download PDF" });
+  const print = page.getByRole("button", { name: "Print", exact: true });
+  for (const hasNotice of [true, false]) {
+    if (!hasNotice)
+      await page.getByRole("button", { name: "Close this message" }).click();
+    for (const [width, height] of windows) {
+      await page.setViewportSize({ width, height });
+      await expectRuleTop(page, width, {
+        above: hasNotice && width >= 1024 ? 40 : 32,
+      });
+      const { status } = await ruleTop(page);
+      await expect(download).toHaveCount(1);
+      const button = (await download.boundingBox())!;
+      const next = (await print.boundingBox())!;
+      expect(next.y).toBeCloseTo(button.y, 0);
+      expect(next.x - button.x - button.width).toBeCloseTo(12, 0);
+      const lastSection = await page
+        .locator("[data-name=Section]")
+        .last()
+        .boundingBox();
+      const above =
+        width < 1024 ? lastSection!.y + lastSection!.height : status!.bottom;
+      expect(button.y - above, `above Download PDF at ${width}`).toBeCloseTo(
+        24,
+        0,
+      );
+    }
+  }
+
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const before = await ruleTop(page);
+  await page
+    .getByRole("button", { name: /^Make a copy/ })
+    .first()
+    .click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  expect(await ruleTop(page)).toEqual(before);
 });
 
 test("a logo picked for the copy shows on it without a login", async ({
@@ -300,9 +351,9 @@ test("the routes for other Rules and for the account refuse", async ({
     expect.soft([401, 403], route).toContain(status);
     expect.soft(body, route).not.toContain(mark);
   }
-  expect(
-    await prisma.publishedRule.count({ where: { title: secret() } }),
-  ).toBe(2);
+  expect(await prisma.publishedRule.count({ where: { title: secret() } })).toBe(
+    2,
+  );
   expect(await prisma.user.count({ where: { id: reader.id } })).toBe(1);
 });
 
@@ -387,8 +438,7 @@ for (const { what, where } of [
     }
 
     await loginDialog(page).getByRole("textbox").fill(reader.email);
-    const tab =
-      where === "a new tab" ? await page.context().newPage() : page;
+    const tab = where === "a new tab" ? await page.context().newPage() : page;
     await logInFromDialog(page, tab);
     await expect(tab.getByText(changed).first()).toBeVisible();
     await saveButton(tab).click();

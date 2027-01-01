@@ -321,6 +321,12 @@ function listCap(take: number | null): number | undefined {
   return take === null ? undefined : Math.min(Math.max(0, take), 100);
 }
 
+/** Which Rules Profile lists, here and where its cards are only counted. */
+export const ownedRuleWhere = (userId: string) =>
+  ({ userId }) satisfies Prisma.PublishedRuleWhereInput;
+export const invitedReaderWhere = (userId: string) =>
+  ({ userId }) satisfies Prisma.RuleStakeholderWhereInput;
+
 /**
  * Lists published rules owned by the given user (**most recently updated first**,
  * then stable `id` tie-break).
@@ -336,7 +342,7 @@ export async function listPublishedRulesForUser(
   if (clamped === 0) return [];
   try {
     const rows = await prisma.publishedRule.findMany({
-      where: { userId },
+      where: ownedRuleWhere(userId),
       orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
       take: clamped,
       select: PROFILE_RULE_SELECT,
@@ -365,7 +371,7 @@ export async function listStakeholderRulesForUser(
   if (clamped === 0) return [];
   try {
     const rows = await prisma.ruleStakeholder.findMany({
-      where: { userId },
+      where: invitedReaderWhere(userId),
       // Invited again at a new address, an account has two rows on one Rule.
       distinct: ["ruleId"],
       take: clamped,

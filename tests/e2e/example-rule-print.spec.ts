@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { ruleTop } from "./helpers";
 
 for (const slug of [
   "mutual-aid-colorado",
@@ -28,4 +29,11 @@ for (const slug of [
     expect(
       await page.evaluate(() => document.documentElement.scrollHeight),
     ).toBeGreaterThanOrEqual(Math.floor(end));
+
+    // As wide as a sheet of paper between its margins.
+    await page.setViewportSize({ width: 720, height: 960 });
+    const { room, logo, description, section } = await ruleTop(page);
+    expect(logo.y - room).toBeCloseTo(32, 0);
+    expect(section.y - description!.bottom).toBeCloseTo(40, 0);
+    expect(section.bottom).toBeLessThan(960);
   });
