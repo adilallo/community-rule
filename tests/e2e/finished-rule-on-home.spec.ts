@@ -10,6 +10,7 @@ import { PrismaClient } from "@prisma/client";
 import { hashSessionToken } from "../../lib/server/hash";
 import hero from "../../messages/en/components/heroBanner.json";
 import completed from "../../messages/en/create/reviewAndComplete/completed.json";
+import draftHydration from "../../messages/en/create/draftHydration.json";
 import topNav from "../../messages/en/create/topNav.json";
 import home from "../../messages/en/pages/home.json";
 import login from "../../messages/en/pages/login.json";
@@ -17,7 +18,8 @@ import { onThrowawayDatabase } from "../utils/throwawayDatabase";
 import { browserDraft, putDraft } from "./helpers";
 
 /**
- * Home's way back to a Rule finished without logging in.
+ * The ways back to a Rule finished without logging in: from Home, and from the
+ * finished page in a tab that does not hold it.
  * Skipped unless TEST_DATABASE_URL and SESSION_SECRET are the ones the app
  * under test runs with (docs/testing-guide.md). It adds rows and removes only
  * its own.
@@ -80,6 +82,14 @@ async function finishRule(page: Page, name: string) {
   return title;
 }
 
+async function expectActions(page: Page) {
+  for (const name of [topNav.share, topNav.export, topNav.edit]) {
+    await expect(
+      page.getByRole("button", { name, exact: true }).first(),
+    ).toBeVisible();
+  }
+}
+
 const remove = (title: string) =>
   prisma.publishedRule.deleteMany({ where: { title } });
 
@@ -122,11 +132,7 @@ test("Home opens the Rule again after Done", async ({
   await openLink(page).click();
   await page.waitForURL("**/create/completed?ruleId=**");
   await expect(page.getByText(title).first()).toBeVisible();
-  for (const name of [topNav.share, topNav.export, topNav.edit]) {
-    await expect(
-      page.getByRole("button", { name, exact: true }).first(),
-    ).toBeVisible();
-  }
+  await expectActions(page);
   await page.waitForLoadState("networkidle");
   expect(await browserDraft(page)).toEqual(draft);
 
@@ -134,6 +140,53 @@ test("Home opens the Rule again after Done", async ({
   await expect(page).toHaveURL(/\/$/);
   await expect(box(page)).toContainText(title);
   expect(await browserDraft(page)).toEqual(draft);
+});
+
+test("the finished page opens the Rule again in a new tab", async ({
+  page,
+  context,
+  browser,
+  baseURL,
+}) => {
+  const title = await finishRule(page, "Fern Street");
+  const none = (view: Page) =>
+    view.getByRole("heading", { level: 1, name: completed.noRuleTitle });
+  await putDraft(page, { title: "Mill Lane Tenants" });
+  const draft = await browserDraft(page);
+  const tab = await context.newPage();
+  await page.close();
+
+  // The server cannot answer at first.
+  const address = "**/api/rules/in-this-browser";
+  await tab.route(address, (route) => route.fulfill({ status: 503 }));
+  await tab.goto("/create/completed");
+  await expect(
+    tab.getByRole("heading", {
+      level: 1,
+      name: draftHydration.ruleNotLoadedTitle,
+    }),
+  ).toBeVisible();
+  await expect(none(tab)).toHaveCount(0);
+  await tab.unroute(address);
+  await press(tab, draftHydration.loadFailedRetry);
+  await tab.waitForURL("**/create/completed?ruleId=**");
+  await expect(tab.getByText(title).first()).toBeVisible();
+  await expectActions(tab);
+  await tab.waitForLoadState("networkidle");
+  expect(await browserDraft(tab)).toEqual(draft);
+
+  const other = await browser.newContext({ baseURL, ignoreHTTPSErrors: true });
+  const stranger = await other.newPage();
+  await stranger.goto("/create/completed");
+  await expect(none(stranger)).toBeVisible();
+  await other.close();
+
+  await remove(title);
+  const last = await context.newPage();
+  await last.goto("/create/completed");
+  // With no Rule left, the page goes back to the draft as before.
+  await last.waitForURL("**/create/informational");
+  expect(await browserDraft(last)).toEqual(draft);
 });
 
 test("the keyboard reaches the link before the headline's buttons", async ({
@@ -220,6 +273,10 @@ test("the box goes with a login and stays away after Log out", async ({
     other.getByRole("banner").getByText("Log in").first(),
   ).toBeAttached();
   await expect(openLink(other)).toHaveCount(0);
+  await other.goto("/create/completed");
+  await expect(
+    other.getByRole("heading", { level: 1, name: completed.noRuleTitle }),
+  ).toBeVisible();
 });
 
 test("Home comes fresh each time, with the box in its first answer", async ({

@@ -42,6 +42,7 @@ const LOGO_URL = "/api/uploads/11111111-1111-4111-8111-111111111111";
 const fetchPublishedRuleDetail = vi.hoisted(() => vi.fn());
 const patchRuleAgreement = vi.hoisted(() => vi.fn());
 const loadServerDraft = vi.hoisted(() => vi.fn());
+const fetchRuleInThisBrowser = vi.hoisted(() => vi.fn());
 
 vi.mock("../../lib/create/api", () => ({
   fetchPublishedRuleDetail: (...args: unknown[]) =>
@@ -49,6 +50,7 @@ vi.mock("../../lib/create/api", () => ({
   patchRuleAgreement: (...args: unknown[]) => patchRuleAgreement(...args),
   fetchGuestRuleShare: async () => ({ ok: false, status: 0, error: "" }),
   loadServerDraft: () => loadServerDraft(),
+  fetchRuleInThisBrowser: () => fetchRuleInThisBrowser(),
   fetchAuthSession: async () => ({
     user: { id: "u1", email: "maker@example.org" },
   }),
@@ -103,6 +105,9 @@ describe("CompletedScreen", () => {
     fetchPublishedRuleDetail.mockReset();
     patchRuleAgreement.mockReset();
     loadServerDraft.mockReset().mockResolvedValue({ ok: true, draft: null });
+    fetchRuleInThisBrowser
+      .mockReset()
+      .mockResolvedValue({ ok: true, ruleId: null });
     testRouter.replace.mockReset();
     testRouter.push.mockReset();
     localStorage.clear();
@@ -115,7 +120,7 @@ describe("CompletedScreen", () => {
 
   it("says there is no finished Rule and offers to start one", async () => {
     render(<CompletedScreen />);
-    const headings = screen.getAllByRole("heading", { level: 1 });
+    const headings = await screen.findAllByRole("heading", { level: 1 });
     expect(headings).toHaveLength(1);
     expect(headings[0]).toHaveTextContent("No finished Rule here yet");
     fireEvent.click(screen.getByRole("link", { name: "Create rule" }));
@@ -152,7 +157,7 @@ describe("CompletedScreen", () => {
       draft: { title: "Juniper Street Food Share" },
     });
     render(<CompletedScreen />);
-    fireEvent.click(screen.getByRole("link", { name: "Create rule" }));
+    fireEvent.click(await screen.findByRole("link", { name: "Create rule" }));
     expect(testRouter.push).toHaveBeenCalledWith(CREATE_ROUTES.createFirstStep);
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     vi.unstubAllEnvs();
@@ -181,6 +186,7 @@ describe("CompletedScreen", () => {
       JSON.stringify({ title: "Juniper Street Food Share" }),
     );
     render(<CompletedScreen />);
+    await screen.findByText("No finished Rule here yet");
     expect(testRouter.replace).not.toHaveBeenCalled();
     await act(async () => pinDraftCopy(maker.id, "create"));
     expect(testRouter.replace).toHaveBeenCalledExactlyOnceWith(
@@ -188,6 +194,92 @@ describe("CompletedScreen", () => {
     );
     resetDraftAccount();
     window.history.replaceState(null, "", "/");
+  });
+
+  it("opens the Rule finished in this browser when the tab holds none", async () => {
+    const draft = JSON.stringify({ title: "Juniper Street Food Share" });
+    localStorage.setItem(CREATE_FLOW_ANONYMOUS_KEY, draft);
+    fetchRuleInThisBrowser.mockResolvedValue({ ok: true, ruleId: "rule-7" });
+    render(<CompletedScreen />);
+    expect(screen.getByRole("status")).toHaveTextContent(/^Loading your Rule$/);
+    await waitFor(() =>
+      expect(testRouter.replace).toHaveBeenCalledExactlyOnceWith(
+        "/create/completed?ruleId=rule-7",
+      ),
+    );
+    expect(
+      screen.queryByText("No finished Rule here yet"),
+    ).not.toBeInTheDocument();
+    expect(localStorage.getItem(CREATE_FLOW_ANONYMOUS_KEY)).toBe(draft);
+  });
+
+  it("asks for no other Rule when the tab or the address has one", async () => {
+    storeRule();
+    const { unmount } = render(<CompletedScreen />);
+    await screen.findByText("Fixture value title");
+    unmount();
+    sessionStorage.removeItem(CREATE_FLOW_LAST_PUBLISHED_KEY);
+    fetchPublishedRuleDetail.mockReturnValue(new Promise(() => {}));
+    mockSearchParams({ ruleId: "rule-owned" });
+    render(<CompletedScreen />);
+    await waitFor(() => expect(fetchPublishedRuleDetail).toHaveBeenCalled());
+    expect(fetchRuleInThisBrowser).not.toHaveBeenCalled();
+  });
+
+  it("says when the Rule did not load, and asks again", async () => {
+    localStorage.setItem(
+      CREATE_FLOW_ANONYMOUS_KEY,
+      JSON.stringify({ title: "Juniper Street Food Share" }),
+    );
+    fetchRuleInThisBrowser.mockResolvedValue({ ok: false });
+    render(<CompletedScreen />);
+    expect(
+      await screen.findByRole("heading", {
+        level: 1,
+        name: "Your Rule did not load",
+      }),
+    ).toBeInTheDocument();
+    expect(document.title).toBe("Your Rule did not load — CommunityRule");
+    expect(
+      screen.queryByText("No finished Rule here yet"),
+    ).not.toBeInTheDocument();
+    expect(testRouter.replace).not.toHaveBeenCalled();
+
+    let answer: (_value: unknown) => void = () => {};
+    fetchRuleInThisBrowser.mockReturnValue(
+      new Promise((resolve) => {
+        answer = resolve;
+      }),
+    );
+    const again = screen.getByRole("button", { name: "Try again" });
+    again.focus();
+    fireEvent.click(again);
+    await waitFor(() =>
+      expect(fetchRuleInThisBrowser).toHaveBeenCalledTimes(2),
+    );
+    expect(again).toHaveFocus();
+    expect(again).toHaveTextContent("Loading your Rule");
+    await act(async () => answer({ ok: false }));
+    expect(again).toHaveTextContent("Try again");
+
+    fetchRuleInThisBrowser.mockResolvedValue({ ok: true, ruleId: "rule-7" });
+    fireEvent.click(again);
+    await waitFor(() =>
+      expect(testRouter.replace).toHaveBeenCalledExactlyOnceWith(
+        "/create/completed?ruleId=rule-7",
+      ),
+    );
+  });
+
+  it("opens no other Rule after the one to edit is gone", async () => {
+    mockSearchParams({ closed: "1" });
+    fetchRuleInThisBrowser.mockResolvedValue({ ok: true, ruleId: "rule-7" });
+    render(<CompletedScreen />);
+    expect(
+      await screen.findByText("No finished Rule here yet"),
+    ).toBeInTheDocument();
+    expect(fetchRuleInThisBrowser).not.toHaveBeenCalled();
+    expect(testRouter.replace).not.toHaveBeenCalled();
   });
 
   it("draws gray shapes while another Rule is loading, and none after", async () => {
@@ -638,7 +730,7 @@ describe("CompletedScreen", () => {
     render(<CompletedScreen />);
     expect(
       screen.getByText(
-        "Only you can edit this Rule, in this browser. Log in to edit it from another device.",
+        "Only you can edit this Rule, in this browser. We delete it thirty days after you finish unless you log in and add it to your account.",
       ),
     ).toBeInTheDocument();
   });

@@ -15,7 +15,10 @@ vi.mock("../../lib/server/navAuth", () => ({
   NAV_AUTH_LIMIT_MS: 1_000,
 }));
 
-import { loadRuleInThisBrowser } from "../../lib/server/ruleInThisBrowser";
+import {
+  findRuleInThisBrowser,
+  loadRuleInThisBrowser,
+} from "../../lib/server/ruleInThisBrowser";
 
 const RULE = { id: "r1", title: "Oak Street Garden" };
 
@@ -72,5 +75,40 @@ describe("loadRuleInThisBrowser", () => {
     expect(answer).not.toHaveBeenCalled();
     await vi.advanceTimersByTimeAsync(1);
     expect(answer).toHaveBeenCalledWith(null);
+  });
+});
+
+describe("findRuleInThisBrowser", () => {
+  it("tells no Rule apart from one that could not be looked up", async () => {
+    await expect(findRuleInThisBrowser()).resolves.toEqual(RULE);
+
+    findNewest.mockResolvedValue(null);
+    await expect(findRuleInThisBrowser()).resolves.toBeNull();
+
+    findNewest.mockRejectedValue(new Error("no database"));
+    await expect(findRuleInThisBrowser()).resolves.toBeUndefined();
+
+    // Somebody logged in has none here, whatever the lookup says.
+    accountId.mockResolvedValue("u1");
+    await expect(findRuleInThisBrowser()).resolves.toBeNull();
+
+    findNewest.mockResolvedValue(RULE);
+    accountId.mockResolvedValue(undefined);
+    await expect(findRuleInThisBrowser()).resolves.toBeUndefined();
+  });
+
+  it("does not know after a second", async () => {
+    findNewest.mockReturnValue(new Promise(() => {}));
+    const answer = vi.fn();
+    void findRuleInThisBrowser().then(answer);
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(answer).toHaveBeenCalledExactlyOnceWith(undefined);
+  });
+
+  it("needs a database only when a Rule was finished here", async () => {
+    hasDatabase.mockReturnValue(false);
+    await expect(findRuleInThisBrowser()).resolves.toBeUndefined();
+    hashes.mockResolvedValue([]);
+    await expect(findRuleInThisBrowser()).resolves.toBeNull();
   });
 });

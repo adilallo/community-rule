@@ -71,5 +71,5 @@
   "onlyYouCanEdit": "Only you can edit this Rule, logged in as {email}.",
   "invitedPeopleCanRead": "The people you invite can read it.",
   "anyoneWithTheLinkCanRead": "Anyone with the link can read it.",
-  "onlyThisBrowserCanEdit": "Only you can edit this Rule, in this browser. Log in to edit it from another device."
+  "onlyThisBrowserCanEdit": "Only you can edit this Rule, in this browser. We delete it thirty days after you finish unless you log in and add it to your account."
 }
