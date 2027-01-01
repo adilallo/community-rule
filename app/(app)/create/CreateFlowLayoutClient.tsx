@@ -831,6 +831,7 @@ function CreateFlowLayoutContent({
       error: string;
       retryAfterMs?: number;
       isNetworkFull?: boolean;
+      isRefusedAddress?: boolean;
     }) =>
       failure.retryAfterMs != null && failure.retryAfterMs > 0
         ? loginLinkWaitMessage(
@@ -840,9 +841,11 @@ function CreateFlowLayoutContent({
             },
             tLogin,
           )
-        : DRAFT_TOO_LONG.test(failure.error)
-          ? communitySaveMessages.lengthError
-          : communitySaveMessages.sendError,
+        : failure.isRefusedAddress
+          ? tLogin("errors.emailInvalid")
+          : DRAFT_TOO_LONG.test(failure.error)
+            ? communitySaveMessages.lengthError
+            : communitySaveMessages.sendError,
     [
       tLogin,
       communitySaveMessages.lengthError,

@@ -6,8 +6,13 @@ vi.mock("../../lib/server/env", () => ({
   getSessionPepper: () => "pepper",
 }));
 
+const accounts = vi.hoisted(() => new Set<string>());
 vi.mock("../../lib/server/db", () => ({
   prisma: {
+    user: {
+      findUnique: async ({ where }: { where: { email: string } }) =>
+        accounts.has(where.email) ? { email: where.email } : null,
+    },
     $executeRaw: async () => 1,
     $transaction: (writes: unknown[]) => Promise.all(writes),
     magicLinkToken: {
@@ -27,6 +32,7 @@ vi.mock("../../lib/server/guestRuleClaim", () => ({
 }));
 
 import { POST } from "../../app/api/auth/magic-link/request/route";
+import { prisma } from "../../lib/server/db";
 import {
   LOGIN_LINKS_IP_PER_HOUR,
   LOGIN_LINKS_IP_PER_MINUTE,
@@ -168,6 +174,90 @@ describe("a draft sent along with a login link", () => {
       ...people,
     ]);
     expect(sent.status).toBe(200);
+  });
+});
+
+/** Ways to write one address around its plain form. */
+const WAYS_TO_WRITE: ((_name: string) => string)[] = [
+  (name) => `${name}@example.org`,
+  (name) => `<${name}@example.org>`,
+  (name) => `a<${name}@example.org>`,
+  (name) => `"a"<${name}@example.org>`,
+  (name) => `"${name}"@example.org`,
+  (name) => `(a)${name}@example.org`,
+  (name) => `${name}(a)@example.org`,
+  (name) => `${name}@example.org(a)`,
+  (name) => `${name}@example.org,`,
+  (name) => `,${name}@example.org`,
+  (name) => `${name}@example.org;`,
+  (name) => `a:${name}@example.org;`,
+  (name) => `${name}@example.org.`,
+];
+
+describe("one address, however it is written", () => {
+  const sent = () => vi.mocked(sendMagicLinkEmail).mock.calls.length;
+
+  beforeEach(() => {
+    vi.mocked(sendMagicLinkEmail).mockClear();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    accounts.clear();
+  });
+
+  it("gets one email in a minute", async () => {
+    for (const [index, write] of WAYS_TO_WRITE.entries()) {
+      await request(write("sol"), `10.2.0.${index}`);
+    }
+    expect(vi.mocked(sendMagicLinkEmail).mock.calls.map(([to]) => to)).toEqual([
+      "sol@example.org",
+    ]);
+  });
+
+  it("gets a link only in its plain form", async () => {
+    for (const [index, write] of WAYS_TO_WRITE.slice(1).entries()) {
+      const refused = await request(write("mara"), `10.2.1.${index}`);
+      expect(refused.status).toBe(400);
+      expect(await refused.json()).toMatchObject({
+        details: { field: "email" },
+      });
+    }
+    expect(sent()).toBe(0);
+    const spaced = await request("  Mara@Example.ORG ", "10.2.1.99");
+    expect(spaced.status).toBe(200);
+  });
+
+  it("uses the same check for an existing account", async () => {
+    accounts.add("josé@example.org");
+    expect((await request(" JOSÉ@example.org", "10.2.2.1")).status).toBe(400);
+    expect(sent()).toBe(0);
+  });
+
+  it("answers by the address alone", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const created = vi.mocked(prisma.magicLinkToken.create);
+    const answer = async (email: string) => {
+      const response = await request(email, "10.2.3.1");
+      return { status: response.status, body: await response.text() };
+    };
+    const refused = [
+      "josé@example.org",
+      ...WAYS_TO_WRITE.slice(1).map((w) => w("ines")),
+    ];
+    created.mockClear();
+
+    for (const email of [...refused, "ines@example.org"]) {
+      const before = await answer(email);
+      accounts.add(email);
+      // Past the address's own wait.
+      vi.setSystemTime(Date.now() + 60_000);
+      expect(await answer(email)).toEqual(before);
+      const isRefused = refused.includes(email);
+      expect(before.status).toBe(isRefused ? 400 : 200);
+      expect(sent()).toBe(isRefused ? 0 : 2);
+      expect(created).toHaveBeenCalledTimes(isRefused ? 0 : 2);
+    }
   });
 });
 

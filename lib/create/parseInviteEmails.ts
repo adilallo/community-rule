@@ -1,10 +1,8 @@
-import { z } from "zod";
-
-const inviteEmailSchema = z.string().max(320).trim().toLowerCase().email();
+import { emailAddressSchema } from "../emailAddress";
 
 /** The server sends to no other address: it saves the Rule and names the rest. */
 export function isInviteEmail(value: string): boolean {
-  return inviteEmailSchema.safeParse(value).success;
+  return emailAddressSchema.safeParse(value).success;
 }
 
 /**

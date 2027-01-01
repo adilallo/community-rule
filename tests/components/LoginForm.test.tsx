@@ -597,6 +597,26 @@ describe("LoginForm", () => {
     expect(screen.queryByText(words)).not.toBeInTheDocument();
   });
 
+  it("asks for another address when the server refuses this one", async () => {
+    const user = userEvent.setup();
+    vi.mocked(requestMagicLink).mockResolvedValue({
+      ok: false,
+      error: "Valid email required",
+      status: 400,
+      isRefusedAddress: true,
+    });
+    renderLoginForm();
+    const field = screen.getByRole("textbox", { name: /email address/i });
+    await user.type(field, "zoë@example.org");
+    await user.click(screen.getByRole("button", { name: /send login link/i }));
+    await waitFor(() =>
+      expect(field).toHaveAccessibleDescription(
+        "Enter an email address like name@example.org.",
+      ),
+    );
+    expect(field).toBeInvalid();
+  });
+
   it("shows rate limit message when retryAfterMs is present", async () => {
     const user = userEvent.setup();
     vi.mocked(requestMagicLink).mockResolvedValue({
