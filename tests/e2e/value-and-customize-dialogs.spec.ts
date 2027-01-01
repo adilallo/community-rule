@@ -529,6 +529,17 @@ for (const { width, height, apart } of [
     });
     await page.getByRole("button", { name: "Customize", exact: true }).click();
     const dialog = page.getByRole("dialog");
+    // It rises as it opens, and two places are read one after the other.
+    await expect
+      .poll(() =>
+        dialog.evaluate(
+          (el) =>
+            el
+              .getAnimations({ subtree: true })
+              .filter(({ playState }) => playState === "running").length,
+        ),
+      )
+      .toBe(0);
     const box = async (part: Locator) => (await part.boundingBox())!;
     const space = async (above: Locator, below: Locator) => {
       const { y, height: tall } = await box(above);

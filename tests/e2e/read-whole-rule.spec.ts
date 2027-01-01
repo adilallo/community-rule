@@ -171,9 +171,10 @@ test("words changed on Review are on the page at once, also after a reload", asy
   await read(page);
   const expectNewWords = async () => {
     await expect(nameOf(page)).toHaveText(NEW_NAME);
-    await expect(
-      page.getByText("We tend every bed.", { exact: true }),
-    ).toBeVisible();
+    // The closed dialog may still be fading out, with the same words in it.
+    const words = page.getByText("We tend every bed.", { exact: true });
+    await expect(words).toHaveCount(1);
+    await expect(words).toBeVisible();
     await expect(page.getByText("We tend the soil.")).toHaveCount(0);
   };
   await expectNewWords();
