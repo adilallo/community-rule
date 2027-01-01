@@ -393,6 +393,15 @@ describe("buildAppliedTemplateCreateFlowState", () => {
       }),
     ).toMatchObject(answers);
   });
+
+  it("starts as a business or a nonprofit when an edited Rule held both", () => {
+    expect(
+      communityAnswersFromState({
+        editingPublishedRuleId: "rule-1",
+        selectedOrganizationTypeIds: ["nonprofit", "forProfit"],
+      }).selectedOrganizationTypeIds,
+    ).toEqual(["nonprofit"]);
+  });
 });
 
 describe("decision scopes of a template draft", () => {

@@ -112,6 +112,36 @@ describe("mergeIntoAccountDraft", () => {
     });
   });
 
+  it.each([
+    ["forProfit", "nonprofit"],
+    ["nonprofit", "forProfit"],
+  ])("lets the page's %s rule out the saved %s", (here, saved) => {
+    const merged = mergeIntoAccountDraft(
+      {
+        selectedOrganizationTypeIds: ["dao", saved, "collective"],
+        communityStructureChipSnapshots: {
+          otherOrganizationTypes: [
+            row(saved, "selected"),
+            row("collective", "selected"),
+          ],
+        },
+      },
+      { selectedOrganizationTypeIds: [here] },
+    );
+    expect(merged.selectedOrganizationTypeIds).toEqual([here, "collective"]);
+    expect(
+      merged.communityStructureChipSnapshots?.otherOrganizationTypes,
+    ).toEqual([row(saved), row("collective", "selected")]);
+  });
+
+  it("leaves both kinds of a finished Rule that is edited", () => {
+    const edit = {
+      editingPublishedRuleId: "rule-1",
+      selectedOrganizationTypeIds: ["forProfit", "nonprofit"],
+    };
+    expect(mergeIntoAccountDraft(edit, { title: "River" })).toMatchObject(edit);
+  });
+
   it("holds joined lists to what the server accepts, the new picks first", () => {
     const values = (name: string, count: number) =>
       Array.from({ length: count }, (_, i) => `${name}${i}`);

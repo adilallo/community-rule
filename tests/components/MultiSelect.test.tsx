@@ -187,6 +187,29 @@ describe("MultiSelect – behaviour specifics", () => {
     expect(handleAddClick).not.toHaveBeenCalled();
   });
 
+  it("lets Tab reach an option that is unavailable, and nothing press it", async () => {
+    const handleChipClick = vi.fn();
+    render(
+      <MultiSelect
+        options={[
+          { id: "1", label: "One", state: "disabled" },
+          { id: "2", label: "Two", state: "unselected" },
+        ]}
+        onChipClick={handleChipClick}
+        hasAddButton={false}
+      />,
+    );
+    const one = screen.getByRole("button", { name: "Select One" });
+    await userEvent.tab();
+    expect(one).toHaveFocus();
+    expect(one).toHaveAttribute("aria-disabled", "true");
+    await userEvent.keyboard("{Enter} ");
+    await userEvent.click(one);
+    expect(handleChipClick).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole("button", { name: "Select Two" }));
+    expect(handleChipClick).toHaveBeenCalledExactlyOnceWith("2");
+  });
+
   it("renders add button text when provided", () => {
     render(
       <MultiSelect

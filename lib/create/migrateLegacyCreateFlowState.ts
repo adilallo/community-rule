@@ -3,6 +3,7 @@ import type {
   CreateFlowState,
 } from "../../app/(app)/create/types";
 import communityStructure from "../../messages/en/create/community/communityStructure.json";
+import { withBusinessOrNonprofit } from "./businessOrNonprofit";
 import {
   migrateChipSnapshot,
   resolveChipIdList,
@@ -120,8 +121,10 @@ export function migrateLegacyCreateFlowState(
       state = { ...state, currentStep: next } as CreateFlowState;
     }
   }
+  const migrated = migrateCommunityChips(migrateSavedDeckIds(state));
   return atSizeQuestionIfLost(
     state,
-    migrateCommunityChips(migrateSavedDeckIds(state)),
+    // A finished Rule keeps the kinds it was made with.
+    state.editingPublishedRuleId ? migrated : withBusinessOrNonprofit(migrated),
   );
 }

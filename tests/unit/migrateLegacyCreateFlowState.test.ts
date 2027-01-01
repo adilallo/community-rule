@@ -35,6 +35,73 @@ describe("migrateLegacyCreateFlowState", () => {
     expect(out.title).toBe("T");
   });
 
+  describe.each([
+    ["forProfit", "nonprofit"],
+    ["nonprofit", "forProfit"],
+  ])("a draft with %s before %s", (first, second) => {
+    const row = (id: string, state: string) => ({ id, label: id, state });
+    const ticked = (rows?: { id: string; state?: string }[]) =>
+      rows?.filter(({ state }) => state === "selected").map(({ id }) => id);
+    const draft = {
+      selectedOrganizationTypeIds: [first, "collective", second],
+      communityStructureChipSnapshots: {
+        organizationTypes: [row(first, "selected"), row(second, "unselected")],
+        otherOrganizationTypes: [
+          row("collective", "selected"),
+          row(second, "selected"),
+        ],
+      },
+    };
+
+    it("keeps the first and drops the other", () => {
+      const out = migrateLegacyCreateFlowState(draft);
+      const rows = out.communityStructureChipSnapshots;
+      expect(out.selectedOrganizationTypeIds).toEqual([first, "collective"]);
+      expect(ticked(rows?.organizationTypes)).toEqual([first]);
+      expect(rows?.otherOrganizationTypes?.map(({ id }) => id)).toEqual([
+        "collective",
+        second,
+      ]);
+      expect(ticked(rows?.otherOrganizationTypes)).toEqual(["collective"]);
+    });
+
+    it("does the same under another main kind", () => {
+      expect(
+        migrateLegacyCreateFlowState({
+          selectedOrganizationTypeIds: ["dao", first, second],
+        }).selectedOrganizationTypeIds,
+      ).toEqual(["dao", first]);
+    });
+
+    it("does the same without a main kind", () => {
+      const { communityStructureChipSnapshots } = migrateLegacyCreateFlowState({
+        selectedOrganizationTypeIds: [],
+        communityStructureChipSnapshots: {
+          otherOrganizationTypes: [
+            row(first, "selected"),
+            row(second, "selected"),
+          ],
+        },
+      });
+      expect(
+        ticked(communityStructureChipSnapshots?.otherOrganizationTypes),
+      ).toEqual([first]);
+    });
+
+    it("leaves both in a finished Rule that is edited", () => {
+      const out = migrateLegacyCreateFlowState({
+        ...draft,
+        editingPublishedRuleId: "rule-1",
+      });
+      expect(out.selectedOrganizationTypeIds).toEqual(
+        draft.selectedOrganizationTypeIds,
+      );
+      expect(
+        ticked(out.communityStructureChipSnapshots?.otherOrganizationTypes),
+      ).toEqual(["collective", second]);
+    });
+  });
+
   it.each([
     ["oneMember", "oneMember"],
     ["twoToFive", "twoToFive"],
