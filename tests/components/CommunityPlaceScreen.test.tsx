@@ -307,6 +307,16 @@ describe("CommunityPlaceScreen", () => {
     expect(chip("Boulder, Colorado")).toHaveAttribute("aria-pressed", "true");
   });
 
+  // jsdom has no layout. The browser test measures what these classes do.
+  it("counts no places when it looks for the middle, and makes room for them after that in a short window", () => {
+    setup({ saved: { communityLocation: "Front Range" } });
+    const places = screen.getByRole("group", { name: copy.matchesLabel });
+    const room = places.closest(".h-0");
+    expect(room).toHaveClass("not-tall:in-data-held:h-auto");
+    expect(room).not.toContainElement(field());
+    expect(room?.closest("[data-held]")).not.toBeNull();
+  });
+
   it("shows words from an older draft as kept, without a search", async () => {
     const searchPlaces = vi.fn(searchMadeUpPlaces);
     setup({ saved: { communityLocation: "Front Range" }, searchPlaces });

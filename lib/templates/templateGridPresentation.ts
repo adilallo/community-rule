@@ -1,11 +1,11 @@
 import type { RuleTemplateDto } from "../create/fetchTemplates";
-import { templateSummaryFromBody } from "../create/templateReviewMapping";
 import type { GovernanceTemplateCatalogEntry } from "./governanceTemplateCatalog";
 import {
   GOVERNANCE_TEMPLATE_CATALOG,
   getGovernanceTemplateCatalogEntry,
   governanceTemplateIconPath,
 } from "./governanceTemplateCatalog";
+import { templateSummaryFromBody } from "./templateSummary";
 
 /** Matches TemplateReviewCard when slug is absent from the Figma catalog. */
 export const TEMPLATE_GRID_FALLBACK_PRESENTATION = {

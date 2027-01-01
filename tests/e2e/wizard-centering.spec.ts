@@ -37,7 +37,7 @@ const FULL_CARD = {
     .slice(0, 200),
   selectedOrganizationTypeIds: ["nonprofit"],
   selectedScaleIds: ["local"],
-  selectedCommunitySizeIds: ["thirteenToOneHundred"],
+  selectedCommunitySizeIds: ["sixteenToFifty"],
   selectedMaturityIds: ["growing"],
   setupTraits: {
     network: true,

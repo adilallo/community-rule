@@ -11,7 +11,7 @@ import Dialog from "../../components/modals/Dialog";
 import InputLabel from "../../components/type/InputLabel";
 import { useTranslation } from "../../contexts/MessagesContext";
 import { useLogoUpload } from "../../hooks";
-import type { MakeCopyRuleFailure } from "../../../lib/create/api";
+import type { MakeCopyRuleFailure } from "../../../lib/create/copyRequests";
 import {
   communityPossessive,
   inviteRuleCountsInDigits,

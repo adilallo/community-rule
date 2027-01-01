@@ -2,6 +2,7 @@
 
 import { Suspense, useEffect } from "react";
 import { useSearchParams } from "next/navigation";
+import PrefetchAfterLoad from "../../components/navigation/PrefetchAfterLoad";
 import { GovernanceTemplateGrid } from "../../components/sections/GovernanceTemplateGrid";
 import type { TemplateGridCardEntry } from "../../../lib/templates/templateGridPresentation";
 import { buildTemplateReviewHref } from "../../(app)/create/utils/flowSteps";
@@ -75,17 +76,25 @@ function TemplatesGrid({
     rememberTemplateReviewBackFromPath("/templates");
   }, []);
 
+  const hrefForTemplate = (slug: string) =>
+    buildTemplateReviewHref(slug, { fromCreateWizard: fromFlow });
+  const firstEntry = entries[0];
+
   return (
-    <GovernanceTemplateGrid
-      entries={entries}
-      titleAs="h2"
-      className="max-md:gap-[var(--space-200)]"
-      hrefForTemplate={(slug) =>
-        buildTemplateReviewHref(slug, { fromCreateWizard: fromFlow })
-      }
-      onTemplateClick={() => {
-        rememberTemplateReviewBackFromPath("/templates");
-      }}
-    />
+    <>
+      <GovernanceTemplateGrid
+        entries={entries}
+        titleAs="h2"
+        prefetchOnReach
+        className="max-md:gap-[var(--space-200)]"
+        hrefForTemplate={hrefForTemplate}
+        onTemplateClick={() => {
+          rememberTemplateReviewBackFromPath("/templates");
+        }}
+      />
+      {firstEntry ? (
+        <PrefetchAfterLoad href={hrefForTemplate(firstEntry.slug)} />
+      ) : null}
+    </>
   );
 }

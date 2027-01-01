@@ -1097,7 +1097,7 @@ for (const viewport of [
           const field = page.getByRole("searchbox");
           await field.fill("closing up");
           const title = page.getByRole("heading", {
-            name: "No agreement matches “closing up”",
+            name: /^No agreement matches/,
           });
           const line = page.getByText(
             "Write your own and start with that name.",
@@ -1106,7 +1106,7 @@ for (const viewport of [
             name: "Write your own agreement",
             exact: true,
           });
-          await expect(title).toBeVisible();
+          await expect(title).toHaveText("No agreement matches “closing up”");
           await expect(page.locator("[data-card-id]")).toHaveCount(0);
           await expect(
             page.getByRole("status").filter({ hasText: /^No agreement/ }),
@@ -1159,8 +1159,9 @@ for (const viewport of [
           await expect(dialog).toHaveCount(0);
           await expect(write).toBeFocused();
 
-          await field.fill("x".repeat(120));
-          await expect(line).toBeVisible();
+          const long = "x".repeat(120);
+          await field.fill(long);
+          await expect(title).toHaveText(`No agreement matches “${long}”`);
           await expectPlaces(56);
 
           await field.press("Escape");

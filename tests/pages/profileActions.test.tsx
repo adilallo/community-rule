@@ -8,11 +8,11 @@ import {
   waitFor,
 } from "../utils/test-utils";
 import messages from "../../messages/en/index";
+import { duplicatePublishedRule } from "../../lib/create/api";
 import {
-  duplicatePublishedRule,
   duplicateUseCaseTemplate,
   makeCopyPublishedRule,
-} from "../../lib/create/api";
+} from "../../lib/create/copyRequests";
 import ProfilePageClient from "../../app/(app)/profile/ProfilePageClient";
 import { draftStorage } from "../../lib/create/draftAccount";
 

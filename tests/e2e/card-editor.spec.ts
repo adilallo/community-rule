@@ -351,7 +351,6 @@ for (const viewport of windows) {
 
     test("Edit name and summary stands in the top bar, and the title has the whole width", async ({
       page,
-      browserName,
     }) => {
       const side = viewport.width < 640 ? 20 : 24;
       /** From the edges of the dialog, without its border. */
@@ -397,16 +396,18 @@ for (const viewport of windows) {
         name: "Name",
         exact: true,
       });
-      await name.fill(
-        "Who holds the accounts and the keys, and who steps in when they are away",
-      );
+      // As long as a name can be.
+      const long = "Who holds our accounts and who steps in for them";
+      await name.fill(long);
       await button(page, "Done").click();
+      await expect(
+        dialogOf(page).getByRole("heading", { level: 1 }),
+      ).toHaveText(long);
       await expect(button(page, "Edit name and summary")).toBeFocused();
       await expectPlaces();
       await pressTab(page);
-      // Firefox stops at any part that scrolls, also one with controls in it.
+      // The box around the sections is a stop of its own while it scrolls.
       if (
-        browserName === "firefox" &&
         !(await page.evaluate(() => document.activeElement!.matches("button")))
       )
         await pressTab(page);

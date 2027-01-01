@@ -10,7 +10,7 @@ import { createFlowStateHasAnswers } from "../../../../lib/create/finishedAnswer
 import { loadTemplateReviewBySlug } from "../../../../lib/create/loadTemplateReviewBySlug";
 import { mergeIntoAccountDraft } from "../../../../lib/create/mergeIntoAccountDraft";
 import { templateChipCounts } from "../../../../lib/create/templatePath";
-import messages from "../../../../messages/en/index";
+import messages from "../../../../messages/en/createFlow";
 import type { AsyncConfirmOptions } from "../../../hooks/useAsyncConfirm";
 import type { CreateFlowContextValue, CreateFlowState } from "../types";
 import { hasBrowserCreateFlowDraft } from "../utils/createRuleEntry";

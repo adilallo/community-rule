@@ -40,7 +40,7 @@
       "command": "npm run lhci:desktop"
     },
     "performanceBudget": {
-      "title": "Lighthouse CI with performance budgets",
+      "title": "Lighthouse with performance budgets",
       "command": "npm run performance:budget"
     }
   }

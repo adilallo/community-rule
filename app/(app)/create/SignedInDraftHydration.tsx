@@ -17,7 +17,7 @@ import {
 import { useCreateFlow } from "./context/CreateFlowContext";
 import { useAuthModal } from "../../contexts/AuthModalContext";
 import { loadServerDraft } from "../../../lib/create/api";
-import messages from "../../../messages/en/index";
+import messages from "../../../messages/en/createFlow";
 import { CreateFlowToast } from "./context/CreateFlowToastContext";
 import { CREATE_ROUTES } from "./utils/createFlowPaths";
 import {

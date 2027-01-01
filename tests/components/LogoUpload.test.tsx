@@ -253,6 +253,13 @@ describe("LogoUpload", () => {
     expect(visibleLine()).toHaveTextContent(words.formats);
   });
 
+  it("gets taller with large text, which would otherwise stick out of the box", () => {
+    open();
+    const box = screen.getByRole("group", { name: "Add a logo" });
+    expect(box).toHaveClass("min-h-[128px]");
+    expect(box.className).not.toMatch(/(^| )h-/);
+  });
+
   it("offers Upload again when the stored picture does not open", () => {
     open({ logoUrl: OLD });
     fireEvent.error(picture()!);

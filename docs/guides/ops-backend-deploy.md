@@ -78,11 +78,11 @@ per-app in the manifest and provisioned at install time.
   `/kit`. **Unset is off. Set both on staging before the first deploy that
   has these switches, or both pages and every link to them disappear
   there.**
-- `ENABLE_PRESS=true` — turns on `/press` at runtime. Unset is off. Set it
-  on staging for testing the page, at a staging deploy that was approved
-  separately. Leave it unset in production until
-  `hello@communityrule.info` receives mail, the words of the page are
-  approved, and the operator has a clear yes for this setting. See
+- `ENABLE_PRESS=true` — turns on `/press` at runtime. Unset is off. Leave
+  it unset on staging and production until launch, and test the page
+  locally. In production, also wait until `hello@communityrule.info`
+  receives mail, the words of the page are approved, and the operator has a
+  clear yes for this setting. See
   [Pages with a switch](ops-runbook.md#71-pages-with-a-switch).
 - `PRIVACY_POLICY_LIVE_DATE`, `TERMS_LIVE_DATE`, `KIT_LIVE_DATE` — the day
   the page went live, as `YYYY-MM-DD`. Set it together with the switch. See

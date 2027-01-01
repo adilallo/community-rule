@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { getNavAuthAccountId } from "../../../lib/server/navAuth";
 import CreateFlowLayoutClient from "./CreateFlowLayoutClient";
+import { CreateFlowMessagesProvider } from "./context/CreateFlowMessagesProvider";
 import { MissingPageProvider } from "./context/MissingPageContext";
 
 /**
@@ -18,10 +19,12 @@ export default async function CreateFlowLayoutGate({
   children: ReactNode;
 }) {
   return (
-    <MissingPageProvider>
-      <CreateFlowLayoutClient serverAccount={await getNavAuthAccountId()}>
-        {children}
-      </CreateFlowLayoutClient>
-    </MissingPageProvider>
+    <CreateFlowMessagesProvider>
+      <MissingPageProvider>
+        <CreateFlowLayoutClient serverAccount={await getNavAuthAccountId()}>
+          {children}
+        </CreateFlowLayoutClient>
+      </MissingPageProvider>
+    </CreateFlowMessagesProvider>
   );
 }

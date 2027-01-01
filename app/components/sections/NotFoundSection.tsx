@@ -1,9 +1,9 @@
-import Link from "next/link";
 import messages from "../../../messages/en/index";
 import { getTranslation } from "../../../lib/i18n/getTranslation";
 import { getGovernanceTemplateCatalogEntry } from "../../../lib/templates/governanceTemplateCatalog";
 import Icon from "../asset/icon";
 import Button from "../buttons/Button";
+import PrefetchOnReachLink from "../navigation/PrefetchOnReachLink";
 
 const NOT_FOUND_TEMPLATE_SLUGS = [
   "consensus",
@@ -128,12 +128,12 @@ export default function NotFoundSection() {
       <ul className="mt-5 flex flex-wrap items-center justify-center gap-3 md:mt-[15px] lg:mt-5 lg:gap-x-4">
         {templateEntries.map((entry) => (
           <li key={entry.slug}>
-            <Link
+            <PrefetchOnReachLink
               href={`/create/review-template/${entry.slug}`}
               className={`${entry.backgroundColor} inline-flex min-h-[37px] items-center rounded-full px-[15px] text-medium-label text-[var(--color-content-invert-primary)] lg:font-display lg:[font-variation-settings:'opsz'_14,'wdth'_100] lg:text-xx-small-heading motion-control hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-border-invert-primary)] md:max-lg:min-h-7 md:max-lg:px-3`}
             >
               {entry.title}
-            </Link>
+            </PrefetchOnReachLink>
           </li>
         ))}
       </ul>

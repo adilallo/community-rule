@@ -1,5 +1,6 @@
 import type { AsyncConfirmOptions } from "../../../hooks/useAsyncConfirm";
-import messages from "../../../../messages/en/index";
+import draftQuestion from "../../../../messages/en/components/draftQuestion.json";
+import profile from "../../../../messages/en/pages/profile.json";
 import type { CoreValueDetailEntry, CreateFlowState } from "../types";
 import { canonicalJson } from "../../../../lib/create/canonicalJson";
 import {
@@ -176,7 +177,7 @@ export async function continueSavedDraftFromProfile(
     losesDraft: (found) =>
       serverState !== null && accountDraftDiffers(serverState, found),
     ask: async () => {
-      const copy = messages.pages.profile.replaceDraft;
+      const copy = profile.replaceDraft;
       const agreed = await requestConfirm({
         title: copy.title,
         description: copy.description,
@@ -278,7 +279,7 @@ export async function openRuleForInvitesFromProfile(
       finishedRuleWouldReplaceDraft(rule, found) &&
       !(await accountHoldsBrowserDraft(found, userId)),
     ask: () => {
-      const { invite, keep } = messages.draftQuestion;
+      const { invite, keep } = draftQuestion;
       return requestConfirm({
         title: invite.title,
         description: invite.description,
