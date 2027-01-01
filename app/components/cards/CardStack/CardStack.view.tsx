@@ -76,7 +76,7 @@ function NoMatch({
             buttonType="outline"
             size="medium"
             onClick={onWrite}
-            className="mt-[var(--space-200)]"
+            className="mt-[var(--space-400)]"
           >
             {buttonLabel}
           </Button>

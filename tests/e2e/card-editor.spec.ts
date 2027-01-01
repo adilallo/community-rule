@@ -351,6 +351,7 @@ for (const viewport of windows) {
 
     test("Edit name and summary stands in the top bar, and the title has the whole width", async ({
       page,
+      browserName,
     }) => {
       const side = viewport.width < 640 ? 20 : 24;
       /** From the edges of the dialog, without its border. */
@@ -403,7 +404,13 @@ for (const viewport of windows) {
       await expect(button(page, "Edit name and summary")).toBeFocused();
       await expectPlaces();
       await pressTab(page);
-      await expect(button(page, "How it works")).toBeFocused();
+      // Firefox stops at any part that scrolls, also one with controls in it.
+      if (
+        browserName === "firefox" &&
+        !(await page.evaluate(() => document.activeElement!.matches("button")))
+      )
+        await pressTab(page);
+      await expect(button(page, "Core principle and scope")).toBeFocused();
     });
 
     test("the line on why it is recommended stands 12 under the summary and 24 over the sections", async ({
