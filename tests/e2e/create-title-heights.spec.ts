@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import logo from "../../messages/en/components/logoUpload.json";
+import placeCopy from "../../messages/en/create/community/communityPlace.json";
 import save from "../../messages/en/create/community/communitySave.json";
 import { baseline, recordPaintedTops } from "./helpers";
 
@@ -135,11 +136,11 @@ const LEAST_SPACE = 20;
 
 /**
  * The room between the bars and the height of the question in it, from the title
- * to the last line. What takes no height is left out, such as an error or the
- * places under the field.
+ * to the last line. What takes no height is left out, such as an error. So are
+ * the places under the field, which take height once a short window has opened.
  */
 const sizeOf = (page: Page) =>
-  page.getByRole("main").evaluate((main) => {
+  page.getByRole("main").evaluate((main, places) => {
     const takesNoHeight = (part: Element) => {
       for (
         let box = part.parentElement;
@@ -156,7 +157,11 @@ const sizeOf = (page: Page) =>
     const ends = [...main.querySelectorAll("*")]
       .filter((part) => {
         const { height } = part.getBoundingClientRect();
-        if (height <= 1 || part.closest(".sr-only") || takesNoHeight(part))
+        if (
+          height <= 1 ||
+          part.closest(`.sr-only, [role=group][aria-label="${places}"]`) ||
+          takesNoHeight(part)
+        )
           return false;
         const style = getComputedStyle(part);
         const clear = "rgba(0, 0, 0, 0)";
@@ -179,7 +184,7 @@ const sizeOf = (page: Page) =>
         Math.max(...ends) -
         main.querySelector("h1")!.getBoundingClientRect().top,
     };
-  });
+  }, placeCopy.matchesLabel);
 
 /**
  * Where the title of a question belongs: as far under the top bar as its last
@@ -257,7 +262,8 @@ for (const { width, height, text } of [
         const place = await placeOfQuestion(page, width);
         const { y } = (await titleOf(page).boundingBox())!;
         // Half a pixel off makes the spaces above and below differ by one.
-        expect(Math.abs(y - place), path).toBeLessThanOrEqual(0.5);
+        // Soft, so one wrong step does not hide the ones after it.
+        expect.soft(Math.abs(y - place), path).toBeLessThanOrEqual(0.5);
         continue;
       }
       await read(
@@ -279,8 +285,9 @@ for (const { width, height, text } of [
 }
 
 /**
- * From the designs. They draw the logo step, setup, and size on a phone, 2 to 4
- * above the middle; the middle wins.
+ * From the designs. They draw the logo step, and size on a phone, 2 to 4 above
+ * the middle; the middle wins. Setup from 640 is not here: the designs draw its
+ * answers taller than they are, so their middle is another.
  */
 for (const [step, width, height, top] of [
   ["community-name", 390, 844, 309],
@@ -291,8 +298,6 @@ for (const [step, width, height, top] of [
   ["community-upload", 1280, 800, 256],
   ["community-size", 390, 844, 267],
   ["community-size", 1280, 800, 305],
-  ["setup-questions", 768, 1024, 131],
-  ["setup-questions", 1280, 800, 113],
   // Too long for the middle.
   ["setup-questions", 390, 844, 93],
   ["community-structure", 390, 844, 93],
@@ -341,12 +346,21 @@ for (const [width, height] of [
           sheet.replaceSync(styles);
           document.adoptedStyleSheets = [sheet];
           const tops: number[] = [];
-          Object.assign(window, { titleTops: tops });
+          const scrolled = () => {
+            let sum = 0;
+            let box = document.querySelector("main h1")?.parentElement;
+            for (; box; box = box.parentElement) sum += box.scrollTop;
+            return sum;
+          };
+          Object.assign(window, { titleTops: tops, scrolled });
           const onFrame = () => {
             const title = document.querySelector("main h1");
             // It measures as the last step before the paint, see recordPaintedTops.
             const beforePaint = new IntersectionObserver(([entry]) => {
-              tops.push(entry!.boundingClientRect.top);
+              const { top } = entry!.boundingClientRect;
+              // A title that leaves the page between the look and the paint
+              // reads 0.
+              if (top) tops.push(top + scrolled());
               beforePaint.disconnect();
             });
             if (title) beforePaint.observe(title);
@@ -362,16 +376,36 @@ for (const [width, height] of [
       for (const step of QUESTIONS) {
         await page.goto(`/create/${step}`);
         await settled(page, titleOf(page));
-        const tops = await page.evaluate(
-          () => (window as unknown as { titleTops: number[] }).titleTops,
-        );
-        // A title that leaves the page between the look and the paint reads 0.
-        const painted = tops.filter(Boolean);
-        expect(painted.length, step).toBeGreaterThan(5);
+        const { tops, scroll, fieldEnd, end } = await page.evaluate(() => {
+          const { titleTops, scrolled } = window as unknown as {
+            titleTops: number[];
+            scrolled: () => number;
+          };
+          const bottomOf = (part: Element) =>
+            part.getBoundingClientRect().bottom;
+          const main = document.querySelector("main")!;
+          const field = document.activeElement;
+          return {
+            tops: titleTops,
+            scroll: scrolled(),
+            fieldEnd: main.contains(field) ? bottomOf(field!) + scrolled() : 0,
+            end: Math.min(
+              window.innerHeight,
+              bottomOf(main) + document.documentElement.scrollTop,
+            ),
+          };
+        });
+        expect(tops.length, step).toBeGreaterThan(5);
         expect(
-          painted.filter((top) => Math.abs(top - painted[0]!) > 1),
+          tops.filter((top) => Math.abs(top - tops[0]!) > 1),
           step,
         ).toEqual([]);
+        // A browser scrolls to the field it opens with. That is only right for
+        // a field that would otherwise start out of sight.
+        if (scroll)
+          expect(fieldEnd, `scrolled ${step} by ${scroll}`).toBeGreaterThan(
+            end,
+          );
       }
     });
   }

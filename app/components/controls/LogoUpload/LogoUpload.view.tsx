@@ -56,7 +56,7 @@ function LogoUploadView({
       aria-label={label}
       className={`w-full ${
         isPanel
-          ? "flex h-[128px] items-center gap-[var(--space-400)] rounded-[var(--radius-200)] bg-[var(--color-surface-default-secondary)] px-[var(--space-400)] md:px-[var(--space-600)]"
+          ? "flex min-h-[128px] items-center gap-[var(--space-400)] rounded-[var(--radius-200)] bg-[var(--color-surface-default-secondary)] px-[var(--space-400)] py-[var(--space-300)] md:px-[var(--space-600)]"
           : "grid grid-cols-[40px_minmax(0,1fr)] items-center gap-x-[var(--space-300)] gap-y-[var(--space-200)] md:grid-cols-[40px_auto_minmax(0,1fr)]"
       } ${
         isDraggedOver
