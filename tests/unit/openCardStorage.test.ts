@@ -232,6 +232,23 @@ describe("an open card of another draft", () => {
     openOn("rule-1");
     expect(kept("rule-1")).toEqual([]);
   });
+
+  it("is kept when another card, value or screen of the same draft follows", () => {
+    openOn("rule-1");
+    openValueOn("rule-1");
+    expect(kept("rule-1")).toEqual([["signal", "open"]]);
+
+    const copy = copyOf("slack", "first");
+    writeOpenCard({ place: "review", ruleId: "rule-1", opened: copy, copy });
+    expect(readKeptValue("rule-1", "trust")).toEqual(named("open"));
+    writeOpenCard({
+      place: "communication",
+      ruleId: "rule-1",
+      opened: copy,
+      copy: copyOf("slack", "second"),
+    });
+    expect(kept("rule-1")).toContainEqual(["slack", "first"]);
+  });
 });
 
 describe("an open value", () => {

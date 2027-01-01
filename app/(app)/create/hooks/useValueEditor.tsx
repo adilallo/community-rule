@@ -40,8 +40,9 @@ import { useCreateFlow } from "../context/CreateFlowContext";
 import { useShownAccountId } from "../context/ShownAccountContext";
 import type { CreateFlowState } from "../types";
 import {
-  clearOpenCard,
+  clearOpenCardOf,
   forgetKeptValue,
+  keepWaitingCardFor,
   keepValue,
   readKeptValue,
   readKeptValueNames,
@@ -196,7 +197,7 @@ export function useValueEditor({
         const value = { id, opened, words, customized };
         setAreWordsStored(writeOpenCard({ place, ruleId, value }));
       } else {
-        clearOpenCard();
+        clearOpenCardOf({ place, ruleId, value: { id } });
         forgetKeptValue(ruleId, id);
         setAreWordsStored(true);
       }
@@ -209,6 +210,7 @@ export function useValueEditor({
     markCreateFlowInteraction();
     const id = keptValueId(state, value);
     const opened = savedWords(state, value);
+    keepWaitingCardFor({ place, ruleId, value: { id } });
     const kept = readKeptValue(ruleId, id);
     const shown = { id, inRule: value.inRule, opened, customized: null };
     if (kept) {
@@ -273,7 +275,7 @@ export function useValueEditor({
   };
 
   const close = () => {
-    clearOpenCard();
+    clearOpenCardOf({ place, ruleId, value: { id } });
     setAreWordsStored(true);
     setSession(null);
   };
@@ -347,7 +349,7 @@ export function useValueEditor({
         modalKebabMenu.duplicateTitleSuffix,
       ),
     };
-    clearOpenCard();
+    clearOpenCardOf({ place, ruleId, value: { id } });
     setAreWordsStored(true);
     setSession({
       id: crypto.randomUUID(),

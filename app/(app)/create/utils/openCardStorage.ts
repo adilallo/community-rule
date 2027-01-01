@@ -65,6 +65,21 @@ export type StoredOpenValue = Pick<StoredOpenCard, "place" | "ruleId"> & {
 
 type StoredOpen = Partial<StoredOpenCard> & Partial<StoredOpenValue>;
 
+/** Names the card or value a dialog holds, without its words. */
+type OpenEntry = Pick<StoredOpenCard, "place" | "ruleId"> & {
+  copy?: Pick<MethodCardWorkingCopy, "group" | "cardId">;
+  value?: Pick<StoredOpenValue["value"], "id">;
+};
+
+function holdsSameWords(open: StoredOpen, entry: OpenEntry): boolean {
+  return (
+    open.ruleId === entry.ruleId &&
+    open.copy?.group === entry.copy?.group &&
+    open.copy?.cardId === entry.copy?.cardId &&
+    open.value?.id === entry.value?.id
+  );
+}
+
 function isSavedFor(kept: Kept, userId?: string): boolean {
   return (
     kept.ruleId === undefined &&
@@ -82,8 +97,11 @@ function isOf(kept: Kept, ruleId: string | undefined): boolean {
 /** Returns whether the browser kept it. */
 export function writeOpenCard(card: StoredOpenCard | StoredOpenValue): boolean {
   const other = readStoredCard();
-  // There is one place for an open card, and it can hold another draft's words.
-  if (other && other.ruleId !== card.ruleId) keepOpenCard(other);
+  // There is one place for an open card, and it can hold the only copy of the
+  // words of another draft, or of another step opened by its address.
+  if (other && !(holdsSameWords(other, card) && other.place === card.place)) {
+    keepOpenCard(other);
+  }
   try {
     draftSession.setItem(OPEN_CARD_KEY, JSON.stringify(card));
     return true;
@@ -92,11 +110,35 @@ export function writeOpenCard(card: StoredOpenCard | StoredOpenValue): boolean {
   }
 }
 
-export function clearOpenCard(): void {
+function clearOpenCard(): void {
   try {
     draftSession.removeItem(OPEN_CARD_KEY);
   } catch {
     // Nothing was kept, so there is nothing to clear.
+  }
+}
+
+/** Leaves the words of any other card, value, screen or Rule where they are. */
+export function clearOpenCardOf(entry: OpenEntry): void {
+  const open = readStoredCard();
+  if (open && holdsSameWords(open, entry) && open.place === entry.place) {
+    clearOpenCard();
+  }
+}
+
+/**
+ * Call before the kept words are read for a card or value that opens. Words
+ * that still wait to open again, on this screen or on another for the same
+ * card, would be missing here and then be dropped, or open over the next step.
+ */
+export function keepWaitingCardFor(entry: OpenEntry): void {
+  const open = readStoredCard();
+  if (
+    open &&
+    open.ruleId === entry.ruleId &&
+    (open.place === entry.place || holdsSameWords(open, entry))
+  ) {
+    keepOpenCard(open);
   }
 }
 
