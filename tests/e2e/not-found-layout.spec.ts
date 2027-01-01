@@ -24,6 +24,9 @@ const open = async (page: Page, width: number, height: number) => {
       .locator("svg")
       .filter({ visible: true })
       .count(),
+    title: await box(main.getByRole("heading", { level: 1 })),
+    paragraph: await box(main.getByText(copy.description)),
+    hint: await box(main.getByText(copy.templateHint)),
     names: await box(main.getByRole("list")),
     nameType: await main
       .getByRole("list")
@@ -68,7 +71,7 @@ for (const width of [320, 360, 390, 639]) {
 }
 
 for (const width of [640, 768, 1023]) {
-  test(`the page for a wrong address stands in the middle at ${width}`, async ({
+  test(`the page for a wrong address has its picture 180 under the header at ${width}`, async ({
     page,
   }) => {
     const seen = await open(page, width, 1024);
@@ -76,16 +79,59 @@ for (const width of [640, 768, 1023]) {
     expect(
       Math.abs(seen.picture.x + seen.picture.width / 2 - width / 2),
     ).toBeLessThanOrEqual(1);
-    const above = seen.picture.y - seen.headerEnd;
-    const below = 1024 - seen.names.y - seen.names.height;
-    expect(above).toBeGreaterThan(64);
-    expect(Math.abs(above - below)).toBeLessThanOrEqual(2);
+    expect(Math.abs(seen.picture.y - seen.headerEnd - 180)).toBeLessThanOrEqual(
+      3,
+    );
     expect(seen.home.height).toBeCloseTo(30, 0);
     expect(seen.templates.height).toBeCloseTo(30, 0);
     expect(seen.templates.y).toBeCloseTo(seen.home.y, 0);
     expect(seen.arrows).toBe(0);
     expect(seen.nameType).toBe("Inter 16px/20px 500");
     expect(seen.scrollWidth).toBe(width);
+  });
+}
+
+// The tops in the design, from the top of the window.
+for (const { width, height, tops } of [
+  {
+    width: 768,
+    height: 1024,
+    tops: {
+      picture: 228,
+      title: 464.8,
+      paragraph: 517.7,
+      home: 614.3,
+      hint: 680.6,
+      names: 715.4,
+    },
+  },
+  {
+    width: 1280,
+    height: 800,
+    tops: {
+      numeral: 158,
+      title: 424,
+      paragraph: 495.5,
+      home: 593.5,
+      hint: 683.3,
+      names: 723.3,
+    },
+  },
+]) {
+  test(`each part of the page for a wrong address stands at its height at ${width}`, async ({
+    page,
+  }) => {
+    const seen = await open(page, width, height);
+    for (const [part, top] of Object.entries(tops)) {
+      const { y } = seen[part as keyof typeof tops];
+      expect(
+        Math.abs(y - top),
+        `${part} stands at ${y}, not at ${top}`,
+      ).toBeLessThanOrEqual(3);
+    }
+    expect(
+      await page.evaluate(() => document.documentElement.scrollHeight),
+    ).toBe(height);
   });
 }
 
@@ -105,7 +151,7 @@ for (const width of [1024, 1280]) {
     expect(seen.templates.height).toBeCloseTo(44, 0);
     expect(seen.templates.y).toBeCloseTo(seen.home.y, 0);
     expect(seen.arrows).toBe(1);
-    expect(seen.nameType).toBe("Bricolage 16px/22px 700");
+    expect(seen.nameType).toBe("Inter 16px/20px 500");
     expect(seen.scrollWidth).toBe(width);
   });
 }
