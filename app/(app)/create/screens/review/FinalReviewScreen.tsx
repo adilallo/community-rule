@@ -1,9 +1,9 @@
 "use client";
 
-import Link from "next/link";
 import { useMemo, useState } from "react";
 import Rule, { type Category } from "../../../../components/cards/Rule";
 import Alert from "../../../../components/modals/Alert";
+import PrefetchOnReachLink from "../../../../components/navigation/PrefetchOnReachLink";
 import { TemplateChipDetailModal } from "../../../../components/cards/TemplateReviewCard/TemplateChipDetailModal";
 import {
   useMessages,
@@ -259,14 +259,14 @@ export function FinalReviewScreen({
           : t("description")
       }
       lockupLink={
-        <Link
+        <PrefetchOnReachLink
           href={createReadRulePath(
             variant === "editPublished" ? "edit-rule" : "final-review",
           )}
           className="rounded-[var(--radius-100)] text-medium-paragraph text-[var(--color-content-default-primary)] underline outline-none focus-visible:shadow-[var(--shadow-focus-default)]"
         >
           {t("readWholeRule")}
-        </Link>
+        </PrefetchOnReachLink>
       }
       pinLockup
       hasProgressBar={variant !== "editPublished"}
