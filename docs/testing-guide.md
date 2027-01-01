@@ -284,6 +284,16 @@ TEST_DATABASE_URL="${FIXTURE_DB:?Set the same disposable database}" \
   npm run e2e -- tests/e2e/community-place.spec.ts --project=chromium --workers=2
 ```
 
+**Links to the earlier site** (`tests/e2e/old-links.spec.ts`): the test adds
+made-up Rules to the archive, opens their old links and takes them out again.
+It skips without the server’s disposable database.
+
+```bash
+TEST_DATABASE_URL="${FIXTURE_DB:?Set the same disposable database}" \
+  BASE_URL=http://127.0.0.1:3140 \
+  npm run e2e -- tests/e2e/old-links.spec.ts --project=chromium --workers=2
+```
+
 **A room that asks for login links** (`tests/e2e/login-link-room.spec.ts`)
 opens thirty browsers on one network. It skips without the server log.
 
