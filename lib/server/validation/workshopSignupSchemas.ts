@@ -1,3 +1,4 @@
+import { emailAddressSchema } from "../../emailAddress";
 import {
   WORKSHOP_HONEYPOT_FIELD,
   WORKSHOP_STARTED_AT_FIELD,
@@ -29,9 +30,19 @@ export function parseWorkshopSignupPayload(raw: unknown): ParsedWorkshopSignup {
 
   const honeypot = record[WORKSHOP_HONEYPOT_FIELD];
 
+  // Here and not in checkWorkshopFormValues(), which every page with the form
+  // loads: it would bring zod along.
+  const fieldErrors = checkWorkshopFormValues(values);
+  if (
+    !fieldErrors.email &&
+    !emailAddressSchema.safeParse(values.email).success
+  ) {
+    fieldErrors.email = "invalid";
+  }
+
   return {
     values,
-    fieldErrors: checkWorkshopFormValues(values),
+    fieldErrors,
     honeypot: typeof honeypot === "string" ? honeypot.trim() : "",
     startedAt: startedAt !== null && Number.isFinite(startedAt) ? startedAt : null,
   };

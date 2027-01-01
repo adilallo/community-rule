@@ -73,3 +73,12 @@ export function namesOtherAccount(data: unknown): boolean {
   const body = data as { error?: { code?: unknown } | null } | null;
   return body?.error?.code === "other_account";
 }
+
+/** The files a Rule names that are gone, when the server refused it for that. */
+export function missingFilesFromResponse(data: unknown): string[] {
+  const body = data as { details?: { missingFiles?: unknown } | null } | null;
+  const files = body?.details?.missingFiles;
+  return Array.isArray(files)
+    ? files.filter((file): file is string => typeof file === "string")
+    : [];
+}

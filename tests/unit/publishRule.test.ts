@@ -110,6 +110,22 @@ describe("publishRule", () => {
     },
   );
 
+  it("passes on which files are gone", async () => {
+    const missingFiles = ["/api/uploads/one"];
+    globalThis.fetch = vi.fn().mockImplementation(async () =>
+      Response.json(
+        {
+          error: { code: "file_missing", message: "Gone" },
+          details: { missingFiles: [...missingFiles, 4] },
+        },
+        { status: 422 },
+      ),
+    );
+    const refused = { ok: false, error: "Gone", status: 422, missingFiles };
+    expect(await publishRule(input)).toEqual(refused);
+    expect(await updatePublishedRule("r1", input)).toEqual(refused);
+  });
+
   it("passes createdAt when the API includes it", async () => {
     globalThis.fetch = vi.fn().mockResolvedValue(
       new Response(

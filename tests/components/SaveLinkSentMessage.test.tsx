@@ -16,6 +16,9 @@ vi.mock("../../lib/server/ruleTemplates", () => ({
 vi.mock("../../lib/server/teamRule", () => ({
   loadStoredTeamRuleSections: async () => null,
 }));
+vi.mock("../../lib/server/ruleInThisBrowser", () => ({
+  loadRuleInThisBrowser: async () => null,
+}));
 
 // Home's lazy sections. The stand-in in vitest.setup.ts finishes loading them
 // after this file is torn down, which fails the run.
@@ -64,7 +67,7 @@ describe("Home after a guest's link is sent", () => {
     saveLinkSentMessage.leave(EMAIL);
     // Home holds an async server part, which React only finishes in an awaited act.
     await act(async () => {
-      renderWithProviders(<Home />);
+      renderWithProviders(await Home());
     });
     expect(await screen.findByText(copy.checkTitle)).toBeVisible();
     expect(screen.getByText(sentence)).toBeVisible();

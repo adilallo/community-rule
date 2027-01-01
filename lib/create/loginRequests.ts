@@ -59,15 +59,17 @@ type EmailedLinkResult =
       retryAfterMs?: number;
       /** The wait is for everybody on this network, not for this address. */
       isNetworkFull?: boolean;
+      /** The server sends to no address written like this one. */
+      isRefusedAddress?: boolean;
       /** The address belongs to an account, this one or another. */
       isInUse?: boolean;
       /** The account named in the request is not the one logged in. */
       isOtherAccount?: boolean;
     };
 
-function namesNewEmail(data: unknown): boolean {
+function namesField(data: unknown, field: string): boolean {
   const body = data as { details?: { field?: unknown } | null } | null;
-  return body?.details?.field === "newEmail";
+  return body?.details?.field === field;
 }
 
 function namesNetwork(data: unknown): boolean {
@@ -100,7 +102,8 @@ async function postEmailedLinkRequest(
       status: res.status,
       retryAfterMs: retryAfterFromResponse(res, data),
       isNetworkFull: namesNetwork(data),
-      isInUse: namesNewEmail(data),
+      isRefusedAddress: namesField(data, "email"),
+      isInUse: namesField(data, "newEmail"),
       isOtherAccount: namesOtherAccount(data),
     };
   } catch {

@@ -18,6 +18,8 @@ const SECTIONS_STEP = "Your value’s sections";
 describe("CoreValuesSelectScreen", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    localStorage.clear();
+    sessionStorage.clear();
   });
 
   const KEEP_QUESTION = "Keep your changes to this value?";

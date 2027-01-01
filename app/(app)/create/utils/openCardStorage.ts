@@ -1,3 +1,4 @@
+import type { CoreValueWords } from "../../../../lib/create/coreValueChipFacet";
 import type { CustomMethodCardFieldBlock } from "../../../../lib/create/customMethodCardFieldBlocks";
 import {
   draftCopyNow,
@@ -51,6 +52,34 @@ export type StoredOpenCard = {
   copy: MethodCardWorkingCopy;
 };
 
+/** A value takes the same place as a card: only one of them is open at a time. */
+export type StoredOpenValue = Pick<StoredOpenCard, "place" | "ruleId"> & {
+  value: {
+    id: string;
+    opened: CoreValueWords;
+    words: CoreValueWords;
+    /** What is typed in Customize, until it is saved or kept there. */
+    customized: CoreValueWords | null;
+  };
+};
+
+type StoredOpen = Partial<StoredOpenCard> & Partial<StoredOpenValue>;
+
+/** Names the card or value a dialog holds, without its words. */
+type OpenEntry = Pick<StoredOpenCard, "place" | "ruleId"> & {
+  copy?: Pick<MethodCardWorkingCopy, "group" | "cardId">;
+  value?: Pick<StoredOpenValue["value"], "id">;
+};
+
+function holdsSameWords(open: StoredOpen, entry: OpenEntry): boolean {
+  return (
+    open.ruleId === entry.ruleId &&
+    open.copy?.group === entry.copy?.group &&
+    open.copy?.cardId === entry.copy?.cardId &&
+    open.value?.id === entry.value?.id
+  );
+}
+
 function isSavedFor(kept: Kept, userId?: string): boolean {
   return (
     kept.ruleId === undefined &&
@@ -66,10 +95,13 @@ function isOf(kept: Kept, ruleId: string | undefined): boolean {
 }
 
 /** Returns whether the browser kept it. */
-export function writeOpenCard(card: StoredOpenCard): boolean {
+export function writeOpenCard(card: StoredOpenCard | StoredOpenValue): boolean {
   const other = readStoredCard();
-  // There is one place for an open card, and it can hold another draft's words.
-  if (other && other.ruleId !== card.ruleId) keepOpenCard(other);
+  // There is one place for an open card, and it can hold the only copy of the
+  // words of another draft, or of another step opened by its address.
+  if (other && !(holdsSameWords(other, card) && other.place === card.place)) {
+    keepOpenCard(other);
+  }
   try {
     draftSession.setItem(OPEN_CARD_KEY, JSON.stringify(card));
     return true;
@@ -78,11 +110,35 @@ export function writeOpenCard(card: StoredOpenCard): boolean {
   }
 }
 
-export function clearOpenCard(): void {
+function clearOpenCard(): void {
   try {
     draftSession.removeItem(OPEN_CARD_KEY);
   } catch {
     // Nothing was kept, so there is nothing to clear.
+  }
+}
+
+/** Leaves the words of any other card, value, screen or Rule where they are. */
+export function clearOpenCardOf(entry: OpenEntry): void {
+  const open = readStoredCard();
+  if (open && holdsSameWords(open, entry) && open.place === entry.place) {
+    clearOpenCard();
+  }
+}
+
+/**
+ * Call before the kept words are read for a card or value that opens. Words
+ * that still wait to open again, on this screen or on another for the same
+ * card, would be missing here and then be dropped, or open over the next step.
+ */
+export function keepWaitingCardFor(entry: OpenEntry): void {
+  const open = readStoredCard();
+  if (
+    open &&
+    open.ruleId === entry.ruleId &&
+    (open.place === entry.place || holdsSameWords(open, entry))
+  ) {
+    keepOpenCard(open);
   }
 }
 
@@ -101,7 +157,7 @@ function isWorkingCopy(value: unknown): value is MethodCardWorkingCopy {
   );
 }
 
-function readStoredCard(): Partial<StoredOpenCard> | null {
+function readStoredCard(): StoredOpen | null {
   try {
     const card: unknown = JSON.parse(
       draftSession.getItem(OPEN_CARD_KEY) ?? "null",
@@ -112,9 +168,12 @@ function readStoredCard(): Partial<StoredOpenCard> | null {
   }
 }
 
-/** Moves the words of the open card to the kept ones of the same draft. */
-function keepOpenCard({ ruleId, copy }: Partial<StoredOpenCard>): void {
+/** Moves the words of the open card or value to the kept ones of the same draft. */
+function keepOpenCard({ ruleId, copy, value }: StoredOpen): void {
   if (isWorkingCopy(copy)) keepCopy(ruleId, copy);
+  if (isOpenValue(value)) {
+    keepValue(ruleId, value.id, value.customized ?? value.words);
+  }
   clearOpenCard();
 }
 
@@ -128,6 +187,31 @@ export function readOpenCard(
     isWorkingCopy(card.opened) &&
     isWorkingCopy(card.copy)
     ? (card as StoredOpenCard)
+    : null;
+}
+
+function isOpenValue(value: unknown): value is StoredOpenValue["value"] {
+  if (typeof value !== "object" || value === null) return false;
+  const { id, opened, words, customized } = value as Partial<
+    StoredOpenValue["value"]
+  >;
+  return (
+    typeof id === "string" &&
+    isValueWords(opened) &&
+    isValueWords(words) &&
+    (customized === null || isValueWords(customized))
+  );
+}
+
+export function readOpenValue(
+  place: string,
+  ruleId: string | undefined,
+): StoredOpenValue["value"] | null {
+  const open = readStoredCard();
+  return open?.place === place &&
+    open.ruleId === ruleId &&
+    isOpenValue(open.value)
+    ? open.value
     : null;
 }
 
@@ -192,15 +276,23 @@ export function keepCopy(
   writeKeptCards([...readKeptCards(), { ruleId, copy }]);
 }
 
+function isKeptWords(words: unknown): words is KeptValueWords {
+  const { details, blocks } = (words ?? {}) as Partial<KeptValueWords>;
+  return (
+    typeof details?.meaning === "string" &&
+    typeof details.signals === "string" &&
+    (blocks === null || Array.isArray(blocks))
+  );
+}
+
+function isValueWords(words: unknown): words is CoreValueWords {
+  return isKeptWords(words) && typeof words.label === "string";
+}
+
 function isKeptValue(value: unknown): value is KeptValue {
   if (typeof value !== "object" || value === null) return false;
   const { id, words } = value as Partial<KeptValue>;
-  return (
-    typeof id === "string" &&
-    typeof words?.details?.meaning === "string" &&
-    typeof words.details.signals === "string" &&
-    (words.blocks === null || Array.isArray(words.blocks))
-  );
+  return typeof id === "string" && isKeptWords(words);
 }
 
 function readKeptValues(): KeptValue[] {
@@ -236,6 +328,16 @@ export function readKeptValue(
   return readKeptValues().find(
     (value) => isOf(value, ruleId) && value.id === id,
   )?.words;
+}
+
+/** The values this Rule or draft has words for, the last one kept first. */
+export function readKeptValueNames(
+  ruleId: string | undefined,
+): { id: string; label: string }[] {
+  return readKeptValues()
+    .filter((value) => isOf(value, ruleId))
+    .map(({ id, words }) => ({ id, label: words.label ?? "" }))
+    .reverse();
 }
 
 export function forgetKeptValue(ruleId: string | undefined, id: string): void {

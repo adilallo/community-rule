@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const cookieGetMock = vi.fn();
 const cookieSetMock = vi.fn();
 const updateManyMock = vi.fn();
+const findFirstMock = vi.fn();
 const getSessionPepperMock = vi.fn();
 const hashRuleClaimTokenMock = vi.fn();
 
@@ -17,6 +18,7 @@ vi.mock("../../lib/server/db", () => ({
   prisma: {
     publishedRule: {
       updateMany: (...args: unknown[]) => updateManyMock(...args),
+      findFirst: (...args: unknown[]) => findFirstMock(...args),
     },
   },
 }));
@@ -37,6 +39,7 @@ import {
   claimGuestRulesByHashes,
   claimGuestRulesForUser,
   clearGuestRuleClaimCookie,
+  findNewestGuestRule,
   issueGuestRuleClaimCookie,
   parseClaimHashList,
   snapshotGuestClaimHashesFromCookie,
@@ -46,6 +49,7 @@ beforeEach(() => {
   cookieGetMock.mockReset();
   cookieSetMock.mockReset();
   updateManyMock.mockReset();
+  findFirstMock.mockReset();
   getSessionPepperMock.mockReset();
   hashRuleClaimTokenMock.mockReset();
   getSessionPepperMock.mockReturnValue("pepper");
@@ -175,5 +179,36 @@ describe("claimGuestRulesForUser leftover cookie path", () => {
       "",
       expect.objectContaining({ maxAge: 0 }),
     );
+  });
+});
+
+describe("findNewestGuestRule", () => {
+  it("asks for the Rule finished last that nobody has and that is no older than 30 days", async () => {
+    vi.useFakeTimers({ now: new Date("2027-01-31T12:00:00Z") });
+    try {
+      findFirstMock.mockResolvedValueOnce({ id: "r1", title: "Oak Street" });
+      const hash = "a".repeat(64);
+      await expect(findNewestGuestRule([hash, "nope"])).resolves.toEqual({
+        id: "r1",
+        title: "Oak Street",
+      });
+      expect(findFirstMock).toHaveBeenCalledWith({
+        where: {
+          claimTokenHash: { in: [hash] },
+          userId: null,
+          deletingSince: null,
+          createdAt: { gt: new Date("2027-01-01T12:00:00Z") },
+        },
+        select: { id: true, title: true },
+        orderBy: { createdAt: "desc" },
+      });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("asks nothing without a hash", async () => {
+    await expect(findNewestGuestRule(["nope"])).resolves.toBeNull();
+    expect(findFirstMock).not.toHaveBeenCalled();
   });
 });

@@ -79,6 +79,8 @@ describe("DELETE /api/user/me", () => {
       userId: "u1",
       origin: "https://x.test",
     });
+    expect(clearSessionCookieMock).toHaveBeenCalledTimes(1);
+    expect(clearGuestRuleClaimCookieMock).toHaveBeenCalledTimes(1);
   });
 
   it.each([

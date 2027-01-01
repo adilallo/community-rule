@@ -4,7 +4,7 @@
     "title": "Cookies",
     "description": "CommunityRule uses cookies to keep you logged in and to let you claim a Rule you finished without logging in.",
     "author": "Media Economies Design Lab",
-    "date": "2026-12-23"
+    "date": "2027-01-01"
   },
   "updated": "Last updated {date}.",
   "intro": [
@@ -20,7 +20,7 @@
     {
       "heading": "The claim cookie",
       "paragraphs": [
-        "Set when you finish a Rule without logging in. It is httpOnly, lasts up to 30 days, and is cleared after a successful login claim. Clearing this site’s cookies means you cannot attach that guest-finished Rule to an account from this browser."
+        "Set when you finish a Rule without logging in. It also lets Home show you the Rule you finished, so you can open it again. It is httpOnly and lasts up to 30 days. Logging out or deleting your account clears it. Clearing this site’s cookies means you cannot attach that guest-finished Rule to an account from this browser."
       ]
     },
     {

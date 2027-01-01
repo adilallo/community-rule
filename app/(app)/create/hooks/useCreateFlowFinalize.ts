@@ -1,8 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { buildPublishPayload } from "../../../../lib/create/buildPublishPayload";
 import { canonicalJson } from "../../../../lib/create/canonicalJson";
+import { createFlowStateHasProgress } from "../../../../lib/create/draftHydrationUtils";
 import { answersVersion } from "../../../../lib/create/finishedAnswers";
 import { stateWithPendingCommunityAvatar } from "../../../../lib/create/flushPendingCommunityAvatar";
 import {
@@ -22,6 +23,7 @@ import {
   writeLastPublishedRule,
   type GuestCompletedBanner,
 } from "../../../../lib/create/lastPublishedRule";
+import { missingFilesMessage } from "../../../../lib/create/missingFilesMessage";
 import { publishedRuleVersion } from "../../../../lib/create/publishedRuleVersion";
 import {
   isEarlierEditDraft,
@@ -66,19 +68,33 @@ function clearFinishedAnswersFromBrowser(finished: string[]): boolean {
   return true;
 }
 
-type SaveRefusal = { error: string; status?: number; retryAfterMs?: number };
+type SaveRefusal = {
+  error: string;
+  status?: number;
+  retryAfterMs?: number;
+  missingFiles?: string[];
+};
 
 /** No answer, or a gateway's: the save may still have gone through. */
 function saveOutcomeUnknown({ status }: SaveRefusal): boolean {
   return !status || status === 502 || status === 504;
 }
 
-function saveRefusalCopy(refusal: SaveRefusal): {
+function saveRefusalCopy(
+  refusal: SaveRefusal,
+  ruleDocument: Record<string, unknown>,
+): {
   title: string;
   message: string;
 } {
   const copy = messages.create.reviewAndComplete.publish;
-  const { status, retryAfterMs, error } = refusal;
+  const { status, retryAfterMs, error, missingFiles } = refusal;
+  if (missingFiles) {
+    return {
+      title: copy.publishBannerTitle,
+      message: missingFilesMessage(ruleDocument, missingFiles),
+    };
+  }
   if (status === 429) {
     return {
       title: copy.notSavedTitle,
@@ -99,6 +115,9 @@ function saveRefusalCopy(refusal: SaveRefusal): {
 }
 
 type AppRouterLike = { push: (_href: string) => void };
+
+/** A finished page that is not open by then may never be. */
+const OPENING_MS = 15_000;
 
 type OpenLogin = (args: {
   variant: "default" | "saveProgress" | "keepRule" | "invite";
@@ -172,6 +191,23 @@ export function useCreateFlowFinalize({
     string | null
   >(null);
   const [isPublishing, setIsPublishing] = useState(false);
+  const [isOpening, startOpening] = useTransition();
+  const [isOpeningLate, setIsOpeningLate] = useState(false);
+  /** The Rule is saved and its answers are gone. Only its page is missing. */
+  const finishedPathRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!isOpening || isOpeningLate) return;
+    const timer = setTimeout(() => setIsOpeningLate(true), OPENING_MS);
+    return () => clearTimeout(timer);
+  }, [isOpening, isOpeningLate]);
+  const openFinished = useCallback(
+    (path: string) => {
+      finishedPathRef.current = path;
+      setIsOpeningLate(false);
+      startOpening(() => router.push(path));
+    },
+    [router],
+  );
   const { showNoRoom } = useCommunityLogoUpload();
   // An answer can take minutes. By then the person may be on another step with
   // changed answers, or no longer in the create flow at all.
@@ -213,6 +249,11 @@ export function useCreateFlowFinalize({
       const invitesOnly = opts?.invitesOnly === true;
       // Going on would make a new Rule out of this copy.
       if (invitesOnly && !shownState.editingPublishedRuleId?.trim()) return;
+      if (finishedPathRef.current && !createFlowStateHasProgress(shownState)) {
+        openFinished(finishedPathRef.current);
+        return;
+      }
+      finishedPathRef.current = null;
 
       setPublishBannerTitle(null);
       setPublishBannerMessage(null);
@@ -393,7 +434,7 @@ export function useCreateFlowFinalize({
         }
         // The message about a logo goes with its draft, which ended just now.
         if (hasNoRoom) showNoRoom();
-        router.push(
+        openFinished(
           createFlowStepPath(
             "completed",
             landing.newRule
@@ -632,7 +673,7 @@ export function useCreateFlowFinalize({
             });
             return;
           }
-          const copy = saveRefusalCopy(updateResult);
+          const copy = saveRefusalCopy(updateResult, ruleDocument);
           showBanner(copy.title, copy.message);
           return;
         }
@@ -743,12 +784,12 @@ export function useCreateFlowFinalize({
           },
         });
       }
-      const copy = saveRefusalCopy(publishResult);
+      const copy = saveRefusalCopy(publishResult, ruleDocument);
       showBanner(copy.title, copy.message);
     },
     [
       shownState,
-      router,
+      openFinished,
       openLogin,
       updateState,
       loginReturnPath,
@@ -773,7 +814,7 @@ export function useCreateFlowFinalize({
     publishBannerTitle,
     publishBannerMessage,
     setPublishBannerMessage: clearPublishBanner,
-    isPublishing,
+    isPublishing: isPublishing || (isOpening && !isOpeningLate),
     finalize,
   };
 }

@@ -33,9 +33,10 @@ import MethodCardEditor, {
 import { useCreateFlow } from "../context/CreateFlowContext";
 import type { CreateFlowState } from "../types";
 import {
-  clearOpenCard,
+  clearOpenCardOf,
   forgetKeptCopy,
   keepCopy,
+  keepWaitingCardFor,
   readKeptCopies,
   readOpenCard,
   writeOpenCard,
@@ -151,12 +152,15 @@ export function useMethodCardEditor(
   );
 
   const openCard = useCallback(
-    (cardGroup: MethodFacetGroupKey, id: string) =>
+    (cardGroup: MethodFacetGroupKey, id: string) => {
+      const copy = { group: cardGroup, cardId: id };
+      keepWaitingCardFor({ place, ruleId, copy });
       open(
         openCopy(state, cardGroup, id),
-        readKeptCopies(ruleId, cardGroup).find((copy) => copy.cardId === id),
-      ),
-    [open, ruleId, state],
+        readKeptCopies(ruleId, cardGroup).find((kept) => kept.cardId === id),
+      );
+    },
+    [open, place, ruleId, state],
   );
 
   // Saved into a draft that is not read yet, the card would be lost.
@@ -180,7 +184,7 @@ export function useMethodCardEditor(
       if (hasMethodCardChanged(opened, copy)) {
         draftSaved = writeOpenCard({ place, ruleId, opened, copy });
       } else {
-        clearOpenCard();
+        clearOpenCardOf({ place, ruleId, copy });
         forgetKeptCopy(ruleId, copy);
       }
       show({ opened, copy, draftSaved });
@@ -189,12 +193,12 @@ export function useMethodCardEditor(
   );
 
   const close = useCallback(() => {
-    clearOpenCard();
+    const copy = sessionRef.current?.copy;
+    if (copy) clearOpenCardOf({ place, ruleId, copy });
     const nextId = nextCardIdRef.current;
-    const group = sessionRef.current?.copy.group;
-    if (nextId && group) openCard(group, nextId);
+    if (nextId && copy) openCard(copy.group, nextId);
     else show(null);
-  }, [openCard, show]);
+  }, [openCard, place, ruleId, show]);
 
   const group = session?.copy.group;
   const cardId = session?.copy.cardId ?? "";
@@ -229,7 +233,7 @@ export function useMethodCardEditor(
     if (!current) return;
     markCreateFlowInteraction();
     updateState(commitMethodCard(state, current.copy));
-    clearOpenCard();
+    clearOpenCardOf({ place, ruleId, copy: current.copy });
     forgetKeptCopy(ruleId, current.copy);
     show(null);
   };
@@ -240,7 +244,7 @@ export function useMethodCardEditor(
     markCreateFlowInteraction();
     const { patch, removed: card } = deselectMethodCard(state, group, cardId);
     updateState(patch);
-    clearOpenCard();
+    clearOpenCardOf({ place, ruleId, copy: current.copy });
     forgetKeptCopy(ruleId, current.copy);
     show(null);
     if (!card) return;
