@@ -296,6 +296,7 @@ for (const [step, width, height, top] of [
   ["community-upload", 390, 844, 263],
   ["community-upload", 768, 1024, 368],
   ["community-upload", 1280, 800, 256],
+  ["community-structure", 1280, 800, 173],
   ["community-size", 390, 844, 267],
   ["community-size", 1280, 800, 305],
   // Too long for the middle.
