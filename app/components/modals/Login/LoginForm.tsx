@@ -11,6 +11,7 @@ import TextInput from "../../controls/TextInput";
 import CreateModalBody from "../Create/CreateModalBody.container";
 import { useFadesIn } from "../Create/useFadesIn";
 import ModalFooter from "../ModalFooter";
+import type { AsyncConfirmOptions } from "../../../hooks/useAsyncConfirm";
 import { useResendWait } from "../../../hooks/useResendWait";
 import { useWorking } from "../../../hooks/useWorking";
 import { LoginBackLink } from "./LoginBackLink";
@@ -21,7 +22,11 @@ import {
   logout,
   requestMagicLink,
 } from "../../../../lib/create/loginRequests";
-import { draftGoesTo } from "../../../../lib/create/draftAccount";
+import {
+  draftGoesTo,
+  lastAccountId,
+  leaveDraftCopy,
+} from "../../../../lib/create/draftAccount";
 import { EMAIL_MAX_LEN } from "../../../../lib/create/isValidCreateFlowSaveEmail";
 import { loginLinkWaitMessage } from "../../../../lib/create/loginLinkWait";
 import { buildCreateFlowDraftPayload } from "../../../../lib/create/buildCreateFlowDraftPayload";
@@ -52,6 +57,20 @@ async function readDraftHere(): Promise<CreateFlowState> {
     await import("../../../(app)/create/utils/anonymousDraftStorage");
   return readAnonymousCreateFlowState();
 }
+
+const loadLogoutSteps = async () => {
+  const [{ keepAnswersBeforeLogout }, { openDraftCopy }, cleared] =
+    await Promise.all([
+      import("../../../(app)/create/utils/keepAnswersBeforeLogout"),
+      import("../../../(app)/create/utils/openDraftCopy"),
+      import("../../../(app)/create/utils/clearBrowserRuleData"),
+    ]);
+  return { keepAnswersBeforeLogout, openDraftCopy, ...cleared };
+};
+
+type LogoutQuestion = AsyncConfirmOptions & {
+  answer: (_logOut: boolean) => void;
+};
 
 function readLastLoginEmail(): string {
   if (typeof sessionStorage === "undefined") return "";
@@ -195,25 +214,31 @@ export default function LoginForm({
   );
   const [loggedInOnSpentLink, setLoggedInOnSpentLink] = useState(false);
 
+  /** Takes the place of the wrong account page until it is answered. */
+  const [question, setQuestion] = useState<LogoutQuestion | null>(null);
+  const [hasAsked, setHasAsked] = useState(false);
+
   const nextParam = searchParams.get("next");
   const errorParam = searchParams.get("error");
   const isWrongAccount = errorParam === "stakeholder_wrong_account";
 
-  const heading = loggedInOnSpentLink
-    ? {
-        title: t("spentLoggedInTitle"),
-        description: t("spentLoggedInDescription"),
-      }
-    : isWrongAccount
+  const heading = question
+    ? { title: question.title, description: question.description ?? "" }
+    : loggedInOnSpentLink
       ? {
-          title: t("wrongAccountTitle"),
-          description: wrongAccount
-            ? t("wrongAccountBody")
-                .replace("{invited}", () => wrongAccount.invitedEmail)
-                .replace("{signedIn}", () => wrongAccount.signedInEmail)
-            : t("errors.stakeholderWrongAccount"),
+          title: t("spentLoggedInTitle"),
+          description: t("spentLoggedInDescription"),
         }
-      : loginFormHeading(variant, sent, linkExpired, email, t);
+      : isWrongAccount
+        ? {
+            title: t("wrongAccountTitle"),
+            description: wrongAccount
+              ? t("wrongAccountBody")
+                  .replace("{invited}", () => wrongAccount.invitedEmail)
+                  .replace("{signedIn}", () => wrongAccount.signedInEmail)
+              : t("errors.stakeholderWrongAccount"),
+          }
+        : loginFormHeading(variant, sent, linkExpired, email, t);
 
   const fade = useFadesIn(heading.title) ? "motion-fade" : "";
 
@@ -353,14 +378,46 @@ export default function LoginForm({
   const urlErrorMessage =
     errorParam === "server" ? t("errors.serverError") : "";
 
+  const askBeforeLogout = (options: AsyncConfirmOptions) =>
+    new Promise<boolean>((resolve) => {
+      setHasAsked(true);
+      setQuestion({
+        ...options,
+        answer: (logOut) => {
+          setQuestion(null);
+          resolve(logOut);
+        },
+      });
+    });
+
   const handleLogoutAndContinue = () =>
     runLogout(async () => {
       setFormError("");
       try {
-        const result = await logout();
+        const { user, failed } = await fetchAuthSession();
+        if (failed) {
+          setFormError(t("errors.generic"));
+          return;
+        }
+        const steps = user ? await loadLogoutSteps() : null;
+        if (user && steps) {
+          steps.openDraftCopy(user.id, "profile");
+          if (!(await steps.keepAnswersBeforeLogout(user.id, askBeforeLogout)))
+            return;
+        }
+        const result = await logout(user?.id);
         if (!result.ok) {
           setFormError(t("errors.generic"));
           return;
+        }
+        if (user && steps) {
+          const last = lastAccountId();
+          if (last === null || last === user.id) {
+            steps.clearBrowserRuleData(user.id);
+          } else {
+            steps.clearTabRuleData();
+          }
+          leaveDraftCopy();
         }
         openPage(() => {
           router.push(safeInternalPath(nextParam));
@@ -479,7 +536,7 @@ export default function LoginForm({
             {t("leaveWithoutEmail")}
           </button>
         ) : null}
-        {loggedInOnSpentLink ? null : <LoginBackLink />}
+        {loggedInOnSpentLink || question ? null : <LoginBackLink />}
       </CreateModalBody>
 
       {sent ? (
@@ -491,8 +548,32 @@ export default function LoginForm({
           nextButtonAutoFocus
           onNext={onClose}
         />
+      ) : question ? (
+        <ModalFooter
+          key="question"
+          footerContent={
+            <>
+              <Button
+                size="medium"
+                autoFocus
+                onClick={() => question.answer(false)}
+              >
+                {question.cancelText}
+              </Button>
+              <Button
+                buttonType="outline"
+                size="medium"
+                onClick={() => question.answer(true)}
+              >
+                {question.proceedText}
+              </Button>
+            </>
+          }
+        />
       ) : isWrongAccount ? (
         <ModalFooter
+          key="wrong-account"
+          nextButtonAutoFocus={hasAsked}
           showNextButton
           nextButtonText={t("logoutAndContinue")}
           nextButtonLoading={loggingOut}

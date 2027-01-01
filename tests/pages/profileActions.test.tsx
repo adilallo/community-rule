@@ -6,6 +6,7 @@ import {
   renderWithProviders,
   screen,
   waitFor,
+  within,
 } from "../utils/test-utils";
 import messages from "../../messages/en/index";
 import { duplicatePublishedRule } from "../../lib/create/api";
@@ -14,7 +15,15 @@ import {
   makeCopyPublishedRule,
 } from "../../lib/create/copyRequests";
 import ProfilePageClient from "../../app/(app)/profile/ProfilePageClient";
-import { draftStorage } from "../../lib/create/draftAccount";
+import {
+  draftStorage,
+  ownCopy,
+  rememberLastAccount,
+  resetDraftAccount,
+  withDraftCopy,
+} from "../../lib/create/draftAccount";
+import { resetAnonymousDraftWriteTracking } from "../../app/(app)/create/utils/anonymousDraftStorage";
+import draftQuestion from "../../messages/en/components/draftQuestion.json";
 
 const router = vi.hoisted(() => ({
   push: vi.fn(),
@@ -53,6 +62,8 @@ beforeEach(() => {
   vi.clearAllMocks();
   localStorage.clear();
   sessionStorage.clear();
+  resetDraftAccount();
+  resetAnonymousDraftWriteTracking();
   window.history.replaceState(null, "", "/profile");
   replies = {
     "GET /api/auth/session": () => ({ body: { user: OWNER } }),
@@ -148,6 +159,230 @@ describe("Profile: logging out", () => {
     renderWithProviders(<ProfilePageClient />);
     await screen.findByText(copy.signInPrompt);
     expect(screen.queryByText(copy.loggedOut)).not.toBeInTheDocument();
+  });
+});
+
+describe("Profile: answers that are only in this browser", () => {
+  const question = draftQuestion.logOut;
+  const SAVED_NOW = "2026-12-02T10:00:00.000Z";
+
+  /** The names of every draft this browser holds. */
+  const draftsHere = () =>
+    Object.keys(localStorage)
+      .filter((name) => name.startsWith("create-flow-anonymous"))
+      .map((name) => localStorage.getItem(name) ?? "")
+      .filter((value) => value.startsWith("{"))
+      .map((value) => JSON.parse(value).title);
+
+  const writeHere = (draft: object) =>
+    withDraftCopy(ownCopy(OWNER.id), () =>
+      draftStorage.setItem("create-flow-anonymous", JSON.stringify(draft)),
+    );
+
+  const requests = () =>
+    vi
+      .mocked(fetch)
+      .mock.calls.map(([input, init]) => `${init?.method ?? "GET"} ${input}`);
+
+  const sentDraft = () => {
+    const call = vi
+      .mocked(fetch)
+      .mock.calls.find(([, init]) => init?.method === "PUT");
+    return call ? JSON.parse(String(call[1]?.body)).payload : undefined;
+  };
+
+  const pressLogOut = (user: ReturnType<typeof userEvent.setup>) =>
+    user.click(screen.getByRole("button", { name: copy.optionLogout }));
+
+  const refuse = () => {
+    replies["PUT /api/drafts/me"] = () => ({
+      status: 409,
+      body: {
+        error: { code: "conflict", message: "Another draft is saved" },
+        details: { anotherDraft: DRAFT.updatedAt },
+      },
+    });
+  };
+
+  beforeEach(() => {
+    rememberLastAccount(OWNER);
+    replies["GET /api/drafts/me"] = () => ({ body: { draft: null } });
+    replies["PUT /api/drafts/me"] = () => ({
+      body: { draft: { updatedAt: SAVED_NOW } },
+    });
+    replies["POST /api/auth/logout"] = () => ({ body: { ok: true } });
+  });
+
+  it("saves them to the account before it logs out", async () => {
+    writeHere({ title: "River Choir" });
+    const user = await openProfile();
+    await pressLogOut(user);
+    await screen.findByText(copy.signInPrompt);
+    expect(sentDraft()).toMatchObject({ title: "River Choir" });
+    expect(requests().indexOf("PUT /api/drafts/me")).toBeLessThan(
+      requests().indexOf("POST /api/auth/logout"),
+    );
+    expect(draftsHere()).toEqual([]);
+  });
+
+  it("saves a draft written before they logged in", async () => {
+    localStorage.setItem("create-flow-anonymous", '{"title":"River Choir"}');
+    const user = await openProfile();
+    await pressLogOut(user);
+    await screen.findByText(copy.signInPrompt);
+    expect(sentDraft()).toMatchObject({ title: "River Choir" });
+    expect(draftsHere()).toEqual([]);
+  });
+
+  it.each([
+    { when: "the account has another draft", answer: refuse },
+    {
+      when: "they could not be saved",
+      answer: () => {
+        replies["PUT /api/drafts/me"] = () => failed;
+      },
+    },
+  ])("asks first when $when", async ({ answer }) => {
+    answer();
+    writeHere({ title: "River Choir" });
+    const user = await openProfile();
+    await pressLogOut(user);
+
+    expect(
+      await screen.findByRole("heading", { name: question.title }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(question.description)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: question.keep }));
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("heading", { name: question.title }),
+      ).not.toBeInTheDocument(),
+    );
+    expect(requests()).not.toContain("POST /api/auth/logout");
+    expect(draftsHere()).toEqual(["River Choir"]);
+
+    await pressLogOut(user);
+    const dialog = await screen.findByRole("dialog");
+    await user.click(
+      within(dialog).getByRole("button", { name: question.proceed }),
+    );
+    await screen.findByText(copy.signInPrompt);
+    expect(draftsHere()).toEqual([]);
+  });
+
+  it("asks when a second draft waits here", async () => {
+    writeHere({ title: "River Choir" });
+    localStorage.setItem("create-flow-anonymous", '{"title":"Hill Library"}');
+    const user = await openProfile();
+    await pressLogOut(user);
+    await user.click(
+      await screen.findByRole("button", { name: question.keep }),
+    );
+    expect(requests()).not.toContain("POST /api/auth/logout");
+    expect(draftsHere().sort()).toEqual(["Hill Library", "River Choir"]);
+  });
+
+  it("logs out once when the button is pressed twice", async () => {
+    writeHere({ title: "River Choir" });
+    const user = await openProfile();
+    await user.dblClick(
+      screen.getByRole("button", { name: copy.optionLogout }),
+    );
+    await screen.findByText(copy.signInPrompt);
+    expect(
+      requests().filter((name) => name === "POST /api/auth/logout"),
+    ).toHaveLength(1);
+  });
+
+  it("shows the draft and opens it", async () => {
+    writeHere({ title: "River Choir" });
+    const user = await openProfile();
+    expect(await screen.findByText(copy.draftInBrowserBadge)).toBeVisible();
+    await user.click(
+      screen.getByRole("button", { name: "Continue River Choir" }),
+    );
+    expect(router.push).toHaveBeenCalledWith(
+      expect.stringMatching(/^\/create\//),
+    );
+    expect(requests()).not.toContain("PUT /api/drafts/me");
+  });
+
+  it("shows the lists while the Rule it changes is still being read", async () => {
+    let answer = (_rule: Response) => {};
+    replies[`GET /api/rules/${RULE.id}`] = () =>
+      new Promise((resolve) => {
+        answer = resolve;
+      });
+    writeHere({ title: "River Choir", editingPublishedRuleId: RULE.id });
+    await openProfile();
+    expect(screen.queryByText(copy.draftInBrowserBadge)).toBeNull();
+    answer(Response.json(failed.body, { status: failed.status }));
+    expect(await screen.findByText(copy.draftInBrowserBadge)).toBeVisible();
+  });
+
+  it("shows it beside another draft on the account", async () => {
+    replies["GET /api/drafts/me"] = () => ({ body: { draft: DRAFT } });
+    writeHere({ title: "River Choir" });
+    await openProfile();
+    expect(
+      await screen.findByRole("button", { name: "Continue River Choir" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Continue Mill Lane Tenants" }),
+    ).toBeInTheDocument();
+  });
+
+  it("shows one card for the account's draft with newer answers here", async () => {
+    replies["GET /api/drafts/me"] = () => ({ body: { draft: DRAFT } });
+    const deletion = `DELETE /api/drafts/me?revision=${encodeURIComponent(DRAFT.updatedAt)}`;
+    replies[deletion] = () => {
+      replies["GET /api/drafts/me"] = () => ({ body: { draft: null } });
+      return { body: { ok: true } };
+    };
+    writeHere({
+      title: "Mill Lane Neighbours",
+      serverDraftRevision: DRAFT.updatedAt,
+    });
+    const user = await openProfile();
+    expect(await screen.findByText(copy.draftInBrowserBadge)).toBeVisible();
+    expect(screen.queryByText(copy.draftInProgressBadge)).toBeNull();
+
+    await user.click(
+      screen.getByRole("button", { name: "Delete Mill Lane Neighbours" }),
+    );
+    await user.click(
+      await screen.findByRole("button", { name: copy.deleteDraftConfirmCta }),
+    );
+    await waitFor(() =>
+      expect(screen.queryByText(copy.draftInBrowserBadge)).toBeNull(),
+    );
+    expect(draftsHere()).toEqual([]);
+  });
+
+  it("does not show a draft the account has too", async () => {
+    replies["GET /api/drafts/me"] = () => ({ body: { draft: DRAFT } });
+    writeHere(DRAFT.payload);
+    await openProfile();
+    expect(await screen.findByText(copy.draftInProgressBadge)).toBeVisible();
+    expect(screen.queryByText(copy.draftInBrowserBadge)).toBeNull();
+  });
+
+  it("deletes only the draft in this browser", async () => {
+    replies["GET /api/drafts/me"] = () => ({ body: { draft: DRAFT } });
+    writeHere({ title: "River Choir" });
+    const user = await openProfile();
+    await user.click(
+      await screen.findByRole("button", { name: "Delete River Choir" }),
+    );
+    await user.click(
+      await screen.findByRole("button", { name: copy.deleteDraftConfirmCta }),
+    );
+    await waitFor(() =>
+      expect(screen.queryByText(copy.draftInBrowserBadge)).toBeNull(),
+    );
+    expect(draftsHere()).toEqual([]);
+    expect(requests().filter((name) => name.startsWith("DELETE"))).toEqual([]);
+    expect(screen.getByText(copy.draftInProgressBadge)).toBeVisible();
   });
 });
 

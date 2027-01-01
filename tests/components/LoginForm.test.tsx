@@ -10,6 +10,7 @@ import LoginForm, {
 } from "../../app/components/modals/Login/LoginForm";
 import { MessagesProvider } from "../../app/contexts/MessagesContext";
 import messages from "../../messages/en/index";
+import draftQuestion from "../../messages/en/components/draftQuestion.json";
 
 const { navMock } = vi.hoisted(() => ({
   navMock: {
@@ -73,13 +74,18 @@ import {
 } from "../../lib/create/loginRequests";
 import {
   CREATE_FLOW_ANONYMOUS_KEY,
+  resetAnonymousDraftWriteTracking,
 } from "../../app/(app)/create/utils/anonymousDraftStorage";
 import {
   CREATE_FLOW_TRANSFER_PENDING_KEY,
   setTransferPendingFlag,
 } from "../../app/(app)/create/utils/transferPendingFlag";
 
-import { ownCopy, rememberLastAccount } from "../../lib/create/draftAccount";
+import {
+  ownCopy,
+  rememberLastAccount,
+  resetDraftAccount,
+} from "../../lib/create/draftAccount";
 
 function renderLoginForm(props: ComponentProps<typeof LoginForm> = {}) {
   return renderWithProviders(
@@ -741,6 +747,86 @@ describe("LoginForm", () => {
     expect(
       screen.getByRole("button", { name: /log out and continue/i }),
     ).toBeEnabled();
+  });
+
+  describe("with answers that are only in this browser", () => {
+    const ANA = { id: "account-ana", email: "b@example.com" };
+    const question = draftQuestion.logOut;
+    const draftsHere = () =>
+      Object.keys(localStorage)
+        .filter((name) => name.startsWith(CREATE_FLOW_ANONYMOUS_KEY))
+        .map((name) => localStorage.getItem(name) ?? "")
+        .filter((value) => value.startsWith("{"))
+        .map((value) => JSON.parse(value).title);
+    const answerSave = (status: number, body: object) =>
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async () => new Response(JSON.stringify(body), { status })),
+      );
+
+    beforeEach(() => {
+      resetDraftAccount();
+      resetAnonymousDraftWriteTracking();
+      rememberLastAccount(ANA);
+      localStorage.setItem(
+        `${CREATE_FLOW_ANONYMOUS_KEY}${ownCopy(ANA.id)}`,
+        '{"title":"River Choir"}',
+      );
+      vi.mocked(fetchAuthSession).mockResolvedValue({ user: ANA });
+      navMock.searchParams = new URLSearchParams({
+        error: "stakeholder_wrong_account",
+        next: "/invite/confirm?token=abcdefghijkl",
+      });
+    });
+    afterEach(() => {
+      vi.unstubAllGlobals();
+      resetDraftAccount();
+      resetAnonymousDraftWriteTracking();
+    });
+
+    it("saves them to the account before it logs out", async () => {
+      answerSave(200, { draft: { updatedAt: "2026-12-02T10:00:00.000Z" } });
+      renderLoginForm({ wrongAccount: WRONG_ACCOUNT });
+      await userEvent.click(
+        screen.getByRole("button", { name: /log out and continue/i }),
+      );
+      await waitFor(() => expect(navMock.push).toHaveBeenCalled());
+      const [path, init] = vi.mocked(fetch).mock.calls[0]!;
+      expect(`${init?.method} ${path}`).toBe("PUT /api/drafts/me");
+      expect(String(init?.body)).toContain("River Choir");
+      expect(vi.mocked(fetch).mock.invocationCallOrder[0]).toBeLessThan(
+        vi.mocked(logout).mock.invocationCallOrder[0]!,
+      );
+      expect(draftsHere()).toEqual([]);
+    });
+
+    it("asks first when they could not be saved", async () => {
+      answerSave(500, {});
+      const user = userEvent.setup();
+      renderLoginForm({ wrongAccount: WRONG_ACCOUNT });
+      const logOutHere = () =>
+        screen.getByRole("button", { name: /log out and continue/i });
+      await user.click(logOutHere());
+
+      expect(
+        await screen.findByRole("heading", { name: question.title }),
+      ).toBeInTheDocument();
+      expect(screen.getByText(question.description)).toBeInTheDocument();
+      const keep = screen.getByRole("button", { name: question.keep });
+      expect(keep).toHaveFocus();
+      await user.click(keep);
+      await waitFor(() => expect(logOutHere()).toHaveFocus());
+      expect(logout).not.toHaveBeenCalled();
+      expect(draftsHere()).toEqual(["River Choir"]);
+
+      await user.click(logOutHere());
+      await user.click(
+        await screen.findByRole("button", { name: question.proceed }),
+      );
+      await waitFor(() => expect(navMock.push).toHaveBeenCalled());
+      expect(logout).toHaveBeenCalledTimes(1);
+      expect(draftsHere()).toEqual([]);
+    });
   });
 
   it("stays signed in when log out cannot reach the server", async () => {

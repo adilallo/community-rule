@@ -29,6 +29,7 @@ import {
   lastAccountId,
   leaveDraftCopy,
 } from "../../../lib/create/draftAccount";
+import { sameCreateFlowDraftSnapshot } from "../../../lib/create/draftHydrationUtils";
 import { buildPublishPayload } from "../../../lib/create/buildPublishPayload";
 import { INVITE_EMAIL_PATTERN } from "../../../lib/create/parseInviteEmails";
 import {
@@ -52,12 +53,24 @@ import {
   clearBrowserRuleData,
   clearTabRuleData,
 } from "../create/utils/clearBrowserRuleData";
-import { clearBrowserCopyOfDraft } from "../create/utils/clearCreateFlowPersistedDrafts";
+import { readAnonymousCreateFlowStateUntracked } from "../create/utils/anonymousDraftStorage";
+import {
+  clearBrowserCopyOfDraft,
+  clearCreateFlowPersistedDrafts,
+} from "../create/utils/clearCreateFlowPersistedDrafts";
+import {
+  keepAnswersBeforeLogout,
+  readAnswersHere,
+} from "../create/utils/keepAnswersBeforeLogout";
 import {
   dropSavedGuestDraft,
+  isSavedAs,
   openDraftCopy,
 } from "../create/utils/openDraftCopy";
-import { clearCardWordsSavedFor } from "../create/utils/openCardStorage";
+import {
+  clearCardWordsOf,
+  clearCardWordsSavedFor,
+} from "../create/utils/openCardStorage";
 import { mayTouchCardWordsSavedFor } from "../create/utils/savedDraftWords";
 import { createFlowStepPath } from "../create/utils/createFlowPaths";
 import {
@@ -135,6 +148,10 @@ export default function ProfilePageClient({
   const [rulesError, setRulesError] = useState(false);
   const [draft, setDraft] = useState<ServerDraftForProfile | null>(null);
   const [draftError, setDraftError] = useState(false);
+  /** Answers in this browser that the account does not have. */
+  const [browserDraft, setBrowserDraft] = useState<CreateFlowState | null>(
+    null,
+  );
   /**
    * Delete your account offers its exports from `rules` and `draft`. Those keep
    * what an earlier load read, so they alone do not say the list is complete.
@@ -239,6 +256,7 @@ export default function ProfilePageClient({
   const emailChangeQueryHandledRef = useRef(false);
   const continueDraftBusyRef = useRef(false);
   const duplicateBusyRef = useRef(false);
+  const signOutBusyRef = useRef(false);
   const [continueDraftBusy, setContinueDraftBusy] = useState(false);
 
   const load = useCallback(async () => {
@@ -270,10 +288,12 @@ export default function ProfilePageClient({
       setRulesLoaded(false);
       setRulesError(false);
       setDraft(null);
+      setBrowserDraft(null);
       setDraftError(false);
       if (invited) openLogin({ nextPath: "/profile", email: invited });
       return null;
     }
+    const readHere = readAnswersHere();
     const [r, readDraft] = await Promise.all([
       fetchMyPublishedRules(),
       fetchServerDraftForProfile(u.id),
@@ -291,6 +311,15 @@ export default function ProfilePageClient({
       setRulesError(false);
     }
     setDraft(d);
+    // May have to ask the server about a Rule, and the lists do not wait for it.
+    void readHere.then((answers) => {
+      if (generation !== loadGeneration.current) return;
+      const isOnlyHere =
+        d !== null &&
+        answers !== null &&
+        !(d.hasDraft && isSavedAs(answers, d.state));
+      setBrowserDraft(isOnlyHere ? answers : null);
+    });
     setDraftError(r !== null && d === null);
     if (r !== null && d !== null) {
       const now = Date.now();
@@ -400,6 +429,7 @@ export default function ProfilePageClient({
       setRules([]);
       setRulesLoaded(false);
       setDraft(null);
+      setBrowserDraft(null);
       const loaded = await handleRetryLoad();
       if (!loaded) return;
       setActionError(loaded.id === shownUserId ? t("actionError") : message);
@@ -497,9 +527,10 @@ export default function ProfilePageClient({
     user,
   ]);
 
-  const handleSignOut = useCallback(async () => {
+  const logOut = useCallback(async () => {
     if (!user) return;
     setActionError(null);
+    if (!(await keepAnswersBeforeLogout(user.id, requestConfirm))) return;
     const res = await logout(user.id);
     let isOtherAccount = res.ok === false && res.isOtherAccount === true;
     if (res.ok === false && !isOtherAccount) {
@@ -526,12 +557,23 @@ export default function ProfilePageClient({
     setUser(null);
     setRules([]);
     setDraft(null);
+    setBrowserDraft(null);
     setProfileSuccessMessage(null);
     setSessionFailed(false);
     setLoggedOut(true);
     setFocusRequest({ id: PROFILE_TITLE_ID });
     router.refresh();
-  }, [router, showOtherAccount, t, user]);
+  }, [requestConfirm, router, showOtherAccount, t, user]);
+
+  const handleSignOut = useCallback(async () => {
+    if (signOutBusyRef.current) return;
+    signOutBusyRef.current = true;
+    try {
+      await logOut();
+    } finally {
+      signOutBusyRef.current = false;
+    }
+  }, [logOut]);
 
   const handleRequestDeleteRule = useCallback(
     (id: string) => {
@@ -660,7 +702,7 @@ export default function ProfilePageClient({
         setFocusRequest({ id: profileRuleCardId(res.id) });
       } else {
         if (res.status === 404) {
-          setActionError(t("notFound"));
+          setActionError(t("ruleGone"));
         } else if (res.status === 403) {
           setActionError(t("forbidden"));
         } else {
@@ -706,6 +748,35 @@ export default function ProfilePageClient({
       }
     })();
   }, [draft, readSavedDraft, requestConfirm, router, user?.id]);
+
+  const handleContinueBrowserDraft = useCallback(() => {
+    router.push(createFlowStepPath(resumeCreateFlowStep(browserDraft)));
+  }, [browserDraft, router]);
+
+  const handleDeleteBrowserDraft = useCallback(async () => {
+    if (!browserDraft) return;
+    const agreed = await requestConfirm({
+      title: t("deleteDraftModalTitle"),
+      description: t("deleteDraftModalBody"),
+      proceedText: t("deleteDraftConfirmCta"),
+      cancelText: t("deleteDraftCancel"),
+      keepFirst: true,
+    });
+    if (!agreed) return;
+    // Another tab may have changed it while the question was open.
+    if (
+      sameCreateFlowDraftSnapshot(
+        readAnonymousCreateFlowStateUntracked(),
+        browserDraft,
+      )
+    ) {
+      clearCreateFlowPersistedDrafts();
+      clearCardWordsOf(browserDraft.editingPublishedRuleId);
+      setBrowserDraft(null);
+    }
+    setFocusRequest({ id: PROFILE_TITLE_ID, onlyIfLost: true });
+    void load();
+  }, [browserDraft, load, requestConfirm, t]);
 
   const handleRequestDeleteDraft = useCallback(() => {
     setActionError(null);
@@ -757,6 +828,7 @@ export default function ProfilePageClient({
     clearBrowserCopyOfDraft(shown);
     if (!dismissed) setDraftDeleteOpen(false);
     setDraft({ hasDraft: false });
+    setBrowserDraft(await readAnswersHere());
     setFocusRequest({ id: PROFILE_TITLE_ID, onlyIfLost: true });
     void load();
   }, [
@@ -854,6 +926,7 @@ export default function ProfilePageClient({
       setUser(null);
       setRules([]);
       setDraft(null);
+      setBrowserDraft(null);
       router.push("/");
       router.refresh();
       return;
@@ -912,7 +985,13 @@ export default function ProfilePageClient({
     );
   }
 
-  const showDraftCard = Boolean(draft && draft.hasDraft);
+  // What is in this browser goes on from the account's draft then, so Continue
+  // there would bring back older answers.
+  const isNewerHere =
+    browserDraft !== null &&
+    draft?.hasDraft === true &&
+    browserDraft.serverDraftRevision === draft.updatedAt;
+  const showDraftCard = draft?.hasDraft === true && !isNewerHere;
   // A later load keeps what is already on the page.
   const waitingForLists =
     listStatus === "loading" && !rulesLoaded && !rulesError && draft === null;
@@ -946,6 +1025,13 @@ export default function ProfilePageClient({
         draft={draft}
         draftError={draftError}
         showDraftCard={showDraftCard}
+        browserDraft={browserDraft}
+        onContinueBrowserDraft={handleContinueBrowserDraft}
+        onDeleteBrowserDraft={
+          isNewerHere
+            ? handleRequestDeleteDraft
+            : () => void handleDeleteBrowserDraft()
+        }
         draftRowId={DRAFT_ROW_ID}
         ruleDeleteOpen={ruleDeleteTarget !== null}
         ruleDeleteTitle={ruleDeleteTarget?.title ?? ""}
