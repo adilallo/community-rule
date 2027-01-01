@@ -27,6 +27,7 @@ function CaseStudyView({
   surface,
   imageAlt = "",
   visual,
+  isLoadedAtOnce = false,
   className = "",
 }: CaseStudyProps) {
   return (
@@ -44,7 +45,8 @@ function CaseStudyView({
           <img
             src={getAssetPath(caseStudyVisualPath(surface))}
             alt={imageAlt}
-            loading="lazy"
+            loading={isLoadedAtOnce ? "eager" : "lazy"}
+            fetchPriority={isLoadedAtOnce ? "high" : undefined}
             decoding="async"
             className="pointer-events-none block size-full select-none"
           />

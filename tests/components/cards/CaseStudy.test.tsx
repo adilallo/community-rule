@@ -34,8 +34,16 @@ describe("CaseStudy", () => {
       const drawing = screen.getByRole("img", { name: "Logo" });
       expect(drawing).toHaveAttribute("src", `/assets/case-study/${file}.svg`);
       expect(drawing).toHaveAttribute("loading", "lazy");
+      expect(drawing).not.toHaveAttribute("fetchpriority");
     },
   );
+
+  it("loads a drawing with the page when asked to", () => {
+    render(<CaseStudy surface="neutral" imageAlt="Logo" isLoadedAtOnce />);
+    const drawing = screen.getByRole("img", { name: "Logo" });
+    expect(drawing).toHaveAttribute("loading", "eager");
+    expect(drawing).toHaveAttribute("fetchpriority", "high");
+  });
 
   it("is silent to a screen reader when the drawing has no name", () => {
     render(<CaseStudy surface="rose" />);

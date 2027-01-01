@@ -121,7 +121,11 @@ export default function LearnPage() {
         {caseStudySurfaces.map((surface, index) => {
           const link = caseStudyLinks[index];
           const card = (
-            <CaseStudy surface={surface} imageAlt={caseStudyAlts[index]} />
+            <CaseStudy
+              surface={surface}
+              imageAlt={caseStudyAlts[index]}
+              isLoadedAtOnce={surface === "neutral"}
+            />
           );
           if (!link?.href) {
             return <div key={surface}>{card}</div>;
