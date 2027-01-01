@@ -620,7 +620,7 @@ export async function fetchRuleInThisBrowser(): Promise<
     } | null;
     const ruleId = data?.ruleId;
     if (typeof ruleId === "string") return { ok: true, ruleId };
-    return ruleId === null ? { ok: true, ruleId } : { ok: false };
+    return ruleId === null ? { ok: true, ruleId: null } : { ok: false };
   } catch {
     return { ok: false };
   } finally {
