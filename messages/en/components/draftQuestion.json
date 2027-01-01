@@ -34,6 +34,12 @@
     "keep": "Keep editing",
     "proceed": "Leave"
   },
+  "logOut": {
+    "title": "Log out without saving?",
+    "description": "Your latest answers are only in this browser. Logging out deletes them.",
+    "keep": "Keep",
+    "proceed": "Log out"
+  },
   "unsentInvites": {
     "title": "Leave without sending?",
     "description": "What you added here has not been sent. It will be deleted and cannot be brought back.",
