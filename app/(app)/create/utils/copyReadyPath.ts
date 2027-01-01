@@ -1,4 +1,4 @@
-import type { MakeCopyRuleResult } from "../../../../lib/create/api";
+import type { MakeCopyRuleResult } from "../../../../lib/create/copyRequests";
 import {
   CREATE_FLOW_COPIED_QUERY,
   CREATE_FLOW_COPIED_VALUE,

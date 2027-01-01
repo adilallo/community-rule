@@ -1,6 +1,5 @@
-import { parsePublishedDocumentForCommunityRuleDisplay } from "./publishedDocumentToDisplaySections";
-import { formatInviteCountWord } from "./parseInviteEmails";
-import { RULE_SECTION_CATEGORY } from "./ruleSectionCategory";
+import { formatInviteCountWord } from "./inviteCountWord";
+import { ruleEntryCounts } from "./ruleEntryCounts";
 
 const DESCRIPTION_MAX = 200;
 
@@ -41,28 +40,9 @@ export function clipCommunityInviteDescription(
   return `${cut.replace(/[\s.,;:]+$/, "")}…`;
 }
 
-/** Values vs method cards on a published Rule. */
-export function inviteRuleValueAndCardCounts(document: unknown): {
-  values: number;
-  cards: number;
-} {
-  const sections = parsePublishedDocumentForCommunityRuleDisplay(document);
-  let values = 0;
-  let cards = 0;
-  for (const section of sections) {
-    const n = section.entries.length;
-    if (section.categoryName === RULE_SECTION_CATEGORY.values) {
-      values += n;
-    } else {
-      cards += n;
-    }
-  }
-  return { values, cards };
-}
-
 /** Tag on the invite Rule card (`3 VALUES AND 6 AGREEMENTS`). */
 export function inviteRuleCountsLabel(document: unknown): string {
-  const { values, cards } = inviteRuleValueAndCardCounts(document);
+  const { values, cards } = ruleEntryCounts(document);
   const valuePart = values === 1 ? "1 VALUE" : `${values} VALUES`;
   const agreementPart =
     cards === 1 ? "1 AGREEMENT" : `${cards} AGREEMENTS`;
@@ -73,7 +53,7 @@ function countsSentence(
   document: unknown,
   formatCount: (_n: number) => string,
 ): string {
-  const { values, cards } = inviteRuleValueAndCardCounts(document);
+  const { values, cards } = ruleEntryCounts(document);
   const valueNoun = values === 1 ? "value" : "values";
   const agreementNoun = cards === 1 ? "agreement" : "agreements";
   return `${formatCount(values)} ${valueNoun} and ${formatCount(cards)} ${agreementNoun}`;

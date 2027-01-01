@@ -4,7 +4,7 @@ import { memo, useCallback, useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import Top from "./Top.container";
 import type { TopProps } from "./Top.types";
-import { fetchAuthSession } from "../../../../lib/create/api";
+import { fetchAuthSession } from "../../../../lib/create/loginRequests";
 
 export type TopWithPathnameProps = Omit<TopProps, "folderTop"> & {
   /** From Server Component (`getNavAuthSignedIn`); matches first HTML paint. */

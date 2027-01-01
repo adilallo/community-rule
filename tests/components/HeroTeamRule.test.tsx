@@ -25,9 +25,12 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ push }),
   useSearchParams: () => new URLSearchParams(),
 }));
-vi.mock("../../lib/create/api", async (importOriginal) => ({
+vi.mock("../../lib/create/copyRequests", () => ({
+  copyTeamRule: api.copyTeamRule,
+}));
+vi.mock("../../lib/create/loginRequests", async (importOriginal) => ({
   ...(await importOriginal<object>()),
-  ...api,
+  fetchAuthSession: api.fetchAuthSession,
 }));
 vi.mock("../../app/contexts/AuthModalContext", async (importOriginal) => ({
   ...(await importOriginal<object>()),

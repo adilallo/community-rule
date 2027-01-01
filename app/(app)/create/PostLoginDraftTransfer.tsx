@@ -44,7 +44,7 @@ import {
   markAccountDraftUnread,
 } from "./utils/unreadAccountDraft";
 import type { CreateFlowState } from "./types";
-import messages from "../../../messages/en/index";
+import messages from "../../../messages/en/createFlow";
 import { CreateFlowToast } from "./context/CreateFlowToastContext";
 
 import { isBackendSyncEnabled } from "../../../lib/create/backendSyncEnabled";
