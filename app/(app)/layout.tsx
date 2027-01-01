@@ -4,7 +4,7 @@ import ConditionalNavigation from "../components/navigation/ConditionalNavigatio
 import SkipToContent from "../components/navigation/SkipToContent";
 import { MessagesProvider } from "../contexts/MessagesContext";
 import { AuthModalProvider } from "../contexts/AuthModalContext";
-import messages from "../../messages/en/index";
+import appMessages from "../../messages/en/app";
 import { NO_INDEX_ROBOTS } from "../../lib/siteMetadata";
 
 export const metadata: Metadata = {
@@ -23,7 +23,7 @@ export const dynamic = "force-dynamic";
 // header and footer have to stay outside it.
 export default function AppLayout({ children }: { children: ReactNode }) {
   return (
-    <MessagesProvider messages={messages}>
+    <MessagesProvider messages={appMessages}>
       <AuthModalProvider>
         <SkipToContent />
         <ConditionalNavigation />

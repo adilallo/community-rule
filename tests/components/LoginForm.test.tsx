@@ -35,10 +35,19 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => navMock.searchParams,
 }));
 
-vi.mock("../../lib/create/api", () => ({
+vi.mock("../../lib/create/loginRequests", () => ({
   requestMagicLink: vi.fn(),
   logout: vi.fn(),
   fetchAuthSession: vi.fn(async () => ({ user: null })),
+}));
+
+vi.mock("../../app/(app)/create/utils/transferPendingFlag", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  setTransferPendingFlag: vi.fn(),
+}));
+
+const { draftPart } = vi.hoisted(() => ({
+  draftPart: { isOffline: false, isRead: false },
 }));
 
 vi.mock("../../app/(app)/create/utils/anonymousDraftStorage", async (importOriginal) => {
@@ -48,7 +57,11 @@ vi.mock("../../app/(app)/create/utils/anonymousDraftStorage", async (importOrigi
     >();
   return {
     ...actual,
-    setTransferPendingFlag: vi.fn(),
+    get readAnonymousCreateFlowState() {
+      draftPart.isRead = true;
+      if (draftPart.isOffline) throw new Error("Failed to load the file");
+      return actual.readAnonymousCreateFlowState;
+    },
   };
 });
 
@@ -57,12 +70,14 @@ import {
   fetchAuthSession,
   logout,
   requestMagicLink,
-} from "../../lib/create/api";
+} from "../../lib/create/loginRequests";
 import {
   CREATE_FLOW_ANONYMOUS_KEY,
+} from "../../app/(app)/create/utils/anonymousDraftStorage";
+import {
   CREATE_FLOW_TRANSFER_PENDING_KEY,
   setTransferPendingFlag,
-} from "../../app/(app)/create/utils/anonymousDraftStorage";
+} from "../../app/(app)/create/utils/transferPendingFlag";
 
 import { ownCopy, rememberLastAccount } from "../../lib/create/draftAccount";
 
@@ -93,6 +108,8 @@ describe("LoginForm", () => {
     vi.mocked(fetchAuthSession).mockReset();
     vi.mocked(fetchAuthSession).mockResolvedValue({ user: null });
     vi.mocked(setTransferPendingFlag).mockReset();
+    draftPart.isOffline = false;
+    draftPart.isRead = false;
     navMock.replace.mockReset();
     navMock.push.mockReset();
     navMock.refresh.mockReset();
@@ -301,6 +318,53 @@ describe("LoginForm", () => {
     expect(
       JSON.parse(window.localStorage.getItem("create-flow-anonymous") ?? "{}"),
     ).toEqual(stored);
+  });
+
+  it("sends nothing when the draft cannot be read, and the next press sends it", async () => {
+    const user = userEvent.setup();
+    const stored = { title: "Guest draft" };
+    window.localStorage.setItem(
+      CREATE_FLOW_ANONYMOUS_KEY,
+      JSON.stringify(stored),
+    );
+    vi.mocked(requestMagicLink).mockResolvedValue({ ok: true });
+    renderLoginForm({
+      variant: "saveProgress",
+      magicLinkNextPath: "/create/review?syncDraft=1",
+    });
+    const field = screen.getByRole("textbox", { name: /email address/i });
+    const send = { name: /send login link/i };
+    await user.type(field, "a@b.co");
+    draftPart.isOffline = true;
+    await user.click(screen.getByRole("button", send));
+    expect(await screen.findByText(/check your connection/i)).toBeVisible();
+    expect(field).toHaveValue("a@b.co");
+    expect(requestMagicLink).not.toHaveBeenCalled();
+    expect(setTransferPendingFlag).not.toHaveBeenCalled();
+
+    draftPart.isOffline = false;
+    await user.click(screen.getByRole("button", send));
+    await waitFor(() =>
+      expect(requestMagicLink).toHaveBeenCalledWith(
+        "a@b.co",
+        expect.stringContaining("syncDraft=1"),
+        expect.objectContaining({ ...stored, communitySaveEmail: "a@b.co" }),
+      ),
+    );
+  });
+
+  it("does not read the draft for a login that leaves it here", async () => {
+    const user = userEvent.setup();
+    draftPart.isOffline = true;
+    vi.mocked(requestMagicLink).mockResolvedValue({ ok: true });
+    renderLoginForm();
+    await user.type(
+      screen.getByRole("textbox", { name: /email address/i }),
+      "a@b.co",
+    );
+    await user.click(screen.getByRole("button", { name: /send login link/i }));
+    await waitFor(() => expect(requestMagicLink).toHaveBeenCalledTimes(1));
+    expect(draftPart.isRead).toBe(false);
   });
 
   it.each([

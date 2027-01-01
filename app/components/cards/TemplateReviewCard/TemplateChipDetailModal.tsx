@@ -27,10 +27,13 @@ export function TemplateChipDetailModal({
   onClose,
   detail,
 }: TemplateChipDetailModalProps) {
-  const m = useMessages();
+  const { customRule } = useMessages().create;
   const t = useTranslation("create.templateReview.chipDetailModal");
 
-  const resolved = useMemo(() => resolveChipContent(detail, m), [detail, m]);
+  const resolved = useMemo(
+    () => resolveChipContent(detail, customRule),
+    [detail, customRule],
+  );
   const isValue = detail?.groupKey === "coreValues";
 
   return (
@@ -84,11 +87,10 @@ type ResolvedChipContent = {
 
 function resolveChipContent(
   detail: TemplateChipDetail | null,
-  m: ReturnType<typeof useMessages>,
+  custom: ReturnType<typeof useMessages>["create"]["customRule"],
 ): ResolvedChipContent | null {
   if (!detail) return null;
   const title = detail.chipLabel;
-  const custom = m.create.customRule;
   const noPreset = { title, subtitle: "", parts: null };
   if (!detail.groupKey) return noPreset;
 

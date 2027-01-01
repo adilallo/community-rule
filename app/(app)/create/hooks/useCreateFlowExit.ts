@@ -32,7 +32,7 @@ import {
   isEarlierEditDraft,
   readStoredWords,
 } from "../../../../lib/create/readStoredWords";
-import messages from "../../../../messages/en/index";
+import messages from "../../../../messages/en/createFlow";
 import { useCommunityLogoUpload } from "../context/CommunityLogoUploadContext";
 import { isAnotherDraftStored } from "../utils/anonymousDraftStorage";
 import { forgetCommunityCardVisit } from "../utils/communityCardVisit";

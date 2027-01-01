@@ -79,6 +79,8 @@ export interface RuleProps {
    * {@link hasBottomLinks}; use {@link titleHref} there.
    */
   href?: string;
+  /** With {@link href}: fetch that page only when the card is reached. */
+  prefetchOnReach?: boolean;
   /**
    * Accessible name for a card that is one link or button. Defaults to the
    * visible title. Do not use a “Learn more about … governance pattern” name.
@@ -162,6 +164,7 @@ export interface RuleViewProps {
   className: string;
   onClick?: () => void;
   href?: string;
+  prefetchOnReach?: boolean;
   onKeyDown?: (_event: React.KeyboardEvent<HTMLDivElement>) => void;
   expanded: boolean;
   size: RuleSizeValue;

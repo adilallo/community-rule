@@ -95,10 +95,12 @@ export const NoMatch = {
     await userEvent.click(canvas.getByRole("button", { name: "Search" }));
     await userEvent.type(canvas.getByRole("searchbox"), "Potluck");
     await waitFor(() =>
-      expect(canvas.getByRole("status")).toHaveTextContent("No matches"),
+      expect(canvas.getByRole("status")).toHaveTextContent(
+        recommendations.search.none.replace("{name}", "Potluck"),
+      ),
     );
     await expect(
-      canvas.getByRole("button", { name: /Write “Potluck”/ }),
+      canvas.getByRole("button", { name: recommendations.ownCard.label }),
     ).toBeVisible();
   },
 };

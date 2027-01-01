@@ -283,8 +283,8 @@ for (const [width, height] of [
     });
     const footer = (await page.locator("footer").last().boundingBox())!;
     const end = last.y + last.height;
-    // Either it fits, or only the 24 under every step come after the last answer.
-    expect(step <= footer.y + 1 || step - end <= 25).toBe(true);
+    // Either it fits, or only the 20 under a question come after the last answer.
+    expect(step <= footer.y + 1 || step - end <= 21).toBe(true);
   });
 }
 

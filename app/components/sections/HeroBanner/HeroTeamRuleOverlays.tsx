@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useId, useRef, useState } from "react";
-import { copyTeamRule } from "../../../../lib/create/api";
+import { copyTeamRule } from "../../../../lib/create/copyRequests";
 import { MakeACopyDialog } from "../../../(app)/_components/MakeACopyDialog";
 import { useExampleRuleCopy } from "../../../(app)/_components/useExampleRuleCopy";
 import CommunityLogo from "../../asset/CommunityLogo";

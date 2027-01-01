@@ -59,6 +59,9 @@ npm-cache/
 # Workshop facilitator portraits
 !public/assets/marketing/workshops/*.png
 
+# The Press page's pictures and ZIP are added when the page goes live.
+/public/assets/marketing/press
+
 # Open Graph 1200×630 share images (the articles' own come from `npm run generate:og-images`)
 !public/assets/marketing/og-image.png
 !public/content/blog/*-og.png
