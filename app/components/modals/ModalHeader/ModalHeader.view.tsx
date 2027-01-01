@@ -29,7 +29,7 @@ export function ModalHeaderView({
 
   return (
     <div
-      className={`relative z-[2] flex h-12 items-center justify-between rounded-t-[inherit] border-b border-[var(--color-border-default-secondary)] bg-[var(--color-surface-default-primary)] px-5 md:px-6 ${className}`}
+      className={`relative z-[2] flex min-h-12 items-center justify-between rounded-t-[inherit] border-b border-[var(--color-border-default-secondary)] bg-[var(--color-surface-default-primary)] px-5 md:px-6 ${className}`}
     >
       {onBack ? (
         <button
@@ -51,7 +51,7 @@ export function ModalHeaderView({
         </button>
       ) : null}
 
-      {action ? <div className="ml-auto flex">{action}</div> : null}
+      {action ? <div className="ml-auto flex min-w-0">{action}</div> : null}
 
       {showMoreOptionsButton && (
         <button

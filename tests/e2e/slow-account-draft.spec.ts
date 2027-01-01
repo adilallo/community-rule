@@ -7,7 +7,7 @@ const account = {
   communityLocation: "Boulder",
   selectedOrganizationTypeIds: ["mutualAid"],
   selectedScaleIds: ["local"],
-  selectedCommunitySizeIds: ["thirteenToOneHundred"],
+  selectedCommunitySizeIds: ["sixteenToFifty"],
   selectedMaturityIds: ["established"],
   currentStep: "community-structure",
 };

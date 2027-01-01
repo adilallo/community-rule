@@ -9,6 +9,7 @@ import {
 } from "react";
 import { createPortal, flushSync } from "react-dom";
 import { useMessages } from "../../../contexts/MessagesContext";
+import { announce } from "../../../../lib/announce";
 import { MAIN_CONTENT_ID } from "../../../../lib/mainContent";
 import { CREATE_FLOW_NOTICES_ID } from "../components/createFlowLayoutTokens";
 import { useCreateFlow } from "../context/CreateFlowContext";
@@ -48,16 +49,20 @@ export function useRemovedNotice(): {
     [],
   );
 
-  // Final review no longer shows the button that opened the dialog, so nothing
-  // would hold the focus. While an error is in front, the notice has no button.
+  // While an error is in front, the notice is not drawn: it has no button, and
+  // no screen reader speaks it as the alert it is.
   useEffect(() => {
-    if (!removed || document.activeElement !== document.body) return;
+    if (!removed) return;
     const undo = noticeRef.current?.querySelector("button");
+    if (!undo) announce(words.spoken);
+    // Final review no longer shows the button that opened the dialog, so
+    // nothing would hold the focus.
+    if (document.activeElement !== document.body) return;
     if (undo) undo.focus();
     else {
       document.getElementById(MAIN_CONTENT_ID)?.focus({ preventScroll: true });
     }
-  }, [removed]);
+  }, [removed, words.spoken]);
 
   const undo = () => {
     if (!removed) return;

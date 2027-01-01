@@ -1,4 +1,9 @@
-import { useEffect, useLayoutEffect, type ComponentType } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  type ComponentType,
+  type ReactNode,
+} from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
 import "@testing-library/jest-dom/vitest";
@@ -6,7 +11,12 @@ import { CommunicationMethodsScreen } from "../../app/(app)/create/screens/card/
 import { ConflictManagementScreen } from "../../app/(app)/create/screens/card/ConflictManagementScreen";
 import { MembershipMethodsScreen } from "../../app/(app)/create/screens/card/MembershipMethodsScreen";
 import { DecisionApproachesScreen } from "../../app/(app)/create/screens/right-rail/DecisionApproachesScreen";
+import LiveRegions from "../../app/_components/LiveRegions";
 import { useCreateFlow } from "../../app/(app)/create/context/CreateFlowContext";
+import {
+  CreateFlowToast,
+  CreateFlowToastProvider,
+} from "../../app/(app)/create/context/CreateFlowToastContext";
 import type { CreateFlowState } from "../../app/(app)/create/types";
 import { clearCardWordsOf } from "../../app/(app)/create/utils/openCardStorage";
 import { prepareFreshCreateFlowEntrySync } from "../../app/(app)/create/utils/prepareFreshCreateFlowEntry";
@@ -180,6 +190,67 @@ describe("the tick of a section", () => {
     openDeck(CommunicationMethodsScreen, SAVED_SIGNAL);
     await openCard("signal");
     expect(mark("How it works")).toBe("finished");
+  });
+});
+
+describe("what a screen reader hears of Add to Rule and Deselect", () => {
+  const ADDED = "Added to your Rule";
+  const REMOVED = "Removed from your Rule";
+  /** Every polite line and every alert about the Rule, a moment after the press. */
+  async function heard() {
+    await act(() => new Promise((resolve) => setTimeout(resolve, 150)));
+    return [
+      ...document.querySelectorAll('[aria-live="polite"] p, [role=alert]'),
+    ]
+      .map((line) => line.querySelector("p")?.textContent ?? line.textContent)
+      .filter((line) => line?.includes("your Rule"));
+  }
+  const WithToasts = ({ children }: { children?: ReactNode }) => (
+    <CreateFlowToastProvider>
+      {children}
+      <CommunicationMethodsScreen />
+      <LiveRegions />
+    </CreateFlowToastProvider>
+  );
+  const WithError = () => (
+    <WithToasts>
+      <CreateFlowToast title="We couldn’t save." status="danger" />
+    </WithToasts>
+  );
+
+  it("says once that an agreement was added, with the focus on its card", async () => {
+    openDeck(WithToasts);
+    await openCard("signal");
+    await press("Add to Rule");
+    expect(await heard()).toEqual([ADDED]);
+    expect(cardOnDeck("signal")).toHaveFocus();
+  });
+
+  it("does not say it of changes to an agreement in the Rule", async () => {
+    openDeck(WithToasts, SAVED_SIGNAL);
+    await openCard("signal");
+    await press("Norms");
+    await replaceWords("Ask first.");
+    await press("Done");
+    await press("Save");
+    expect(await heard()).toEqual([]);
+    expect(cardOnDeck("signal")).toHaveFocus();
+  });
+
+  it("says once that an agreement was removed: the notice itself", async () => {
+    openDeck(WithToasts, SAVED_SIGNAL);
+    await openCard("signal");
+    await press("Deselect");
+    expect(await heard()).toEqual(["Signal was removed from your Rule."]);
+    expect(cardOnDeck("signal")).toHaveFocus();
+  });
+
+  it("says it in plain words while an error hides the notice", async () => {
+    openDeck(WithError, SAVED_SIGNAL);
+    await openCard("signal");
+    await press("Deselect");
+    expect(await heard()).toEqual([REMOVED]);
+    expect(cardOnDeck("signal")).toHaveFocus();
   });
 });
 
@@ -396,15 +467,21 @@ describe("a library card", () => {
   it("says under its summary why it fits, and in a section names only the agreement", async () => {
     openDeck(CommunicationMethodsScreen, {
       selectedOrganizationTypeIds: ["mutualAid"],
-      selectedCommunitySizeIds: ["thirteenToOneHundred"],
+      selectedCommunitySizeIds: ["sixteenToFifty"],
     });
     const id =
       document.querySelector<HTMLElement>("[data-card-id]")!.dataset.cardId!;
     await openCard(id);
     const fit = within(dialog()).getByText(
-      "Recommended. Fits a mutual aid group of 13 to 100 people",
+      "Recommended. Fits a mutual aid group.",
     );
-    expect(fit).toHaveClass("text-x-small-paragraph");
+    expect(fit).toHaveClass(
+      "text-x-small-paragraph",
+      "text-[color:var(--color-content-default-tertiary)]",
+    );
+    expect(fit.children).toHaveLength(0);
+    expect(fit).not.toHaveClass("truncate");
+    expect(button("Add to Rule")).not.toHaveAccessibleDescription();
     expect(cardOnDeck(id)).toHaveTextContent(
       fit.previousElementSibling!.textContent!,
     );
@@ -412,6 +489,60 @@ describe("a library card", () => {
     expect(dialog()).toHaveAccessibleName("How it works");
     expect(within(dialog()).queryByText(/^Recommended/)).toBeNull();
   });
+
+  it.each([
+    [
+      "hierarchical-decision-making",
+      DecisionApproachesScreen,
+      "It is written for a business run by its owners.",
+    ],
+    ["one-person-one-account", MembershipMethodsScreen, undefined],
+  ])(
+    "says under the summary of %s only what speaks against it",
+    async (id, Screen, reason) => {
+      openDeck(Screen, {
+        selectedOrganizationTypeIds: ["mutualAid"],
+        selectedCommunitySizeIds: ["sixteenToFifty"],
+        selectedScaleIds: ["local"],
+      });
+      await openCard(id);
+      const against = within(dialog()).queryByText(/recommended/i);
+      if (!reason) {
+        expect(against).toBeNull();
+        expect(button("Add to Rule")).not.toHaveAccessibleDescription();
+        return;
+      }
+      const white = "text-[color:var(--color-content-default-primary)]";
+      const gray = "text-[color:var(--color-content-default-tertiary)]";
+      expect(against).toHaveTextContent(/^Not recommended for your group\.$/);
+      expect(against).toHaveClass(white);
+      const line = against!.parentElement!;
+      expect(line).toHaveTextContent(
+        `Not recommended for your group. ${reason}`,
+      );
+      expect(line).toHaveClass("text-x-small-paragraph", gray);
+      expect(line).not.toHaveClass("truncate");
+      expect(cardOnDeck(id)).toHaveTextContent(
+        line.previousElementSibling!.textContent!,
+      );
+      expect(button("Add to Rule")).toHaveAccessibleDescription(
+        `Not recommended for your group. ${reason}`,
+      );
+
+      await press("Add to Rule");
+      await openCard(id);
+      expect(
+        within(dialog()).getByText("Not recommended for your group."),
+      ).toBeInTheDocument();
+      await press("Edit name and summary");
+      await user.type(
+        within(dialog()).getByRole("textbox", { name: "Name" }),
+        "!",
+      );
+      await press("Done");
+      expect(button("Save")).not.toHaveAccessibleDescription();
+    },
+  );
 
   it("says under a section whose words it holds", async () => {
     openDeck(DecisionApproachesScreen);
@@ -1421,7 +1552,7 @@ describe("another way to do this", () => {
   const SETUP: CreateFlowState = {
     selectedOrganizationTypeIds: ["workersCoop"],
     selectedScaleIds: ["regional"],
-    selectedCommunitySizeIds: ["thirteenToOneHundred"],
+    selectedCommunitySizeIds: ["sixteenToFifty"],
     selectedMaturityIds: ["established"],
   };
 
@@ -1432,10 +1563,10 @@ describe("another way to do this", () => {
 
     await openCard("signal");
     const line = within(dialog()).getByText(/^Another way to do this/);
-    expect(line).toHaveTextContent(/^Another way to do this WhatsApp$/);
-    await user.click(within(line).getByRole("button", { name: "WhatsApp" }));
+    expect(line).toHaveTextContent(/^Another way to do this Slack$/);
+    await user.click(within(line).getByRole("button", { name: "Slack" }));
     expect(
-      await screen.findByRole("dialog", { name: "WhatsApp" }),
+      await screen.findByRole("dialog", { name: "Slack" }),
     ).toBeInTheDocument();
   });
 });

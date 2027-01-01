@@ -261,7 +261,7 @@ describe("useTemplateReviewActions", () => {
         communityContext: "We meet weekly",
         selectedOrganizationTypeIds: ["housing"],
         selectedMaturityIds: ["forming"],
-        selectedCommunitySizeIds: ["thirteenToOneHundred"],
+        selectedCommunitySizeIds: ["sixteenToFifty"],
         setupTraits: { employer: true },
       },
       true,
@@ -273,13 +273,13 @@ describe("useTemplateReviewActions", () => {
 
     expect(applied?.selectedOrganizationTypeIds).toEqual(["housing"]);
     expect(applied?.selectedMaturityIds).toEqual(["forming"]);
-    expect(applied?.selectedCommunitySizeIds).toEqual(["thirteenToOneHundred"]);
+    expect(applied?.selectedCommunitySizeIds).toEqual(["sixteenToFifty"]);
     expect(applied?.setupTraits).toEqual({ employer: true });
   });
 
   describe("when the account's draft fills the page during a question", () => {
     const picked: CreateFlowState = {
-      selectedCommunitySizeIds: ["thirteenToOneHundred"],
+      selectedCommunitySizeIds: ["sixteenToFifty"],
     };
     const filled: CreateFlowState = {
       ...picked,

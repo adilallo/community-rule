@@ -422,7 +422,7 @@ for (const viewport of windows) {
         JSON.stringify({
           selectedOrganizationTypeIds: ["mutualAid"],
           selectedMaturityIds: ["growthStage"],
-          selectedCommunitySizeIds: ["thirteenToOneHundred"],
+          selectedCommunitySizeIds: ["sixteenToFifty"],
         }),
       );
       await page.goto("/create/communication-methods", {
@@ -678,5 +678,218 @@ test.describe("a list that scrolls", () => {
     await button(page, "Done").click();
     await expect(button(page, "Norms")).toBeFocused();
     await expect(button(page, "Norms")).toBeInViewport({ ratio: 1 });
+  });
+});
+
+test.describe("320 wide with text at twice its size", () => {
+  test.use({
+    viewport: { width: 320, height: 640 },
+    contextOptions: { reducedMotion: "reduce" },
+  });
+
+  /** The sizes are in px, and every new element needs its own. */
+  const doubleText = (page: Page) =>
+    page.evaluate(async () => {
+      const all = [...document.querySelectorAll("body *")].filter(
+        (element) => element instanceof HTMLElement,
+      );
+      for (const { style } of all) {
+        style.removeProperty("font-size");
+        style.removeProperty("line-height");
+      }
+      const sizes = all.map((element) => {
+        const { fontSize, lineHeight } = getComputedStyle(element);
+        return { element, fontSize, lineHeight };
+      });
+      for (const { element, fontSize, lineHeight } of sizes) {
+        element.style.fontSize = `calc(${fontSize} * 2)`;
+        if (lineHeight !== "normal")
+          element.style.lineHeight = `calc(${lineHeight} * 2)`;
+      }
+      // Twice: what measures itself answers in the next frame.
+      for (let i = 0; i < 2; i += 1)
+        await new Promise((resolve) => requestAnimationFrame(resolve));
+    });
+
+  /** Everything in the dialog that is cut off, on top of something else or too wide. */
+  async function faults(page: Page) {
+    await doubleText(page);
+    return dialogOf(page).evaluate((dialog) => {
+      const found: string[] = [];
+      const wide = (element: Element) =>
+        element.scrollWidth - element.clientWidth;
+      if (wide(document.documentElement) > 0) found.push("the page is wider");
+      if (wide(dialog) > 0) found.push("the dialog is wider");
+
+      const seen = (element: Element) =>
+        !element.closest(".sr-only, [inert], [aria-hidden=true]") &&
+        getComputedStyle(element).visibility === "visible";
+      const wordsOf = (element: Element) => {
+        const range = document.createRange();
+        range.selectNodeContents(element);
+        return range.getBoundingClientRect();
+      };
+      for (const element of dialog.querySelectorAll("*")) {
+        const hasWords = [...element.childNodes].some(
+          (node) => node.nodeType === Node.TEXT_NODE && node.nodeValue!.trim(),
+        );
+        // A row shows the start of its section on one line, at every size.
+        if (!hasWords || !seen(element) || element.matches(".truncate"))
+          continue;
+        const { left, right } = wordsOf(element);
+        if (left < 0 || right > innerWidth)
+          found.push(`cut off: ${element.textContent}`);
+      }
+
+      const buttons = [...dialog.querySelectorAll("button")].filter(seen);
+      for (const button of buttons) {
+        const box = button.getBoundingClientRect();
+        const words = button.querySelector(".truncate") ? box : wordsOf(button);
+        if (words.top < box.top - 1 || words.bottom > box.bottom + 1)
+          found.push(`higher than its button: ${button.textContent}`);
+      }
+      const head = dialog.firstElementChild!;
+      const body = dialog.querySelector("[data-dialog-body]")!;
+      const foot = body.nextElementSibling!;
+      const parts = [head, body, foot].map((part) =>
+        part.getBoundingClientRect(),
+      );
+      if (
+        parts[0].bottom > parts[1].top + 1 ||
+        parts[1].bottom > parts[2].top + 1 ||
+        parts[2].bottom > innerHeight + 1
+      )
+        found.push("the top bar, the text and the buttons are on top of it");
+      if (parts[1].height < 96) found.push("no room to read");
+      const [title, content] = [...body.children].map((part) =>
+        part.getBoundingClientRect(),
+      );
+      if (title.bottom > content.top + 1) found.push("the title is over it");
+      for (const part of [head, foot]) {
+        const inside = [...part.querySelectorAll("button")].filter(seen);
+        for (const [index, one] of inside.entries()) {
+          const a = one.getBoundingClientRect();
+          const box = part.getBoundingClientRect();
+          if (a.top < box.top - 1 || a.bottom > box.bottom + 1)
+            found.push(`outside its bar: ${one.textContent}`);
+          for (const other of inside.slice(index + 1)) {
+            const b = other.getBoundingClientRect();
+            if (
+              a.left < b.right - 1 &&
+              b.left < a.right - 1 &&
+              a.top < b.bottom - 1 &&
+              b.top < a.bottom - 1
+            )
+              found.push(`${one.textContent} over ${other.textContent}`);
+          }
+        }
+      }
+      return found;
+    });
+  }
+
+  /** The last row can be scrolled to, and then stands over the buttons. */
+  async function expectLastRowInReach(page: Page) {
+    const last = dialogOf(page).locator(
+      ":scope > [data-dialog-body] #card-add-part",
+    );
+    await last.scrollIntoViewIfNeeded();
+    const buttons = dialogOf(page).locator(":scope > [data-dialog-body] + *");
+    const row = (await last.boundingBox())!;
+    expect(row.y + row.height).toBeLessThanOrEqual(
+      (await buttons.boundingBox())!.y + 1,
+    );
+  }
+
+  for (const [kind, step, card, line] of [
+    ["recommended", "communication-methods", "", /^Recommended\. .+\.$/],
+    [
+      "not recommended",
+      "decision-approaches",
+      "hierarchical-decision-making",
+      /^Not recommended for your group\. .+\.$/,
+    ],
+  ] as const) {
+    test(`all of an agreement that is ${kind} can be read and used`, async ({
+      page,
+    }) => {
+      await page.addInitScript(
+        (draft) => localStorage.setItem("create-flow-anonymous", draft),
+        JSON.stringify({
+          selectedOrganizationTypeIds: ["mutualAid"],
+          selectedScaleIds: ["local"],
+          selectedMaturityIds: ["growthStage"],
+          selectedCommunitySizeIds: ["sixteenToFifty"],
+        }),
+      );
+      await page.goto(`/create/${step}`, { waitUntil: "networkidle" });
+      if (card) await seeAll(page, byMouse);
+      await page
+        .locator(card ? `[data-card-id="${card}"]` : "[data-card-id]")
+        .filter(card ? {} : { hasText: "RECOMMENDED" })
+        .first()
+        .click();
+      expect(await faults(page)).toEqual([]);
+      const reason = dialogOf(page).locator("h1 ~ p").last();
+      await expect(reason).toHaveText(line);
+      const [height, lineHeight] = await reason.evaluate((p) => [
+        p.getBoundingClientRect().height,
+        parseFloat(getComputedStyle(p).lineHeight),
+      ]);
+      expect(height).toBeGreaterThan(lineHeight * 1.5);
+      await expect(reason).toHaveCSS("text-overflow", "clip");
+      await expectLastRowInReach(page);
+    });
+  }
+
+  test("the top bar grows, a long word breaks and the buttons wrap", async ({
+    page,
+  }) => {
+    await openDeck(page, byMouse);
+    await cardOnDeck(page).click();
+    await button(page, "Add to Rule").click();
+    await cardOnDeck(page).click();
+    await expect(button(page, "Deselect")).toBeVisible();
+    expect(await faults(page)).toEqual([]);
+    const edit = button(page, "Edit name and summary");
+    const [bar, lines] = await edit.evaluate((element) => {
+      const { lineHeight } = getComputedStyle(element);
+      const words = document.createRange();
+      words.selectNodeContents(element);
+      return [
+        element
+          .closest("[role=dialog]")!
+          .firstElementChild!.getBoundingClientRect().height,
+        words.getBoundingClientRect().height / parseFloat(lineHeight),
+      ];
+    });
+    expect(lines).toBeGreaterThan(1.5);
+    expect(bar).toBeGreaterThan(48);
+
+    await edit.click();
+    const name = dialogOf(page).getByRole("textbox", {
+      name: "Name",
+      exact: true,
+    });
+    await name.fill("Nachbarschaftsversammlungsordnungen");
+    expect(await faults(page)).toEqual([]);
+    await button(page, "Done").click();
+    expect(await faults(page)).toEqual([]);
+    const title = dialogOf(page).getByRole("heading", { level: 1 });
+    const room = await title.evaluate((h1) => h1.scrollWidth - h1.clientWidth);
+    expect(room).toBeLessThanOrEqual(0);
+    await expect(button(page, "Save")).toBeVisible();
+    await expectLastRowInReach(page);
+
+    await button(page, "Norms").click();
+    expect(await faults(page)).toEqual([]);
+  });
+
+  test("an agreement of a template can be read", async ({ page }) => {
+    await page.goto("/create/review-template/consensus", {
+      waitUntil: "networkidle",
+    });
+    await page.getByRole("button", { name: "Vouching", exact: true }).click();
+    expect(await faults(page)).toEqual([]);
   });
 });

@@ -10,6 +10,7 @@ import type { CommunityStructureChipSnapshotRow } from "../../types";
 import { CreateFlowHeaderLockup } from "../../components/CreateFlowHeaderLockup";
 import { CreateFlowTwoColumnSelectShell } from "../../components/CreateFlowTwoColumnSelectShell";
 import { useShowMissingAnswer } from "../../hooks/useShowMissingAnswer";
+import { kindRuledOutBy } from "../../../../../lib/create/businessOrNonprofit";
 
 const MAIN_KIND_ID = "create-flow-main-kind";
 const MATURITY_ID = "create-flow-maturity";
@@ -69,6 +70,15 @@ function withSoleSelection(
               ? ("selected" as const)
               : ("unselected" as const),
         },
+  );
+}
+
+function withoutTick(
+  options: ChipOption[],
+  chipId: string | undefined,
+): ChipOption[] {
+  return options.map((opt) =>
+    opt.id === chipId ? { ...opt, state: "unselected" as const } : opt,
   );
 }
 
@@ -294,8 +304,23 @@ export function CommunityStructureSelectScreen() {
     });
   };
 
+  const mainKindId = firstSelectedId(mainKindOptions);
+
   const handleMainKindClick = (chipId: string) =>
-    persistKinds(withSoleSelection(mainKindOptions, chipId), otherKindOptions);
+    persistKinds(
+      withSoleSelection(mainKindOptions, chipId),
+      // A finished Rule can hold both, until its kind is changed.
+      chipId === mainKindId
+        ? otherKindOptions
+        : withoutTick(otherKindOptions, kindRuledOutBy(chipId)),
+    );
+
+  // Not saved: a chip stored as unavailable would stay so under another kind.
+  const shownOtherKindOptions = otherKindOptions.map((opt) =>
+    opt.id === kindRuledOutBy(mainKindId) && opt.state !== "selected"
+      ? { ...opt, state: "disabled" as const }
+      : opt,
+  );
 
   const mainKindCustomHandlers = {
     onAddClick: () => setMainKindOptions(withOpenField),
@@ -323,9 +348,13 @@ export function CommunityStructureSelectScreen() {
   };
 
   const handleOtherKindClick = (chipId: string) => {
+    const isTicked = selectedIdsFromOptions(otherKindOptions).includes(chipId);
+    const kept = isTicked
+      ? otherKindOptions
+      : withoutTick(otherKindOptions, kindRuledOutBy(chipId));
     persistKinds(
       mainKindOptions,
-      otherKindOptions.map((opt) =>
+      kept.map((opt) =>
         opt.id === chipId
           ? {
               ...opt,
@@ -358,7 +387,7 @@ export function CommunityStructureSelectScreen() {
   const handleMaturityClick = (chipId: string) =>
     persistMaturity(withSoleSelection(maturityOptions, chipId));
 
-  const showMainError = attempted && firstSelectedId(mainKindOptions) == null;
+  const showMainError = attempted && mainKindId == null;
   const showMaturityError =
     attempted && firstSelectedId(maturityOptions) == null;
 
@@ -396,7 +425,7 @@ export function CommunityStructureSelectScreen() {
         groupName={cs.otherKindMultiSelect.label}
         size="s"
         labelSize="m"
-        options={otherKindOptions}
+        options={shownOtherKindOptions}
         onChipClick={handleOtherKindClick}
         {...otherKindCustomHandlers}
         hasAddButton

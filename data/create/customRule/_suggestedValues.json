@@ -1,0 +1,91 @@
+{
+  "first": {
+    "mutualAid": [
+      "mutual-aid",
+      "solidarity",
+      "community-care",
+      "horizontalism",
+      "consensus",
+      "direct-action"
+    ],
+    "workersCoop": [
+      "democracy",
+      "common-ownership",
+      "fair-pay",
+      "labor-rights",
+      "cooperation",
+      "shared-leadership"
+    ],
+    "creditUnion": [
+      "democracy",
+      "common-ownership",
+      "stewardship",
+      "transparency",
+      "accountability",
+      "education"
+    ],
+    "nonprofit": [
+      "accountability",
+      "stewardship",
+      "transparency",
+      "integrity",
+      "equity",
+      "inclusion"
+    ],
+    "tenantUnion": [
+      "solidarity",
+      "justice",
+      "dignity",
+      "direct-action",
+      "self-governance",
+      "democracy"
+    ],
+    "collective": [
+      "horizontalism",
+      "consensus",
+      "shared-leadership",
+      "autonomy",
+      "participation",
+      "trust"
+    ],
+    "openSource": [
+      "open-source",
+      "peer-review",
+      "forkability",
+      "documentation",
+      "freedom",
+      "maintenance"
+    ],
+    "dao": [
+      "transparency",
+      "decentralization",
+      "interoperability",
+      "participation",
+      "autonomy",
+      "open-source"
+    ],
+    "forProfit": [
+      "fairness",
+      "honesty",
+      "fair-pay",
+      "reliability",
+      "respect",
+      "accountability"
+    ],
+    "other": [
+      "trust",
+      "respect",
+      "transparency",
+      "participation",
+      "accountability",
+      "inclusion"
+    ]
+  },
+  "never": {
+    "consensus": [
+      "fiftyOneToOneHundred",
+      "oneHundredOneToFiveHundred",
+      "overFiveHundred"
+    ]
+  }
+}

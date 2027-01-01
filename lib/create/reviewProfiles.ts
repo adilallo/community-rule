@@ -1,9 +1,6 @@
 /**
- * The 92 real-group profiles from product/real-group-profiles.md, read as setup answers,
- * and the one-member founders added to the test set on 27 Oct.
- * The real-group fixture is copied unchanged. Two readings are made here, both stated
- * in the README. The first kind listed is the main kind, as the review read its worked
- * examples. An alsoPlausible kind is read as another kind that fits.
+ * Made-up groups, written the way a person would describe them, read as setup
+ * answers. The first kind listed is the main kind.
  */
 import type {
   GroupAnswers,
@@ -22,12 +19,6 @@ export interface ReviewProfile {
   scale: string | null;
   stage: string | null;
   answers: Record<TraitKey, boolean>;
-  alsoPlausible?: {
-    size?: string[];
-    kinds?: string[];
-    scale?: string[];
-    stage?: string[];
-  };
   expect?: {
     big?: string;
     roles?: string;
@@ -41,6 +32,7 @@ export interface ReviewProfile {
 
 const KIND: Record<string, Kind> = {
   "worker co-op": "workersCoop",
+  "credit union": "creditUnion",
   "mutual aid": "mutualAid",
   nonprofit: "nonprofit",
   "for-profit": "forProfit",
@@ -53,9 +45,11 @@ const KIND: Record<string, Kind> = {
 const SIZE: Record<string, SizeBand> = {
   "1": "oneMember",
   "2-5": "twoToFive",
-  "6-12": "sixToTwelve",
-  "13-100": "thirteenToOneHundred",
-  "100+": "oneHundredToOneHundredK",
+  "6-15": "sixToFifteen",
+  "16-50": "sixteenToFifty",
+  "51-100": "fiftyOneToOneHundred",
+  "101-500": "oneHundredOneToFiveHundred",
+  "501+": "overFiveHundred",
 };
 const STAGE: Record<string, Stage> = {
   early: "earlyStage",
@@ -80,47 +74,4 @@ export function toAnswers(p: ReviewProfile): GroupAnswers {
     stage: p.stage ? STAGE[p.stage] : null,
     traits: { ...p.answers },
   };
-}
-
-export interface ProfileVariant {
-  profile: string;
-  variant: string;
-  answers: GroupAnswers;
-}
-
-/** The profile as given, then once per alsoPlausible answer swapped in. */
-export function variantsOf(p: ReviewProfile): ProfileVariant[] {
-  const base = toAnswers(p);
-  const out: ProfileVariant[] = [
-    { profile: p.id, variant: "base", answers: base },
-  ];
-  for (const s of p.alsoPlausible?.size ?? []) {
-    out.push({
-      profile: p.id,
-      variant: `size ${s}`,
-      answers: { ...base, size: SIZE[s] },
-    });
-  }
-  for (const k of p.alsoPlausible?.kinds ?? []) {
-    out.push({
-      profile: p.id,
-      variant: `also ${k}`,
-      answers: { ...base, otherKinds: [...(base.otherKinds ?? []), kind(k)] },
-    });
-  }
-  for (const s of p.alsoPlausible?.scale ?? []) {
-    out.push({
-      profile: p.id,
-      variant: `scale ${s}`,
-      answers: { ...base, scale: [s as Scale] },
-    });
-  }
-  for (const s of p.alsoPlausible?.stage ?? []) {
-    out.push({
-      profile: p.id,
-      variant: `stage ${s}`,
-      answers: { ...base, stage: STAGE[s] },
-    });
-  }
-  return out;
 }

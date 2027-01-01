@@ -38,15 +38,16 @@ function CardHeader({
   titleId,
   title,
   text,
-  fit,
+  against,
+  reason,
+  reasonId,
 }: {
   titleId: string;
   title: string;
   /** The summary of a card, or the card a section is part of. */
   text: string;
-  /** Why the card is recommended. */
-  fit?: string;
-}) {
+  reasonId?: string;
+} & Partial<Pick<MethodCardEditorViewProps, "against" | "reason">>) {
   return (
     <div className="flex w-full min-w-0 flex-col gap-[var(--space-200)] text-left">
       <h1
@@ -60,9 +61,17 @@ function CardHeader({
           {text}
         </p>
       ) : null}
-      {fit ? (
-        <p className="mt-[var(--space-100)] text-x-small-paragraph text-[color:var(--color-content-default-tertiary)]">
-          {fit}
+      {reason ? (
+        <p
+          id={reasonId}
+          className="mt-[var(--space-100)] text-x-small-paragraph text-[color:var(--color-content-default-tertiary)]"
+        >
+          {against ? (
+            <span className="text-[color:var(--color-content-default-primary)]">
+              {against}{" "}
+            </span>
+          ) : null}
+          {reason}
         </p>
       ) : null}
     </div>
@@ -294,6 +303,7 @@ function MethodCardEditorViewComponent({
 }: MethodCardEditorViewProps) {
   const { words, place, copy, isOneText, inRule } = props;
   const titleId = useId();
+  const reasonId = useId();
   const inList = place.view === "list";
   const cardTitle =
     isOneText && !copy.name.trim() ? words.ownCard.title : copy.name;
@@ -313,7 +323,9 @@ function MethodCardEditorViewComponent({
               titleId={titleId}
               title={cardTitle}
               text={copy.summary}
-              fit={props.reason}
+              against={props.against}
+              reason={props.reason}
+              reasonId={reasonId}
             />
           ),
           headerAction: (
@@ -322,7 +334,7 @@ function MethodCardEditorViewComponent({
               buttonType="ghost"
               size="medium"
               onClick={props.onOpenName}
-              className="relative -mr-[var(--space-300)] after:absolute after:inset-x-0 after:-inset-y-[3px] after:content-['']"
+              className="relative -mr-[var(--space-300)] shrink! text-right whitespace-normal! after:absolute after:inset-x-0 after:-inset-y-[3px] after:content-['']"
             >
               {words.edit}
             </Button>
@@ -331,6 +343,7 @@ function MethodCardEditorViewComponent({
     nextButtonText: inRule ? words.save : words.addToRule,
     onNext: props.onSave,
     nextButtonDisabled: !props.canSave,
+    nextButtonDescribedBy: props.against && !inRule ? reasonId : undefined,
     ...(inRule
       ? {
           changed: props.changed,

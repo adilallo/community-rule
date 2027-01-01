@@ -31,7 +31,7 @@ const FULL = {
   communityLocation: "Boulder, Colorado",
   selectedOrganizationTypeIds: ["mutualAid"],
   selectedScaleIds: ["local"],
-  selectedCommunitySizeIds: ["thirteenToOneHundred"],
+  selectedCommunitySizeIds: ["sixteenToFifty"],
   selectedMaturityIds: ["established"],
   setupTraits: { risky: true, employer: true },
 };
@@ -73,7 +73,7 @@ describe("Community card", () => {
       "Mutual aid",
       "Boulder, Colorado",
       "Works locally",
-      "13 to 100 members",
+      "16 to 50 members",
       "Established",
       "Paid work",
       "Physical risk",
@@ -101,7 +101,7 @@ describe("Community card", () => {
     ["Change kind, Mutual aid", "community-structure"],
     ["Add another kind", "community-structure"],
     ["Change where you work, Works locally", "community-structure"],
-    ["Change size, 13 to 100 members", "community-size"],
+    ["Change size, 16 to 50 members", "community-size"],
     ["Change stage, Established", "community-structure"],
     ["Change Good to know, Paid work", "setup-questions"],
     ["Add to Good to know", "setup-questions"],
@@ -131,7 +131,7 @@ describe("Community card", () => {
 
   it.each([
     ["Edit place", FULL, "Edit place"],
-    ["Change size, 13 to 100 members", FULL, "Change size, 13 to 100 members"],
+    ["Change size, 16 to 50 members", FULL, "Change size, 16 to 50 members"],
     // The answer that was pressed is gone, or is a chip now.
     [
       "Change Good to know, Physical risk",

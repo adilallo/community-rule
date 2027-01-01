@@ -6,7 +6,7 @@ const DRAFT = {
   communityLocation: "Boulder, Colorado",
   selectedOrganizationTypeIds: ["mutualAid"],
   selectedScaleIds: ["local"],
-  selectedCommunitySizeIds: ["thirteenToOneHundred"],
+  selectedCommunitySizeIds: ["sixteenToFifty"],
   selectedMaturityIds: ["established"],
   setupTraits: { risky: true },
 };
@@ -41,7 +41,7 @@ for (const [name, path] of [
   ["Edit description", "community-context"],
   ["Edit place", "community-place"],
   ["Change kind, Mutual aid", "community-structure"],
-  ["Change size, 13 to 100 members", "community-size"],
+  ["Change size, 16 to 50 members", "community-size"],
   ["Add to Good to know|^Change Good to know", "setup-questions"],
 ] as const) {
   test(`${path} confirms and goes back to the card`, async ({ page }) => {
@@ -63,22 +63,22 @@ test("a confirmed size stays after a reload and the browser's Back", async ({
   page,
 }) => {
   await press(page, /^Change size/);
-  await page.getByRole("radio", { name: "More than 100" }).click();
+  await page.getByRole("radio", { name: "More than 500" }).click();
   await press(page, CONFIRM);
   await expect(
-    opener(page, "Change size, More than 100 members"),
+    opener(page, "Change size, More than 500 members"),
   ).toBeFocused();
   await page.reload();
   await expect(
-    opener(page, "Change size, More than 100 members"),
+    opener(page, "Change size, More than 500 members"),
   ).toBeVisible();
   await browserBack(page, /community-size/);
   await expect(page.getByRole("radio", { checked: true })).toHaveText(
-    "More than 100",
+    "More than 500",
   );
   await page.goto("/create/review");
   await expect(
-    opener(page, "Change size, More than 100 members"),
+    opener(page, "Change size, More than 500 members"),
   ).toBeVisible();
 });
 
@@ -88,28 +88,24 @@ for (const back of ["the footer's", "the browser's"]) {
       page,
     }) => {
       await press(page, /^Change size/);
-      await page.getByRole("radio", { name: "More than 100" }).click();
+      await page.getByRole("radio", { name: "More than 500" }).click();
       if (reloads) {
         await expect
           .poll(() =>
             page.evaluate(() => localStorage.getItem("create-flow-anonymous")),
           )
-          .toContain("oneHundredToOneHundredK");
+          .toContain("overFiveHundred");
         await page.reload({ waitUntil: "networkidle" });
         await expect(page.getByRole("radio", { checked: true })).toHaveText(
-          "More than 100",
+          "More than 500",
         );
       }
       if (back === "the footer's") await press(page, /^Back$/);
       else await browserBack(page, /\/create\/review$/);
       await expect(page).toHaveURL(/\/create\/review$/);
-      await expect(
-        opener(page, "Change size, 13 to 100 members"),
-      ).toBeFocused();
+      await expect(opener(page, "Change size, 16 to 50 members")).toBeFocused();
       await page.reload();
-      await expect(
-        opener(page, "Change size, 13 to 100 members"),
-      ).toBeVisible();
+      await expect(opener(page, "Change size, 16 to 50 members")).toBeVisible();
     });
   }
 }

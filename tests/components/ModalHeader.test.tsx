@@ -39,4 +39,14 @@ describe("ModalHeader", () => {
     expect(close).toHaveAccessibleName("Close");
     expect(action).toHaveAccessibleName("Edit name and summary");
   });
+
+  it("grows with a given button that wraps, 48 at the least", () => {
+    renderWithProviders(
+      <ModalHeader action={<button type="button">Edit</button>} />,
+    );
+    const action = screen.getByText("Edit").parentElement!;
+    expect(action).toHaveClass("min-w-0");
+    expect(action.parentElement).toHaveClass("min-h-12");
+    expect(action.parentElement).not.toHaveClass("h-12");
+  });
 });

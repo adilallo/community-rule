@@ -1,6 +1,7 @@
 {
   "_comment": "The card dialog of the four decks and final review (A4b 25489:80567, own card 22078:809970). `questions` stand in an empty row and over the open box.",
   "addToRule": "Add to Rule",
+  "added": "Added to your Rule",
   "deselect": "Deselect",
   "cancel": "Cancel",
   "save": "Save",
@@ -81,6 +82,7 @@
   },
   "removed": {
     "title": "{card} was removed from your Rule.",
+    "spoken": "Removed from your Rule",
     "undo": "Undo"
   },
   "questions": {

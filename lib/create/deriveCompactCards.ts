@@ -1,6 +1,11 @@
 import type { MethodFacetApiSectionId } from "./customRuleFacets";
-import { deckData, recommendDeck } from "./deckRecommend";
-import type { GroupAnswers, RecommendedCard } from "./deckTypes";
+import { deckData } from "./deckData";
+import { recommendDeck } from "./deckRecommend";
+import type {
+  DeckRecommendation,
+  GroupAnswers,
+  RecommendedCard,
+} from "./deckTypes";
 
 /**
  * One card per job, then the display rule for the top `limit` cards.
@@ -17,6 +22,7 @@ export function deriveCompactCards(
   orderedIds: string[];
   fallback: boolean;
   recommendedById: Map<string, RecommendedCard>;
+  against: DeckRecommendation["against"];
 } {
   const recommendation = recommendDeck(deckData(section), answers, { limit });
   const recommendedById = new Map(
@@ -35,6 +41,7 @@ export function deriveCompactCards(
       orderedIds,
       fallback: true,
       recommendedById,
+      against: recommendation.against,
     };
   }
   return {
@@ -47,5 +54,6 @@ export function deriveCompactCards(
     orderedIds,
     fallback: false,
     recommendedById,
+    against: recommendation.against,
   };
 }

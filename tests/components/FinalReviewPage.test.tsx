@@ -1358,7 +1358,7 @@ describe("FinalReviewScreen — chip detail modal", () => {
     render(<ReviewWithScopesTicked />);
     expect(
       await screen.findByText(
-        "No agreement yet for everyday decisions, emergencies, shared money or roles.",
+        "No agreement yet for emergencies, shared money or roles.",
       ),
     ).toBeInTheDocument();
   });

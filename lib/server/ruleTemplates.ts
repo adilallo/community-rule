@@ -8,7 +8,7 @@ import {
 } from "./methodRecommendations";
 import { templateMethodsFromBody } from "./templateMethods";
 import type { RequestedFacets } from "./validation/methodFacetsSchemas";
-import { flattenRequestedFacets } from "./validation/methodFacetsSchemas";
+import { storedFacetPairs } from "./validation/methodFacetsSchemas";
 
 const TEMPLATE_SELECT = {
   id: true,
@@ -90,7 +90,7 @@ export async function listRankedRuleTemplatesFromDb(
   if (!isDatabaseConfigured()) {
     return { templates: [], scores: {} };
   }
-  const requested = flattenRequestedFacets(facets);
+  const requested = storedFacetPairs(facets);
   if (requested.length === 0) {
     const templates = await listRuleTemplatesFromDb();
     return { templates, scores: {} };

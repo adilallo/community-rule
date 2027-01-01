@@ -1,10 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { TYPED_ORG_TYPE_MARKER } from "../../lib/create/deckTypes";
+import {
+  KINDS,
+  SIZE_BANDS,
+  TYPED_ORG_TYPE_MARKER,
+} from "../../lib/create/deckTypes";
 import {
   flattenRequestedFacets,
   methodFacetsSchema,
   parseRequestedFacetsFromSearchParams,
   resolveFacetMatch,
+  storedFacetPairs,
 } from "../../lib/server/validation/methodFacetsSchemas";
 
 describe("methodFacetsSchema", () => {
@@ -60,6 +65,25 @@ describe("parseRequestedFacetsFromSearchParams", () => {
     expect(out.orgType?.sort()).toEqual(["dao", "nonprofit"]);
   });
 
+  it("takes every size and kind a community can pick", () => {
+    const params = new URLSearchParams();
+    for (const size of SIZE_BANDS) params.append("facet.size", size);
+    for (const kind of KINDS) params.append("facet.orgType", kind);
+    const out = parseRequestedFacetsFromSearchParams(params);
+    expect(out.size).toEqual([...SIZE_BANDS]);
+    expect(out.orgType).toEqual([...KINDS]);
+  });
+
+  it("reads 6 to 12 members as 6 to 15 and drops the two wide sizes", () => {
+    const params = new URLSearchParams();
+    params.append("facet.size", "sixToTwelve");
+    params.append("facet.size", "thirteenToOneHundred");
+    params.append("facet.size", "oneHundredToOneHundredK");
+    expect(parseRequestedFacetsFromSearchParams(params)).toEqual({
+      size: ["sixToFifteen"],
+    });
+  });
+
   it("silently drops unknown groups and values", () => {
     const params = new URLSearchParams();
     params.append("facet.size", "tiny");
@@ -99,5 +123,34 @@ describe("flattenRequestedFacets", () => {
         orgType: [TYPED_ORG_TYPE_MARKER, "workersCoop"],
       }),
     ).toEqual([{ group: "orgType", value: "workersCoop" }]);
+  });
+});
+
+describe("storedFacetPairs", () => {
+  it("asks for the wider size the template marks were made for", () => {
+    const stored = SIZE_BANDS.map((size) =>
+      storedFacetPairs({ size: [size] }).map(({ value }) => value),
+    );
+    expect(stored).toEqual([
+      ["oneMember"],
+      ["twoToFive"],
+      ["sixToTwelve"],
+      ["thirteenToOneHundred"],
+      ["thirteenToOneHundred"],
+      ["oneHundredToOneHundredK"],
+      ["oneHundredToOneHundredK"],
+    ]);
+  });
+
+  it("counts a wide size once and leaves out kinds without marks", () => {
+    expect(
+      storedFacetPairs({
+        size: ["sixteenToFifty", "fiftyOneToOneHundred"],
+        orgType: ["creditUnion", "workersCoop"],
+      }),
+    ).toEqual([
+      { group: "size", value: "thirteenToOneHundred" },
+      { group: "orgType", value: "workersCoop" },
+    ]);
   });
 });

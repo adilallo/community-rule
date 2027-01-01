@@ -141,7 +141,7 @@ export interface CreateFlowState {
    * Picked once and kept on the draft so reload does not change it.
    */
   previewSurfaceColor?: string;
-  /** The size band from `community-size`. One id; 100 is `thirteenToOneHundred`. */
+  /** The size band from `community-size`. One id; 50 is `sixteenToFifty`. */
   selectedCommunitySizeIds?: string[];
   /** Selected chip ids from `community-structure` (organization types). */
   selectedOrganizationTypeIds?: string[];
