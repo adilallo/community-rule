@@ -25,6 +25,7 @@ import { EmailChangeDialog } from "./EmailChangeDialog";
 import {
   PROFILE_CONTENT_FADE_CLASS,
   ProfileHeadingShapes,
+  ProfileNoRulesShapes,
   ProfileOptionShapes,
   ProfileRuleShapes,
   ProfileSectionHeadingShape,
@@ -68,6 +69,8 @@ export type ProfilePageViewProps = {
    * it before the session is known, then only for the lists.
    */
   waitingFor?: "session" | "lists" | null;
+  /** How many cards the shapes stand for, 0 for none. One while nobody knows. */
+  expectedCards?: number;
   greeting: ProfileGreeting;
   /** A person who deleted their last Rule is not asked to write a first one. */
   hadRule: boolean;
@@ -218,6 +221,7 @@ export function ProfilePageSignedOutView({
  */
 export function ProfilePageView({
   waitingFor = null,
+  expectedCards = 1,
   greeting,
   hadRule,
   hasKit,
@@ -292,6 +296,7 @@ export function ProfilePageView({
     draft !== null &&
     !showDraftCard &&
     !rulesError;
+  const expectsNoRules = waitingFor !== null && expectedCards === 0;
   const justFinished = greeting === "finished" && ownedRules.length > 0;
   const welcomeBody =
     justFinished && !ownedRules.some((rule) => rule.hasInvitedPeople)
@@ -334,18 +339,19 @@ export function ProfilePageView({
 
   const profileOptionsItems = useMemo((): ListItem[] => {
     // The No Rules card already offers both.
-    const startItems: ListItem[] = showEmptyYourRules
-      ? []
-      : [
-          {
-            id: "create-template",
-            title: t("optionCreateTemplate"),
-            description: "",
-            href: "/templates",
-            leadingIcon: "content_copy",
-            showDescription: false,
-          },
-        ];
+    const startItems: ListItem[] =
+      showEmptyYourRules || expectsNoRules
+        ? []
+        : [
+            {
+              id: "create-template",
+              title: t("optionCreateTemplate"),
+              description: "",
+              href: "/templates",
+              leadingIcon: "content_copy",
+              showDescription: false,
+            },
+          ];
     return [
       ...startItems,
       {
@@ -380,6 +386,7 @@ export function ProfilePageView({
     onOpenEmailChange,
     onOpenDeleteAccount,
     showEmptyYourRules,
+    expectsNoRules,
   ]);
 
   return (
@@ -395,7 +402,7 @@ export function ProfilePageView({
                 <p role="status" className="sr-only">
                   {t("loadingStatus")}
                 </p>
-                <ProfileHeadingShapes />
+                <ProfileHeadingShapes isForNoRules={expectsNoRules} />
               </>
             ) : (
               <div
@@ -431,8 +438,10 @@ export function ProfilePageView({
                     {t("yourRulesHeading")}
                   </h2>
                 )}
-                {waitingFor ? (
-                  <ProfileRuleShapes />
+                {expectsNoRules ? (
+                  <ProfileNoRulesShapes />
+                ) : waitingFor ? (
+                  <ProfileRuleShapes count={expectedCards} />
                 ) : showEmptyYourRules ? (
                   <NoRules
                     title={t(
@@ -583,7 +592,7 @@ export function ProfilePageView({
               {waitingFor === "session" ? (
                 <>
                   <ProfileSectionHeadingShape />
-                  <ProfileOptionShapes />
+                  <ProfileOptionShapes isForNoRules={expectsNoRules} />
                 </>
               ) : (
                 <>

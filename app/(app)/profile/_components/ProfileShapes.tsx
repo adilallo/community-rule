@@ -16,7 +16,33 @@ export const PROFILE_CONTENT_FADE_CLASS = "motion-fade";
  * the words arrive.
  */
 
-export function ProfileHeadingShapes() {
+type ShapesProps = {
+  /** For an account with no Rule and no draft, whose page has other parts. */
+  isForNoRules?: boolean;
+};
+
+export function ProfileHeadingShapes({ isForNoRules = false }: ShapesProps) {
+  if (isForNoRules) {
+    // The title alone. On a phone it takes two lines.
+    return (
+      <div
+        aria-hidden="true"
+        data-testid="profile-shapes"
+        className={WAIT_CLASS}
+      >
+        <div
+          className={`flex h-[var(--text-medium-heading--line-height)] items-center md:h-[var(--text-x-large-heading--line-height)] ${BREATH_CLASS}`}
+        >
+          <div className={`h-6 w-[280px] md:h-8 md:w-[480px] ${BAR_CLASS}`} />
+        </div>
+        <div
+          className={`flex h-[var(--text-medium-heading--line-height)] items-center md:hidden ${BREATH_CLASS}`}
+        >
+          <div className={`h-6 w-[160px] ${BAR_CLASS}`} />
+        </div>
+      </div>
+    );
+  }
   return (
     <div
       aria-hidden="true"
@@ -49,7 +75,20 @@ export function ProfileSectionHeadingShape() {
   );
 }
 
-export function ProfileRuleShapes() {
+/** With this many, what comes after them is below the edge of a window 1440 tall. */
+const MOST_RULE_SHAPES = 4;
+
+export function ProfileRuleShapes({ count }: { count: number }) {
+  return (
+    <div className="flex flex-col gap-4 md:gap-6">
+      {Array.from({ length: Math.min(count, MOST_RULE_SHAPES) }, (_, index) => (
+        <ProfileRuleShape key={index} />
+      ))}
+    </div>
+  );
+}
+
+function ProfileRuleShape() {
   return (
     <div
       aria-hidden="true"
@@ -78,16 +117,57 @@ export function ProfileRuleShapes() {
   );
 }
 
+/** Each line with the widths at which the No Rules card's text has it. */
+const NO_RULES_TEXT_LINES = [
+  "flex w-full",
+  "flex w-1/2 md:w-full",
+  "flex w-full md:hidden lg:flex lg:w-1/2 lg2:hidden",
+  "flex w-1/2 md:hidden",
+];
+
+export function ProfileNoRulesShapes() {
+  return (
+    <div
+      aria-hidden="true"
+      data-testid="profile-shapes"
+      className={`w-full rounded-[var(--radius-300)] border border-dashed border-[var(--color-border-default-secondary)] p-8 ${WAIT_CLASS}`}
+    >
+      <div className={`flex flex-col gap-4 ${BREATH_CLASS}`}>
+        <div className="flex h-[var(--text-x-small-heading--line-height)] items-center">
+          <div className={`h-4 w-[120px] ${BAR_CLASS}`} />
+        </div>
+        <div className="measure-medium w-full">
+          {NO_RULES_TEXT_LINES.map((line) => (
+            <div
+              key={line}
+              className={`h-[var(--text-medium-paragraph--line-height)] items-center ${line}`}
+            >
+              <div className={`h-3 w-full ${BAR_CLASS}`} />
+            </div>
+          ))}
+        </div>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-3 pt-2">
+          <div className={`h-11 w-[118px] ${BAR_CLASS}`} />
+          <div className={`h-3 w-[120px] ${BAR_CLASS}`} />
+          <div className="flex h-5 items-center">
+            <div className={`h-3 w-[70px] ${BAR_CLASS}`} />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 const OPTION_WIDTHS = [170, 210, 200, 124];
 
-export function ProfileOptionShapes() {
+export function ProfileOptionShapes({ isForNoRules = false }: ShapesProps) {
   return (
     <div
       aria-hidden="true"
       data-testid="profile-shapes"
       className={`border-t border-[var(--color-border-default-secondary)] ${WAIT_CLASS}`}
     >
-      {OPTION_WIDTHS.map((width) => (
+      {OPTION_WIDTHS.slice(isForNoRules ? 1 : 0).map((width) => (
         <div
           key={width}
           className="flex min-h-[65px] items-center gap-[var(--space-300)] border-b border-[var(--color-border-default-secondary)]"
