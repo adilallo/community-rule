@@ -200,7 +200,7 @@ test.describe("a Rule on a page anyone can open", () => {
   );
   test.afterAll(() => prisma.$disconnect());
 
-  async function withRules(use: (paths: string[]) => Promise<void>) {
+  async function withRules(check: (_paths: string[]) => Promise<void>) {
     // The form of a share link's name. Any other form is not found.
     const mark = randomUUID().slice(4, 13);
     const { id: userId } = await prisma.user.create({
@@ -220,7 +220,7 @@ test.describe("a Rule on a page anyone can open", () => {
     await add("shared_by_link");
     const { id } = await add("public_and_featured");
     try {
-      await use([`/r/${mark}`, `/rules/${id}`]);
+      await check([`/r/${mark}`, `/rules/${id}`]);
     } finally {
       await prisma.publishedRule.delete({ where: { id } });
     }
