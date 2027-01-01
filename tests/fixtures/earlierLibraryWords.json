@@ -144,5 +144,46 @@
         "codeOfConduct": "Our records never hold addresses, phone numbers, the roster or anyone’s private situation, which stay with the few members who need them. Members fix what is wrong in the records rather than working around it, and do not copy records into chats or personal accounts. Any member can ask the steward to correct or add something, and disputes about what was decided go to the next meeting. If the steward falls behind two months running, the members name another. A copy stored with a company is never our only copy."
       }
     }
+  },
+  "beforeLargeGroups": {
+    "decisionApproaches": {
+      "when-to-ask-the-group": {
+        "objectionsDeadlocks": "When you are unsure, or two parts of this Rule could apply, follow the stricter one. A member who thinks a decision went too fast says so where every member will see it. The decision then moves up to the next step. If a concern about a posted plan is still open after a week, the whole group decides.\n\nAny member can spend up to $50. Up to $500 needs one other member’s written agreement. The whole group decides anything over $500.\n\nWhen there is no time to ask, any member acts to keep people safe and tells every member within 24 hours."
+      },
+      "annual-budget": {
+        "stepByStepInstructions": "Each year two members draft a budget showing expected income, a short list of spending lines, who holds each line and a reserve for hard times. The draft goes where every member will see it at least two weeks before the whole group decides on it. Each line holder spends within their line without asking again and keeps receipts. Spending more than $50 outside the budget needs one other member’s written agreement, and the whole group decides anything over $500. Every three months the line holders post what was spent against each line where every member will see it."
+      },
+      "emergency-decisions": {
+        "stepByStepInstructions": "An emergency is a risk to someone’s safety, an injury, a fire, damage to property, a legal threat, losing a space or a deadline we would otherwise miss. A legal threat or legal deadline goes first to the two members we name for legal matters, who can act before the group votes. They do only what is needed to meet the deadline or prevent harm. When waiting for a vote would let harm happen, any member does only what it takes to prevent it. If the danger is immediate, they get help from outside the group. If there is time for a vote, any active member can call an emergency vote where every member will see it. It stays open 24 hours and passes if at least three quarters of the active members who vote say yes. At least a quarter of active members must vote. If we have two or more, at least two must vote. Spending over $500 needs that vote. When safety cannot wait, two members can agree to it instead. Whoever acts tells every member within 24 hours."
+      },
+      "one-person-decides": {
+        "stepByStepInstructions": "We name the person who decides. They make the group’s decisions and keep a decision log in our records that every member can read, including every use of shared money. Before a decision that is hard to undo, they ask the people it affects for advice. This arrangement ends when the group has three active members, or three months after a second member joins, whichever comes first. Before it ends, a majority of active members chooses our method for big decisions, and the founder steps out of key roles for a season and speaks last in meetings. Once a second member joins, any other change to this Rule needs every active member to agree."
+      },
+      "consensus-seeking-with-delegates": {
+        "corePrinciple": "We are a network of groups, and each group keeps control of its own work. Decisions that affect the whole network are made by delegates who carry their group’s views and report back. A delegate is not a boss. They speak for their group within a mandate. This lets a large network decide without everyone in one room. It takes time, since delegates go back and forth. If delegates stop checking with the groups they speak for, those groups lose their say."
+      }
+    },
+    "communication": {
+      "how-we-run-meetings": {
+        "logisticsAdmin": "The whole group meets at least monthly, and a tenth of active members can call an extra meeting. Each meeting has a facilitator, a note taker and a timekeeper, rotating every three months. The agenda goes where every member will see it three days ahead, and each item is a proposal or a report, never just a topic. For each proposal we take clarifying questions, then reactions, then concerns and what would resolve them, then decide by the method our Rule names. People who have spoken less speak first. The note taker writes decisions, not debate, into our records within two days. We end on time, and unfinished items go to a thread with a deadline or the next meeting."
+      }
+    },
+    "conflictManagement": {
+      "legal-action": {
+        "processProtocol": "We name two members and a backup to handle legal matters for one year. If one of them is involved in a matter, the backup takes their place for it. Anyone handed legal papers for us notes when they got them and from whom, and sends the two members a copy that day. Nobody else replies, signs, promises or hands over anything for us. The two members check the papers are real, tell any insurer in writing at once and find a lawyer. If a legal deadline will pass before the group can decide, they do only what is needed to avoid missing it and can spend up to $500. That step ends after 14 days unless the group confirms it, but we never withdraw anything if doing so would lose the case. Within a week they tell members what arrived, leaving out names and our lawyer’s advice. The whole group, without any member on the other side, decides whether to sue, answer, settle or appeal. It decides after a lawyer gives advice in a meeting or call.",
+        "supportText": "The whole group decides whether to take legal action in our name, and anyone who gets legal papers passes them to two named members the same day."
+      },
+      "precautionary-suspension": {
+        "restorationFallbacks": "The paused person keeps any vote they have. If we pay people or give aid, they keep their pay and aid. They can give their side to two people who are not involved, and those two review the pause within a week. The pause ends on its date or when the case closes. The people handling the case can extend it once, by up to 30 days or until a removal vote ends. If the concern turns out to be unfounded, we say so to everyone who was told about the pause. A pause never keeps anyone out of their own home. Whoever raised the concern keeps their place. If only one member is uninvolved, that member and a trusted outsider can pause someone, and anyone who feels unsafe can step back at no cost."
+      }
+    },
+    "membership": {
+      "owners-and-staff": {
+        "eligibility": "Our business has owners and staff. The owners, named in our records, have the final say on what this Rule leaves to them, such as hiring, pay, the budget and ending someone’s work. Staff are everyone else who works here. They are members with every right except the ones this part of our Rule keeps for owners. This gives owners power, so we also limit that power in writing. In a worker co-op, worker-owners are the owners and candidates for ownership are staff."
+      },
+      "orientation": {
+        "joiningProcess": "Two members run orientation once a month, or whenever three newcomers are waiting, for about an hour and a half. They read this Rule aloud and pause after each part for questions. For each rule they give the reason, what we tried before and what it cost, and they leave the gossip out. They show where our records live and how to reach the members who hold each role. Newcomers who cannot come get the same walkthrough one on one or on a call. When a newcomer asks a question this Rule cannot answer, the members running orientation bring it to the next meeting."
+      }
+    }
   }
 }
