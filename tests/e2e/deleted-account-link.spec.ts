@@ -92,3 +92,27 @@ test("a login link asked for before the account was deleted opens the expired pa
   expect(await prisma.user.count({ where: { email } })).toBe(0);
   expect(await prisma.magicLinkToken.count({ where: { email } })).toBe(0);
 });
+
+test("the login form asks for another address when one is refused, then logs in", async ({
+  page,
+}) => {
+  const mark = randomUUID();
+  await page.setExtraHTTPHeaders({ "x-forwarded-for": `e2e-${mark}` });
+  await page.goto("/login", { waitUntil: "networkidle" });
+  const box = page.getByRole("textbox", { name: login.emailLabel });
+  await box.fill(`ana.${mark}@exam_ple.org`);
+  await button(page, login.sendMagicLink).click();
+  await expect(page.getByText(login.errors.emailInvalid)).toBeVisible();
+  // Safari gives a clicked button no focus, so there the field takes it.
+  await expect
+    .poll(() => page.evaluate(() => document.activeElement?.tagName))
+    .not.toBe("BODY");
+
+  const email = `ana.${mark}@example.org`;
+  await box.fill(email);
+  await button(page, login.sendMagicLink).click();
+  await expect(page.getByText(login.successTitle)).toBeVisible();
+  await confirmLink(page, await readLinkFor(email));
+  await page.waitForURL("**/profile");
+  expect(await prisma.user.count({ where: { email } })).toBe(1);
+});

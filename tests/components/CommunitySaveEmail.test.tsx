@@ -141,6 +141,32 @@ describe("community-save email", () => {
     );
   });
 
+  it("asks for another address when the server refuses this one", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) =>
+        String(input).includes("magic-link")
+          ? Response.json(
+              {
+                error: { code: "validation_error", message: "No" },
+                details: { field: "email" },
+              },
+              { status: 400 },
+            )
+          : Response.json({ user: null }),
+      ),
+    );
+    renderSaveStep();
+    const field = await screen.findByRole("textbox", { name: "Email address" });
+    fireEvent.change(field, { target: { value: "a.@example.org" } });
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Send the link" }),
+    );
+    expect(
+      await screen.findByText("Enter an email address like name@example.org."),
+    ).toBeInTheDocument();
+  });
+
   it("keeps the hint under the error of a failed send", async () => {
     vi.stubGlobal(
       "fetch",

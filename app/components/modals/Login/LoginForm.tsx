@@ -276,6 +276,8 @@ export default function LoginForm({
               t,
             ),
           );
+        } else if (result.isRefusedAddress) {
+          setEmailError(t("errors.emailInvalid"));
         } else {
           setFormError(
             result.status === undefined
