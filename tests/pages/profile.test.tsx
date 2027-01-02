@@ -268,6 +268,31 @@ describe("ProfilePageView", () => {
     expect(screen.queryByText(copy.loadingStatus)).not.toBeInTheDocument();
   });
 
+  test.each([
+    { hasKit: true, hadRule: false, lines: 4, actions: 3 },
+    { hasKit: true, hadRule: true, lines: 4, actions: 3 },
+    { hasKit: false, hadRule: false, lines: 3, actions: 2 },
+    { hasKit: false, hadRule: true, lines: 3, actions: 2 },
+  ])(
+    "the shapes of the No Rules card have its lines and links: %o",
+    ({ lines, actions, ...account }) => {
+      render(
+        <ProfilePageView
+          {...viewProps({
+            ...account,
+            waitingFor: "lists",
+            expectedCards: { own: 0, hasDraft: false, belongTo: 0 },
+          })}
+        />,
+      );
+      const card = screen.getAllByTestId("profile-shapes")[1];
+      expect(card.querySelector(".measure-medium")?.children).toHaveLength(
+        lines,
+      );
+      expect(card.querySelector(".flex-wrap")?.children).toHaveLength(actions);
+    },
+  );
+
   test("the No Rules card does not name the kit while that page is off", () => {
     const { rerender } = render(
       <ProfilePageView {...viewProps({ hasKit: false })} />,

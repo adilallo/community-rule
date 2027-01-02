@@ -499,7 +499,7 @@ export function ProfilePageView({
                   </h2>
                 )}
                 {expectsNoRules ? (
-                  <ProfileNoRulesShapes />
+                  <ProfileNoRulesShapes hasKit={hasKit} hadRule={hadRule} />
                 ) : waitingFor ? (
                   <ProfileRuleShapes
                     count={expectedCards.own}

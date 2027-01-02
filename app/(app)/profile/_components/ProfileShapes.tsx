@@ -169,7 +169,35 @@ const NO_RULES_TEXT_LINES = [
   "flex w-1/2 md:hidden",
 ];
 
-export function ProfileNoRulesShapes() {
+/**
+ * The same without the kit, by the width of the text itself: these are the
+ * widths at which `emptyCardBodyWithoutKit` and `emptyCardBodyReturnWithoutKit`
+ * take one line less, so they change with the words.
+ */
+const NO_KIT_TEXT_LINES = {
+  first: [
+    "flex w-full",
+    "flex w-full @min-[268px]:w-1/2 @min-[531px]:hidden",
+    "flex w-1/2 @min-[268px]:hidden",
+  ],
+  return: [
+    "flex w-full",
+    "flex w-full @min-[229px]:w-1/2 @min-[454px]:hidden",
+    "flex w-1/2 @min-[229px]:hidden",
+  ],
+};
+
+type NoRulesShapesProps = {
+  /** Without the kit page the card says less and has no link to it. */
+  hasKit: boolean;
+  /** A person who deleted their last Rule reads a shorter text. */
+  hadRule: boolean;
+};
+
+export function ProfileNoRulesShapes({ hasKit, hadRule }: NoRulesShapesProps) {
+  const textLines = hasKit
+    ? NO_RULES_TEXT_LINES
+    : NO_KIT_TEXT_LINES[hadRule ? "return" : "first"];
   return (
     <div
       aria-hidden="true"
@@ -180,8 +208,8 @@ export function ProfileNoRulesShapes() {
         <div className="flex h-[var(--text-x-small-heading--line-height)] items-center">
           <div className={`h-4 w-[120px] ${BAR_CLASS}`} />
         </div>
-        <div className="measure-medium w-full">
-          {NO_RULES_TEXT_LINES.map((line) => (
+        <div className="@container measure-medium w-full">
+          {textLines.map((line) => (
             <div
               key={line}
               className={`h-[var(--text-medium-paragraph--line-height)] items-center ${line}`}
@@ -192,10 +220,14 @@ export function ProfileNoRulesShapes() {
         </div>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-3 pt-2">
           <div className={`h-11 w-[118px] ${BAR_CLASS}`} />
-          <div className={`h-3 w-[120px] ${BAR_CLASS}`} />
           <div className="flex h-5 items-center">
-            <div className={`h-3 w-[70px] ${BAR_CLASS}`} />
+            <div className={`h-3 w-[120px] ${BAR_CLASS}`} />
           </div>
+          {hasKit ? (
+            <div className="flex h-5 items-center">
+              <div className={`h-3 w-[70px] ${BAR_CLASS}`} />
+            </div>
+          ) : null}
         </div>
       </div>
     </div>
