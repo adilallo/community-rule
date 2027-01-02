@@ -23,18 +23,19 @@ const STEADY_STYLES = `
 
 // The seed script picks a picture to replace by these test titles.
 test.describe("Visual Regression Tests", () => {
-  let refusedImages: string[];
+  let refusedFiles: string[];
 
   test.beforeEach(async ({ page }) => {
-    refusedImages = [];
+    refusedFiles = [];
     // Some components put something else in the place of a broken image, and
-    // a CSS background is no image in the page. Both show here only.
+    // a CSS background is no image in the page. Both show here only. Not
+    // every browser marks a missing font as failed, so fonts count here too.
     page.on("response", (response) => {
       if (
-        response.request().resourceType() === "image" &&
+        ["image", "font"].includes(response.request().resourceType()) &&
         response.status() >= 400
       ) {
-        refusedImages.push(`${response.status()} ${response.url()}`);
+        refusedFiles.push(`${response.status()} ${response.url()}`);
       }
     });
     await page.emulateMedia({ reducedMotion: "reduce" });
@@ -86,7 +87,6 @@ test.describe("Visual Regression Tests", () => {
     await expect
       .poll(() => brokenImages(page), { message: "images that do not show" })
       .toEqual([]);
-    expect(refusedImages, "images the server refused").toEqual([]);
 
     const fonts = await page.evaluate(async () => {
       await document.fonts.ready;
@@ -99,6 +99,7 @@ test.describe("Visual Regression Tests", () => {
     expect(
       fonts.filter(({ status }) => status === "loaded").length,
     ).toBeGreaterThan(0);
+    expect(refusedFiles, "images and fonts the server refused").toEqual([]);
 
     await page.evaluate(() =>
       window.scrollTo({ left: 0, top: 0, behavior: "instant" }),
