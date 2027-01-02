@@ -1,6 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { useRouter } from "next/navigation";
 import { useAuthModal } from "../../contexts/AuthModalContext";
 import { useEnabledPages } from "../../contexts/EnabledPagesContext";
@@ -101,6 +107,7 @@ import {
 } from "../../../lib/create/copiedRuleIds";
 import {
   clearLastProfileVisit,
+  hadRuleAtLastVisit,
   profileGreeting,
   readLastProfileVisit,
   writeLastProfileVisit,
@@ -109,6 +116,8 @@ import {
 
 /** Stands for the draft in the Delete account list, where Rules go by their id. */
 const DRAFT_ROW_ID = "draft";
+
+const subscribeToNothing = () => () => {};
 
 /** A card's own link, or the heading when the card is not on the page. */
 function focusOnProfile(id: string): void {
@@ -163,6 +172,12 @@ export default function ProfilePageClient({
   const loadGeneration = useRef(0);
   const [greeting, setGreeting] = useState<ProfileGreeting>("return");
   const [hadRule, setHadRule] = useState(false);
+  // The server does not know it, and the first render has to match it.
+  const hadRuleHere = useSyncExternalStore(
+    subscribeToNothing,
+    hadRuleAtLastVisit,
+    () => false,
+  );
   /** One greeting per visit: reloading the lists does not change the heading. */
   const greetedUserIdRef = useRef<string | null>(null);
   const [pendingGuestRules, setPendingGuestRules] = useState<
@@ -1020,7 +1035,7 @@ export default function ProfilePageClient({
           />
         }
         greeting={greeting}
-        hadRule={hadRule}
+        hadRule={hadRule || hadRuleHere}
         hasKit={hasKit}
         rules={rules}
         rulesLoaded={rulesLoaded}

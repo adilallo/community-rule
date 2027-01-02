@@ -461,7 +461,7 @@ export function ProfilePageView({
                 </p>
                 <ProfileHeadingShapes
                   hasText={!expectsNoRules}
-                  isLongTitle={expectedCards.belongTo === 0}
+                  isLongTitle={expectedCards.belongTo === 0 && !hadRule}
                 />
               </>
             ) : (

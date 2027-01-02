@@ -1,10 +1,12 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  hadRuleAtLastVisit,
   profileGreeting,
   readLastProfileVisit,
   writeLastProfileVisit,
 } from "../../app/(app)/profile/utils/profileGreeting";
 import type { MyPublishedRule } from "../../lib/create/api";
+import { rememberLastAccount } from "../../lib/create/draftAccount";
 
 const HOUR = 60 * 60 * 1000;
 const NOW = Date.parse("2026-12-23T12:00:00.000Z");
@@ -75,6 +77,17 @@ describe("last Profile visit", () => {
     writeLastProfileVisit("u1", visit);
     expect(readLastProfileVisit("u1")).toEqual(visit);
     expect(readLastProfileVisit("u2")).toBeNull();
+  });
+
+  it("tells of an earlier Rule only for the account last seen here", () => {
+    writeLastProfileVisit("u1", { at: NOW, hadRule: true });
+    expect(hadRuleAtLastVisit()).toBe(false);
+    rememberLastAccount({ id: "u1", email: "ana@example.org" });
+    expect(hadRuleAtLastVisit()).toBe(true);
+    writeLastProfileVisit("u1", { at: NOW, hadRule: false });
+    expect(hadRuleAtLastVisit()).toBe(false);
+    writeLastProfileVisit("u2", { at: NOW, hadRule: true });
+    expect(hadRuleAtLastVisit()).toBe(false);
   });
 
   it("reads a visit stored before Rules were remembered", () => {

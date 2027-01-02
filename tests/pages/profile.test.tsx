@@ -293,6 +293,18 @@ describe("ProfilePageView", () => {
     },
   );
 
+  test("the shapes of the title have one row for a person who deleted their last Rule", () => {
+    const waiting = {
+      waitingFor: "lists",
+      expectedCards: { own: 0, hasDraft: false, belongTo: 0 },
+    } as const;
+    const { rerender } = render(<ProfilePageView {...viewProps(waiting)} />);
+    const title = () => screen.getAllByTestId("profile-shapes")[0];
+    expect(title().children).toHaveLength(2);
+    rerender(<ProfilePageView {...viewProps({ ...waiting, hadRule: true })} />);
+    expect(title().children).toHaveLength(1);
+  });
+
   test("the No Rules card does not name the kit while that page is off", () => {
     const { rerender } = render(
       <ProfilePageView {...viewProps({ hasKit: false })} />,
