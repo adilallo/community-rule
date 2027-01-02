@@ -809,7 +809,11 @@ describe("LoginForm", () => {
     const answerSave = (status: number, body: object) =>
       vi.stubGlobal(
         "fetch",
-        vi.fn(async () => new Response(JSON.stringify(body), { status })),
+        vi.fn(async (input: string) =>
+          input === "/api/auth/guest-claims"
+            ? Response.json({ rules: [] })
+            : new Response(JSON.stringify(body), { status }),
+        ),
       );
 
     beforeEach(() => {
@@ -867,11 +871,13 @@ describe("LoginForm", () => {
       );
       vi.stubGlobal(
         "fetch",
-        vi.fn(async (input: string) =>
-          input === "/api/rules/rule-1"
+        vi.fn(async (input: string) => {
+          if (input === "/api/auth/guest-claims")
+            return Response.json({ rules: [] });
+          return input === "/api/rules/rule-1"
             ? Response.json({ error: { code: "not_found" } }, { status: rule })
-            : Response.json({}, { status: 500 }),
-        ),
+            : Response.json({}, { status: 500 });
+        }),
       );
       const user = userEvent.setup();
       renderLoginForm({ wrongAccount: WRONG_ACCOUNT });
