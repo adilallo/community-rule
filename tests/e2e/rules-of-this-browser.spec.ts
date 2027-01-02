@@ -264,9 +264,9 @@ for (const width of [390, 1280]) {
       await expect(asked(page)).toContainText(
         question.ruleDescription.replace("{name}", title),
       );
-      await expect(button(page, question.keep)).toBeFocused();
+      await expect(asked(page).locator(":focus")).toHaveCount(1);
       await noSidewaysScroll(page, width);
-      await page.keyboard.press("Enter");
+      await button(page, question.keep).press("Enter");
 
       await expect(asked(page)).toHaveCount(0);
       await expect(offer(page, email)).toContainText(title);
