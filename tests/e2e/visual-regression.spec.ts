@@ -90,10 +90,10 @@ test.describe("Visual Regression Tests", () => {
 
     const fonts = await page.evaluate(async () => {
       await document.fonts.ready;
-      return [...document.fonts].map(({ family, status }) => ({
-        family,
-        status,
-      }));
+      // A "… Fallback" face only names a font of the system, which may lack it.
+      return [...document.fonts]
+        .filter(({ family }) => !/ Fallback"?$/.test(family))
+        .map(({ family, status }) => ({ family, status }));
     });
     expect(fonts.filter(({ status }) => status === "error")).toEqual([]);
     expect(

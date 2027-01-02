@@ -157,7 +157,8 @@ state=$(local_docker inspect --format "$inspect" "$runner")
 [[ $state == "$runner container:$db 0 0" ]] || exit 1
 
 git ls-files -z -- app content data lib messages prisma public scripts stories .storybook tests \
-  next.config.mjs package.json package-lock.json playwright.config.ts \
+  instrumentation.ts next.config.mjs package.json package-lock.json \
+  performance-budgets.json playwright.config.ts \
   postcss.config.mjs tsconfig.json \
   ':(exclude,glob)**/.env*' ':(exclude,glob)**/.npmrc' ':(exclude,glob)**/*.pem' \
   ':(exclude,glob)**/node_modules/**' ':(exclude,glob)**/.next/**' |
