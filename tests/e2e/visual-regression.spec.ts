@@ -144,7 +144,7 @@ test.describe("Visual Regression Tests", () => {
     await expect(
       page.getByRole("heading", {
         level: 1,
-        name: learn.pageHeader.title,
+        name: learn.pageHeader.title.join(" "),
         exact: true,
       }),
     ).toBeVisible();
