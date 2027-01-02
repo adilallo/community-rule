@@ -1,3 +1,4 @@
+import { Profiler } from "react";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import userEvent from "@testing-library/user-event";
 import { within } from "@testing-library/react";
@@ -10,6 +11,12 @@ import {
   ProfilePageView,
   type ProfilePageViewProps,
 } from "../../app/(app)/profile/_components/ProfilePage.view";
+import ProfilePageClient from "../../app/(app)/profile/ProfilePageClient";
+import { writeLastProfileVisit } from "../../app/(app)/profile/utils/profileGreeting";
+import {
+  rememberLastAccount,
+  resetDraftAccount,
+} from "../../lib/create/draftAccount";
 import messages from "../../messages/en/index";
 
 const copy = messages.pages.profile;
@@ -795,5 +802,81 @@ describe("ProfilePageView", () => {
     expect(
       screen.getByRole("heading", { level: 1, name: copy.welcomeTitleReturn }),
     ).toBeInTheDocument();
+  });
+});
+
+describe("What the browser remembers of an earlier Rule", () => {
+  const ana = { id: "u1", email: "ana@example.org" };
+  const ben = { id: "u2", email: "ben@example.org" };
+  const answers: Record<string, unknown> = {
+    "/api/rules/me": { rules: [] },
+    "/api/drafts/me": { draft: null },
+  };
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+    localStorage.clear();
+    resetDraftAccount();
+  });
+
+  /** Each different page the person gets to see, in order. */
+  function openProfile(user: typeof ana) {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: string) =>
+        Response.json(
+          input === "/api/auth/session" ? { user } : (answers[input] ?? {}),
+        ),
+      ),
+    );
+    const seen: string[] = [];
+    render(
+      <Profiler
+        id="profile"
+        onRender={() => {
+          const shapes = screen.queryAllByTestId("profile-shapes");
+          const page = shapes.length
+            ? `title shapes: ${shapes[0].children.length}`
+            : screen
+                .getAllByRole("heading")
+                .slice(0, 3)
+                .map((heading) => heading.textContent)
+                .join(", ");
+          if (seen.at(-1) !== page) seen.push(page);
+        }}
+      >
+        <ProfilePageClient
+          cardCount={{ own: 0, hasDraft: false, belongTo: 0 }}
+        />
+      </Profiler>,
+    );
+    return seen;
+  }
+
+  test("sets the shapes, and the words replace them in one step", async () => {
+    rememberLastAccount(ana);
+    writeLastProfileVisit(ana.id, { at: 1, hadRule: true });
+    const seen = openProfile(ana);
+    await screen.findByText(copy.emptyCardTitleReturn);
+    expect(seen).toEqual([
+      "title shapes: 1",
+      `${copy.welcomeTitleReturn}, ${copy.yourRulesHeading}, ${copy.emptyCardTitleReturn}`,
+    ]);
+  });
+
+  test("does not choose the words", async () => {
+    rememberLastAccount(ana);
+    writeLastProfileVisit(ana.id, { at: 1, hadRule: true });
+    // The browser keeps what it has, whatever the answer is.
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("full", "QuotaExceededError");
+    });
+    const seen = openProfile(ben);
+    await screen.findByText(copy.emptyCardTitle);
+    expect(seen).toEqual([
+      "title shapes: 1",
+      `${copy.welcomeTitleNoRules}, ${copy.yourRulesHeading}, ${copy.emptyCardTitle}`,
+    ]);
   });
 });

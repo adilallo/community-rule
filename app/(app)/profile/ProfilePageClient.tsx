@@ -1013,14 +1013,17 @@ export default function ProfilePageClient({
   // A later load keeps what is already on the page.
   const waitingForLists =
     listStatus === "loading" && !rulesLoaded && !rulesError && draft === null;
+  const waitingFor = !sessionLoaded
+    ? "session"
+    : waitingForLists
+      ? "lists"
+      : null;
 
   return (
     <>
       {logoutStatus}
       <ProfilePageView
-        waitingFor={
-          !sessionLoaded ? "session" : waitingForLists ? "lists" : null
-        }
+        waitingFor={waitingFor}
         expectedCards={expectedCards}
         guestClaims={
           <PendingGuestClaimsPrompt
@@ -1035,7 +1038,9 @@ export default function ProfilePageClient({
           />
         }
         greeting={greeting}
-        hadRule={hadRule || hadRuleHere}
+        // What the browser remembers is for the gray shapes only. The words
+        // come from the account's own answer.
+        hadRule={waitingFor ? hadRuleHere : hadRule}
         hasKit={hasKit}
         rules={rules}
         rulesLoaded={rulesLoaded}
