@@ -71,17 +71,28 @@ describe("Log out applies only to the account the page shows", () => {
     const res = await logOut();
 
     expect(res.status).toBe(200);
-    expect(getSession).not.toHaveBeenCalled();
     expectLoggedOut();
   });
 
-  it("leaves neither cookie when the login cannot be looked up", async () => {
-    getSession.mockRejectedValue(new Error("connect ECONNREFUSED 10.0.0.4"));
-    const res = await logOut("u1");
+  it("leaves the guest claim cookie when nobody is logged in or named", async () => {
+    const res = await logOut();
 
-    expect(res.status).toBe(500);
-    expect(await res.text()).not.toContain("ECONNREFUSED");
-    expect(clearGuestRuleClaimCookie).toHaveBeenCalledTimes(1);
-    expect(clearSessionCookie).toHaveBeenCalledTimes(1);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ ok: true });
+    expect(clearGuestRuleClaimCookie).not.toHaveBeenCalled();
+    expect(destroySessionFromRequest).toHaveBeenCalledTimes(1);
   });
+
+  it.each([["u1"], [undefined]])(
+    "leaves neither cookie when the login cannot be looked up (named: %s)",
+    async (named) => {
+      getSession.mockRejectedValue(new Error("connect ECONNREFUSED 10.0.0.4"));
+      const res = await logOut(named);
+
+      expect(res.status).toBe(500);
+      expect(await res.text()).not.toContain("ECONNREFUSED");
+      expect(clearGuestRuleClaimCookie).toHaveBeenCalledTimes(1);
+      expect(clearSessionCookie).toHaveBeenCalledTimes(1);
+    },
+  );
 });
