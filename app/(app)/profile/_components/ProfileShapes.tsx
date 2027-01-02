@@ -218,10 +218,11 @@ export function ProfileNoRulesShapes({ hasKit, hadRule }: NoRulesShapesProps) {
             </div>
           ))}
         </div>
+        {/* As wide as the real words, or the row wraps at other widths than theirs. */}
         <div className="flex flex-wrap items-center gap-x-4 gap-y-3 pt-2">
-          <div className={`h-11 w-[118px] ${BAR_CLASS}`} />
+          <div className={`h-11 w-[117px] ${BAR_CLASS}`} />
           <div className="flex h-5 items-center">
-            <div className={`h-3 w-[120px] ${BAR_CLASS}`} />
+            <div className={`h-3 w-[118px] ${BAR_CLASS}`} />
           </div>
           {hasKit ? (
             <div className="flex h-5 items-center">
