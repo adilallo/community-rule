@@ -24,6 +24,9 @@ if (( $# )); then
     homepage-viewport) title="homepage viewport screenshot" ;;
     blog-listing) title="blog listing page" ;;
     blog-post) title="blog post page" ;;
+    blog-post-mac)
+      echo "$2 is taken on a Mac. This command draws on Linux. See docs/testing-guide.md" >&2
+      exit 2 ;;
     404-error) title="404 error page" ;;
     *) echo "Unknown reference image" >&2; exit 2 ;;
   esac
@@ -154,7 +157,8 @@ state=$(local_docker inspect --format "$inspect" "$runner")
 [[ $state == "$runner container:$db 0 0" ]] || exit 1
 
 git ls-files -z -- app content data lib messages prisma public scripts stories .storybook tests \
-  next.config.mjs package.json package-lock.json playwright.config.ts \
+  instrumentation.ts next.config.mjs package.json package-lock.json \
+  performance-budgets.json playwright.config.ts \
   postcss.config.mjs tsconfig.json \
   ':(exclude,glob)**/.env*' ':(exclude,glob)**/.npmrc' ':(exclude,glob)**/*.pem' \
   ':(exclude,glob)**/node_modules/**' ':(exclude,glob)**/.next/**' |
