@@ -176,7 +176,11 @@ test.describe("Visual Regression Tests", () => {
     await expect(article).toContainText(description, { useInnerText: true });
 
     await settle(page);
-    await expect(page).toHaveScreenshot("blog-post.png", { fullPage: true });
+    // Macs draw and measure text slightly differently. Down this long page that
+    // adds up to more than the limit, so only this page has a picture for each.
+    const picture =
+      process.platform === "darwin" ? "blog-post-mac.png" : "blog-post.png";
+    await expect(page).toHaveScreenshot(picture, { fullPage: true });
   });
 
   test("404 error page", async ({ page }) => {

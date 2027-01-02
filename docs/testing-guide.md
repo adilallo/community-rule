@@ -195,6 +195,21 @@ This runs just the matching Linux test and replaces that one file after
 success and container cleanup. Inspect the image and Git diff before committing.
 Do not regenerate all images to clear a failure.
 
+The stored images show the site with Press, the kit, the privacy policy and
+the terms all off, which is how the test server starts.
+
+Linux and macOS share every image except the article's. macOS draws and
+measures text slightly differently, which adds up over that long page, so
+macOS has its own `blog-post-mac-*.png`. The command above refuses these. To
+replace one, run on a Mac, for example,
+
+```bash
+npx playwright test tests/e2e/visual-regression.spec.ts --project=chromium --grep="blog post page$" --update-snapshots=all
+```
+
+Then look at the whole image, compare it with the Linux one for the same
+browser, and check that Git lists no other changed image.
+
 ### Browser sign-in fixtures
 
 **Save your progress to Profile** (`tests/e2e/save-progress-to-profile.spec.ts`),
