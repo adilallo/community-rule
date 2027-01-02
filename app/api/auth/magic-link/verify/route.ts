@@ -23,7 +23,10 @@ import { readOneTimeLinkToken } from "../../../../../lib/server/oneTimeLinkToken
 import { safeInternalPath } from "../../../../../lib/safeInternalPath";
 import { magicLinkConfirmPath } from "../../../../../lib/create/confirmLinkPaths";
 import { withLinkRevision } from "../../../../(app)/create/utils/createFlowPaths";
-import { parseClaimHashList } from "../../../../../lib/server/guestRuleClaim";
+import {
+  parseClaimHashList,
+  snapshotGuestClaimHashesFromCookie,
+} from "../../../../../lib/server/guestRuleClaim";
 import { claimUploadsForDraft } from "../../../../../lib/server/uploads/linkUploads";
 import {
   DRAFT_TRANSACTION_TIMEOUT_MS,
@@ -226,7 +229,10 @@ async function handleMagicLinkVerify(
     const { token: sessionToken, expiresAt } = await createSessionForUser(
       user.id,
       {
-        pendingGuestClaimHashes: parseClaimHashList(row.guestClaimHashes),
+        pendingGuestClaimHashes: [
+          ...parseClaimHashList(row.guestClaimHashes),
+          ...(await snapshotGuestClaimHashesFromCookie()),
+        ],
       },
     );
     await setSessionCookie(sessionToken, expiresAt);

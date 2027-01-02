@@ -2,7 +2,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const cookieGetMock = vi.fn();
 const cookieSetMock = vi.fn();
-const updateManyMock = vi.fn();
 const findFirstMock = vi.fn();
 const getSessionPepperMock = vi.fn();
 const hashRuleClaimTokenMock = vi.fn();
@@ -17,7 +16,6 @@ vi.mock("next/headers", () => ({
 vi.mock("../../lib/server/db", () => ({
   prisma: {
     publishedRule: {
-      updateMany: (...args: unknown[]) => updateManyMock(...args),
       findFirst: (...args: unknown[]) => findFirstMock(...args),
     },
   },
@@ -31,24 +29,18 @@ vi.mock("../../lib/server/hash", () => ({
   hashRuleClaimToken: (...args: unknown[]) => hashRuleClaimTokenMock(...args),
 }));
 
-vi.mock("../../lib/logger", () => ({
-  logger: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() },
-}));
-
 import {
-  claimGuestRulesByHashes,
-  claimGuestRulesForUser,
   clearGuestRuleClaimCookie,
   findNewestGuestRule,
   issueGuestRuleClaimCookie,
   parseClaimHashList,
+  readGuestClaimHashesFromCookie,
   snapshotGuestClaimHashesFromCookie,
 } from "../../lib/server/guestRuleClaim";
 
 beforeEach(() => {
   cookieGetMock.mockReset();
   cookieSetMock.mockReset();
-  updateManyMock.mockReset();
   findFirstMock.mockReset();
   getSessionPepperMock.mockReset();
   hashRuleClaimTokenMock.mockReset();
@@ -99,86 +91,51 @@ describe("clearGuestRuleClaimCookie", () => {
   });
 });
 
-describe("claimGuestRulesForUser", () => {
-  it("returns 0 when the cookie is empty", async () => {
-    cookieGetMock.mockReturnValue(undefined);
-    const claimed = await claimGuestRulesForUser("user-1");
-    expect(claimed).toBe(0);
-    expect(updateManyMock).not.toHaveBeenCalled();
-  });
-
-  it("claims matching ownerless rows and clears the cookie", async () => {
+describe("the Rules of this browser as hashes", () => {
+  it("come from the cookie", async () => {
     cookieGetMock.mockReturnValue({
       value: JSON.stringify(["token-aaaaaaaaaaaaaaaa"]),
     });
-    updateManyMock.mockResolvedValueOnce({ count: 1 });
-
-    const claimed = await claimGuestRulesForUser("user-1");
-
-    expect(claimed).toBe(1);
+    const hashes = ["h-token-aaaaaaaaaaaaaaaa"];
+    await expect(readGuestClaimHashesFromCookie()).resolves.toEqual(hashes);
+    await expect(snapshotGuestClaimHashesFromCookie()).resolves.toEqual(hashes);
     expect(hashRuleClaimTokenMock).toHaveBeenCalledWith(
       "token-aaaaaaaaaaaaaaaa",
       "pepper",
     );
-    expect(updateManyMock).toHaveBeenCalledWith({
-      where: { claimTokenHash: "h-token-aaaaaaaaaaaaaaaa", userId: null },
-      data: { userId: "user-1", claimTokenHash: null },
-    });
-    expect(cookieSetMock).toHaveBeenCalledWith(
-      "cr_rule_claim",
-      "",
-      expect.objectContaining({ maxAge: 0 }),
-    );
+    expect(cookieSetMock).not.toHaveBeenCalled();
   });
 
-  it("snapshots cookie tokens as hashes for a login request", async () => {
+  it("throw when they cannot be told, and a login link goes without them", async () => {
     cookieGetMock.mockReturnValue({
       value: JSON.stringify(["token-aaaaaaaaaaaaaaaa"]),
     });
-    const hashes = await snapshotGuestClaimHashesFromCookie();
-    expect(hashes).toEqual(["h-token-aaaaaaaaaaaaaaaa"]);
-    expect(updateManyMock).not.toHaveBeenCalled();
+    getSessionPepperMock.mockImplementation(() => {
+      throw new Error("no pepper");
+    });
+    await expect(readGuestClaimHashesFromCookie()).rejects.toThrow("no pepper");
+    await expect(snapshotGuestClaimHashesFromCookie()).resolves.toEqual([]);
   });
 });
 
-describe("claimGuestRulesByHashes", () => {
-  it("attaches by hashes from the login request, not the current cookie", async () => {
-    cookieGetMock.mockReturnValue({
-      value: JSON.stringify(["token-from-this-browser"]),
-    });
-    updateManyMock.mockResolvedValueOnce({ count: 1 });
-    const hash = "a".repeat(64);
-    const claimed = await claimGuestRulesByHashes("user-1", [hash]);
-    expect(claimed).toBe(1);
-    expect(updateManyMock).toHaveBeenCalledWith({
-      where: { claimTokenHash: hash, userId: null },
-      data: { userId: "user-1", claimTokenHash: null },
-    });
-    expect(cookieSetMock).not.toHaveBeenCalled();
-  });
+describe("parseClaimHashList", () => {
+  const hashes = (count: number) =>
+    Array.from({ length: count }, (_, n) => String(n).padStart(64, "0"));
 
   it("ignores values that are not claim hashes", () => {
     expect(parseClaimHashList(["nope", "a".repeat(64)])).toEqual([
       "a".repeat(64),
     ]);
   });
-});
 
-describe("claimGuestRulesForUser leftover cookie path", () => {
-  it("does not attach a rule that already has an owner", async () => {
-    cookieGetMock.mockReturnValue({
-      value: JSON.stringify(["token-aaaaaaaaaaaaaaaa"]),
-    });
-    updateManyMock.mockResolvedValueOnce({ count: 0 });
+  it("holds a full cookie twice", async () => {
+    expect(parseClaimHashList(hashes(16))).toEqual(hashes(16));
+    expect(parseClaimHashList(hashes(17))).toEqual(hashes(17).slice(1));
+  });
 
-    const claimed = await claimGuestRulesForUser("user-1");
-
-    expect(claimed).toBe(0);
-    expect(cookieSetMock).toHaveBeenCalledWith(
-      "cr_rule_claim",
-      "",
-      expect.objectContaining({ maxAge: 0 }),
-    );
+  it("leaves the cookie at eight", async () => {
+    cookieGetMock.mockReturnValue({ value: JSON.stringify(hashes(9)) });
+    await expect(readGuestClaimHashesFromCookie()).resolves.toHaveLength(8);
   });
 });
 

@@ -94,6 +94,7 @@ beforeEach(() => {
     "GET /api/auth/session": () => ({ body: { user: OWNER } }),
     "GET /api/rules/me": () => ({ body: { rules: [RULE] } }),
     "GET /api/drafts/me": () => ({ body: { draft: DRAFT } }),
+    "PUT /api/auth/guest-claims": () => ({ body: { rules: [] } }),
   };
   vi.stubGlobal(
     "fetch",
@@ -980,6 +981,7 @@ describe("Profile applies only to the account it shows", () => {
         : refused;
     replies[DELETE_DRAFT] = () => refused;
     replies["PUT /api/drafts/me"] = () => refused;
+    replies["PUT /api/auth/guest-claims"] = () => refused;
     replies[CLAIMS] = () => refused;
   }
 

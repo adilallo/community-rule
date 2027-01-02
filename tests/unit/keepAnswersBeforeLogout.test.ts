@@ -33,6 +33,7 @@ const RULE = {
 
 let save: () => Response;
 let readRule: () => Response;
+let findRules: () => Response;
 const ask = vi.fn<(_options: object) => Promise<boolean>>();
 const answer = (body: object, status = 200) =>
   new Response(JSON.stringify(body), { status });
@@ -43,7 +44,11 @@ const ruleAnswers = {
   unread: () => answer({}, 500),
 };
 const saves = () =>
-  vi.mocked(fetch).mock.calls.filter(([, init]) => init?.method === "PUT");
+  vi
+    .mocked(fetch)
+    .mock.calls.filter(
+      ([input, init]) => input === "/api/drafts/me" && init?.method === "PUT",
+    );
 
 beforeEach(() => {
   localStorage.clear();
@@ -54,9 +59,11 @@ beforeEach(() => {
   openDraftCopy(ana.id, "profile");
   save = () => answer({ draft: { updatedAt: REVISION } });
   readRule = () => answer({}, 404);
+  findRules = () => answer({ rules: [] });
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: string, init?: RequestInit) => {
+      if (input === "/api/auth/guest-claims") return findRules();
       if (init?.method === "PUT") return save();
       if (input === "/api/auth/session") return answer({ user: ana });
       return input === `/api/rules/${RULE.id}` ? readRule() : answer({}, 404);
@@ -172,6 +179,107 @@ describe("keepAnswersBeforeLogout", () => {
     expect(await keepAnswersBeforeLogout(ana.id, ask)).toBe(true);
     expect(ask).toHaveBeenCalledTimes(1);
     expect(String(saves().at(-1)?.[1]?.body)).toContain("River Choir and Band");
+  });
+
+  describe("with a finished Rule in no account", () => {
+    const words = draftQuestion.logOut;
+    const garden = { id: "r1", title: "Garden $& norms" };
+    const shed = { id: "r2", title: "Tool Shed" };
+    const aboutGarden = words.ruleDescription
+      .split("{name}")
+      .join(garden.title);
+    const finish = (...rules: object[]) => {
+      findRules = () => answer({ rules });
+    };
+
+    it("asks about one by its name", async () => {
+      finish(garden);
+      expect(await keepAnswersBeforeLogout(ana.id, ask)).toBe(false);
+      expect(ask).toHaveBeenCalledExactlyOnceWith({
+        title: words.ruleTitle,
+        description: aboutGarden,
+        cancelText: words.keep,
+        proceedText: words.proceed,
+        keepFirst: true,
+      });
+    });
+
+    it("asks about several by their number", async () => {
+      finish(garden, shed);
+      expect(await keepAnswersBeforeLogout(ana.id, ask)).toBe(false);
+      expect(ask).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({
+          title: words.rulesTitle,
+          description: words.rulesDescription.replace("{count}", "2"),
+        }),
+      );
+    });
+
+    it("asks once about it and about answers that are not saved", async () => {
+      finish(garden);
+      save = () => answer({}, 500);
+      writeAnonymousCreateFlowState({ title: "River Choir" });
+      ask.mockResolvedValue(true);
+      expect(await keepAnswersBeforeLogout(ana.id, ask)).toBe(true);
+      expect(ask).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({
+          title: words.ruleTitle,
+          description: `${aboutGarden} ${words.description}`,
+        }),
+      );
+    });
+
+    it("saves the draft before it looks for the Rule", async () => {
+      finish(garden);
+      writeAnonymousCreateFlowState({ title: "River Choir" });
+      await keepAnswersBeforeLogout(ana.id, ask);
+      expect(saves()).toHaveLength(1);
+      expect(vi.mocked(fetch).mock.calls.at(-1)?.[0]).toBe(
+        "/api/auth/guest-claims",
+      );
+    });
+
+    it("asks about it also when the drafts here stay", async () => {
+      rememberLastAccount({ id: "account-ro", email: "ro@example.org" });
+      finish(garden);
+      expect(await keepAnswersBeforeLogout(ana.id, ask)).toBe(false);
+      expect(saves()).toEqual([]);
+      expect(ask).toHaveBeenCalledTimes(1);
+    });
+
+    it("leaves it to Log out to name another account", async () => {
+      findRules = () => answer({ error: { code: "other_account" } }, 409);
+      expect(await keepAnswersBeforeLogout(ana.id, ask)).toBe(true);
+      expect(ask).not.toHaveBeenCalled();
+    });
+
+    it("throws when it cannot be read", async () => {
+      findRules = () => answer({}, 500);
+      await expect(keepAnswersBeforeLogout(ana.id, ask)).rejects.toThrow();
+      expect(ask).not.toHaveBeenCalled();
+    });
+
+    it("asks again only about what came while it asked", async () => {
+      finish(garden);
+      writeAnonymousCreateFlowState({ title: "River Choir" });
+      ask.mockImplementation(async () => {
+        if (ask.mock.calls.length === 1) {
+          localStorage.setItem(
+            CREATE_FLOW_ANONYMOUS_REV_KEY + ownCopy(ana.id),
+            String(Date.now() + 1000),
+          );
+          finish(garden, shed);
+        }
+        return true;
+      });
+      expect(await keepAnswersBeforeLogout(ana.id, ask)).toBe(true);
+      expect(ask).toHaveBeenCalledTimes(2);
+      expect(ask).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          description: words.ruleDescription.replace("{name}", shed.title),
+        }),
+      );
+    });
   });
 });
 

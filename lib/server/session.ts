@@ -44,8 +44,9 @@ import { hashSessionToken, newSessionToken } from "./hash";
  *    those routes. A copy made in one belongs to the account, so only its
  *    files (`inviteFileIds`) open, for the page that shows the finished copy.
  *    A login in the same browser replaces the session.
- * 6. **Guest claims.** New sessions do not attach guest Rules. Claims travel
- *    with the login request and wait on the session until attach or decline.
+ * 6. **Guest claims.** New sessions do not attach guest Rules. The Rules of the
+ *    login request and the unowned Rules of this browser wait on the session
+ *    until attach or decline.
  */
 
 export const SESSION_COOKIE_NAME = "cr_session";

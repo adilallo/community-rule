@@ -1,6 +1,9 @@
 import type { AsyncConfirmOptions } from "../../../hooks/useAsyncConfirm";
 import draftQuestion from "../../../../messages/en/components/draftQuestion.json";
-import { saveDraftToServer } from "../../../../lib/create/api";
+import {
+  offerRulesOfThisBrowser,
+  saveDraftToServer,
+} from "../../../../lib/create/api";
 import { isBackendSyncEnabled } from "../../../../lib/create/backendSyncEnabled";
 import { ruleEditHasChanges } from "../../../../lib/create/beginEditingPublishedRule";
 import {
@@ -114,43 +117,79 @@ async function saveAnswers(
   return prepared.ok && !prepared.hasNoRoom ? "saved" : "notSaved";
 }
 
+/** Saves the draft first. */
+async function losesAnswersOf(
+  userId: string,
+): Promise<boolean | "otherAccount"> {
+  const answers = await readAnswersHere(readAnonymousCreateFlowState);
+  const saved = answers ? await saveAnswers(answers, userId) : "saved";
+  if (saved === "otherAccount") return saved;
+  return (
+    saved === "notSaved" ||
+    isStoredDraftUnreadable() ||
+    hasOtherDraft(userId) ||
+    hasCardWords(userId)
+  );
+}
+
+/** The question before Log out, about finished Rules, answers or both. */
+function logOutQuestion(
+  rules: { title: string }[],
+  losesAnswers: boolean,
+): AsyncConfirmOptions {
+  const words = draftQuestion.logOut;
+  const aboutRules =
+    rules.length === 1
+      ? words.ruleDescription.replace("{name}", () => rules[0]!.title)
+      : words.rulesDescription.replace("{count}", String(rules.length));
+  return {
+    title:
+      rules.length === 0
+        ? words.title
+        : rules.length === 1
+          ? words.ruleTitle
+          : words.rulesTitle,
+    description: [
+      ...(rules.length > 0 ? [aboutRules] : []),
+      ...(losesAnswers ? [words.description] : []),
+    ].join(" "),
+    proceedText: words.proceed,
+    cancelText: words.keep,
+    keepFirst: true,
+  };
+}
+
 /**
  * Call before Log out, which clears this browser. Saves the draft to the
- * account, and asks when something would still be lost.
+ * account, and asks when something would still be lost. Throws when the
+ * finished Rules of this browser cannot be read.
  *
- * @returns `false` when they keep it and stay logged in.
+ * @returns `false` when they keep it and stay logged in. The account is then
+ * offered the Rules again.
  */
 export async function keepAnswersBeforeLogout(
   userId: string,
   requestConfirm: (_opts: AsyncConfirmOptions) => Promise<boolean>,
 ): Promise<boolean> {
-  const { title, description, keep, proceed } = draftQuestion.logOut;
+  const askedAbout = new Set<string>();
   for (;;) {
     const last = lastAccountId();
     // Log out leaves the drafts here then, see `clearTabRuleData`.
-    if (last !== null && last !== userId) return true;
-    const answers = await readAnswersHere(readAnonymousCreateFlowState);
-    const saved = answers ? await saveAnswers(answers, userId) : "saved";
+    const keepsDrafts = last !== null && last !== userId;
+    const losesAnswers = keepsDrafts ? false : await losesAnswersOf(userId);
     // Log out says so itself, and deletes nothing.
-    if (saved === "otherAccount") return true;
-    const losesSomething =
-      saved === "notSaved" ||
-      isStoredDraftUnreadable() ||
-      hasOtherDraft(userId) ||
-      hasCardWords(userId);
+    if (losesAnswers === "otherAccount") return true;
+    const found = await offerRulesOfThisBrowser(userId);
+    if (found === "otherAccount") return true;
+    const rules = found.filter((rule) => !askedAbout.has(rule.id));
     if (
-      losesSomething &&
-      !(await requestConfirm({
-        title,
-        description,
-        proceedText: proceed,
-        cancelText: keep,
-        keepFirst: true,
-      }))
+      (rules.length > 0 || losesAnswers) &&
+      !(await requestConfirm(logOutQuestion(rules, losesAnswers)))
     ) {
       return false;
     }
+    rules.forEach((rule) => askedAbout.add(rule.id));
     // A draft changed in another tab meanwhile is not the one saved or asked about.
-    if (!isStoredAnonymousDraftNewer()) return true;
+    if (keepsDrafts || !isStoredAnonymousDraftNewer()) return true;
   }
 }

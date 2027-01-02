@@ -183,6 +183,8 @@ export default function ProfilePageClient({
   const [pendingGuestRules, setPendingGuestRules] = useState<
     PendingGuestRuleForClient[]
   >([]);
+  /** Goes up to ask again about Rules whose question was closed. */
+  const [guestClaimsOffer, setGuestClaimsOffer] = useState(0);
   const [ruleDeleteTarget, setRuleDeleteTarget] = useState<{
     id: string;
     title: string;
@@ -546,7 +548,19 @@ export default function ProfilePageClient({
   const logOut = useCallback(async () => {
     if (!user) return;
     setActionError(null);
-    if (!(await keepAnswersBeforeLogout(user.id, requestConfirm))) return;
+    try {
+      if (!(await keepAnswersBeforeLogout(user.id, requestConfirm))) {
+        const { user: loggedInNow, pendingGuestRules: pending } =
+          await fetchAuthSession();
+        if (loggedInNow?.id !== user.id || !pending?.length) return;
+        setPendingGuestRules(pending);
+        setGuestClaimsOffer((offer) => offer + 1);
+        return;
+      }
+    } catch {
+      setActionError(t("actionError"));
+      return;
+    }
     const res = await logout(user.id);
     let isOtherAccount = res.ok === false && res.isOtherAccount === true;
     if (res.ok === false && !isOtherAccount) {
@@ -1027,8 +1041,9 @@ export default function ProfilePageClient({
         expectedCards={expectedCards}
         guestClaims={
           <PendingGuestClaimsPrompt
+            key={guestClaimsOffer}
             rules={pendingGuestRules}
-            userId={user?.id}
+            account={user}
             onResolved={() => {
               void load();
             }}

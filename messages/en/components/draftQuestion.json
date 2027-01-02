@@ -37,6 +37,10 @@
   "logOut": {
     "title": "Log out without saving?",
     "description": "Your latest answers are only in this browser. Logging out deletes them.",
+    "ruleTitle": "Log out and lose this Rule?",
+    "ruleDescription": "{name} is finished, but it is not in an account. Logging out removes it from this browser, and you cannot open it again.",
+    "rulesTitle": "Log out and lose these Rules?",
+    "rulesDescription": "{count} Rules are finished, but they are not in an account. Logging out removes them from this browser, and you cannot open them again.",
     "keep": "Keep",
     "proceed": "Log out"
   },

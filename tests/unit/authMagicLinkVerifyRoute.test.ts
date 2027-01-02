@@ -12,6 +12,7 @@ const setSessionCookieMock = vi.fn();
 const draftFindUniqueMock = vi.fn();
 const draftUpsertMock = vi.fn();
 const claimUploadsForDraftMock = vi.fn();
+const browserHashesMock = vi.fn();
 
 vi.mock("../../lib/server/env", () => ({
   isDatabaseConfigured: () => isDatabaseConfiguredMock(),
@@ -26,6 +27,11 @@ vi.mock("../../lib/server/session", () => ({
   createSessionForUser: (...args: unknown[]) =>
     createSessionForUserMock(...args),
   setSessionCookie: (...args: unknown[]) => setSessionCookieMock(...args),
+}));
+
+vi.mock("../../lib/server/guestRuleClaim", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  snapshotGuestClaimHashesFromCookie: () => browserHashesMock(),
 }));
 
 vi.mock("../../lib/server/uploads/linkUploads", () => ({
@@ -71,7 +77,9 @@ beforeEach(() => {
   draftFindUniqueMock.mockReset();
   draftUpsertMock.mockReset();
   claimUploadsForDraftMock.mockReset();
+  browserHashesMock.mockReset();
 
+  browserHashesMock.mockResolvedValue([]);
   deleteMock.mockResolvedValue({ count: 1 });
   draftFindUniqueMock.mockResolvedValue(null);
   isDatabaseConfiguredMock.mockReturnValue(true);
@@ -210,8 +218,10 @@ describe("POST /api/auth/magic-link/verify", () => {
     });
   });
 
-  it("carries guest Rule hashes from the login request onto the session", async () => {
+  it("carries the guest Rules of the login request and of this browser onto the session", async () => {
     const hash = "b".repeat(64);
+    const ofThisBrowser = "c".repeat(64);
+    browserHashesMock.mockResolvedValue([ofThisBrowser]);
     findUniqueMock.mockResolvedValue({
       id: "row-1",
       email: "a@b.c",
@@ -234,7 +244,7 @@ describe("POST /api/auth/magic-link/verify", () => {
 
     expect(res.status).toBe(303);
     expect(createSessionForUserMock).toHaveBeenCalledWith("u1", {
-      pendingGuestClaimHashes: [hash],
+      pendingGuestClaimHashes: [hash, ofThisBrowser],
     });
   });
 });
