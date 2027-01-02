@@ -3,7 +3,7 @@
 import HeaderLockup from "../../type/HeaderLockup";
 import type { CreateModalBodyViewProps } from "./CreateModalBody.types";
 
-/** No paragraph in a dialog sets its own width. */
+/** No paragraph in a dialog sets its own width, except an agreement's reason line, which fills it. */
 const TEXT_WIDTHS =
   "[&_p.text-x-small-paragraph]:measure-x-small [&_p.text-small-paragraph]:measure-small [&_p.text-medium-paragraph]:measure-medium";
 
