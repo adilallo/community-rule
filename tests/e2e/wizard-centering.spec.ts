@@ -1,5 +1,8 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import firstStep from "../../messages/en/create/community/informational.json";
 import { baseline, recordPaintedTops } from "./helpers";
+
+const kitEnabled = process.env.E2E_KIT === "true";
 
 /**
  * What stands beside and under the title on the community and values steps. The
@@ -449,14 +452,37 @@ test("every value shows at 1280 by 800 without scrolling", async ({ page }) => {
   ).toBeLessThanOrEqual(0);
 });
 
-test("Get the kit stays clear of the bar at 1280 by 800", async ({ page }) => {
+const kitState = kitEnabled
+  ? "stays clear of the bar"
+  : "is not offered and /kit returns 404";
+test(`Get the kit ${kitState} at 1280 by 800`, async ({ page, request }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/create/informational", { waitUntil: "networkidle" });
-  const kit = page
-    .getByRole("main")
-    .getByRole("link", { name: /get the kit/i });
+  const step = page.getByRole("main");
+  await expect(
+    step.getByRole("heading", { level: 1, name: firstStep.title, exact: true }),
+  ).toBeVisible();
+  for (const { title } of Object.values(firstStep.steps)) {
+    await expect(
+      step.getByRole("listitem").filter({ hasText: title }),
+    ).toBeVisible();
+  }
+
+  const kit = step.getByRole("link", {
+    name: firstStep.kitLinkAriaLabel,
+    exact: true,
+  });
+  const answer = await request.get("/kit", { maxRedirects: 0 });
+  if (!kitEnabled) {
+    await expect(kit).toHaveCount(0);
+    await expect(page.locator('a[href="/kit"]')).toHaveCount(0);
+    expect(answer.status()).toBe(404);
+    return;
+  }
+  expect(answer.status()).toBe(200);
+  await expect(kit).toBeVisible();
   const link = (await kit.boundingBox())!;
-  const main = (await page.getByRole("main").boundingBox())!;
+  const main = (await step.boundingBox())!;
   expect(main.y + main.height - (link.y + link.height)).toBeGreaterThanOrEqual(
     16,
   );
