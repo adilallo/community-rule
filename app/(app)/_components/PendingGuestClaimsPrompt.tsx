@@ -12,19 +12,19 @@ export type PendingGuestClaimsPromptProps = {
   rules: PendingGuestRuleForClient[];
   onResolved: () => void;
   /** The account the page shows, whose question this is. */
-  userId?: string;
+  account: { id: string; email: string } | null | undefined;
   /** The login is another account's now, and nothing was changed. */
   onOtherAccount?: () => void;
 };
 
 /**
- * Hold-deploy accept/decline for guest Rules that travelled with a login link.
+ * Hold-deploy accept/decline for guest Rules that wait on a login.
  * Profile and post-login create landings mount this; it is not a new Figma surface.
  */
 export function PendingGuestClaimsPrompt({
   rules,
   onResolved,
-  userId,
+  account,
   onOtherAccount,
 }: PendingGuestClaimsPromptProps) {
   const t = useTranslation("pages.profile");
@@ -34,12 +34,14 @@ export function PendingGuestClaimsPrompt({
 
   const run = useCallback(
     async (action: "attach" | "decline") => {
-      if (saving) return;
+      if (saving || !account) return;
       setSaving(action);
       setError(null);
-      const result = await respondToPendingGuestClaims(action, userId).catch(
-        () => ({ ok: false as const, isOtherAccount: false }),
-      );
+      const result = await respondToPendingGuestClaims(
+        action,
+        rules.map((rule) => rule.id),
+        account.id,
+      ).catch(() => ({ ok: false as const, isOtherAccount: false }));
       setSaving(null);
       if (result.ok === false) {
         if (result.isOtherAccount && onOtherAccount) {
@@ -52,10 +54,11 @@ export function PendingGuestClaimsPrompt({
       setDismissed(true);
       onResolved();
     },
-    [onOtherAccount, onResolved, saving, t, userId],
+    [account, onOtherAccount, onResolved, rules, saving, t],
   );
 
-  if (rules.length === 0 || dismissed) return null;
+  if (rules.length === 0 || dismissed || !account) return null;
+  const isOne = rules.length === 1;
 
   return (
     <Dialog
@@ -63,8 +66,13 @@ export function PendingGuestClaimsPrompt({
       onClose={() => {
         if (!saving) setDismissed(true);
       }}
-      title={t("guestClaimsTitle")}
-      description={t("guestClaimsDescription")}
+      title={t(isOne ? "guestClaimsTitleOne" : "guestClaimsTitle").replace(
+        "{email}",
+        () => account.email,
+      )}
+      description={t(
+        isOne ? "guestClaimsDescriptionOne" : "guestClaimsDescription",
+      )}
       showCancelButton
       showNextButton
       cancelButtonText={t("guestClaimsDecline")}

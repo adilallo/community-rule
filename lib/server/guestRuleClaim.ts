@@ -1,5 +1,4 @@
 import { cookies } from "next/headers";
-import { logger } from "../logger";
 import { prisma } from "./db";
 import { getSessionPepper } from "./env";
 import { hashRuleClaimToken } from "./hash";
@@ -9,6 +8,8 @@ const GUEST_RULE_CLAIM_COOKIE_NAME = "cr_rule_claim";
 const CLAIM_COOKIE_MAX_AGE_SEC = 60 * 60 * 24 * 30;
 export const GUEST_RULE_CLAIM_MAX_AGE_MS = CLAIM_COOKIE_MAX_AGE_SEC * 1000;
 const CLAIM_COOKIE_MAX_TOKENS = 8;
+/** The Rules of a login link and the Rules of this browser. */
+export const PENDING_GUEST_RULES_MAX = CLAIM_COOKIE_MAX_TOKENS * 2;
 const TOKEN_MIN_LEN = 16;
 const TOKEN_MAX_LEN = 128;
 const HASH_MIN_LEN = 16;
@@ -55,7 +56,7 @@ export function parseClaimHashList(value: unknown): string[] {
     if (item.length < HASH_MIN_LEN || item.length > HASH_MAX_LEN) continue;
     if (!hashes.includes(item)) hashes.push(item);
   }
-  return hashes.slice(-CLAIM_COOKIE_MAX_TOKENS);
+  return hashes.slice(-PENDING_GUEST_RULES_MAX);
 }
 
 /** Remember a guest-publish claim secret on this browser (httpOnly). */
@@ -110,29 +111,21 @@ export async function browserHoldsClaimForHash(
   }
 }
 
-/**
- * Hashes of guest Rules held in this browser, to store on a login request.
- * Empty when the cookie is missing or unreadable.
- */
+/** Hashes of the guest Rules held in this browser. Throws when it cannot tell. */
+export async function readGuestClaimHashesFromCookie(): Promise<string[]> {
+  const store = await cookies();
+  const tokens = parseClaimTokens(
+    store.get(GUEST_RULE_CLAIM_COOKIE_NAME)?.value,
+  );
+  if (tokens.length === 0) return [];
+  const pepper = getSessionPepper();
+  return [...new Set(tokens.map((token) => hashRuleClaimToken(token, pepper)))];
+}
+
+/** As {@link readGuestClaimHashesFromCookie}, but empty when it cannot tell. */
 export async function snapshotGuestClaimHashesFromCookie(): Promise<string[]> {
   try {
-    const store = await cookies();
-    const tokens = parseClaimTokens(
-      store.get(GUEST_RULE_CLAIM_COOKIE_NAME)?.value,
-    );
-    if (tokens.length === 0) return [];
-    let pepper: string;
-    try {
-      pepper = getSessionPepper();
-    } catch {
-      return [];
-    }
-    const hashes: string[] = [];
-    for (const token of tokens) {
-      const hash = hashRuleClaimToken(token, pepper);
-      if (!hashes.includes(hash)) hashes.push(hash);
-    }
-    return hashes.slice(-CLAIM_COOKIE_MAX_TOKENS);
+    return await readGuestClaimHashesFromCookie();
   } catch {
     return [];
   }
@@ -143,17 +136,23 @@ export type PendingGuestRule = {
   title: string;
 };
 
+/** The Rules without an account among the claim hashes. */
+export async function findGuestRules(
+  hashes: string[],
+): Promise<(PendingGuestRule & { claimTokenHash: string | null })[]> {
+  const claimHashes = parseClaimHashList(hashes);
+  if (claimHashes.length === 0) return [];
+  return prisma.publishedRule.findMany({
+    where: { claimTokenHash: { in: claimHashes }, userId: null },
+    select: { id: true, title: true, claimTokenHash: true },
+    orderBy: { createdAt: "asc" },
+  });
+}
+
 export async function listGuestRulesByClaimHashes(
   hashes: string[],
 ): Promise<PendingGuestRule[]> {
-  const claimHashes = parseClaimHashList(hashes);
-  if (claimHashes.length === 0) return [];
-  const rows = await prisma.publishedRule.findMany({
-    where: { claimTokenHash: { in: claimHashes }, userId: null },
-    select: { id: true, title: true },
-    orderBy: { createdAt: "asc" },
-  });
-  return rows;
+  return (await findGuestRules(hashes)).map(({ id, title }) => ({ id, title }));
 }
 
 /**
@@ -177,42 +176,22 @@ export async function findNewestGuestRule(
   });
 }
 
-/** Attach ownerless published rules for the given claim hashes. */
-export async function claimGuestRulesByHashes(
+/**
+ * Adds the Rules in `ruleIds` to an account. Only those that have no account
+ * and are among the claim hashes.
+ */
+export async function claimGuestRules(
   userId: string,
   hashes: string[],
+  ruleIds: string[],
 ): Promise<number> {
-  if (typeof userId !== "string" || userId.trim() === "") return 0;
-  const claimHashes = parseClaimHashList(hashes);
-  if (claimHashes.length === 0) return 0;
-
-  let claimed = 0;
-  for (const claimTokenHash of claimHashes) {
-    const result = await prisma.publishedRule.updateMany({
-      where: { claimTokenHash, userId: null },
-      data: { userId, claimTokenHash: null },
-    });
-    claimed += result.count;
-  }
-  return claimed;
-}
-
-/**
- * Attach ownerless published rules whose claim secrets are in this browser's
- * cookie to `userId`, then drop the cookie. Never throws to the caller.
- * Prefer {@link claimGuestRulesByHashes} for login-link claims.
- */
-export async function claimGuestRulesForUser(userId: string): Promise<number> {
-  if (typeof userId !== "string" || userId.trim() === "") return 0;
-
-  try {
-    const hashes = await snapshotGuestClaimHashesFromCookie();
-    if (hashes.length === 0) return 0;
-    const claimed = await claimGuestRulesByHashes(userId, hashes);
-    await clearGuestRuleClaimCookie();
-    return claimed;
-  } catch (err) {
-    logger.warn("[guest-rule-claim] failed", err);
-    return 0;
-  }
+  const { count } = await prisma.publishedRule.updateMany({
+    where: {
+      id: { in: ruleIds },
+      claimTokenHash: { in: parseClaimHashList(hashes) },
+      userId: null,
+    },
+    data: { userId, claimTokenHash: null },
+  });
+  return count;
 }

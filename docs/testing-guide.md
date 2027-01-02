@@ -77,6 +77,8 @@ shared database.** Use the pre-release command to give them a fresh one.
 - `guestFinishDatabase` checks that a guest's Finish sent twice leaves one
   Rule with the newest answers, also when an older press arrives last. Presses
   at the same time wait for each other on a database lock.
+- `guestRulesOfTwoSourcesDatabase` checks which finished Rules a login is
+  offered, and that only the Rules the page showed reach the account it shows.
 - `accountRoomDatabase` checks that uploads arriving at once cannot take an
   account past its limit, that an account over it keeps its files, and that
   neither another account nor the daily cleanup holds an upload up.

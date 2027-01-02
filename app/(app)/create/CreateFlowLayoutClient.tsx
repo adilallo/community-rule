@@ -263,7 +263,7 @@ export default function CreateFlowLayoutClient({
           guestClaims={
             <PendingGuestClaimsPrompt
               rules={pendingGuestRules}
-              userId={sessionUser?.id}
+              account={sessionUser}
               onResolved={clearPendingGuestRules}
             />
           }

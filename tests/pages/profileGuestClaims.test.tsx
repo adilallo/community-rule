@@ -26,6 +26,7 @@ vi.mock("../../lib/create/api", () => ({
   fetchPublishedRuleDetail: vi.fn(),
   fetchServerDraftForProfile,
   logout: vi.fn(),
+  offerRulesOfThisBrowser: vi.fn(),
   requestEmailChange: vi.fn(),
   respondToPendingGuestClaims,
 }));
@@ -39,11 +40,13 @@ afterEach(() => {
 });
 
 const copy = messages.pages.profile;
+const account = { id: "user-1", email: "dani@example.com" };
+const title = copy.guestClaimsTitleOne.replace("{email}", account.email);
 
 describe("Profile pending guest claims", () => {
   test("offers attach and decline for Rules that travelled with the login link", async () => {
     fetchAuthSession.mockResolvedValue({
-      user: { id: "user-1", email: "dani@example.com" },
+      user: account,
       pendingGuestRules: [{ id: "r1", title: "Garden norms" }],
     });
     fetchMyPublishedRules.mockResolvedValue([]);
@@ -53,7 +56,7 @@ describe("Profile pending guest claims", () => {
     render(<ProfilePageClient />);
 
     expect(
-      await screen.findByRole("dialog", { name: copy.guestClaimsTitle }),
+      await screen.findByRole("dialog", { name: title }),
     ).toBeInTheDocument();
     expect(screen.getByText("Garden norms")).toBeInTheDocument();
 
@@ -64,6 +67,7 @@ describe("Profile pending guest claims", () => {
     await waitFor(() => {
       expect(respondToPendingGuestClaims).toHaveBeenCalledWith(
         "attach",
+        ["r1"],
         "user-1",
       );
     });
@@ -92,33 +96,41 @@ describe("Profile pending guest claims", () => {
     const onResolved = vi.fn();
     const rules = [{ id: "r1", title: "Garden norms" }];
     render(
-      <PendingGuestClaimsPrompt rules={rules} onResolved={onResolved} />,
+      <PendingGuestClaimsPrompt
+        rules={rules}
+        account={account}
+        onResolved={onResolved}
+      />,
     );
 
     expect(
-      await screen.findByRole("dialog", { name: copy.guestClaimsTitle }),
+      await screen.findByRole("dialog", { name: title }),
     ).toBeInTheDocument();
 
     close();
 
     expect(
-      screen.queryByRole("dialog", { name: copy.guestClaimsTitle }),
+      screen.queryByRole("dialog", { name: title }),
     ).not.toBeInTheDocument();
     expect(respondToPendingGuestClaims).not.toHaveBeenCalled();
     expect(onResolved).not.toHaveBeenCalled();
 
     cleanup();
     render(
-      <PendingGuestClaimsPrompt rules={rules} onResolved={onResolved} />,
+      <PendingGuestClaimsPrompt
+        rules={rules}
+        account={account}
+        onResolved={onResolved}
+      />,
     );
     expect(
-      await screen.findByRole("dialog", { name: copy.guestClaimsTitle }),
+      await screen.findByRole("dialog", { name: title }),
     ).toBeInTheDocument();
   });
 
   test("declines without attaching", async () => {
     fetchAuthSession.mockResolvedValue({
-      user: { id: "user-1", email: "dani@example.com" },
+      user: account,
       pendingGuestRules: [{ id: "r1", title: "Garden norms" }],
     });
     fetchMyPublishedRules.mockResolvedValue([]);
@@ -127,7 +139,7 @@ describe("Profile pending guest claims", () => {
 
     render(<ProfilePageClient />);
 
-    await screen.findByRole("dialog", { name: copy.guestClaimsTitle });
+    await screen.findByRole("dialog", { name: title });
     await userEvent.click(
       screen.getByRole("button", { name: copy.guestClaimsDecline }),
     );
@@ -135,6 +147,7 @@ describe("Profile pending guest claims", () => {
     await waitFor(() => {
       expect(respondToPendingGuestClaims).toHaveBeenCalledWith(
         "decline",
+        ["r1"],
         "user-1",
       );
     });
@@ -150,6 +163,7 @@ describe("Profile pending guest claims", () => {
       render(
         <PendingGuestClaimsPrompt
           rules={[{ id: "r1", title: "Garden norms" }]}
+          account={account}
           onResolved={vi.fn()}
         />,
       );
@@ -167,7 +181,7 @@ describe("Profile pending guest claims", () => {
 
   test("does not show the prompt when the login link carried no guest Rules", async () => {
     fetchAuthSession.mockResolvedValue({
-      user: { id: "user-1", email: "dani@example.com" },
+      user: account,
       pendingGuestRules: [],
     });
     fetchMyPublishedRules.mockResolvedValue([]);
@@ -181,7 +195,32 @@ describe("Profile pending guest claims", () => {
       }),
     ).toBeInTheDocument();
     expect(
-      screen.queryByRole("dialog", { name: copy.guestClaimsTitle }),
+      screen.queryByRole("dialog", { name: title }),
     ).not.toBeInTheDocument();
+  });
+
+  test.each([
+    {
+      rules: ["Garden norms"],
+      heading: "Add this Rule to a$&b@example.org?",
+      description: copy.guestClaimsDescriptionOne,
+    },
+    {
+      rules: ["Garden norms", "Tool Shed"],
+      heading: "Add these Rules to a$&b@example.org?",
+      description: copy.guestClaimsDescription,
+    },
+  ])("names the account: $heading", ({ rules, heading, description }) => {
+    render(
+      <PendingGuestClaimsPrompt
+        rules={rules.map((name) => ({ id: name, title: name }))}
+        account={{ id: "user-1", email: "a$&b@example.org" }}
+        onResolved={vi.fn()}
+      />,
+    );
+    expect(screen.getByRole("dialog", { name: heading })).toHaveTextContent(
+      description,
+    );
+    rules.forEach((name) => expect(screen.getByText(name)).toBeInTheDocument());
   });
 });

@@ -105,7 +105,7 @@ import type { CreateFlowState } from "../../app/(app)/create/types";
 import { buildPublishPayload } from "../../lib/create/buildPublishPayload";
 import { answersVersion } from "../../lib/create/finishedAnswers";
 import { prisma } from "../../lib/server/db";
-import { claimGuestRulesByHashes } from "../../lib/server/guestRuleClaim";
+import { claimGuestRules } from "../../lib/server/guestRuleClaim";
 import { pruneExpiredRecords } from "../../lib/server/pruneExpiredRecords";
 import { deleteDiskFilesForUploadIds } from "../../lib/server/uploads/deleteUploadedFiles";
 import { issueGuestUploadGrantCookie } from "../../lib/server/uploads/uploadGrantCookie";
@@ -446,7 +446,7 @@ describe.skipIf(databaseUrl === "")("The upload cleanup on Postgres", () => {
   it("keeps a guest Rule that is claimed, and its logo", async () => {
     const { rule, picture, claimTokenHash, userId } = await oldGuestRule();
     await cleanUp(
-      () => claimGuestRulesByHashes(userId, [claimTokenHash]),
+      () => claimGuestRules(userId, [claimTokenHash], [rule.id]),
       "PublishedRule",
     );
     expect(await ownerOf(rule.id)).toBe(userId);

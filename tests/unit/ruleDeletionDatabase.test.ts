@@ -97,7 +97,7 @@ import {
   listListedPublishedRules,
   listProfileRulesForUser,
 } from "../../lib/server/publishedRules";
-import { claimGuestRulesByHashes } from "../../lib/server/guestRuleClaim";
+import { claimGuestRules } from "../../lib/server/guestRuleClaim";
 import { hashSessionToken } from "../../lib/server/hash";
 import { PDF_LIMITS } from "../../lib/server/onePdfAtATime";
 import { pruneExpiredRecords } from "../../lib/server/pruneExpiredRecords";
@@ -2029,7 +2029,7 @@ describe.skipIf(databaseUrl === "")("Deleting a Rule on Postgres", () => {
         userId: null,
         followUpEmailSentAt: expect.any(Date),
       });
-      expect(await claimGuestRulesByHashes(ida.id, [claimTokenHash])).toBe(0);
+      expect(await claimGuestRules(ida.id, [claimTokenHash], [id])).toBe(0);
       expect(await reads(ida, id)).toBe(false);
     });
 

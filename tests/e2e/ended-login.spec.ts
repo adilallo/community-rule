@@ -265,7 +265,7 @@ test("the finished page knows its owner after a login in another tab", async ({
     .click();
   await other.waitForURL("**/profile*");
   const question = other.getByRole("dialog", {
-    name: profile.guestClaimsTitle,
+    name: profile.guestClaimsTitleOne.replace("{email}", user.email),
   });
   await question
     .getByRole("button", { name: profile.guestClaimsAttach })

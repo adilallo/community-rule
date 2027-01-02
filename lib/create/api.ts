@@ -29,6 +29,7 @@ import type { CommunityPlace } from "./communityPlace";
 import { noteCopiedRuleId } from "./copiedRuleIds";
 import { migrateLegacyCreateFlowState } from "./migrateLegacyCreateFlowState";
 import { ruleLinkAnswer } from "./ruleLinkNews";
+import type { PendingGuestRuleForClient } from "./loginRequests";
 import { finishTimeLimitMs } from "./stakeholderLimits";
 import { withStartBehindIt } from "./startedRule";
 import { timeLimit } from "./timeLimit";
@@ -54,6 +55,8 @@ const DRAFT_DELETE_TIMEOUT_MS = 10_000;
 
 export async function respondToPendingGuestClaims(
   action: "attach" | "decline",
+  /** The Rules the question showed. */
+  ruleIds: string[],
   userId?: string,
 ): Promise<
   | { ok: true; claimed: number }
@@ -68,7 +71,7 @@ export async function respondToPendingGuestClaims(
       method: "POST",
       credentials: "include",
       headers: { ...jsonHeaders, ...shownAccountHeaders(userId) },
-      body: JSON.stringify({ action }),
+      body: JSON.stringify({ action, ruleIds }),
     });
     if (!res.ok) {
       return {
@@ -80,6 +83,34 @@ export async function respondToPendingGuestClaims(
     return { ok: true, claimed: data.claimed ?? 0 };
   } catch {
     return { ok: false };
+  }
+}
+
+/**
+ * The finished Rules of this browser that are in no account. They are offered
+ * to the login again. Throws when they cannot be read.
+ */
+export async function offerRulesOfThisBrowser(
+  userId: string,
+): Promise<PendingGuestRuleForClient[] | "otherAccount"> {
+  const limit = timeLimit(REQUEST_TIMEOUT_MS);
+  try {
+    const res = await fetch("/api/auth/guest-claims", {
+      method: "PUT",
+      credentials: "include",
+      headers: shownAccountHeaders(userId),
+      signal: limit.signal,
+    });
+    const data = (await safeParseJsonResponse(res)) as {
+      rules?: PendingGuestRuleForClient[];
+    } | null;
+    if (namesOtherAccount(data)) return "otherAccount";
+    if (!res.ok || !Array.isArray(data?.rules)) {
+      throw new Error("The Rules of this browser could not be read");
+    }
+    return data.rules;
+  } finally {
+    limit.clear();
   }
 }
 

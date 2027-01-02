@@ -8,6 +8,7 @@ import {
   fetchServerDraftForProfile,
   loadServerDraft,
   logout,
+  offerRulesOfThisBrowser,
   requestEmailChange,
   requestMagicLink,
   respondToPendingGuestClaims,
@@ -245,7 +246,9 @@ describe("calls that report only whether they worked", () => {
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("offline")));
     expect(await logout()).toEqual({ ok: false });
     expect(await fetchAuthSession()).toEqual({ user: null, failed: true });
-    expect(await respondToPendingGuestClaims("attach")).toEqual({ ok: false });
+    expect(await respondToPendingGuestClaims("attach", ["r1"])).toEqual({
+      ok: false,
+    });
     expect(await deleteServerDraft()).toBe(false);
     expect(await loadServerDraft()).toEqual({ ok: false });
   });
@@ -264,7 +267,7 @@ describe("requests that apply only to the account the page shows", () => {
     fetchServerDraftForProfile: (id?: string) => fetchServerDraftForProfile(id),
     deleteShownDraft: (id?: string) => deleteShownDraft(undefined, id),
     respondToPendingGuestClaims: (id?: string) =>
-      respondToPendingGuestClaims("attach", id),
+      respondToPendingGuestClaims("attach", ["r1"], id),
     logout: (id?: string) => logout(id),
   };
 
@@ -378,5 +381,36 @@ describe("deleteServerDraft", () => {
       "/api/drafts/me?revision=2026-01-02T00%3A00%3A00.000Z",
       "/api/drafts/me",
     ]);
+  });
+});
+
+describe("offerRulesOfThisBrowser", () => {
+  it("names the account and returns the Rules", async () => {
+    const rules = [{ id: "r1", title: "Garden norms" }];
+    answer(200, JSON.stringify({ rules }));
+    await expect(offerRulesOfThisBrowser("user-1")).resolves.toEqual(rules);
+    const [, init] = vi.mocked(fetch).mock.calls[0]!;
+    expect(init?.method).toBe("PUT");
+    expect(new Headers(init?.headers).get("X-Shown-Account")).toBe("user-1");
+  });
+
+  it("tells another account apart", async () => {
+    answer(409, JSON.stringify({ error: { code: "other_account" } }));
+    await expect(offerRulesOfThisBrowser("user-1")).resolves.toBe(
+      "otherAccount",
+    );
+  });
+
+  it.each([
+    ["an error", () => answer(503, databaseMissing)],
+    ["an answer without a list", () => answer(200, "{}")],
+    [
+      "no answer",
+      () =>
+        vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("offline"))),
+    ],
+  ])("throws on %s", async (_name, reply) => {
+    reply();
+    await expect(offerRulesOfThisBrowser("user-1")).rejects.toThrow();
   });
 });

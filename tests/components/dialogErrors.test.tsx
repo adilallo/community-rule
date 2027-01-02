@@ -110,6 +110,7 @@ describe("Red words instead of an alert", () => {
     renderWithProviders(
       <PendingGuestClaimsPrompt
         rules={[{ id: "r1", title: "Fern Street Garden" }]}
+        account={{ id: "u1", email: "ana@example.org" }}
         onResolved={vi.fn()}
       />,
     );

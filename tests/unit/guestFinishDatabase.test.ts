@@ -46,7 +46,10 @@ vi.mock("next/headers", () => ({
 
 import { prisma } from "../../lib/server/db";
 import { ruleIdForFinish } from "../../lib/server/hash";
-import { claimGuestRulesForUser } from "../../lib/server/guestRuleClaim";
+import {
+  claimGuestRules,
+  readGuestClaimHashesFromCookie,
+} from "../../lib/server/guestRuleClaim";
 import { POST } from "../../app/api/rules/route";
 import { DELETE, PATCH } from "../../app/api/rules/[id]/route";
 import { PATCH as PATCH_AGREEMENT } from "../../app/api/rules/[id]/agreement/route";
@@ -452,7 +455,9 @@ describe.skipIf(databaseUrl === "")("A guest's Finish on Postgres", () => {
     const user = await prisma.user.create({
       data: { email: `finish-${suffix}@example.org` },
     });
-    await claimGuestRulesForUser(user.id);
+    await claimGuestRules(user.id, await readGuestClaimHashesFromCookie(), [
+      first,
+    ]);
     cookieJar.clear();
 
     const res = await press(id, { answer: "later" });

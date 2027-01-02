@@ -62,14 +62,17 @@ vi.mock("../../lib/server/db", () => ({
         where,
         data,
       }: {
-        where: Partial<Row>;
+        where: { [K in keyof Row]?: Row[K] | { in: Row[K][] } };
         data: Record<string, unknown>;
       }) => {
         store.beforeWrite?.();
         const row = [...rules.values()].find((candidate) =>
-          Object.entries(where).every(
-            ([k, v]) => candidate[k as keyof Row] === v,
-          ),
+          Object.entries(where).every(([k, v]) => {
+            const value = candidate[k as keyof Row];
+            return v && typeof v === "object" && "in" in v
+              ? (v.in as unknown[]).includes(value)
+              : value === v;
+          }),
         );
         if (!row) return { count: 0 };
         const { exportTokenVersion, ...rest } = data;
@@ -82,7 +85,7 @@ vi.mock("../../lib/server/db", () => ({
 }));
 
 import { GET, PATCH } from "../../app/api/rules/[id]/share/route";
-import { claimGuestRulesByHashes } from "../../lib/server/guestRuleClaim";
+import { claimGuestRules } from "../../lib/server/guestRuleClaim";
 import { hashRuleClaimToken } from "../../lib/server/hash";
 
 const TOKEN = "token-held-by-the-browser-that-finished-it";
@@ -275,9 +278,11 @@ describe("anyone else who is logged out", () => {
 
 describe("after the first browser logs in", () => {
   const login = () =>
-    claimGuestRulesByHashes("user-1", [
-      hashRuleClaimToken(TOKEN, "a-pepper-for-tests-only"),
-    ]);
+    claimGuestRules(
+      "user-1",
+      [hashRuleClaimToken(TOKEN, "a-pepper-for-tests-only")],
+      [ID],
+    );
 
   it("keeps the link, and only the account can change it", async () => {
     holds(TOKEN);

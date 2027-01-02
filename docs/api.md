@@ -24,7 +24,8 @@ without the header is answered as the row says.
 | POST | `/api/auth/magic-link/request` | Anyone can request a login link by email. An account's draft goes along only to that account's own address. | JSON acknowledgement. |
 | GET, POST | `/api/auth/magic-link/verify` | Link token. GET opens `/login/confirm`. POST confirms sign-in and can ask how to reconcile drafts. | Redirect. Successful confirmation sets a login cookie. |
 | POST | `/api/auth/logout` | Clear this browser's session and guest claim cookies. `X-Shown-Account` can hold the id of the account the page shows. If another account is logged in, nothing changes (409, `other_account`). | JSON acknowledgement. |
-| GET, POST | `/api/auth/guest-claims` | Session. List pending guest Rules or choose `attach` or `decline`. Shown account on POST. | JSON list or claimed count. |
+| GET, POST | `/api/auth/guest-claims` | Session. List the pending guest Rules: those of the login link and those this browser holds. Choose `attach` or `decline` for the Rules in `ruleIds`; others stay pending. Shown account on POST. | JSON list or claimed count. |
+| PUT | `/api/auth/guest-claims` | This browser. List its finished Rules that are in no account. With a session, they are pending again. Shown account. | JSON list. |
 | POST | `/api/user/email-change/request` | Session. Request a link at the new address. `X-Shown-Account` holds the id of the account the page shows. If it is missing or another account is logged in, nothing is sent (409, `other_account`). | JSON acknowledgement. |
 | GET, POST | `/api/user/email-change/verify` | Link token. GET opens `/email-change/confirm`. POST applies the address change. | Redirect. |
 | DELETE | `/api/user/me` | Session. Delete the account and clear cookies. `X-Shown-Account` holds the id of the account the page shows. If it is missing or another account is logged in, nothing is deleted (409, `other_account`). | JSON acknowledgement. |

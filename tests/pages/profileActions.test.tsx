@@ -70,6 +70,7 @@ beforeEach(() => {
     "GET /api/auth/session": () => ({ body: { user: OWNER } }),
     "GET /api/rules/me": () => ({ body: { rules: [RULE] } }),
     "GET /api/drafts/me": () => ({ body: { draft: DRAFT } }),
+    "PUT /api/auth/guest-claims": () => ({ body: { rules: [] } }),
   };
   vi.stubGlobal(
     "fetch",
@@ -188,7 +189,10 @@ describe("Profile: answers that are only in this browser", () => {
   const sentDraft = () => {
     const call = vi
       .mocked(fetch)
-      .mock.calls.find(([, init]) => init?.method === "PUT");
+      .mock.calls.find(
+        ([input, init]) =>
+          input === "/api/drafts/me" && init?.method === "PUT",
+      );
     return call ? JSON.parse(String(call[1]?.body)).payload : undefined;
   };
 
@@ -337,6 +341,79 @@ describe("Profile: answers that are only in this browser", () => {
       ),
     );
     expect(draftsHere()).toEqual(left);
+  });
+
+  describe("and a finished Rule in no account", () => {
+    const FIND = "PUT /api/auth/guest-claims";
+    const garden = { id: "r9", title: "Garden norms" };
+    const offer = {
+      name: copy.guestClaimsTitleOne.replace("{email}", OWNER.email),
+    };
+
+    beforeEach(() => {
+      replies[FIND] = () => {
+        replies["GET /api/auth/session"] = () => ({
+          body: { user: OWNER, pendingGuestRules: [garden] },
+        });
+        return { body: { rules: [garden] } };
+      };
+    });
+
+    it("asks first, and offers it again on Keep", async () => {
+      const user = await openProfile();
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      await pressLogOut(user);
+      const dialog = await screen.findByRole("dialog", {
+        name: question.ruleTitle,
+      });
+      expect(dialog).toHaveTextContent(
+        question.ruleDescription.replace("{name}", garden.title),
+      );
+      await user.click(
+        within(dialog).getByRole("button", { name: question.keep }),
+      );
+      expect(await screen.findByRole("dialog", offer)).toHaveTextContent(
+        garden.title,
+      );
+      expect(requests()).not.toContain("POST /api/auth/logout");
+
+      await user.keyboard("{Escape}");
+      await waitFor(() =>
+        expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+      );
+      expect(
+        screen.getByRole("button", { name: copy.optionLogout }),
+      ).toHaveFocus();
+
+      await pressLogOut(user);
+      await user.click(
+        await screen.findByRole("button", { name: question.keep }),
+      );
+      expect(await screen.findByRole("dialog", offer)).toBeInTheDocument();
+    });
+
+    it("logs out after Log out", async () => {
+      const user = await openProfile();
+      await pressLogOut(user);
+      await user.click(
+        within(await screen.findByRole("dialog")).getByRole("button", {
+          name: question.proceed,
+        }),
+      );
+      expect(await screen.findByText(copy.signInPrompt)).toBeInTheDocument();
+      expect(requests()).toContain("POST /api/auth/logout");
+    });
+
+    it("stays logged in when it cannot be read", async () => {
+      replies[FIND] = () => failed;
+      const user = await openProfile();
+      await pressLogOut(user);
+      expect(await screen.findByText(copy.actionError)).toBeInTheDocument();
+      expect(requests()).not.toContain("POST /api/auth/logout");
+      expect(
+        screen.getByRole("button", { name: copy.optionLogout }),
+      ).toBeEnabled();
+    });
   });
 
   it("asks when a second draft waits here", async () => {
