@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import communitySize from "../../messages/en/create/community/communitySize.json";
 
 /** What the kind and size of a community change, from the questions to the decks. */
@@ -38,6 +38,22 @@ const doubleText = (page: Page) =>
       if (lineHeight !== "normal")
         element.style.lineHeight = `calc(${lineHeight} * 2)`;
     }
+  });
+
+/** `room` is the width of the dialog without its margins. */
+const measures = (line: Locator) =>
+  line.evaluate((p: HTMLElement) => {
+    const body = p.closest("[data-dialog-body]")!;
+    return {
+      width: p.offsetWidth,
+      room: p.parentElement!.offsetWidth,
+      rows: p.offsetHeight / parseFloat(getComputedStyle(p).lineHeight),
+      widestSummary: getComputedStyle(p.previousElementSibling!).maxWidth,
+      sideways: Math.max(
+        body.scrollWidth - body.clientWidth,
+        document.documentElement.scrollWidth - innerWidth,
+      ),
+    };
   });
 
 const savedDraft = (page: Page) =>
@@ -147,6 +163,16 @@ for (const viewport of [
       expect(over).toBeCloseTo(12, 0);
       expect(under).toBeCloseTo(24, 0);
 
+      const room = viewport.width === 1280 ? 512 : (await measures(line)).room;
+      const filled = {
+        width: room,
+        room,
+        rows: viewport.width === 1280 ? 1 : 2,
+        widestSummary: "560px",
+        sideways: 0,
+      };
+      expect(await measures(line)).toEqual(filled);
+
       const add = dialog.getByRole("button", { name: "Add to Rule" });
       await expect(add).toHaveAccessibleDescription(words);
       await add.click();
@@ -156,6 +182,14 @@ for (const viewport of [
       await expect(
         page.locator('[data-card-id="hierarchical-decision-making"]'),
       ).toBeFocused();
+
+      await page
+        .locator('[data-card-id="hierarchical-decision-making"]')
+        .click();
+      await expect(
+        dialog.getByRole("button", { name: "Deselect" }),
+      ).toBeVisible();
+      expect(await measures(line)).toEqual(filled);
     });
   });
 }

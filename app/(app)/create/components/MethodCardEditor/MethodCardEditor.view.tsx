@@ -64,7 +64,7 @@ function CardHeader({
       {reason ? (
         <p
           id={reasonId}
-          className="mt-[var(--space-100)] text-x-small-paragraph text-[color:var(--color-content-default-tertiary)]"
+          className="mt-[var(--space-100)] max-w-none! text-x-small-paragraph text-[color:var(--color-content-default-tertiary)]"
         >
           {against ? (
             <span className="text-[color:var(--color-content-default-primary)]">

@@ -838,6 +838,10 @@ test.describe("320 wide with text at twice its size", () => {
       ]);
       expect(height).toBeGreaterThan(lineHeight * 1.5);
       await expect(reason).toHaveCSS("text-overflow", "clip");
+      const sideways = await dialogOf(page)
+        .locator("[data-dialog-body]")
+        .evaluate((body) => body.scrollWidth - body.clientWidth);
+      expect(sideways).toBe(0);
       await expectLastRowInReach(page);
     });
   }
