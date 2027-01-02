@@ -1,3 +1,4 @@
+import { Profiler } from "react";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import userEvent from "@testing-library/user-event";
 import { within } from "@testing-library/react";
@@ -10,6 +11,12 @@ import {
   ProfilePageView,
   type ProfilePageViewProps,
 } from "../../app/(app)/profile/_components/ProfilePage.view";
+import ProfilePageClient from "../../app/(app)/profile/ProfilePageClient";
+import { writeLastProfileVisit } from "../../app/(app)/profile/utils/profileGreeting";
+import {
+  rememberLastAccount,
+  resetDraftAccount,
+} from "../../lib/create/draftAccount";
 import messages from "../../messages/en/index";
 
 const copy = messages.pages.profile;
@@ -266,6 +273,43 @@ describe("ProfilePageView", () => {
     rerender(<ProfilePageView {...viewProps()} />);
     expect(screen.queryByTestId("profile-shapes")).not.toBeInTheDocument();
     expect(screen.queryByText(copy.loadingStatus)).not.toBeInTheDocument();
+  });
+
+  test.each([
+    { hasKit: true, hadRule: false, lines: 4, actions: 3 },
+    { hasKit: true, hadRule: true, lines: 4, actions: 3 },
+    { hasKit: false, hadRule: false, lines: 3, actions: 2 },
+    { hasKit: false, hadRule: true, lines: 3, actions: 2 },
+  ])(
+    "the shapes of the No Rules card have its lines and links: %o",
+    ({ lines, actions, ...account }) => {
+      render(
+        <ProfilePageView
+          {...viewProps({
+            ...account,
+            waitingFor: "lists",
+            expectedCards: { own: 0, hasDraft: false, belongTo: 0 },
+          })}
+        />,
+      );
+      const card = screen.getAllByTestId("profile-shapes")[1];
+      expect(card.querySelector(".measure-medium")?.children).toHaveLength(
+        lines,
+      );
+      expect(card.querySelector(".flex-wrap")?.children).toHaveLength(actions);
+    },
+  );
+
+  test("the shapes of the title have one row for a person who deleted their last Rule", () => {
+    const waiting = {
+      waitingFor: "lists",
+      expectedCards: { own: 0, hasDraft: false, belongTo: 0 },
+    } as const;
+    const { rerender } = render(<ProfilePageView {...viewProps(waiting)} />);
+    const title = () => screen.getAllByTestId("profile-shapes")[0];
+    expect(title().children).toHaveLength(2);
+    rerender(<ProfilePageView {...viewProps({ ...waiting, hadRule: true })} />);
+    expect(title().children).toHaveLength(1);
   });
 
   test("the No Rules card does not name the kit while that page is off", () => {
@@ -758,5 +802,81 @@ describe("ProfilePageView", () => {
     expect(
       screen.getByRole("heading", { level: 1, name: copy.welcomeTitleReturn }),
     ).toBeInTheDocument();
+  });
+});
+
+describe("What the browser remembers of an earlier Rule", () => {
+  const ana = { id: "u1", email: "ana@example.org" };
+  const ben = { id: "u2", email: "ben@example.org" };
+  const answers: Record<string, unknown> = {
+    "/api/rules/me": { rules: [] },
+    "/api/drafts/me": { draft: null },
+  };
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+    localStorage.clear();
+    resetDraftAccount();
+  });
+
+  /** Each different page the person gets to see, in order. */
+  function openProfile(user: typeof ana) {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: string) =>
+        Response.json(
+          input === "/api/auth/session" ? { user } : (answers[input] ?? {}),
+        ),
+      ),
+    );
+    const seen: string[] = [];
+    render(
+      <Profiler
+        id="profile"
+        onRender={() => {
+          const shapes = screen.queryAllByTestId("profile-shapes");
+          const page = shapes.length
+            ? `title shapes: ${shapes[0].children.length}`
+            : screen
+                .getAllByRole("heading")
+                .slice(0, 3)
+                .map((heading) => heading.textContent)
+                .join(", ");
+          if (seen.at(-1) !== page) seen.push(page);
+        }}
+      >
+        <ProfilePageClient
+          cardCount={{ own: 0, hasDraft: false, belongTo: 0 }}
+        />
+      </Profiler>,
+    );
+    return seen;
+  }
+
+  test("sets the shapes, and the words replace them in one step", async () => {
+    rememberLastAccount(ana);
+    writeLastProfileVisit(ana.id, { at: 1, hadRule: true });
+    const seen = openProfile(ana);
+    await screen.findByText(copy.emptyCardTitleReturn);
+    expect(seen).toEqual([
+      "title shapes: 1",
+      `${copy.welcomeTitleReturn}, ${copy.yourRulesHeading}, ${copy.emptyCardTitleReturn}`,
+    ]);
+  });
+
+  test("does not choose the words", async () => {
+    rememberLastAccount(ana);
+    writeLastProfileVisit(ana.id, { at: 1, hadRule: true });
+    // The browser keeps what it has, whatever the answer is.
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("full", "QuotaExceededError");
+    });
+    const seen = openProfile(ben);
+    await screen.findByText(copy.emptyCardTitle);
+    expect(seen).toEqual([
+      "title shapes: 1",
+      `${copy.welcomeTitleNoRules}, ${copy.yourRulesHeading}, ${copy.emptyCardTitle}`,
+    ]);
   });
 });

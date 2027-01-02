@@ -64,6 +64,16 @@ const addReader = (ruleId: string) =>
     data: { ruleId, email: account.email, userId: account.id },
   });
 
+/** As the visit before the Rule was deleted left it. */
+const rememberRule = (page: Page) =>
+  page.evaluate(() => {
+    const visit = JSON.parse(localStorage.getItem("profile.lastVisit")!);
+    localStorage.setItem(
+      "profile.lastVisit",
+      JSON.stringify({ ...visit, hadRule: true }),
+    );
+  });
+
 /** Opens Profile with every answer held back until the returned call. */
 async function openWaiting(page: Page) {
   await page.addInitScript(() => {
@@ -118,11 +128,19 @@ const ACCOUNTS: Record<
   {
     shapes: number;
     cards: number;
+    /** A Rule that is deleted by now. Only the browser remembers it. */
+    hadRule?: boolean;
     also?: [shape: number, place: string, nth?: number][];
     add: () => Promise<unknown>;
   }
 > = {
   "no Rule": { shapes: OTHER_SHAPES + 1, cards: 0, add: async () => {} },
+  "no Rule any more": {
+    shapes: OTHER_SHAPES + 1,
+    cards: 0,
+    hadRule: true,
+    add: async () => {},
+  },
   "only a draft": {
     shapes: OTHER_SHAPES + 1,
     cards: 1,
@@ -167,17 +185,23 @@ const ACCOUNTS: Record<
 };
 
 for (const width of [390, 768, 1024, 1280]) {
-  for (const [name, { shapes, cards, also = [], add }] of Object.entries(
-    ACCOUNTS,
-  )) {
+  for (const [
+    name,
+    { shapes, cards, hadRule = false, also = [], add },
+  ] of Object.entries(ACCOUNTS)) {
     test(`keeps the room for an account with ${name} at ${width}`, async ({
       page,
     }) => {
       await page.setViewportSize({ width, height: HEIGHT });
       await add();
+      if (hadRule) await rememberRule(page);
       const show = await openWaiting(page);
       const shape = '[data-testid="profile-shapes"]';
       await expect(page.locator(shape)).toHaveCount(shapes);
+      // The title's second row goes once the browser has been asked.
+      if (hadRule) {
+        await expect(page.locator(shape).first().locator("> *")).toHaveCount(1);
+      }
       const before = [
         await top(page, shape, 1),
         await top(page, shape, shapes - 2),

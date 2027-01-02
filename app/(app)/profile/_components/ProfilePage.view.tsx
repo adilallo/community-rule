@@ -461,7 +461,7 @@ export function ProfilePageView({
                 </p>
                 <ProfileHeadingShapes
                   hasText={!expectsNoRules}
-                  isLongTitle={expectedCards.belongTo === 0}
+                  isLongTitle={expectedCards.belongTo === 0 && !hadRule}
                 />
               </>
             ) : (
@@ -499,7 +499,7 @@ export function ProfilePageView({
                   </h2>
                 )}
                 {expectsNoRules ? (
-                  <ProfileNoRulesShapes />
+                  <ProfileNoRulesShapes hasKit={hasKit} hadRule={hadRule} />
                 ) : waitingFor ? (
                   <ProfileRuleShapes
                     count={expectedCards.own}

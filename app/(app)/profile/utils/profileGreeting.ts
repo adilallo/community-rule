@@ -2,6 +2,7 @@ import type {
   MyPublishedRule,
   ServerDraftForProfile,
 } from "../../../../lib/create/api";
+import { lastAccountId } from "../../../../lib/create/draftAccount";
 
 export type ProfileGreeting = "first" | "return" | "finished";
 
@@ -31,6 +32,12 @@ export function readLastProfileVisit(userId: string): ProfileVisit | null {
   } catch {
     return null;
   }
+}
+
+/** What the browser remembers of `hadRule` before the account has answered. */
+export function hadRuleAtLastVisit(): boolean {
+  const userId = lastAccountId();
+  return userId !== null && readLastProfileVisit(userId)?.hadRule === true;
 }
 
 export function writeLastProfileVisit(
