@@ -177,8 +177,8 @@ const NO_RULES_TEXT_LINES = [
 const NO_KIT_TEXT_LINES = {
   first: [
     "flex w-full",
-    "flex w-full @min-[268px]:w-1/2 @min-[531px]:hidden",
-    "flex w-1/2 @min-[268px]:hidden",
+    "flex w-full @min-[267px]:w-1/2 @min-[531px]:hidden",
+    "flex w-1/2 @min-[267px]:hidden",
   ],
   return: [
     "flex w-full",
